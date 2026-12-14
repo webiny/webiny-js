@@ -6,17 +6,17 @@ import type {
     AiIssue,
     AiIssueSeverity,
     ReviewData,
-    ReviewState,
     ReviewStep,
     ReviewStepAssignment,
     StepRunOutcome,
-    StepState,
     TargetContextAuthor,
     TargetContextFolder
 } from "~/api/domain/review/types.js";
 import { toIsoString } from "~/api/features/shared/toIsoString.js";
 import { ActorEntryMapper, type ActorEntryValues } from "~/api/features/shared/ActorEntryMapper.js";
 import { createReviewTitleSortKey } from "./createReviewTitleSortKey.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
+import type { StepState } from "~/shared/review/StepState.js";
 
 export interface ReviewEntryStepAssignment {
     source: string;

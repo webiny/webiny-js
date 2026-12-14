@@ -3,8 +3,6 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { toReviewListRow } from "./toReviewListRow.js";
-import { ReviewState } from "./ReviewState.js";
-import { StepState } from "./StepState.js";
 import { createActorDto } from "~/admin/review/testing/reviewFixtures.js";
 import { createReviewDto } from "~/admin/review/testing/reviewFixtures.js";
 import { createReviewWithFlagsDto } from "~/admin/review/testing/reviewFixtures.js";
@@ -12,6 +10,8 @@ import { createStepDto } from "~/admin/review/testing/reviewFixtures.js";
 import { createViewerFlagsDto } from "~/admin/review/testing/reviewFixtures.js";
 import { T3 } from "~/admin/review/testing/reviewFixtures.js";
 import { mapReviewWithFlags } from "~/admin/review/gateway/mapReviewWithFlags.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 describe("toReviewListRow", () => {
     it("maps a review without a step owner to an app-neutral row", () => {

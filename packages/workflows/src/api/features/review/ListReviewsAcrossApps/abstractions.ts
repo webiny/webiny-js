@@ -1,13 +1,13 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { ReviewListScope } from "~/api/domain/review/ReviewListScope.js";
 import type { ReviewListMeta } from "~/api/domain/review/types.js";
-import type { ReviewListSort } from "~/api/domain/review/types.js";
 import type { ReviewListWhere } from "~/api/domain/review/types.js";
 import type { ReviewWithViewerFlags } from "~/api/domain/review/types.js";
 import type { WorkflowsNotAuthenticatedError } from "~/api/domain/permissions/errors.js";
 import type { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import type { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
 /** The scopes the dashboard lists across apps (D1). */
 export type ReviewsAcrossAppsScope = Extract<

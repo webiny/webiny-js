@@ -11,9 +11,9 @@ import { RULE_TARGET_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULES_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULE_TARGET_TEAM_OUTSIDE_TEAMS_MESSAGE } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { reviewStepConfigSchema } from "~/api/domain/workflow/reviewStepConfigSchema.js";
-import { REVIEW_STEP_TYPE } from "~/api/domain/workflow/stepTypes.js";
 import { StepAssignmentResolver } from "~/api/features/review/StepAssignmentResolver/abstractions.js";
 import { StepType } from "~/api/features/stepTypes/StepType/abstractions.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 const fail = (message: string, stepId: string, field: string, ruleId: string | null = null) => {
     return Result.fail(new WorkflowValidationError(message, { stepId, field, ruleId }));

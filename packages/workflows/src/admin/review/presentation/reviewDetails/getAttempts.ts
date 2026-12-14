@@ -1,8 +1,8 @@
 import type { ReviewStep } from "~/admin/review/domain/types.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { formatTimeOfDay } from "../time/formatTimeOfDay.js";
 import type { ReviewAttemptVm } from "./abstractions.js";
 import type { AttemptOutcomeTone } from "./AttemptOutcomeTone.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 interface AttemptRow {
     number: number;

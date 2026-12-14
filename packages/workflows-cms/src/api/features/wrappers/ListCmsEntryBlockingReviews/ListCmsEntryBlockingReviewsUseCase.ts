@@ -10,7 +10,6 @@ import {
 } from "@webiny/workflows/api/domain/review/errors.js";
 import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
-import type { WorkflowBlockingReview } from "@webiny/workflows/api/domain/workflow/types.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { UNREADABLE_CODES } from "~/api/features/target/CmsEntryAccess/index.js";
 import { CmsModelGroupService } from "~/api/features/target/CmsModelGroupService/index.js";
@@ -20,6 +19,7 @@ import {
     BLOCKING_REVIEWS_MAX_IDS,
     ListCmsEntryBlockingReviewsUseCase as UseCase
 } from "./abstractions.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 /** The viewer has no entry permission at all, so no entry is readable. */
 const ENTRIES_NOT_AUTHORIZED = "Cms/Entry/NotAuthorized";

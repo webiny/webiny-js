@@ -1,4 +1,5 @@
-import type { Actor, ActorType } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ActorType } from "~/shared/review/ActorType.js";
 
 /** How an `Actor` is stored in an object field of a private model. */
 export interface ActorEntryValues {

@@ -1,15 +1,13 @@
 import type { ReviewActor } from "~/admin/review/domain/types.js";
 import type { ReviewViewerFlags } from "~/admin/review/domain/types.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
 import { createActor } from "./createActor.js";
 import { createFlags } from "./createFlags.js";
 import { createReview } from "./reviewFixtures.js";
 import { createReviewWithFlags } from "./reviewFixtures.js";
 import { createStep } from "./createStep.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export interface ReviewListItemOverrides {
     id?: string;
@@ -19,10 +17,10 @@ export interface ReviewListItemOverrides {
     title?: string;
     modelId?: string;
     contentTypeName?: string | null;
-    state?: ReviewStateValue;
+    state?: ReviewState;
     stepId?: string;
     stepTitle?: string;
-    stepState?: StepStateValue;
+    stepState?: StepState;
     owner?: ReviewActor | null;
     requester?: ReviewActor;
     lastChangedOn?: string;

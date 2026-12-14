@@ -3,7 +3,7 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { isReviewSelectable } from "./isReviewSelectable.js";
-import { ReviewState } from "./ReviewState.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 describe("isReviewSelectable", () => {
     it("is true for an approved review", () => {

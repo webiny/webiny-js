@@ -13,8 +13,6 @@ import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractio
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { createFakeNotifications } from "~/admin/review/testing/createFakeNotifications.js";
 import { ReviewActiveOnTrashError } from "~/admin/domain/review/errors.js";
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
 import { createTrashUseCaseFakes } from "~/admin/review/testing/createTrashUseCaseFakes.js";
 import type { TrashUseCaseFakes } from "~/admin/review/testing/createTrashUseCaseFakes.js";
 import { registerTrashUseCaseFakes } from "~/admin/review/testing/registerTrashUseCaseFakes.js";
@@ -27,13 +25,15 @@ import type { ActiveReviewWarningDialogParams } from "./abstractions.js";
 import { ActiveReviewGuard } from "./ActiveReviewGuard.js";
 import { ACTIVE_REVIEW_WARNING_DIALOG } from "../constants.js";
 import { createBlockingReview } from "~/admin/review/testing/reviewFixtures.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 interface Item {
     entryId: string;
 }
 
-function createRefusal(reviews: BlockingReview[], action: "trash" | "delete" = "trash") {
-    const data: ActiveReviewOnTrashData = { model: reviews[0].model, action, reviews };
+function createRefusal(reviews: WorkflowBlockingReview[], action: "trash" | "delete" = "trash") {
+    const data: ReviewActiveOnTrashErrorData = { model: reviews[0].model, action, reviews };
     return new DomainError({
         message: "This content has a review in progress.",
         code: "Workflows/Review/ActiveReviewOnTrash",
@@ -216,7 +216,7 @@ describe("ActiveReviewGuard.runResult", () => {
     it("recognizes a refusal raised by the admin as a ReviewActiveOnTrashError instance", async () => {
         const { confirm, confirmation } = createConfirmation("dismiss");
         const { guard } = setup(confirmation, fakes);
-        const data: ActiveReviewOnTrashData = {
+        const data: ReviewActiveOnTrashErrorData = {
             model: "cms.article",
             action: "trash",
             reviews: [createBlockingReview()]
@@ -709,7 +709,7 @@ describe("ActiveReviewGuard.runBulk", () => {
 
         expect(error).toBe(failure);
         expect(confirm).not.toHaveBeenCalled();
-        const refusal: ActiveReviewOnTrashData = {
+        const refusal: ReviewActiveOnTrashErrorData = {
             model: "cms.article",
             action: "trash",
             reviews: [createBlockingReview({ targetId: "e1" })]

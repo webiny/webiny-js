@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AssignmentRecord } from "~/api/domain/assignment/types.js";
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
 import { redactAssignmentRecords } from "~/api/domain/assignment/redactAssignmentRecords.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 
 const record = (id: string, kind: AssignmentRecord["kind"]): AssignmentRecord => {
     return {

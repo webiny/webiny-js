@@ -1,5 +1,5 @@
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
-import { matchesAutomationScope } from "~/admin/editor/model/matchesAutomationScope.js";
+import { AutomationScope } from "~/shared/automation/AutomationScope.js";
 import type { StepFormAutomationOption } from "./StepFormOptions.js";
 import { getSchemaDescription } from "./getSchemaDescription.js";
 
@@ -19,7 +19,8 @@ export const getAutomationCards = (params: AutomationCardsParams): StepFormAutom
     const cards: StepFormAutomationOption[] = [];
 
     for (const definition of definitions) {
-        const covers = namespace !== null && matchesAutomationScope(definition.models, [namespace]);
+        const covers =
+            namespace !== null && AutomationScope.from(definition.models).covers([namespace]);
         if (!covers && definition.id !== selectedId) {
             continue;
         }

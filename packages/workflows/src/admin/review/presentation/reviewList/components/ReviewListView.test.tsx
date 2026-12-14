@@ -21,14 +21,10 @@ import type { IPermission } from "@webiny/app-admin/domain/Identity.js";
 import type { ITeam } from "@webiny/app-admin/domain/Identity.js";
 import { ReviewActivity as ReviewActivityAbstraction } from "~/admin/review/activity/abstractions.js";
 import { ReviewActivity } from "~/admin/review/activity/ReviewActivity.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import type { ReviewListPage } from "~/admin/review/domain/ReviewListPage.js";
 import { ListReviewsUseCase } from "~/admin/review/useCases/listReviews/abstractions.js";
 import type { IReviewRowProvider } from "../abstractions.js";
 import type { ReviewListRouteParams } from "../abstractions.js";
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
 import { ReviewListPresenterFeature } from "../feature.js";
 import type { ReviewStep } from "~/admin/review/domain/types.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
@@ -49,6 +45,10 @@ import { createWorkflowsIdentityContext } from "~/admin/review/testing/createWor
 import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
 import type { IReviewContentTypeFilter } from "../IReviewContentTypeFilter.js";
 import { ReviewListView } from "./ReviewListView.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 type ListResult = ReviewListPage | Error;
 

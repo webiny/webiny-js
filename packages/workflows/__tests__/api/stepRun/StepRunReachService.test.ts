@@ -25,8 +25,8 @@ import {
 import { Review } from "~/api/domain/review/Review.js";
 import { getAiActor } from "~/api/domain/ai/getAiActor.js";
 import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
-import { AI_STEP_TYPE } from "~/api/domain/workflow/stepTypes.js";
 import { StepRunReachService } from "~/api/features/stepRun/StepRunReachService/index.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 const AI_STEP_ID = "ai-check";
 const AI_ACTOR = getAiActor(requester);

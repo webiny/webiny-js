@@ -5,7 +5,6 @@ import type { ReviewStepRunGoneError } from "~/admin/domain/review/errors.js";
 import type { TargetReviewNotFoundError } from "~/admin/domain/review/errors.js";
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import type { ReviewListPage } from "~/admin/review/domain/ReviewListPage.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
 import type { Review } from "~/admin/review/domain/types.js";
 import type { ReviewStepRunInfo } from "~/admin/review/domain/types.js";
 import type { ReviewTarget } from "~/admin/review/domain/types.js";
@@ -27,6 +26,7 @@ import type { ReassignReviewGatewayParams } from "~/admin/review/gateway/params.
 import type { RejectReviewGatewayParams } from "~/admin/review/gateway/params.js";
 import type { ReviewStepGatewayParams } from "~/admin/review/gateway/params.js";
 import type { TakeOverReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 export interface IReviewRepositoryErrors {
     targetReviewNotFound: TargetReviewNotFoundError;
@@ -77,7 +77,9 @@ export interface IReviewRepository {
     cancelReview(params: CancelReviewGatewayParams): RepositoryReturn<Review>;
     restartStep(params: ReviewStepGatewayParams): RepositoryReturn<Review>;
     cancelForDelete(params: CancelForDeleteParams): RepositoryReturn<Review[]>;
-    listBlockingReviews(params: ListBlockingReviewsParams): RepositoryReturn<BlockingReview[]>;
+    listBlockingReviews(
+        params: ListBlockingReviewsParams
+    ): RepositoryReturn<WorkflowBlockingReview[]>;
 }
 
 export const ReviewRepository = createAbstraction<IReviewRepository>("Workflows/ReviewRepository");

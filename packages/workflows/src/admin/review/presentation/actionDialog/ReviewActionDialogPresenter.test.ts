@@ -9,8 +9,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { ReviewToasts } from "~/admin/review/toasts/abstractions.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
 import { ReviewActionDialogPresenterFeature } from "./feature.js";
 import type { ReviewActionDialogInitParams } from "./abstractions.js";
@@ -24,6 +22,8 @@ import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createReviewWithFlags } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { at } from "~/admin/review/testing/at.js";
+import { StepState } from "~/shared/review/StepState.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 const LUKA = createActor({ id: "user-2", displayName: "Luka Perić" });
 

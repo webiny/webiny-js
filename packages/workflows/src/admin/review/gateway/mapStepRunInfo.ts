@@ -1,6 +1,6 @@
 import type { ReviewStepRunInfoDto } from "./dto.js";
 import type { ReviewStepRunInfo } from "~/admin/review/domain/types.js";
-import { StepRunTaskStatus } from "~/admin/review/domain/StepRunTaskStatus.js";
+import { StepRunTaskStatus } from "~/shared/review/StepRunTaskStatus.js";
 
 const toStatus = (value: string): StepRunTaskStatus => {
     if (value === StepRunTaskStatus.Pending) {

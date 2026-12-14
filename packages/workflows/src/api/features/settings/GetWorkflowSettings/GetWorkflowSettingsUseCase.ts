@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { WorkflowSettingsRepository } from "~/api/domain/settings/abstractions/WorkflowSettingsRepository.js";
-import { filterActiveExclusions } from "~/api/domain/settings/filterActiveExclusions.js";
+import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 import { GetWorkflowSettingsUseCase as UseCase } from "./abstractions.js";
 
 class GetWorkflowSettingsUseCaseImpl implements UseCase.Interface {
@@ -14,10 +14,11 @@ class GetWorkflowSettingsUseCaseImpl implements UseCase.Interface {
         if (input.includeExpired) {
             return Result.ok(result.value);
         }
-        return Result.ok({
-            ...result.value,
-            exclusions: filterActiveExclusions(result.value.exclusions, new Date())
+        const now = Date.now();
+        const exclusions = result.value.exclusions.filter(exclusion => {
+            return ExclusionPeriod.from(exclusion.endsOn).isActiveAt(now);
         });
+        return Result.ok({ ...result.value, exclusions });
     }
 }
 

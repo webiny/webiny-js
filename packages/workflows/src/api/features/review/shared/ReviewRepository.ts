@@ -14,13 +14,10 @@ import { GetUniqueFieldValuesUseCase } from "@webiny/api-headless-cms/features/c
 import { ReviewModelProvider } from "~/api/domain/review/abstractions/ReviewModelProvider.js";
 import { ReviewRepository as ReviewRepositoryAbstraction } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewNotFoundError, ReviewPersistenceError } from "~/api/domain/review/errors.js";
-import type {
-    ReviewData,
-    ReviewListReadFilter,
-    ReviewListSort
-} from "~/api/domain/review/types.js";
+import type { ReviewData, ReviewListReadFilter } from "~/api/domain/review/types.js";
 import { toChunks } from "~/api/domain/toChunks.js";
 import { ReviewEntryMapper, type ReviewEntryValues } from "./ReviewEntryMapper.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";
 

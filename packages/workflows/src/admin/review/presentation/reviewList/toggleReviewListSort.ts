@@ -1,5 +1,5 @@
-import type { ReviewListSort } from "~/admin/review/domain/ReviewListSort.js";
 import type { ReviewListSortField } from "./abstractions.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
 const ASCENDING: Record<ReviewListSortField, ReviewListSort> = {
     title: "title_ASC",

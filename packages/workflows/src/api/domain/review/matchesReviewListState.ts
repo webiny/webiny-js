@@ -1,5 +1,5 @@
-import type { ReviewListState } from "./ReviewListState.js";
 import type { ReviewData } from "./types.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 /**
  * The "where" predicate of a list (B2 design 1). Pure; ANDed with `matchesReviewListScope`. The

@@ -8,7 +8,7 @@ import type { ReviewAttemptVm } from "../abstractions.js";
 import type { AttemptOutcomeTone } from "../AttemptOutcomeTone.js";
 import type { TargetReviewTagVariant } from "../../targetReview/abstractions.js";
 import { getStepStateTag } from "../../targetReview/getStepStateTag.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const OUTCOME_VARIANTS: Record<AttemptOutcomeTone, TargetReviewTagVariant> = {
     failed: "destructive-light",

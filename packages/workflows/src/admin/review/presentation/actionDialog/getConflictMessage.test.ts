@@ -3,11 +3,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { getConflictMessage } from "./getConflictMessage.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const NOW = new Date(2026, 9, 16, 15, 0);
 const WHEN = new Date(2026, 9, 16, 10, 51).toISOString();

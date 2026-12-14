@@ -1,6 +1,5 @@
 import type { ReviewActor } from "~/admin/review/domain/types.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 /*
  * A person is named; an AI or automation owner shows the step title, never the model or
@@ -10,7 +9,7 @@ import type { StepStateValue } from "~/admin/review/domain/StepState.js";
 export const getListOwnerLabel = (
     owner: ReviewActor | null,
     stepTitle: string | null,
-    stepState: StepStateValue | null
+    stepState: StepState | null
 ): string | null => {
     if (!owner) {
         if (stepState === StepState.Awaiting) {

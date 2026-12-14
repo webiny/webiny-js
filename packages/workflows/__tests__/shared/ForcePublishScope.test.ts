@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ForcePublishScope } from "~/api/domain/permissions/ForcePublishScope.js";
+import { ForcePublishScope } from "~/shared/permissions/ForcePublishScope.js";
 
 describe("ForcePublishScope", () => {
     it.each([

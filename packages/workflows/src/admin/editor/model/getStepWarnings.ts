@@ -1,4 +1,6 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { getAutomationWarnings } from "./getAutomationWarnings.js";
 import { isEqualJson } from "./isEqualJson.js";
@@ -104,14 +106,14 @@ function getAiWarnings(step: EditorStep, context: StepContext): string[] {
  * blocked by `validateWorkflowDraft`. Pure.
  */
 export const getStepWarnings = (step: EditorStep, context: StepContext): StepWarningLine[] => {
-    if (step.type === StepTypeId.Review) {
+    if (step.type === REVIEW_STEP_TYPE) {
         return getReviewWarnings(step, context);
     }
-    if (step.type === StepTypeId.Automation) {
+    if (step.type === AUTOMATION_STEP_TYPE) {
         const texts = getAutomationStepWarnings(step, context);
         return toWarningLines(texts);
     }
-    if (step.type === StepTypeId.Ai) {
+    if (step.type === AI_STEP_TYPE) {
         const texts = getAiWarnings(step, context);
         return toWarningLines(texts);
     }

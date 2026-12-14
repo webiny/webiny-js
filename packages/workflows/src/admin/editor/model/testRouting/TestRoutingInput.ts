@@ -1,5 +1,5 @@
-import type { AssignmentStrategy } from "~/admin/editor/model/assignment/AssignmentStrategy.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
+import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 
 /*
  * Everything a Test routing result depends on (R300): the step's teams, strategy, pick toggle and
@@ -9,7 +9,7 @@ import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 export interface TestRoutingInput {
     stepId: string;
     teams: string[];
-    strategy: AssignmentStrategy | null;
+    strategy: RoutingStrategy | null;
     allowManualPick: boolean;
     rules: RuleValue[];
     requesterId: string | null;

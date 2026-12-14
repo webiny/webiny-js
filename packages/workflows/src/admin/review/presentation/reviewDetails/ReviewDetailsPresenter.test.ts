@@ -30,7 +30,7 @@ import type { ReviewStepRunInfo } from "~/admin/review/domain/types.js";
 import { createStepRunInfo } from "~/admin/review/testing/reviewFixtures.js";
 import { at } from "~/admin/review/testing/at.js";
 import { createRunningAiStep } from "~/admin/review/testing/createAutomatedStep.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 interface Deferred<T> {
     promise: Promise<T>;

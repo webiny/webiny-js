@@ -2,8 +2,8 @@ import { Result } from "@webiny/feature/api";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
 import type { WebsocketsError } from "@webiny/api-websockets/features/shared/errors.js";
-import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/api/features/notifications/shared/constants.js";
 import { RecordingWebsocketsSend, type SentFrame } from "./RecordingWebsocketsSend.js";
+import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 /**
  * `RecordingWebsocketsSend` that keeps the silent `workflows.reviewChanged` frames apart: `sent`

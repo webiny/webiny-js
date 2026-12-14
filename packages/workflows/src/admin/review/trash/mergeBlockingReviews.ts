@@ -1,12 +1,14 @@
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 /*
  * Every review of the collected refusals, once by `reviewId`, in order. Pure.
  */
-export const mergeBlockingReviews = (collected: ActiveReviewOnTrashData[]): BlockingReview[] => {
+export const mergeBlockingReviews = (
+    collected: ReviewActiveOnTrashErrorData[]
+): WorkflowBlockingReview[] => {
     const seen = new Set<string>();
-    const reviews: BlockingReview[] = [];
+    const reviews: WorkflowBlockingReview[] = [];
 
     for (const data of collected) {
         for (const review of data.reviews) {

@@ -26,11 +26,11 @@ import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewReposit
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import { matchesReviewReadFilter } from "~/api/domain/review/matchesReviewReadFilter.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
-import type { ReviewListScope } from "~/api/domain/review/ReviewListScope.js";
-import type { ReviewListState } from "~/api/domain/review/ReviewListState.js";
 import { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
 import { ReviewListLimits } from "~/api/features/review/ListReviews/ReviewListLimits.js";
 import { decodeReviewListCursor } from "~/api/features/review/ListReviews/reviewListCursor.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 const createStorageContext = async (reviews: ListedReviewParams[]) => {
     const { context } = await createContextHandler({ setup: countCmsEntryReads });

@@ -33,7 +33,6 @@ import {
     createStartedReview,
     createWorkflow
 } from "~tests/api/__helpers/fixtures.js";
-import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/api/features/notifications/shared/constants.js";
 import type {
     NotificationMessage,
     WorkflowNotificationWebsocketData
@@ -53,6 +52,7 @@ import { ReviewRecipientReadFilterFeature } from "~/api/features/notifications/R
 import { ReviewWebsocketSender } from "~/api/features/notifications/ReviewWebsocketSender/index.js";
 import { ReviewWebsocketSenderFeature } from "~/api/features/notifications/ReviewWebsocketSender/feature.js";
 import { ReviewNotificationSink } from "~/api/features/notifications/ReviewNotificationSink/index.js";
+import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
 const LOOKUP_TEXT = "Could not look up the users to notify.";

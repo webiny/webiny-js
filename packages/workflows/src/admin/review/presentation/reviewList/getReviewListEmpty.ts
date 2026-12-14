@@ -1,7 +1,7 @@
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
 import type { ReviewListEmptyVm } from "./abstractions.js";
 import { isFilteredReviewList } from "./isFilteredReviewList.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 const SCOPE_EMPTY: Record<ReviewListScope, ReviewListEmptyVm> = {
     assignedToMe: {

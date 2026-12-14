@@ -8,7 +8,6 @@ import { vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { ReviewToasts } from "~/admin/review/toasts/abstractions.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import type { StepCandidate } from "~/admin/review/domain/types.js";
 import { ReviewerPickerPresenterFeature } from "../../reviewerPicker/feature.js";
 import { ReassignDialogPresenterFeature } from "../reassignFeature.js";
@@ -22,6 +21,7 @@ import { createFlags } from "~/admin/review/testing/createFlags.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createReviewWithFlags } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const createContainer = (fakes: ReviewUseCaseFakes) => {
     const container = new Container();

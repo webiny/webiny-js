@@ -5,7 +5,7 @@ import { ListUserTeamsUseCase } from "@webiny/api-core/features/users/ListUserTe
 import type { ListUsersWhere } from "@webiny/api-core/features/users/shared/types.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
-import { filterActiveExclusions } from "~/api/domain/settings/filterActiveExclusions.js";
+import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 import type { WorkflowExclusion } from "~/api/domain/settings/types.js";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
 import {
@@ -628,7 +628,10 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         if (settings.isFail()) {
             return Result.fail(settings.error);
         }
-        const exclusions = filterActiveExclusions(settings.value.exclusions, params.now);
+        const now = params.now.getTime();
+        const exclusions = settings.value.exclusions.filter(exclusion => {
+            return ExclusionPeriod.from(exclusion.endsOn).isActiveAt(now);
+        });
         return Result.ok({ members, exclusions, readAccess });
     }
 }

@@ -1,12 +1,12 @@
 import type { Permission } from "@webiny/app-admin";
 import type { WorkflowsAccess } from "./WorkflowsAccess.js";
+import { WORKFLOWS_FULL_ACCESS_PERMISSION } from "~/shared/permissions/constants.js";
+import { WORKFLOWS_PERMISSION } from "~/shared/permissions/constants.js";
 
-const WORKFLOWS_FULL_ACCESS_NAME = "workflows.*";
-const WORKFLOWS_PERMISSION_NAME = "workflows";
 const OWNED_KEYS = ["name", "editor", "reassign", "forcePublish"];
 
 const isOwnedEntry = (entry: Permission): boolean => {
-    return entry.name === WORKFLOWS_PERMISSION_NAME || entry.name === WORKFLOWS_FULL_ACCESS_NAME;
+    return entry.name === WORKFLOWS_PERMISSION || entry.name === WORKFLOWS_FULL_ACCESS_PERMISSION;
 };
 
 /*
@@ -32,7 +32,7 @@ export const writeWorkflowsAccess = (
         return current;
     }
 
-    const existing = current.find(entry => entry.name === WORKFLOWS_PERMISSION_NAME);
+    const existing = current.find(entry => entry.name === WORKFLOWS_PERMISSION);
     const result = current.filter(entry => !isOwnedEntry(entry));
 
     if (access.level === "none") {
@@ -40,11 +40,11 @@ export const writeWorkflowsAccess = (
     }
 
     if (access.level === "full") {
-        result.push({ name: WORKFLOWS_FULL_ACCESS_NAME });
+        result.push({ name: WORKFLOWS_FULL_ACCESS_PERMISSION });
         return result;
     }
 
-    const entry: Permission = { name: WORKFLOWS_PERMISSION_NAME };
+    const entry: Permission = { name: WORKFLOWS_PERMISSION };
     if (existing) {
         for (const [key, item] of Object.entries(existing)) {
             if (!OWNED_KEYS.includes(key)) {

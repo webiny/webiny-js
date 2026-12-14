@@ -39,7 +39,7 @@ import type { AiTool } from "~/admin/editor/domain/types.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStepType } from "~/admin/editor/domain/types.js";
 import type { NotificationTransport } from "~/admin/editor/domain/types.js";
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
 import { isAiEditable } from "~/admin/editor/model/isAiEditable.js";
@@ -119,6 +119,7 @@ import { getRuleErrorsFromSave } from "./getRuleErrorsFromSave.js";
 import { getStepRuleIds } from "~/admin/editor/model/getStepRuleIds.js";
 import { TEAM_SEARCH_LIMIT } from "./constants.js";
 import { deleteStepDialog } from "./dialogs/deleteStepDialog.js";
+import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
 
 function mergeTeams(
     known: WorkflowTeamSummary[],
@@ -1397,7 +1398,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     }
 
     private applyOpenFailure(error: GetWorkflowUseCase.Error, modelId: string): void {
-        if (error.is("Workflows/Workflow/NotFound")) {
+        if (error.is(WorkflowErrorCode.NotFound)) {
             // The bound workflow was deleted since the list was read: the model has none.
             this.bindWorkflow(modelId, null);
             this.detail = "empty";
@@ -1422,7 +1423,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         // A People step of an unavailable review row is not resolved: teams are off (R290).
         let steps = this.draft.steps;
         if (!this.isReviewAvailable()) {
-            steps = steps.filter(step => step.type !== StepTypeId.Review);
+            steps = steps.filter(step => step.type !== REVIEW_STEP_TYPE);
         }
         const wanted = collectTeamIds(steps, this.automations.items);
         const missing = wanted.filter(id => !this.teamsKnown.some(team => team.id === id));
@@ -1749,13 +1750,13 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     private handleDeleteFailure(error: DeleteWorkflowUseCase.Error): void {
         const params = this.params;
         this.dialogBusy = false;
-        if (error.is("Workflows/Workflow/NotFound")) {
+        if (error.is(WorkflowErrorCode.NotFound)) {
             // Already gone: the same outcome as a delete; the delete use case cleared the cache (R350).
             this.applyDiscardedDraft();
             this.toasts.success("Workflow deleted");
             return;
         }
-        if (error.is("Workflows/Workflow/HasActiveReviews") && params !== null) {
+        if (error.is(WorkflowErrorCode.HasActiveReviews) && params !== null) {
             this.showBlockedDelete(error.data, params);
             return;
         }
@@ -1801,7 +1802,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
 
     // Loads the folder list for a workflow that has a People step; the load is shared and cached.
     private loadFoldersForPeopleSteps(): void {
-        if (this.draft.steps.some(step => step.type === StepTypeId.Review)) {
+        if (this.draft.steps.some(step => step.type === REVIEW_STEP_TYPE)) {
             void this.loadFolders();
         }
     }

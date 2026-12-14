@@ -1,11 +1,10 @@
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { WORKFLOWS_PERMISSION } from "~/api/constants.js";
 import type { IWorkflowsSecurityPermission } from "~/api/types.js";
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
-import { ForcePublishScope } from "~/api/domain/permissions/ForcePublishScope.js";
 import { WorkflowsPermissions as Abstraction } from "./abstractions.js";
-
-const FULL_ACCESS_PERMISSION = `${WORKFLOWS_PERMISSION}.*`;
+import { WORKFLOWS_FULL_ACCESS_PERMISSION } from "~/shared/permissions/constants.js";
+import { WORKFLOWS_PERMISSION } from "~/shared/permissions/constants.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
+import { ForcePublishScope } from "~/shared/permissions/ForcePublishScope.js";
 
 /**
  * Reads the identity's `workflows` permissions on every call: `IdentityContext` already caches
@@ -18,7 +17,9 @@ class WorkflowsPermissionsImpl implements Abstraction.Interface {
     public async isFullAccess(): Promise<boolean> {
         // `getPermission` matches patterns, so `*` matches too; with authorization disabled it
         // returns `*`.
-        const permission = await this.identityContext.getPermission(FULL_ACCESS_PERMISSION);
+        const permission = await this.identityContext.getPermission(
+            WORKFLOWS_FULL_ACCESS_PERMISSION
+        );
         return permission !== null;
     }
 

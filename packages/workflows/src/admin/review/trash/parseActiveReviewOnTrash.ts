@@ -1,5 +1,6 @@
 import type { BaseError } from "@webiny/feature/admin";
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
+import { ReviewErrorCode } from "~/shared/review/errors.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
@@ -23,7 +24,7 @@ function isBlockingReview(value: unknown): boolean {
     return hasStrings && hasNumbers;
 }
 
-function isActiveReviewOnTrashData(value: unknown): value is ActiveReviewOnTrashData {
+function isActiveReviewOnTrashData(value: unknown): value is ReviewActiveOnTrashErrorData {
     if (!isRecord(value)) {
         return false;
     }
@@ -44,8 +45,10 @@ function isActiveReviewOnTrashData(value: unknown): value is ActiveReviewOnTrash
  * Returns the data of the server refusal `Workflows/Review/ActiveReviewOnTrash`, or `null` for any
  * other code and malformed data (R205: those are passed on unchanged). Pure.
  */
-export const parseActiveReviewOnTrash = (error: BaseError<any>): ActiveReviewOnTrashData | null => {
-    if (!error.is("Workflows/Review/ActiveReviewOnTrash")) {
+export const parseActiveReviewOnTrash = (
+    error: BaseError<any>
+): ReviewActiveOnTrashErrorData | null => {
+    if (!error.is(ReviewErrorCode.ActiveReviewOnTrash)) {
         return null;
     }
     if (!isActiveReviewOnTrashData(error.data)) {

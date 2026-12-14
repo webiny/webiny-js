@@ -18,7 +18,6 @@ import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import { ReviewToasts } from "~/admin/review/toasts/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { Result } from "@webiny/feature/admin";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { ReviewActionDialogPresenterFeature } from "~/admin/review/presentation/actionDialog/feature.js";
 import { ReviewDetailsPresenterFeature } from "~/admin/review/presentation/reviewDetails/feature.js";
 import { EditorReviewBar } from "./EditorReviewBar.js";
@@ -36,6 +35,7 @@ import type { ReviewUseCaseFakes } from "~/admin/review/testing/createReviewUseC
 import { registerReviewUseCaseFakes } from "~/admin/review/testing/registerReviewUseCaseFakes.js";
 import { createFakeActivity } from "~/admin/review/testing/fakeReviewActivity.js";
 import { createWorkflowsIdentityContext } from "~/admin/review/testing/createWorkflowsIdentityContext.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const routeMocks = vi.hoisted(() => {
     return {

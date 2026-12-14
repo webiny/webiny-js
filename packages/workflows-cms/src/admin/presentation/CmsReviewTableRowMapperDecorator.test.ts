@@ -6,8 +6,8 @@ import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { TableRowMapper } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import { CmsReviewTableRowMapperDecorator } from "~/admin/presentation/CmsReviewTableRowMapperDecorator.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 
 interface BaseState {
     selectable: boolean;

@@ -1,5 +1,5 @@
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
 import type { StepCandidate } from "./types.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 
 /**
  * The step candidates one viewer may see (D89, D97, R120). Pure. `editor` and `reassign` (full

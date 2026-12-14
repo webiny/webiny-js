@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StepCandidate } from "~/api/domain/routing/types.js";
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
 import { redactStepCandidates } from "~/api/domain/routing/redactStepCandidates.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 
 const CANDIDATES: StepCandidate[] = [
     {

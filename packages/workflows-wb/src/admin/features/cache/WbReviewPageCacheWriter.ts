@@ -1,5 +1,5 @@
 import type { ReviewCacheRef } from "@webiny/workflows/admin/review/cache/IReviewCacheWriter.js";
-import { SystemWorkflow } from "@webiny/workflows/admin/review/domain/SystemWorkflow.js";
+import { CachedSystemWorkflow } from "@webiny/workflows/admin/review/domain/CachedSystemWorkflow.js";
 import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
@@ -38,7 +38,7 @@ class WbReviewPageCacheWriterImpl implements Abstraction.Interface {
             if (!cached) {
                 return false;
             }
-            return !SystemWorkflow.equals(cached.system?.workflow, workflow);
+            return !CachedSystemWorkflow.equals(cached.system?.workflow, workflow);
         };
 
         if (differs(this.pageListCache)) {

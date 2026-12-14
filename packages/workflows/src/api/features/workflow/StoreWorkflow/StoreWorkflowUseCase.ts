@@ -8,7 +8,6 @@ import type { Team } from "@webiny/api-core/types/security.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
 import { WorkflowValidator } from "~/api/domain/workflow/WorkflowValidator.js";
-import { AI_STEP_TYPE, REVIEW_STEP_TYPE } from "~/api/domain/workflow/stepTypes.js";
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 import { WorkflowModelParserService } from "~/api/features/model/WorkflowModelParserService/index.js";
 import { parseReviewStepConfig } from "~/api/domain/workflow/reviewStepConfigSchema.js";
@@ -31,8 +30,9 @@ import {
     WorkflowBeforeUpdateEvent
 } from "./events.js";
 import { StoreWorkflowUseCase as UseCase } from "./abstractions.js";
-
-const WORKFLOW_NOT_FOUND = "Workflows/Workflow/NotFound";
+import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 class StoreWorkflowUseCaseImpl implements UseCase.Interface {
     constructor(
@@ -172,7 +172,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
         }
 
         const existingResult = await this.repository.get(values.id);
-        if (existingResult.isFail() && existingResult.error.code !== WORKFLOW_NOT_FOUND) {
+        if (existingResult.isFail() && existingResult.error.code !== WorkflowErrorCode.NotFound) {
             return Result.fail(existingResult.error);
         }
         const existing = existingResult.isOk() ? existingResult.value : null;

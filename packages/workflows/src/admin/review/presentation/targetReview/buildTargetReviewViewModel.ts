@@ -1,6 +1,4 @@
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import type { TargetReviewFailureKind } from "./abstractions.js";
 import type { ReviewContentNoticeVm } from "./abstractions.js";
 import type { TargetReviewOpenAction } from "./abstractions.js";
@@ -19,6 +17,8 @@ import { getStepOwnerLabel } from "./getStepOwnerLabel.js";
 import { getStepStateTag } from "./getStepStateTag.js";
 import { getStepTagTooltip } from "./getStepTagTooltip.js";
 import { isStepRunning } from "./isStepRunning.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export interface TargetReviewViewModelInput {
     status: TargetReviewStatus;

@@ -10,13 +10,13 @@ import {
 } from "~tests/api/__helpers/fixtures.js";
 import { matchesReviewListScope } from "~/api/domain/review/matchesReviewListScope.js";
 import { matchesReviewListState } from "~/api/domain/review/matchesReviewListState.js";
-import { isEmptyReviewListFilter } from "~/api/domain/review/isEmptyReviewListFilter.js";
+import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
 import { createReviewListWhere } from "~/api/features/review/ListReviews/createReviewListWhere.js";
 import { toReviewStepRunInfo } from "~/api/features/stepRun/GetReviewStepRun/toReviewStepRunInfo.js";
 import { toAssignmentRecordValues } from "~/api/domain/assignment/toAssignmentRecordValues.js";
-import type { ReviewListScope } from "~/api/domain/review/ReviewListScope.js";
-import type { ReviewListState } from "~/api/domain/review/ReviewListState.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 /**
  * Overridden review: the interrupted step "legal" is owned by `otherReviewer` and kept current;
@@ -124,17 +124,17 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
     { site: "state failed", actual: () => stateMatches("failed"), expected: false },
     {
         site: "empty filter pool x overridden",
-        actual: () => isEmptyReviewListFilter("pool", "overridden"),
+        actual: () => ReviewListFilter.from("pool", "overridden").isEmpty(),
         expected: true
     },
     {
         site: "empty filter myRequests x overridden",
-        actual: () => isEmptyReviewListFilter("myRequests", "overridden"),
+        actual: () => ReviewListFilter.from("myRequests", "overridden").isEmpty(),
         expected: false
     },
     {
         site: "empty filter assignedToMe x overridden",
-        actual: () => isEmptyReviewListFilter("assignedToMe", "overridden"),
+        actual: () => ReviewListFilter.from("assignedToMe", "overridden").isEmpty(),
         expected: false
     },
     {

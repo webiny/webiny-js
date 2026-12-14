@@ -4,13 +4,12 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { getFinishedAutomatedStep } from "./getFinishedAutomatedStep.js";
 import { getContentNotice } from "./getContentNotice.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { createRunningAiStep } from "~/admin/review/testing/createAutomatedStep.js";
 import { createRunningAutomationStep } from "~/admin/review/testing/createAutomatedStep.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const LUKA = createActor({ id: "user-2", displayName: "Luka Perić" });
 
@@ -53,7 +52,7 @@ describe("getFinishedAutomatedStep (R262)", () => {
     });
 
     it("is null for a step a person reviews", () => {
-        const person = (state: StepStateValue) => {
+        const person = (state: StepState) => {
             return createStep({ id: "step-1", state, owner: LUKA });
         };
         const previous = createReview({ steps: [person(StepState.InReview)] });

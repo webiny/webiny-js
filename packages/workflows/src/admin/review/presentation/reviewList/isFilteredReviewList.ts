@@ -1,4 +1,4 @@
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 /*
  * Whether the list is narrowed by a filter the viewer can clear: a title search or a content model

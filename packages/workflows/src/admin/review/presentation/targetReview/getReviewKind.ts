@@ -1,7 +1,7 @@
 import type { Review } from "~/admin/review/domain/types.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import type { TargetReviewKind } from "./abstractions.js";
 import type { TargetReviewStatus } from "./abstractions.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 /*
  * The review's kind for the editor rules, tags and app glue (they switch on `status` and

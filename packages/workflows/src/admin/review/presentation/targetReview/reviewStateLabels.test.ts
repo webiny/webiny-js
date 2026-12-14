@@ -2,9 +2,9 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import { REVIEW_STATE_LABELS } from "./reviewStateLabels.js";
 import { getReviewStateTag } from "./getReviewStateTag.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 describe("REVIEW_STATE_LABELS", () => {
     it("names every review state", () => {

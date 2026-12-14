@@ -1,6 +1,4 @@
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
-import type { ReviewListSort } from "~/admin/review/domain/ReviewListSort.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
 import type { ReviewsAcrossAppsScope } from "~/admin/review/domain/ReviewsAcrossAppsScope.js";
 import type { ApproveReviewParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { CancelReviewParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
@@ -11,6 +9,8 @@ import type { ReassignReviewParams } from "~/admin/review/appGateway/IReviewAppG
 import type { RejectReviewParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { ReviewStepRef } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { TakeOverReviewParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 /*
  * The parameters of the routing gateway (R347): the app gateway's parameters plus the namespace (or

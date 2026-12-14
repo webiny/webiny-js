@@ -1,8 +1,8 @@
 import type { ReviewStep } from "~/admin/review/domain/types.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { at } from "./at.js";
 import { createActor } from "./createActor.js";
 import { createStep } from "./createStep.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export const AI_ACTOR = createActor({ type: "ai", id: "ai-1", displayName: "gpt-model-9" });
 

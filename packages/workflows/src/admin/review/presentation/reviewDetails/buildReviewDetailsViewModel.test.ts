@@ -7,8 +7,6 @@ import { SKIPPED_PERSON_LABEL } from "./buildReviewDetailsViewModel.js";
 import { getRevisionNumber } from "./getRevisionNumber.js";
 import { getStepTimes } from "./getStepTimes.js";
 import { getWhyOwner } from "./getWhyOwner.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import type { ReviewAssignmentEntry } from "~/admin/review/domain/types.js";
 import type { ReviewStepRunPanelVm } from "./abstractions.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
@@ -17,6 +15,8 @@ import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createReviewWithFlags } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { createRunningAiStep } from "~/admin/review/testing/createAutomatedStep.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const NOW = new Date(2026, 9, 16, 15, 0);
 const at = (day: number, hour: number, minute: number): string => {

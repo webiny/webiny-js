@@ -1,4 +1,4 @@
-import type { WorkflowsForcePublishScopeData } from "~/api/types.js";
+import type { WorkflowsForcePublishScopeData } from "./WorkflowsForcePublishScopeData.js";
 
 // One app's part of a `forcePublish` permission: the targets it covers.
 export class ForcePublishScope {

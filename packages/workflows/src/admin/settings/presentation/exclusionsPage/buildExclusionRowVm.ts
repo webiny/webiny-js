@@ -1,7 +1,7 @@
 import type { WorkflowExclusion } from "~/admin/settings/domain/types.js";
 import { formatUntilLabel } from "~/admin/settings/model/time/formatUntilLabel.js";
 import { formatUntilTitle } from "~/admin/settings/model/time/formatUntilTitle.js";
-import { isExclusionActive } from "~/admin/settings/model/time/isExclusionActive.js";
+import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 import type { ExclusionRowVm } from "./abstractions.js";
 import type { SettingsUserName } from "~/admin/settings/presentation/userNames/SettingsUserName.js";
 import { buildSettingsUserVm } from "~/admin/settings/presentation/userNames/buildSettingsUserVm.js";
@@ -19,7 +19,7 @@ export const buildExclusionRowVm = (
     now: number,
     timeZone: string
 ): ExclusionRowVm => {
-    const active = isExclusionActive(exclusion, now);
+    const active = ExclusionPeriod.from(exclusion.endsOn).isActiveAt(now);
     let reason = NO_REASON;
     let reasonMuted = true;
     if (exclusion.reason !== null && exclusion.reason !== "") {

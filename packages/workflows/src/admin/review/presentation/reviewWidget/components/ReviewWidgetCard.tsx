@@ -8,13 +8,13 @@ import { SegmentedControl } from "@webiny/admin-ui";
 import { Skeleton } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
 import { getReviewListEmpty } from "~/admin/review/presentation/reviewList/getReviewListEmpty.js";
 import type { ReviewWidgetKind } from "../abstractions.js";
 import type { ReviewWidgetTab } from "../abstractions.js";
 import { ReviewWidgetPresenterFeature } from "../feature.js";
 import { ReviewWidgetRow } from "./ReviewWidgetRow.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 export interface ReviewWidgetCardProps {
     kind: ReviewWidgetKind;

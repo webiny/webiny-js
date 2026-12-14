@@ -1,4 +1,4 @@
-import type { ReviewActiveOnTrashAction } from "./errors.js";
+import type { ReviewActiveOnTrashAction } from "~/shared/review/ReviewActiveOnTrashAction.js";
 
 export const REVIEW_CANCEL_REASON_CONTENT_TRASHED = "content trashed";
 export const REVIEW_CANCEL_REASON_CONTENT_DELETED = "content deleted";

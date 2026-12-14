@@ -3,11 +3,11 @@ import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
 import { parseActiveReviewOnTrash } from "./parseActiveReviewOnTrash.js";
 import { createBlockingReview } from "~/admin/review/testing/reviewFixtures.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
 
-const data: ActiveReviewOnTrashData = {
+const data: ReviewActiveOnTrashErrorData = {
     model: "cms.article",
     action: "trash",
     reviews: [createBlockingReview()]

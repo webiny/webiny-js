@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { TestStepRunner, registerTestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
-import { AUTOMATION_STEP_TYPE } from "~/api/domain/workflow/stepTypes.js";
 import { StepRunner } from "~/api/features/stepRun/StepRunner/index.js";
 import { StepRunnerRegistryService } from "~/api/features/stepRun/StepRunnerRegistryService/index.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 const setup = async (register: (container: Container) => void = () => undefined) => {
     const { context } = await createContextHandler({ setup: register });

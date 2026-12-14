@@ -10,7 +10,6 @@ import { RejectReviewStepUseCase } from "~/admin/review/useCases/rejectReviewSte
 import { RestartReviewStepUseCase } from "~/admin/review/useCases/restartReviewStep/abstractions.js";
 import { StartReviewStepUseCase } from "~/admin/review/useCases/startReviewStep/abstractions.js";
 import { TakeOverReviewStepUseCase } from "~/admin/review/useCases/takeOverReviewStep/abstractions.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import type { Review } from "~/admin/review/domain/types.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 import { ReviewActionDialogPresenter as Abstraction } from "./abstractions.js";
@@ -22,6 +21,7 @@ import { getNextStepTitle } from "./getNextStepTitle.js";
 import { classifyReviewActionError } from "./classifyReviewActionError.js";
 import { getActionErrorMessage } from "./getActionErrorMessage.js";
 import { GENERIC_ERROR } from "./reviewErrorMessages.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 interface FrozenCopy {
     title: string;

@@ -1,5 +1,7 @@
 import { DEFAULT_STEP_COLOUR } from "~/admin/editor/domain/stepColours.js";
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import type { NotificationTransport } from "~/admin/editor/domain/types.js";
 import { createDefaultAssignment } from "./createDefaultAssignment.js";
@@ -13,13 +15,13 @@ export interface NewStepParams {
 }
 
 const createConfig = (type: string): unknown => {
-    if (type === StepTypeId.Review) {
+    if (type === REVIEW_STEP_TYPE) {
         return { teams: [], assignment: createDefaultAssignment() };
     }
-    if (type === StepTypeId.Automation) {
+    if (type === AUTOMATION_STEP_TYPE) {
         return { automationId: "", settings: {} };
     }
-    if (type === StepTypeId.Ai) {
+    if (type === AI_STEP_TYPE) {
         return { instructions: "", model: "", tools: [] };
     }
     return {};
@@ -31,7 +33,7 @@ const createConfig = (type: string): unknown => {
  */
 export const createNewStep = (params: NewStepParams): EditorStep => {
     const hasEmail = params.transports.some(transport => transport.id === EMAIL_TRANSPORT_ID);
-    const ticked = params.type === StepTypeId.Review && hasEmail;
+    const ticked = params.type === REVIEW_STEP_TYPE && hasEmail;
 
     return {
         id: params.id,

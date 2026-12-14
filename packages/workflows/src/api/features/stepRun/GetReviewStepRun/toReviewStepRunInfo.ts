@@ -2,11 +2,9 @@ import {
     TaskDataStatus,
     type TaskService
 } from "@webiny/api-core/features/task/TaskService/index.js";
-import type {
-    ReviewStepRunInfo,
-    StepRunTaskStatus
-} from "~/api/domain/review/ReviewStepRunInfo.js";
+import type { ReviewStepRunInfo } from "~/api/domain/review/ReviewStepRunInfo.js";
 import type { ReviewStep, ReviewStepRun, StepRunOutcome } from "~/api/domain/review/types.js";
+import type { StepRunTaskStatus } from "~/shared/review/StepRunTaskStatus.js";
 
 export interface ToReviewStepRunInfoParams {
     step: ReviewStep;

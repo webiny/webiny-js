@@ -6,7 +6,7 @@ import {
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { getRequesterIdentity } from "~/api/domain/automation/getRequesterIdentity.js";
-import { Review, REJECT_COMMENT_MIN_LENGTH } from "~/api/domain/review/Review.js";
+import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewNotFoundError, ReviewTargetSyncError } from "~/api/domain/review/errors.js";
 import { getStaleStepRunReason } from "~/api/domain/review/getStaleStepRunReason.js";
@@ -31,6 +31,7 @@ import { StepRunnerRegistryService } from "../StepRunnerRegistryService/index.js
 import type { StepRunTaskInput } from "../types.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { toStepRunTaskError } from "./toStepRunTaskError.js";
+import { REJECT_COMMENT_MIN_LENGTH } from "~/shared/review/constants.js";
 
 type RunParams = TaskHandler.RunParams<StepRunTaskInput>;
 type HookParams = TaskHandler.LifecycleHookParams<StepRunTaskInput>;

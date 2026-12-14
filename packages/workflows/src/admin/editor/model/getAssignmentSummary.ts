@@ -1,9 +1,9 @@
 import type { EditorStep } from "~/admin/editor/domain/types.js";
-import type { AssignmentStrategy } from "./assignment/AssignmentStrategy.js";
 import { readAssignment } from "./assignment/readAssignment.js";
 import { readReviewConfig } from "./readReviewConfig.js";
+import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 
-const STRATEGY_NAMES: Record<AssignmentStrategy, string> = {
+const STRATEGY_NAMES: Record<RoutingStrategy, string> = {
     none: "Team pool",
     roundRobin: "Round-robin",
     leastLoaded: "Least-loaded"

@@ -30,7 +30,6 @@ import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import { createWorkflowsIdentityContext } from "~/admin/review/testing/createWorkflowsIdentityContext.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import { createFakeActivity } from "~/admin/review/testing/fakeReviewActivity.js";
 import { createReviewUseCaseFakes } from "~/admin/review/testing/createReviewUseCaseFakes.js";
 import { registerReviewUseCaseFakes } from "~/admin/review/testing/registerReviewUseCaseFakes.js";
@@ -41,6 +40,7 @@ import { ReviewActionDialogPresenterFeature } from "../../actionDialog/feature.j
 import { TargetReviewPresenterFeature } from "../feature.js";
 import { ListStepCandidatesUseCase } from "~/admin/review/useCases/listStepCandidates/abstractions.js";
 import { RequestReviewUseCase } from "~/admin/review/useCases/requestReview/abstractions.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 const renderBar = (
     vm: TargetReviewPresenter.ViewModel,

@@ -1,6 +1,7 @@
 import { DomainError } from "@webiny/feature/admin";
 import { isRecord } from "~/admin/editor/model/isRecord.js";
 import type { StoreWorkflowUseCase } from "~/admin/editor/useCases/storeWorkflow/abstractions.js";
+import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
 
 export interface ValidationFailure {
     kind: "validation";
@@ -76,13 +77,13 @@ export const mapSaveError = (error: StoreWorkflowUseCase.Error): SaveFailure => 
     if (error.is(DomainError.DEFAULT_CODE)) {
         return { kind: "transport" };
     }
-    if (error.is("Workflows/Workflow/Validation")) {
+    if (error.is(WorkflowErrorCode.Validation)) {
         return mapValidation(error);
     }
-    if (error.is("Workflows/Workflow/Conflict")) {
+    if (error.is(WorkflowErrorCode.Conflict)) {
         return mapConflict(error);
     }
-    if (error.is("Workflows/Workflow/NotFound")) {
+    if (error.is(WorkflowErrorCode.NotFound)) {
         return { kind: "notFound" };
     }
     return { kind: "server", message: error.message };

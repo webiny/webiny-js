@@ -10,12 +10,12 @@ import {
     WorkflowPersistenceError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { ReadableBlockingReviewsService } from "@webiny/workflows/api/features/workflow/ReadableBlockingReviews/index.js";
-import type { WorkflowBlockingReview } from "@webiny/workflows/api/domain/workflow/types.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryDeniedFolders } from "~/api/features/target/CmsEntryDeniedFolders/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { isCmsWorkflow } from "../shared/cmsWorkflows.js";
 import { DeleteCmsEntryWorkflowUseCase as UseCase } from "./abstractions.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 class DeleteCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
     public constructor(

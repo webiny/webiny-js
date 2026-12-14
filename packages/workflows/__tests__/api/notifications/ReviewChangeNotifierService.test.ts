@@ -14,12 +14,12 @@ import { FakeWebsocketConnections } from "~tests/api/__helpers/FakeWebsocketConn
 import { RecordingWebsocketsSend } from "~tests/api/__helpers/RecordingWebsocketsSend.js";
 import { RecordingReviewWebsocketSender } from "~tests/api/__helpers/RecordingReviewWebsocketSender.js";
 import { createChangeReview } from "~tests/api/__helpers/changeNotificationReviews.js";
-import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/api/features/notifications/shared/constants.js";
 import type { WorkflowReviewChangedKind } from "~/api/domain/notifications/types.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/index.js";
 import { ReviewChangeNotifierServiceFeature } from "~/api/features/notifications/ReviewChangeNotifierService/feature.js";
 import { ReviewWebsocketSender } from "~/api/features/notifications/ReviewWebsocketSender/index.js";
 import { ReviewWebsocketSenderFeature } from "~/api/features/notifications/ReviewWebsocketSender/feature.js";
+import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 const SECRET = "SECRET-TOKEN-4711";
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";

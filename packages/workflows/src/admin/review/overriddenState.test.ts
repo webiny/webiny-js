@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import { isEmptyReviewListFilter } from "~/admin/review/domain/isEmptyReviewListFilter.js";
 import { isReviewSelectable } from "~/admin/review/domain/isReviewSelectable.js";
-import { SystemWorkflow } from "~/admin/review/domain/SystemWorkflow.js";
+import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
 import { getDisplayStep } from "~/admin/review/presentation/targetReview/getDisplayStep.js";
 import { getEditorRules } from "~/admin/review/presentation/targetReview/getEditorRules.js";
 import { getReviewKind } from "~/admin/review/presentation/targetReview/getReviewKind.js";
@@ -22,11 +18,13 @@ import { getAttempts } from "~/admin/review/presentation/reviewDetails/getAttemp
 import { getExpandedStepId } from "~/admin/review/presentation/reviewDetails/getExpandedStepId.js";
 import { createReview, createReviewWithFlags } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const LABEL = "Force published";
 
 const review = createReview({
-    state: "overridden" as ReviewStateValue,
+    state: "overridden" as ReviewState,
     currentStepId: "legal",
     currentStepState: "overridden" as never,
     steps: [
@@ -106,11 +104,6 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         site: "REVIEW_LIST_STATES",
         actual: () => REVIEW_LIST_STATES.at(-1),
         expected: { value: "overridden", label: LABEL }
-    },
-    {
-        site: "isEmptyReviewListFilter",
-        actual: () => isEmptyReviewListFilter("pool", "overridden"),
-        expected: true
     },
     {
         site: "isFilteredReviewList",

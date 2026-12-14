@@ -1,4 +1,4 @@
-import type { ReviewStateValue } from "~/admin/review/domain/ReviewState.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
 
 /*
  * What the publish gates of a content list need to know about a row, mapped by each app from its
@@ -6,7 +6,7 @@ import type { ReviewStateValue } from "~/admin/review/domain/ReviewState.js";
  */
 export interface ListPublishRow {
     // The row's `system.workflow.reviewState`: `null` for no review.
-    reviewState: ReviewStateValue | null;
+    reviewState: ReviewState | null;
     isPublished: boolean;
     // The revision was published before and is not published now.
     isUnpublished: boolean;

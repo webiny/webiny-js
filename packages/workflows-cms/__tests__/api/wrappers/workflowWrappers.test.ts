@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
-import type { WorkflowHasActiveReviewsErrorData } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { createWorkflowValues, storeWorkflow } from "~tests/api/__workflows/workflow.js";
 import { createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
 import { requestEntryReview } from "~tests/api/__helpers/engine.js";
@@ -28,6 +27,7 @@ import { StoreCmsEntryWorkflowUseCase } from "~/api/features/wrappers/StoreCmsEn
 import { DeleteCmsEntryWorkflowUseCase } from "~/api/features/wrappers/DeleteCmsEntryWorkflow/index.js";
 import { ListCmsEntryWorkflowsUseCase } from "~/api/features/wrappers/ListCmsEntryWorkflows/index.js";
 import { GetCmsEntryWorkflowUseCase } from "~/api/features/wrappers/GetCmsEntryWorkflow/index.js";
+import type { WorkflowHasActiveReviewsErrorData } from "@webiny/workflows/shared/workflow/errors.js";
 
 /** A workflow editor who can read CMS models (binding needs model read access, R38). */
 const createEditorContext = () => {

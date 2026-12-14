@@ -2,8 +2,8 @@ import type { IncomingGenericData } from "@webiny/app-websockets/types.js";
 import type { WebsocketEventHandler } from "@webiny/app-websockets/events/abstractions.js";
 import type { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import type { IReviewContentAdapter } from "~/admin/review/content/IReviewContentAdapter.js";
-import { WORKFLOWS_REVIEW_CHANGED_ACTION } from "~/admin/review/domain/constants.js";
 import type { WorkflowReviewChangedData } from "~/admin/review/notifications/abstractions.js";
+import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 interface WorkflowReviewChangedMessage extends IncomingGenericData {
     data?: WorkflowReviewChangedData;
@@ -24,7 +24,7 @@ export class ReviewChangeMessageHandler implements WebsocketEventHandler.Interfa
     ) {}
 
     async handle(event: WebsocketEventHandler.Event): Promise<void> {
-        if (event.payload.action !== WORKFLOWS_REVIEW_CHANGED_ACTION) {
+        if (event.payload.action !== WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION) {
             return;
         }
 

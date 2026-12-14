@@ -5,7 +5,6 @@ import { StepRunReachService } from "@webiny/workflows/api/features/stepRun/Step
 import { WorkflowAiToolRegistryService } from "@webiny/workflows/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
 import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { getConfigIssueField } from "@webiny/workflows/api/domain/workflow/getConfigIssueField.js";
-import { AI_STEP_TYPE, REVIEW_STEP_TYPE } from "@webiny/workflows/api/domain/workflow/stepTypes.js";
 import type { WorkflowStep } from "@webiny/workflows/api/domain/workflow/types.js";
 import { getAiActor } from "@webiny/workflows/api/domain/ai/getAiActor.js";
 import {
@@ -26,6 +25,8 @@ import {
     aiModelNotAvailableReason,
     aiToolNotAvailableReason
 } from "../aiFailureReasons.js";
+import { AI_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
 
 const fail = (message: string, stepId: string, field: string) => {
     return Result.fail(new WorkflowValidationError(message, { stepId, field }));

@@ -1,5 +1,4 @@
 import type { Review } from "~/admin/review/domain/types.js";
-import { REJECT_COMMENT_MIN_LENGTH } from "~/admin/review/domain/constants.js";
 import { getStepOwnerLabel } from "../targetReview/getStepOwnerLabel.js";
 import type { ReviewActionKind } from "./ReviewActionKind.js";
 import { getCancelDialogBody } from "./getCancelDialogBody.js";
@@ -7,6 +6,7 @@ import { getRestartDialogBody } from "./getRestartDialogBody.js";
 import type { ReviewActionDialogContext } from "./ReviewActionDialogContext.js";
 import type { ActionDialogConfirmVariant } from "./ActionDialogConfirmVariant.js";
 import type { TargetReviewActionIcon } from "../targetReview/abstractions.js";
+import { REJECT_COMMENT_MIN_LENGTH } from "~/shared/review/constants.js";
 
 export interface ActionDialogCopyParams {
     kind: ReviewActionKind;

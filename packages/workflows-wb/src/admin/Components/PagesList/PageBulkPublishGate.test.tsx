@@ -15,9 +15,6 @@ import { DiContainerProvider } from "@webiny/app";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import type { WbStatus } from "@webiny/app-website-builder/constants.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { createWorkflowsIdentityContext } from "@webiny/workflows/admin/review/testing/createWorkflowsIdentityContext.js";
@@ -25,6 +22,8 @@ import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentatio
 import "~/admin/types.js";
 import { PageBulkPublishGate } from "./PageBulkPublishGate.js";
 import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 interface FakeListVm {
     rows: Page[];
@@ -52,7 +51,7 @@ const NEEDS_REVIEW = "Publishing needs an approved review. Request a review firs
 
 const createPage = (
     entryId: string,
-    reviewState: ReviewStateValue | null,
+    reviewState: ReviewState | null,
     status: WbStatus = "draft"
 ): Page => {
     const system =

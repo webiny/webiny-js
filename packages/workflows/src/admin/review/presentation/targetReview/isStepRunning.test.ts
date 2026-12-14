@@ -3,9 +3,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { isStepRunning } from "./isStepRunning.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 describe("isStepRunning (R263)", () => {
     it("is true for an in-review step owned by an AI", () => {

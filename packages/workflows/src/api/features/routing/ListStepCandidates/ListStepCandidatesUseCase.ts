@@ -3,7 +3,6 @@ import { Review } from "~/api/domain/review/Review.js";
 import { ReviewValidationError } from "~/api/domain/review/errors.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
-import { REVIEW_STEP_TYPE } from "~/api/domain/workflow/stepTypes.js";
 import { parseReviewStepConfig } from "~/api/domain/workflow/reviewStepConfigSchema.js";
 import { canPickReviewer } from "~/api/domain/workflow/canPickReviewer.js";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
@@ -16,6 +15,7 @@ import type {
 import { toStepMembersParams } from "~/api/domain/routing/toStepMembersParams.js";
 import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluatorService/index.js";
 import { ListStepCandidatesUseCase as UseCase } from "./abstractions.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 /** A member as a picker row (R120): the exclusion's own reason first, then no read access. */
 const toStepCandidate = (member: RoutingMember, stepTeamIds: string[]): StepCandidate => {

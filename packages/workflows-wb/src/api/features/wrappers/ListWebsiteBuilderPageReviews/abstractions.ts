@@ -1,8 +1,6 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewListScope } from "@webiny/workflows/api/domain/review/ReviewListScope.js";
 import type {
     ReviewListMeta,
-    ReviewListSort,
     ReviewListWhere,
     ReviewWithViewerFlags
 } from "@webiny/workflows/api/domain/review/types.js";
@@ -11,6 +9,8 @@ import type {
     WorkflowsNotAuthorizedError
 } from "@webiny/workflows/api/domain/permissions/errors.js";
 import type { ListReviewsUseCase } from "@webiny/workflows/api/features/review/ListReviews/index.js";
+import type { ReviewListScope } from "@webiny/workflows/shared/review/ReviewListScope.js";
+import type { ReviewListSort } from "@webiny/workflows/shared/review/ReviewListSort.js";
 
 export interface ListWebsiteBuilderPageReviewsInput {
     /** `all` is open to everyone: every review with `reassign`, else the viewer's own (B7). */

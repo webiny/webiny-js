@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
 
 export interface IActiveReviewBlockCollector {
     /*
@@ -9,15 +9,15 @@ export interface IActiveReviewBlockCollector {
     /*
      * True only while an active run owns a target of one of the refusal's reviews.
      */
-    collects(data: ActiveReviewOnTrashData): boolean;
+    collects(data: ReviewActiveOnTrashErrorData): boolean;
     /*
      * Stores the refusal, reduced to the reviews each matching active run owns.
      */
-    add(data: ActiveReviewOnTrashData): void;
+    add(data: ReviewActiveOnTrashErrorData): void;
     /*
      * Returns what the run collected and forgets the run.
      */
-    drain(runId: string): ActiveReviewOnTrashData[];
+    drain(runId: string): ReviewActiveOnTrashErrorData[];
     /*
      * Stops the run from collecting; its data stays until it is drained.
      */

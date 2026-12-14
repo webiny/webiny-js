@@ -13,7 +13,6 @@ import { DiContainerProvider } from "@webiny/app";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { ModelContext } from "@webiny/app-headless-cms/admin/components/ModelProvider/index.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
@@ -21,6 +20,7 @@ import { BulkPublishGate } from "./BulkPublishGate.js";
 import { MODEL } from "~/admin/testing/models.js";
 import { NEEDS_REVIEW } from "~/admin/testing/reviewStates.js";
 import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 
 interface FakeSelection {
     selectedIds: Set<string>;

@@ -17,9 +17,9 @@ import { Result } from "@webiny/feature/admin";
 import type { BaseError } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DialogParamsContext } from "@webiny/app-admin/components/Dialogs/DialogParamsContext.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
 import { ActiveReviewTrashFeature } from "../feature.js";
 import { ActiveReviewWarningDialog } from "./ActiveReviewWarningDialog.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 // Radix needs these in jsdom.
 class ResizeObserverStub {
@@ -29,7 +29,7 @@ class ResizeObserverStub {
 }
 vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 
-const reviews: BlockingReview[] = [
+const reviews: WorkflowBlockingReview[] = [
     {
         reviewId: "review-1",
         model: "cms.article",

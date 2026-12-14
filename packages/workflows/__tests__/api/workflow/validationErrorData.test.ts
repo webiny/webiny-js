@@ -4,7 +4,6 @@ import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/feature/api";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
-import type { WorkflowValidationErrorData } from "~/api/domain/workflow/errors.js";
 import { WorkflowValidator } from "~/api/domain/workflow/WorkflowValidator.js";
 import type { WorkflowStep, WorkflowValues } from "~/api/domain/workflow/types.js";
 import { AutomationDefinition } from "~/api/features/automation/AutomationDefinition/index.js";
@@ -23,6 +22,7 @@ import {
     expectOk,
     REVIEW_TEAM_ID
 } from "~tests/api/__helpers/fixtures.js";
+import type { WorkflowValidationErrorData } from "~/shared/workflow/errors.js";
 
 const MEMBER_ID = "user-member";
 const OUTSIDER_ID = "user-outsider";

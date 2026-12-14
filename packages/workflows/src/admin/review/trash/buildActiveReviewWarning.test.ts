@@ -2,12 +2,16 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
 import { buildActiveReviewWarning } from "./buildActiveReviewWarning.js";
 import { createBlockingReview } from "~/admin/review/testing/reviewFixtures.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 // The review blocks on its second of three steps, "Legal".
-const LEGAL_STEP: Partial<BlockingReview> = { stepPosition: 2, stepCount: 3, stepName: "Legal" };
+const LEGAL_STEP: Partial<WorkflowBlockingReview> = {
+    stepPosition: 2,
+    stepCount: 3,
+    stepName: "Legal"
+};
 
 describe("buildActiveReviewWarning", () => {
     it("builds the trash texts and one line per review", () => {

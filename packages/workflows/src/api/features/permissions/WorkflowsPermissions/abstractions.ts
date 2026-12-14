@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 
 export interface IWorkflowsPermissions {
     /** `*` or `workflows.*` (D54). */

@@ -11,8 +11,6 @@ import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import type { IReviewContentTypeFilter } from "../IReviewContentTypeFilter.js";
 import type { IReviewRowProvider } from "../abstractions.js";
 import type { ReviewListRouteParams } from "../abstractions.js";
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
 import { ReviewListPresenterFeature } from "../feature.js";
 import { ReviewListDialogs } from "./ReviewListDialogs.js";
 import { ReviewListEmpty } from "./ReviewListEmpty.js";
@@ -21,6 +19,8 @@ import { ReviewListScopeControl } from "./ReviewListScopeControl.js";
 import { ReviewListStateControl } from "./ReviewListStateControl.js";
 import { ReviewListTable } from "./ReviewListTable.js";
 import { ReviewListToolbar } from "./ReviewListToolbar.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 export interface ReviewListViewProps {
     app: WorkflowAppKind;

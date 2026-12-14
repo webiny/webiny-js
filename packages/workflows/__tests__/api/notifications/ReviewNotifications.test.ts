@@ -45,7 +45,6 @@ import {
     REVIEW_TEAM_ID,
     toSaveData
 } from "~tests/api/__helpers/fixtures.js";
-import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/api/features/notifications/shared/constants.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import type { Actor, ReviewData, ReviewPick } from "~/api/domain/review/types.js";
@@ -69,6 +68,7 @@ import { RestartReviewStepUseCase } from "~/api/features/review/RestartReviewSte
 import { NotificationTransport } from "~/api/features/notifications/NotificationTransport/index.js";
 import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { ReviewTargetLink } from "~/api/features/notifications/ReviewTargetLink/index.js";
+import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 

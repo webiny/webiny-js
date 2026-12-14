@@ -1,13 +1,13 @@
 import type React from "react";
 import { createAbstraction } from "@webiny/feature/admin";
 import type { ReviewContentRef } from "~/admin/review/content/IReviewContentAdapter.js";
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListSort } from "~/admin/review/domain/ReviewListSort.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
 import type { ReviewActionKind } from "~/admin/review/presentation/actionDialog/ReviewActionKind.js";
 import type { TargetReviewActionVm } from "~/admin/review/presentation/targetReview/abstractions.js";
 import type { TargetReviewTagVariant } from "~/admin/review/presentation/targetReview/abstractions.js";
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 /*
  * What the list needs to know about one app for the rows of its namespace: the content URL and

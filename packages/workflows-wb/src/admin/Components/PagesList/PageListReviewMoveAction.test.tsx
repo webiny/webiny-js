@@ -14,12 +14,11 @@ import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { PageDtoMapper } from "@webiny/app-website-builder/domain/Page/index.js";
 import { PageListConfig } from "@webiny/app-website-builder/presentation/pages/PageList/configs/index.js";
 import { PageProvider } from "@webiny/app-website-builder/presentation/pages/PageList/hooks/usePage.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import { MOVE_BLOCKED_IN_REVIEW } from "@webiny/workflows/admin/review/presentation/targetReview/moveBlockedInReview.js";
 import "~/admin/types.js";
 import { PageListReviewMoveAction } from "./PageListReviewMoveAction.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 interface FakeMenuItemProps {
     label: string;
@@ -59,7 +58,7 @@ vi.mock("@webiny/app-admin", async importOriginal => {
 
 const { Browser } = PageListConfig;
 
-const createDto = (reviewState: ReviewStateValue | null) => {
+const createDto = (reviewState: ReviewState | null) => {
     const system =
         reviewState === null
             ? null
@@ -76,7 +75,7 @@ const createDto = (reviewState: ReviewStateValue | null) => {
     return PageDtoMapper.toDTO(page);
 };
 
-const mountActions = (reviewState: ReviewStateValue | null) => {
+const mountActions = (reviewState: ReviewState | null) => {
     render(
         <AdminUiProvider>
             <CompositionProvider>

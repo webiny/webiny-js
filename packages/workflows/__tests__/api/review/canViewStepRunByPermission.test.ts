@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { canViewStepRunByPermission } from "~/api/domain/review/canViewStepRunByPermission.js";
 import type { Actor, ReviewPermissionViewer } from "~/api/domain/review/types.js";
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
 import { aiActor, requester, reviewer } from "~tests/api/__helpers/fixtures.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 
 const NO_PERMISSIONS: WorkflowsPermissionSet = {
     fullAccess: false,

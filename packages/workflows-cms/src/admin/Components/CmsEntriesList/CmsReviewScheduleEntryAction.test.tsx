@@ -15,14 +15,13 @@ import { ContentEntryListConfig } from "@webiny/app-headless-cms/exports/admin/c
 import { ModelContext } from "@webiny/app-headless-cms/admin/components/ModelProvider/index.js";
 import { EntryProvider } from "@webiny/app-headless-cms/admin/hooks/useEntry.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import { CmsReviewScheduleEntryAction } from "./CmsReviewScheduleEntryAction.js";
 import { MODEL } from "~/admin/testing/models.js";
 import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 
 interface FakeActionProps {
     name: string;
@@ -52,7 +51,7 @@ const EntryAction = ContentEntryListConfig.Browser.Entry.Action;
 
 const WORKFLOW = { id: "workflow-1", namespaces: ["cms.article"] } as unknown as ReviewWorkflow;
 
-function createEntry(reviewState: ReviewStateValue | null, status: string): CmsContentEntry {
+function createEntry(reviewState: ReviewState | null, status: string): CmsContentEntry {
     const workflow = reviewState === null ? null : { reviewState };
 
     return {
@@ -96,7 +95,7 @@ function renderActions(entry: CmsContentEntry, workflow: ReviewWorkflow | null) 
 
 interface ScheduleCase {
     name: string;
-    reviewState: ReviewStateValue | null;
+    reviewState: ReviewState | null;
     status: string;
     workflow: ReviewWorkflow | null;
     shown: boolean;

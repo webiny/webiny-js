@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { matchesAutomationScope } from "~/api/domain/automation/matchesAutomationScope.js";
+import { AutomationScope } from "~/shared/automation/AutomationScope.js";
 
-describe("matchesAutomationScope (R136)", () => {
+describe("AutomationScope (D35, R136)", () => {
     it.each([
         { automation: ["*"], workflow: ["cms.article"], covered: true },
         { automation: ["*"], workflow: ["wb.page"], covered: true },
@@ -19,20 +19,22 @@ describe("matchesAutomationScope (R136)", () => {
     ])(
         "automation $automation, workflow $workflow: $covered",
         ({ automation, workflow, covered }) => {
-            expect(matchesAutomationScope(automation, workflow)).toBe(covered);
+            expect(AutomationScope.from(automation).covers(workflow)).toBe(covered);
         }
     );
 
     it("requires every workflow model to be covered", () => {
-        expect(matchesAutomationScope(["cms.article"], ["cms.article", "cms.page"])).toBe(false);
-        expect(matchesAutomationScope(["cms.*"], ["cms.article", "cms.page"])).toBe(true);
+        expect(AutomationScope.from(["cms.article"]).covers(["cms.article", "cms.page"])).toBe(
+            false
+        );
+        expect(AutomationScope.from(["cms.*"]).covers(["cms.article", "cms.page"])).toBe(true);
     });
 
     it("never covers a workflow without models", () => {
-        expect(matchesAutomationScope(["*"], [])).toBe(false);
+        expect(AutomationScope.from(["*"]).covers([])).toBe(false);
     });
 
     it("never covers anything when the automation lists no models", () => {
-        expect(matchesAutomationScope([], ["cms.article"])).toBe(false);
+        expect(AutomationScope.from([]).covers(["cms.article"])).toBe(false);
     });
 });

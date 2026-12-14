@@ -1,6 +1,5 @@
 import type { NonEmptyArray } from "@webiny/api/types.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/api/features/notifications/shared/constants.js";
 import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
 import type { WorkflowNotificationWebsocketData } from "~/api/domain/notifications/types.js";
 import { getNotificationDetails } from "~/api/domain/notifications/getNotificationDetails.js";
@@ -10,6 +9,7 @@ import { ReviewTargetLinkService } from "~/api/features/notifications/ReviewTarg
 import { ReviewWebsocketSender } from "~/api/features/notifications/ReviewWebsocketSender/abstractions.js";
 import { ReviewNotificationSink } from "~/api/features/notifications/ReviewNotificationSink/abstractions.js";
 import { ReviewNotifierService as Abstraction } from "./abstractions.js";
+import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
 const READ_FILTER_TEXT = "Could not check which users to notify can read the content.";

@@ -19,15 +19,14 @@ import { PageDtoMapper } from "@webiny/app-website-builder/domain/Page/index.js"
 import { PageListConfig } from "@webiny/app-website-builder/presentation/pages/PageList/configs/index.js";
 import { PageProvider } from "@webiny/app-website-builder/presentation/pages/PageList/hooks/usePage.js";
 import type { WbStatus } from "@webiny/app-website-builder/constants.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import "~/admin/types.js";
 import { PageListReviewGatedActions } from "./PageListReviewGatedActions.js";
 import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 interface FakeMenuItemProps {
     label: string;
@@ -91,7 +90,7 @@ const NEEDS_REVIEW = "Publishing needs an approved review. Request a review firs
 const REJECTED_REASON =
     "This revision was rejected. Create a new revision to fix it, then request a new review.";
 
-const createDto = (reviewState: ReviewStateValue | null, status: WbStatus) => {
+const createDto = (reviewState: ReviewState | null, status: WbStatus) => {
     const system =
         reviewState === null
             ? null
@@ -109,7 +108,7 @@ const createDto = (reviewState: ReviewStateValue | null, status: WbStatus) => {
 };
 
 interface MountParams {
-    reviewState: ReviewStateValue | null;
+    reviewState: ReviewState | null;
     workflow: ReviewWorkflow | null;
     status?: WbStatus;
 }
@@ -155,7 +154,7 @@ function getDescription(element: HTMLElement): string | undefined {
 
 interface BlockedCase {
     name: string;
-    reviewState: ReviewStateValue | null;
+    reviewState: ReviewState | null;
     reason: string;
 }
 

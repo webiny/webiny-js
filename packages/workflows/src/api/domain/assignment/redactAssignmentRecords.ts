@@ -1,5 +1,5 @@
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
 import type { AssignmentRecord } from "./types.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 
 /**
  * The assignment entries one viewer may see (spec 8, D89, D127, R96). Pure. `editor` and

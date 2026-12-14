@@ -1,7 +1,7 @@
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import type { ReviewCacheRef } from "@webiny/workflows/admin/review/cache/IReviewCacheWriter.js";
-import { SystemWorkflow } from "@webiny/workflows/admin/review/domain/SystemWorkflow.js";
+import { CachedSystemWorkflow } from "@webiny/workflows/admin/review/domain/CachedSystemWorkflow.js";
 import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import { isCmsAppName } from "~/admin/utils/appName.js";
 import { parseAppName } from "~/admin/utils/appName.js";
@@ -25,7 +25,7 @@ class CmsReviewCacheWriterImpl implements Abstraction.Interface {
         }
 
         const cachedMeta: ICmsEntryMetaWithReview = cached.meta;
-        if (SystemWorkflow.equals(cachedMeta.system?.workflow, workflow)) {
+        if (CachedSystemWorkflow.equals(cachedMeta.system?.workflow, workflow)) {
             return;
         }
 

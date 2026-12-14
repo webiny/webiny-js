@@ -3,7 +3,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { getAttempts } from "./getAttempts.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import type { ReviewStep } from "~/admin/review/domain/types.js";
 import type { ReviewStepRun } from "~/admin/review/domain/types.js";
 import { at } from "~/admin/review/testing/at.js";
@@ -11,6 +10,7 @@ import { createActor } from "~/admin/review/testing/createActor.js";
 import { createFailedAutomationStep } from "~/admin/review/testing/createAutomatedStep.js";
 import { createRunningAiStep } from "~/admin/review/testing/createAutomatedStep.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const run = (overrides: Partial<ReviewStepRun> = {}): ReviewStepRun => {
     return {

@@ -1,13 +1,12 @@
 import React from "react";
 import { Icon } from "@webiny/admin-ui";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
 import { REVIEW_TILE_ICONS } from "../../targetReview/components/reviewBarAppearance.js";
 import { REVIEW_TILE_ICON_COLORS } from "../../targetReview/components/reviewBarAppearance.js";
 import type { TargetReviewTile } from "../../targetReview/abstractions.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export interface ReviewStepCircleProps {
-    state: StepStateValue;
+    state: StepState;
     // The step runs right now (an AI or automation step): the icon is the running one.
     running: boolean;
     // The step was cut short by a cancelled review: the neutral icon of a pending step, matching
@@ -15,7 +14,7 @@ export interface ReviewStepCircleProps {
     cancelled: boolean;
 }
 
-const STEP_TILES: Record<StepStateValue, TargetReviewTile> = {
+const STEP_TILES: Record<StepState, TargetReviewTile> = {
     [StepState.Pending]: "rule",
     [StepState.Awaiting]: "hourglass_empty",
     [StepState.InReview]: "rate_review",

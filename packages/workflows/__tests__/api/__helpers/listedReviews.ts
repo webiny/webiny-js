@@ -1,11 +1,5 @@
 import type { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
-import type {
-    Actor,
-    ReviewData,
-    ReviewListReadFilter,
-    ReviewState,
-    StepState
-} from "~/api/domain/review/types.js";
+import type { Actor, ReviewData, ReviewListReadFilter } from "~/api/domain/review/types.js";
 import type { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
 import {
     ARTICLE_MODEL,
@@ -15,6 +9,8 @@ import {
     reviewer,
     toSaveData
 } from "./fixtures.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
+import type { StepState } from "~/shared/review/StepState.js";
 
 export interface ListedReviewParams {
     id: string;

@@ -1,6 +1,6 @@
-import type { ReviewListScope } from "./ReviewListScope.js";
 import type { ReviewData } from "./types.js";
 import { hasOwnedReviewStep } from "./hasOwnedReviewStep.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 
 export interface ReviewListScopeMatchParams {
     scope: ReviewListScope;

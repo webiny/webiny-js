@@ -1,20 +1,10 @@
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import type { AssignmentDecision, AssignmentSource } from "~/api/domain/assignment/types.js";
-import type { ReviewListState } from "./ReviewListState.js";
-
-export type ReviewState = "inProgress" | "approved" | "rejected" | "cancelled" | "overridden";
-
-export type StepState =
-    | "pending"
-    | "awaiting"
-    | "inReview"
-    | "approved"
-    | "rejected"
-    | "failed"
-    | "overridden";
-
-export type ActorType = "user" | "ai" | "automation";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
+import type { ActorType } from "~/shared/review/ActorType.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
+import type { StepState } from "~/shared/review/StepState.js";
 
 /** Who acted or holds a step (D3, D30). For AI and automation, `id` is the requester's id (D58). */
 export interface Actor {
@@ -169,15 +159,6 @@ export interface StepAssignmentResolution {
     records: AssignmentDecision[];
 }
 
-/** The value of `system.workflow` on the target revision (spec 4.5). */
-export interface ReviewSystemWorkflow {
-    workflowId: string;
-    reviewState: ReviewState;
-    stepId: string;
-    stepName: string;
-    stepState: StepState;
-}
-
 /**
  * The permission side of a reading user (spec 8): who acts and what the `workflows` permission
  * grants. Enough for the permission-only predicates (R41); no team lookup needed.
@@ -222,16 +203,6 @@ export interface ReviewWithViewerFlags {
     review: ReviewData;
     flags: ReviewViewerFlags;
 }
-
-/**
- * Lists sort by the last review event (D119) or by title (B2 design 2). Title sorts compare the
- * trimmed, lower-cased title.
- */
-export type ReviewListSort =
-    | "lastChangedOn_ASC"
-    | "lastChangedOn_DESC"
-    | "title_ASC"
-    | "title_DESC";
 
 /** List filters. The namespace filter is the app wrapper's `models` input (R91, R94). */
 export interface ReviewListWhere {

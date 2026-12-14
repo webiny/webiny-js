@@ -10,13 +10,13 @@ import {
     WorkflowPersistenceError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { ReadableBlockingReviewsService } from "@webiny/workflows/api/features/workflow/ReadableBlockingReviews/index.js";
-import type { WorkflowBlockingReview } from "@webiny/workflows/api/domain/workflow/types.js";
 import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { WbPageDeniedFolders } from "~/api/features/target/WbPageDeniedFolders/index.js";
 import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";
 import { isWbWorkflow } from "../shared/wbWorkflows.js";
 import { DeleteWebsiteBuilderPageWorkflowUseCase as UseCase } from "./abstractions.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 class DeleteWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
     public constructor(

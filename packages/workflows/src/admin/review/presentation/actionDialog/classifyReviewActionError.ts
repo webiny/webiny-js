@@ -1,4 +1,6 @@
 import type { BaseError } from "@webiny/feature/admin";
+import { PermissionsErrorCode } from "~/shared/permissions/errors.js";
+import { ReviewErrorCode } from "~/shared/review/errors.js";
 
 export type ReviewActionErrorKind =
     | "conflict"
@@ -9,14 +11,14 @@ export type ReviewActionErrorKind =
     | "generic";
 
 const CONFLICT_CODES: string[] = [
-    "Workflows/Review/StepNotCurrent",
-    "Workflows/Review/InvalidState",
-    "Workflows/Review/NotOwner",
-    "Workflows/Review/AlreadyOwner",
-    "Workflows/Review/StepNotTakeable",
-    "Workflows/Review/StepNotReassignable",
-    "Workflows/Review/ReassignTargetInvalid",
-    "Workflows/Review/AlreadyActive"
+    ReviewErrorCode.StepNotCurrent,
+    ReviewErrorCode.InvalidState,
+    ReviewErrorCode.NotOwner,
+    ReviewErrorCode.AlreadyOwner,
+    ReviewErrorCode.StepNotTakeable,
+    ReviewErrorCode.StepNotReassignable,
+    ReviewErrorCode.ReassignTargetInvalid,
+    ReviewErrorCode.AlreadyActive
 ];
 
 /*
@@ -27,17 +29,17 @@ export const classifyReviewActionError = (error: BaseError<any>): ReviewActionEr
     if (CONFLICT_CODES.includes(error.code)) {
         return "conflict";
     }
-    if (error.is("Workflows/Review/Validation")) {
+    if (error.is(ReviewErrorCode.Validation)) {
         return "validation";
     }
-    if (error.is("Workflows/Workflow/NotAuthorized")) {
+    if (error.is(PermissionsErrorCode.NotAuthorized)) {
         return "notAuthorized";
     }
-    if (error.is("Workflows/Review/NotFound")) {
+    if (error.is(ReviewErrorCode.NotFound)) {
         return "notFound";
     }
     // R266: the review was saved, only the content sync failed.
-    if (error.is("Workflows/Review/TargetSync")) {
+    if (error.is(ReviewErrorCode.TargetSync)) {
         return "targetSync";
     }
     return "generic";

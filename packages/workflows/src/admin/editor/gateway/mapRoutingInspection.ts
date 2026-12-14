@@ -1,4 +1,3 @@
-import type { AssignmentStrategy } from "~/admin/editor/model/assignment/AssignmentStrategy.js";
 import type { RoutingInspection } from "~/admin/editor/domain/types.js";
 import type { RoutingOwner } from "~/admin/editor/domain/types.js";
 import type { RoutingSkippedPerson } from "~/admin/editor/domain/types.js";
@@ -6,8 +5,9 @@ import type { RoutingTraceEntry } from "~/admin/editor/domain/types.js";
 import type { RoutingInspectionDto } from "./dto.js";
 import type { RoutingSkippedPersonDto } from "./dto.js";
 import type { RoutingTraceEntryDto } from "./dto.js";
+import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 
-const toAssignmentStrategy = (strategy: string): AssignmentStrategy => {
+const toAssignmentStrategy = (strategy: string): RoutingStrategy => {
     if (strategy === "roundRobin") {
         return "roundRobin";
     }

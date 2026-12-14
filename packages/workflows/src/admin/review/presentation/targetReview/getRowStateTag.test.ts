@@ -2,10 +2,10 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { toReviewListRow } from "~/admin/review/domain/toReviewListRow.js";
 import { createReviewListItem } from "~/admin/review/testing/createReviewListItem.js";
 import { getRowStateTag } from "./getRowStateTag.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 describe("getRowStateTag", () => {
     it("returns the step-state tag of a row with a step state", () => {

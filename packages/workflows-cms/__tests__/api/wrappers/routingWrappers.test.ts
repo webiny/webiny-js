@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import type { ReviewReassignTargetInvalidErrorData } from "@webiny/workflows/api/domain/review/errors.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { SaveWorkflowSettingsUseCase } from "@webiny/workflows/api/features/settings/SaveWorkflowSettings/index.js";
 import {
@@ -51,6 +50,7 @@ import { ListCmsEntryStepCandidatesUseCase } from "~/api/features/wrappers/ListC
 import { ListCmsEntryReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListCmsEntryReviewStepCandidates/index.js";
 import { InspectCmsEntryRoutingUseCase } from "~/api/features/wrappers/InspectCmsEntryRouting/index.js";
 import { CmsEntryFolderExistsUseCase } from "~/api/features/wrappers/CmsEntryFolderExists/index.js";
+import type { ReviewReassignTargetInvalidErrorData } from "@webiny/workflows/shared/review/errors.js";
 
 /** CMS permissions of the users routing evaluates as candidates (`CandidateReadAccess`). */
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {

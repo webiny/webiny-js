@@ -1,5 +1,5 @@
 import type { ReviewStep } from "~/admin/review/domain/types.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 /*
  * A step is running when it is in review and its owner is not a person, that is an AI or an

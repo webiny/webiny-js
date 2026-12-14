@@ -7,11 +7,11 @@ import type { ReviewWithFlagsDto } from "~/admin/review/gateway/dto.js";
 import type { ReviewStepRunInfoDto } from "~/admin/review/gateway/dto.js";
 import type { StepCandidateDto } from "~/admin/review/gateway/dto.js";
 import type { WorkflowDto } from "~/admin/review/gateway/dto.js";
-import type { ReviewForDeleteAction } from "~/admin/review/domain/types.js";
 import type { ReviewTarget } from "~/admin/review/domain/types.js";
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
-import type { ReviewListSort } from "~/admin/review/domain/ReviewListSort.js";
+import type { ReviewActiveOnTrashAction } from "~/shared/review/ReviewActiveOnTrashAction.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
 export interface ListStepCandidatesParams {
     workflowId: string;
@@ -77,7 +77,7 @@ export interface CancelForDeleteParams {
     namespace: string;
     targetId: string;
     targetRevisionId: string | null;
-    action: ReviewForDeleteAction;
+    action: ReviewActiveOnTrashAction;
 }
 
 export interface GetStepRunParams {

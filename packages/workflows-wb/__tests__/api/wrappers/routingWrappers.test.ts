@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import type { ReviewReassignTargetInvalidErrorData } from "@webiny/workflows/api/domain/review/errors.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { SaveWorkflowSettingsUseCase } from "@webiny/workflows/api/features/settings/SaveWorkflowSettings/index.js";
@@ -49,6 +48,7 @@ import { ListWebsiteBuilderPageStepCandidatesUseCase } from "~/api/features/wrap
 import { ListWebsiteBuilderPageReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviewStepCandidates/index.js";
 import { InspectWebsiteBuilderPageRoutingUseCase } from "~/api/features/wrappers/InspectWebsiteBuilderPageRouting/index.js";
 import { WebsiteBuilderPageFolderExistsUseCase } from "~/api/features/wrappers/WebsiteBuilderPageFolderExists/index.js";
+import type { ReviewReassignTargetInvalidErrorData } from "@webiny/workflows/shared/review/errors.js";
 
 /** Page permissions of the users routing evaluates as candidates (`CandidateReadAccess`). */
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {

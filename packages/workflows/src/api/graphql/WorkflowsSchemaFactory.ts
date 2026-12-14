@@ -16,9 +16,9 @@ import { ListWorkflowUsersUseCase } from "~/api/features/config/ListWorkflowUser
 import { ListWorkflowTeamsUseCase } from "~/api/features/config/ListWorkflowTeams/index.js";
 import { ListReviewCandidateTeamsUseCase } from "~/api/features/review/ListReviewCandidateTeams/index.js";
 import { ListReviewsAcrossAppsUseCase } from "~/api/features/review/ListReviewsAcrossApps/index.js";
-import { REVIEW_STEP_TYPE } from "~/api/domain/workflow/stepTypes.js";
 import { parseReviewStepConfig } from "~/api/domain/workflow/reviewStepConfigSchema.js";
 import type { WorkflowExclusion, WorkflowSettingsInput } from "~/api/domain/settings/types.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 interface GetSettingsArgs {
     includeExpired?: boolean | null;

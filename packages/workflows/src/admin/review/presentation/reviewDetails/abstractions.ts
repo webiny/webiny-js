@@ -1,11 +1,11 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
 import type { TargetReviewActionKind } from "../targetReview/abstractions.js";
 import type { TargetReviewActionVm } from "../targetReview/abstractions.js";
 import type { TargetReviewOpenAction } from "../targetReview/abstractions.js";
 import type { TargetReviewTag } from "../targetReview/abstractions.js";
 import type { TargetReviewTagVariant } from "../targetReview/abstractions.js";
 import type { AttemptOutcomeTone } from "./AttemptOutcomeTone.js";
+import type { StepState } from "~/shared/review/StepState.js";
 
 // Field id → field label of the reviewed content, so AI issues name the field as the form does.
 export type ReviewFieldLabels = Record<string, string>;
@@ -80,7 +80,7 @@ export interface ReviewDetailsStepVm {
     title: string;
     color: string;
     typeLabel: string;
-    state: StepStateValue;
+    state: StepState;
     stateLabel: string;
     stateVariant: TargetReviewTagVariant;
     ownerLine: string | null;

@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getAiActor } from "~/api/domain/ai/getAiActor.js";
 import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
-import {
-    AI_STEP_TYPE,
-    AUTOMATION_STEP_TYPE,
-    REVIEW_STEP_TYPE
-} from "~/api/domain/workflow/stepTypes.js";
 import { requester } from "~tests/api/__helpers/fixtures.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 describe("AI_STEP_TYPE (R164)", () => {
     it("is the stored id of the AI step type, next to the built-in ones", () => {

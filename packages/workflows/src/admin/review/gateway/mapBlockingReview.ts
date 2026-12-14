@@ -1,8 +1,8 @@
 import type { BlockingReviewDto } from "./dto.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 // Maps a `WorkflowsBlockingReview` (R265): the review in progress that blocks a bulk trash.
-export const mapBlockingReview = (dto: BlockingReviewDto): BlockingReview => {
+export const mapBlockingReview = (dto: BlockingReviewDto): WorkflowBlockingReview => {
     return {
         reviewId: dto.reviewId,
         model: dto.model,

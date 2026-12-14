@@ -1,12 +1,12 @@
 import { isRecord } from "~/admin/editor/model/isRecord.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 export interface BlockedDeleteData {
     count: number;
-    reviews: BlockingReview[];
+    reviews: WorkflowBlockingReview[];
 }
 
-function readReview(value: unknown): BlockingReview | null {
+function readReview(value: unknown): WorkflowBlockingReview | null {
     if (!isRecord(value)) {
         return null;
     }
@@ -54,7 +54,7 @@ export const readBlockedDeleteData = (data: unknown): BlockedDeleteData => {
         return { count: 0, reviews: [] };
     }
     const entries = Array.isArray(data.reviews) ? data.reviews : [];
-    const reviews: BlockingReview[] = [];
+    const reviews: WorkflowBlockingReview[] = [];
     for (const entry of entries) {
         const review = readReview(entry);
         if (review !== null) {

@@ -1,4 +1,6 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { AiTool } from "~/admin/editor/domain/types.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { readAiConfig } from "./readAiConfig.js";
@@ -68,13 +70,13 @@ function getAiSummary(step: EditorStep, context: StepContext): string {
  * no form for and for a People step while teams are off. Pure.
  */
 export const getStepSummary = (step: EditorStep, context: StepContext): string => {
-    if (step.type === StepTypeId.Review) {
+    if (step.type === REVIEW_STEP_TYPE) {
         return getReviewSummary(step, context);
     }
-    if (step.type === StepTypeId.Automation) {
+    if (step.type === AUTOMATION_STEP_TYPE) {
         return getAutomationSummary(step, context);
     }
-    if (step.type === StepTypeId.Ai) {
+    if (step.type === AI_STEP_TYPE) {
         return getAiSummary(step, context);
     }
     return "";

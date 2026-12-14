@@ -1,4 +1,4 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { EditorStepType } from "~/admin/editor/domain/types.js";
 
 /*
@@ -6,6 +6,6 @@ import type { EditorStepType } from "~/admin/editor/domain/types.js";
  * `listAiModels` exists too (`research2-api.md` C).
  */
 export const isAiEditable = (stepTypes: EditorStepType[]): boolean => {
-    const row = stepTypes.find(item => item.type === StepTypeId.Ai);
+    const row = stepTypes.find(item => item.type === AI_STEP_TYPE);
     return row !== undefined && row.available && row.configSchema !== null;
 };

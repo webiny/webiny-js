@@ -1,7 +1,9 @@
 import { createJsonSchemaValidator } from "@webiny/app-admin/features/formModel/jsonSchema/createJsonSchemaValidator.js";
 import { HEX_COLOUR_MESSAGE } from "~/admin/editor/domain/stepColours.js";
 import { isHexColour } from "~/admin/editor/domain/isHexColour.js";
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { getMissingRequiredSettings } from "./getMissingRequiredSettings.js";
@@ -119,13 +121,13 @@ function validateTypeConfig(
     step: EditorStep,
     params: ValidateWorkflowDraftParams
 ): StepFieldError[] {
-    if (step.type === StepTypeId.Review) {
+    if (step.type === REVIEW_STEP_TYPE) {
         return validateReviewStep(step, params);
     }
-    if (step.type === StepTypeId.Automation) {
+    if (step.type === AUTOMATION_STEP_TYPE) {
         return validateAutomationStep(step, params.automations);
     }
-    if (step.type === StepTypeId.Ai && params.aiEditable) {
+    if (step.type === AI_STEP_TYPE && params.aiEditable) {
         return validateAiStep(step);
     }
     return [];

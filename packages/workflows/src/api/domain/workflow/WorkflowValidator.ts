@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { WorkflowValidationError } from "./errors.js";
-import type { WorkflowValidationErrorData } from "./errors.js";
 import type { WorkflowStep, WorkflowValues } from "./types.js";
+import type { WorkflowValidationErrorData } from "~/shared/workflow/errors.js";
 
 /**
  * Whether an app knows the model: `WorkflowModelParserService` parses it (each app adapter

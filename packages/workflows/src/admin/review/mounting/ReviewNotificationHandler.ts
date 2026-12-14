@@ -1,9 +1,9 @@
 import type { IncomingGenericData } from "@webiny/app-websockets/types.js";
 import type { WebsocketEventHandler } from "@webiny/app-websockets/events/abstractions.js";
 import type { IReviewContentAdapter } from "~/admin/review/content/IReviewContentAdapter.js";
-import { WORKFLOWS_NOTIFICATION_ACTION } from "~/admin/review/domain/constants.js";
 import type { ReviewNotificationService } from "~/admin/review/notifications/abstractions.js";
 import type { WorkflowsNotificationData } from "~/admin/review/notifications/abstractions.js";
+import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 interface WorkflowsNotificationMessage extends IncomingGenericData {
     data?: WorkflowsNotificationData;
@@ -21,7 +21,7 @@ export class ReviewNotificationHandler implements WebsocketEventHandler.Interfac
     ) {}
 
     async handle(event: WebsocketEventHandler.Event): Promise<void> {
-        if (event.payload.action !== WORKFLOWS_NOTIFICATION_ACTION) {
+        if (event.payload.action !== WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION) {
             return;
         }
 

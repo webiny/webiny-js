@@ -1,7 +1,6 @@
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "~/admin/review/domain/ReviewState.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
-const LABELS: Record<ReviewStateValue, string> = {
+const LABELS: Record<ReviewState, string> = {
     [ReviewState.InProgress]: "In progress",
     [ReviewState.Approved]: "Approved",
     [ReviewState.Rejected]: "Rejected",
@@ -9,6 +8,6 @@ const LABELS: Record<ReviewStateValue, string> = {
     [ReviewState.Overridden]: "Force published"
 };
 
-export const getListReviewStateLabel = (state: ReviewStateValue): string => {
+export const getListReviewStateLabel = (state: ReviewState): string => {
     return LABELS[state];
 };

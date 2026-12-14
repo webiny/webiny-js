@@ -2,15 +2,12 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { toReviewListRow } from "~/admin/review/domain/toReviewListRow.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createReviewListItem } from "~/admin/review/testing/createReviewListItem.js";
 import type { ReviewListItemOverrides } from "~/admin/review/testing/createReviewListItem.js";
 import type { IReviewRowBinding } from "./abstractions.js";
 import { formatLastChange } from "./formatLastChange.js";
-import { getDefaultReviewListSort } from "./getDefaultReviewListSort.js";
 import { getListOwnerLabel } from "./getListOwnerLabel.js";
 import { getListReviewStateLabel } from "./getListReviewStateLabel.js";
 import { getListRowActions } from "./getListRowActions.js";
@@ -31,36 +28,15 @@ import { REVIEW_LIST_STATES } from "./reviewListStates.js";
 import { toggleReviewListSort } from "./toggleReviewListSort.js";
 import { toReviewListTableSorting } from "./toReviewListTableSorting.js";
 import { getClickedReviewListSortField } from "./getClickedReviewListSortField.js";
-import { isEmptyReviewListFilter } from "~/admin/review/domain/isEmptyReviewListFilter.js";
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 
 const row = (overrides: ReviewListItemOverrides = {}) => {
     return toReviewListRow(createReviewListItem(overrides));
 };
 
 describe("review list pure functions", () => {
-    it("sorts waiting work oldest first and everything else newest first (QBZ-69, B2 design 1)", () => {
-        const scopes: ReviewListScope[] = [
-            "assignedToMe",
-            "pool",
-            "teamInReview",
-            "myRequests",
-            "all"
-        ];
-        const states: ReviewListState[] = ["all", "inReview", "failed", "approved", "rejected"];
-        for (const scope of scopes) {
-            for (const state of states) {
-                const oldestFirst =
-                    scope === "pool" ||
-                    (scope !== "myRequests" && (state === "inReview" || state === "failed"));
-                expect(getDefaultReviewListSort(scope, state)).toBe(
-                    oldestFirst ? "lastChangedOn_ASC" : "lastChangedOn_DESC"
-                );
-            }
-        }
-    });
-
     it("flips the active sort and starts another field ascending", () => {
         expect(toggleReviewListSort("lastChangedOn_ASC", "lastChangedOn")).toBe(
             "lastChangedOn_DESC"
@@ -111,11 +87,6 @@ describe("review list pure functions", () => {
             "teamInReview×failed"
         ];
         for (const scope of REVIEW_LIST_SCOPES.map(item => item.value)) {
-            for (const state of REVIEW_LIST_STATES.map(item => item.value)) {
-                expect(isEmptyReviewListFilter(scope, state)).toBe(
-                    empty.includes(`${scope}×${state}`)
-                );
-            }
             expect(
                 getReviewListStates(scope)
                     .filter(item => item.disabled)

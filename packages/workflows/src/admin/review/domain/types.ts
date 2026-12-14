@@ -1,13 +1,10 @@
-import type { ReviewStateValue } from "./ReviewState.js";
-import type { StepStateValue } from "./StepState.js";
-import type { StepRunTaskStatus } from "./StepRunTaskStatus.js";
-
-export type ReviewActorType = "user" | "ai" | "automation";
-
-export type ReviewForDeleteAction = "trash" | "delete";
+import type { ActorType } from "~/shared/review/ActorType.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
+import type { StepState } from "~/shared/review/StepState.js";
+import type { StepRunTaskStatus } from "~/shared/review/StepRunTaskStatus.js";
 
 export interface ReviewActor {
-    type: ReviewActorType;
+    type: ActorType;
     id: string;
     displayName: string;
     identityType: string | null;
@@ -58,7 +55,7 @@ export interface ReviewStep {
     color: string;
     description: string | null;
     type: string;
-    state: StepStateValue;
+    state: StepState;
     owner: ReviewActor | null;
     comment: string | null;
     pickedUserId: string | null;
@@ -102,11 +99,11 @@ export interface Review {
     targetRevisionId: string;
     title: string;
     isActive: boolean;
-    state: ReviewStateValue;
+    state: ReviewState;
     currentStepId: string | null;
     currentStepType: string | null;
     currentOwnerId: string | null;
-    currentStepState: StepStateValue | null;
+    currentStepState: StepState | null;
     currentCandidateTeamIds: string[];
     targetContext: ReviewTargetContext;
     workflowName: string;
@@ -168,17 +165,6 @@ export interface StepCandidate {
     excludedReason: string | null;
 }
 
-export interface BlockingReview {
-    reviewId: string;
-    model: string;
-    targetId: string;
-    targetRevisionId: string;
-    title: string;
-    stepPosition: number;
-    stepCount: number;
-    stepName: string;
-}
-
 /*
  * What workflows tells about one step's background task (R257): only these fields, never the task
  * input, output or logs (R146).
@@ -194,12 +180,6 @@ export interface ReviewStepRunInfo {
     reason: string | null;
 }
 
-export interface ActiveReviewOnTrashData {
-    model: string;
-    action: ReviewForDeleteAction;
-    reviews: BlockingReview[];
-}
-
 /*
  * One row of a review list, app-neutral (R206). Private state of `ReviewListPresenter`, never a
  * view model (R234).
@@ -210,12 +190,12 @@ export interface ReviewListRow {
     targetId: string;
     targetRevisionId: string;
     title: string;
-    reviewState: ReviewStateValue;
+    reviewState: ReviewState;
     stepId: string | null;
     stepTitle: string | null;
     // The current step's colour; null without a current step, so the row renders no dot.
     stepColor: string | null;
-    stepState: StepStateValue | null;
+    stepState: StepState | null;
     owner: ReviewActor | null;
     requester: ReviewActor;
     lastChangedOn: string;
@@ -233,18 +213,8 @@ export interface ReviewListMeta {
 // `meta.system.workflow` of a target revision in the shape the lists select (R213).
 export interface SystemWorkflowValue {
     workflowId: string;
-    reviewState: ReviewStateValue;
+    reviewState: ReviewState;
     stepId: string | null;
     stepName: string | null;
-    stepState: StepStateValue | null;
-}
-
-/*
- * The viewer's `workflows` permission as the client reads it (R259): `fullAccess` is `workflows.*`
- * or `*`; `editor` and `reassign` include full access.
- */
-export interface WorkflowsPermissionSet {
-    fullAccess: boolean;
-    editor: boolean;
-    reassign: boolean;
+    stepState: StepState | null;
 }

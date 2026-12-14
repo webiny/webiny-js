@@ -2,12 +2,12 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
 import { mergeBlockingReviews } from "./mergeBlockingReviews.js";
 import { createBlockingReview } from "~/admin/review/testing/reviewFixtures.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
-function data(reviews: BlockingReview[]): ActiveReviewOnTrashData {
+function data(reviews: WorkflowBlockingReview[]): ReviewActiveOnTrashErrorData {
     return { model: "cms.article", action: "trash", reviews };
 }
 

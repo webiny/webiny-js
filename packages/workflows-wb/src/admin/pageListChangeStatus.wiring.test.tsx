@@ -25,15 +25,14 @@ import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared
 import { PageListCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import { TableRowMapper as BaseTableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/TableRowMapper.js";
 import { ReviewNotificationService } from "@webiny/workflows/admin/review/notifications/abstractions.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import "~/admin/types.js";
 import { WebsiteBuilderWorkflows } from "~/admin/index.js";
 import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 interface MenuItemStubProps {
     label: string;
@@ -147,7 +146,7 @@ const { Browser } = PageListConfig;
 
 const WORKFLOW = { id: "workflow-1", namespaces: ["wb.page"] } as unknown as ReviewWorkflow;
 
-const createDto = (reviewState: ReviewStateValue | null) => {
+const createDto = (reviewState: ReviewState | null) => {
     let system = null;
     if (reviewState !== null) {
         system = {
@@ -186,7 +185,7 @@ const waitForActions = async () => {
 
 const mountRoot = (
     enabled: boolean,
-    reviewState: ReviewStateValue | null,
+    reviewState: ReviewState | null,
     workflow: ReviewWorkflow | null = null
 ) => {
     flags.enabled = enabled;

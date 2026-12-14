@@ -1,5 +1,5 @@
 import type { Review } from "~/admin/review/domain/types.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 /*
  * The title of the step that is next after an approval, from the review the approval returned:

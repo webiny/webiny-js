@@ -1,4 +1,4 @@
-import type { ReviewListSort } from "~/api/domain/review/types.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
 /**
  * Where a list call stopped (R92), by value rather than by position: the sort it was read in, the

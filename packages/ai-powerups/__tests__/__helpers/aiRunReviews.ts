@@ -1,10 +1,5 @@
 import { getAiActor } from "@webiny/workflows/api/domain/ai/getAiActor.js";
-import type {
-    Actor,
-    ReviewData,
-    ReviewStep,
-    StepState
-} from "@webiny/workflows/api/domain/review/types.js";
+import type { Actor, ReviewData, ReviewStep } from "@webiny/workflows/api/domain/review/types.js";
 import type { StepRunTaskIdentity } from "@webiny/workflows/api/domain/review/getStaleStepRunReason.js";
 import {
     AI_MODEL,
@@ -14,6 +9,7 @@ import {
     createAiStepConfig,
     requester
 } from "./aiStepFixtures.js";
+import type { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 export const AI_REVIEW_ID = createAiReview().toData().id;
 export const AI_TASK_ID = "task-1";

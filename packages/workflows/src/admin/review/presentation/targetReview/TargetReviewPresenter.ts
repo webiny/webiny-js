@@ -6,7 +6,6 @@ import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import { GetBoundWorkflowUseCase } from "~/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/admin/review/useCases/getTargetReview/abstractions.js";
 import { ReviewChangedEvent } from "~/admin/review/events/ReviewChangedEvent.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import { ForcePublishPermission } from "~/admin/domain/permissions/ForcePublishPermission.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 import { TargetReviewPresenter as Abstraction } from "./abstractions.js";
@@ -21,6 +20,9 @@ import { buildTargetReviewViewModel } from "./buildTargetReviewViewModel.js";
 import { getContentNotice } from "./getContentNotice.js";
 import { getFinishedAutomatedStep } from "./getFinishedAutomatedStep.js";
 import { getTargetIdFromRevisionId } from "./getTargetIdFromRevisionId.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { PermissionsErrorCode } from "~/shared/permissions/errors.js";
+import { ReviewErrorCode } from "~/shared/review/errors.js";
 
 class TargetReviewPresenterImpl implements Abstraction.Interface {
     private params: TargetReviewInitParams | null = null;
@@ -151,7 +153,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             return;
         }
         if (workflowResult.isFail()) {
-            if (!workflowResult.error.is("Workflows/Review/WorkflowNotFound")) {
+            if (!workflowResult.error.is(ReviewErrorCode.WorkflowNotFound)) {
                 this.applyFailure(workflowResult.error);
                 return;
             }
@@ -373,7 +375,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.review = null;
         this.status = "failed";
         this.failureKind = "error";
-        if (error.is("Workflows/Workflow/NotAuthorized")) {
+        if (error.is(PermissionsErrorCode.NotAuthorized)) {
             this.failureKind = "noAccess";
         }
     }

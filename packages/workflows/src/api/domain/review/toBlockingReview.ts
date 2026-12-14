@@ -1,5 +1,5 @@
-import type { WorkflowBlockingReview } from "~/api/domain/workflow/types.js";
 import type { ReviewData } from "./types.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 /**
  * Where an in-progress review stands, for the delete-blocked error (D115). An in-progress review

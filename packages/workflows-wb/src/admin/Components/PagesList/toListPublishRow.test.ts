@@ -2,10 +2,10 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import "~/admin/types.js";
 import { toListPublishRow } from "./toListPublishRow.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 describe("toListPublishRow", () => {
     it("reads the review state and the status of a page", () => {

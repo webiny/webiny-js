@@ -2,16 +2,15 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "~/admin/review/domain/ReviewState.js";
 import type { ListPublishRow } from "./ListPublishRow.js";
 import { getSelectionPublishDisabledReason } from "./getSelectionPublishDisabledReason.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 // The editor rules' own texts (`getEditorRules`).
 const CHECKING = "Checking review status…";
 const NEEDS_REVIEW = "Publishing needs an approved review. Request a review first.";
 
-function createRow(reviewState: ReviewStateValue | null): ListPublishRow {
+function createRow(reviewState: ReviewState | null): ListPublishRow {
     return { reviewState, isPublished: false, isUnpublished: false };
 }
 

@@ -3,7 +3,7 @@ import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { WorkflowsPermissions } from "~/api/features/permissions/WorkflowsPermissions/index.js";
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 
 const resolveChecker = async (permissions: SecurityPermission[]) => {
     const { context } = await createContextHandler({ permissions });

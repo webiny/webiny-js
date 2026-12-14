@@ -1,8 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
-import type { ReviewListSort } from "~/admin/review/domain/ReviewListSort.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
 import { REVIEW_WIDGET_PAGE_SIZE } from "~/admin/review/domain/constants.js";
 import type { ReviewListRow } from "~/admin/review/domain/types.js";
 import { toReviewListRow } from "~/admin/review/domain/toReviewListRow.js";
@@ -22,6 +20,8 @@ import type { ReviewWidgetKind } from "./abstractions.js";
 import type { ReviewWidgetRowVm } from "./abstractions.js";
 import type { ReviewWidgetStatus } from "./abstractions.js";
 import type { ReviewWidgetTab } from "./abstractions.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 /*
  * One dashboard widget over the reviews of every app (D1): one list call across apps, rows bound

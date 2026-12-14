@@ -1,4 +1,6 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { AutomationDefinition, EditorStep } from "~/admin/editor/domain/types.js";
 import { getAssignmentSummary } from "./getAssignmentSummary.js";
 import { getReviewTeamNames } from "./getReviewTeamNames.js";
@@ -101,13 +103,13 @@ function getAiDetails(step: EditorStep, context: StepContext): StepDetailRow[] {
  * the definition's key setting under its schema title. A row without a value is left out; a type the editor has no form for has none. Pure.
  */
 export const getStepDetails = (step: EditorStep, context: StepContext): StepDetailRow[] => {
-    if (step.type === StepTypeId.Review) {
+    if (step.type === REVIEW_STEP_TYPE) {
         return getReviewDetails(step, context);
     }
-    if (step.type === StepTypeId.Automation) {
+    if (step.type === AUTOMATION_STEP_TYPE) {
         return getAutomationDetails(step, context);
     }
-    if (step.type === StepTypeId.Ai) {
+    if (step.type === AI_STEP_TYPE) {
         return getAiDetails(step, context);
     }
     return [];

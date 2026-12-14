@@ -5,10 +5,10 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { WebsocketEvent } from "@webiny/app-websockets/events/WebsocketEvent.js";
 import type { IReviewContentAdapter } from "~/admin/review/content/IReviewContentAdapter.js";
-import { WORKFLOWS_NOTIFICATION_ACTION } from "~/admin/review/domain/constants.js";
 import type { WorkflowsNotificationData } from "~/admin/review/notifications/abstractions.js";
 import type { ReviewNotificationService } from "~/admin/review/notifications/abstractions.js";
 import { ReviewNotificationHandler } from "./ReviewNotificationHandler.js";
+import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 const data: WorkflowsNotificationData = {
     event: "assigned",
@@ -46,9 +46,14 @@ describe("ReviewNotificationHandler", () => {
     it("ignores a malformed message without data or namespace", async () => {
         const { handle, handler } = setup();
 
-        await handler.handle(new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_ACTION }));
         await handler.handle(
-            new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_ACTION, data: { title: "x" } })
+            new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION })
+        );
+        await handler.handle(
+            new WebsocketEvent({
+                action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION,
+                data: { title: "x" }
+            })
         );
 
         expect(handle).not.toHaveBeenCalled();
@@ -59,7 +64,7 @@ describe("ReviewNotificationHandler", () => {
 
         await handler.handle(
             new WebsocketEvent({
-                action: WORKFLOWS_NOTIFICATION_ACTION,
+                action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION,
                 data: { ...data, namespace: "wb.page" }
             })
         );
@@ -70,7 +75,9 @@ describe("ReviewNotificationHandler", () => {
     it("passes a matching message to the service with the adapter's URL", async () => {
         const { handle, adapter, handler } = setup();
 
-        await handler.handle(new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_ACTION, data }));
+        await handler.handle(
+            new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION, data })
+        );
 
         expect(adapter.getContentUrl).toHaveBeenCalledWith({
             namespace: "cms.article",
@@ -90,7 +97,7 @@ describe("ReviewNotificationHandler", () => {
         const withLink = { ...data, link: "reviewDetails", linkLabel: "View review details" };
 
         await handler.handle(
-            new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_ACTION, data: withLink })
+            new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION, data: withLink })
         );
 
         expect(handle).toHaveBeenCalledWith({
@@ -107,7 +114,9 @@ describe("ReviewNotificationHandler", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
         await expect(
-            handler.handle(new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_ACTION, data }))
+            handler.handle(
+                new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION, data })
+            )
         ).resolves.toBeUndefined();
 
         expect(error).toHaveBeenCalledTimes(1);

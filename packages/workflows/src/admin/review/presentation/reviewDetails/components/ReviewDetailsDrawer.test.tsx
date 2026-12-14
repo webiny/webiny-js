@@ -16,8 +16,6 @@ import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import { ReviewToasts } from "~/admin/review/toasts/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import type { IPermission } from "@webiny/app-admin/domain/Identity.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import { ReviewActionDialogPresenterFeature } from "../../actionDialog/feature.js";
 import { ReviewDetailsPresenterFeature } from "../feature.js";
 import type { ReviewDetailsDrawerProps } from "./ReviewDetailsDrawer.js";
@@ -38,6 +36,8 @@ import { createWorkflowsIdentityContext } from "~/admin/review/testing/createWor
 import { at } from "~/admin/review/testing/at.js";
 import { TaskPermissionsFeature } from "@webiny/background-tasks/admin/features/permissions/index.js";
 import { createRunningAiStep } from "~/admin/review/testing/createAutomatedStep.js";
+import { StepState } from "~/shared/review/StepState.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 const createContainer = (fakes: ReviewUseCaseFakes, permissions: IPermission[] = []) => {
     const container = new Container();

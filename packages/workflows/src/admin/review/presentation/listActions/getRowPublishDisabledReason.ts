@@ -1,20 +1,19 @@
 import { getEditorRules } from "~/admin/review/presentation/targetReview/getEditorRules.js";
 import type { TargetReviewKind } from "~/admin/review/presentation/targetReview/abstractions.js";
 import type { TargetReviewStatus } from "~/admin/review/presentation/targetReview/abstractions.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "~/admin/review/domain/ReviewState.js";
 import type { BoundWorkflowPresenter } from "~/admin/review/presentation/boundWorkflow/abstractions.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 export interface RowPublishDisabledReasonParams {
     workflowStatus: BoundWorkflowPresenter.Status;
     // The row's `system.workflow.reviewState`: `null` for no review.
-    reviewState: ReviewStateValue | null;
+    reviewState: ReviewState | null;
     // The revision was published before and is not published now.
     isUnpublished: boolean;
 }
 
 // A cancelled review is no review (D75).
-const toReviewKind = (reviewState: ReviewStateValue | null): TargetReviewKind => {
+const toReviewKind = (reviewState: ReviewState | null): TargetReviewKind => {
     if (reviewState === ReviewState.InProgress) {
         return "inProgress";
     }

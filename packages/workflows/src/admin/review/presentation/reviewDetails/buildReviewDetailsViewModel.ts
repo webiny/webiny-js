@@ -2,9 +2,6 @@ import type { Review } from "~/admin/review/domain/types.js";
 import type { ReviewAssignmentEntry } from "~/admin/review/domain/types.js";
 import type { ReviewStep } from "~/admin/review/domain/types.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
 import { formatReviewTime } from "../actionDialog/formatReviewTime.js";
 import { getRejectionText } from "../targetReview/getRejectionText.js";
 import { getReviewActions } from "../targetReview/getReviewActions.js";
@@ -32,6 +29,8 @@ import { REVIEW_STATE_LABELS } from "../targetReview/reviewStateLabels.js";
 import { getWhyOwner } from "./getWhyOwner.js";
 import type { ReviewDetailsPresenter } from "./abstractions.js";
 import type { ReviewFieldLabels } from "./abstractions.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export interface ReviewDetailsViewModelInput {
     status: ReviewDetailsStatus;
@@ -121,11 +120,7 @@ const getOverriddenText = (review: Review): string => {
 };
 
 // A step that was not finished when the review was cancelled shows a neutral Cancelled tag.
-const UNFINISHED_STATES: StepStateValue[] = [
-    StepState.Awaiting,
-    StepState.InReview,
-    StepState.Failed
-];
+const UNFINISHED_STATES: StepState[] = [StepState.Awaiting, StepState.InReview, StepState.Failed];
 
 const CANCELLED_STEP_TAG: TargetReviewTag = {
     label: "Cancelled",

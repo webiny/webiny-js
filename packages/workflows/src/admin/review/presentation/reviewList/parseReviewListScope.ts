@@ -1,5 +1,5 @@
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
 import { REVIEW_LIST_SCOPES } from "./reviewListScopes.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 
 // Narrows a string (a route parameter, a control value) to a list scope, or `null`.
 export const parseReviewListScope = (value: string | null | undefined): ReviewListScope | null => {

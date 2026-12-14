@@ -1,4 +1,6 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import type { EditorStepInput } from "~/admin/editor/domain/types.js";
 import { createDefaultAssignment } from "./createDefaultAssignment.js";
@@ -13,16 +15,16 @@ import { readReviewConfig } from "./readReviewConfig.js";
  * saved unchanged.
  */
 const toStepConfig = (step: EditorStep): unknown => {
-    if (step.type === StepTypeId.Review) {
+    if (step.type === REVIEW_STEP_TYPE) {
         const config = readReviewConfig(step.config);
         const assignment = config.assignment ?? createDefaultAssignment();
         return { teams: config.teams, assignment };
     }
-    if (step.type === StepTypeId.Automation) {
+    if (step.type === AUTOMATION_STEP_TYPE) {
         const config = readAutomationConfig(step.config);
         return { automationId: config.automationId, settings: config.settings };
     }
-    if (step.type === StepTypeId.Ai) {
+    if (step.type === AI_STEP_TYPE) {
         const config = readAiConfig(step.config);
         return { instructions: config.instructions, model: config.model, tools: config.tools };
     }

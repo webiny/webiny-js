@@ -2,9 +2,6 @@ import { Result } from "@webiny/feature/admin";
 import type { BaseError } from "@webiny/feature/admin";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
-import type { ReviewForDeleteAction } from "~/admin/review/domain/types.js";
 import { ActiveReviewBlockCollector } from "../ActiveReviewBlockCollector/abstractions.js";
 import { ActiveReviewGuard as Abstraction } from "./abstractions.js";
 import type { ActiveReviewBulkParams } from "./abstractions.js";
@@ -18,6 +15,9 @@ import { parseActiveReviewOnTrash } from "../parseActiveReviewOnTrash.js";
 import { REVIEW_TOAST_DURATION } from "~/admin/review/toasts/constants.js";
 import { REVIEW_TOAST_POSITION } from "~/admin/review/toasts/constants.js";
 import { CancelReviewsForDeleteUseCase } from "~/admin/review/useCases/cancelReviewsForDelete/abstractions.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
+import type { ReviewActiveOnTrashAction } from "~/shared/review/ReviewActiveOnTrashAction.js";
 
 /*
  * The warning dialog runs the confirm's work itself (its `run` param, a `Result`): a failed run
@@ -80,8 +80,8 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
      * succeeded, or `false` when the warning is dismissed.
      */
     private async confirmWarning<TValue>(params: {
-        reviews: BlockingReview[];
-        action: ReviewForDeleteAction;
+        reviews: WorkflowBlockingReview[];
+        action: ReviewActiveOnTrashAction;
         run: () => Promise<Result<TValue, BaseError<any>>>;
     }): Promise<{ value: TValue } | false> {
         const { reviews, action, run } = params;
@@ -117,7 +117,7 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
     private async cancelTargets(
         targets: ReturnType<typeof distinctReviewTargets>,
         targetRevisionId: string | null,
-        action: ReviewForDeleteAction
+        action: ReviewActiveOnTrashAction
     ): Promise<Result<void, CancelReviewsForDeleteUseCase.Error>> {
         for (const target of targets) {
             const result = await this.cancelReviewsForDeleteUseCase.execute({
@@ -139,7 +139,7 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
 
         const targetIds = items.map(getTargetId);
         const runId = this.collector.begin(targetIds);
-        let collected: ActiveReviewOnTrashData[] = [];
+        let collected: ReviewActiveOnTrashErrorData[] = [];
 
         try {
             await run(items, false);

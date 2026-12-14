@@ -8,7 +8,6 @@ import type {
     ReviewViewer,
     ReviewViewerFlags
 } from "~/api/domain/review/types.js";
-import type { WorkflowsPermissionSet } from "~/api/domain/permissions/types.js";
 import {
     aiActor,
     ARTICLE_MODEL,
@@ -32,6 +31,7 @@ import {
     createPendingAutomationReview,
     createRunningAutomationReview
 } from "~tests/api/__helpers/stepRunReviews.js";
+import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 

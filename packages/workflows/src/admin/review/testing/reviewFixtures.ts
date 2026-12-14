@@ -5,13 +5,13 @@ import type { ReviewStepDto } from "~/admin/review/gateway/dto.js";
 import type { ReviewStepRunInfoDto } from "~/admin/review/gateway/dto.js";
 import type { ReviewWithFlagsDto } from "~/admin/review/gateway/dto.js";
 import type { ViewerFlagsDto } from "~/admin/review/gateway/dto.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
 import type { Review } from "~/admin/review/domain/types.js";
 import type { ReviewStepRunInfo } from "~/admin/review/domain/types.js";
 import type { ReviewViewerFlags } from "~/admin/review/domain/types.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export const T0 = "2026-10-16T08:00:00.000Z";
 export const T1 = "2026-10-16T09:00:00.000Z";
@@ -260,7 +260,9 @@ export const createStepRunInfo = (
     };
 };
 
-export const createBlockingReview = (overrides: Partial<BlockingReview> = {}): BlockingReview => {
+export const createBlockingReview = (
+    overrides: Partial<WorkflowBlockingReview> = {}
+): WorkflowBlockingReview => {
     return {
         reviewId: "review-1",
         model: "cms.article",

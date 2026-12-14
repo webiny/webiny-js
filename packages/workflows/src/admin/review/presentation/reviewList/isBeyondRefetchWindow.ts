@@ -1,5 +1,5 @@
-import type { ReviewListSort } from "~/admin/review/domain/ReviewListSort.js";
 import type { ReviewListRow } from "~/admin/review/domain/types.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
 // The title as the server sorts it, near enough: trimmed and lower-cased.
 const toTitleKey = (row: ReviewListRow): string => {

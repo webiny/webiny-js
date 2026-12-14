@@ -1,4 +1,4 @@
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 export interface ReviewListStateOption {
     value: ReviewListState;

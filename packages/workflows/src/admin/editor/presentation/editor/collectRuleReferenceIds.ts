@@ -1,4 +1,5 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { readAssignment } from "~/admin/editor/model/assignment/readAssignment.js";
@@ -64,10 +65,10 @@ export const collectRuleReferenceIds = (
 ): RuleReferenceIds => {
     const ids: RuleReferenceIds = { userIds: [], teamIds: [], folders: [] };
     for (const step of steps) {
-        if (step.type === StepTypeId.Automation) {
+        if (step.type === AUTOMATION_STEP_TYPE) {
             addAutomationUsers(ids, step, automations);
         }
-        if (step.type !== StepTypeId.Review || !reviewAvailable) {
+        if (step.type !== REVIEW_STEP_TYPE || !reviewAvailable) {
             continue;
         }
         const config = readReviewConfig(step.config);

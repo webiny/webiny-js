@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
-import type { WorkflowHasActiveReviewsErrorData } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
 import { StoreWorkflowUseCase } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
 import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
@@ -41,6 +40,7 @@ import { StoreWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/
 import { DeleteWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/DeleteWebsiteBuilderPageWorkflow/index.js";
 import { ListWebsiteBuilderPageWorkflowsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageWorkflows/index.js";
 import { GetWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageWorkflow/index.js";
+import type { WorkflowHasActiveReviewsErrorData } from "@webiny/workflows/shared/workflow/errors.js";
 
 const createEditorContext = () => {
     return createUserContext({ identity: EDITOR, permissions: [WORKFLOWS_EDITOR, ...WB_READER] });

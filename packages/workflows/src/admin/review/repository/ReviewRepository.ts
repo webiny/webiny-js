@@ -4,7 +4,6 @@ import { ReviewStepRunGoneError } from "~/admin/domain/review/errors.js";
 import { TargetReviewNotFoundError } from "~/admin/domain/review/errors.js";
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import type { ReviewListPage } from "~/admin/review/domain/ReviewListPage.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
 import type { Review } from "~/admin/review/domain/types.js";
 import type { ReviewStepRunInfo } from "~/admin/review/domain/types.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
@@ -35,6 +34,7 @@ import type { ReassignReviewGatewayParams } from "~/admin/review/gateway/params.
 import type { RejectReviewGatewayParams } from "~/admin/review/gateway/params.js";
 import type { ReviewStepGatewayParams } from "~/admin/review/gateway/params.js";
 import type { TakeOverReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 const mapWorkflows = (dtos: WorkflowDto[]): ReviewWorkflow[] => {
     return dtos.map(mapWorkflow);
@@ -193,7 +193,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
 
     listBlockingReviews(
         params: ListBlockingReviewsParams
-    ): RepositoryAbstraction.Return<BlockingReview[]> {
+    ): RepositoryAbstraction.Return<WorkflowBlockingReview[]> {
         return this.call(async () => {
             const dtos = await this.gateway.listBlockingReviews(params);
             return dtos.map(mapBlockingReview);

@@ -1,14 +1,12 @@
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import type { IWorkflowsSecurityPermission } from "~/admin/types.js";
-import type { WorkflowsForcePublishScopeData } from "~/admin/types.js";
+import { WORKFLOWS_FULL_ACCESS_PERMISSION } from "~/shared/permissions/constants.js";
+import { WORKFLOWS_PERMISSION } from "~/shared/permissions/constants.js";
+import { ForcePublishScope } from "~/shared/permissions/ForcePublishScope.js";
+import type { WorkflowsForcePublishScopeData } from "~/shared/permissions/WorkflowsForcePublishScopeData.js";
 
 // What the identity's `workflows` permissions let it force publish, for display gates only.
 export class ForcePublishPermission {
-    private static readonly PERMISSION_NAME = "workflows";
-    private static readonly FULL_ACCESS_NAME = "workflows.*";
-    // Matches every target of a scope's app.
-    private static readonly ALL_TARGETS = "*";
-
     private constructor(
         private readonly fullAccess: boolean,
         private readonly scopes: WorkflowsForcePublishScopeData[]
@@ -20,10 +18,8 @@ export class ForcePublishPermission {
      * add up.
      */
     public static fromIdentity(identity: Identity): ForcePublishPermission {
-        const fullAccess = identity.getPermission(ForcePublishPermission.FULL_ACCESS_NAME) !== null;
-        const entries = identity.getPermissions<IWorkflowsSecurityPermission>(
-            ForcePublishPermission.PERMISSION_NAME
-        );
+        const fullAccess = identity.getPermission(WORKFLOWS_FULL_ACCESS_PERMISSION) !== null;
+        const entries = identity.getPermissions<IWorkflowsSecurityPermission>(WORKFLOWS_PERMISSION);
         const scopes: WorkflowsForcePublishScopeData[] = [];
         for (const entry of entries) {
             scopes.push(...(entry.forcePublish ?? []));
@@ -39,17 +35,6 @@ export class ForcePublishPermission {
         if (this.fullAccess) {
             return true;
         }
-        for (const scope of this.scopes) {
-            const prefix = `${scope.app}.`;
-            if (!namespace.startsWith(prefix)) {
-                continue;
-            }
-            const target = namespace.slice(prefix.length);
-            const { targets } = scope;
-            if (targets.includes(ForcePublishPermission.ALL_TARGETS) || targets.includes(target)) {
-                return true;
-            }
-        }
-        return false;
+        return this.scopes.some(scope => ForcePublishScope.from(scope).matches(namespace));
     }
 }

@@ -3,7 +3,6 @@ import { Notifications } from "@webiny/app-admin/features/notifications/abstract
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-headless-cms/presentation/contentEntries/bulkActions/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
-import type { BlockingReview } from "@webiny/workflows/admin/review/domain/types.js";
 import { classifyReviewActionError } from "@webiny/workflows/admin/review/presentation/actionDialog/classifyReviewActionError.js";
 import { getActionErrorMessage } from "@webiny/workflows/admin/review/presentation/actionDialog/getActionErrorMessage.js";
 import { REVIEW_TOAST_DURATION } from "@webiny/workflows/admin/review/toasts/constants.js";
@@ -11,6 +10,7 @@ import { REVIEW_TOAST_POSITION } from "@webiny/workflows/admin/review/toasts/con
 import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
 import { ListBlockingReviewsUseCase } from "@webiny/workflows/admin/review/useCases/listBlockingReviews/abstractions.js";
 import { createAppName } from "~/admin/utils/appName.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 // The server refuses more ids per call (BLOCKING_REVIEWS_MAX_IDS, R265).
 const PRECHECK_CHUNK_SIZE = 200;
@@ -50,7 +50,7 @@ class BulkDeletePresenterReviewDecoratorImpl implements BulkDeletePresenter.Inte
         const entryIds = Array.from(new Set(items.map(item => item.entryId)));
         const model = this.modelAccessor.getModel();
         const namespace = createAppName(model);
-        const reviews: BlockingReview[] = [];
+        const reviews: WorkflowBlockingReview[] = [];
 
         for (let start = 0; start < entryIds.length; start += PRECHECK_CHUNK_SIZE) {
             const targetIds = entryIds.slice(start, start + PRECHECK_CHUNK_SIZE);

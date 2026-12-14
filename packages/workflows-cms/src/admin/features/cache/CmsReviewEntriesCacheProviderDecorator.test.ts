@@ -7,12 +7,12 @@ import { Container } from "@webiny/di";
 import { ContentEntriesCacheProvider as ContentEntriesCacheProviderAbstraction } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/ContentEntriesCacheProvider.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import type { ICmsEntryMetaWithReview } from "~/admin/types.js";
 import { CmsWorkflowsCacheFeature } from "~/admin/features/feature.js";
 import { CmsReviewEntriesCacheProviderDecorator } from "./CmsReviewEntriesCacheProviderDecorator.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 const CANCELLED: SystemWorkflowValue = {
     workflowId: "wf-1",

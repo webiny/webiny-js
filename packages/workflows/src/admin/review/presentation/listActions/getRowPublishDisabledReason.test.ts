@@ -2,8 +2,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import { getRowPublishDisabledReason } from "./getRowPublishDisabledReason.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 // The editor rules' own texts (`getEditorRules`).
 const CHECKING = "Checking review status…";

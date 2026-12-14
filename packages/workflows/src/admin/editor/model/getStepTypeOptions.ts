@@ -1,10 +1,12 @@
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStepType } from "~/admin/editor/domain/types.js";
 import { getStepTypeLabel } from "./getStepTypeLabel.js";
 import { isAiEditable } from "./isAiEditable.js";
-import { matchesAutomationScope } from "./matchesAutomationScope.js";
+import { AutomationScope } from "~/shared/automation/AutomationScope.js";
 
 export interface StepTypeOptionsParams {
     stepTypes: EditorStepType[];
@@ -24,9 +26,9 @@ export interface StepTypeOption {
 }
 
 const DESCRIPTIONS: Record<string, string> = {
-    [StepTypeId.Review]: "Members of the reviewing teams approve or reject the revision.",
-    [StepTypeId.Automation]: "Runs an automation, e.g. sends a webhook.",
-    [StepTypeId.Ai]: "An AI model checks the content and approves or rejects it."
+    [REVIEW_STEP_TYPE]: "Members of the reviewing teams approve or reject the revision.",
+    [AUTOMATION_STEP_TYPE]: "Runs an automation, e.g. sends a webhook.",
+    [AI_STEP_TYPE]: "An AI model checks the content and approves or rejects it."
 };
 
 const AI_REASON = "Requires the AI Power-Ups licence.";
@@ -39,19 +41,19 @@ interface Availability {
 }
 
 function getAvailability(item: EditorStepType, params: StepTypeOptionsParams): Availability {
-    if (item.type === StepTypeId.Ai) {
+    if (item.type === AI_STEP_TYPE) {
         const addable = isAiEditable(params.stepTypes);
         return { addable, reason: addable ? null : AI_REASON };
     }
-    if (item.type === StepTypeId.Automation) {
+    if (item.type === AUTOMATION_STEP_TYPE) {
         const covering = params.automations.filter(definition => {
-            return matchesAutomationScope(definition.models, [params.namespace]);
+            return AutomationScope.from(definition.models).covers([params.namespace]);
         });
         const addable = item.available && covering.length > 0;
         const reason = params.appKind === "wb" ? AUTOMATION_REASON_WB : AUTOMATION_REASON_CMS;
         return { addable, reason: addable ? null : reason };
     }
-    if (item.type === StepTypeId.Review) {
+    if (item.type === REVIEW_STEP_TYPE) {
         return {
             addable: item.available,
             reason: item.available ? null : item.unavailableReason
@@ -62,7 +64,7 @@ function getAvailability(item: EditorStepType, params: StepTypeOptionsParams): A
 }
 
 // The picker order: People, Automation, AI. A type the picker has no slot for follows, in the order returned.
-const PICKER_ORDER: string[] = [StepTypeId.Review, StepTypeId.Automation, StepTypeId.Ai];
+const PICKER_ORDER: string[] = [REVIEW_STEP_TYPE, AUTOMATION_STEP_TYPE, AI_STEP_TYPE];
 
 function getPickerRank(type: string): number {
     const rank = PICKER_ORDER.indexOf(type);

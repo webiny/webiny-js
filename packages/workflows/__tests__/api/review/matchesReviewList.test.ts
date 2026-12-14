@@ -8,11 +8,9 @@ import {
     reviewer
 } from "~tests/api/__helpers/fixtures.js";
 import { matchesReviewList } from "~/api/domain/review/matchesReviewList.js";
-import { isEmptyReviewListFilter } from "~/api/domain/review/isEmptyReviewListFilter.js";
-import { getDefaultReviewListSort } from "~/api/domain/review/getDefaultReviewListSort.js";
-import type { ReviewListScope } from "~/api/domain/review/ReviewListScope.js";
-import type { ReviewListState } from "~/api/domain/review/ReviewListState.js";
-import type { ReviewListSort, ReviewListWhere } from "~/api/domain/review/types.js";
+import type { ReviewListWhere } from "~/api/domain/review/types.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 interface MatchCase {
     name: string;
@@ -355,44 +353,5 @@ describe("matchesReviewList (R91, A40, B2 design 1)", () => {
         expect(match("myRequests", approvedOwn, { state: "inReview" })).toBe(false);
         expect(match("pool", { stepState: "awaiting" }, { state: "inReview" })).toBe(true);
         expect(match("pool", { stepState: "awaiting" }, { state: "approved" })).toBe(false);
-    });
-});
-
-describe("isEmptyReviewListFilter (B2 design 1)", () => {
-    const EMPTY: string[] = [
-        "pool×failed",
-        "pool×approved",
-        "pool×rejected",
-        "assignedToMe×failed",
-        "teamInReview×failed"
-    ];
-    const PAIRS = ALL_SCOPES.flatMap(scope =>
-        ALL_STATES.map(state => ({
-            scope,
-            state,
-            expected: EMPTY.includes(`${scope}×${state}`)
-        }))
-    );
-
-    it.each(PAIRS)("$scope × $state -> $expected", ({ scope, state, expected }) => {
-        expect(isEmptyReviewListFilter(scope, state)).toBe(expected);
-    });
-});
-
-describe("getDefaultReviewListSort (D119, B2 design 1)", () => {
-    const PAIRS = ALL_SCOPES.flatMap(scope =>
-        ALL_STATES.map(state => {
-            const oldestFirst =
-                scope === "pool" ||
-                (scope !== "myRequests" && (state === "inReview" || state === "failed"));
-            const expected: ReviewListSort = oldestFirst
-                ? "lastChangedOn_ASC"
-                : "lastChangedOn_DESC";
-            return { scope, state, expected };
-        })
-    );
-
-    it.each(PAIRS)("$scope × $state -> $expected", ({ scope, state, expected }) => {
-        expect(getDefaultReviewListSort(scope, state)).toBe(expected);
     });
 });

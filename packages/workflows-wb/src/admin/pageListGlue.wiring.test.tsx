@@ -20,9 +20,7 @@ import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared
 import { PageListCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import { TableRowMapper as TableRowMapperAbstraction } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/abstractions.js";
 import { TableRowMapper as BaseTableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/TableRowMapper.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
-import { SystemWorkflow } from "@webiny/workflows/admin/review/domain/SystemWorkflow.js";
+import { SystemWorkflow } from "@webiny/workflows/shared/review/SystemWorkflow.js";
 import type { IReviewCacheWriter } from "@webiny/workflows/admin/review/cache/IReviewCacheWriter.js";
 import { ReviewCacheSyncHandler } from "@webiny/workflows/admin/review/cache/ReviewCacheSyncHandler.js";
 import { ReviewChangedEvent } from "@webiny/workflows/admin/review/events/ReviewChangedEvent.js";
@@ -30,6 +28,8 @@ import { ReviewChangedHandler } from "@webiny/workflows/admin/review/events/Revi
 import { createReview } from "@webiny/workflows/admin/review/testing/reviewFixtures.js";
 import "~/admin/types.js";
 import { WebsiteBuilderWorkflows } from "~/admin/index.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 const flags = vi.hoisted(() => {
     return { enabled: true };

@@ -7,8 +7,7 @@ import {
     type ReviewListMatchParams
 } from "~/api/domain/review/matchesReviewList.js";
 import { matchesReviewReadFilter } from "~/api/domain/review/matchesReviewReadFilter.js";
-import { isEmptyReviewListFilter } from "~/api/domain/review/isEmptyReviewListFilter.js";
-import { getDefaultReviewListSort } from "~/api/domain/review/getDefaultReviewListSort.js";
+import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { createReviewTitleSortKey } from "~/api/features/review/shared/createReviewTitleSortKey.js";
 import { createReviewListWhere } from "./createReviewListWhere.js";
@@ -31,7 +30,7 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
     ): ListReviewsUseCaseAbstraction.Return {
         const where = input.where ?? {};
         const state = where.state ?? "all";
-        const sort = input.sort ?? getDefaultReviewListSort(input.scope, state);
+        const sort = input.sort ?? ReviewListFilter.from(input.scope, state).defaultSort();
         let position: ReviewListCursor | null = null;
         if (input.after) {
             position = decodeReviewListCursor(input.after);
@@ -50,7 +49,7 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
         if (
             models.length === 0 ||
             (needsTeams && input.viewerTeamIds.length === 0) ||
-            isEmptyReviewListFilter(input.scope, state)
+            ReviewListFilter.from(input.scope, state).isEmpty()
         ) {
             return Result.ok({ items: [], meta: { cursor: null, hasMoreItems: false } });
         }

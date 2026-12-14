@@ -1,8 +1,9 @@
 import type { AssignmentDecision, AssignmentSource } from "~/api/domain/assignment/types.js";
 import type { TargetContextFolder } from "~/api/domain/review/types.js";
 import type { WorkflowExclusion } from "~/api/domain/settings/types.js";
-import type { ReviewStepConfig, RoutingStrategy } from "~/api/domain/workflow/types.js";
+import type { ReviewStepConfig } from "~/api/domain/workflow/types.js";
 import type { RoutingSkipReason } from "./reasons.js";
+import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 
 /** Read access to a target revision: step reach, request candidates, reassign. */
 export interface RoutingTargetReadScope {

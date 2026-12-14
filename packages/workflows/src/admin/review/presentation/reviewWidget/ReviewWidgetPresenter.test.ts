@@ -10,7 +10,6 @@ import { IdentityContext } from "@webiny/app-admin/features/security/IdentityCon
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import { ReviewActivity as ReviewActivityAbstraction } from "~/admin/review/activity/abstractions.js";
 import { ReviewActivity } from "~/admin/review/activity/ReviewActivity.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { REVIEW_WIDGET_PAGE_SIZE } from "~/admin/review/domain/constants.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 import { ListReviewsAcrossAppsUseCase } from "~/admin/review/useCases/listReviewsAcrossApps/abstractions.js";
@@ -22,6 +21,7 @@ import { ReviewWidgetPresenter } from "./abstractions.js";
 import type { ReviewWidgetKind } from "./abstractions.js";
 import type { ReviewWidgetInitParams } from "./abstractions.js";
 import { ReviewWidgetPresenterFeature } from "./feature.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 interface Deferred<T> {
     promise: Promise<T>;

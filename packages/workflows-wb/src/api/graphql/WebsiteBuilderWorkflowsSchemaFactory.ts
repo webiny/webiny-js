@@ -5,10 +5,7 @@ import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.
 import { ErrorResponse, ListErrorResponse, ListResponse, Response } from "@webiny/api-graphql";
 import { parseIdentifier } from "@webiny/utils";
 import type { ReviewPick } from "@webiny/workflows/api/domain/review/types.js";
-import {
-    ReviewValidationError,
-    type ReviewActiveOnTrashAction
-} from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewValidationError } from "@webiny/workflows/api/domain/review/errors.js";
 import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
 import { isValidRevisionId } from "./isValidRevisionId.js";
 import { ListWebsiteBuilderPageWorkflowsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageWorkflows/index.js";
@@ -32,6 +29,7 @@ import { ListWebsiteBuilderPageStepCandidatesUseCase } from "~/api/features/wrap
 import { ListWebsiteBuilderPageReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviewStepCandidates/index.js";
 import { InspectWebsiteBuilderPageRoutingUseCase } from "~/api/features/wrappers/InspectWebsiteBuilderPageRouting/index.js";
 import { WebsiteBuilderPageFolderExistsUseCase } from "~/api/features/wrappers/WebsiteBuilderPageFolderExists/index.js";
+import type { ReviewActiveOnTrashAction } from "@webiny/workflows/shared/review/ReviewActiveOnTrashAction.js";
 
 interface StoreWebsiteBuilderPageWorkflowArgs {
     data: WorkflowValues;

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { matchesReviewList } from "~/api/domain/review/matchesReviewList.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
-import type { ReviewListScope } from "~/api/domain/review/ReviewListScope.js";
-import type { ReviewListState } from "~/api/domain/review/ReviewListState.js";
 import {
     ARTICLE_MODEL,
     requester,
@@ -13,6 +11,8 @@ import {
     createFailedAutomationReview,
     createRunningAutomationReview
 } from "~tests/api/__helpers/stepRunReviews.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 const matches = (
     review: ReviewData,

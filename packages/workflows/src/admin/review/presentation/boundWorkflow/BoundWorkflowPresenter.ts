@@ -1,6 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { GetBoundWorkflowUseCase } from "~/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { BoundWorkflowPresenter as Abstraction } from "./abstractions.js";
+import { ReviewErrorCode } from "~/shared/review/errors.js";
 
 /*
  * Whether a content list's namespace (a CMS model, the Website Builder pages) is bound to a
@@ -30,7 +31,7 @@ class DefaultBoundWorkflowPresenter implements Abstraction.Interface {
             this.apply(namespace, "bound");
             return;
         }
-        if (result.error.is("Workflows/Review/WorkflowNotFound")) {
+        if (result.error.is(ReviewErrorCode.WorkflowNotFound)) {
             this.apply(namespace, "unbound");
             return;
         }

@@ -1,18 +1,14 @@
 import { BaseError } from "@webiny/feature/admin";
+import { SettingsErrorCode } from "~/shared/settings/errors.js";
+import type { WorkflowSettingsValidationErrorData } from "~/shared/settings/errors.js";
 
 /*
- * Workflow settings errors, with the same codes and data as api-workflows' settings errors. An
- * error the API returns arrives as a `DomainError` with one of these codes, recognized with
+ * Workflow settings errors, with the same codes and data as the API's settings errors. An error
+ * the API returns arrives as a `DomainError` with one of these codes, recognized with
  * `error.is(code)`.
  */
-
-export interface WorkflowSettingsValidationErrorData {
-    userId: string;
-    app?: string;
-}
-
 export class WorkflowSettingsValidationError extends BaseError<WorkflowSettingsValidationErrorData> {
-    override readonly code = "Workflows/Settings/Validation" as const;
+    override readonly code = SettingsErrorCode.Validation;
 
     public constructor(message: string, data: WorkflowSettingsValidationErrorData) {
         super({ message, data });
@@ -20,7 +16,7 @@ export class WorkflowSettingsValidationError extends BaseError<WorkflowSettingsV
 }
 
 export class WorkflowSettingsPersistenceError extends BaseError {
-    override readonly code = "Workflows/Settings/Persistence" as const;
+    override readonly code = SettingsErrorCode.Persistence;
 
     public constructor() {
         super({ message: "The workflow settings could not be read or saved." });

@@ -3,12 +3,12 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { getActionDialogCopy } from "./getActionDialogCopy.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { at } from "~/admin/review/testing/at.js";
 import type { ReviewStep } from "~/admin/review/domain/types.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const FAILED_AT = at(10, 20);
 const SUFFIX = "Restarting runs the step again from the start.";

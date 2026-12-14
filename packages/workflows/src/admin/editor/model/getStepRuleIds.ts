@@ -1,4 +1,4 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { isRecord } from "./isRecord.js";
 import { readReviewConfig } from "./readReviewConfig.js";
@@ -9,7 +9,7 @@ import { readReviewConfig } from "./readReviewConfig.js";
  * position of a rule an error names (R303). Pure.
  */
 export const getStepRuleIds = (step: EditorStep): string[] => {
-    if (step.type !== StepTypeId.Review) {
+    if (step.type !== REVIEW_STEP_TYPE) {
         return [];
     }
     const assignment = readReviewConfig(step.config).assignment;

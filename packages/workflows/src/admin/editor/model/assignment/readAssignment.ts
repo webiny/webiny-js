@@ -1,18 +1,18 @@
 import { createRuleId } from "~/admin/editor/model/createRuleId.js";
 import { isRecord } from "~/admin/editor/model/isRecord.js";
 import { ASSIGNMENT_STRATEGIES } from "./AssignmentStrategy.js";
-import type { AssignmentStrategy } from "./AssignmentStrategy.js";
 import type { AssignmentValue } from "./AssignmentValue.js";
 import type { RuleFolderValue } from "./RuleFolderValue.js";
 import type { RuleTargetValue } from "./RuleTargetValue.js";
 import type { RuleValue } from "./RuleValue.js";
 import type { UnreadRule } from "./UnreadRule.js";
+import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 
 const KNOWN_ASSIGNMENT_KEYS = ["strategy", "allowManualPick", "rules"];
 const KNOWN_RULE_KEYS = ["id", "conditions", "target"];
 const KNOWN_CONDITION_KEYS = ["requesterUserId", "requesterTeamId", "folder"];
 
-function isAssignmentStrategy(value: unknown): value is AssignmentStrategy {
+function isAssignmentStrategy(value: unknown): value is RoutingStrategy {
     return ASSIGNMENT_STRATEGIES.some(strategy => strategy === value);
 }
 
@@ -184,7 +184,7 @@ export const readAssignment = (assignment: Record<string, unknown> | null): Assi
 
     const preserved = copyUnknownKeys(assignment, KNOWN_ASSIGNMENT_KEYS);
     const stored = assignment.strategy;
-    let strategy: AssignmentStrategy | null = null;
+    let strategy: RoutingStrategy | null = null;
     if (isAssignmentStrategy(stored)) {
         strategy = stored;
     } else if (stored !== undefined) {

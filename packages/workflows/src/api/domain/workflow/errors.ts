@@ -1,13 +1,13 @@
 import { BaseError } from "@webiny/feature/api";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
-import type { WorkflowBlockingReview, WorkflowIdentity } from "./types.js";
-
-export interface WorkflowNotFoundErrorData {
-    id: string;
-}
+import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
+import type { WorkflowConflictErrorData } from "~/shared/workflow/errors.js";
+import type { WorkflowHasActiveReviewsErrorData } from "~/shared/workflow/errors.js";
+import type { WorkflowNotFoundErrorData } from "~/shared/workflow/errors.js";
+import type { WorkflowValidationErrorData } from "~/shared/workflow/errors.js";
 
 export class WorkflowNotFoundError extends BaseError<WorkflowNotFoundErrorData> {
-    override readonly code = "Workflows/Workflow/NotFound" as const;
+    override readonly code = WorkflowErrorCode.NotFound;
 
     constructor(data: WorkflowNotFoundErrorData) {
         super({
@@ -17,14 +17,9 @@ export class WorkflowNotFoundError extends BaseError<WorkflowNotFoundErrorData> 
     }
 }
 
-export interface WorkflowConflictErrorData {
-    savedOn: string;
-    savedBy: WorkflowIdentity;
-}
-
-/** The stored workflow changed after the caller loaded it (D131). */
+// The stored workflow changed after the caller loaded it (D131).
 export class WorkflowConflictError extends BaseError<WorkflowConflictErrorData> {
-    override readonly code = "Workflows/Workflow/Conflict" as const;
+    override readonly code = WorkflowErrorCode.Conflict;
 
     constructor(data: WorkflowConflictErrorData) {
         super({
@@ -34,20 +29,8 @@ export class WorkflowConflictError extends BaseError<WorkflowConflictErrorData> 
     }
 }
 
-/**
- * Where a validation problem is (R267, R288). `stepId` is null for a problem of the whole
- * workflow; `field` is null when no field can be named; `workflowId` is the other workflow of the
- * duplicate-model error; `ruleId` is the routing rule of a rule-level failure, null otherwise.
- */
-export interface WorkflowValidationErrorData {
-    stepId: string | null;
-    field: string | null;
-    workflowId: string | null;
-    ruleId: string | null;
-}
-
 export class WorkflowValidationError extends BaseError<WorkflowValidationErrorData> {
-    override readonly code = "Workflows/Workflow/Validation" as const;
+    override readonly code = WorkflowErrorCode.Validation;
 
     constructor(message: string, where: Partial<WorkflowValidationErrorData> = {}) {
         super({
@@ -62,23 +45,23 @@ export class WorkflowValidationError extends BaseError<WorkflowValidationErrorDa
     }
 }
 
-/** Duck-typed so errors thrown by handlers in other packages are recognised. */
+// Duck-typed so errors thrown by handlers in other packages are recognised.
 export const isWorkflowValidationError = (error: unknown): error is WorkflowValidationError => {
     return (
         error instanceof Error &&
-        (error as Partial<WorkflowValidationError>).code === "Workflows/Workflow/Validation"
+        (error as Partial<WorkflowValidationError>).code === WorkflowErrorCode.Validation
     );
 };
 
 export class WorkflowPersistenceError extends PersistenceError {
-    override readonly code = "Workflows/Workflow/Persistence" as const;
+    override readonly code = WorkflowErrorCode.Persistence;
 
     constructor(error: unknown) {
         super("The workflow could not be read or saved.", error);
     }
 }
 
-/**
+/*
  * A lookup the workflow editor needs failed: the user directory, the teams, the notification
  * transports or the viewer's permissions. Not the workflow storage, so the client is not told
  * that the workflow could not be read or saved; the raw cause stays on `source` (R146).
@@ -91,16 +74,9 @@ export class WorkflowLookupError extends PersistenceError {
     }
 }
 
-export interface WorkflowHasActiveReviewsErrorData {
-    /** Exact number of in-progress reviews, regardless of what the caller can read (D115). */
-    count: number;
-    /** The engine returns every blocking review; app wrappers keep the first 5 readable (R57). */
-    reviews: WorkflowBlockingReview[];
-}
-
-/** D81, D115. */
+// D81, D115.
 export class WorkflowHasActiveReviewsError extends BaseError<WorkflowHasActiveReviewsErrorData> {
-    override readonly code = "Workflows/Workflow/HasActiveReviews" as const;
+    override readonly code = WorkflowErrorCode.HasActiveReviews;
 
     constructor(data: WorkflowHasActiveReviewsErrorData) {
         super({

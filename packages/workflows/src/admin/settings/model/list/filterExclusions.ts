@@ -1,5 +1,5 @@
 import type { WorkflowExclusion } from "~/admin/settings/domain/types.js";
-import { isExclusionActive } from "~/admin/settings/model/time/isExclusionActive.js";
+import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 import type { ExclusionTab } from "./ExclusionTab.js";
 import type { FilterExclusionsParams } from "./FilterExclusionsParams.js";
 
@@ -7,7 +7,7 @@ const matchesTab = (exclusion: WorkflowExclusion, tab: ExclusionTab, now: number
     if (tab === "all") {
         return true;
     }
-    const active = isExclusionActive(exclusion, now);
+    const active = ExclusionPeriod.from(exclusion.endsOn).isActiveAt(now);
     if (tab === "active") {
         return active;
     }

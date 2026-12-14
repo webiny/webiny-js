@@ -1,4 +1,5 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { getTeamSettingKeys } from "~/admin/editor/model/getTeamSettingKeys.js";
@@ -6,10 +7,10 @@ import { readAutomationConfig } from "~/admin/editor/model/readAutomationConfig.
 import { readReviewConfig } from "~/admin/editor/model/readReviewConfig.js";
 
 const getStepTeamIds = (step: EditorStep, automations: AutomationDefinition[]): string[] => {
-    if (step.type === StepTypeId.Review) {
+    if (step.type === REVIEW_STEP_TYPE) {
         return readReviewConfig(step.config).teams;
     }
-    if (step.type !== StepTypeId.Automation) {
+    if (step.type !== AUTOMATION_STEP_TYPE) {
         return [];
     }
     // A `ui: "team"` setting holds one team id (R271, R284); its keys come from the definition.

@@ -1,7 +1,7 @@
 import type { IReviewCacheWriter } from "./IReviewCacheWriter.js";
 import type { ReviewChangedEvent } from "~/admin/review/events/ReviewChangedEvent.js";
 import type { ReviewChangedHandler } from "~/admin/review/events/ReviewChangedHandler.js";
-import { SystemWorkflow } from "~/admin/review/domain/SystemWorkflow.js";
+import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
 
 /*
  * The one shared handler that keeps an app's content list cache in step with the review (R213).

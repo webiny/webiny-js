@@ -1,12 +1,12 @@
 import { Review } from "@webiny/workflows/api/domain/review/Review.js";
 import type { Actor, TargetContext } from "@webiny/workflows/api/domain/review/types.js";
-import { AI_STEP_TYPE } from "@webiny/workflows/api/domain/workflow/stepTypes.js";
 import type {
     Workflow,
     WorkflowStep,
     WorkflowValues
 } from "@webiny/workflows/api/domain/workflow/types.js";
 import type { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/index.js";
+import { AI_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
 
 export const NOW = "2026-10-09T10:00:00.000Z";
 export const ARTICLE_MODEL = "cms.article";

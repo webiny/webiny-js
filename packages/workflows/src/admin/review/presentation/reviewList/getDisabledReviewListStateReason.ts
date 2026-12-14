@@ -1,6 +1,6 @@
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
-import { isEmptyReviewListFilter } from "~/admin/review/domain/isEmptyReviewListFilter.js";
+import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 const POOL_REASON = "Team pool only holds open reviews.";
 const POOL_FAILED_REASON = "Team pool only holds steps waiting for a person, never failed ones.";
@@ -14,7 +14,7 @@ export const getDisabledReviewListStateReason = (
     scope: ReviewListScope,
     state: ReviewListState
 ): string | null => {
-    if (!isEmptyReviewListFilter(scope, state)) {
+    if (!ReviewListFilter.from(scope, state).isEmpty()) {
         return null;
     }
     if (scope === "pool") {

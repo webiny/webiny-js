@@ -1,10 +1,12 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import type { EditorStepType } from "~/admin/editor/domain/types.js";
 import { isAiEditable } from "./isAiEditable.js";
 import { isReviewAvailable } from "./isReviewAvailable.js";
 
-const KNOWN_TYPES: string[] = Object.values(StepTypeId);
+const KNOWN_TYPES: string[] = [REVIEW_STEP_TYPE, AUTOMATION_STEP_TYPE, AI_STEP_TYPE];
 
 /*
  * A step of a type the editor has no form for, an AI step while the AI editor does not exist and
@@ -15,8 +17,8 @@ export const isStepReadOnly = (step: EditorStep, stepTypes: EditorStepType[]): b
     if (!KNOWN_TYPES.includes(step.type)) {
         return true;
     }
-    if (step.type === StepTypeId.Review) {
+    if (step.type === REVIEW_STEP_TYPE) {
         return !isReviewAvailable(stepTypes);
     }
-    return step.type === StepTypeId.Ai && !isAiEditable(stepTypes);
+    return step.type === AI_STEP_TYPE && !isAiEditable(stepTypes);
 };

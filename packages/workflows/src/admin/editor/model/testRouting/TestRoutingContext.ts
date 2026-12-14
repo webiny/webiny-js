@@ -1,6 +1,6 @@
-import type { AssignmentStrategy } from "~/admin/editor/model/assignment/AssignmentStrategy.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 
 // The names the editor looked up for the ids of an inspection (Task 14c): users by id, teams by id.
 export interface InspectionNames {
@@ -15,7 +15,7 @@ export interface InspectionNames {
  */
 export interface TestRoutingContext {
     rules: RuleValue[];
-    strategy: AssignmentStrategy | null;
+    strategy: RoutingStrategy | null;
     references: RuleReferences;
     names: InspectionNames;
     // The step's reviewing teams. Optional: with exactly one the pool sentence names it (`No rule matched; waits in the {Team} team pool.`), otherwise it is the plain `team pool` variant.

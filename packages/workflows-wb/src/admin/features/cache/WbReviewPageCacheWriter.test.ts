@@ -10,12 +10,12 @@ import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
 import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import { PageListCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import "~/admin/types.js";
 import { WbReviewPageCacheWriter as WriterAbstraction } from "./abstractions.js";
 import { WbReviewPageCacheWriter } from "./WbReviewPageCacheWriter.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 const WORKFLOW: SystemWorkflowValue = {
     workflowId: "workflow-1",

@@ -17,7 +17,6 @@ import { ModelContext } from "@webiny/app-headless-cms/admin/components/ModelPro
 import { EntryProvider } from "@webiny/app-headless-cms/admin/hooks/useEntry.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
@@ -27,6 +26,7 @@ import { SINGLETON_MODEL } from "~/admin/testing/models.js";
 import { IN_REVIEW_REASON } from "~/admin/testing/reviewStates.js";
 import { NEEDS_REVIEW } from "~/admin/testing/reviewStates.js";
 import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 
 interface FakeActionProps {
     name: string;

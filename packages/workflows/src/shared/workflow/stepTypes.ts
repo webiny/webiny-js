@@ -1,4 +1,4 @@
-/**
+/*
  * The step type ids (R131, R164). review and automation are registered by the engine;
  * ai is registered by ai-powerups (R177).
  */

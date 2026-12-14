@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { WorkflowBlockingReview } from "~/api/domain/workflow/types.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 /** At most this many blocking reviews are listed to the caller (D115). */
 export const MAX_BLOCKING_REVIEWS = 5;

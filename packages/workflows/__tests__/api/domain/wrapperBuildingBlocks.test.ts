@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { WorkflowBlockingReview } from "~/api/domain/workflow/types.js";
 import { Container } from "@webiny/feature/api";
 import {
     MAX_BLOCKING_REVIEW_CHECKS,
@@ -9,6 +8,7 @@ import { ReadableBlockingReviewsFeature } from "~/api/features/workflow/Readable
 import { belongsToApp, isAppWorkflow } from "~/api/domain/workflow/isAppWorkflow.js";
 import { getDeleteCancelReason } from "~/api/domain/review/getDeleteCancelReason.js";
 import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 const createBlockingReviews = (count: number): WorkflowBlockingReview[] => {
     return Array.from({ length: count }, (_, index) => {

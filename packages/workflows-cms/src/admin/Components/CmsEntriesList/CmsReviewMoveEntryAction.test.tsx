@@ -12,10 +12,10 @@ import { ContentEntryListConfig } from "@webiny/app-headless-cms/exports/admin/c
 import { ModelContext } from "@webiny/app-headless-cms/admin/components/ModelProvider/index.js";
 import { EntryProvider } from "@webiny/app-headless-cms/admin/hooks/useEntry.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import { MOVE_BLOCKED_IN_REVIEW } from "@webiny/workflows/admin/review/presentation/targetReview/moveBlockedInReview.js";
 import { CmsReviewMoveEntryAction } from "./CmsReviewMoveEntryAction.js";
 import { MODEL } from "~/admin/testing/models.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 
 interface FakeActionProps {
     name: string;

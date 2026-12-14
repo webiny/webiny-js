@@ -49,10 +49,6 @@ import {
     REVIEW_TEAM_ID,
     targetContext
 } from "~tests/api/__helpers/fixtures.js";
-import {
-    WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION,
-    WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION
-} from "~/api/features/notifications/shared/constants.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
@@ -66,6 +62,8 @@ import { WorkflowStepRunTaskHandler } from "~/api/features/stepRun/WorkflowStepR
 import type { StepRunTaskInput } from "~/api/features/stepRun/types.js";
 import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { ReviewTargetLink } from "~/api/features/notifications/ReviewTargetLink/index.js";
+import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
+import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 /** A tenant that is not the root tenant of the test context. */
 const TENANT_ID = "tenant-a";

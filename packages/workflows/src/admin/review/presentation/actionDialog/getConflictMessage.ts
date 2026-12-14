@@ -1,10 +1,10 @@
 import type { Review } from "~/admin/review/domain/types.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { getStepOwnerLabel } from "../targetReview/getStepOwnerLabel.js";
 import { isStepRunning } from "../targetReview/isStepRunning.js";
 import { formatReviewTime } from "./formatReviewTime.js";
 import type { ReviewActionKind } from "./ReviewActionKind.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export interface ConflictMessageParams {
     kind: ReviewActionKind;

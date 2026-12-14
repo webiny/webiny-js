@@ -10,11 +10,11 @@ import { getReviewStateTag } from "./getReviewStateTag.js";
 import { getStepOwnerLabel } from "./getStepOwnerLabel.js";
 import { getStepStateTag } from "./getStepStateTag.js";
 import { getTargetIdFromRevisionId } from "./getTargetIdFromRevisionId.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 describe("getStepOwnerLabel", () => {
     it("names a user", () => {

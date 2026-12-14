@@ -7,7 +7,6 @@ import { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/inde
 import type { StepRunReachService } from "@webiny/workflows/api/features/stepRun/StepRunReachService/index.js";
 import { ReviewStepNotCurrentError } from "@webiny/workflows/api/domain/review/errors.js";
 import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
-import { REVIEW_STEP_TYPE } from "@webiny/workflows/api/domain/workflow/stepTypes.js";
 import type { WorkflowStep } from "@webiny/workflows/api/domain/workflow/types.js";
 import type { WorkflowAiTool } from "@webiny/workflows/api/features/aiTools/WorkflowAiTool/index.js";
 import {
@@ -59,6 +58,7 @@ import {
     paramsFor,
     requester
 } from "~tests/__helpers/aiStepFixtures.js";
+import { REVIEW_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
 
 const MODELS: AiModel[] = [
     createAiModel("anthropic", "claude-a"),

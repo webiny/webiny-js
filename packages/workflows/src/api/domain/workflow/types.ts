@@ -1,3 +1,7 @@
+import type { RoutingRuleTargetType } from "~/shared/workflow/RoutingRuleTargetType.js";
+import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
+import type { WorkflowIdentity } from "~/shared/workflow/WorkflowIdentity.js";
+
 export interface WorkflowStepNotification {
     /** Notification transport id, e.g. "e-mail" (D44). */
     id: string;
@@ -23,22 +27,12 @@ export interface WorkflowValues {
     steps: WorkflowStep[];
 }
 
-export interface WorkflowIdentity {
-    id: string;
-    displayName: string;
-    type: string;
-}
-
 export interface Workflow extends WorkflowValues {
     createdOn: string;
     savedOn: string;
     createdBy: WorkflowIdentity;
     savedBy: WorkflowIdentity;
 }
-
-export type RoutingStrategy = "none" | "roundRobin" | "leastLoaded";
-
-export type RoutingRuleTargetType = "user" | "team";
 
 export interface RoutingRuleFolderCondition {
     id: string;
@@ -102,21 +96,3 @@ export type ReviewStepConfigProblem =
     | ReviewStepConfigNoTeamsProblem
     | ReviewStepConfigDuplicateRuleIdProblem
     | ReviewStepConfigTeamTargetProblem;
-
-/**
- * A review that blocks deleting its workflow (D115): the content reference, its title and where
- * the review stands. The engine lists all of them; the app wrapper keeps the first 5 the caller
- * can read (D133, R57).
- */
-export interface WorkflowBlockingReview {
-    reviewId: string;
-    /** Namespace id, e.g. "cms.article" or "wb.page". */
-    model: string;
-    targetId: string;
-    targetRevisionId: string;
-    title: string;
-    /** 1-based position of the current step ("Step n of N"). */
-    stepPosition: number;
-    stepCount: number;
-    stepName: string;
-}

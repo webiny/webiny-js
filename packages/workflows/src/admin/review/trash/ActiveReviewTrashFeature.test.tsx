@@ -29,7 +29,6 @@ import { Notifications } from "@webiny/app-admin/features/notifications/abstract
 import { createFakeNotifications } from "~/admin/review/testing/createFakeNotifications.js";
 import { AdminConfig } from "@webiny/app-admin";
 import { useNamedConfirmationDialog } from "@webiny/app-admin";
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
 import { ActiveReviewBlockCollector } from "./ActiveReviewBlockCollector/abstractions.js";
 import { ActiveReviewGuard } from "./ActiveReviewGuard/abstractions.js";
 import { ActiveReviewWarningPresenter } from "./ActiveReviewWarningPresenter/abstractions.js";
@@ -39,6 +38,7 @@ import { registerTrashUseCaseFakes } from "~/admin/review/testing/registerTrashU
 import { ActiveReviewWarningConfig } from "./components/ActiveReviewWarningConfig.js";
 import { WorkflowsAdminApp } from "~/admin/app.js";
 import { createBlockingReview } from "~/admin/review/testing/reviewFixtures.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
 
 // The error `runResult` fails with when the warning is dismissed or a bulk run collected the refusal.
 class CancelledError extends BaseError {
@@ -119,7 +119,7 @@ describe("ActiveReviewTrashFeature", () => {
         const guard = container.resolve(ActiveReviewGuard);
         const collector = container.resolve(ActiveReviewBlockCollector);
         const runId = collector.begin(["entry-1"]);
-        const data: ActiveReviewOnTrashData = {
+        const data: ReviewActiveOnTrashErrorData = {
             model: "cms.article",
             action: "trash",
             reviews: [createBlockingReview()]
@@ -212,7 +212,7 @@ describe("A71: the named-dialog host", () => {
     };
 
     function createRefusal() {
-        const data: ActiveReviewOnTrashData = {
+        const data: ReviewActiveOnTrashErrorData = {
             model: "cms.article",
             action: "trash",
             reviews: [createBlockingReview()]

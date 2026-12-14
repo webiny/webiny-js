@@ -13,10 +13,10 @@ import {
     createRunningAutomationReview
 } from "~tests/api/__helpers/stepRunReviews.js";
 import type { ReviewData, ReviewStep, ReviewStepRun } from "~/api/domain/review/types.js";
-import type { StepRunTaskStatus } from "~/api/domain/review/ReviewStepRunInfo.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { GetReviewStepRunUseCase } from "~/api/features/stepRun/GetReviewStepRun/index.js";
 import { STEP_RUN_TASK_DEFINITION_ID } from "~/api/features/stepRun/constants.js";
+import type { StepRunTaskStatus } from "~/shared/review/StepRunTaskStatus.js";
 
 const FAILED_REASON = "The automation failed.";
 const CURRENT_FINISHED = "2026-10-09T11:00:00.000Z";

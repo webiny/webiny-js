@@ -1,6 +1,7 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewData, ReviewState } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewPersistenceError } from "~/api/domain/review/errors.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
 
 export interface ListTargetReviewsInput {
     /** Namespace id, e.g. "cms.article" or "wb.page". */

@@ -16,10 +16,10 @@ import { ReviewNotificationHandler } from "@webiny/workflows/admin/review/mounti
 import { ReviewNotificationService } from "@webiny/workflows/admin/review/notifications/abstractions.js";
 import { ReviewActivity } from "@webiny/workflows/admin/review/activity/abstractions.js";
 import { ReviewChangeMessageHandler } from "@webiny/workflows/admin/review/mounting/ReviewChangeMessageHandler.js";
-import { WORKFLOWS_REVIEW_CHANGED_ACTION } from "@webiny/workflows/admin/review/domain/constants.js";
-import { WORKFLOWS_NOTIFICATION_ACTION } from "@webiny/workflows/admin/review/domain/constants.js";
 import { WbReviewFeature } from "./feature.js";
 import { WbReviewRowProvider } from "./WbReviewRowProvider/abstractions.js";
+import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "@webiny/workflows/shared/notifications/constants.js";
+import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "@webiny/workflows/shared/notifications/constants.js";
 
 // A fake second app's bindings (the shared classes, each subclassed and bound on its own, R237).
 const FakeContentAdapter = createAbstraction<IReviewContentAdapter>(
@@ -69,7 +69,7 @@ const createContainer = (): Container => {
 
 const message = (namespace: string) => {
     return new WebsocketEvent({
-        action: WORKFLOWS_NOTIFICATION_ACTION,
+        action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION,
         data: {
             event: "assigned",
             reviewId: "review-1",
@@ -85,7 +85,7 @@ const message = (namespace: string) => {
 
 const changeMessage = (namespace: string) => {
     return new WebsocketEvent({
-        action: WORKFLOWS_REVIEW_CHANGED_ACTION,
+        action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION,
         data: {
             kind: "stepStarted",
             reviewId: "review-1",

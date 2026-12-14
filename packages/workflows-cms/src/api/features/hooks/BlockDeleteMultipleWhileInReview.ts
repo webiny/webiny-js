@@ -5,8 +5,8 @@ import { ListReviewsByTargetsUseCase } from "@webiny/workflows/api/features/revi
 import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
 import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
-import type { WorkflowBlockingReview } from "@webiny/workflows/api/domain/workflow/types.js";
 import { getCmsNamespace } from "~/api/utils/appName.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 /**
  * `deleteMultiple` (permanent, up to 50 entries) is refused while any entry it would delete has an

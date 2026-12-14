@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { WorkflowSettingsValidator } from "~/api/domain/settings/WorkflowSettingsValidator.js";
-import { filterActiveExclusions } from "~/api/domain/settings/filterActiveExclusions.js";
 
 describe("WorkflowSettingsValidator", () => {
     it("normalizes end dates to UTC, trims reasons and drops empty optionals", () => {
@@ -41,22 +40,5 @@ describe("WorkflowSettingsValidator", () => {
 
         expect(noUser.error.message).toBe("Every exclusion needs a user.");
         expect(badDate.error.message).toBe('The end date "next week" is not a valid date.');
-    });
-});
-
-describe("filterActiveExclusions", () => {
-    it("keeps entries without an end date and entries that end later", () => {
-        const now = new Date("2026-10-09T10:00:00.000Z");
-
-        const active = filterActiveExclusions(
-            [
-                { userId: "user-a" },
-                { userId: "user-b", endsOn: "2026-10-09T09:59:59.000Z" },
-                { userId: "user-c", endsOn: "2026-10-09T10:00:00.001Z" }
-            ],
-            now
-        );
-
-        expect(active.map(exclusion => exclusion.userId)).toEqual(["user-a", "user-c"]);
     });
 });

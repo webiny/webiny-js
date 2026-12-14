@@ -1,10 +1,9 @@
 import { minimatch } from "minimatch";
 import type { Permission } from "@webiny/app-admin";
-import type { WorkflowsForcePublishScopeData } from "~/admin/types.js";
 import type { WorkflowsAccess } from "./WorkflowsAccess.js";
-
-const WORKFLOWS_FULL_ACCESS_NAME = "workflows.*";
-const WORKFLOWS_PERMISSION_NAME = "workflows";
+import { WORKFLOWS_FULL_ACCESS_PERMISSION } from "~/shared/permissions/constants.js";
+import { WORKFLOWS_PERMISSION } from "~/shared/permissions/constants.js";
+import type { WorkflowsForcePublishScopeData } from "~/shared/permissions/WorkflowsForcePublishScopeData.js";
 
 /*
  * Reads the Workflows access from a role's whole permission list (R333, Q60, Q68.5), the way the
@@ -23,21 +22,21 @@ export const readWorkflowsAccess = (value: Permission[]): WorkflowsAccess => {
 
     // `minimatch` throws on a pattern that is not a string, so an entry without a name is skipped.
     const lockedAccess = value.some(entry => {
-        if (typeof entry.name !== "string" || entry.name === WORKFLOWS_FULL_ACCESS_NAME) {
+        if (typeof entry.name !== "string" || entry.name === WORKFLOWS_FULL_ACCESS_PERMISSION) {
             return false;
         }
-        return minimatch(WORKFLOWS_FULL_ACCESS_NAME, entry.name);
+        return minimatch(WORKFLOWS_FULL_ACCESS_PERMISSION, entry.name);
     });
     if (lockedAccess) {
         return { level: "full", editor: false, reassign: false, forcePublish: null, locked: true };
     }
 
-    const fullAccess = value.some(entry => entry.name === WORKFLOWS_FULL_ACCESS_NAME);
+    const fullAccess = value.some(entry => entry.name === WORKFLOWS_FULL_ACCESS_PERMISSION);
     if (fullAccess) {
         return { level: "full", editor: false, reassign: false, forcePublish: null, locked: false };
     }
 
-    const entries = value.filter(entry => entry.name === WORKFLOWS_PERMISSION_NAME);
+    const entries = value.filter(entry => entry.name === WORKFLOWS_PERMISSION);
     if (entries.length === 0) {
         return { level: "none", editor: false, reassign: false, forcePublish: null, locked: false };
     }

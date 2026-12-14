@@ -1,17 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import type { Workflow } from "~/api/domain/workflow/types.js";
 import { canPickReviewer } from "~/api/domain/workflow/canPickReviewer.js";
-import { REVIEW_STEP_TYPE } from "~/api/domain/workflow/stepTypes.js";
 import type {
     Actor,
     AiIssue,
     ReviewData,
     ReviewPick,
-    ReviewState,
     ReviewStep,
-    ReviewSystemWorkflow,
     StepAssignmentResolution,
-    StepState,
     TargetContext
 } from "./types.js";
 import type { ReviewFact } from "./facts.js";
@@ -25,16 +21,18 @@ import {
     ReviewStepNotCurrentError,
     ReviewStepNotReassignableError,
     ReviewStepNotTakeableError,
-    type ReviewTransitionName,
     ReviewValidationError
 } from "./errors.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REJECT_COMMENT_MIN_LENGTH } from "~/shared/review/constants.js";
+import type { ReviewSystemWorkflow } from "~/shared/review/ReviewSystemWorkflow.js";
+import type { StepState } from "~/shared/review/StepState.js";
+import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
+import type { ReviewTransitionName } from "~/shared/review/ReviewTransitionName.js";
 
 /** `reason` on the pool assignment when a resolver returns the requester as owner (spec 5.1). */
 const REQUESTER_OWNER_REASON =
     "The resolved owner is the requester, who cannot review their own content.";
-
-/** A rejection comment, trimmed, has at least this many characters (D100). */
-export const REJECT_COMMENT_MIN_LENGTH = 10;
 
 export interface ReviewRequestParams {
     id: string;
@@ -842,7 +840,7 @@ export class Review {
             return;
         }
         this.data.isActive = true;
-        this.data.state = Review.deriveState(current);
+        this.data.state = SystemWorkflow.deriveReviewState(current.state);
         this.data.currentStepId = current.id;
         this.data.currentStepState = current.state;
         this.data.currentStepType = current.type;
@@ -850,22 +848,12 @@ export class Review {
         this.data.currentCandidateTeamIds = [...current.candidateTeamIds];
     }
 
-    /**
+    /*
      * `system.workflow` for the target revision (spec 4.5). Derived from the steps, so it does not
      * depend on `prepareForSave` having run.
      */
     public getSystemWorkflow(): ReviewSystemWorkflow | null {
-        const current = this.resolveCurrentStep();
-        if (!current) {
-            return null;
-        }
-        return {
-            workflowId: this.data.workflowId,
-            reviewState: Review.deriveState(current),
-            stepId: current.id,
-            stepName: current.title,
-            stepState: current.state
-        };
+        return SystemWorkflow.fromReview(this.data);
     }
 
     /** Returns and clears the facts recorded since the last call. */
@@ -1124,19 +1112,6 @@ export class Review {
             }
         }
         return Result.ok(step);
-    }
-
-    private static deriveState(current: ReviewStep): ReviewState {
-        if (current.state === "rejected") {
-            return "rejected";
-        }
-        if (current.state === "approved") {
-            return "approved";
-        }
-        if (current.state === "overridden") {
-            return "overridden";
-        }
-        return "inProgress";
     }
 
     /** Human actions: a user, not the requester, member of the step's candidate teams (spec 5.1). */

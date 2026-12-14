@@ -4,8 +4,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { buildTargetReviewViewModel } from "./buildTargetReviewViewModel.js";
 import type { TargetReviewViewModelInput } from "./buildTargetReviewViewModel.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createFlags } from "~/admin/review/testing/createFlags.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
@@ -14,6 +12,8 @@ import { createStep } from "~/admin/review/testing/createStep.js";
 import { at } from "~/admin/review/testing/at.js";
 import { createFailedAutomationStep } from "~/admin/review/testing/createAutomatedStep.js";
 import { createRunningAiStep } from "~/admin/review/testing/createAutomatedStep.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const input = (overrides: Partial<TargetReviewViewModelInput> = {}): TargetReviewViewModelInput => {
     return {

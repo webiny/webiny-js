@@ -15,8 +15,6 @@ import type { ITeam } from "@webiny/app-admin/domain/Identity.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import { createWorkflowsIdentityContext } from "~/admin/review/testing/createWorkflowsIdentityContext.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { createRunningAiStep } from "~/admin/review/testing/createAutomatedStep.js";
@@ -25,7 +23,6 @@ import { createFakeActivity } from "~/admin/review/testing/fakeReviewActivity.js
 import type { IReviewUnsavedChanges } from "~/admin/review/content/IReviewUnsavedChanges.js";
 import type { IReviewContentReloader } from "~/admin/review/content/IReviewContentReloader.js";
 import { ReviewChangedEvent } from "~/admin/review/events/ReviewChangedEvent.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
 import { TargetReviewPresenterFeature } from "./feature.js";
 import type { TargetReviewInitParams } from "./abstractions.js";
 import { TARGET } from "~/admin/review/testing/reviewTarget.js";
@@ -37,6 +34,8 @@ import { GetBoundWorkflowUseCase } from "~/admin/review/useCases/getBoundWorkflo
 import { GetTargetReviewUseCase } from "~/admin/review/useCases/getTargetReview/abstractions.js";
 import { ReviewWorkflowNotFoundError } from "~/admin/domain/review/errors.js";
 import { TargetReviewNotFoundError } from "~/admin/domain/review/errors.js";
+import { StepState } from "~/shared/review/StepState.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
 
 type TargetReviewResult = Awaited<GetTargetReviewUseCase.Return>;
 type BoundWorkflowResult = Awaited<GetBoundWorkflowUseCase.Return>;
@@ -889,7 +888,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
 
     it("does not reload when a person finished their step", async () => {
         const { reload, reloader } = createReloader(true);
-        const person = (state: StepStateValue) => {
+        const person = (state: StepState) => {
             return createStep({
                 id: "step-1",
                 state,

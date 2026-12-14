@@ -7,11 +7,10 @@ import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
 import { TableRowMapper as TableRowMapperAbstraction } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/abstractions.js";
 import { TableRowMapper as BaseTableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/TableRowMapper.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import "~/admin/types.js";
 import { WbReviewTableRowMapperDecorator } from "./WbReviewTableRowMapperDecorator.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 const createMapper = (): TableRowMapperAbstraction.Interface => {
     const container = new Container();
@@ -20,7 +19,7 @@ const createMapper = (): TableRowMapperAbstraction.Interface => {
     return container.resolve(TableRowMapperAbstraction);
 };
 
-const createPage = (reviewState: ReviewStateValue | null): Page => {
+const createPage = (reviewState: ReviewState | null): Page => {
     const system =
         reviewState === null
             ? null
@@ -43,7 +42,7 @@ const createPage = (reviewState: ReviewStateValue | null): Page => {
 };
 
 interface SelectableCase {
-    reviewState: ReviewStateValue | null;
+    reviewState: ReviewState | null;
     selectable: boolean;
 }
 

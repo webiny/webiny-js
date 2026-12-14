@@ -6,9 +6,9 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { ReviewCacheSyncHandler } from "./ReviewCacheSyncHandler.js";
 import { ReviewChangedEvent } from "~/admin/review/events/ReviewChangedEvent.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const createEvent = (review: ReturnType<typeof createReview> | null): ReviewChangedEvent => {
     return new ReviewChangedEvent({

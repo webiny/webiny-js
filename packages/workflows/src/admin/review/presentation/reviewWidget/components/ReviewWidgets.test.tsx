@@ -13,7 +13,6 @@ import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { ReviewActivity as ReviewActivityAbstraction } from "~/admin/review/activity/abstractions.js";
 import { ReviewActivity } from "~/admin/review/activity/ReviewActivity.js";
 import type { ReviewListPage } from "~/admin/review/domain/ReviewListPage.js";
@@ -26,6 +25,7 @@ import { ReviewWidgetSource } from "~/admin/review/widgetSource/abstractions.js"
 import { ReviewWidgetPresenterFeature } from "../feature.js";
 import { ReviewForMeWidget } from "./ReviewForMeWidget.js";
 import { ReviewMyRequestsWidget } from "./ReviewMyRequestsWidget.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const page = (items: ReturnType<typeof createReviewListItem>[]): ReviewListPage => {
     return { items, meta: { cursor: null, hasMoreItems: false } };

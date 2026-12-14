@@ -1,6 +1,5 @@
-import { StepState } from "~/admin/review/domain/StepState.js";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
 import type { TargetReviewTag } from "./abstractions.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 /*
  * The six step states, each visibly distinct (README 1, UI-13). A failed step is the light
@@ -9,7 +8,7 @@ import type { TargetReviewTag } from "./abstractions.js";
  * `progress_activity` icon, and a failed step keeps the `sync_problem` icon (R263); `running` only
  * matters for the `inReview` state, so the rows of the lists, which do not know the step owner, pass nothing.
  */
-export const getStepStateTag = (state: StepStateValue, running = false): TargetReviewTag => {
+export const getStepStateTag = (state: StepState, running = false): TargetReviewTag => {
     switch (state) {
         case StepState.Awaiting:
             return { label: "Awaiting", variant: "warning-light", icon: "hourglass_empty" };

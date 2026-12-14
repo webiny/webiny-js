@@ -9,7 +9,7 @@ import { normaliseReason } from "~/admin/settings/model/list/normaliseReason.js"
 import { upsertExclusion } from "~/admin/settings/model/list/upsertExclusion.js";
 import { getLocalDate } from "~/admin/settings/model/time/getLocalDate.js";
 import { getTodayLocalDate } from "~/admin/settings/model/time/getTodayLocalDate.js";
-import { isExclusionActive } from "~/admin/settings/model/time/isExclusionActive.js";
+import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 import { isPastDate } from "~/admin/settings/model/time/isPastDate.js";
 import { resolveEndsOn } from "~/admin/settings/model/time/resolveEndsOn.js";
 import { toLocalMidnight } from "~/admin/settings/model/time/toLocalMidnight.js";
@@ -296,7 +296,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         this.date = originalDate;
         const now = Date.now();
         // The expired note belongs to an entry that had expired when the dialog opened (R324).
-        this.expiredAtOpen = !isExclusionActive(entry, now);
+        this.expiredAtOpen = !ExclusionPeriod.from(entry.endsOn).isActiveAt(now);
     }
 
     private isListed(userId: string): boolean {

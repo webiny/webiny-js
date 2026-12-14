@@ -1,13 +1,10 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { CmsEntryMeta } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    ReviewData,
-    ReviewListReadFilter,
-    ReviewListSort,
-    ReviewState,
-    StepState
-} from "../types.js";
+import type { ReviewData, ReviewListReadFilter } from "../types.js";
 import type { ReviewNotFoundError, ReviewPersistenceError } from "../errors.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
+import type { StepState } from "~/shared/review/StepState.js";
 
 export interface ReviewRepositoryActiveByTargetParams {
     model: string;

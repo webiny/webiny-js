@@ -15,8 +15,8 @@ import { writeWorkflowsAccess } from "~/admin/domain/permissions/writeWorkflowsA
 import { ForcePublishAppsFeature } from "~/admin/settings/apps/feature.js";
 import { WORKFLOWS_ACCESS_COPY } from "~/admin/domain/permissions/workflowsAccessCopy.js";
 import type { WorkflowsAccess } from "~/admin/domain/permissions/WorkflowsAccess.js";
-import type { WorkflowsForcePublishScopeData } from "~/admin/types.js";
 import type { WorkflowsAccessLevel } from "~/admin/domain/permissions/WorkflowsAccessLevel.js";
+import type { WorkflowsForcePublishScopeData } from "~/shared/permissions/WorkflowsForcePublishScopeData.js";
 
 const LEVEL_ITEMS: SegmentedControlItemParams[] = [
     { value: "none", label: WORKFLOWS_ACCESS_COPY.noAccess },

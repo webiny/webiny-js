@@ -1,10 +1,10 @@
-import type { ReviewActorType } from "~/admin/review/domain/types.js";
 import type { ReviewListMeta } from "~/admin/review/domain/types.js";
-import type { ReviewStateValue } from "~/admin/review/domain/ReviewState.js";
-import type { StepStateValue } from "~/admin/review/domain/StepState.js";
+import type { ActorType } from "~/shared/review/ActorType.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
+import type { StepState } from "~/shared/review/StepState.js";
 
 export interface ReviewActorDto {
-    type: ReviewActorType;
+    type: ActorType;
     id: string;
     displayName: string;
     identityType: string | null;
@@ -55,7 +55,7 @@ export interface ReviewStepDto {
     color: string;
     description: string | null;
     type: string;
-    state: StepStateValue;
+    state: StepState;
     owner: ReviewActorDto | null;
     comment: string | null;
     pickedUserId: string | null;
@@ -105,9 +105,9 @@ export interface ReviewDto {
     targetRevisionId: string;
     title: string;
     isActive: boolean;
-    state: ReviewStateValue;
+    state: ReviewState;
     currentStepId: string | null;
-    currentStepState: StepStateValue | null;
+    currentStepState: StepState | null;
     currentStepType: string | null;
     currentOwnerId: string | null;
     currentCandidateTeamIds: string[];

@@ -1,5 +1,5 @@
 import type { ReviewStep } from "~/admin/review/domain/types.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export const createStep = (overrides: Partial<ReviewStep> = {}): ReviewStep => {
     return {

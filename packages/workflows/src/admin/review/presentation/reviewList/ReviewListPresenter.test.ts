@@ -12,7 +12,6 @@ import type { IPermission } from "@webiny/app-admin/domain/Identity.js";
 import type { ITeam } from "@webiny/app-admin/domain/Identity.js";
 import { ReviewActivity as ReviewActivityAbstraction } from "~/admin/review/activity/abstractions.js";
 import { ReviewActivity } from "~/admin/review/activity/ReviewActivity.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { REVIEW_LIST_PAGE_SIZE } from "~/admin/review/domain/constants.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 import { ListReviewsUseCase } from "~/admin/review/useCases/listReviews/abstractions.js";
@@ -24,6 +23,7 @@ import type { IReviewRowBinding } from "./abstractions.js";
 import type { IReviewRowProvider } from "./abstractions.js";
 import type { ReviewListInitParams } from "./abstractions.js";
 import { ReviewListPresenterFeature } from "./feature.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 type ListResult = Awaited<ListReviewsUseCase.Return>;
 

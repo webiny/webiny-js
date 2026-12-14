@@ -1,7 +1,7 @@
 import type { ReviewStep } from "~/admin/review/domain/types.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { getStepStartedAt } from "./getStepStartedAt.js";
 import { isStepRunning } from "./isStepRunning.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 /*
  * What the bar and the progress popover say about a running or failed step (R263, R264):

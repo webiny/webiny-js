@@ -1,9 +1,9 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { BaseError } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { ActiveReviewOnTrashData } from "~/admin/review/domain/types.js";
-import type { BlockingReview } from "~/admin/review/domain/types.js";
-import type { ReviewForDeleteAction } from "~/admin/review/domain/types.js";
+import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
+import type { ReviewActiveOnTrashAction } from "~/shared/review/ReviewActiveOnTrashAction.js";
 
 /*
  * Params of the warning dialog, handed over by the guard. A type alias on purpose:
@@ -11,8 +11,8 @@ import type { ReviewForDeleteAction } from "~/admin/review/domain/types.js";
  * `Record<string, unknown>`, which an interface does not satisfy.
  */
 export type ActiveReviewWarningDialogParams = {
-    reviews: BlockingReview[];
-    action: ActiveReviewOnTrashData["action"];
+    reviews: WorkflowBlockingReview[];
+    action: ReviewActiveOnTrashErrorData["action"];
     /*
      * The confirm's work (cancel the reviews, then repeat the action). The dialog closes and
      * confirms only when it succeeds; a failed `Result` shows its error in the open dialog.
@@ -44,7 +44,7 @@ export interface ActiveReviewGuardResultParams<
 export interface ActiveReviewBulkParams<TItem> {
     items: TItem[];
     /*
-     * The entry id (CMS) or page id (WB); equal to `BlockingReview.targetId`.
+     * The entry id (CMS) or page id (WB); equal to `WorkflowBlockingReview.targetId`.
      */
     getTargetId: (item: TItem) => string;
     /*
@@ -54,8 +54,8 @@ export interface ActiveReviewBulkParams<TItem> {
 }
 
 export interface ActiveReviewConfirmBlockingParams {
-    reviews: BlockingReview[];
-    action: ReviewForDeleteAction;
+    reviews: WorkflowBlockingReview[];
+    action: ReviewActiveOnTrashAction;
     /*
      * Runs inside the dialog's confirm, after every distinct target was cancelled. A failed
      * `Result` shows its error in the open dialog.

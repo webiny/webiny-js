@@ -1,6 +1,6 @@
 import type { ReviewStep } from "~/admin/review/domain/types.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { getTeamNames } from "./getTeamNames.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 /*
  * Who holds a step, as the bar, the popover and the drawer name them. AI and automation owners

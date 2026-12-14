@@ -1,11 +1,8 @@
 import { makeAutoObservable } from "mobx";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
-import { isEmptyReviewListFilter } from "~/admin/review/domain/isEmptyReviewListFilter.js";
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
+import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
 import { REVIEW_LIST_SCOPES } from "./reviewListScopes.js";
-import type { ReviewListSort } from "~/admin/review/domain/ReviewListSort.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
 import { REVIEW_LIST_PAGE_SIZE } from "~/admin/review/domain/constants.js";
 import type { ReviewListRow } from "~/admin/review/domain/types.js";
 import { toReviewListRow } from "~/admin/review/domain/toReviewListRow.js";
@@ -25,7 +22,6 @@ import type { ReviewListRowVm } from "./abstractions.js";
 import type { ReviewListSortField } from "./abstractions.js";
 import type { ReviewListStatus } from "./abstractions.js";
 import { formatLastChange } from "./formatLastChange.js";
-import { getDefaultReviewListSort } from "./getDefaultReviewListSort.js";
 import { getDefaultReviewListState } from "./getDefaultReviewListState.js";
 import { isFilteredReviewList } from "./isFilteredReviewList.js";
 import { getListOwnerLabel } from "./getListOwnerLabel.js";
@@ -38,6 +34,9 @@ import { isBeyondRefetchWindow } from "./isBeyondRefetchWindow.js";
 import { resolveReviewListRoute } from "./resolveReviewListRoute.js";
 import { resolveRowBinding } from "./resolveRowBinding.js";
 import { toggleReviewListSort } from "./toggleReviewListSort.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 // The search input applies its draft after this long without typing.
 const SEARCH_DEBOUNCE_MS = 300;
@@ -181,7 +180,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         });
         this._scope = scope;
         this._state = state;
-        this._sort = getDefaultReviewListSort(scope, state);
+        this._sort = ReviewListFilter.from(scope, state).defaultSort();
         this.unsubscribe = this.activity.subscribe(params.namespaces, () => {
             void this.refresh();
         });
@@ -212,7 +211,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         // The search and the content model filter are kept, as on a scope switch (B11).
         this._scope = scope;
         this._state = state;
-        this._sort = getDefaultReviewListSort(scope, state);
+        this._sort = ReviewListFilter.from(scope, state).defaultSort();
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
@@ -235,10 +234,10 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         // The state is kept unless the pair is empty by definition (B2 design 1). The search and
         // the content model filter are kept; paging and the sort reset to the scope's (B11).
         this._scope = scope;
-        if (isEmptyReviewListFilter(scope, this._state)) {
+        if (ReviewListFilter.from(scope, this._state).isEmpty()) {
             this._state = getDefaultReviewListState(scope);
         }
-        this._sort = getDefaultReviewListSort(scope, this._state);
+        this._sort = ReviewListFilter.from(scope, this._state).defaultSort();
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
@@ -307,12 +306,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
     async setState(state: ReviewListState): Promise<void> {
         const app = this.app;
-        if (!app || isEmptyReviewListFilter(this._scope, state)) {
+        if (!app || ReviewListFilter.from(this._scope, state).isEmpty()) {
             return;
         }
 
         this._state = state;
-        this._sort = getDefaultReviewListSort(this._scope, state);
+        this._sort = ReviewListFilter.from(this._scope, state).defaultSort();
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
@@ -357,7 +356,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         this._searchDraft = "";
         this._contentTypeId = null;
         this._state = getDefaultReviewListState(this._scope);
-        this._sort = getDefaultReviewListSort(this._scope, this._state);
+        this._sort = ReviewListFilter.from(this._scope, this._state).defaultSort();
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);

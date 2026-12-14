@@ -5,10 +5,7 @@ import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.
 import { ErrorResponse, ListErrorResponse, ListResponse, Response } from "@webiny/api-graphql";
 import { parseIdentifier } from "@webiny/utils";
 import type { ReviewPick } from "@webiny/workflows/api/domain/review/types.js";
-import {
-    ReviewValidationError,
-    type ReviewActiveOnTrashAction
-} from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewValidationError } from "@webiny/workflows/api/domain/review/errors.js";
 import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
 import { toCmsNamespace } from "~/api/utils/appName.js";
 import { isValidRevisionId } from "./isValidRevisionId.js";
@@ -35,6 +32,7 @@ import { ListCmsEntryStepCandidatesUseCase } from "~/api/features/wrappers/ListC
 import { ListCmsEntryReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListCmsEntryReviewStepCandidates/index.js";
 import { InspectCmsEntryRoutingUseCase } from "~/api/features/wrappers/InspectCmsEntryRouting/index.js";
 import { CmsEntryFolderExistsUseCase } from "~/api/features/wrappers/CmsEntryFolderExists/index.js";
+import type { ReviewActiveOnTrashAction } from "@webiny/workflows/shared/review/ReviewActiveOnTrashAction.js";
 
 interface StoreCmsEntryWorkflowArgs {
     data: WorkflowValues;

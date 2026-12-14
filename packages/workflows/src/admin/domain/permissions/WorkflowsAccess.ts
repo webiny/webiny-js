@@ -1,5 +1,5 @@
-import type { WorkflowsForcePublishScopeData } from "~/admin/types.js";
 import type { WorkflowsAccessLevel } from "./WorkflowsAccessLevel.js";
+import type { WorkflowsForcePublishScopeData } from "~/shared/permissions/WorkflowsForcePublishScopeData.js";
 
 /*
  * What the role form's Workflows group shows (R333). `editor` and `reassign` are the Custom boxes

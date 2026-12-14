@@ -4,11 +4,11 @@ import { GetBoundWorkflowUseCase } from "~/api/features/workflow/GetBoundWorkflo
 import { GetActiveTargetReviewUseCase } from "~/api/features/review/GetActiveTargetReview/index.js";
 import { WorkflowsPermissions } from "~/api/features/permissions/WorkflowsPermissions/index.js";
 import { StepRunScope } from "~/api/features/stepRun/StepRunScope/index.js";
-import type { ReviewState } from "~/api/domain/review/types.js";
 import { ReviewPublishBlockedError } from "~/api/domain/review/errors.js";
 import { ForcePublishMarkers } from "~/api/features/publishRule/ForcePublishMarkers/index.js";
 import { ScheduledPublishRun } from "~/api/features/publishRule/ScheduledPublishRun/index.js";
 import { ApprovedReviewPublishRule as Abstraction } from "./abstractions.js";
+import type { ReviewState } from "~/shared/review/ReviewState.js";
 
 class ApprovedReviewPublishRuleImpl implements Abstraction.Interface {
     public constructor(

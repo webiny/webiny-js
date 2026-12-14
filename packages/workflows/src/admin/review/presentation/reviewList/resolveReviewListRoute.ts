@@ -1,8 +1,8 @@
-import { isEmptyReviewListFilter } from "~/admin/review/domain/isEmptyReviewListFilter.js";
-import type { ReviewListScope } from "~/admin/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/admin/review/domain/ReviewListState.js";
+import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
 import type { ReviewListRouteParams } from "./abstractions.js";
 import { getDefaultReviewListState } from "./getDefaultReviewListState.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
+import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 export interface ResolvedReviewListRoute {
     scope: ReviewListScope;
@@ -17,7 +17,7 @@ export interface ResolvedReviewListRoute {
 export const resolveReviewListRoute = (params: ReviewListRouteParams): ResolvedReviewListRoute => {
     const scope: ReviewListScope = params.scope ?? "assignedToMe";
     let state = params.state ?? getDefaultReviewListState(scope);
-    if (isEmptyReviewListFilter(scope, state)) {
+    if (ReviewListFilter.from(scope, state).isEmpty()) {
         state = getDefaultReviewListState(scope);
     }
     return { scope, state };

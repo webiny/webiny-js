@@ -1,7 +1,7 @@
 import React from "react";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import { usePage } from "~/admin/hooks/usePage.js";
 import { PageMoveBlocked } from "./PageMoveBlocked.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 
 export interface PageMoveGateProps {
     element: React.ReactElement | undefined;

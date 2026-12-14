@@ -8,10 +8,10 @@ import { WebsocketEvent } from "@webiny/app-websockets/events/WebsocketEvent.js"
 import type { IReviewContentAdapter } from "~/admin/review/content/IReviewContentAdapter.js";
 import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import type { ReviewActivitySignal } from "~/admin/review/activity/abstractions.js";
-import { WORKFLOWS_NOTIFICATION_ACTION } from "~/admin/review/domain/constants.js";
-import { WORKFLOWS_REVIEW_CHANGED_ACTION } from "~/admin/review/domain/constants.js";
 import type { WorkflowReviewChangedData } from "~/admin/review/notifications/abstractions.js";
 import { ReviewChangeMessageHandler } from "./ReviewChangeMessageHandler.js";
+import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
+import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
 const data: WorkflowReviewChangedData = {
     kind: "stepStarted",
@@ -51,7 +51,9 @@ describe("ReviewChangeMessageHandler", () => {
         const { activity, handler } = setup();
 
         await handler.handle(new WebsocketEvent({ action: "aco.folder.created", data }));
-        await handler.handle(new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_ACTION, data }));
+        await handler.handle(
+            new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION, data })
+        );
 
         expect(activity.notify).not.toHaveBeenCalled();
     });
@@ -59,10 +61,12 @@ describe("ReviewChangeMessageHandler", () => {
     it("ignores a malformed message without data or namespace", async () => {
         const { activity, handler } = setup();
 
-        await handler.handle(new WebsocketEvent({ action: WORKFLOWS_REVIEW_CHANGED_ACTION }));
+        await handler.handle(
+            new WebsocketEvent({ action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION })
+        );
         await handler.handle(
             new WebsocketEvent({
-                action: WORKFLOWS_REVIEW_CHANGED_ACTION,
+                action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION,
                 data: { reviewId: "review-1" }
             })
         );
@@ -75,7 +79,7 @@ describe("ReviewChangeMessageHandler", () => {
 
         await handler.handle(
             new WebsocketEvent({
-                action: WORKFLOWS_REVIEW_CHANGED_ACTION,
+                action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION,
                 data: { ...data, namespace: "wb.page" }
             })
         );
@@ -86,7 +90,9 @@ describe("ReviewChangeMessageHandler", () => {
     it("signals the activity bus with a remote source and the review and revision ids (R260)", async () => {
         const { activity, handler } = setup();
 
-        await handler.handle(new WebsocketEvent({ action: WORKFLOWS_REVIEW_CHANGED_ACTION, data }));
+        await handler.handle(
+            new WebsocketEvent({ action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION, data })
+        );
 
         expect(activity.notify).toHaveBeenCalledTimes(1);
         expect(activity.notify).toHaveBeenCalledWith({
@@ -100,7 +106,9 @@ describe("ReviewChangeMessageHandler", () => {
     it("shows nothing and asks the adapter for no URL (the message is silent, R253)", async () => {
         const { adapter, handler } = setup();
 
-        await handler.handle(new WebsocketEvent({ action: WORKFLOWS_REVIEW_CHANGED_ACTION, data }));
+        await handler.handle(
+            new WebsocketEvent({ action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION, data })
+        );
 
         expect(adapter.getContentUrl).not.toHaveBeenCalled();
     });
@@ -110,7 +118,7 @@ describe("ReviewChangeMessageHandler", () => {
 
         await handler.handle(
             new WebsocketEvent({
-                action: WORKFLOWS_REVIEW_CHANGED_ACTION,
+                action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION,
                 data: { namespace: "cms.article", kind: "stepStarted" }
             })
         );

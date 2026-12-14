@@ -6,13 +6,13 @@ import { getStepStartedAt } from "./getStepStartedAt.js";
 import { getStepRunMessage } from "./getStepRunMessage.js";
 import { getStepTagTooltip } from "./getStepTagTooltip.js";
 import { getStepStateTag } from "./getStepStateTag.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { at } from "~/admin/review/testing/at.js";
 import { createFailedAutomationStep } from "~/admin/review/testing/createAutomatedStep.js";
 import { createRunningAiStep } from "~/admin/review/testing/createAutomatedStep.js";
 import { createRunningAutomationStep } from "~/admin/review/testing/createAutomatedStep.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 const LUKA = createActor({ id: "user-2", displayName: "Luka Perić" });
 

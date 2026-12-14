@@ -2,11 +2,11 @@ import { parseIdentifier } from "@webiny/utils";
 import type { CmsEntry, CmsIdentity } from "@webiny/api-headless-cms/types/index.js";
 import type {
     Workflow,
-    WorkflowIdentity,
     WorkflowStep,
     WorkflowStepNotification,
     WorkflowValues
 } from "~/api/domain/workflow/types.js";
+import type { WorkflowIdentity } from "~/shared/workflow/WorkflowIdentity.js";
 
 export interface WorkflowEntryStep {
     id: string;

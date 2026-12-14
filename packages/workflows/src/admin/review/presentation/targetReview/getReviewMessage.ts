@@ -1,8 +1,6 @@
 import type { Review } from "~/admin/review/domain/types.js";
 import type { ReviewStep } from "~/admin/review/domain/types.js";
 import type { ReviewViewerFlags } from "~/admin/review/domain/types.js";
-import { ReviewState } from "~/admin/review/domain/ReviewState.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import type { TargetReviewFailureKind } from "./abstractions.js";
 import type { TargetReviewStatus } from "./abstractions.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
@@ -11,6 +9,8 @@ import { getRejectionText } from "./getRejectionText.js";
 import { getStepOwnerLabel } from "./getStepOwnerLabel.js";
 import { getStepRunMessage } from "./getStepRunMessage.js";
 import { getTeamNames } from "./getTeamNames.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 export interface ReviewMessageParams {
     status: TargetReviewStatus;

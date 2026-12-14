@@ -1,10 +1,12 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { EditorStepType } from "~/admin/editor/domain/types.js";
 
 const UI_NAMES: Record<string, string> = {
-    [StepTypeId.Review]: "People",
-    [StepTypeId.Automation]: "Automation",
-    [StepTypeId.Ai]: "AI"
+    [REVIEW_STEP_TYPE]: "People",
+    [AUTOMATION_STEP_TYPE]: "Automation",
+    [AI_STEP_TYPE]: "AI"
 };
 
 // The UI names of the known types (D98); an unknown type shows the server's title, else its id.

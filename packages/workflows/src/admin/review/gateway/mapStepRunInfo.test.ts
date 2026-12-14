@@ -3,10 +3,10 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { mapStepRunInfo } from "./mapStepRunInfo.js";
-import { StepRunTaskStatus } from "~/admin/review/domain/StepRunTaskStatus.js";
 import { T1 } from "~/admin/review/testing/reviewFixtures.js";
 import { T2 } from "~/admin/review/testing/reviewFixtures.js";
 import { createStepRunInfoDto } from "~/admin/review/testing/reviewFixtures.js";
+import { StepRunTaskStatus } from "~/shared/review/StepRunTaskStatus.js";
 
 describe("mapStepRunInfo", () => {
     it("maps every field", () => {

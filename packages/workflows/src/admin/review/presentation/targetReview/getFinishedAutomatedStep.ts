@@ -1,7 +1,7 @@
 import type { Review } from "~/admin/review/domain/types.js";
 import type { ReviewStep } from "~/admin/review/domain/types.js";
-import { StepState } from "~/admin/review/domain/StepState.js";
 import { isStepRunning } from "./isStepRunning.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 /*
  * The step that was running (an AI or automation owner, `inReview`) in the previous load and is

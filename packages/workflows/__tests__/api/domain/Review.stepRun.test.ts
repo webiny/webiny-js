@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { Review } from "~/api/domain/review/Review.js";
-import type { ReviewInvalidStateErrorData } from "~/api/domain/review/errors.js";
 import {
     createRequestedReview,
     expectOk,
@@ -16,6 +15,7 @@ import {
     createPendingAutomationReview,
     createRunningAutomationReview
 } from "~tests/api/__helpers/stepRunReviews.js";
+import type { ReviewInvalidStateErrorData } from "~/shared/review/errors.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 const EVEN_LATER = "2026-10-09T12:00:00.000Z";

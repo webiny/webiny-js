@@ -12,10 +12,10 @@ import {
     reviewer,
     toSaveData
 } from "~tests/api/__helpers/fixtures.js";
-import type { WorkflowHasActiveReviewsErrorData } from "~/api/domain/workflow/errors.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { DeleteWorkflowUseCase } from "~/api/features/workflow/DeleteWorkflow/index.js";
+import type { WorkflowHasActiveReviewsErrorData } from "~/shared/workflow/errors.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 

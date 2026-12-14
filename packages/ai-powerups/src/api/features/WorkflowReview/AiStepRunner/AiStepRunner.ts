@@ -3,9 +3,7 @@ import type { ToolSet } from "ai";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { getAiActor } from "@webiny/workflows/api/domain/ai/getAiActor.js";
-import { REJECT_COMMENT_MIN_LENGTH } from "@webiny/workflows/api/domain/review/Review.js";
 import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
-import { AI_STEP_TYPE } from "@webiny/workflows/api/domain/workflow/stepTypes.js";
 import {
     AI_STEP_CONTENT_TOO_LARGE_MESSAGE,
     AI_TOOL_STEP_NOT_RUNNING_MESSAGE
@@ -46,6 +44,8 @@ import {
     AI_REVIEW_TIMED_OUT_REASON,
     getAiStepLimitReason
 } from "./aiRunFailureReasons.js";
+import { REJECT_COMMENT_MIN_LENGTH } from "@webiny/workflows/shared/review/constants.js";
+import { AI_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
 
 /**
  * Runs one `ai` step (R170, R171, R175; spec 7.3): one `generateText` call with the structured

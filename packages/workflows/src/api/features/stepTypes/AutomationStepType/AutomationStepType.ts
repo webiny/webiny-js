@@ -2,13 +2,13 @@ import { Result } from "@webiny/feature/api";
 import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
 import { StepRunReachService } from "~/api/features/stepRun/StepRunReachService/index.js";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
-import { AUTOMATION_STEP_TYPE } from "~/api/domain/workflow/stepTypes.js";
 import { automationStepConfigSchema } from "~/api/domain/automation/automationStepConfigSchema.js";
-import { matchesAutomationScope } from "~/api/domain/automation/matchesAutomationScope.js";
+import { AutomationScope } from "~/shared/automation/AutomationScope.js";
 import { parseAutomationSettings } from "~/api/domain/automation/parseAutomationSettings.js";
 import { parseAutomationSettingsIssue } from "~/api/domain/automation/parseAutomationSettingsIssue.js";
 import { AutomationDefinitionRegistryService } from "~/api/features/automation/AutomationDefinitionRegistryService/abstractions.js";
 import { StepType } from "~/api/features/stepTypes/StepType/abstractions.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 const fail = (message: string, stepId: string, field: string) => {
     return Result.fail(new WorkflowValidationError(message, { stepId, field }));
@@ -56,7 +56,7 @@ class AutomationStepTypeImpl implements StepType.Interface {
                 "config.automationId"
             );
         }
-        if (!matchesAutomationScope(definition.models, workflow.models)) {
+        if (!AutomationScope.from(definition.models).covers(workflow.models)) {
             return fail(
                 `Automation "${automationId}" is not available for this workflow's models.`,
                 step.id,
@@ -92,7 +92,7 @@ class AutomationStepTypeImpl implements StepType.Interface {
             const definition = this.definitions.get(automationId);
             if (!definition) {
                 failure = `The automation "${automationId}" is not available.`;
-            } else if (!matchesAutomationScope(definition.models, data.workflow.models)) {
+            } else if (!AutomationScope.from(definition.models).covers(data.workflow.models)) {
                 failure = `The automation "${automationId}" is not available for this workflow's models.`;
             } else {
                 const settings = parseAutomationSettings(

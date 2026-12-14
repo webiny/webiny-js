@@ -1,5 +1,5 @@
-import type { AssignmentStrategy } from "~/admin/editor/model/assignment/AssignmentStrategy.js";
 import type { JsonSchema } from "@webiny/app-admin/features/formModel/jsonSchema/JsonSchema.js";
+import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 
 export interface EditorActor {
     id: string;
@@ -187,7 +187,7 @@ export interface RoutingInspection {
     source: RoutingSource;
     ruleId: string | null;
     // The step's configured strategy.
-    strategy: AssignmentStrategy;
+    strategy: RoutingStrategy;
     // The team a matched team-target rule narrowed to, else `null`.
     narrowedTeamId: string | null;
     // The first candidate ids in the order the strategy considers them (at most three).

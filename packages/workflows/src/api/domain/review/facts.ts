@@ -1,5 +1,6 @@
 import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
-import type { Actor, ReviewStepAssignment, StepState } from "./types.js";
+import type { Actor, ReviewStepAssignment } from "./types.js";
+import type { StepState } from "~/shared/review/StepState.js";
 
 /**
  * Domain facts recorded by the `Review` aggregate. `ReviewSaver` publishes one event per fact

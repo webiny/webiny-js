@@ -2,13 +2,14 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { SystemWorkflow } from "./SystemWorkflow.js";
-import { ReviewState } from "./ReviewState.js";
-import { StepState } from "./StepState.js";
+import { CachedSystemWorkflow } from "./CachedSystemWorkflow.js";
+import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createReviewDto } from "~/admin/review/testing/reviewFixtures.js";
 import { createStepDto } from "~/admin/review/testing/reviewFixtures.js";
 import { mapReview } from "~/admin/review/gateway/mapReview.js";
+import { ReviewState } from "~/shared/review/ReviewState.js";
+import { StepState } from "~/shared/review/StepState.js";
 
 describe("SystemWorkflow", () => {
     it("returns null for no review", () => {
@@ -139,15 +140,15 @@ describe("SystemWorkflow", () => {
         it("is true for two equal values and for null and null", () => {
             const same = SystemWorkflow.fromReview(createReview());
 
-            expect(SystemWorkflow.equals(value, same)).toBe(true);
-            expect(SystemWorkflow.equals(null, null)).toBe(true);
+            expect(CachedSystemWorkflow.equals(value, same)).toBe(true);
+            expect(CachedSystemWorkflow.equals(null, null)).toBe(true);
         });
 
         it("is false for undefined and null, and when one field differs", () => {
             const other = value ? { ...value, stepName: "Other" } : null;
 
-            expect(SystemWorkflow.equals(undefined, null)).toBe(false);
-            expect(SystemWorkflow.equals(value, other)).toBe(false);
+            expect(CachedSystemWorkflow.equals(undefined, null)).toBe(false);
+            expect(CachedSystemWorkflow.equals(value, other)).toBe(false);
         });
     });
 });

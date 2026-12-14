@@ -1,4 +1,4 @@
-import { StepTypeId } from "~/admin/editor/domain/StepTypeId.js";
+import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { EditorStepType } from "~/admin/editor/domain/types.js";
 
 /*
@@ -6,6 +6,6 @@ import type { EditorStepType } from "~/admin/editor/domain/types.js";
  * A missing row means the list did not load, which must not lock the People steps.
  */
 export const isReviewAvailable = (stepTypes: EditorStepType[]): boolean => {
-    const row = stepTypes.find(item => item.type === StepTypeId.Review);
+    const row = stepTypes.find(item => item.type === REVIEW_STEP_TYPE);
     return row === undefined || row.available;
 };

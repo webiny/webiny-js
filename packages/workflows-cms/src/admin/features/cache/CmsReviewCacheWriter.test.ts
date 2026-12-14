@@ -8,9 +8,7 @@ import { Container } from "@webiny/di";
 import { ContentEntriesCacheProvider as ContentEntriesCacheProviderAbstraction } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/ContentEntriesCacheProvider.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
-import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
-import { SystemWorkflow } from "@webiny/workflows/admin/review/domain/SystemWorkflow.js";
+import { SystemWorkflow } from "@webiny/workflows/shared/review/SystemWorkflow.js";
 import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import { ReviewChangedEvent } from "@webiny/workflows/admin/review/events/ReviewChangedEvent.js";
 import { ReviewChangedHandler } from "@webiny/workflows/admin/review/events/ReviewChangedHandler.js";
@@ -19,6 +17,8 @@ import { createReview } from "@webiny/workflows/admin/review/testing/reviewFixtu
 import { CmsReviewCacheWriter as Abstraction } from "~/admin/features/cache/abstractions.js";
 import { CmsReviewCacheWriter } from "~/admin/features/cache/CmsReviewCacheWriter.js";
 import { CmsReviewCacheSyncHandler } from "~/admin/features/cache/CmsReviewCacheSyncHandler.js";
+import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
+import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
 const WORKFLOW: SystemWorkflowValue = {
     workflowId: "wf-1",
