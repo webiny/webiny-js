@@ -24,7 +24,7 @@ import { BackgroundTasksFeature } from "@webiny/background-tasks/api";
 import { FileManagerAppFeature } from "@webiny/api-file-manager";
 import { FileManagerAcoFeature } from "@webiny/api-file-manager-aco";
 import { WebsiteBuilderFeature } from "@webiny/api-website-builder";
-import { WebsiteBuilderWorkflowsFeature } from "@webiny/api-website-builder-workflows";
+import { WebsiteBuilderWorkflowsFeature } from "@webiny/workflows-wb/api";
 import { WebsiteBuilderSchedulerFeature } from "@webiny/api-website-builder-scheduler";
 import { WebsocketsFeature } from "@webiny/api-websockets";
 import { WorkflowsFeature } from "@webiny/workflows/api";

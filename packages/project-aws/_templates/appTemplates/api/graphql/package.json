@@ -22,12 +22,12 @@
     "@webiny/api-scheduler": "latest",
     "@webiny/api-website-builder": "latest",
     "@webiny/api-website-builder-scheduler": "latest",
-    "@webiny/api-website-builder-workflows": "latest",
     "@webiny/api-websockets": "latest",
     "@webiny/aws-sdk": "latest",
     "@webiny/build-tools": "latest",
     "@webiny/db-dynamodb": "latest",
     "@webiny/workflows": "latest",
-    "@webiny/workflows-cms": "latest"
+    "@webiny/workflows-cms": "latest",
+    "@webiny/workflows-wb": "latest"
   }
 }

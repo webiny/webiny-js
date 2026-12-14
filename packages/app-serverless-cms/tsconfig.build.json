@@ -17,14 +17,14 @@
     { "path": "../app-sdk-playground/tsconfig.build.json" },
     { "path": "../app-website-builder/tsconfig.build.json" },
     { "path": "../app-website-builder-scheduler/tsconfig.build.json" },
-    { "path": "../app-website-builder-workflows/tsconfig.build.json" },
     { "path": "../app-websockets/tsconfig.build.json" },
     { "path": "../background-tasks/tsconfig.build.json" },
     { "path": "../lexical-editor-actions/tsconfig.build.json" },
     { "path": "../lexical-theme/tsconfig.build.json" },
     { "path": "../plugins/tsconfig.build.json" },
     { "path": "../workflows/tsconfig.build.json" },
-    { "path": "../workflows-cms/tsconfig.build.json" }
+    { "path": "../workflows-cms/tsconfig.build.json" },
+    { "path": "../workflows-wb/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -63,8 +63,6 @@
       "@webiny/app-website-builder": ["../app-website-builder/src"],
       "@webiny/app-website-builder-scheduler/*": ["../app-website-builder-scheduler/src/*"],
       "@webiny/app-website-builder-scheduler": ["../app-website-builder-scheduler/src"],
-      "@webiny/app-website-builder-workflows/*": ["../app-website-builder-workflows/src/*"],
-      "@webiny/app-website-builder-workflows": ["../app-website-builder-workflows/src"],
       "@webiny/app-websockets/*": ["../app-websockets/src/*"],
       "@webiny/app-websockets": ["../app-websockets/src"],
       "@webiny/background-tasks/*": ["../background-tasks/src/*"],
@@ -78,7 +76,9 @@
       "@webiny/workflows/*": ["../workflows/src/*"],
       "@webiny/workflows": ["../workflows/src"],
       "@webiny/workflows-cms/*": ["../workflows-cms/src/*"],
-      "@webiny/workflows-cms": ["../workflows-cms/src"]
+      "@webiny/workflows-cms": ["../workflows-cms/src"],
+      "@webiny/workflows-wb/*": ["../workflows-wb/src/*"],
+      "@webiny/workflows-wb": ["../workflows-wb/src"]
     }
   }
 }

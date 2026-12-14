@@ -35,13 +35,13 @@
     "@webiny/api-scheduler": "0.0.0",
     "@webiny/api-website-builder": "0.0.0",
     "@webiny/api-website-builder-scheduler": "0.0.0",
-    "@webiny/api-website-builder-workflows": "0.0.0",
     "@webiny/api-websockets": "0.0.0",
     "@webiny/background-tasks": "0.0.0",
     "@webiny/feature": "0.0.0",
     "@webiny/handler": "0.0.0",
     "@webiny/workflows": "0.0.0",
     "@webiny/workflows-cms": "0.0.0",
+    "@webiny/workflows-wb": "0.0.0",
     "pino": "^10.4.0"
   },
   "peerDependencies": {

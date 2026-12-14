@@ -145,7 +145,7 @@
       "files": [
         "packages/workflows/src/api/**/*.ts",
         "packages/workflows-cms/src/api/**/*.ts",
-        "packages/api-website-builder-workflows/src/**/*.ts"
+        "packages/workflows-wb/src/api/**/*.ts"
       ],
       "rules": {
         "no-await-in-loop": "error"

@@ -28,7 +28,6 @@
     "@webiny/app-sdk-playground": "0.0.0",
     "@webiny/app-website-builder": "0.0.0",
     "@webiny/app-website-builder-scheduler": "0.0.0",
-    "@webiny/app-website-builder-workflows": "0.0.0",
     "@webiny/app-websockets": "0.0.0",
     "@webiny/background-tasks": "0.0.0",
     "@webiny/di": "^2.0.0",
@@ -37,6 +36,7 @@
     "@webiny/plugins": "0.0.0",
     "@webiny/workflows": "0.0.0",
     "@webiny/workflows-cms": "0.0.0",
+    "@webiny/workflows-wb": "0.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
