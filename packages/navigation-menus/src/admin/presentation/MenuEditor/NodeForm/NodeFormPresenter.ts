@@ -37,6 +37,8 @@ import { previewFieldErrors } from "./previewFieldErrors.js";
 import { queryInvalidState } from "./queryInvalidState.js";
 
 const PATH_SEPARATOR = " › ";
+// The Title's key among the issue keys; the data form's own `title` key does not count.
+const TITLE_KEY = "title";
 const NO_ISSUES: NodeValidationIssues = {
     title: null,
     data: {},
@@ -153,6 +155,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 titleRequired: false,
                 showOpenIn: false,
                 issues: NO_ISSUES,
+                issueKeys: [],
                 queryInvalid: null,
                 customFieldsForm: null,
                 customFieldsCount: 0,
@@ -170,6 +173,12 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const config = nodeType?.config ?? null;
         const kind = this.kind(nodeType);
         const issues = this.issues(host, node);
+        const issueKeys = Object.keys(issues.data).filter(
+            key => key !== TITLE_KEY && issues.data[key] !== undefined
+        );
+        if (issues.title !== null) {
+            issueKeys.push(TITLE_KEY);
+        }
         const copy = this.copy(host, node);
         // The walk of any menu in review mode (A93).
         let flaggedText = "";
@@ -193,6 +202,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             titleRequired: config ? (config.titleRequired?.(node) ?? true) : false,
             showOpenIn: !(config?.linkless ?? false),
             issues,
+            issueKeys,
             queryInvalid: queryInvalidState({
                 buildIssues: host.nodeBuildIssues(node.id),
                 // Kept while a newer request loads and after a failed request (check N10).

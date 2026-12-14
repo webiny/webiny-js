@@ -305,7 +305,6 @@ class FakeEditorHost implements EditorHost {
             nodeIssues: this.nodeIssues,
             generalIssues: [],
             menuIssues: this.menuIssues,
-            focusErrorRequest: 0,
             listNodeCount: 0,
             listLimitReached: false,
             canCreate: true,
@@ -593,6 +592,29 @@ describe("NodeFormPresenter", () => {
             other: []
         });
         expect(form?.field("description").vm.validation.isValid).not.toBe(false);
+    });
+
+    it("lists the keys with an issue: the Title's and each data key, not a data title key", () => {
+        host.select("ext");
+        runInAction(() => {
+            host.nodeIssues = {
+                ext: {
+                    title: "Title is required.",
+                    data: { url: "Enter a URL.", title: "Not the Title." },
+                    extensions: {},
+                    overrides: {},
+                    other: []
+                }
+            };
+        });
+
+        expect(presenter.vm.issueKeys).toEqual(["url", "title"]);
+    });
+
+    it("lists no key without an issue", () => {
+        host.select("ext");
+
+        expect(presenter.vm.issueKeys).toEqual([]);
     });
 
     it("keeps a nested issue key whole as a form-level error", () => {

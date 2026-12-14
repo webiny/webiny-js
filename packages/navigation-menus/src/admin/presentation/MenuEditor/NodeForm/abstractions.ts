@@ -69,6 +69,8 @@ export interface NodeFormVm {
      * errors under them in `title` and `data` (save issues win per key; Decision 9, check N4).
      */
     issues: NodeValidationIssues;
+    /** The `data[key]` keys with an issue, and "title" when the Title has one (answer 137). */
+    issueKeys: string[];
     /** Null unless the latest build skipped the node and its query is still invalid. */
     queryInvalid: QueryInvalidVm | null;
     /** Null when there are no custom fields or the type is unknown. */

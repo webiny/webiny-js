@@ -40,9 +40,21 @@ const DIALOG: MenuDeleteBlockedState = {
     ]
 };
 
+/** The dialog only calls the request methods, and none runs in this test. */
+const createPresenter = (): DeleteMenuPresenter.Interface => ({
+    vm: { dialog: DIALOG },
+    open: vi.fn(),
+    confirmDelete: vi.fn(async () => undefined),
+    closeDeleteDialog: vi.fn(),
+    requestCopyDelete: vi.fn(),
+    requestRootDelete: vi.fn(),
+    copyDetached: vi.fn(),
+    dispose: vi.fn()
+});
+
 describe("DeleteMenuBlockedDialog", () => {
     it("shows each copy as its language name with Detach and Delete and no status text", async () => {
-        const presenter = {} as unknown as DeleteMenuPresenter.Interface;
+        const presenter = createPresenter();
         render(
             <AdminUiProvider>
                 <DeleteMenuBlockedDialog presenter={presenter} dialog={DIALOG} onDetach={vi.fn()} />
