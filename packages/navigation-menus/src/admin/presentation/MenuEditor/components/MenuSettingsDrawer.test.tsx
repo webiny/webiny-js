@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Mock } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
@@ -56,7 +66,7 @@ import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
 import { MenuSettingsDrawer } from "./MenuSettingsDrawer.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
@@ -322,7 +332,7 @@ const chainTrigger = async (label: string): Promise<HTMLElement> => {
 };
 
 const textbox = (name: string): HTMLInputElement =>
-    screen.getByRole("textbox", { name: new RegExp(name) }) as HTMLInputElement;
+    screen.getByRole<HTMLInputElement>("textbox", { name: new RegExp(name) });
 
 describe("MenuSettingsDrawer", () => {
     it("shows the General tab: the title input and the identifier", async () => {
@@ -346,7 +356,7 @@ describe("MenuSettingsDrawer", () => {
         const { presenter, changeMenuSlug } = await renderDrawer();
         const identifier = textbox("Identifier");
         const change = (): HTMLButtonElement =>
-            screen.getByRole("button", { name: "Change identifier" }) as HTMLButtonElement;
+            screen.getByRole<HTMLButtonElement>("button", { name: "Change identifier" });
         expect(identifier.readOnly).toBe(false);
         expect(identifier.disabled).toBe(false);
         expect(change().disabled).toBe(true);
@@ -389,9 +399,9 @@ describe("MenuSettingsDrawer", () => {
 
         fireEvent.change(textbox("Menu title"), { target: { value: "Header" } });
 
-        const link = screen.getByRole("button", {
+        const link = screen.getByRole<HTMLButtonElement>("button", {
             name: "Duplicate as new menu"
-        }) as HTMLButtonElement;
+        });
         expect(link.disabled).toBe(true);
         expect(screen.getByText("Save your changes first.")).toBeTruthy();
         fireEvent.click(link);
@@ -491,17 +501,17 @@ describe("MenuSettingsDrawer", () => {
 
         expect(textbox("Menu title").disabled).toBe(true);
         expect(textbox("Identifier").disabled).toBe(true);
-        const change = screen.getByRole("button", {
+        const change = screen.getByRole<HTMLButtonElement>("button", {
             name: "Change identifier"
-        }) as HTMLButtonElement;
+        });
         expect(change.disabled).toBe(true);
         await openUrlsTab();
         await screen.findByText("Set for this menu");
 
-        const reset = screen.getByRole("button", { name: "Reset" }) as HTMLButtonElement;
-        const override = screen.getByRole("button", {
+        const reset = screen.getByRole<HTMLButtonElement>("button", { name: "Reset" });
+        const override = screen.getByRole<HTMLButtonElement>("button", {
             name: "Override for this menu"
-        }) as HTMLButtonElement;
+        });
         expect(reset.disabled).toBe(true);
         expect(override.disabled).toBe(true);
         expect(textbox("Base URL").disabled).toBe(true);

@@ -1,6 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
 import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
 import { ListSettingPlaceholdersUseCase } from "~/admin/features/ListSettingPlaceholders/abstractions.js";
@@ -486,7 +492,7 @@ describe("UrlTemplateInputPresenter", () => {
             expect(previewUseCase).toHaveBeenCalledTimes(1);
         });
 
-        it("a new context resets the preview to idle without a request (M8)", async () => {
+        it("a new context resets the preview to idle without a request", async () => {
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
             expect(presenter.vm.previewUrl).toBe("https://a.b/x");

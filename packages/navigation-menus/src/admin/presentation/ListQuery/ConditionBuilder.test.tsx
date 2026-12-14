@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
@@ -9,7 +19,7 @@ import { createQueryFields } from "~/admin/testing/createQueryFields.js";
 import { ConditionBuilder } from "./ConditionBuilder.js";
 import { ListQueryState } from "./ListQueryState.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/calendar_month.svg", () => ({ ReactComponent: () => null }));
@@ -126,9 +136,7 @@ describe("ConditionBuilder", () => {
         await pick(1, "Field", "Price");
 
         expect(state.rows[0]).toMatchObject({ fieldId: "price", operator: "eq", filled: false });
-        expect((row(1).getByRole("spinbutton", { name: "Value" }) as HTMLInputElement).value).toBe(
-            ""
-        );
+        expect(row(1).getByRole<HTMLInputElement>("spinbutton", { name: "Value" }).value).toBe("");
     });
 
     it("removes a row", () => {
@@ -174,15 +182,13 @@ describe("ConditionBuilder", () => {
 
     it("shows two numbers for between and keeps a half-typed pair", () => {
         const state = renderBuilder({ where: { price_between: [1, 9] } });
-        const from = row(1).getByRole("spinbutton", { name: "From" }) as HTMLInputElement;
-        const to = row(1).getByRole("spinbutton", { name: "To" }) as HTMLInputElement;
+        const from = row(1).getByRole<HTMLInputElement>("spinbutton", { name: "From" });
+        const to = row(1).getByRole<HTMLInputElement>("spinbutton", { name: "To" });
         expect([from.value, to.value]).toEqual(["1", "9"]);
 
         fireEvent.change(to, { target: { value: "" } });
         expect(state.rows[0].filled).toBe(false);
-        expect((row(1).getByRole("spinbutton", { name: "From" }) as HTMLInputElement).value).toBe(
-            "1"
-        );
+        expect(row(1).getByRole<HTMLInputElement>("spinbutton", { name: "From" }).value).toBe("1");
     });
 
     it("shows a list input for in", () => {
@@ -294,7 +300,7 @@ describe("ConditionBuilder", () => {
             }
         });
         expect(
-            (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
+            screen.getByRole<HTMLButtonElement>("button", { name: "Add condition" }).disabled
         ).toBe(true);
         expect(screen.getByText("A rule can have up to 50 conditions.")).toBeTruthy();
     });
@@ -303,7 +309,7 @@ describe("ConditionBuilder", () => {
         const conditions = Array.from({ length: 50 }, () => ({ title: "A" }));
         renderBuilder({ where: { AND: conditions }, readOnly: true });
         expect(
-            (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
+            screen.getByRole<HTMLButtonElement>("button", { name: "Add condition" }).disabled
         ).toBe(true);
         expect(screen.queryByText("A rule can have up to 50 conditions.")).toBeNull();
     });
@@ -315,7 +321,7 @@ describe("ConditionBuilder", () => {
         });
         expect(screen.queryByText("A rule can have up to 50 conditions.")).toBeNull();
         expect(
-            (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
+            screen.getByRole<HTMLButtonElement>("button", { name: "Add condition" }).disabled
         ).toBe(true);
         for (const index of [1, 2]) {
             for (const control of row(index).getAllByRole("combobox")) {
@@ -325,15 +331,15 @@ describe("ConditionBuilder", () => {
                 ).toBe(true);
             }
             expect(
-                (row(index).getByRole("button", { name: "Remove condition" }) as HTMLButtonElement)
+                row(index).getByRole<HTMLButtonElement>("button", { name: "Remove condition" })
                     .disabled
             ).toBe(true);
         }
-        expect((row(1).getByRole("textbox", { name: "Value" }) as HTMLInputElement).disabled).toBe(
+        expect(row(1).getByRole<HTMLInputElement>("textbox", { name: "Value" }).disabled).toBe(
             true
         );
-        expect(
-            (row(2).getByRole("spinbutton", { name: "From" }) as HTMLInputElement).disabled
-        ).toBe(true);
+        expect(row(2).getByRole<HTMLInputElement>("spinbutton", { name: "From" }).disabled).toBe(
+            true
+        );
     });
 });

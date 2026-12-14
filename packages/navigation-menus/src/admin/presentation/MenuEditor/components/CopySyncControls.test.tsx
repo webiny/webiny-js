@@ -1,13 +1,20 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type {
-    CopyEditorVm,
-    CopySyncModeVm,
-    ICopyEditorPresenter
-} from "../CopyEditor/abstractions.js";
+import type { CopyEditorVm } from "../CopyEditor/abstractions.js";
+import type { CopySyncModeVm } from "../CopyEditor/abstractions.js";
+import type { ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 import { CopySyncControls } from "./CopySyncControls.js";
 
@@ -86,7 +93,7 @@ const renderControls = (vm: CopyEditorVm) => {
 };
 
 const syncNowButton = (): HTMLButtonElement =>
-    screen.getByRole("button", { name: "Sync now" }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("button", { name: "Sync now" });
 
 const modeSelect = (): HTMLElement => screen.getByRole("combobox");
 
@@ -173,8 +180,8 @@ describe("CopySyncControls", () => {
     it("shows Syncing… on a disabled button while the sync runs", () => {
         renderControls(vmOf({ syncMode: syncModeOf({ busy: true, syncing: true }) }));
 
-        const button = screen.getByRole("button", { name: "Syncing…" });
-        expect((button as HTMLButtonElement).disabled).toBe(true);
+        const button = screen.getByRole<HTMLButtonElement>("button", { name: "Syncing…" });
+        expect(button.disabled).toBe(true);
         expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
     });
 

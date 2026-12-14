@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render as baseRender, screen, fireEvent, cleanup } from "@testing-library/react";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { afterEach } from "vitest";
+import { render as baseRender } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { ExternalNodeForm } from "./ExternalNodeForm.js";
 import type { NodeDataFormProps } from "~/admin/config/NodeDataFormProps.js";
@@ -48,7 +55,7 @@ describe("ExternalNodeForm", () => {
 
     it("is disabled when read-only", () => {
         render(<ExternalNodeForm {...createProps({ readOnly: true })} />);
-        expect((screen.getByDisplayValue("https://webiny.com") as HTMLInputElement).disabled).toBe(
+        expect(screen.getByDisplayValue<HTMLInputElement>("https://webiny.com").disabled).toBe(
             true
         );
     });

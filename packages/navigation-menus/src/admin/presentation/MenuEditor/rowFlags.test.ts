@@ -1,8 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { TagProps } from "@webiny/admin-ui";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { RowFlagsInput, RowTag } from "./rowFlags.js";
-import { PREVIEW_TAG, rowFlags } from "./rowFlags.js";
+import type { RowFlagsInput } from "./rowFlags.js";
+import type { RowTag } from "./rowFlags.js";
+import { PREVIEW_TAG } from "./rowFlags.js";
+import { rowFlags } from "./rowFlags.js";
 
 type TagVariant = NonNullable<TagProps["variant"]>;
 

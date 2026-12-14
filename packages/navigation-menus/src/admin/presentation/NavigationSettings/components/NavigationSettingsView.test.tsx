@@ -1,11 +1,23 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import { CompositionProvider, DiContainerProvider } from "@webiny/app";
+import { CompositionProvider } from "@webiny/app";
+import { DiContainerProvider } from "@webiny/app";
 import { Properties } from "@webiny/react-properties";
 import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -146,8 +158,7 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     await screen.findByRole("heading", { name: /Navigation settings · / });
 
     return {
-        presenter: () =>
-            resolve.mock.results.at(-1)?.value.presenter as INavigationSettingsPresenter,
+        presenter: () => resolve.mock.results.at(-1)?.value.presenter,
         loadSettings,
         updateSettings,
         rebuildAll
@@ -155,7 +166,7 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
 };
 
 const button = (name: string): HTMLButtonElement =>
-    screen.getByRole("button", { name }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("button", { name });
 
 beforeAll(() => {
     globalThis.ResizeObserver ??= class {
@@ -167,6 +178,15 @@ beforeAll(() => {
     Element.prototype.hasPointerCapture ??= () => false;
     Element.prototype.releasePointerCapture ??= () => undefined;
 });
+
+/** The parent element, which the test expects to exist. */
+const parentOf = (element: HTMLElement): HTMLElement => {
+    const parent = element.parentElement;
+    if (!parent) {
+        throw new Error("The element has no parent.");
+    }
+    return parent;
+};
 
 describe("NavigationSettingsView", () => {
     afterEach(() => {
@@ -214,7 +234,7 @@ describe("NavigationSettingsView", () => {
         const { presenter } = await setup({ segmented: true });
         fireEvent.click(await screen.findByText("Article"));
         const done = screen.getByRole("button", { name: "Done" });
-        const footer = done.parentElement?.parentElement as HTMLElement;
+        const footer = parentOf(parentOf(done));
         act(() => {
             presenter().setValue(ARTICLE_ENTRY, "/changed");
         });

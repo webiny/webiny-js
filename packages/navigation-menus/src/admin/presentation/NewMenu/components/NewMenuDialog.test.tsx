@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
@@ -83,7 +93,7 @@ describe("NewMenuDialog", () => {
         );
         expect(screen.queryByText("Network down")).toBeNull();
         expect(screen.queryByRole("alert")).toBeNull();
-        const create = screen.getByRole("button", { name: "Create menu" }) as HTMLButtonElement;
+        const create = screen.getByRole<HTMLButtonElement>("button", { name: "Create menu" });
         expect(create.disabled).toBe(false);
     });
 
@@ -112,9 +122,7 @@ describe("NewMenuDialog", () => {
 
         await screen.findByText("Couldn't create the menu: Boom");
         expect(presenter.vm.open).toBe(true);
-        expect((screen.getByRole("textbox", { name: /Title/ }) as HTMLInputElement).value).toBe(
-            "Main"
-        );
+        expect(screen.getByRole<HTMLInputElement>("textbox", { name: /Title/ }).value).toBe("Main");
     });
 
     it("lists the languages as name and code", async () => {

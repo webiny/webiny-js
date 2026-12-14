@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { SegmentItemList } from "./SegmentItemList.js";
 import type { SegmentItemSummaryVm } from "./SegmentItemSummaryVm.js";
-import type { SettingSegmentItemVm, SettingsSectionVm } from "./SettingsSectionVm.js";
+import type { SettingSegmentItemVm } from "./SettingsSectionVm.js";
+import type { SettingsSectionVm } from "./SettingsSectionVm.js";
 
 interface IItemOptions {
     ownPattern?: boolean;

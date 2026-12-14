@@ -1,7 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { runInAction } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
@@ -11,13 +16,11 @@ import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
-import type {
-    MenuDetails,
-    MenuEditToken,
-    MenuGroupData,
-    MenuRevisionData,
-    MenuWriteResult
-} from "~/admin/domain/MenuDetails.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { describeUnsavedEdits } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";

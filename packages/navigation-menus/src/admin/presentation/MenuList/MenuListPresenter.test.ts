@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/abstractions.js";
 import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummaryList } from "~/admin/domain/MenuSummary.js";
 import { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
@@ -33,7 +40,8 @@ import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresent
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
-import { MenuListPresenter as Abstraction, NO_LANGUAGE_FILTER } from "./abstractions.js";
+import { MenuListPresenter as Abstraction } from "./abstractions.js";
+import { NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
 import type { DeletedMenu } from "../Lifecycle/DeleteMenu/DeletedMenu.js";
 import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
@@ -1842,7 +1850,7 @@ describe("MenuListPresenter", () => {
             });
         });
 
-        describe("review focus 5", () => {
+        describe("detaching copies before deleting", () => {
             it("detaches one copy, deletes the other, then deletes the original", async () => {
                 await setup({ summaries: [main, mainDe, mainFr] });
                 presenter.requestDelete("main");

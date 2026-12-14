@@ -1,14 +1,23 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { ListQueryState } from "./ListQueryState.js";
 import type { RawWhereEditorProps } from "./RawWhereEditor.js";
 import { RawWhereEditor } from "./RawWhereEditor.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check_circle.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/warning_amber.svg", () => ({ ReactComponent: () => null }));
@@ -37,7 +46,11 @@ const renderEditor = (overrides: Partial<RawWhereEditorProps> = {}): RawWhereEdi
 };
 
 const textarea = (): HTMLTextAreaElement =>
-    screen.getByRole("textbox", { name: "Raw filter (JSON)" }) as HTMLTextAreaElement;
+    screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Raw filter (JSON)" });
+
+interface IConnectedProps {
+    state: ListQueryState;
+}
 
 describe("RawWhereEditor", () => {
     it("shows the text in six rows and reports changes and blur", () => {
@@ -79,7 +92,7 @@ describe("RawWhereEditor", () => {
             vi.useRealTimers();
         });
 
-        const Connected = createReactiveComponent(({ state }: { state: ListQueryState }) => (
+        const Connected = createReactiveComponent(({ state }: IConnectedProps) => (
             <AdminUiProvider>
                 <RawWhereEditor
                     text={state.rawText}

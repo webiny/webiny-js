@@ -1,19 +1,25 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
 import type { Mock } from "vitest";
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
-import type {
-    ListNodePreview,
-    ListNodePreviewIssue,
-    ListPreviewNode
-} from "~/admin/domain/ListNodePreview.js";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
+import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
+import type { ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
-import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
+import type { EditorNodeType } from "../abstractions.js";
+import type { MenuEditorVm } from "../abstractions.js";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
@@ -34,9 +40,13 @@ interface IDeferred<T> {
 
 type PreviewResult = Result<ListNodePreview[], DomainError>;
 
+interface IFakeGeneratedVm {
+    loadingIds: string[];
+}
+
 /** The part of the generated rows the list preview reads and calls. */
 interface IFakeGenerated {
-    vm: { loadingIds: string[] };
+    vm: IFakeGeneratedVm;
     previewFor: Mock;
     adopt: Mock;
 }
@@ -277,10 +287,9 @@ class FakeEditorHost implements EditorHost {
 describe("ListPreviewPresenter", () => {
     let presenter: Abstraction.Interface;
     let host: FakeEditorHost;
-    let previewListNodes: Mock;
+    let previewListNodes: Mock<(menuId: string, nodes: EditorNode[]) => Promise<unknown>>;
 
-    const sentNodes = (call: number): EditorNode[] =>
-        (previewListNodes.mock.calls[call] as [string, EditorNode[]])[1];
+    const sentNodes = (call: number): EditorNode[] => previewListNodes.mock.calls[call][1];
 
     const flush = async (): Promise<void> => {
         await vi.advanceTimersByTimeAsync(0);
@@ -452,7 +461,7 @@ describe("ListPreviewPresenter", () => {
         await flush();
 
         expect(previewListNodes).toHaveBeenCalledTimes(1);
-        const [menuId] = previewListNodes.mock.calls[0] as [string];
+        const [menuId] = previewListNodes.mock.calls[0];
         expect(menuId).toBe("main");
         expect(sentNodes(0)).toEqual([{ ...createTree()[0], children: [] }]);
         expect(presenter.vm).toMatchObject({
