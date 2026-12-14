@@ -4,26 +4,27 @@ State as of 2026-12-14, for the next session.
 
 ## Where things are
 
-- Branch: `bruno/refactor/workflows-review-2026-12-13`, rebased onto `next` after PR #6419 (force publish as a
-  `workflows` permission, create-as-published needs force publish, bound-workflow lookup cached per request) was merged.
-- On top of `next`, this branch has: S7, S3, S5, O5, O4, O7, P8, P7, P12, P9, P11, the review plans, and
-  `fffd87b287` (fix: `WorkflowEditorConfig` registered at the app root again; see Gotchas).
-- Deployed to the dev environment (API and admin) from this branch and smoke-tested. All checks pass after
-  `fffd87b287`.
-- Local backups: `backup/workflows-exempt-full-2026-12-13`, `backup/workflows-review-pre-rebase-2026-12-14`.
-  Delete them when no longer needed.
+- Branch: `bruno/refactor/workflow-consolidation-2026-12-14` (PR #6421), on top of `next` after #6420 (the review
+  fixes) was merged.
+- C1 is done: the six packages are now `@webiny/workflows`, `@webiny/workflows-cms` and `@webiny/workflows-wb`
+  (`src/api`, `src/admin`, `__tests__/api`, `__tests__/admin`). The WB bridge no longer depends on the CMS bridge.
+  GraphQL schema keys are `<package>/<FactoryName>` (no `Impl`). All three run `ddb`, `ddb-os,ddb`, `sql` and
+  `pg,sql` in CI.
+- Test counts after C1: `workflows` 5418, `workflows-cms` 960, `workflows-wb` 800 (three WB cases removed in step 1,
+  all mirrored in the CMS suite or WB-only after the decoupling).
+- Not deployed from this branch yet. Before deploying: `yarn build`, `yarn link-workspaces`.
 - Not pushed. The owner pushes; never `git push`.
 
-## Next step: C1
+## Next steps
 
-Consolidate the six workflows packages into three webhooks-shaped packages:
-[C1-consolidate-workflows-package.md](./C1-consolidate-workflows-package.md). It is reviewed, and the review
-corrections are at the end of the file (they override the text above them). Owner decisions already made: package
-names `@webiny/workflows`, `@webiny/workflows-cms`, `@webiny/workflows-wb`; each shaped like `packages/webhooks`;
-adapters depend only on the engine. Confirm C1's D1–D6 with the owner before starting (recommendations are in the
-plan).
-
-After C1, continue with the plans in [README.md](./README.md), rewriting their paths with C1's script.
+1. Deploy and smoke test (C1 section 7).
+2. C2: [C2-activity-log-engine-only.md](./C2-activity-log-engine-only.md) — activity log drops the CMS bridge dependency
+   (owner decided: no bridge package).
+3. C3: [C3-shared-api-admin-contracts.md](./C3-shared-api-admin-contracts.md) — one copy of API/Admin contracts in
+   `src/shared/`; reviewed, owner decisions recorded at the end.
+4. Optional: rename the `…Impl` GraphQL schema keys outside workflows (owner asked not to allow such names; not yet
+   decided whether to sweep the repo).
+5. Then the plans in [README.md](./README.md); their paths are already rewritten to the new packages.
 
 ## Waiting on owner decisions
 
@@ -54,8 +55,9 @@ publish guards).
   Redeploy fixes it. Root cause: `packages/project-aws/src/pulumi/utils/uploadFolderToS3.ts:172-180` (no retry, errors
   swallowed, `index.html` not uploaded last). Not fixed.
 - **Tests**: `EADDRINUSE :::8001` means another ddb test run (another session or agent) holds the dynalite port; it is
-  not a test or setup bug. Re-run the failed files alone. Storage-backed suites:
-  `WEBINY_STORAGE=sql` locally; CI runs `ddb` and `ddb-os,ddb`.
+  not a test or setup bug. Re-run the failed files alone. Locally: `yarn test:ddb`, `yarn test:sql`, and
+  `WEBINY_STORAGE=pg,sql WEBINY_SQL_CLIENT=pglite yarn test` (in-process Postgres); OpenSearch only in CI. Admin
+  tests of the workflows packages need a storage too (plain `yarn test` throws "Missing required --storage").
 - **Subagents**: architect agents are read-only and cannot write plan files (save their output yourself). Tell
   implementers to run tests in the foreground only and leave nothing running.
 - Dev environment URLs and credentials: ask the owner (not stored in the repo).
