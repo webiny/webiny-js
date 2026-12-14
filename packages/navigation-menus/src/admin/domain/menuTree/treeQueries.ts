@@ -1,4 +1,6 @@
-import type { EditorNode, NodeKindResolver, NodePosition } from "./EditorNode.js";
+import type { EditorNode } from "./EditorNode.js";
+import type { NodeKindResolver } from "./EditorNode.js";
+import type { NodePosition } from "./EditorNode.js";
 
 /** Trees here never hold tombstones. */
 export const findNode = (tree: EditorNode[], id: string): EditorNode | null => {

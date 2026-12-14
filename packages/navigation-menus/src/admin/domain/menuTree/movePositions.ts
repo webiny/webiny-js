@@ -1,5 +1,7 @@
-import type { EditorNode, NodePosition } from "./EditorNode.js";
-import { findNode, findPosition } from "./treeQueries.js";
+import type { EditorNode } from "./EditorNode.js";
+import type { NodePosition } from "./EditorNode.js";
+import { findNode } from "./treeQueries.js";
+import { findPosition } from "./treeQueries.js";
 
 const siblingsOf = (tree: EditorNode[], parentId: string | null): EditorNode[] =>
     parentId === null ? tree : (findNode(tree, parentId)?.children ?? []);

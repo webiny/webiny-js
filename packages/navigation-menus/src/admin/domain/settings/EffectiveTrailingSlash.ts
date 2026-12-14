@@ -1,6 +1,6 @@
 import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 
-const MODES: unknown[] = ["leave", "add", "remove"];
+const MODES: TrailingSlashMode[] = ["leave", "add", "remove"];
 
 /**
  * The trailing-slash mode a preview applies: the most specific level whose value is a valid mode,
@@ -14,8 +14,9 @@ export class EffectiveTrailingSlash {
     /** `values`: the levels' `trailingSlash` values, most specific first. */
     static from(values: unknown[]): EffectiveTrailingSlash {
         for (const value of values) {
-            if (MODES.includes(value)) {
-                return new EffectiveTrailingSlash(value as TrailingSlashMode);
+            const mode = MODES.find(item => item === value);
+            if (mode) {
+                return new EffectiveTrailingSlash(mode);
             }
         }
         return new EffectiveTrailingSlash(null);

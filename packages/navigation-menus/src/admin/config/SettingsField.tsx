@@ -1,7 +1,10 @@
 import React from "react";
-import { Property, useIdGenerator } from "@webiny/react-properties";
-import { createDecoratorFactory, makeDecoratable } from "@webiny/app";
-import type { SettingsFieldDecoratorProps, SettingsFieldProps } from "./types.js";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
+import { createDecoratorFactory } from "@webiny/app";
+import { makeDecoratable } from "@webiny/app";
+import type { SettingsFieldDecoratorProps } from "./types.js";
+import type { SettingsFieldProps } from "./types.js";
 
 const BaseSettingsField = makeDecoratable(
     "NavigationMenusSettingsField",
