@@ -4,8 +4,8 @@ import type { NavigationMenuIdentity } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
-import type { MenuNodeIssueCounts } from "~/api/domain/countNodeIssues.js";
-import type { TranslationFlagCounts } from "~/api/domain/translationFlags.js";
+import type { MenuNodeIssueCounts } from "~/api/domain/NodeIssueCounts.js";
+import type { TranslationFlagCounts } from "~/api/domain/TranslationFlags.js";
 import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 

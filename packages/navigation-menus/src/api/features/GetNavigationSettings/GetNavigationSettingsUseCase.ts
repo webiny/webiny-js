@@ -3,7 +3,7 @@ import { GetNavigationSettingsRepository } from "./abstractions.js";
 import { GetNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
-import { hashNavigationSettings } from "~/api/domain/NavigationSettings.js";
+import { NavigationSettingsHash } from "~/api/domain/NavigationSettingsHash.js";
 import type { NavigationSettingsState } from "~/api/domain/NavigationSettings.js";
 
 class GetNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -24,7 +24,7 @@ class GetNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
 
         return Result.ok({
             settings: result.value,
-            hash: hashNavigationSettings(result.value)
+            hash: NavigationSettingsHash.from(result.value).toString()
         });
     }
 }

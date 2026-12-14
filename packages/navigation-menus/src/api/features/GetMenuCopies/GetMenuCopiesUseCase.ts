@@ -15,9 +15,9 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
-import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
-import { isPublishPending } from "~/api/domain/isPublishPending.js";
-import { countTranslationFlags } from "~/api/domain/translationFlags.js";
+import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
+import { CopyPublish } from "~/api/domain/CopyPublish.js";
+import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 
 class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -55,11 +55,7 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         const group = groupResult.value;
         if (!group) {
             return Result.fail(
-                NavigationMenuPersistenceError.from(
-                    new Error(
-                        `Group "${recordResult.value.groupId}" of navigation menu "${menuId}" is missing.`
-                    )
-                )
+                NavigationMenuPersistenceError.groupMissing(recordResult.value.groupId, menuId)
             );
         }
 
@@ -125,7 +121,7 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         let rootSourceHash: string | null = null;
         if (rootPublished) {
             const rootSourceTree = MenuTree.toSourceTree(rootPublished.tree);
-            rootSourceHash = menuTreeHash(rootSourceTree);
+            rootSourceHash = MenuTreeHash.from(rootSourceTree).toString();
         }
 
         const copies: MenuCopyStatus[] = [];
@@ -159,8 +155,8 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
                 sourceHasChanges: rootSourceHash !== null && rootSourceHash !== lastSyncedHash,
                 syncPending: !!requestedAt && requestedAt > handledAt,
                 syncRecommended: !!suggestedAt && suggestedAt > handledAt,
-                publishPending: isPublishPending(latest, published, state),
-                flags: countTranslationFlags(latest.tree)
+                publishPending: CopyPublish.isPending(latest, published, state),
+                flags: TranslationFlags.count(latest.tree)
             };
             if (latest.language) {
                 copy.language = latest.language;

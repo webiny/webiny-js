@@ -3,7 +3,7 @@ import { MenuSettingsValidator as ValidatorAbstraction } from "./abstractions.js
 import { SettingsValidator } from "~/api/features/SettingsValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
-import { dropNullSettings } from "~/api/domain/settings.js";
+import { SettingsInput } from "~/api/domain/SettingsInput.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
 import type { NavigationSettingsWarning } from "~/api/domain/settings.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
@@ -35,7 +35,7 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
 
         let settings: NavigationSettingsValues | null | undefined = input.settings;
         if (settings) {
-            settings = dropNullSettings(settings);
+            settings = SettingsInput.withoutNulls(settings);
             maps.push({
                 ref: MENU_REF,
                 level: "menu",
@@ -154,7 +154,7 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
                 return { ...node, children };
             }
             const { overrides: _removed, ...rest } = node;
-            const cleaned = dropNullSettings(overrides);
+            const cleaned = SettingsInput.withoutNulls(overrides);
             if (Object.keys(cleaned).length === 0) {
                 return { ...rest, children };
             }

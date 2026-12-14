@@ -4,7 +4,7 @@ import { SyncGroupCopies as SyncGroupCopiesAbstraction } from "./abstractions.js
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
 import { SyncCopyInBuild } from "~/api/features/SyncCopyInBuild/abstractions.js";
-import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
+import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
@@ -107,7 +107,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 sourcesById.set(sourceMenu.menuId, {
                     menuId: sourceMenu.menuId,
                     tree,
-                    hash: menuTreeHash(tree)
+                    hash: MenuTreeHash.from(tree).toString()
                 });
             }
         }

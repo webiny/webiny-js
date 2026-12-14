@@ -1,5 +1,5 @@
 import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
-import { renderUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 import { type NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
 import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
@@ -82,7 +82,7 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
                 return { nodeId: node.id, title, live: true };
             }
             const values = cmsModelUrlTemplateValues(data.modelId, context.language);
-            const rendered = renderUrlTemplate(template, values);
+            const rendered = UrlTemplate.render(template, values);
             if (!rendered.url) {
                 return { nodeId: node.id, title, live: true };
             }

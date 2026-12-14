@@ -3,15 +3,14 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import type { INavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
-import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
-import { countTranslationFlags } from "~/api/domain/translationFlags.js";
-import { isPublishPending } from "~/api/domain/isPublishPending.js";
-import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
+import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
+import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
+import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
+import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import { generateNodeId } from "~/api/domain/generateNodeId.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
-import { syncErrorMessage } from "~/api/domain/syncErrorMessage.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
+import { SyncErrorMessage } from "~/api/domain/SyncErrorMessage.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import { NODE_ID_PATTERN } from "~/api/domain/constants.js";
@@ -56,28 +55,32 @@ const state = (patch: Partial<NavigationMenuSyncState> = {}): NavigationMenuSync
 });
 
 describe("copy domain helpers", () => {
-    it("menuTreeHash ignores key order", () => {
+    it("MenuTreeHash ignores key order", () => {
         const a = [{ ...node("a"), data: { x: 1, y: 2 } }];
         const b = [{ ...node("a"), data: { y: 2, x: 1 } }];
-        expect(menuTreeHash(a)).toBe(menuTreeHash(b));
-        expect(menuTreeHash(a)).toMatch(/^[0-9a-f]{32}$/);
-        expect(menuTreeHash([node("b")])).not.toBe(menuTreeHash(a));
+        expect(MenuTreeHash.from(a).toString()).toBe(MenuTreeHash.from(b).toString());
+        expect(MenuTreeHash.from(a).toString()).toMatch(/^[0-9a-f]{32}$/);
+        expect(MenuTreeHash.from([node("b")]).toString()).not.toBe(MenuTreeHash.from(a).toString());
     });
 
-    it("nodeTextHash reacts to title and translatable fields only", () => {
+    it("NodeTextHash reacts to title and translatable fields only", () => {
         const base = node("a", [], { extensions: { t: "x", o: "1" } });
-        const h = nodeTextHash(base, ["t"]);
-        expect(nodeTextHash({ ...base, title: "other" }, ["t"])).not.toBe(h);
-        expect(nodeTextHash({ ...base, extensions: { t: "x", o: "2" } }, ["t"])).toBe(h);
-        expect(nodeTextHash({ ...base, extensions: { t: "y", o: "1" } }, ["t"])).not.toBe(h);
+        const h = NodeTextHash.from(base, ["t"]).toString();
+        expect(NodeTextHash.from({ ...base, title: "other" }, ["t"]).toString()).not.toBe(h);
+        expect(
+            NodeTextHash.from({ ...base, extensions: { t: "x", o: "2" } }, ["t"]).toString()
+        ).toBe(h);
+        expect(
+            NodeTextHash.from({ ...base, extensions: { t: "y", o: "1" } }, ["t"]).toString()
+        ).not.toBe(h);
     });
 
-    it("countTranslationFlags skips tombstones and their subtrees", () => {
+    it("TranslationFlags.count skips tombstones and their subtrees", () => {
         const tree = [
             node("a", [node("a1", [], { missingTranslation: true })], { needsTranslation: true }),
             node("t", [node("t1", [], { needsTranslation: true })], { excludedFromSync: true })
         ];
-        expect(countTranslationFlags(tree)).toEqual({
+        expect(TranslationFlags.count(tree)).toEqual({
             nodes: 2,
             translated: 0,
             needsTranslation: 1,
@@ -85,14 +88,14 @@ describe("copy domain helpers", () => {
         });
     });
 
-    it("countTranslationFlags counts a node with both flags once as not translated", () => {
+    it("TranslationFlags.count counts a node with both flags once as not translated", () => {
         const tree = [
             node("a", [node("a1"), node("a2")], {
                 needsTranslation: true,
                 missingTranslation: true
             })
         ];
-        expect(countTranslationFlags(tree)).toEqual({
+        expect(TranslationFlags.count(tree)).toEqual({
             nodes: 3,
             translated: 2,
             needsTranslation: 1,
@@ -100,20 +103,24 @@ describe("copy domain helpers", () => {
         });
     });
 
-    it("isPublishPending", () => {
-        expect(isPublishPending(menu("s1"), null, state({ pendingStamp: "s1" }))).toBe(true);
-        expect(isPublishPending(menu("s1"), menu("s0"), state({ nextStamp: "s1" }))).toBe(true);
-        expect(isPublishPending(menu("s1"), menu("s1"), state({ pendingStamp: "s1" }))).toBe(false);
-        expect(isPublishPending(menu("s1"), null, null)).toBe(false);
-        expect(isPublishPending(menu(null), null, state())).toBe(false);
+    it("CopyPublish.isPending", () => {
+        expect(CopyPublish.isPending(menu("s1"), null, state({ pendingStamp: "s1" }))).toBe(true);
+        expect(CopyPublish.isPending(menu("s1"), menu("s0"), state({ nextStamp: "s1" }))).toBe(
+            true
+        );
+        expect(CopyPublish.isPending(menu("s1"), menu("s1"), state({ pendingStamp: "s1" }))).toBe(
+            false
+        );
+        expect(CopyPublish.isPending(menu("s1"), null, null)).toBe(false);
+        expect(CopyPublish.isPending(menu(null), null, state())).toBe(false);
     });
 
-    it("isPublishingMode", () => {
-        expect(isPublishingMode("publish")).toBe(true);
-        expect(isPublishingMode("publishWhenTranslated")).toBe(true);
-        expect(isPublishingMode("draft")).toBe(false);
-        expect(isPublishingMode("manual")).toBe(false);
-        expect(isPublishingMode(undefined)).toBe(false);
+    it("CopyPublish.isPublishingMode", () => {
+        expect(CopyPublish.isPublishingMode("publish")).toBe(true);
+        expect(CopyPublish.isPublishingMode("publishWhenTranslated")).toBe(true);
+        expect(CopyPublish.isPublishingMode("draft")).toBe(false);
+        expect(CopyPublish.isPublishingMode("manual")).toBe(false);
+        expect(CopyPublish.isPublishingMode(undefined)).toBe(false);
     });
 
     it("generateNodeId matches the pattern", () => {
@@ -138,7 +145,7 @@ describe("copy domain helpers", () => {
         expect(MenuTree.toSourceTree(tree)).toEqual([node("a", [node("a1")])]);
     });
 
-    it("collectWatchIds skips tombstones", () => {
+    it("MenuWatchIds.collect skips tombstones", () => {
         const watching = {
             watchIds: (item: NavigationMenuNode) => [`w:${item.id}`]
         } as unknown as INavigationNodeType;
@@ -146,21 +153,23 @@ describe("copy domain helpers", () => {
             node("a", [node("a1")]),
             node("t", [], { excludedFromSync: true, sourceNodeId: "t" })
         ];
-        expect(collectWatchIds(tree, () => watching)).toEqual(["w:a", "w:a1"]);
+        expect(MenuWatchIds.collect(tree, () => watching)).toEqual(["w:a", "w:a1"]);
     });
 
-    it("syncErrorMessage names the first five issues and counts the rest", () => {
+    it("SyncErrorMessage.describe names the first five issues and counts the rest", () => {
         const issues: NavigationMenuValidationIssue[] = Array.from({ length: 8 }, (_, index) => ({
             path: `nodes.n${index}`,
             nodeId: `n${index}`,
             code: "invalid",
             message: "Invalid."
         }));
-        expect(syncErrorMessage(new NavigationMenuValidationError(issues))).toBe(
+        expect(SyncErrorMessage.describe(new NavigationMenuValidationError(issues))).toBe(
             "Node n0: invalid; Node n1: invalid; Node n2: invalid; Node n3: invalid; " +
                 "Node n4: invalid (+3 more)"
         );
-        expect(syncErrorMessage(new NavigationMenuValidationError(issues.slice(0, 5)))).toBe(
+        expect(
+            SyncErrorMessage.describe(new NavigationMenuValidationError(issues.slice(0, 5)))
+        ).toBe(
             "Node n0: invalid; Node n1: invalid; Node n2: invalid; Node n3: invalid; " +
                 "Node n4: invalid"
         );

@@ -2,7 +2,7 @@ import type { NavigationSettingsFieldPreview } from "@webiny/navigation-menus/ap
 import type { UrlTemplateValue } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { UrlTemplateWarning } from "@webiny/navigation-menus/api/contracts/index.js";
 import { isSafeMenuUrl } from "@webiny/navigation-menus/api/contracts/index.js";
-import { renderUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 
 /** Renders a valid template for a preview; `warnings` come from its validation. */
 export function renderCmsUrlTemplatePreview(
@@ -10,7 +10,7 @@ export function renderCmsUrlTemplatePreview(
     values: Record<string, UrlTemplateValue>,
     warnings: UrlTemplateWarning[]
 ): NavigationSettingsFieldPreview {
-    const render = renderUrlTemplate(template, values);
+    const render = UrlTemplate.render(template, values);
 
     if (render.reason === "missingValue" && render.key === "language") {
         return { reason: "noLanguage", errors: [], warnings };

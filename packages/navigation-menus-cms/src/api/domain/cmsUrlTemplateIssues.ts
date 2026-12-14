@@ -1,6 +1,6 @@
 import type { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { UrlTemplateValidationOptions } from "@webiny/navigation-menus/api/contracts/index.js";
-import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 
 /** Template errors become `error` issues and template warnings `warning` issues for one input. */
 export function cmsUrlTemplateIssues(
@@ -8,7 +8,7 @@ export function cmsUrlTemplateIssues(
     template: string,
     options: UrlTemplateValidationOptions
 ): NavigationSettingsField.Issue[] {
-    const validation = validateUrlTemplate(template, options);
+    const validation = UrlTemplate.validate(template, options);
     return [
         ...validation.errors.map(message => ({
             index,

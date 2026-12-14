@@ -19,9 +19,9 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
-import { countTranslationFlags } from "~/api/domain/translationFlags.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
-import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
+import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
+import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -142,7 +142,7 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         const menu = menuResult.value;
 
         if (tree) {
-            const editorWatchIds = collectWatchIds(tree, type => this.nodeTypes.get(type));
+            const editorWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
             const settingsResult = await this.settingsRecords.update(menuId, { editorWatchIds });
             if (settingsResult.isFail()) {
                 return Result.fail(settingsResult.error);
@@ -151,8 +151,8 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         await this.eventPublisher.publish(new NavigationMenuAfterUpdateEvent({ menu, original }));
 
-        const flagsBefore = countTranslationFlags(original.tree);
-        const flagsAfter = countTranslationFlags(tree ?? original.tree);
+        const flagsBefore = TranslationFlags.count(original.tree);
+        const flagsAfter = TranslationFlags.count(tree ?? original.tree);
         if (
             tree &&
             record.source &&
@@ -174,7 +174,7 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         return Result.ok({
             menu,
-            token: createMenuEditToken(menu, publishedRevisionId),
+            token: MenuEditTokenFactory.create(menu, publishedRevisionId),
             warnings: checked.warnings
         });
     }

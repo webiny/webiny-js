@@ -17,8 +17,8 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
-import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
+import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -103,7 +103,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(groupResult.error);
         }
 
-        const editorWatchIds = collectWatchIds(tree, type => this.nodeTypes.get(type));
+        const editorWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
 
         const settingsResult = await this.settingsRecords.create({
             menuId: menu.menuId,
@@ -120,7 +120,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         return Result.ok({
             menu,
-            token: createMenuEditToken(menu, null),
+            token: MenuEditTokenFactory.create(menu, null),
             warnings: checked.warnings
         });
     }

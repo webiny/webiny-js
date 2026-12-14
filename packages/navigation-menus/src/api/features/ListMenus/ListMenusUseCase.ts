@@ -7,6 +7,7 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import { MenuGroupRoot } from "~/api/domain/MenuGroupRoot.js";
 import type { NavigationMenuListItem } from "./abstractions.js";
 
 class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -73,7 +74,7 @@ class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
                 savedBy: menu.savedBy,
                 groupId: record && group ? record.groupId : "",
                 slug: group ? group.slug : "",
-                isRoot: Boolean(record && group && record.groupId === menu.menuId),
+                isRoot: MenuGroupRoot.isRoot(group, menu.menuId),
                 duplicating: group?.duplicating ?? false,
                 publishedRevisionId
             };

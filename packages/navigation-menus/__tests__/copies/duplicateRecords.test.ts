@@ -6,7 +6,7 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
 import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
-import { duplicateMenuId } from "~/api/domain/duplicateMenuId.js";
+import { DuplicateMenuId } from "~/api/domain/DuplicateMenuId.js";
 
 const setup = async () => {
     const { container } = await useHandler().handle();
@@ -16,23 +16,27 @@ const setup = async () => {
     return { container, menu: created.value!.menu };
 };
 
-describe("duplicateMenuId", () => {
+describe("DuplicateMenuId", () => {
     it("is 24 hex chars and stable", () => {
-        const id = duplicateMenuId("old123", "group1");
+        const id = DuplicateMenuId.from("old123", "group1").toString();
         expect(id).toMatch(/^[0-9a-f]{24}$/);
-        expect(duplicateMenuId("old123", "group1")).toBe(id);
+        expect(DuplicateMenuId.from("old123", "group1").toString()).toBe(id);
     });
 
     it("differs per group and per menu", () => {
-        expect(duplicateMenuId("old123", "group1")).not.toBe(duplicateMenuId("old123", "group2"));
-        expect(duplicateMenuId("old123", "group1")).not.toBe(duplicateMenuId("old456", "group1"));
+        expect(DuplicateMenuId.from("old123", "group1").toString()).not.toBe(
+            DuplicateMenuId.from("old123", "group2").toString()
+        );
+        expect(DuplicateMenuId.from("old123", "group1").toString()).not.toBe(
+            DuplicateMenuId.from("old456", "group1").toString()
+        );
     });
 });
 
 describe("CreateMenuRepository with an id and settings", () => {
     it("creates the entry with the given id and settings", async () => {
         const { container } = await setup();
-        const id = duplicateMenuId("old123", "group1");
+        const id = DuplicateMenuId.from("old123", "group1").toString();
         const result = await container.resolve(CreateMenuRepository).execute({
             id,
             title: "Copy",

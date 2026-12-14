@@ -7,7 +7,7 @@ import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
 import type { CloneMenuTreeInput } from "~/api/domain/MenuTreeCloner.js";
 import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
-import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
+import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
 
 interface TypeStub {
     languageAware: boolean;
@@ -116,7 +116,7 @@ describe("MenuTreeCloner", () => {
         expect(clone.hidden).toBe(true);
         expect(clone.changedBySync).toBeUndefined();
         expect(clone.sourceNodeId).toBe("a");
-        expect(clone.sourceTextHash).toBe(nodeTextHash(source, ["seoTitle"]));
+        expect(clone.sourceTextHash).toBe(NodeTextHash.from(source, ["seoTitle"]).toString());
         expect(clone.children).toHaveLength(1);
         expect(clone.children[0].sourceNodeId).toBe("b");
     });

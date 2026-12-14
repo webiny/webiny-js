@@ -32,7 +32,7 @@ import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstra
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
-import { duplicateMenuId } from "~/api/domain/duplicateMenuId.js";
+import { DuplicateMenuId } from "~/api/domain/DuplicateMenuId.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
@@ -189,7 +189,7 @@ describe("DuplicateGroupTask", () => {
         const responses = await runDuplicateGroupTask(ctx.container, { input: { groupId } });
 
         expect(responses.map(response => response.status)).toEqual([TaskResultStatus.DONE]);
-        const newCopyId = duplicateMenuId(copy.menuId, groupId);
+        const newCopyId = DuplicateMenuId.from(copy.menuId, groupId).toString();
         const newCopy = (await latestOf(ctx, newCopyId))!;
         expect(newCopy).not.toBeNull();
         expect(newCopy.status).toBe("draft");
@@ -223,8 +223,8 @@ describe("DuplicateGroupTask", () => {
         const de = await createClone(ctx, "de", "publish");
         const fr = await createClone(ctx, "fr", "manual");
         const groupId = await duplicate(ctx);
-        const deId = duplicateMenuId(de.menuId, groupId);
-        const frId = duplicateMenuId(fr.menuId, groupId);
+        const deId = DuplicateMenuId.from(de.menuId, groupId).toString();
+        const frId = DuplicateMenuId.from(fr.menuId, groupId).toString();
         createCalls.ids = [];
         createCalls.failOnce = new Set([frId]);
 
@@ -246,7 +246,7 @@ describe("DuplicateGroupTask", () => {
         const ctx = await setup();
         const copy = await createClone(ctx, "de", "draft");
         const groupId = await duplicate(ctx);
-        const newCopyId = duplicateMenuId(copy.menuId, groupId);
+        const newCopyId = DuplicateMenuId.from(copy.menuId, groupId).toString();
         const oldCopy = (await latestOf(ctx, copy.menuId))!;
         const created = await ctx.container.resolve(CreateMenuRepository).execute({
             id: newCopyId,
@@ -279,7 +279,7 @@ describe("DuplicateGroupTask", () => {
 
         expect(responses.map(response => response.status)).toEqual([TaskResultStatus.DONE]);
         expect(createCalls.ids).toEqual([]);
-        const newCopyId = duplicateMenuId(copy.menuId, groupId);
+        const newCopyId = DuplicateMenuId.from(copy.menuId, groupId).toString();
         expect(await latestOf(ctx, newCopyId)).toBeNull();
         expect((await ctx.records.get(newCopyId)).value).toBeNull();
         expect(ctx.tasks.triggered.length).toBe(triggeredBefore);
@@ -292,7 +292,7 @@ describe("DuplicateGroupTask", () => {
         await removeHome(ctx, copy.menuId);
         const groupId = await duplicate(ctx);
         await runDuplicateGroupTask(ctx.container, { input: { groupId } });
-        const newCopyId = duplicateMenuId(copy.menuId, groupId);
+        const newCopyId = DuplicateMenuId.from(copy.menuId, groupId).toString();
         const before = (await latestOf(ctx, newCopyId))!;
 
         await publishMenu(ctx, groupId);
@@ -310,7 +310,7 @@ describe("DuplicateGroupTask", () => {
         await removeHome(ctx, copy.menuId);
         const groupId = await duplicate(ctx);
         await runDuplicateGroupTask(ctx.container, { input: { groupId } });
-        const newCopyId = duplicateMenuId(copy.menuId, groupId);
+        const newCopyId = DuplicateMenuId.from(copy.menuId, groupId).toString();
 
         const newRoot = (await latestOf(ctx, groupId))!;
         const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({

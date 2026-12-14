@@ -13,8 +13,8 @@ import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/N
 import { NavigationMenuGroupRequestTransformer } from "~/api/features/Transformers/NavigationMenuGroupRequestTransformer/abstractions.js";
 import { NavigationMenuGroupOwnerTransformer } from "~/api/features/Transformers/NavigationMenuGroupOwnerTransformer/abstractions.js";
 import { NavigationMenuSyncStateTransformer } from "~/api/features/Transformers/NavigationMenuSyncStateTransformer/abstractions.js";
-import { groupRecordId } from "~/api/domain/recordIds.js";
-import { settingsRecordId } from "~/api/domain/recordIds.js";
+import { GroupRecordId } from "~/api/domain/GroupRecordId.js";
+import { SettingsRecordId } from "~/api/domain/SettingsRecordId.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
@@ -60,8 +60,8 @@ const owners = container.resolve(NavigationMenuGroupOwnerTransformer);
 
 describe("record ids", () => {
     it("derives group and settings record ids", () => {
-        expect(groupRecordId("abc123")).toBe("g-abc123");
-        expect(settingsRecordId("abc123")).toBe("s-abc123");
+        expect(GroupRecordId.from("abc123").toString()).toBe("g-abc123");
+        expect(SettingsRecordId.from("abc123").toString()).toBe("s-abc123");
     });
 });
 

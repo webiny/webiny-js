@@ -8,7 +8,7 @@ import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NAVIGATION_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import { hashNavigationSettings } from "~/api/domain/NavigationSettings.js";
+import { NavigationSettingsHash } from "~/api/domain/NavigationSettingsHash.js";
 import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions.js";
 import { NavigationSettingsAfterUpdateEventHandler } from "~/api/features/UpdateNavigationSettings/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/api/features/UpdateNavigationSettings/abstractions.js";
@@ -43,15 +43,20 @@ const hashOf = async (get: GetNavigationSettingsUseCase.Interface): Promise<stri
     return (await get.execute()).value!.hash;
 };
 
-describe("hashNavigationSettings", () => {
+describe("NavigationSettingsHash", () => {
     it("ignores key order and reacts to value changes", () => {
-        const a = hashNavigationSettings({ global: { a: 1, b: 2 }, languages: {} });
-        const b = hashNavigationSettings({ languages: {}, global: { b: 2, a: 1 } });
+        const a = NavigationSettingsHash.from({ global: { a: 1, b: 2 }, languages: {} }).toString();
+        const b = NavigationSettingsHash.from({ languages: {}, global: { b: 2, a: 1 } }).toString();
         expect(a).toBe(b);
-        expect(hashNavigationSettings({ global: { a: 1, b: 3 }, languages: {} })).not.toBe(a);
-        expect(hashNavigationSettings({ global: { a: 1, b: 2 }, languages: { de: {} } })).not.toBe(
-            a
-        );
+        expect(
+            NavigationSettingsHash.from({ global: { a: 1, b: 3 }, languages: {} }).toString()
+        ).not.toBe(a);
+        expect(
+            NavigationSettingsHash.from({
+                global: { a: 1, b: 2 },
+                languages: { de: {} }
+            }).toString()
+        ).not.toBe(a);
     });
 });
 
@@ -61,7 +66,9 @@ describe("NavigationSettings", () => {
         const result = await get.execute();
         expect(result.isOk()).toBe(true);
         expect(result.value!.settings).toEqual({ global: {}, languages: {} });
-        expect(result.value!.hash).toBe(hashNavigationSettings({ global: {}, languages: {} }));
+        expect(result.value!.hash).toBe(
+            NavigationSettingsHash.from({ global: {}, languages: {} }).toString()
+        );
 
         const model = (
             await container.resolve(GetModelRepository).execute(NAVIGATION_SETTINGS_MODEL_ID)
@@ -304,7 +311,7 @@ describe("NavigationSettings", () => {
     it("checks permissions", async () => {
         const menuOnly: SecurityPermission[] = [{ name: "navigationMenus.menu", rwd: "rwd" }];
         const none = await setup({ permissions: menuOnly });
-        const hash = hashNavigationSettings({ global: {}, languages: {} });
+        const hash = NavigationSettingsHash.from({ global: {}, languages: {} }).toString();
         const getResult = await none.get.execute();
         expect(getResult.isFail()).toBe(true);
         expect(getResult.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
