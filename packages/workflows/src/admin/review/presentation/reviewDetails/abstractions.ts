@@ -11,8 +11,6 @@ import type { StepState } from "~/shared/review/StepState.js";
 export type ReviewFieldLabels = Record<string, string>;
 
 export interface ReviewDetailsInitParams {
-    // The review's namespace; the injected use cases route by it (R347, R353).
-    namespace: string;
     reviewId: string;
     reviewsUrl: string | null;
     onClose: () => void;

@@ -87,7 +87,6 @@ const createSetup = (): Setup => {
         onDone,
         onClose,
         params: () => ({
-            namespace: "cms.article",
             request: {
                 kind: "reassign",
                 reviewId: "review-1",
@@ -115,11 +114,9 @@ describe("ReassignDialogPresenter", () => {
         await pending;
 
         expect(setup.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1"
         });
         expect(setup.listReviewStepCandidates.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1"
         });
@@ -205,7 +202,6 @@ describe("ReassignDialogPresenter", () => {
         await setup.presenter.submit();
 
         expect(setup.reassignReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1",
             userId: "user-3"

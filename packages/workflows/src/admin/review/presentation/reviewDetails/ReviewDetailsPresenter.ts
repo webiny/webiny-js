@@ -117,7 +117,6 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         this.inFlight = true;
 
         const result = await this.getReviewUseCase.execute({
-            namespace: params.namespace,
             reviewId: params.reviewId
         });
         if (token !== this.token) {
@@ -161,7 +160,6 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         const token = this.beginStepRun();
 
         const result = await this.getStepRunUseCase.execute({
-            namespace: params.namespace,
             reviewId: params.reviewId,
             stepId,
             taskId

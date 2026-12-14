@@ -3,10 +3,10 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/admin/domain/permissions/errors.js";
 import type { ReviewNotFoundError } from "~/admin/domain/review/errors.js";
-import type { GetReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { GetReviewParams } from "~/admin/review/gateway/params.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 
-export type GetReviewUseCaseParams = GetReviewGatewayParams;
+export type GetReviewUseCaseParams = GetReviewParams;
 
 export interface IGetReviewErrors {
     notFound: ReviewNotFoundError;

@@ -15,7 +15,6 @@ import { GetStepRunUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetStepRunUseCase } from "./GetStepRunUseCase.js";
 
 const params: UseCaseAbstraction.Params = {
-    namespace: "cms.article",
     reviewId: "review-1",
     stepId: "step-1",
     taskId: "task-1"

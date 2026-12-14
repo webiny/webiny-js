@@ -4,7 +4,6 @@ import type { ReviewEnvelope } from "~/admin/review/gateway/dto.js";
 import type { ReviewDto } from "~/admin/review/gateway/dto.js";
 import type { ReviewListEnvelope } from "~/admin/review/gateway/dto.js";
 import type { ReviewWithFlagsDto } from "~/admin/review/gateway/dto.js";
-import type { ReviewStepRunInfoDto } from "~/admin/review/gateway/dto.js";
 import type { StepCandidateDto } from "~/admin/review/gateway/dto.js";
 import type { WorkflowDto } from "~/admin/review/gateway/dto.js";
 import type { ReviewTarget } from "~/admin/review/domain/types.js";
@@ -19,16 +18,6 @@ export interface ListStepCandidatesParams {
     target: ReviewTarget;
 }
 
-export interface ListReviewStepCandidatesParams {
-    reviewId: string;
-    stepId: string;
-}
-
-export interface ReviewStepRef {
-    reviewId: string;
-    stepId: string;
-}
-
 export interface RequestReviewPick {
     stepId: string;
     userId: string;
@@ -37,26 +26,6 @@ export interface RequestReviewPick {
 export interface RequestReviewParams {
     target: ReviewTarget;
     picks: RequestReviewPick[];
-}
-
-export interface TakeOverReviewParams extends ReviewStepRef {
-    notifyPreviousOwner: boolean;
-}
-
-export interface ReassignReviewParams extends ReviewStepRef {
-    userId: string;
-}
-
-export interface ApproveReviewParams extends ReviewStepRef {
-    comment: string | null;
-}
-
-export interface RejectReviewParams extends ReviewStepRef {
-    comment: string;
-}
-
-export interface CancelReviewParams {
-    reviewId: string;
 }
 
 export interface ReviewListWhere {
@@ -80,12 +49,6 @@ export interface CancelForDeleteParams {
     action: ReviewActiveOnTrashAction;
 }
 
-export interface GetStepRunParams {
-    reviewId: string;
-    stepId: string;
-    taskId: string;
-}
-
 export interface ListBlockingReviewsParams {
     namespace: string;
     targetIds: string[];
@@ -104,24 +67,12 @@ export interface IReviewAppGateway {
     canHandle(namespace: string): boolean;
     listWorkflows(): Promise<ReviewEnvelope<WorkflowDto[]>>;
     getTargetReview(target: ReviewTarget): Promise<ReviewEnvelope<ReviewWithFlagsDto | null>>;
-    getReview(reviewId: string): Promise<ReviewEnvelope<ReviewWithFlagsDto>>;
     listStepCandidates(
         params: ListStepCandidatesParams
     ): Promise<ReviewEnvelope<StepCandidateDto[]>>;
-    listReviewStepCandidates(
-        params: ListReviewStepCandidatesParams
-    ): Promise<ReviewEnvelope<StepCandidateDto[]>>;
     listReviews(params: ListReviewsParams): Promise<ReviewListEnvelope>;
     requestReview(params: RequestReviewParams): Promise<ReviewEnvelope<ReviewDto>>;
-    startStep(params: ReviewStepRef): Promise<ReviewEnvelope<ReviewDto>>;
-    takeOverStep(params: TakeOverReviewParams): Promise<ReviewEnvelope<ReviewDto>>;
-    reassignStep(params: ReassignReviewParams): Promise<ReviewEnvelope<ReviewDto>>;
-    approveStep(params: ApproveReviewParams): Promise<ReviewEnvelope<ReviewDto>>;
-    rejectStep(params: RejectReviewParams): Promise<ReviewEnvelope<ReviewDto>>;
-    cancelReview(params: CancelReviewParams): Promise<ReviewEnvelope<ReviewDto>>;
-    restartStep(params: ReviewStepRef): Promise<ReviewEnvelope<ReviewDto>>;
     cancelForDelete(params: CancelForDeleteParams): Promise<ReviewEnvelope<ReviewDto[]>>;
-    getStepRun(params: GetStepRunParams): Promise<ReviewEnvelope<ReviewStepRunInfoDto | null>>;
     listBlockingReviews(
         params: ListBlockingReviewsParams
     ): Promise<ReviewEnvelope<BlockingReviewDto[]>>;

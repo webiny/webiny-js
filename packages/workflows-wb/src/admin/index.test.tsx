@@ -473,33 +473,38 @@ describe("WebsiteBuilderWorkflows composition", () => {
         const pageReviewDto = createReviewDto({ id: "review-2" });
         const pageReview = createReviewWithFlagsDto({ review: pageReviewDto });
         vi.mocked(client.execute).mockResolvedValue({
-            websiteBuilder: { getWebsiteBuilderPageReview: { data: pageReview, error: null } }
+            websiteBuilder: { getWebsiteBuilderPageTargetReview: { data: pageReview, error: null } }
         });
-        cmsStub.getReview.mockResolvedValue({ data: createReviewWithFlagsDto(), error: null });
+        cmsStub.getTargetReview.mockResolvedValue({
+            data: createReviewWithFlagsDto(),
+            error: null
+        });
 
-        const wbReview = await gateway.getReview({ namespace: "wb.page", reviewId: "review-2" });
-        const cmsReview = await gateway.getReview({
-            namespace: "cms.article",
-            reviewId: "review-1"
-        });
+        const wbTarget = { namespace: "wb.page", targetRevisionId: "page-2#0001" };
+        const cmsTarget = { namespace: "cms.article", targetRevisionId: "entry-1#0001" };
+        const wbReview = await gateway.getTargetReview(wbTarget);
+        const cmsReview = await gateway.getTargetReview(cmsTarget);
 
         expect(phases).toEqual(["after"]);
         expect(gateway.getApp("wb.page")).toBe("wb");
         expect(gateway.getApp("cms.article")).toBe("cms");
-        expect(wbReview.review.id).toBe("review-2");
-        expect(cmsReview.review.id).toBe("review-1");
+        expect(wbReview?.review.id).toBe("review-2");
+        expect(cmsReview?.review.id).toBe("review-1");
         const queries = vi.mocked(client.execute).mock.calls.map(call => call[0].query as string);
         expect(
-            queries.filter(query => query.includes("getWebsiteBuilderPageReview("))
+            queries.filter(query => query.includes("getWebsiteBuilderPageTargetReview("))
         ).toHaveLength(1);
-        expect(cmsStub.getReview).toHaveBeenCalledWith("review-1");
+        expect(cmsStub.getTargetReview).toHaveBeenCalledWith(cmsTarget);
     });
 
     it("routes cms.article to the other app and wb.page to WB when the roots render in the admin's order (Review Focus 10, R349, R362)", async () => {
         const container = createContainer(true);
         // A fake second app registered ahead of the WB one, as the admin's order does.
         const cmsStub = createFakeReviewAppGateway("cms", ["cms.article"]);
-        cmsStub.getReview.mockResolvedValue({ data: createReviewWithFlagsDto(), error: null });
+        cmsStub.getTargetReview.mockResolvedValue({
+            data: createReviewWithFlagsDto(),
+            error: null
+        });
         container.registerInstance(ReviewAppGateway, cmsStub);
 
         render(
@@ -516,18 +521,19 @@ describe("WebsiteBuilderWorkflows composition", () => {
         const pageReviewDto = createReviewDto({ id: "review-2" });
         const pageReview = createReviewWithFlagsDto({ review: pageReviewDto });
         vi.mocked(client.execute).mockResolvedValue({
-            websiteBuilder: { getWebsiteBuilderPageReview: { data: pageReview, error: null } }
+            websiteBuilder: { getWebsiteBuilderPageTargetReview: { data: pageReview, error: null } }
         });
 
-        await gateway.getReview({ namespace: "cms.article", reviewId: "review-1" });
-        await gateway.getReview({ namespace: "wb.page", reviewId: "review-2" });
+        const cmsTarget = { namespace: "cms.article", targetRevisionId: "entry-1#0001" };
+        await gateway.getTargetReview(cmsTarget);
+        await gateway.getTargetReview({ namespace: "wb.page", targetRevisionId: "page-2#0001" });
 
         expect(gateway.getApp("cms.article")).toBe("cms");
         expect(gateway.getApp("wb.page")).toBe("wb");
         const queries = vi.mocked(client.execute).mock.calls.map(call => call[0].query as string);
-        expect(cmsStub.getReview).toHaveBeenCalledWith("review-1");
+        expect(cmsStub.getTargetReview).toHaveBeenCalledWith(cmsTarget);
         expect(
-            queries.filter(query => query.includes("getWebsiteBuilderPageReview("))
+            queries.filter(query => query.includes("getWebsiteBuilderPageTargetReview("))
         ).toHaveLength(1);
     });
 });

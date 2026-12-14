@@ -7,7 +7,6 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { REVIEW_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
-import { STEP_RUN_INFO_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { REVIEW_WITH_FLAGS_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { STEP_CANDIDATE_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
@@ -120,21 +119,6 @@ describe("WbReviewGateway", () => {
         expect(client.execute).not.toHaveBeenCalled();
     });
 
-    it("reads one review by id", async () => {
-        const envelope = { data: { review: { id: "review-1" }, flags: {} }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { getWebsiteBuilderPageReview: envelope }
-        });
-
-        const result = await gateway.getReview("review-1");
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ id: "review-1" });
-        expect(request.query).toContain("getWebsiteBuilderPageReview(id: $id)");
-        expect(request.query).toContain(REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS);
-    });
-
     it("lists reviews, passes the My requests filters and drops the content type filter", async () => {
         const envelope = {
             data: [{ review: { id: "review-1" }, flags: {} }],
@@ -200,24 +184,6 @@ describe("WbReviewGateway", () => {
         expect(request.query).toContain(STEP_CANDIDATE_FIELDS);
     });
 
-    it("lists who a step of a review can be reassigned to", async () => {
-        const envelope = { data: [{ id: "user-2" }], error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { listWebsiteBuilderPageReviewStepCandidates: envelope }
-        });
-
-        const result = await gateway.listReviewStepCandidates({
-            reviewId: "review-1",
-            stepId: "step-1"
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ reviewId: "review-1", stepId: "step-1" });
-        expect(request.query).toContain("listWebsiteBuilderPageReviewStepCandidates(");
-        expect(request.query).toContain(STEP_CANDIDATE_FIELDS);
-    });
-
     it("requests a review with the picks", async () => {
         const envelope = { data: { id: "review-1" }, error: null };
         client.execute.mockResolvedValue({
@@ -237,134 +203,6 @@ describe("WbReviewGateway", () => {
         });
         expect(request.query).toContain("requestWebsiteBuilderPageReview(");
         expect(request.query).toContain(REVIEW_FIELDS);
-    });
-
-    it("starts a step", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { startWebsiteBuilderPageReviewStep: envelope }
-        });
-
-        const result = await gateway.startStep({ reviewId: "review-1", stepId: "step-1" });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ reviewId: "review-1", stepId: "step-1" });
-        expect(request.query).toContain("startWebsiteBuilderPageReviewStep(");
-        expect(request.query).toContain(REVIEW_FIELDS);
-    });
-
-    it("takes a step over and passes the notify choice", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { takeOverWebsiteBuilderPageReviewStep: envelope }
-        });
-
-        const result = await gateway.takeOverStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            notifyPreviousOwner: false
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            notifyPreviousOwner: false
-        });
-        expect(request.query).toContain("takeOverWebsiteBuilderPageReviewStep(");
-    });
-
-    it("reassigns a step", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { reassignWebsiteBuilderPageReviewStep: envelope }
-        });
-
-        const result = await gateway.reassignStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            userId: "user-2"
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            userId: "user-2"
-        });
-        expect(request.query).toContain("reassignWebsiteBuilderPageReviewStep(");
-    });
-
-    it("approves a step with and without a comment", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { approveWebsiteBuilderPageReviewStep: envelope }
-        });
-
-        await gateway.approveStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: "Looks good"
-        });
-        const result = await gateway.approveStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: null
-        });
-
-        expect(result).toEqual(envelope);
-        expect(client.execute.mock.calls[0][0].variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: "Looks good"
-        });
-        expect(client.execute.mock.calls[1][0].variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: null
-        });
-        expect(client.execute.mock.calls[0][0].query).toContain(
-            "approveWebsiteBuilderPageReviewStep("
-        );
-    });
-
-    it("rejects a step with the comment", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { rejectWebsiteBuilderPageReviewStep: envelope }
-        });
-
-        const result = await gateway.rejectStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: "The hero image is wrong."
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: "The hero image is wrong."
-        });
-        expect(request.query).toContain("rejectWebsiteBuilderPageReviewStep(");
-    });
-
-    it("cancels a review", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { cancelWebsiteBuilderPageReview: envelope }
-        });
-
-        const result = await gateway.cancelReview({ reviewId: "review-1" });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ reviewId: "review-1" });
-        expect(request.query).toContain("cancelWebsiteBuilderPageReview(reviewId: $reviewId)");
     });
 
     it("cancels the reviews of one page revision before a delete", async () => {
@@ -410,80 +248,6 @@ describe("WbReviewGateway", () => {
         });
     });
 
-    it("restarts a step", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { restartWebsiteBuilderPageReviewStep: envelope }
-        });
-
-        const result = await gateway.restartStep({ reviewId: "review-1", stepId: "step-1" });
-
-        expect(result).toEqual(envelope);
-        expect(client.execute).toHaveBeenCalledTimes(1);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ reviewId: "review-1", stepId: "step-1" });
-        expect(request.query).toContain("mutation RestartWebsiteBuilderPageReviewStep");
-        expect(request.query).toContain(
-            "restartWebsiteBuilderPageReviewStep(reviewId: $reviewId, stepId: $stepId)"
-        );
-        expect(request.query).toContain(REVIEW_FIELDS);
-    });
-
-    it("returns a restart conflict as an envelope error and never throws for it", async () => {
-        const envelope = {
-            data: null,
-            error: { code: "Workflows/Review/InvalidState", message: "Not failed.", data: null }
-        };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { restartWebsiteBuilderPageReviewStep: envelope }
-        });
-
-        const result = await gateway.restartStep({ reviewId: "review-1", stepId: "step-1" });
-
-        expect(result).toEqual(envelope);
-    });
-
-    it("reads the run of a step by review, step and task id", async () => {
-        const envelope = { data: { taskId: "task-1", status: "done" }, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { getWebsiteBuilderPageReviewStepRun: envelope }
-        });
-
-        const result = await gateway.getStepRun({
-            reviewId: "review-1",
-            stepId: "step-1",
-            taskId: "task-1"
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            taskId: "task-1"
-        });
-        expect(request.query).toContain("query GetWebsiteBuilderPageReviewStepRun");
-        expect(request.query).toContain(
-            "getWebsiteBuilderPageReviewStepRun(reviewId: $reviewId, stepId: $stepId, taskId: $taskId)"
-        );
-        expect(request.query).toContain(STEP_RUN_INFO_FIELDS);
-    });
-
-    it("returns a gone task (null data) as is", async () => {
-        const envelope = { data: null, error: null };
-        client.execute.mockResolvedValue({
-            websiteBuilder: { getWebsiteBuilderPageReviewStepRun: envelope }
-        });
-
-        const result = await gateway.getStepRun({
-            reviewId: "review-1",
-            stepId: "step-1",
-            taskId: "task-1"
-        });
-
-        expect(result).toEqual({ data: null, error: null });
-    });
-
     it("answers the blocking reviews with an empty list and sends no request (the WB bulk delete runs per item)", async () => {
         const result = await gateway.listBlockingReviews({
             namespace: "wb.page",
@@ -500,10 +264,13 @@ describe("WbReviewGateway", () => {
             error: { code: "Workflows/Review/StepNotCurrent", message: "Not current.", data: null }
         };
         client.execute.mockResolvedValue({
-            websiteBuilder: { startWebsiteBuilderPageReviewStep: envelope }
+            websiteBuilder: { requestWebsiteBuilderPageReview: envelope }
         });
 
-        const result = await gateway.startStep({ reviewId: "review-1", stepId: "step-1" });
+        const result = await gateway.requestReview({
+            target: { namespace: "wb.page", targetRevisionId: "page-1#0001" },
+            picks: []
+        });
 
         expect(result).toEqual(envelope);
     });
@@ -511,6 +278,6 @@ describe("WbReviewGateway", () => {
     it("lets a transport error pass through", async () => {
         client.execute.mockRejectedValue(new Error("Network down."));
 
-        await expect(gateway.getReview("review-1")).rejects.toThrow("Network down.");
+        await expect(gateway.listWorkflows()).rejects.toThrow("Network down.");
     });
 });

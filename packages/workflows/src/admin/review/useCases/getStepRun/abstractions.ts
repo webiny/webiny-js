@@ -5,10 +5,10 @@ import type { WorkflowsNotAuthorizedError } from "~/admin/domain/permissions/err
 import type { ReviewNotFoundError } from "~/admin/domain/review/errors.js";
 import type { ReviewStepRunGoneError } from "~/admin/domain/review/errors.js";
 import type { ReviewStepRunNotFoundError } from "~/admin/domain/review/errors.js";
-import type { GetStepRunGatewayParams } from "~/admin/review/gateway/params.js";
+import type { GetStepRunParams } from "~/admin/review/gateway/params.js";
 import type { ReviewStepRunInfo } from "~/admin/review/domain/types.js";
 
-export type GetStepRunUseCaseParams = GetStepRunGatewayParams;
+export type GetStepRunUseCaseParams = GetStepRunParams;
 
 export interface IGetStepRunErrors {
     notFound: ReviewNotFoundError;

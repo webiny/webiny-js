@@ -21,6 +21,16 @@ import { createReviewWithFlagsDto } from "~/admin/review/testing/reviewFixtures.
 import { createStepRunInfoDto } from "~/admin/review/testing/reviewFixtures.js";
 import { ReviewGateway as GatewayAbstraction } from "./abstractions.js";
 import { ReviewGateway } from "./ReviewGateway.js";
+import { APPROVE_REVIEW_STEP } from "./approveReviewStep.js";
+import { CANCEL_REVIEW } from "./cancelReview.js";
+import { GET_REVIEW } from "./getReview.js";
+import { GET_REVIEW_STEP_RUN } from "./getReviewStepRun.js";
+import { LIST_REVIEW_STEP_CANDIDATES } from "./listReviewStepCandidates.js";
+import { REASSIGN_REVIEW_STEP } from "./reassignReviewStep.js";
+import { REJECT_REVIEW_STEP } from "./rejectReviewStep.js";
+import { RESTART_REVIEW_STEP } from "./restartReviewStep.js";
+import { START_REVIEW_STEP } from "./startReviewStep.js";
+import { TAKE_OVER_REVIEW_STEP } from "./takeOverReviewStep.js";
 import type { ListReviewsAcrossAppsGatewayParams } from "./params.js";
 
 const CMS_NAMESPACE = "cms.article";
@@ -96,12 +106,6 @@ const namespaceCases: NamespaceCase[] = [
         sent: namespace => ({ namespace, targetRevisionId: REVISION_ID })
     },
     {
-        method: "getReview",
-        data: createReviewWithFlagsDto(),
-        run: (gateway, namespace) => gateway.getReview({ namespace, reviewId: "review-1" }),
-        sent: () => "review-1"
-    },
-    {
         method: "listStepCandidates",
         data: [CANDIDATE],
         run: (gateway, namespace) => {
@@ -118,31 +122,6 @@ const namespaceCases: NamespaceCase[] = [
         })
     },
     {
-        method: "listReviewStepCandidates",
-        data: [CANDIDATE],
-        run: (gateway, namespace) => {
-            return gateway.listReviewStepCandidates({
-                namespace,
-                reviewId: "review-1",
-                stepId: "step-1"
-            });
-        },
-        sent: () => ({ reviewId: "review-1", stepId: "step-1" })
-    },
-    {
-        method: "getStepRun",
-        data: createStepRunInfoDto(),
-        run: (gateway, namespace) => {
-            return gateway.getStepRun({
-                namespace,
-                reviewId: "review-1",
-                stepId: "step-1",
-                taskId: "task-1"
-            });
-        },
-        sent: () => ({ reviewId: "review-1", stepId: "step-1", taskId: "task-1" })
-    },
-    {
         method: "requestReview",
         data: createReviewDto(),
         run: (gateway, namespace) => {
@@ -155,80 +134,6 @@ const namespaceCases: NamespaceCase[] = [
             target: { namespace, targetRevisionId: REVISION_ID },
             picks: [{ stepId: "step-1", userId: "user-9" }]
         })
-    },
-    {
-        method: "startStep",
-        data: createReviewDto(),
-        run: (gateway, namespace) => {
-            return gateway.startStep({ namespace, reviewId: "review-1", stepId: "step-1" });
-        },
-        sent: () => ({ reviewId: "review-1", stepId: "step-1" })
-    },
-    {
-        method: "takeOverStep",
-        data: createReviewDto(),
-        run: (gateway, namespace) => {
-            return gateway.takeOverStep({
-                namespace,
-                reviewId: "review-1",
-                stepId: "step-1",
-                notifyPreviousOwner: true
-            });
-        },
-        sent: () => ({ reviewId: "review-1", stepId: "step-1", notifyPreviousOwner: true })
-    },
-    {
-        method: "reassignStep",
-        data: createReviewDto(),
-        run: (gateway, namespace) => {
-            return gateway.reassignStep({
-                namespace,
-                reviewId: "review-1",
-                stepId: "step-1",
-                userId: "user-9"
-            });
-        },
-        sent: () => ({ reviewId: "review-1", stepId: "step-1", userId: "user-9" })
-    },
-    {
-        method: "approveStep",
-        data: createReviewDto(),
-        run: (gateway, namespace) => {
-            return gateway.approveStep({
-                namespace,
-                reviewId: "review-1",
-                stepId: "step-1",
-                comment: null
-            });
-        },
-        sent: () => ({ reviewId: "review-1", stepId: "step-1", comment: null })
-    },
-    {
-        method: "rejectStep",
-        data: createReviewDto(),
-        run: (gateway, namespace) => {
-            return gateway.rejectStep({
-                namespace,
-                reviewId: "review-1",
-                stepId: "step-1",
-                comment: "The headline is wrong."
-            });
-        },
-        sent: () => ({ reviewId: "review-1", stepId: "step-1", comment: "The headline is wrong." })
-    },
-    {
-        method: "cancelReview",
-        data: createReviewDto(),
-        run: (gateway, namespace) => gateway.cancelReview({ namespace, reviewId: "review-1" }),
-        sent: () => ({ reviewId: "review-1" })
-    },
-    {
-        method: "restartStep",
-        data: createReviewDto(),
-        run: (gateway, namespace) => {
-            return gateway.restartStep({ namespace, reviewId: "review-1", stepId: "step-1" });
-        },
-        sent: () => ({ reviewId: "review-1", stepId: "step-1" })
     },
     {
         method: "cancelForDelete",
@@ -258,6 +163,125 @@ const namespaceCases: NamespaceCase[] = [
     }
 ];
 
+interface ReviewActionCase {
+    name: string;
+    field: string;
+    document: string;
+    data: unknown;
+    run: (gateway: GatewayAbstraction.Interface) => Promise<unknown>;
+    variables: Record<string, unknown>;
+}
+
+const reviewActionCases: ReviewActionCase[] = [
+    {
+        name: "getReview",
+        field: "getReview",
+        document: GET_REVIEW,
+        data: createReviewWithFlagsDto(),
+        run: gateway => gateway.getReview({ reviewId: "review-1" }),
+        variables: { id: "review-1" }
+    },
+    {
+        name: "listReviewStepCandidates",
+        field: "listReviewStepCandidates",
+        document: LIST_REVIEW_STEP_CANDIDATES,
+        data: [CANDIDATE],
+        run: gateway =>
+            gateway.listReviewStepCandidates({ reviewId: "review-1", stepId: "step-1" }),
+        variables: { reviewId: "review-1", stepId: "step-1" }
+    },
+    {
+        name: "startStep",
+        field: "startReviewStep",
+        document: START_REVIEW_STEP,
+        data: createReviewDto(),
+        run: gateway => gateway.startStep({ reviewId: "review-1", stepId: "step-1" }),
+        variables: { reviewId: "review-1", stepId: "step-1" }
+    },
+    {
+        name: "takeOverStep",
+        field: "takeOverReviewStep",
+        document: TAKE_OVER_REVIEW_STEP,
+        data: createReviewDto(),
+        run: gateway => {
+            return gateway.takeOverStep({
+                reviewId: "review-1",
+                stepId: "step-1",
+                notifyPreviousOwner: true
+            });
+        },
+        variables: { reviewId: "review-1", stepId: "step-1", notifyPreviousOwner: true }
+    },
+    {
+        name: "reassignStep",
+        field: "reassignReviewStep",
+        document: REASSIGN_REVIEW_STEP,
+        data: createReviewDto(),
+        run: gateway => {
+            return gateway.reassignStep({
+                reviewId: "review-1",
+                stepId: "step-1",
+                userId: "user-9"
+            });
+        },
+        variables: { reviewId: "review-1", stepId: "step-1", userId: "user-9" }
+    },
+    {
+        name: "approveStep",
+        field: "approveReviewStep",
+        document: APPROVE_REVIEW_STEP,
+        data: createReviewDto(),
+        run: gateway => {
+            return gateway.approveStep({ reviewId: "review-1", stepId: "step-1", comment: null });
+        },
+        variables: { reviewId: "review-1", stepId: "step-1", comment: null }
+    },
+    {
+        name: "rejectStep",
+        field: "rejectReviewStep",
+        document: REJECT_REVIEW_STEP,
+        data: createReviewDto(),
+        run: gateway => {
+            return gateway.rejectStep({
+                reviewId: "review-1",
+                stepId: "step-1",
+                comment: "The headline is wrong."
+            });
+        },
+        variables: { reviewId: "review-1", stepId: "step-1", comment: "The headline is wrong." }
+    },
+    {
+        name: "cancelReview",
+        field: "cancelReview",
+        document: CANCEL_REVIEW,
+        data: createReviewDto(),
+        run: gateway => gateway.cancelReview({ reviewId: "review-1" }),
+        variables: { reviewId: "review-1" }
+    },
+    {
+        name: "restartStep",
+        field: "restartReviewStep",
+        document: RESTART_REVIEW_STEP,
+        data: createReviewDto(),
+        run: gateway => gateway.restartStep({ reviewId: "review-1", stepId: "step-1" }),
+        variables: { reviewId: "review-1", stepId: "step-1" }
+    },
+    {
+        name: "getStepRun",
+        field: "getReviewStepRun",
+        document: GET_REVIEW_STEP_RUN,
+        data: createStepRunInfoDto(),
+        run: gateway => {
+            return gateway.getStepRun({
+                reviewId: "review-1",
+                stepId: "step-1",
+                taskId: "task-1"
+            });
+        },
+        variables: { reviewId: "review-1", stepId: "step-1", taskId: "task-1" }
+    }
+];
+
 interface EnvelopeCase {
     method: ReviewAppGatewayOperation;
     run: (gateway: GatewayAbstraction.Interface) => Promise<unknown>;
@@ -276,7 +300,7 @@ const envelopeCases: EnvelopeCase[] = [
 
 // Missing data is an error for every operation except the two that answer `null` (R257).
 const dataRequiredCases = envelopeCases.filter(testCase => {
-    return testCase.method !== "getTargetReview" && testCase.method !== "getStepRun";
+    return testCase.method !== "getTargetReview";
 });
 
 describe("ReviewGateway", () => {
@@ -321,6 +345,74 @@ describe("ReviewGateway", () => {
                     testCase.sent(WB_NAMESPACE)
                 ]);
                 expect(cms[testCase.method]).not.toHaveBeenCalled();
+            }
+        );
+    });
+
+    describe("review actions on the workflows root", () => {
+        it.each(reviewActionCases)(
+            "$name posts its workflows document on the main client and unwraps the envelope",
+            async testCase => {
+                client.execute.mockResolvedValue({
+                    workflows: { [testCase.field]: { data: testCase.data, error: null } }
+                });
+
+                const result = await testCase.run(gateway);
+
+                expect(result).toEqual(testCase.data);
+                expect(client.execute).toHaveBeenCalledTimes(1);
+                expect(client.execute.mock.calls[0][0]).toEqual({
+                    query: testCase.document,
+                    variables: testCase.variables
+                });
+                expect(testCase.document).toContain(`workflows {`);
+                expect(testCase.document).toContain(`${testCase.field}(`);
+                expect(cms.listWorkflows).not.toHaveBeenCalled();
+                expect(wb.listWorkflows).not.toHaveBeenCalled();
+            }
+        );
+
+        it.each(reviewActionCases)(
+            "$name turns an error envelope into a GatewayError with code, data and message",
+            async testCase => {
+                client.execute.mockResolvedValue({
+                    workflows: { [testCase.field]: { data: null, error: ERROR } }
+                });
+
+                const failure = (await testCase.run(gateway).catch(error => error)) as GatewayError;
+
+                expect(failure).toBeInstanceOf(GatewayError);
+                expect(failure.code).toBe("Workflows/Review/StepNotCurrent");
+                expect(failure.message).toBe("The step is not the current step.");
+                expect(failure.data).toEqual({ reviewId: "review-1", stepId: "step-1" });
+            }
+        );
+
+        it.each(reviewActionCases)(
+            "$name throws a transport rejection as a GatewayError with the default code",
+            async testCase => {
+                client.execute.mockRejectedValue(new Error("Network down."));
+
+                const failure = (await testCase.run(gateway).catch(error => error)) as GatewayError;
+
+                expect(failure).toBeInstanceOf(GatewayError);
+                expect(failure.code).toBe(GatewayError.DEFAULT_CODE);
+                expect(failure.message).toBe("Network down.");
+            }
+        );
+
+        it.each(reviewActionCases.filter(testCase => testCase.name !== "getStepRun"))(
+            "$name throws when the server answers with neither data nor error",
+            async testCase => {
+                client.execute.mockResolvedValue({
+                    workflows: { [testCase.field]: { data: null, error: null } }
+                });
+
+                const failure = (await testCase.run(gateway).catch(error => error)) as GatewayError;
+
+                expect(failure).toBeInstanceOf(GatewayError);
+                expect(failure.message).toBe("The request failed.");
+                expect(failure.code).toBe(GatewayError.DEFAULT_CODE);
             }
         );
     });
@@ -424,44 +516,57 @@ describe("ReviewGateway", () => {
             const greedy = createFakeReviewAppGateway("wb", [CMS_NAMESPACE, WB_NAMESPACE]);
             const cmsFirst = createGateway([cms, greedy]);
             const greedyFirst = createGateway([greedy, cms]);
-            cms.getReview.mockResolvedValue({ data: createReviewWithFlagsDto(), error: null });
-            greedy.getReview.mockResolvedValue({ data: createReviewWithFlagsDto(), error: null });
+            cms.getTargetReview.mockResolvedValue({
+                data: createReviewWithFlagsDto(),
+                error: null
+            });
+            greedy.getTargetReview.mockResolvedValue({
+                data: createReviewWithFlagsDto(),
+                error: null
+            });
+            const target = { namespace: CMS_NAMESPACE, targetRevisionId: REVISION_ID };
 
-            await cmsFirst.getReview({ namespace: CMS_NAMESPACE, reviewId: "review-1" });
-            expect(cms.getReview).toHaveBeenCalledTimes(1);
-            expect(greedy.getReview).not.toHaveBeenCalled();
+            await cmsFirst.getTargetReview(target);
+            expect(cms.getTargetReview).toHaveBeenCalledTimes(1);
+            expect(greedy.getTargetReview).not.toHaveBeenCalled();
 
-            await greedyFirst.getReview({ namespace: CMS_NAMESPACE, reviewId: "review-1" });
-            expect(greedy.getReview).toHaveBeenCalledTimes(1);
-            expect(cms.getReview).toHaveBeenCalledTimes(1);
+            await greedyFirst.getTargetReview(target);
+            expect(greedy.getTargetReview).toHaveBeenCalledTimes(1);
+            expect(cms.getTargetReview).toHaveBeenCalledTimes(1);
         });
 
         it("still routes when the same app is registered twice, and runs the operation once (A114)", async () => {
             const cmsAgain = createFakeReviewAppGateway("cms", [CMS_NAMESPACE]);
             const twice = createGateway([cms, cmsAgain, wb]);
-            cms.getReview.mockResolvedValue({ data: createReviewWithFlagsDto(), error: null });
+            cms.getTargetReview.mockResolvedValue({
+                data: createReviewWithFlagsDto(),
+                error: null
+            });
             cms.listWorkflows.mockResolvedValue({ data: [WORKFLOW], error: null });
 
-            await twice.getReview({ namespace: CMS_NAMESPACE, reviewId: "review-1" });
+            await twice.getTargetReview({
+                namespace: CMS_NAMESPACE,
+                targetRevisionId: REVISION_ID
+            });
             await twice.listWorkflows("cms");
 
-            expect(cms.getReview).toHaveBeenCalledTimes(1);
+            expect(cms.getTargetReview).toHaveBeenCalledTimes(1);
             expect(cms.listWorkflows).toHaveBeenCalledTimes(1);
-            expect(cmsAgain.getReview).not.toHaveBeenCalled();
+            expect(cmsAgain.getTargetReview).not.toHaveBeenCalled();
             expect(cmsAgain.listWorkflows).not.toHaveBeenCalled();
             expect(twice.getApp(WB_NAMESPACE)).toBe("wb");
         });
 
         it("rejects with a GatewayError for a namespace no app claims and calls no app gateway (R361)", async () => {
             const failure = await gateway
-                .getReview({ namespace: "blog.post", reviewId: "review-1" })
+                .getTargetReview({ namespace: "blog.post", targetRevisionId: REVISION_ID })
                 .catch(error => error);
 
             expect(failure).toBeInstanceOf(GatewayError);
             expect(failure.code).toBe(GatewayError.DEFAULT_CODE);
             expect(failure.message).toBe('No workflows app handles the namespace "blog.post".');
-            expect(cms.getReview).not.toHaveBeenCalled();
-            expect(wb.getReview).not.toHaveBeenCalled();
+            expect(cms.getTargetReview).not.toHaveBeenCalled();
+            expect(wb.getTargetReview).not.toHaveBeenCalled();
         });
 
         it("throws a GatewayError from getApp for a namespace no app claims", () => {
@@ -555,10 +660,11 @@ describe("ReviewGateway", () => {
         });
 
         it("answers null for a step run whose task is gone (R257, R346)", async () => {
-            cms.getStepRun.mockResolvedValue({ data: null, error: null });
+            client.execute.mockResolvedValue({
+                workflows: { getReviewStepRun: { data: null, error: null } }
+            });
 
             const result = await gateway.getStepRun({
-                namespace: CMS_NAMESPACE,
                 reviewId: "review-1",
                 stepId: "step-1",
                 taskId: "task-1"

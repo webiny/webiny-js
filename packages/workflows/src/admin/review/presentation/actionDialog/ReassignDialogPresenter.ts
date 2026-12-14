@@ -131,11 +131,10 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
 
     async init(params: ReassignDialogInitParams): Promise<void> {
         const token = this.begin(params);
-        const { namespace, request } = params;
+        const { request } = params;
         const stepId = request.stepId ?? "";
 
         const result = await this.getReviewUseCase.execute({
-            namespace,
             reviewId: request.reviewId
         });
         if (token !== this.token) {
@@ -160,7 +159,6 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
             // The picker's `load` rejects on failure; the picker shows it.
             load: async () => {
                 const candidates = await this.listReviewStepCandidatesUseCase.execute({
-                    namespace,
                     reviewId: request.reviewId,
                     stepId
                 });
@@ -189,7 +187,7 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        const { namespace, request } = params;
+        const { request } = params;
         const step = loaded.review.steps.find(item => item.id === request.stepId);
         if (!step) {
             return;
@@ -205,7 +203,6 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
         this.startSubmit();
 
         const result = await this.reassignReviewStepUseCase.execute({
-            namespace,
             reviewId: request.reviewId,
             stepId: step.id,
             userId
@@ -222,7 +219,6 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
                 contentNotUpdated = true;
             } else if (errorKind === "conflict") {
                 const freshResult = await this.getReviewUseCase.execute({
-                    namespace,
                     reviewId: request.reviewId
                 });
                 const fresh = freshResult.isOk() ? freshResult.value : null;

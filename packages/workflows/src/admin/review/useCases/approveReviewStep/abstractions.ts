@@ -8,10 +8,10 @@ import type { ReviewNotOwnerError } from "~/admin/domain/review/errors.js";
 import type { ReviewStepNotCurrentError } from "~/admin/domain/review/errors.js";
 import type { ReviewTargetSyncError } from "~/admin/domain/review/errors.js";
 import type { ReviewValidationError } from "~/admin/domain/review/errors.js";
-import type { ApproveReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { ApproveReviewParams } from "~/admin/review/gateway/params.js";
 import type { Review } from "~/admin/review/domain/types.js";
 
-export type ApproveReviewStepUseCaseParams = ApproveReviewGatewayParams;
+export type ApproveReviewStepUseCaseParams = ApproveReviewParams;
 
 export interface IApproveReviewStepErrors {
     notFound: ReviewNotFoundError;

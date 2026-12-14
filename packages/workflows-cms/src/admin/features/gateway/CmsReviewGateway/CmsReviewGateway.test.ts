@@ -8,7 +8,6 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { REVIEW_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { BLOCKING_REVIEW_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
-import { STEP_RUN_INFO_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { REVIEW_WITH_FLAGS_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { STEP_CANDIDATE_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
@@ -122,19 +121,6 @@ describe("CmsReviewGateway", () => {
         expect(client.execute).not.toHaveBeenCalled();
     });
 
-    it("reads one review by id", async () => {
-        const envelope = { data: { review: { id: "review-1" }, flags: {} }, error: null };
-        client.execute.mockResolvedValue({ cms: { getCmsEntryReview: envelope } });
-
-        const result = await gateway.getReview("review-1");
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ id: "review-1" });
-        expect(request.query).toContain("getCmsEntryReview(id: $id)");
-        expect(request.query).toContain(REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS);
-    });
-
     it("lists reviews with the content type and the My requests filters passed through", async () => {
         const envelope = {
             data: [{ review: { id: "review-1" }, flags: {} }],
@@ -196,22 +182,6 @@ describe("CmsReviewGateway", () => {
         expect(request.query).toContain(STEP_CANDIDATE_FIELDS);
     });
 
-    it("lists who a step of a review can be reassigned to", async () => {
-        const envelope = { data: [{ id: "user-2" }], error: null };
-        client.execute.mockResolvedValue({ cms: { listCmsEntryReviewStepCandidates: envelope } });
-
-        const result = await gateway.listReviewStepCandidates({
-            reviewId: "review-1",
-            stepId: "step-1"
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ reviewId: "review-1", stepId: "step-1" });
-        expect(request.query).toContain("listCmsEntryReviewStepCandidates(");
-        expect(request.query).toContain(STEP_CANDIDATE_FIELDS);
-    });
-
     it("requests a review with the picks", async () => {
         const envelope = { data: { id: "review-1" }, error: null };
         client.execute.mockResolvedValue({ cms: { requestCmsEntryReview: envelope } });
@@ -230,120 +200,6 @@ describe("CmsReviewGateway", () => {
         });
         expect(request.query).toContain("requestCmsEntryReview(");
         expect(request.query).toContain(REVIEW_FIELDS);
-    });
-
-    it("starts a step", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({ cms: { startCmsEntryReviewStep: envelope } });
-
-        const result = await gateway.startStep({ reviewId: "review-1", stepId: "step-1" });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ reviewId: "review-1", stepId: "step-1" });
-        expect(request.query).toContain("startCmsEntryReviewStep(");
-        expect(request.query).toContain(REVIEW_FIELDS);
-    });
-
-    it("takes a step over and passes the notify choice", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({ cms: { takeOverCmsEntryReviewStep: envelope } });
-
-        const result = await gateway.takeOverStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            notifyPreviousOwner: false
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            notifyPreviousOwner: false
-        });
-        expect(request.query).toContain("takeOverCmsEntryReviewStep(");
-    });
-
-    it("reassigns a step", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({ cms: { reassignCmsEntryReviewStep: envelope } });
-
-        const result = await gateway.reassignStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            userId: "user-2"
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            userId: "user-2"
-        });
-        expect(request.query).toContain("reassignCmsEntryReviewStep(");
-    });
-
-    it("approves a step with and without a comment", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({ cms: { approveCmsEntryReviewStep: envelope } });
-
-        await gateway.approveStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: "Looks good"
-        });
-        const result = await gateway.approveStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: null
-        });
-
-        expect(result).toEqual(envelope);
-        expect(client.execute.mock.calls[0][0].variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: "Looks good"
-        });
-        expect(client.execute.mock.calls[1][0].variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: null
-        });
-        expect(client.execute.mock.calls[0][0].query).toContain("approveCmsEntryReviewStep(");
-    });
-
-    it("rejects a step with the comment", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({ cms: { rejectCmsEntryReviewStep: envelope } });
-
-        const result = await gateway.rejectStep({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: "The headline needs work."
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            comment: "The headline needs work."
-        });
-        expect(request.query).toContain("rejectCmsEntryReviewStep(");
-    });
-
-    it("cancels a review", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({ cms: { cancelCmsEntryReview: envelope } });
-
-        const result = await gateway.cancelReview({ reviewId: "review-1" });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ reviewId: "review-1" });
-        expect(request.query).toContain("cancelCmsEntryReview(reviewId: $reviewId)");
     });
 
     it("cancels the reviews of a revision before a delete", async () => {
@@ -387,72 +243,6 @@ describe("CmsReviewGateway", () => {
         });
     });
 
-    it("restarts a step", async () => {
-        const envelope = { data: { id: "review-1" }, error: null };
-        client.execute.mockResolvedValue({ cms: { restartCmsEntryReviewStep: envelope } });
-
-        const result = await gateway.restartStep({ reviewId: "review-1", stepId: "step-1" });
-
-        expect(result).toEqual(envelope);
-        expect(client.execute).toHaveBeenCalledTimes(1);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({ reviewId: "review-1", stepId: "step-1" });
-        expect(request.query).toContain("mutation RestartCmsEntryReviewStep");
-        expect(request.query).toContain(
-            "restartCmsEntryReviewStep(reviewId: $reviewId, stepId: $stepId)"
-        );
-        expect(request.query).toContain(REVIEW_FIELDS);
-    });
-
-    it("returns a restart conflict as an envelope error and never throws for it", async () => {
-        const envelope = {
-            data: null,
-            error: { code: "Workflows/Review/InvalidState", message: "Not failed.", data: null }
-        };
-        client.execute.mockResolvedValue({ cms: { restartCmsEntryReviewStep: envelope } });
-
-        const result = await gateway.restartStep({ reviewId: "review-1", stepId: "step-1" });
-
-        expect(result).toEqual(envelope);
-    });
-
-    it("reads the run of a step by review, step and task id", async () => {
-        const envelope = { data: { taskId: "task-1", status: "done" }, error: null };
-        client.execute.mockResolvedValue({ cms: { getCmsEntryReviewStepRun: envelope } });
-
-        const result = await gateway.getStepRun({
-            reviewId: "review-1",
-            stepId: "step-1",
-            taskId: "task-1"
-        });
-
-        expect(result).toEqual(envelope);
-        const request = client.execute.mock.calls[0][0];
-        expect(request.variables).toEqual({
-            reviewId: "review-1",
-            stepId: "step-1",
-            taskId: "task-1"
-        });
-        expect(request.query).toContain("query GetCmsEntryReviewStepRun");
-        expect(request.query).toContain(
-            "getCmsEntryReviewStepRun(reviewId: $reviewId, stepId: $stepId, taskId: $taskId)"
-        );
-        expect(request.query).toContain(STEP_RUN_INFO_FIELDS);
-    });
-
-    it("returns a gone task (null data) as is", async () => {
-        const envelope = { data: null, error: null };
-        client.execute.mockResolvedValue({ cms: { getCmsEntryReviewStepRun: envelope } });
-
-        const result = await gateway.getStepRun({
-            reviewId: "review-1",
-            stepId: "step-1",
-            taskId: "task-1"
-        });
-
-        expect(result).toEqual({ data: null, error: null });
-    });
-
     it("lists the blocking reviews of entries by the model id of the namespace (R265)", async () => {
         const envelope = { data: [{ reviewId: "review-1" }], error: null };
         client.execute.mockResolvedValue({ cms: { listCmsEntryBlockingReviews: envelope } });
@@ -480,9 +270,12 @@ describe("CmsReviewGateway", () => {
             data: null,
             error: { code: "Workflows/Review/StepNotCurrent", message: "Not current.", data: null }
         };
-        client.execute.mockResolvedValue({ cms: { startCmsEntryReviewStep: envelope } });
+        client.execute.mockResolvedValue({ cms: { requestCmsEntryReview: envelope } });
 
-        const result = await gateway.startStep({ reviewId: "review-1", stepId: "step-1" });
+        const result = await gateway.requestReview({
+            target: { namespace: "cms.article", targetRevisionId: "entry-1#0001" },
+            picks: []
+        });
 
         expect(result).toEqual(envelope);
     });
@@ -490,7 +283,7 @@ describe("CmsReviewGateway", () => {
     it("lets a transport error pass through", async () => {
         client.execute.mockRejectedValue(new Error("Network down."));
 
-        const promise = gateway.getReview("review-1");
+        const promise = gateway.listWorkflows();
 
         await expect(promise).rejects.toThrow("Network down.");
     });

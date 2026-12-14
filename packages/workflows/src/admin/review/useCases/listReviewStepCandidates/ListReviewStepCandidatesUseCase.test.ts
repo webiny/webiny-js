@@ -14,7 +14,6 @@ import { ListReviewStepCandidatesUseCase as UseCaseAbstraction } from "./abstrac
 import { ListReviewStepCandidatesUseCase } from "./ListReviewStepCandidatesUseCase.js";
 
 const params: UseCaseAbstraction.Params = {
-    namespace: "wb.page",
     reviewId: "review-1",
     stepId: "step-1"
 };

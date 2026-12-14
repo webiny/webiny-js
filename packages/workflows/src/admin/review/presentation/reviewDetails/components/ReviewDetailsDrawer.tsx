@@ -22,8 +22,6 @@ import { ReviewStepItem } from "./ReviewStepItem.js";
 import { ReviewDetailsSkeleton } from "./ReviewDetailsSkeleton.js";
 
 export interface ReviewDetailsDrawerProps {
-    // The review's namespace; the drawer and its nested dialogs run on it (R353, R363).
-    namespace: string;
     reviewId: string;
     reviewsUrl: string | null;
     onClose: () => void;
@@ -38,7 +36,6 @@ export interface ReviewDetailsDrawerProps {
 
 interface ReviewDetailsDrawerViewProps {
     presenter: ReviewDetailsPresenter.Interface;
-    namespace: string;
     reviewsUrl: string | null;
     onClose: () => void;
     onChanged?: () => void;
@@ -47,7 +44,7 @@ interface ReviewDetailsDrawerViewProps {
 const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDrawerView(
     props: ReviewDetailsDrawerViewProps
 ) {
-    const { presenter, namespace, reviewsUrl, onClose, onChanged } = props;
+    const { presenter, reviewsUrl, onClose, onChanged } = props;
     const { vm } = presenter;
     const request = toActionRequest(vm.openAction);
 
@@ -180,7 +177,6 @@ const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDr
                 </div>
             </Drawer>
             <ReviewActionDialogs
-                namespace={namespace}
                 request={request}
                 reviewsUrl={reviewsUrl}
                 onConflict={handleConflict}
@@ -194,13 +190,12 @@ const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDr
 
 // One presenter per mounted drawer (transient, R212): init on mount, dispose on unmount.
 export const ReviewDetailsDrawer = (props: ReviewDetailsDrawerProps) => {
-    const { namespace, reviewId, reviewsUrl, onClose, onChanged, fieldLabels } = props;
+    const { reviewId, reviewsUrl, onClose, onChanged, fieldLabels } = props;
     const { contentTypeLabel, contentUrl } = props;
     const { presenter } = useFeature(ReviewDetailsPresenterFeature);
 
     useEffect(() => {
         presenter.init({
-            namespace,
             reviewId,
             reviewsUrl,
             onClose,
@@ -215,7 +210,6 @@ export const ReviewDetailsDrawer = (props: ReviewDetailsDrawerProps) => {
     return (
         <ReviewDetailsDrawerView
             presenter={presenter}
-            namespace={namespace}
             reviewsUrl={reviewsUrl}
             onClose={onClose}
             onChanged={onChanged}

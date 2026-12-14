@@ -28,15 +28,14 @@ describe("GetReviewUseCase", () => {
         useCase = container.resolve(UseCaseAbstraction);
     });
 
-    it("passes the namespace and the id and maps the review with its flags", async () => {
+    it("passes the id and maps the review with its flags", async () => {
         const review = createReviewDto({ id: "review-7" });
         const dto = createReviewWithFlagsDto({ review });
         gateway.getReview.mockResolvedValue(dto);
 
-        const result = await useCase.execute({ namespace: "cms.article", reviewId: "review-7" });
+        const result = await useCase.execute({ reviewId: "review-7" });
 
         expect(gateway.getReview).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-7"
         });
         expect(result.value.review.id).toBe("review-7");
@@ -51,7 +50,7 @@ describe("GetReviewUseCase", () => {
         });
         gateway.getReview.mockRejectedValue(error);
 
-        const result = await useCase.execute({ namespace: "cms.article", reviewId: "review-7" });
+        const result = await useCase.execute({ reviewId: "review-7" });
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(DomainError);

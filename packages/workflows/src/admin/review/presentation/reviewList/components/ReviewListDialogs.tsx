@@ -32,7 +32,6 @@ export const ReviewListDialogs = createReactiveComponent((props: ReviewListDialo
         const row = presenter.vm.rows.find(item => item.reviewId === dialog.reviewId);
         return (
             <ReviewDetailsDrawer
-                namespace={dialog.namespace}
                 reviewId={dialog.reviewId}
                 reviewsUrl={null}
                 contentTypeLabel={row?.contentTypeLabel}
@@ -52,7 +51,6 @@ export const ReviewListDialogs = createReactiveComponent((props: ReviewListDialo
 
     return (
         <ReviewActionDialogs
-            namespace={dialog.namespace}
             request={request}
             reviewsUrl={null}
             listRefreshed={true}

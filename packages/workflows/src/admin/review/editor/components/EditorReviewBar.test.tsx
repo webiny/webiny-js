@@ -168,7 +168,6 @@ describe("EditorReviewBar", () => {
 
         expect(await screen.findByText("Spring campaign review")).toBeTruthy();
         expect(fakes.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1"
         });
     });
@@ -185,11 +184,9 @@ describe("EditorReviewBar", () => {
 
         expect(await screen.findByText("Spring campaign review")).toBeTruthy();
         expect(fakes.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1"
         });
         expect(fakes.getReview.execute).not.toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-2"
         });
     });
@@ -238,7 +235,6 @@ describe("EditorReviewBar", () => {
 
         expect(await screen.findByText("Spring campaign review")).toBeTruthy();
         expect(fakes.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-7"
         });
         expect(routeMocks.replaceRouteParams).not.toHaveBeenCalled();
@@ -267,7 +263,6 @@ describe("EditorReviewBar", () => {
 
         expect(await screen.findByText("Spring campaign review")).toBeTruthy();
         expect(fakes.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-7"
         });
     });
@@ -294,18 +289,5 @@ describe("EditorReviewBar", () => {
         renderBar(session, fakes);
 
         expect(screen.queryByText("Review details")).toBeNull();
-    });
-
-    it("runs the bar's dialogs and the drawer on the namespace of the bar's target (R363)", async () => {
-        const { session, fakes } = createSession({ namespace: "wb.page" });
-        renderBar(session, fakes);
-
-        fireEvent.click(screen.getByText("Review details"));
-        await screen.findByText("Spring campaign review");
-
-        expect(fakes.getReview.execute).toHaveBeenCalledWith({
-            namespace: "wb.page",
-            reviewId: "review-1"
-        });
     });
 });

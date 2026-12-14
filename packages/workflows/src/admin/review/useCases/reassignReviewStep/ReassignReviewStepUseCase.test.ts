@@ -15,7 +15,6 @@ import { ReassignReviewStepUseCase as UseCaseAbstraction } from "./abstractions.
 import { ReassignReviewStepUseCase } from "./ReassignReviewStepUseCase.js";
 
 const params: UseCaseAbstraction.Params = {
-    namespace: "wb.page",
     reviewId: "review-1",
     stepId: "step-1",
     userId: "user-9"

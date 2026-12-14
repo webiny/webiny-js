@@ -23,17 +23,17 @@ import type { CancelForDeleteParams } from "~/admin/review/appGateway/IReviewApp
 import type { ListBlockingReviewsParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { ListStepCandidatesParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { RequestReviewParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
-import type { ApproveReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { CancelReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { GetReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { GetStepRunGatewayParams } from "~/admin/review/gateway/params.js";
-import type { ListReviewStepCandidatesGatewayParams } from "~/admin/review/gateway/params.js";
+import type { ApproveReviewParams } from "~/admin/review/gateway/params.js";
+import type { CancelReviewParams } from "~/admin/review/gateway/params.js";
+import type { GetReviewParams } from "~/admin/review/gateway/params.js";
+import type { GetStepRunParams } from "~/admin/review/gateway/params.js";
+import type { ListReviewStepCandidatesParams } from "~/admin/review/gateway/params.js";
 import type { ListReviewsAcrossAppsGatewayParams } from "~/admin/review/gateway/params.js";
 import type { ListReviewsGatewayParams } from "~/admin/review/gateway/params.js";
-import type { ReassignReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { RejectReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { ReviewStepGatewayParams } from "~/admin/review/gateway/params.js";
-import type { TakeOverReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { ReassignReviewParams } from "~/admin/review/gateway/params.js";
+import type { RejectReviewParams } from "~/admin/review/gateway/params.js";
+import type { ReviewStepRef } from "~/admin/review/gateway/params.js";
+import type { TakeOverReviewParams } from "~/admin/review/gateway/params.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 const mapWorkflows = (dtos: WorkflowDto[]): ReviewWorkflow[] => {
@@ -93,7 +93,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
         return Result.ok(mapReviewWithFlags(result.value));
     }
 
-    getReview(params: GetReviewGatewayParams): RepositoryAbstraction.Return<ReviewWithFlags> {
+    getReview(params: GetReviewParams): RepositoryAbstraction.Return<ReviewWithFlags> {
         return this.call(async () => mapReviewWithFlags(await this.gateway.getReview(params)));
     }
 
@@ -107,7 +107,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     }
 
     listReviewStepCandidates(
-        params: ListReviewStepCandidatesGatewayParams
+        params: ListReviewStepCandidatesParams
     ): RepositoryAbstraction.Return<StepCandidate[]> {
         return this.call(async () => {
             const dtos = await this.gateway.listReviewStepCandidates(params);
@@ -116,7 +116,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     }
 
     async getStepRun(
-        params: GetStepRunGatewayParams
+        params: GetStepRunParams
     ): RepositoryAbstraction.Return<ReviewStepRunInfo, ReviewStepRunGoneError> {
         const result = await this.call(() => this.gateway.getStepRun(params));
         if (result.isFail()) {
@@ -156,31 +156,31 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
         return this.call(async () => mapReview(await this.gateway.requestReview(params)));
     }
 
-    startStep(params: ReviewStepGatewayParams): RepositoryAbstraction.Return<Review> {
+    startStep(params: ReviewStepRef): RepositoryAbstraction.Return<Review> {
         return this.call(async () => mapReview(await this.gateway.startStep(params)));
     }
 
-    takeOverStep(params: TakeOverReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+    takeOverStep(params: TakeOverReviewParams): RepositoryAbstraction.Return<Review> {
         return this.call(async () => mapReview(await this.gateway.takeOverStep(params)));
     }
 
-    reassignStep(params: ReassignReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+    reassignStep(params: ReassignReviewParams): RepositoryAbstraction.Return<Review> {
         return this.call(async () => mapReview(await this.gateway.reassignStep(params)));
     }
 
-    approveStep(params: ApproveReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+    approveStep(params: ApproveReviewParams): RepositoryAbstraction.Return<Review> {
         return this.call(async () => mapReview(await this.gateway.approveStep(params)));
     }
 
-    rejectStep(params: RejectReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+    rejectStep(params: RejectReviewParams): RepositoryAbstraction.Return<Review> {
         return this.call(async () => mapReview(await this.gateway.rejectStep(params)));
     }
 
-    cancelReview(params: CancelReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+    cancelReview(params: CancelReviewParams): RepositoryAbstraction.Return<Review> {
         return this.call(async () => mapReview(await this.gateway.cancelReview(params)));
     }
 
-    restartStep(params: ReviewStepGatewayParams): RepositoryAbstraction.Return<Review> {
+    restartStep(params: ReviewStepRef): RepositoryAbstraction.Return<Review> {
         return this.call(async () => mapReview(await this.gateway.restartStep(params)));
     }
 

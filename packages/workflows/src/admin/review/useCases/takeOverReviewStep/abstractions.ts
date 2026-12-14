@@ -8,10 +8,10 @@ import type { ReviewNotFoundError } from "~/admin/domain/review/errors.js";
 import type { ReviewStepNotCurrentError } from "~/admin/domain/review/errors.js";
 import type { ReviewStepNotTakeableError } from "~/admin/domain/review/errors.js";
 import type { ReviewTargetSyncError } from "~/admin/domain/review/errors.js";
-import type { TakeOverReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { TakeOverReviewParams } from "~/admin/review/gateway/params.js";
 import type { Review } from "~/admin/review/domain/types.js";
 
-export type TakeOverReviewStepUseCaseParams = TakeOverReviewGatewayParams;
+export type TakeOverReviewStepUseCaseParams = TakeOverReviewParams;
 
 export interface ITakeOverReviewStepErrors {
     notFound: ReviewNotFoundError;

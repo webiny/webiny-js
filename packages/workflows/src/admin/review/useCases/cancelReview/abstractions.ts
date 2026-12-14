@@ -5,10 +5,10 @@ import type { WorkflowsNotAuthorizedError } from "~/admin/domain/permissions/err
 import type { ReviewInvalidStateError } from "~/admin/domain/review/errors.js";
 import type { ReviewNotFoundError } from "~/admin/domain/review/errors.js";
 import type { ReviewTargetSyncError } from "~/admin/domain/review/errors.js";
-import type { CancelReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { CancelReviewParams } from "~/admin/review/gateway/params.js";
 import type { Review } from "~/admin/review/domain/types.js";
 
-export type CancelReviewUseCaseParams = CancelReviewGatewayParams;
+export type CancelReviewUseCaseParams = CancelReviewParams;
 
 export interface ICancelReviewErrors {
     notFound: ReviewNotFoundError;

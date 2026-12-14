@@ -454,25 +454,24 @@ describe("CmsWorkflows composition", () => {
         const gateway = container.resolve(ReviewGatewayAbstraction);
         const client = container.resolve(MainGraphQLClient);
         vi.mocked(client.execute).mockResolvedValue({
-            cms: { getCmsEntryReview: { data: createReviewWithFlagsDto(), error: null } }
+            cms: { getCmsEntryTargetReview: { data: createReviewWithFlagsDto(), error: null } }
         });
         const pageReviewDto = createReviewDto({ id: "review-2" });
         const pageReview = createReviewWithFlagsDto({ review: pageReviewDto });
-        wbStub.getReview.mockResolvedValue({ data: pageReview, error: null });
+        wbStub.getTargetReview.mockResolvedValue({ data: pageReview, error: null });
 
-        const cmsReview = await gateway.getReview({
-            namespace: "cms.article",
-            reviewId: "review-1"
-        });
-        const wbReview = await gateway.getReview({ namespace: "wb.page", reviewId: "review-2" });
+        const cmsTarget = { namespace: "cms.article", targetRevisionId: "entry-1#0001" };
+        const wbTarget = { namespace: "wb.page", targetRevisionId: "page-2#0001" };
+        const cmsReview = await gateway.getTargetReview(cmsTarget);
+        const wbReview = await gateway.getTargetReview(wbTarget);
 
         expect(phases).toEqual(["after"]);
         expect(gateway.getApp("cms.article")).toBe("cms");
         expect(gateway.getApp("wb.page")).toBe("wb");
-        expect(cmsReview.review.id).toBe("review-1");
-        expect(wbReview.review.id).toBe("review-2");
+        expect(cmsReview?.review.id).toBe("review-1");
+        expect(wbReview?.review.id).toBe("review-2");
         const queries = vi.mocked(client.execute).mock.calls.map(call => call[0].query as string);
-        expect(queries.filter(query => query.includes("getCmsEntryReview("))).toHaveLength(1);
-        expect(wbStub.getReview).toHaveBeenCalledWith("review-2");
+        expect(queries.filter(query => query.includes("getCmsEntryTargetReview("))).toHaveLength(1);
+        expect(wbStub.getTargetReview).toHaveBeenCalledWith(wbTarget);
     });
 });

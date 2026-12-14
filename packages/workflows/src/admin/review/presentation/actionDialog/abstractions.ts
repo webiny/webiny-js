@@ -4,8 +4,6 @@ import type { ActionDialogConfirmVariant } from "./ActionDialogConfirmVariant.js
 import type { TargetReviewActionIcon } from "../targetReview/abstractions.js";
 
 export interface ReviewActionDialogInitParams {
-    // The review's namespace; the injected use cases route by it (R347, R353).
-    namespace: string;
     request: ReviewActionRequest;
     reviewsUrl: string | null;
     // Content Reviews refreshes its list behind a conflicting action; the message says so (R220).

@@ -30,20 +30,10 @@ export const createFakeReviewAppGateway = (
         canHandle: vi.fn((namespace: string) => claimedNamespaces.includes(namespace)),
         listWorkflows: vi.fn(),
         getTargetReview: vi.fn(),
-        getReview: vi.fn(),
         listStepCandidates: vi.fn(),
-        listReviewStepCandidates: vi.fn(),
         listReviews: vi.fn(),
         requestReview: vi.fn(),
-        startStep: vi.fn(),
-        takeOverStep: vi.fn(),
-        reassignStep: vi.fn(),
-        approveStep: vi.fn(),
-        rejectStep: vi.fn(),
-        cancelReview: vi.fn(),
-        restartStep: vi.fn(),
         cancelForDelete: vi.fn(),
-        getStepRun: vi.fn(),
         listBlockingReviews: vi.fn()
     };
 };

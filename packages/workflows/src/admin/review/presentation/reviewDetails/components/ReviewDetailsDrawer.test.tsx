@@ -90,7 +90,6 @@ const renderDrawer = (
 ) => {
     renderWithContainer(
         <ReviewDetailsDrawer
-            namespace={"cms.article"}
             reviewId={"review-1"}
             reviewsUrl={null}
             onClose={onClose}
@@ -108,15 +107,10 @@ describe("ReviewDetailsDrawer", () => {
         expect(screen.getByText("Loading review…")).toBeTruthy();
     });
 
-    it("reads the review and runs the nested dialogs on the drawer's namespace (R363)", async () => {
+    it("reads the review and runs the nested dialogs (R363)", async () => {
         const fakes = createUseCases();
         renderWithContainer(
-            <ReviewDetailsDrawer
-                namespace={"wb.page"}
-                reviewId={"review-1"}
-                reviewsUrl={null}
-                onClose={vi.fn()}
-            />,
+            <ReviewDetailsDrawer reviewId={"review-1"} reviewsUrl={null} onClose={vi.fn()} />,
             createContainer(fakes)
         );
         await screen.findByText("Spring campaign review");
@@ -127,11 +121,9 @@ describe("ReviewDetailsDrawer", () => {
 
         await waitFor(() => expect(fakes.startReviewStep.execute).toHaveBeenCalledTimes(1));
         expect(fakes.getReview.execute).toHaveBeenCalledWith({
-            namespace: "wb.page",
             reviewId: "review-1"
         });
         expect(fakes.startReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "wb.page",
             reviewId: "review-1",
             stepId: "s2"
         });
@@ -155,7 +147,6 @@ describe("ReviewDetailsDrawer", () => {
         const fakes = createUseCases();
         const loaded = (
             await fakes.getReview.execute({
-                namespace: "cms.article",
                 reviewId: "review-1"
             })
         ).value;
@@ -218,8 +209,7 @@ describe("ReviewDetailsDrawer", () => {
 
     it("puts Cancel review and Reassign into the More review actions menu of the footer", async () => {
         const fakes = createUseCases();
-        const base = (await fakes.getReview.execute({ namespace: "cms.article", reviewId: "r" }))
-            .value;
+        const base = (await fakes.getReview.execute({ reviewId: "r" })).value;
         fakes.getReview.execute.mockResolvedValue(
             Result.ok({
                 ...base,
@@ -284,7 +274,6 @@ describe("ReviewDetailsDrawer", () => {
         const onChanged = vi.fn();
         renderWithContainer(
             <ReviewDetailsDrawer
-                namespace={"cms.article"}
                 reviewId={"review-1"}
                 reviewsUrl={null}
                 onClose={vi.fn()}
@@ -522,7 +511,6 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
 
         const panel = await getPanel();
         expect(fakes.getStepRun.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "s1",
             taskId: "task-1"
@@ -550,7 +538,6 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
 
         await getPanel();
         expect(fakes.getStepRun.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "s1",
             taskId: "task-2"
@@ -728,7 +715,6 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
             await screen.findByText("Spring campaign review");
             const moved = (
                 await fakes.getReview.execute({
-                    namespace: "cms.article",
                     reviewId: "review-1"
                 })
             ).value;
@@ -788,7 +774,6 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
             fakes.getReview.execute.mockImplementation(async () => {
                 const loaded = (
                     await createUseCases().getReview.execute({
-                        namespace: "cms.article",
                         reviewId: "review-1"
                     })
                 ).value;

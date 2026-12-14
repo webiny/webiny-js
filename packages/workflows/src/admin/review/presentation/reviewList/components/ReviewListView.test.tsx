@@ -331,7 +331,6 @@ describe("ReviewListView", () => {
 
         expect(await screen.findByText("Start “Legal sign-off”?")).toBeTruthy();
         expect(fakes.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "r1"
         });
 
@@ -339,7 +338,6 @@ describe("ReviewListView", () => {
 
         await waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(2));
         expect(fakes.startReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "r1",
             stepId: "step-7"
         });
@@ -471,7 +469,6 @@ describe("ReviewListView", () => {
 
         expect(await screen.findByText("Loaded review")).toBeTruthy();
         expect(fakes.getReview.execute).toHaveBeenLastCalledWith({
-            namespace: "cms.article",
             reviewId: "r1"
         });
         // The row's content type label and URL reach the drawer's content link.
@@ -1079,7 +1076,6 @@ describe("ReviewListView", () => {
 
         expect(await screen.findByText("Restart “AI tone check”?")).toBeTruthy();
         expect(fakes.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "f1"
         });
 
@@ -1087,7 +1083,6 @@ describe("ReviewListView", () => {
 
         await waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(2));
         expect(fakes.restartReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "f1",
             stepId: "step-5"
         });

@@ -15,7 +15,6 @@ import { RejectReviewStepUseCase as UseCaseAbstraction } from "./abstractions.js
 import { RejectReviewStepUseCase } from "./RejectReviewStepUseCase.js";
 
 const params: UseCaseAbstraction.Params = {
-    namespace: "cms.article",
     reviewId: "review-1",
     stepId: "step-1",
     comment: "The headline is wrong."

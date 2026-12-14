@@ -96,7 +96,6 @@ describe("ReviewActionDialogs", () => {
         const fakes = createUseCases();
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={null}
                 reviewsUrl={null}
                 onDone={onDone}
@@ -112,7 +111,6 @@ describe("ReviewActionDialogs", () => {
         const fakes = createUseCases();
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "reject",
                     reviewId: "review-1",
@@ -137,7 +135,6 @@ describe("ReviewActionDialogs", () => {
         const fakes = createUseCases();
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "reject",
                     reviewId: "review-1",
@@ -168,7 +165,6 @@ describe("ReviewActionDialogs", () => {
         const fakes = createUseCases();
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{ kind: "start", reviewId: "review-1", stepId: "step-1", context: "list" }}
                 reviewsUrl={null}
                 onDone={onDone}
@@ -186,7 +182,6 @@ describe("ReviewActionDialogs", () => {
         const fakes = createUseCases();
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "approve",
                     reviewId: "review-1",
@@ -205,7 +200,6 @@ describe("ReviewActionDialogs", () => {
 
         await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
         expect(fakes.approveReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1",
             comment: null
@@ -236,7 +230,6 @@ describe("ReviewActionDialogs", () => {
         const onConflict = vi.fn();
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "reassign",
                     reviewId: "review-1",
@@ -273,7 +266,6 @@ describe("ReviewActionDialogs", () => {
         );
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "start",
                     reviewId: "review-1",
@@ -301,7 +293,6 @@ describe("ReviewActionDialogs", () => {
         const fakes = createFailedUseCases();
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "restart",
                     reviewId: "review-1",
@@ -325,7 +316,6 @@ describe("ReviewActionDialogs", () => {
 
         await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
         expect(fakes.restartReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1"
         });
@@ -372,7 +362,6 @@ describe("ReviewActionDialogs", () => {
         );
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "restart",
                     reviewId: "review-1",
@@ -408,7 +397,7 @@ describe("ReviewActionDialogs", () => {
         );
         const fakes = createUseCases();
         renderWithContainer(
-            <ReviewBar presenter={presenter} namespace={"cms.article"} reviewsUrl={null} />,
+            <ReviewBar presenter={presenter} reviewsUrl={null} />,
             createContainer(fakes)
         );
 

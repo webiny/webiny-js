@@ -13,21 +13,21 @@ import type { CancelForDeleteParams } from "~/admin/review/appGateway/IReviewApp
 import type { ListBlockingReviewsParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { ListStepCandidatesParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { RequestReviewParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
-import type { ApproveReviewGatewayParams } from "./params.js";
-import type { CancelReviewGatewayParams } from "./params.js";
-import type { GetReviewGatewayParams } from "./params.js";
-import type { GetStepRunGatewayParams } from "./params.js";
-import type { ListReviewStepCandidatesGatewayParams } from "./params.js";
+import type { ApproveReviewParams } from "./params.js";
+import type { CancelReviewParams } from "./params.js";
+import type { GetReviewParams } from "./params.js";
+import type { GetStepRunParams } from "./params.js";
+import type { ListReviewStepCandidatesParams } from "./params.js";
 import type { ListReviewsAcrossAppsGatewayParams } from "./params.js";
 import type { ListReviewsGatewayParams } from "./params.js";
-import type { ReassignReviewGatewayParams } from "./params.js";
-import type { RejectReviewGatewayParams } from "./params.js";
-import type { ReviewStepGatewayParams } from "./params.js";
-import type { TakeOverReviewGatewayParams } from "./params.js";
+import type { ReassignReviewParams } from "./params.js";
+import type { RejectReviewParams } from "./params.js";
+import type { ReviewStepRef } from "./params.js";
+import type { TakeOverReviewParams } from "./params.js";
 
 /*
- * The app-neutral review gateway (R347). It routes each call to the app gateway that serves it and
- * unwraps the envelope (R346): it returns DTOs and throws only `GatewayError`, with the API's code,
+ * The app-neutral review gateway (R347). It routes each namespace-keyed call to the app gateway that
+ * serves it, runs the review-id-only calls on the workflows root, and unwraps the envelope (R346): it returns DTOs and throws only `GatewayError`, with the API's code,
  * message and data, for an error envelope, a missing answer, a failure of the app gateway, and a
  * namespace or app nobody claims (R361). `getTargetReview` and `getStepRun` answer `null` as a
  * value. `listReviewsAcrossApps` is not routed: the shared workflows query lists every app at once.
@@ -37,22 +37,20 @@ export interface IReviewGateway {
     getApp(namespace: string): WorkflowAppKind;
     listWorkflows(app: WorkflowAppKind): Promise<WorkflowDto[]>;
     getTargetReview(params: ReviewTarget): Promise<ReviewWithFlagsDto | null>;
-    getReview(params: GetReviewGatewayParams): Promise<ReviewWithFlagsDto>;
+    getReview(params: GetReviewParams): Promise<ReviewWithFlagsDto>;
     listStepCandidates(params: ListStepCandidatesParams): Promise<StepCandidateDto[]>;
-    listReviewStepCandidates(
-        params: ListReviewStepCandidatesGatewayParams
-    ): Promise<StepCandidateDto[]>;
-    getStepRun(params: GetStepRunGatewayParams): Promise<ReviewStepRunInfoDto | null>;
+    listReviewStepCandidates(params: ListReviewStepCandidatesParams): Promise<StepCandidateDto[]>;
+    getStepRun(params: GetStepRunParams): Promise<ReviewStepRunInfoDto | null>;
     listReviews(params: ListReviewsGatewayParams): Promise<ReviewListResultDto>;
     listReviewsAcrossApps(params: ListReviewsAcrossAppsGatewayParams): Promise<ReviewListResultDto>;
     requestReview(params: RequestReviewParams): Promise<ReviewDto>;
-    startStep(params: ReviewStepGatewayParams): Promise<ReviewDto>;
-    takeOverStep(params: TakeOverReviewGatewayParams): Promise<ReviewDto>;
-    reassignStep(params: ReassignReviewGatewayParams): Promise<ReviewDto>;
-    approveStep(params: ApproveReviewGatewayParams): Promise<ReviewDto>;
-    rejectStep(params: RejectReviewGatewayParams): Promise<ReviewDto>;
-    cancelReview(params: CancelReviewGatewayParams): Promise<ReviewDto>;
-    restartStep(params: ReviewStepGatewayParams): Promise<ReviewDto>;
+    startStep(params: ReviewStepRef): Promise<ReviewDto>;
+    takeOverStep(params: TakeOverReviewParams): Promise<ReviewDto>;
+    reassignStep(params: ReassignReviewParams): Promise<ReviewDto>;
+    approveStep(params: ApproveReviewParams): Promise<ReviewDto>;
+    rejectStep(params: RejectReviewParams): Promise<ReviewDto>;
+    cancelReview(params: CancelReviewParams): Promise<ReviewDto>;
+    restartStep(params: ReviewStepRef): Promise<ReviewDto>;
     cancelForDelete(params: CancelForDeleteParams): Promise<ReviewDto[]>;
     listBlockingReviews(params: ListBlockingReviewsParams): Promise<BlockingReviewDto[]>;
 }

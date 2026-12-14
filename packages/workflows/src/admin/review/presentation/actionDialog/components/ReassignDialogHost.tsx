@@ -6,7 +6,6 @@ import type { ReviewActionRequest } from "../ReviewActionRequest.js";
 import { ReassignDialog } from "./ReassignDialog.js";
 
 export interface ReassignDialogHostProps {
-    namespace: string;
     request: ReviewActionRequest;
     reviewsUrl: string | null;
     listRefreshed?: boolean;
@@ -17,12 +16,11 @@ export interface ReassignDialogHostProps {
 
 // One presenter, with its private picker, per mounted dialog (transient, R212).
 export const ReassignDialogHost = (props: ReassignDialogHostProps) => {
-    const { namespace, request, reviewsUrl, listRefreshed, onConflict, onDone, onClose } = props;
+    const { request, reviewsUrl, listRefreshed, onConflict, onDone, onClose } = props;
     const { presenter } = useFeature(ReassignDialogPresenterFeature);
 
     useEffect(() => {
         presenter.init({
-            namespace,
             request,
             reviewsUrl,
             listRefreshed,

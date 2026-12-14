@@ -15,7 +15,6 @@ import { TakeOverReviewStepUseCase as UseCaseAbstraction } from "./abstractions.
 import { TakeOverReviewStepUseCase } from "./TakeOverReviewStepUseCase.js";
 
 const params: UseCaseAbstraction.Params = {
-    namespace: "cms.article",
     reviewId: "review-1",
     stepId: "step-1",
     notifyPreviousOwner: true

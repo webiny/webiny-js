@@ -346,7 +346,6 @@ describe("ReviewRepository", () => {
             gateway.startStep.mockRejectedValue(conflict);
 
             const pending = repository.startStep({
-                namespace: "cms.article",
                 reviewId: "review-1",
                 stepId: "step-1"
             });
@@ -361,7 +360,6 @@ describe("ReviewRepository", () => {
             gateway.startStep.mockRejectedValue(new Error("Broken override."));
 
             const result = await repository.startStep({
-                namespace: "cms.article",
                 reviewId: "review-1",
                 stepId: "step-1"
             });
@@ -391,7 +389,6 @@ describe("ReviewRepository", () => {
             gateway.getStepRun.mockResolvedValue(null);
 
             const result = await repository.getStepRun({
-                namespace: "cms.article",
                 reviewId: "review-1",
                 stepId: "step-1",
                 taskId: "task-1"

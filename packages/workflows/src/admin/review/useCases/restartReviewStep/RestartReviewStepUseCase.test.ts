@@ -15,7 +15,6 @@ import { RestartReviewStepUseCase as UseCaseAbstraction } from "./abstractions.j
 import { RestartReviewStepUseCase } from "./RestartReviewStepUseCase.js";
 
 const params: UseCaseAbstraction.Params = {
-    namespace: "cms.article",
     reviewId: "review-1",
     stepId: "step-1"
 };

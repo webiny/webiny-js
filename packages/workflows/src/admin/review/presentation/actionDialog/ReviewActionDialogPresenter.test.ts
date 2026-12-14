@@ -124,7 +124,6 @@ const createSetup = (): Setup => {
         onDone,
         onClose,
         params: request => ({
-            namespace: "cms.article",
             request,
             reviewsUrl: "/cms/content-reviews",
             onDone,
@@ -151,7 +150,6 @@ describe("ReviewActionDialogPresenter", () => {
         await pending;
 
         expect(setup.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1"
         });
         expect(setup.presenter.vm.status).toBe("ready");
@@ -272,7 +270,6 @@ describe("ReviewActionDialogPresenter", () => {
         await setup.presenter.init(setup.params(REQUEST("approve")));
         await setup.presenter.submit();
         expect(setup.approveReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1",
             comment: null
@@ -286,7 +283,6 @@ describe("ReviewActionDialogPresenter", () => {
         second.presenter.setComment("  Looks good.  ");
         await second.presenter.submit();
         expect(second.approveReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1",
             comment: "Looks good."
@@ -297,7 +293,6 @@ describe("ReviewActionDialogPresenter", () => {
         await setup.presenter.init(setup.params(REQUEST("start")));
         await setup.presenter.submit();
         expect(setup.startReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1"
         });
@@ -308,7 +303,6 @@ describe("ReviewActionDialogPresenter", () => {
         );
         await cancel.presenter.submit();
         expect(cancel.cancelReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1"
         });
 
@@ -317,7 +311,6 @@ describe("ReviewActionDialogPresenter", () => {
         reject.presenter.setComment("Missing the disclaimer.");
         await reject.presenter.submit();
         expect(reject.rejectReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1",
             comment: "Missing the disclaimer."
@@ -330,7 +323,6 @@ describe("ReviewActionDialogPresenter", () => {
         await setup.presenter.submit();
 
         expect(setup.takeOverReviewStep.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1",
             notifyPreviousOwner: false
@@ -1020,7 +1012,6 @@ describe("ReviewActionDialogPresenter", () => {
 
             expect(setup.restartReviewStep.execute).toHaveBeenCalledTimes(1);
             expect(setup.restartReviewStep.execute).toHaveBeenCalledWith({
-                namespace: "cms.article",
                 reviewId: "review-1",
                 stepId: "step-1"
             });

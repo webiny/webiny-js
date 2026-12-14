@@ -6,10 +6,10 @@ import type { ReviewInvalidStateError } from "~/admin/domain/review/errors.js";
 import type { ReviewNotFoundError } from "~/admin/domain/review/errors.js";
 import type { ReviewStepNotCurrentError } from "~/admin/domain/review/errors.js";
 import type { ReviewTargetSyncError } from "~/admin/domain/review/errors.js";
-import type { ReviewStepGatewayParams } from "~/admin/review/gateway/params.js";
+import type { ReviewStepRef } from "~/admin/review/gateway/params.js";
 import type { Review } from "~/admin/review/domain/types.js";
 
-export type RestartReviewStepUseCaseParams = ReviewStepGatewayParams;
+export type RestartReviewStepUseCaseParams = ReviewStepRef;
 
 export interface IRestartReviewStepErrors {
     notFound: ReviewNotFoundError;

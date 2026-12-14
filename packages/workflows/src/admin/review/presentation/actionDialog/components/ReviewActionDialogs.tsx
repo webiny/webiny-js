@@ -4,8 +4,6 @@ import { ReassignDialogHost } from "./ReassignDialogHost.js";
 import { ReviewActionDialogHost } from "./ReviewActionDialogHost.js";
 
 export interface ReviewActionDialogsProps {
-    // The review's namespace (R353).
-    namespace: string;
     request: ReviewActionRequest | null;
     reviewsUrl: string | null;
     // Set by Content Reviews, which refreshes its list behind a conflicting Start (QBZ-31).

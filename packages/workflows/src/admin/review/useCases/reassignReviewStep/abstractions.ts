@@ -8,10 +8,10 @@ import type { ReviewReassignTargetInvalidError } from "~/admin/domain/review/err
 import type { ReviewStepNotCurrentError } from "~/admin/domain/review/errors.js";
 import type { ReviewStepNotReassignableError } from "~/admin/domain/review/errors.js";
 import type { ReviewTargetSyncError } from "~/admin/domain/review/errors.js";
-import type { ReassignReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { ReassignReviewParams } from "~/admin/review/gateway/params.js";
 import type { Review } from "~/admin/review/domain/types.js";
 
-export type ReassignReviewStepUseCaseParams = ReassignReviewGatewayParams;
+export type ReassignReviewStepUseCaseParams = ReassignReviewParams;
 
 export interface IReassignReviewStepErrors {
     notFound: ReviewNotFoundError;

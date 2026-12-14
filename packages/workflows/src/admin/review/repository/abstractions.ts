@@ -15,17 +15,17 @@ import type { CancelForDeleteParams } from "~/admin/review/appGateway/IReviewApp
 import type { ListBlockingReviewsParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { ListStepCandidatesParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { RequestReviewParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
-import type { ApproveReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { CancelReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { GetReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { GetStepRunGatewayParams } from "~/admin/review/gateway/params.js";
-import type { ListReviewStepCandidatesGatewayParams } from "~/admin/review/gateway/params.js";
+import type { ApproveReviewParams } from "~/admin/review/gateway/params.js";
+import type { CancelReviewParams } from "~/admin/review/gateway/params.js";
+import type { GetReviewParams } from "~/admin/review/gateway/params.js";
+import type { GetStepRunParams } from "~/admin/review/gateway/params.js";
+import type { ListReviewStepCandidatesParams } from "~/admin/review/gateway/params.js";
 import type { ListReviewsAcrossAppsGatewayParams } from "~/admin/review/gateway/params.js";
 import type { ListReviewsGatewayParams } from "~/admin/review/gateway/params.js";
-import type { ReassignReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { RejectReviewGatewayParams } from "~/admin/review/gateway/params.js";
-import type { ReviewStepGatewayParams } from "~/admin/review/gateway/params.js";
-import type { TakeOverReviewGatewayParams } from "~/admin/review/gateway/params.js";
+import type { ReassignReviewParams } from "~/admin/review/gateway/params.js";
+import type { RejectReviewParams } from "~/admin/review/gateway/params.js";
+import type { ReviewStepRef } from "~/admin/review/gateway/params.js";
+import type { TakeOverReviewParams } from "~/admin/review/gateway/params.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 export interface IReviewRepositoryErrors {
@@ -55,13 +55,13 @@ export interface IReviewRepository {
     getTargetReview(
         params: ReviewTarget
     ): RepositoryReturn<ReviewWithFlags, TargetReviewNotFoundError>;
-    getReview(params: GetReviewGatewayParams): RepositoryReturn<ReviewWithFlags>;
+    getReview(params: GetReviewParams): RepositoryReturn<ReviewWithFlags>;
     listStepCandidates(params: ListStepCandidatesParams): RepositoryReturn<StepCandidate[]>;
     listReviewStepCandidates(
-        params: ListReviewStepCandidatesGatewayParams
+        params: ListReviewStepCandidatesParams
     ): RepositoryReturn<StepCandidate[]>;
     getStepRun(
-        params: GetStepRunGatewayParams
+        params: GetStepRunParams
     ): RepositoryReturn<ReviewStepRunInfo, ReviewStepRunGoneError>;
     listReviews(params: ListReviewsGatewayParams): RepositoryReturn<ReviewListPage>;
     // One page of the reviews of every app (D1); a missing meta reads as no more items.
@@ -69,13 +69,13 @@ export interface IReviewRepository {
         params: ListReviewsAcrossAppsGatewayParams
     ): RepositoryReturn<ReviewListPage>;
     requestReview(params: RequestReviewParams): RepositoryReturn<Review>;
-    startStep(params: ReviewStepGatewayParams): RepositoryReturn<Review>;
-    takeOverStep(params: TakeOverReviewGatewayParams): RepositoryReturn<Review>;
-    reassignStep(params: ReassignReviewGatewayParams): RepositoryReturn<Review>;
-    approveStep(params: ApproveReviewGatewayParams): RepositoryReturn<Review>;
-    rejectStep(params: RejectReviewGatewayParams): RepositoryReturn<Review>;
-    cancelReview(params: CancelReviewGatewayParams): RepositoryReturn<Review>;
-    restartStep(params: ReviewStepGatewayParams): RepositoryReturn<Review>;
+    startStep(params: ReviewStepRef): RepositoryReturn<Review>;
+    takeOverStep(params: TakeOverReviewParams): RepositoryReturn<Review>;
+    reassignStep(params: ReassignReviewParams): RepositoryReturn<Review>;
+    approveStep(params: ApproveReviewParams): RepositoryReturn<Review>;
+    rejectStep(params: RejectReviewParams): RepositoryReturn<Review>;
+    cancelReview(params: CancelReviewParams): RepositoryReturn<Review>;
+    restartStep(params: ReviewStepRef): RepositoryReturn<Review>;
     cancelForDelete(params: CancelForDeleteParams): RepositoryReturn<Review[]>;
     listBlockingReviews(
         params: ListBlockingReviewsParams

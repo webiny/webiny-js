@@ -79,7 +79,6 @@ const createSetup = (permissions: IPermission[] = []): Setup => {
         onClose,
         onChanged,
         params: () => ({
-            namespace: "cms.article",
             reviewId: "review-1",
             reviewsUrl: "/cms/content-reviews",
             onClose,
@@ -102,7 +101,6 @@ describe("ReviewDetailsPresenter", () => {
         await pending;
 
         expect(setup.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1"
         });
         expect(setup.presenter.vm.status).toBe("loaded");
@@ -287,28 +285,6 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
         expect(setup.activity.subscribe).toHaveBeenCalledTimes(1);
         expect(setup.activity.subscribe.mock.calls[0][0]).toEqual(["cms.article"]);
         expect(setup.activity.listenerCount()).toBe(1);
-    });
-
-    it("subscribes with the loaded review's namespace, not the init namespace, after the first load (R357)", async () => {
-        const setup = createSetup();
-        const first = createDeferred<Awaited<GetReviewUseCase.Return>>();
-        setup.getReview.execute.mockReturnValue(first.promise);
-        const params = { ...setup.params(), namespace: "cms.other" };
-
-        const pending = setup.presenter.init(params);
-        expect(setup.activity.subscribe).not.toHaveBeenCalled();
-        const review = createReview();
-        const flags = createFlags();
-        const loaded = createReviewWithFlags(review, flags);
-        first.resolve(Result.ok(loaded));
-        await pending;
-
-        expect(setup.getReview.execute).toHaveBeenCalledWith({
-            namespace: "cms.other",
-            reviewId: "review-1"
-        });
-        expect(setup.activity.subscribe).toHaveBeenCalledTimes(1);
-        expect(setup.activity.subscribe.mock.calls[0][0]).toEqual(["cms.article"]);
     });
 
     it("does not subscribe after a failed first load and subscribes once a retry succeeds", async () => {
@@ -518,7 +494,6 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
         await pending;
 
         expect(setup.getStepRun.execute).toHaveBeenCalledWith({
-            namespace: "cms.article",
             reviewId: "review-1",
             stepId: "step-1",
             taskId: "task-1"

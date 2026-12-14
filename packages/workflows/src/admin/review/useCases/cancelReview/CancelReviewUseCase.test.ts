@@ -15,7 +15,6 @@ import { CancelReviewUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { CancelReviewUseCase } from "./CancelReviewUseCase.js";
 
 const params: UseCaseAbstraction.Params = {
-    namespace: "wb.page",
     reviewId: "review-1"
 };
 

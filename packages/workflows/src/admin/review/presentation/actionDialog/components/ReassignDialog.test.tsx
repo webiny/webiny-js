@@ -57,7 +57,6 @@ describe("ReassignDialog through ReviewActionDialogs", () => {
 
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "reassign",
                     reviewId: "review-1",
@@ -97,7 +96,6 @@ describe("ReassignDialog through ReviewActionDialogs", () => {
 
         renderWithContainer(
             <ReviewActionDialogs
-                namespace={"cms.article"}
                 request={{
                     kind: "reassign",
                     reviewId: "review-1",

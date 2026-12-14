@@ -24,8 +24,6 @@ import type { TargetReviewPresenter } from "../abstractions.js";
 
 export interface ReviewBarProps {
     presenter: TargetReviewPresenter.Interface;
-    // The namespace of the bar's target; the action dialogs run on it (R353, R363).
-    namespace: string;
     reviewsUrl: string | null;
     // Where the "Review requested" toast links; defaults to `reviewsUrl`.
     requestReviewsUrl?: string | null;
@@ -41,7 +39,6 @@ export interface ReviewBarProps {
 export const ReviewBar = createReactiveComponent(function ReviewBar(props: ReviewBarProps) {
     const {
         presenter,
-        namespace,
         reviewsUrl,
         requestReviewsUrl = reviewsUrl,
         onOpenDetails,
@@ -196,7 +193,6 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
                 />
             )}
             <ReviewActionDialogs
-                namespace={namespace}
                 request={request}
                 reviewsUrl={reviewsUrl}
                 onConflict={() => presenter.refresh()}

@@ -61,7 +61,6 @@ export const EditorReviewBar = createReactiveComponent(function EditorReviewBar(
         <>
             <ReviewBar
                 presenter={session.presenter}
-                namespace={vm.namespace}
                 reviewsUrl={reviewsUrl}
                 requestReviewsUrl={requestReviewsUrl}
                 layout={layout}
@@ -69,7 +68,6 @@ export const EditorReviewBar = createReactiveComponent(function EditorReviewBar(
             />
             {detailsReviewId !== null && (
                 <ReviewDetailsDrawer
-                    namespace={vm.namespace}
                     reviewId={detailsReviewId}
                     reviewsUrl={reviewsUrl}
                     onClose={closeDetails}

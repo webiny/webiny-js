@@ -183,7 +183,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
         const token = this.begin(params);
 
         const result = await this.getReviewUseCase.execute({
-            namespace: params.namespace,
             reviewId: params.request.reviewId
         });
         if (token !== this.token) {
@@ -219,7 +218,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        const { namespace, request } = params;
+        const { request } = params;
         const stepId = request.stepId ?? "";
         const step = loaded.review.steps.find(item => item.id === request.stepId);
         const stepTitle = step ? step.title : "";
@@ -245,7 +244,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
         if (request.kind === "start") {
             toast = { kind: "started", stepTitle, personName: null, reviewsUrl };
             const result = await this.startReviewStepUseCase.execute({
-                namespace,
                 reviewId: request.reviewId,
                 stepId
             });
@@ -253,7 +251,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
         } else if (request.kind === "takeOver") {
             toast = { kind: "tookOver", stepTitle, personName: notifyName, reviewsUrl };
             const result = await this.takeOverReviewStepUseCase.execute({
-                namespace,
                 reviewId: request.reviewId,
                 stepId,
                 notifyPreviousOwner: this.notify
@@ -271,7 +268,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                 reviewsUrl
             };
             const result = await this.approveReviewStepUseCase.execute({
-                namespace,
                 reviewId: request.reviewId,
                 stepId,
                 comment: comment === "" ? null : comment
@@ -284,7 +280,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
         } else if (request.kind === "reject") {
             toast = { kind: "rejected", stepTitle, personName: null, reviewsUrl };
             const result = await this.rejectReviewStepUseCase.execute({
-                namespace,
                 reviewId: request.reviewId,
                 stepId,
                 comment
@@ -292,14 +287,12 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             error = result.isFail() ? result.error : null;
         } else if (request.kind === "cancel") {
             const result = await this.cancelReviewUseCase.execute({
-                namespace,
                 reviewId: request.reviewId
             });
             error = result.isFail() ? result.error : null;
         } else if (request.kind === "restart") {
             toast = { kind: "restarted", stepTitle, personName: null, reviewsUrl };
             const result = await this.restartReviewStepUseCase.execute({
-                namespace,
                 reviewId: request.reviewId,
                 stepId
             });
@@ -320,7 +313,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                  * review, so the next step comes from a re-read.
                  */
                 if (toast.kind === "approved") {
-                    const fresh = await this.reread(namespace, request.reviewId);
+                    const fresh = await this.reread(request.reviewId);
                     if (token !== this.token) {
                         return;
                     }
@@ -330,7 +323,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                 }
                 toast = { ...toast, contentNotUpdated: true };
             } else if (errorKind === "conflict") {
-                const fresh = await this.reread(namespace, request.reviewId);
+                const fresh = await this.reread(request.reviewId);
                 if (token !== this.token) {
                     return;
                 }
@@ -409,8 +402,8 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
     }
 
     // A re-read after a failed action; a failed re-read is `null`.
-    private async reread(namespace: string, reviewId: string): Promise<ReviewWithFlags | null> {
-        const result = await this.getReviewUseCase.execute({ namespace, reviewId });
+    private async reread(reviewId: string): Promise<ReviewWithFlags | null> {
+        const result = await this.getReviewUseCase.execute({ reviewId });
         return result.isOk() ? result.value : null;
     }
 

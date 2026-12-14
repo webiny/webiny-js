@@ -6,6 +6,7 @@ import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import { ReviewAppGateway } from "~/admin/review/appGateway/abstractions.js";
 import type { BlockingReviewDto } from "./dto.js";
 import type { ReviewDto } from "./dto.js";
+import type { ReviewEnvelope } from "./dto.js";
 import type { ReviewListEnvelope } from "./dto.js";
 import type { ReviewListResultDto } from "./dto.js";
 import type { ReviewStepRunInfoDto } from "./dto.js";
@@ -13,37 +14,47 @@ import type { ReviewWithFlagsDto } from "./dto.js";
 import type { StepCandidateDto } from "./dto.js";
 import type { WorkflowDto } from "./dto.js";
 import type { WorkflowsOperationResponse } from "~/admin/editor/gateway/dto.js";
+import { APPROVE_REVIEW_STEP } from "./approveReviewStep.js";
+import { CANCEL_REVIEW } from "./cancelReview.js";
+import { GET_REVIEW } from "./getReview.js";
+import { GET_REVIEW_STEP_RUN } from "./getReviewStepRun.js";
+import { LIST_REVIEW_STEP_CANDIDATES } from "./listReviewStepCandidates.js";
 import { LIST_REVIEWS_ACROSS_APPS } from "./listReviewsAcrossApps.js";
+import { REASSIGN_REVIEW_STEP } from "./reassignReviewStep.js";
+import { REJECT_REVIEW_STEP } from "./rejectReviewStep.js";
+import { RESTART_REVIEW_STEP } from "./restartReviewStep.js";
+import { START_REVIEW_STEP } from "./startReviewStep.js";
+import { TAKE_OVER_REVIEW_STEP } from "./takeOverReviewStep.js";
 import { ReviewGateway as GatewayAbstraction } from "./abstractions.js";
 import type { ReviewTarget } from "~/admin/review/domain/types.js";
 import type { CancelForDeleteParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { ListBlockingReviewsParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { ListStepCandidatesParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
 import type { RequestReviewParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
-import type { ApproveReviewGatewayParams } from "./params.js";
-import type { CancelReviewGatewayParams } from "./params.js";
-import type { GetReviewGatewayParams } from "./params.js";
-import type { GetStepRunGatewayParams } from "./params.js";
-import type { ListReviewStepCandidatesGatewayParams } from "./params.js";
+import type { ApproveReviewParams } from "./params.js";
+import type { CancelReviewParams } from "./params.js";
+import type { GetReviewParams } from "./params.js";
+import type { GetStepRunParams } from "./params.js";
+import type { ListReviewStepCandidatesParams } from "./params.js";
 import type { ListReviewsAcrossAppsGatewayParams } from "./params.js";
 import type { ListReviewsGatewayParams } from "./params.js";
-import type { ReassignReviewGatewayParams } from "./params.js";
-import type { RejectReviewGatewayParams } from "./params.js";
-import type { ReviewStepGatewayParams } from "./params.js";
-import type { TakeOverReviewGatewayParams } from "./params.js";
+import type { ReassignReviewParams } from "./params.js";
+import type { RejectReviewParams } from "./params.js";
+import type { ReviewStepRef } from "./params.js";
+import type { TakeOverReviewParams } from "./params.js";
 
 /*
- * Routes every review operation to the app gateway that serves it (R347): a review-bound operation
- * to the first gateway whose `canHandle(namespace)` is true, an app-wide list to the first whose
- * `app` matches. The app gateway gets the parameter object it always took, so no GraphQL variable
- * changes. The envelope is unwrapped here, once for every app (R346). Whatever fails (an error
- * envelope, a missing answer, the app gateway's own failure, or a namespace or app nobody claims)
- * is thrown as a `GatewayError`. `getTargetReview` and `getStepRun` answer `null` as a value; the
- * repository turns it into its NotFound error. Registration order (R349): this singleton collects
- * the app gateways when it is first built. Nothing that renders in the plugin pass may resolve it,
- * or a repository or use case built on it; route elements, editors and widgets resolve it after
- * every app has registered. The list across apps is the one operation no app gateway serves: it
- * runs the shared workflows query on the main client.
+ * Serves every review operation (R347). The namespace-keyed operations route to the first app
+ * gateway whose `canHandle(namespace)` is true, an app-wide list to the first whose `app` matches.
+ * The operations that take only a review id (get, step run, step candidates, start, take over,
+ * reassign, restart, approve, reject, cancel) run on the shared workflows root of the main client,
+ * as does the list across apps: the API resolves the review's app. The envelope is unwrapped here,
+ * once for every app (R346). Whatever fails (an error envelope, a missing answer, the app gateway's
+ * own failure, or a namespace or app nobody claims) is thrown as a `GatewayError`.
+ * `getTargetReview` and `getStepRun` answer `null` as a value; the repository turns it into its
+ * NotFound error. Registration order (R349): this singleton collects the app gateways when it is
+ * first built. Nothing that renders in the plugin pass may resolve it, or a repository or use case
+ * built on it; route elements, editors and widgets resolve it after every app has registered.
  */
 class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     constructor(
@@ -71,9 +82,15 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
         return data;
     }
 
-    async getReview(params: GetReviewGatewayParams): Promise<ReviewWithFlagsDto> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).getReview(params.reviewId);
+    async getReview(params: GetReviewParams): Promise<ReviewWithFlagsDto> {
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"getReview", ReviewEnvelope<ReviewWithFlagsDto>>
+            >({
+                query: GET_REVIEW,
+                variables: { id: params.reviewId }
+            });
+            return response.workflows.getReview;
         });
         return data;
     }
@@ -86,25 +103,40 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async listReviewStepCandidates(
-        params: ListReviewStepCandidatesGatewayParams
+        params: ListReviewStepCandidatesParams
     ): Promise<StepCandidateDto[]> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).listReviewStepCandidates({
-                reviewId: params.reviewId,
-                stepId: params.stepId
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<
+                    "listReviewStepCandidates",
+                    ReviewEnvelope<StepCandidateDto[]>
+                >
+            >({
+                query: LIST_REVIEW_STEP_CANDIDATES,
+                variables: { reviewId: params.reviewId, stepId: params.stepId }
             });
+            return response.workflows.listReviewStepCandidates;
         });
         return data;
     }
 
-    async getStepRun(params: GetStepRunGatewayParams): Promise<ReviewStepRunInfoDto | null> {
+    async getStepRun(params: GetStepRunParams): Promise<ReviewStepRunInfoDto | null> {
         // `null` is an answer: the repository turns it into the NotFound error.
-        const { data } = await unwrapGraphQLResponse(() => {
-            return this.forNamespace(params.namespace).getStepRun({
-                reviewId: params.reviewId,
-                stepId: params.stepId,
-                taskId: params.taskId
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<
+                    "getReviewStepRun",
+                    ReviewEnvelope<ReviewStepRunInfoDto | null>
+                >
+            >({
+                query: GET_REVIEW_STEP_RUN,
+                variables: {
+                    reviewId: params.reviewId,
+                    stepId: params.stepId,
+                    taskId: params.taskId
+                }
             });
+            return response.workflows.getReviewStepRun;
         });
         return data;
     }
@@ -150,73 +182,109 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
         return data;
     }
 
-    async startStep(params: ReviewStepGatewayParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).startStep({
-                reviewId: params.reviewId,
-                stepId: params.stepId
+    async startStep(params: ReviewStepRef): Promise<ReviewDto> {
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"startReviewStep", ReviewEnvelope<ReviewDto>>
+            >({
+                query: START_REVIEW_STEP,
+                variables: { reviewId: params.reviewId, stepId: params.stepId }
             });
+            return response.workflows.startReviewStep;
         });
         return data;
     }
 
-    async takeOverStep(params: TakeOverReviewGatewayParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).takeOverStep({
-                reviewId: params.reviewId,
-                stepId: params.stepId,
-                notifyPreviousOwner: params.notifyPreviousOwner
+    async takeOverStep(params: TakeOverReviewParams): Promise<ReviewDto> {
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"takeOverReviewStep", ReviewEnvelope<ReviewDto>>
+            >({
+                query: TAKE_OVER_REVIEW_STEP,
+                variables: {
+                    reviewId: params.reviewId,
+                    stepId: params.stepId,
+                    notifyPreviousOwner: params.notifyPreviousOwner
+                }
             });
+            return response.workflows.takeOverReviewStep;
         });
         return data;
     }
 
-    async reassignStep(params: ReassignReviewGatewayParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).reassignStep({
-                reviewId: params.reviewId,
-                stepId: params.stepId,
-                userId: params.userId
+    async reassignStep(params: ReassignReviewParams): Promise<ReviewDto> {
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"reassignReviewStep", ReviewEnvelope<ReviewDto>>
+            >({
+                query: REASSIGN_REVIEW_STEP,
+                variables: {
+                    reviewId: params.reviewId,
+                    stepId: params.stepId,
+                    userId: params.userId
+                }
             });
+            return response.workflows.reassignReviewStep;
         });
         return data;
     }
 
-    async approveStep(params: ApproveReviewGatewayParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).approveStep({
-                reviewId: params.reviewId,
-                stepId: params.stepId,
-                comment: params.comment
+    async approveStep(params: ApproveReviewParams): Promise<ReviewDto> {
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"approveReviewStep", ReviewEnvelope<ReviewDto>>
+            >({
+                query: APPROVE_REVIEW_STEP,
+                variables: {
+                    reviewId: params.reviewId,
+                    stepId: params.stepId,
+                    comment: params.comment
+                }
             });
+            return response.workflows.approveReviewStep;
         });
         return data;
     }
 
-    async rejectStep(params: RejectReviewGatewayParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).rejectStep({
-                reviewId: params.reviewId,
-                stepId: params.stepId,
-                comment: params.comment
+    async rejectStep(params: RejectReviewParams): Promise<ReviewDto> {
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"rejectReviewStep", ReviewEnvelope<ReviewDto>>
+            >({
+                query: REJECT_REVIEW_STEP,
+                variables: {
+                    reviewId: params.reviewId,
+                    stepId: params.stepId,
+                    comment: params.comment
+                }
             });
+            return response.workflows.rejectReviewStep;
         });
         return data;
     }
 
-    async cancelReview(params: CancelReviewGatewayParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).cancelReview({ reviewId: params.reviewId });
+    async cancelReview(params: CancelReviewParams): Promise<ReviewDto> {
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"cancelReview", ReviewEnvelope<ReviewDto>>
+            >({
+                query: CANCEL_REVIEW,
+                variables: { reviewId: params.reviewId }
+            });
+            return response.workflows.cancelReview;
         });
         return data;
     }
 
-    async restartStep(params: ReviewStepGatewayParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(() => {
-            return this.forNamespace(params.namespace).restartStep({
-                reviewId: params.reviewId,
-                stepId: params.stepId
+    async restartStep(params: ReviewStepRef): Promise<ReviewDto> {
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"restartReviewStep", ReviewEnvelope<ReviewDto>>
+            >({
+                query: RESTART_REVIEW_STEP,
+                variables: { reviewId: params.reviewId, stepId: params.stepId }
             });
+            return response.workflows.restartReviewStep;
         });
         return data;
     }

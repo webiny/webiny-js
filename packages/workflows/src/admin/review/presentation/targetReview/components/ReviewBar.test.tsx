@@ -51,7 +51,6 @@ const renderBar = (
     const result = renderWithAdminUi(
         <ReviewBar
             presenter={presenter}
-            namespace={"cms.article"}
             reviewsUrl={null}
             onOpenDetails={onOpenDetails}
             layout={layout}
@@ -596,10 +595,7 @@ describe("ReviewBar after a conflict (F1)", () => {
                 openAction: { kind: "request", stepId: null, reviewId: null }
             })
         );
-        renderWithContainer(
-            <ReviewBar presenter={presenter} namespace={"cms.article"} reviewsUrl={null} />,
-            container
-        );
+        renderWithContainer(<ReviewBar presenter={presenter} reviewsUrl={null} />, container);
         await screen.findByText("Editorial check");
 
         fireEvent.click(screen.getByRole("button", { name: "Request review" }));
@@ -656,10 +652,7 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
             contentReloader: null,
             unsavedChanges: null
         });
-        renderWithContainer(
-            <ReviewBar presenter={presenter} namespace={"cms.article"} reviewsUrl={null} />,
-            container
-        );
+        renderWithContainer(<ReviewBar presenter={presenter} reviewsUrl={null} />, container);
         act(() => presenter.openAction("approve", "step-1"));
         await screen.findByText("Approve “Editorial check”?");
 

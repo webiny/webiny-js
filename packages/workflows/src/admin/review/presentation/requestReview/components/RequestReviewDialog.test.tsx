@@ -310,7 +310,7 @@ describe("RequestReviewDialog", () => {
         );
         const fakes = createUseCaseFakes();
         renderWithContainer(
-            <ReviewBar presenter={presenter} namespace={TARGET.namespace} reviewsUrl={null} />,
+            <ReviewBar presenter={presenter} reviewsUrl={null} />,
             createContainer(fakes)
         );
 
@@ -333,7 +333,6 @@ describe("RequestReviewDialog", () => {
         renderWithContainer(
             <ReviewBar
                 presenter={presenter}
-                namespace={TARGET.namespace}
                 reviewsUrl={"/cms/content-reviews"}
                 requestReviewsUrl={"/cms/content-reviews?scope=myRequests"}
             />,
