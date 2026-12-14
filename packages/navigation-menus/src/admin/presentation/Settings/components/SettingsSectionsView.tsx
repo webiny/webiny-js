@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Separator, Text } from "@webiny/admin-ui";
+import { Separator, Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
@@ -9,6 +9,7 @@ import { SettingRowGroups } from "../SettingRowGroups.js";
 import { InheritedSettingField } from "./InheritedSettingField.js";
 import type { SegmentListProps } from "./SegmentListProps.js";
 import { SegmentItemsList } from "./SegmentItemsList.js";
+import { SegmentGroupView } from "./SegmentGroupView.js";
 import { SegmentToolbar } from "./SegmentToolbar.js";
 import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
 
@@ -111,36 +112,6 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
                 />
             );
         }
-        const renderSegmentGroup = (group: SettingsSectionVm["segmentGroups"][number]) => {
-            let error: React.ReactNode = null;
-            if (group.error) {
-                error = (
-                    <Alert
-                        type={"danger"}
-                        actions={
-                            <Alert.Action
-                                text={"Try again"}
-                                onClick={() => props.onRetrySegments(group.prefix)}
-                            />
-                        }
-                    >
-                        {group.error}
-                    </Alert>
-                );
-            }
-            let items: React.ReactNode = null;
-            if (!asList) {
-                items = group.items.map(item => (
-                    <React.Fragment key={item.value}>{renderRows(item.rows)}</React.Fragment>
-                ));
-            }
-            return (
-                <React.Fragment key={group.prefix}>
-                    {error}
-                    {items}
-                </React.Fragment>
-            );
-        };
         return (
             <div key={section.title} className={"flex flex-col gap-sm"}>
                 <div className={"flex flex-col gap-xs"}>
@@ -149,7 +120,15 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
                 </div>
                 <div className={"flex flex-col gap-lg"}>
                     {plainRows}
-                    {section.segmentGroups.map(renderSegmentGroup)}
+                    {section.segmentGroups.map(group => (
+                        <SegmentGroupView
+                            key={group.prefix}
+                            group={group}
+                            asList={asList}
+                            renderRows={renderRows}
+                            onRetry={props.onRetrySegments}
+                        />
+                    ))}
                     {toolbar}
                     {itemsList}
                 </div>

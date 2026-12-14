@@ -2,18 +2,12 @@ import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import { Alert } from "@webiny/admin-ui";
-import { Button } from "@webiny/admin-ui";
-import { DropdownMenu } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
-import { Text } from "@webiny/admin-ui";
-import { Tooltip } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import { UrlTemplateInputPresenterFeature } from "~/admin/presentation/UrlTemplateInput/feature.js";
-import { PlaceholderToken } from "~/admin/presentation/UrlTemplateInput/PlaceholderToken.js";
+import { PlaceholdersRow } from "./PlaceholdersRow.js";
 
-const INSERT_TEXT = "Insert";
-const ALL_TEXT = "All";
 const UPDATING_PREVIEW_TEXT = "Updating preview…";
 
 /**
@@ -185,87 +179,6 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
         );
     }
 
-    let placeholdersRow: React.ReactNode = null;
-    if (vm.showPlaceholders) {
-        let loading: React.ReactNode = null;
-        if (vm.placeholdersLoading) {
-            loading = <Loader size={"sm"} />;
-        }
-        let placeholdersError: React.ReactNode = null;
-        if (vm.placeholdersError) {
-            placeholdersError = <Text size={"sm"}>{vm.placeholdersError}</Text>;
-        }
-        let allMenu: React.ReactNode = null;
-        if (vm.placeholders.length > 0) {
-            allMenu = (
-                <DropdownMenu
-                    open={vm.menuOpen}
-                    onOpenChange={open => presenter.setMenuOpen(open)}
-                    onCloseAutoFocus={onMenuCloseAutoFocus}
-                    trigger={
-                        <Button
-                            variant={"link"}
-                            size={"sm"}
-                            text={`${ALL_TEXT} ${vm.placeholders.length}`}
-                        />
-                    }
-                >
-                    {vm.placeholders.map(placeholder => {
-                        const token = PlaceholderToken.from(placeholder.key, placeholder.kind);
-                        let warning: React.ReactNode = null;
-                        if (placeholder.warning) {
-                            warning = (
-                                <Text size={"sm"} as={"div"}>
-                                    {placeholder.warning.message}
-                                </Text>
-                            );
-                        }
-                        return (
-                            <DropdownMenu.Item
-                                key={placeholder.key}
-                                onClick={() => insert(placeholder.key, true)}
-                                text={
-                                    <>
-                                        <Text>{`${placeholder.label} ${token.text()}`}</Text>
-                                        {warning}
-                                    </>
-                                }
-                            />
-                        );
-                    })}
-                </DropdownMenu>
-            );
-        }
-        placeholdersRow = (
-            <div
-                ref={rowRef}
-                className={"flex flex-wrap items-center gap-xs-plus"}
-                onMouseDown={keepFocus}
-            >
-                <Text size={"sm"}>{INSERT_TEXT}</Text>
-                {loading}
-                {placeholdersError}
-                {vm.quickPlaceholders.map(placeholder => {
-                    const token = PlaceholderToken.from(placeholder.key, placeholder.kind);
-                    return (
-                        <Tooltip
-                            key={placeholder.key}
-                            content={placeholder.label}
-                            trigger={
-                                <Button
-                                    variant={"secondary"}
-                                    size={"sm"}
-                                    text={token.text()}
-                                    onClick={() => insert(placeholder.key, false)}
-                                />
-                            }
-                        />
-                    );
-                })}
-                {allMenu}
-            </div>
-        );
-    }
     let previewWarnings: React.ReactNode = null;
     if (showPreview && vm.focused && vm.previewWarnings.length > 0) {
         previewWarnings = (
@@ -288,7 +201,14 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                 variant={inherited ? "secondary" : "primary"}
                 note={fieldNote}
             />
-            {placeholdersRow}
+            <PlaceholdersRow
+                vm={vm}
+                rowRef={rowRef}
+                onMouseDown={keepFocus}
+                onInsert={insert}
+                onMenuOpenChange={open => presenter.setMenuOpen(open)}
+                onCloseAutoFocus={onMenuCloseAutoFocus}
+            />
             {previewWarnings}
         </div>
     );
