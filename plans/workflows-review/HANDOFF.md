@@ -21,11 +21,8 @@ C1, C2 (`86599e237c`) and C3 (`0a90a294f5` engine, `eb18718b8b` bridges) are don
 in the UI (2026-12-14). C3 added `src/shared/` to all three packages; the only deliberate behaviour change is
 `ExclusionPeriod` treating an empty `endsOn` as no end.
 
-1. Deeper test pass (owner deferred): `test:ddb`/`test:sql`/pg on all three packages, ai-powerups, activity-log.
-2. Optional: rename the `…Impl` GraphQL schema keys outside workflows (owner dislikes them; scope not decided).
-3. Report to owner: `workflows-cms/src/admin/utils/isReviewableModel.ts` checks only singletons (third variant of
-   the bindable-model rule).
-4. Then the plans in [README.md](./README.md); their paths are already rewritten to the new packages.
+1. Deeper test pass (owner deferred; `a9bcefcbdc` admin `ReviewableModel` also not deployed yet): `test:ddb`/`test:sql`/pg on all three packages, ai-powerups, activity-log.
+2. Then the plans in [README.md](./README.md); their paths are already rewritten to the new packages.
 
 ## Waiting on owner decisions
 
