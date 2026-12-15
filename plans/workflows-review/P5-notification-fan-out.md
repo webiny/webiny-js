@@ -233,3 +233,43 @@ seconds later; request latency no longer grows with pool size.
 3. Trigger after the target sync and before in-request event publishing; out-of-order delivery across quick saves is
    accepted.
 4. Skip the task when no fact has a notification handler type (e.g. only `overridden`).
+
+## Review corrections (2026-12-15; apply these; they override the text above)
+
+1. **Continue mechanics.** `controller.response.continue(input, opts)` shallow-merges into the task input and sets
+   RUNNING (`TaskResponse.ts:60-73`, `DatabaseResponse.ts:71-87`); on AWS it re-enters `Run` as a fresh Lambda. Keep
+   the cursor in **output** via `controller.state.updateOutput({ nextFact })` (saved at once, `TaskController.ts:37`,
+   `TaskManagerStore.ts:167-178`; precedent `WorkflowStepRunTaskHandler.ts:129-145`); call `continue(input)` with the
+   input unchanged.
+2. **Idempotent resume.** Write `{ nextFact: i + 1 }` **before** handling fact i. A recovered/repeated iteration then
+   skips fact i (partial delivery lost; never duplicated). Check `isCloseToTimeout(margin)` only before the 2nd and
+   later facts of an iteration (progress guaranteed). On AWS a Lambda crash/throttle goes to Fail (no Retry,
+   `definition.ts:58-63`) and does not resume.
+3. **`maxIterations: 10`, margin ~120 s, fact-level granularity** (a ~200 pool is ~140 sequential round trips =
+   seconds; no recipient cursor through `ReviewNotifierService`).
+4. **No `selfCleanup` (blocking).** It lists children/logs by `parentId` (`CleanupTaskSubtreeUseCase.ts:51-104`), which
+   on plain DynamoDB scans every task of the tenant per save. Keep `databaseLogs: false`; delete the task with
+   `DeleteTaskUseCase.execute(task.id)` in `onDone`/`onError`.
+5. **Drop the `isAborted()` check** (status cached at run start, `TaskController.ts:78`; `aborted` runs no hook).
+6. **The record can stay behind** after a crash/timeout/throttle; remove "it never stays behind".
+7. **`isPrivate` does not hide task records:** GraphQL `getTask`/`listTasks` return `input` to anyone with
+   `backgroundTasks.task` read (`BackgroundTasksGraphQLSchema.ts:74-100,327-333`); `BackgroundTaskService.ts:121` logs
+   the task when the transport returns null. Review title, steps and comments are readable for the task's life.
+   Document as a risk (admin-level permission, short window); `notifyPreviousOwner` is now briefly stored.
+8. **Skip with `canHandle(fact)`** on `ReviewNotificationHandler` (replaces step 3's early return); the trigger depends
+   on `[ReviewNotificationHandler, { multiple: true }]` and triggers only if some handler handles some fact; the task
+   calls `canHandle` before `handle`.
+9. **OpenSearch verified:** json stored as `rawValue`, `rawValues` mapped `enabled: false`
+   (`JsonFieldIndex.ts:9-11`, `api-opensearch/src/indexConfiguration/base.ts:30-33`); DDB-ES record compressed. ~3–4
+   streamed index writes per task on DDB-ES.
+10. **Mechanics verified:** task triggering a task (`StepRunReachService.ts:43`, not a child without `parent`);
+    `createdBy` at create time (`TasksRepository.ts:89-100`); tenant from `TenantContext`
+    (`StepFunctionService.ts:44-53`, `InProcessTaskService.ts:27-35`); task Lambda has the graphql role
+    (`ApiBackgroundTask.ts:23-28`) so websocket and SES work.
+11. **Recipient filtering verified** (per-user `withIdentity` + `withAuthorization`, `CandidateReadAccess.ts:194-206`).
+12. **Bulk fan-out risk:** `CancelTargetReviews` starts N tasks → N Lambdas at once (unbounded across Lambdas);
+    throttled Lambdas lose notifications silently. Standalone bounded by `MAX_RUNNING_ITERATIONS = 5`.
+13. **Tests:** continuation cases (cursor saved and continue at timeout; resume skips done facts; repeated iteration
+    does not resend; max-iterations guard errors and deletes); definition test `maxIterations: 10`, no `selfCleanup`;
+    note inline mode shares request caches (read counts differ from production); error code
+    `Workflows/ReviewNotifications/Timeout` (three parts); step 3 bodies change `event.payload` → params.
