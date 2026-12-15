@@ -220,3 +220,16 @@ seconds later; request latency no longer grows with pool size.
 ## Owner decision (2026-12-14)
 
 (b): move notifications (websocket, sinks, transports) to a background task per save. Concurrent fan-out in the request is rejected: DynamoDB limits concurrent reads/writes, so unbounded parallel calls are not acceptable.
+
+## Owner decisions (2026-12-15)
+
+1. **Use continuation, not at-most-once.** Before each fact (and between recipient batches inside long facts if needed),
+   check `controller.runtime.isCloseToTimeout(...)`; when close, call `controller.response.continue({...})` with the
+   position (next fact index, and recipient cursor if mid-fact) so the next Step Functions invocation resumes where it
+   left off. `maxIterations` must allow continuation (not 1). Make resumption idempotent at fact (and batch)
+   boundaries: never redo a completed fact/batch; record progress in the continue values before sending further.
+   The at-most-once / "skip and log past the budget" text above is superseded.
+2. Batch sizes stay 10 (read checks), 10 (websocket), 5 (inbox).
+3. Trigger after the target sync and before in-request event publishing; out-of-order delivery across quick saves is
+   accepted.
+4. Skip the task when no fact has a notification handler type (e.g. only `overridden`).
