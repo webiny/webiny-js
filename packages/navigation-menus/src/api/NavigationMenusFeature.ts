@@ -28,6 +28,7 @@ import { RebuildAllTaskFeature } from "./features/RebuildAllTask/feature.js";
 import { RebuildAllMenusFeature } from "./features/RebuildAllMenus/feature.js";
 import { RebuildMenuFeature } from "./features/RebuildMenu/feature.js";
 import { StopMenuBuildFeature } from "./features/StopMenuBuild/feature.js";
+import { GetMenuBuildStatusBySystemFeature } from "./features/GetMenuBuildStatusBySystem/feature.js";
 import { GetMenuBuildStatusFeature } from "./features/GetMenuBuildStatus/feature.js";
 import { GetCodeChangesFeature } from "./features/GetCodeChanges/feature.js";
 import { ListLatestMenusFeature } from "./features/ListLatestMenus/feature.js";
@@ -60,11 +61,13 @@ import { GetMenuGroupDuplicateStatusFeature } from "./features/GetMenuGroupDupli
 import { CheckMenuSlugFeature } from "./features/CheckMenuSlug/feature.js";
 import { RestoreMenuNodesFeature } from "./features/RestoreMenuNodes/feature.js";
 import { ChangeMenuSlugFeature } from "./features/ChangeMenuSlug/feature.js";
+import { GetMenuSettingsRecordBySystemFeature } from "./features/GetMenuSettingsRecordBySystem/feature.js";
 import { BuildTriggersFeature } from "./features/BuildTriggers/feature.js";
 import { WatchTriggerFeature } from "./features/WatchTrigger/feature.js";
 import { MenuGroupSlugLockFeature } from "./features/MenuGroupSlugLock/feature.js";
 import { GetMenuGroupSlugLockFeature } from "./features/GetMenuGroupSlugLock/feature.js";
 import { GetNavigationSettingsFeature } from "./features/GetNavigationSettings/feature.js";
+import { GetNavigationSettingsBySystemFeature } from "./features/GetNavigationSettingsBySystem/feature.js";
 import { UpdateNavigationSettingsFeature } from "./features/UpdateNavigationSettings/feature.js";
 import { GetMenuEffectiveSettingsFeature } from "./features/GetMenuEffectiveSettings/feature.js";
 import { PreviewListNodesFeature } from "./features/PreviewListNodes/feature.js";
@@ -141,6 +144,7 @@ export const NavigationMenusFeature = createFeature({
         ListLatestMenusFeature.register(container);
         RebuildMenuFeature.register(container);
         StopMenuBuildFeature.register(container);
+        GetMenuBuildStatusBySystemFeature.register(container);
         GetMenuBuildStatusFeature.register(container);
         GetCodeChangesFeature.register(container);
         CreateMenuFeature.register(container);
@@ -161,6 +165,7 @@ export const NavigationMenusFeature = createFeature({
         DeleteMenuRevisionFeature.register(container);
         MenuGroupSlugLockFeature.register(container);
         GetMenuGroupSlugLockFeature.register(container);
+        GetMenuSettingsRecordBySystemFeature.register(container);
         BuildTriggersFeature.register(container);
         WatchTriggerFeature.register(container);
         ChangeMenuSlugFeature.register(container);
@@ -176,6 +181,7 @@ export const NavigationMenusFeature = createFeature({
         CheckMenuSlugFeature.register(container);
         RestoreMenuNodesFeature.register(container);
         GetNavigationSettingsFeature.register(container);
+        GetNavigationSettingsBySystemFeature.register(container);
         UpdateNavigationSettingsFeature.register(container);
         GetMenuEffectiveSettingsFeature.register(container);
         PreviewListNodesFeature.register(container);
