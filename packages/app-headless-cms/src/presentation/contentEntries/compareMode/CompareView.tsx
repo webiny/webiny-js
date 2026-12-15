@@ -113,9 +113,15 @@ const CompareToolbar = createReactiveComponent(() => {
 
     let navigation: React.ReactNode = null;
     if (total > 0) {
-        const position = vm.activeIndex === -1 ? "–" : String(vm.activeIndex + 1);
+        const viewed =
+            vm.viewedCount === total
+                ? `All ${total} changes viewed`
+                : `${vm.viewedCount} of ${total} viewed`;
         navigation = (
             <div className={"flex shrink-0 items-center gap-xs"}>
+                <Text size={"sm"} className={"whitespace-nowrap text-neutral-strong tabular-nums"}>
+                    {viewed}
+                </Text>
                 <IconButton
                     variant={"ghost"}
                     size={"sm"}
@@ -124,9 +130,6 @@ const CompareToolbar = createReactiveComponent(() => {
                     title={"Previous change (K)"}
                     onClick={() => presenter.previous()}
                 />
-                <Text size={"sm"} className={"whitespace-nowrap text-neutral-strong tabular-nums"}>
-                    {`${position} of ${total}`}
-                </Text>
                 <IconButton
                     variant={"ghost"}
                     size={"sm"}

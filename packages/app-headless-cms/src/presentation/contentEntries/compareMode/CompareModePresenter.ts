@@ -17,12 +17,19 @@ import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/ab
 import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
 import { CompareModePresenter as Abstraction } from "./abstractions.js";
 
+/** What a change was when it was marked as viewed. Another value makes it a new change. */
+const viewedStamp = (change: IEntryChange): string => {
+    return JSON.stringify([change.baselineValue ?? null, change.currentValue ?? null]);
+};
+
 class CompareModePresenterImpl implements Abstraction.Interface {
     private enabled = false;
     private selectedBaselineId: string | null = null;
     private loadingId: string | null = null;
     private error: string | null = null;
     private changedOnly = false;
+    /** The changes marked as viewed: change id to the values the change had then. */
+    private viewed = new Map<string, string>();
     private activeChangeId: string | null = null;
     /** Revisions other than the latest draft never change, so a loaded one is kept. */
     private baselineForms = new Map<string, FormModel.Interface>();
@@ -96,6 +103,7 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             diff: this.diff,
             changedOnly: this.changedOnly,
             changes,
+            viewedCount: changes.filter(change => this.isViewed(change)).length,
             activeChangeId: activeIndex === -1 ? null : this.activeChangeId,
             activeIndex,
             activePath: activeIndex === -1 ? null : this.focusPath(changes[activeIndex]),
@@ -125,6 +133,8 @@ class CompareModePresenterImpl implements Abstraction.Interface {
     selectBaseline(revisionId: string): void {
         this.selectedBaselineId = revisionId;
         this.activeChangeId = null;
+        // The changes against another revision are other changes.
+        this.viewed.clear();
     }
 
     setChangedOnly(changedOnly: boolean): void {
@@ -151,6 +161,24 @@ class CompareModePresenterImpl implements Abstraction.Interface {
 
     next(): void {
         this.step(1);
+    }
+
+    isViewed(change: IEntryChange): boolean {
+        return this.viewed.get(change.id) === viewedStamp(change);
+    }
+
+    setViewed(changeIds: string[], viewed: boolean): void {
+        const ids = new Set(changeIds);
+        for (const change of this.diff?.changes ?? []) {
+            if (!ids.has(change.id)) {
+                continue;
+            }
+            if (viewed) {
+                this.viewed.set(change.id, viewedStamp(change));
+            } else {
+                this.viewed.delete(change.id);
+            }
+        }
     }
 
     canRestore(change: IEntryChange): boolean {
@@ -194,12 +222,18 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         this.error = null;
         this.changedOnly = false;
         this.activeChangeId = null;
+        this.viewed.clear();
         this.baselineForms.clear();
     }
 
-    /** Moves to the next or the previous change in the list, and wraps around at the ends. */
+    /**
+     * Moves to the next or the previous change that is not viewed, and wraps around at the ends.
+     * When every change is viewed, it moves through all of them.
+     */
     private step(direction: 1 | -1): void {
-        const changes = this.diff?.changes ?? [];
+        const all = this.diff?.changes ?? [];
+        const pending = all.filter(change => !this.isViewed(change));
+        const changes = pending.length > 0 ? pending : all;
         if (changes.length === 0) {
             return;
         }
@@ -207,6 +241,16 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         let nextIndex = index + direction;
         if (index === -1) {
             nextIndex = direction === 1 ? 0 : changes.length - 1;
+            // From a viewed change, the next one is the first pending change after it.
+            const activeIndex = all.findIndex(change => change.id === this.activeChangeId);
+            if (activeIndex !== -1) {
+                const after = changes.filter(change => all.indexOf(change) > activeIndex);
+                const before = changes.filter(change => all.indexOf(change) < activeIndex);
+                const target =
+                    direction === 1 ? (after[0] ?? changes[0]) : (before.at(-1) ?? changes.at(-1));
+                this.goTo(target!.id);
+                return;
+            }
         }
         nextIndex = (nextIndex + changes.length) % changes.length;
         this.goTo(changes[nextIndex].id);

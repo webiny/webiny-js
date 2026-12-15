@@ -25,6 +25,8 @@ export interface ICompareModeViewModel {
     changedOnly: boolean;
     /** Every change, in the order of the form. */
     changes: IEntryChange[];
+    /** How many of `changes` are marked as viewed. */
+    viewedCount: number;
     /** The change last gone to, when it is in `changes`. */
     activeChangeId: string | null;
     /** Its index in `changes`, or -1. */
@@ -54,9 +56,19 @@ export interface ICompareModePresenter {
      * removed item goes back to its old place, and an added item is removed.
      */
     restore(changeId: string): void;
-    /** Goes to the next change in `changes`, or the first one after the last. */
+    /**
+     * True when the change is marked as viewed and has not changed since. Editing a viewed field
+     * makes it a change to look at again.
+     */
+    isViewed(change: IEntryChange): boolean;
+    /** Marks the changes, by id, as viewed or not. */
+    setViewed(changeIds: string[], viewed: boolean): void;
+    /**
+     * Goes to the next change that is not viewed, or the first one after the last. When every
+     * change is viewed, it goes through all of them.
+     */
     next(): void;
-    /** Goes to the previous change in `changes`, or the last one before the first. */
+    /** Goes to the previous change that is not viewed, like `next()` the other way. */
     previous(): void;
     /** Turns compare mode off and forgets the loaded revisions. */
     dispose(): void;

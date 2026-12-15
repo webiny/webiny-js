@@ -17,6 +17,8 @@ export interface ICompareHighlightContext {
     changedOnly: boolean;
     /** The baseline revision, as "v1". */
     baselineLabel: string;
+    /** True when the change at the field is marked as viewed. It gets a grey bar. */
+    isViewedAt?: (path: string) => boolean;
 }
 
 export const CompareHighlightContext = createContext<ICompareHighlightContext | null>(null);

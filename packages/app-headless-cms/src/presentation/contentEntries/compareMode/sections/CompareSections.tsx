@@ -2,8 +2,10 @@ import React from "react";
 import { createContext } from "react";
 import { useContext } from "react";
 import { useMemo } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { FormViewRenderersProvider } from "@webiny/app-admin";
 import { LayoutNodeRenderer } from "@webiny/app-admin";
 import { useFormViewRenderers } from "@webiny/app-admin";
@@ -11,11 +13,18 @@ import type { IFieldVM } from "@webiny/app-admin";
 import type { IFormVM } from "@webiny/app-admin";
 import type { LayoutNodeVM } from "@webiny/app-admin";
 import type { IObjectFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { Checkbox } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
+import { ReactComponent as CollapseIcon } from "@webiny/icons/expand_less.svg";
+import { ReactComponent as ExpandIcon } from "@webiny/icons/expand_more.svg";
 import { cn } from "@webiny/admin-ui";
 import type { EntryDiff } from "~/domain/contentEntry/diff/index.js";
 import type { EntryDiffSide } from "~/domain/contentEntry/diff/index.js";
 import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
+import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
+import { CompareModeFeature } from "../feature.js";
+import type { CompareModePresenter } from "../abstractions.js";
 import { CompareHighlightContext } from "../CompareHighlightContext.js";
 import type { ICompareHighlightContext } from "../CompareHighlightContext.js";
 import { ChangeKindTag } from "../changes/ChangeKindTag.js";
@@ -28,6 +37,7 @@ interface ISections {
     baselineLabel: string;
     currentLabel: string;
     sides: Record<EntryDiffSide, ICompareHighlightContext>;
+    presenter: CompareModePresenter.Interface;
 }
 
 const SectionsContext = createContext<ISections | null>(null);
@@ -134,8 +144,8 @@ const touches = (diff: EntryDiff, paths: { baseline: string | null; current: str
     );
 };
 
-/** The number of changes at the paths, or inside them, on either side. */
-const changeCount = (
+/** The changes at the paths, or inside them, on either side. */
+const changesIn = (
     diff: EntryDiff,
     paths: { baseline: string | null; current: string | null }[]
 ) => {
@@ -148,7 +158,7 @@ const changeCount = (
                 inside(change.currentPath, at.current) || inside(change.baselinePath, at.baseline)
             );
         });
-    }).length;
+    });
 };
 
 const changesText = (count: number): string => {
@@ -317,86 +327,173 @@ const CELL = "bg-neutral-base px-lg";
  * A card on each side, with the same rows, so a field and its old value are at the same height.
  * A side without the section gets stripes the height of the other side's card.
  */
-const CardPair = ({
-    id,
-    title,
-    rows,
-    missing
+/** "Viewed" and the collapse button, at the end of a card's title on the open revision. */
+const CardControls = ({
+    changes,
+    viewed,
+    open,
+    onViewed,
+    onToggle
 }: {
-    id: string;
-    title: React.ReactNode;
-    rows: IRow[];
-    missing?: EntryDiffSide;
+    changes: IEntryChange[];
+    viewed: boolean;
+    open: boolean;
+    onViewed: (viewed: boolean) => void;
+    onToggle: () => void;
 }) => {
-    const sections = useSections();
-
-    if (missing) {
-        const present: EntryDiffSide = missing === "baseline" ? "current" : "baseline";
-        const card = (
-            <div key={present} className={cn(CELL, "rounded-lg py-md")}>
-                <div className={"mb-sm"}>{title}</div>
-                <Side side={present}>
-                    <div className={"flex flex-col gap-sm"}>
-                        {rows.map(row => {
-                            const content = row[present];
-                            return content === HATCH ? null : (
-                                <div key={row.key} style={{ paddingLeft: row.depth * 16 }}>
-                                    {content}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </Side>
-            </div>
-        );
-        const hatch = (
-            <Hatch key={missing} className={"rounded-lg"} text={missingText(sections, missing)} />
-        );
-        return (
-            <div className={"grid grid-cols-2 gap-x-md"} data-compare-section={id}>
-                {missing === "baseline" ? [hatch, card] : [card, hatch]}
-            </div>
-        );
-    }
-
-    const header = (side: EntryDiffSide) => (
-        <div
-            key={`${side}:header`}
-            className={cn(CELL, "rounded-t-lg pt-md pb-sm", rows.length === 0 && "rounded-b-lg")}
-        >
-            {title}
-        </div>
-    );
-
-    const cell = (row: IRow, side: EntryDiffSide, index: number) => {
-        const content = row[side];
-        return (
-            <div
-                key={`${row.key}:${side}`}
-                className={cn(CELL, "py-sm", index === rows.length - 1 && "rounded-b-lg pb-lg")}
-                data-compare-row={row.kind}
-            >
-                <div
-                    style={{ paddingLeft: row.depth * 16 }}
-                    className={cn("h-full", row.depth > 0 && "border-l-sm border-neutral-dimmed")}
-                >
-                    {content === HATCH ? <Hatch /> : <Side side={side}>{content}</Side>}
-                </div>
-            </div>
-        );
-    };
-
     return (
-        <div className={"grid grid-cols-2 gap-x-md"} data-compare-section={id}>
-            {header("baseline")}
-            {header("current")}
-            {rows.flatMap((row, index) => [
-                cell(row, "baseline", index),
-                cell(row, "current", index)
-            ])}
+        <div className={"flex shrink-0 items-center gap-xs"}>
+            {changes.length > 0 ? (
+                <div className={"shrink-0"} data-testid={"cms.compare.viewed"}>
+                    <Checkbox label={"Viewed"} checked={viewed} onChange={onViewed} />
+                </div>
+            ) : null}
+            <IconButton
+                variant={"ghost"}
+                size={"sm"}
+                icon={open ? <CollapseIcon /> : <ExpandIcon />}
+                aria-label={open ? "Collapse" : "Expand"}
+                aria-expanded={open}
+                onClick={onToggle}
+            />
         </div>
     );
 };
+
+/**
+ * A card on each side, with the same rows, so a field and its old value are at the same height.
+ * A side without the section gets stripes the height of the other side's card.
+ *
+ * "Viewed" on the open revision's card marks its changes as viewed and collapses both sides. The
+ * chevron opens or closes it by hand. Going to a change in a closed card opens it.
+ */
+const CardPair = observer(
+    ({
+        id,
+        title,
+        rows,
+        missing,
+        changes
+    }: {
+        id: string;
+        title: React.ReactNode;
+        rows: IRow[];
+        missing?: EntryDiffSide;
+        changes: IEntryChange[];
+    }) => {
+        const sections = useSections();
+        const { presenter } = sections;
+        const [toggled, setToggled] = useState<boolean | null>(null);
+        const viewed = changes.length > 0 && changes.every(change => presenter.isViewed(change));
+        const active = changes.some(change => change.id === presenter.vm.activeChangeId);
+        const open = active || (toggled ?? !viewed);
+        const shown = open ? rows : [];
+
+        const controls = (
+            <CardControls
+                changes={changes}
+                viewed={viewed}
+                open={open}
+                onViewed={checked => {
+                    presenter.setViewed(
+                        changes.map(change => change.id),
+                        checked
+                    );
+                    setToggled(null);
+                }}
+                onToggle={() => setToggled(!open)}
+            />
+        );
+        const heading = (side: EntryDiffSide) => (
+            <div className={"flex min-h-[32px] items-center justify-between gap-sm"}>
+                {title}
+                {side === "current" || missing === "current" ? controls : null}
+            </div>
+        );
+
+        if (missing) {
+            const present: EntryDiffSide = missing === "baseline" ? "current" : "baseline";
+            const card = (
+                <div key={present} className={cn(CELL, "rounded-lg py-md")}>
+                    <div className={cn(open && "mb-sm")}>{heading(present)}</div>
+                    <Side side={present}>
+                        <div className={"flex flex-col gap-sm"}>
+                            {shown.map(row => {
+                                const content = row[present];
+                                return content === HATCH ? null : (
+                                    <div key={row.key} style={{ paddingLeft: row.depth * 16 }}>
+                                        {content}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </Side>
+                </div>
+            );
+            const hatch = (
+                <Hatch
+                    key={missing}
+                    className={"rounded-lg"}
+                    text={missingText(sections, missing)}
+                />
+            );
+            return (
+                <div className={"grid grid-cols-2 gap-x-md"} data-compare-section={id}>
+                    {missing === "baseline" ? [hatch, card] : [card, hatch]}
+                </div>
+            );
+        }
+
+        const header = (side: EntryDiffSide) => (
+            <div
+                key={`${side}:header`}
+                className={cn(
+                    CELL,
+                    "rounded-t-lg pt-md pb-sm",
+                    shown.length === 0 && "rounded-b-lg pb-md"
+                )}
+            >
+                {heading(side)}
+            </div>
+        );
+
+        const cell = (row: IRow, side: EntryDiffSide, index: number) => {
+            const content = row[side];
+            return (
+                <div
+                    key={`${row.key}:${side}`}
+                    className={cn(
+                        CELL,
+                        "py-sm",
+                        index === shown.length - 1 && "rounded-b-lg pb-lg"
+                    )}
+                    data-compare-row={row.kind}
+                >
+                    <div
+                        style={{ paddingLeft: row.depth * 16 }}
+                        className={cn(
+                            "h-full",
+                            row.depth > 0 && "border-l-sm border-neutral-dimmed"
+                        )}
+                    >
+                        {content === HATCH ? <Hatch /> : <Side side={side}>{content}</Side>}
+                    </div>
+                </div>
+            );
+        };
+
+        return (
+            <div className={"grid grid-cols-2 gap-x-md"} data-compare-section={id}>
+                {header("baseline")}
+                {header("current")}
+                {shown.flatMap((row, index) => [
+                    cell(row, "baseline", index),
+                    cell(row, "current", index)
+                ])}
+            </div>
+        );
+    }
+);
 
 type Section =
     | { kind: "fields"; key: string; pairs: IPair<IFieldVM>[] }
@@ -436,12 +533,13 @@ const FieldsSection = observer(({ section }: { section: Extract<Section, { kind:
     if (rows.length === 0) {
         return null;
     }
-    const count = changeCount(sections.diff, section.pairs.map(pairPaths));
+    const changes = changesIn(sections.diff, section.pairs.map(pairPaths));
     return (
         <CardPair
             id={section.key}
-            title={<SectionTitle title={"Entry fields"} count={count} />}
+            title={<SectionTitle title={"Entry fields"} count={changes.length} />}
             rows={rows}
+            changes={changes}
         />
     );
 });
@@ -459,14 +557,12 @@ const ObjectSection = observer(({ section }: { section: Extract<Section, { kind:
         pairFields(pair.baseline?.layout ?? null, pair.current?.layout ?? null),
         0
     );
-    const title = (
-        <SectionTitle
-            title={field.label ?? field.name}
-            count={changeCount(sections.diff, [paths])}
-        />
-    );
+    const changes = changesIn(sections.diff, [paths]);
+    const title = <SectionTitle title={field.label ?? field.name} count={changes.length} />;
     const missing = !pair.baseline ? "baseline" : !pair.current ? "current" : undefined;
-    return <CardPair id={section.key} title={title} rows={rows} missing={missing} />;
+    return (
+        <CardPair id={section.key} title={title} rows={rows} missing={missing} changes={changes} />
+    );
 });
 
 /** "Content  7 items" over the cards of a list's items, on each side. */
@@ -511,12 +607,9 @@ const ListSection = observer(({ section }: { section: Extract<Section, { kind: "
         const kind = paths.current
             ? sections.diff.current.get(paths.current)
             : sections.diff.baseline.get(paths.baseline ?? "");
+        const changes = changesIn(sections.diff, [paths]);
         const title = (
-            <SectionTitle
-                title={itemTitle(field, entry)}
-                count={changeCount(sections.diff, [paths])}
-                kind={kind}
-            />
+            <SectionTitle title={itemTitle(field, entry)} count={changes.length} kind={kind} />
         );
         const missing = !item.baseline ? "baseline" : !item.current ? "current" : undefined;
         let rows: IRow[];
@@ -546,6 +639,7 @@ const ListSection = observer(({ section }: { section: Extract<Section, { kind: "
                 title={title}
                 rows={rows}
                 missing={missing}
+                changes={changes}
             />
         );
     }
@@ -576,18 +670,32 @@ interface CompareSectionsProps {
 export const CompareSections = observer((props: CompareSectionsProps) => {
     const { diff, baselineForm, currentForm, changedOnly } = props;
     const container = useContainer();
+    const { presenter } = useFeature(CompareModeFeature);
 
     const sides = useMemo(() => {
         const common = { diff, container, changedOnly, baselineLabel: props.baselineLabel };
+        const viewedAt = (side: EntryDiffSide) => (path: string) => {
+            return diff.changes.some(change => {
+                const at = side === "baseline" ? change.baselinePath : change.currentPath;
+                return at === path && presenter.isViewed(change);
+            });
+        };
         return {
             baseline: {
                 ...common,
                 side: "baseline" as const,
-                activePath: props.activeBaselinePath
+                activePath: props.activeBaselinePath,
+                isViewedAt: viewedAt("baseline")
             },
-            current: { ...common, side: "current" as const, activePath: props.activePath }
+            current: {
+                ...common,
+                side: "current" as const,
+                activePath: props.activePath,
+                isViewedAt: viewedAt("current")
+            }
         };
     }, [
+        presenter,
         diff,
         container,
         changedOnly,
@@ -601,7 +709,8 @@ export const CompareSections = observer((props: CompareSectionsProps) => {
         changedOnly,
         baselineLabel: props.baselineLabel,
         currentLabel: props.currentLabel,
-        sides
+        sides,
+        presenter
     };
 
     const sections = toSections(pairFields(baselineForm.layout, currentForm.layout));

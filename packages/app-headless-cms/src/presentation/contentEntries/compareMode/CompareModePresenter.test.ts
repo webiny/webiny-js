@@ -377,6 +377,61 @@ describe("CompareModePresenter", () => {
             expect(presenter.vm.activeIndex).toBe(0);
         });
 
+        it("counts the changes marked as viewed", async () => {
+            const { presenter } = await open();
+            const [title] = presenter.vm.changes;
+
+            presenter.setViewed([title.id], true);
+            expect(presenter.vm.viewedCount).toBe(1);
+            expect(presenter.isViewed(presenter.vm.changes[0])).toBe(true);
+
+            presenter.setViewed([title.id], false);
+            expect(presenter.vm.viewedCount).toBe(0);
+        });
+
+        it("skips viewed changes when it goes to the next one", async () => {
+            const { presenter } = await open();
+            presenter.setViewed([presenter.vm.changes[0].id], true);
+
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(1);
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(1);
+            presenter.previous();
+            expect(presenter.vm.activeIndex).toBe(1);
+        });
+
+        it("goes through every change once all of them are viewed", async () => {
+            const { presenter } = await open();
+            presenter.setViewed(
+                presenter.vm.changes.map(change => change.id),
+                true
+            );
+
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(0);
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(1);
+        });
+
+        it("makes a viewed field a change again when it is edited", async () => {
+            const { presenter, currentForm } = await open();
+            presenter.setViewed([presenter.vm.changes[0].id], true);
+
+            currentForm.setData({ title: "Two, edited", body: "Other" });
+            expect(presenter.isViewed(presenter.vm.changes[0])).toBe(false);
+            expect(presenter.vm.viewedCount).toBe(0);
+        });
+
+        it("forgets what was viewed when another baseline is picked", async () => {
+            const { presenter } = await open();
+            presenter.setViewed([presenter.vm.changes[0].id], true);
+
+            presenter.selectBaseline("e1#0002");
+            presenter.selectBaseline("e1#0001");
+            expect(presenter.vm.viewedCount).toBe(0);
+        });
+
         it("shows the active change at the same field of the baseline", async () => {
             const { presenter } = await open();
 
