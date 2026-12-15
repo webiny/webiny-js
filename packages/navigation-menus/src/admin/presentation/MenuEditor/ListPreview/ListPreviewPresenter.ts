@@ -67,83 +67,6 @@ interface WatchKey {
     titleEmpty: boolean;
 }
 
-const sameWatchKey = (a: WatchKey, b: WatchKey): boolean =>
-    a.nodeId === b.nodeId &&
-    a.visible === b.visible &&
-    a.placement === b.placement &&
-    a.titleEmpty === b.titleEmpty &&
-    compareStructural(a.data, b.data);
-
-/** The issue path after `nodes.<id>.`; the whole path when it names no node. */
-const issueTail = (nodeId: string, path: string): string => {
-    const prefix = `nodes.${nodeId}`;
-    if (path === prefix) {
-        return "";
-    }
-    return path.startsWith(`${prefix}.`) ? path.slice(prefix.length + 1) : path;
-};
-
-const isDataTail = (tail: string): boolean => tail === DATA_PATH || tail.startsWith(DATA_PREFIX);
-
-/** No value, or an empty one: what a form has not filled in yet. */
-const isMissing = (value: unknown): boolean =>
-    value === undefined || value === null || value === "";
-
-/**
- * Not ready when every issue is `titleRequired` or names a `data` key the sent node lacks (a new
- * list without a model or a title).
- */
-const notReadyOf = (answer: PreviewAnswer): ListPreviewNotReady | null => {
-    const { node, preview } = answer;
-    if (preview.issues.length === 0) {
-        return null;
-    }
-    let title = false;
-    let data = false;
-    for (const issue of preview.issues) {
-        if (issue.code === TITLE_REQUIRED) {
-            title = true;
-            continue;
-        }
-        const tail = issueTail(node.id, issue.path);
-        if (!tail.startsWith(DATA_PREFIX)) {
-            return null;
-        }
-        const key = tail.slice(DATA_PREFIX.length).split(".")[0];
-        if (!isMissing(node.data[key])) {
-            return null;
-        }
-        data = true;
-    }
-    if (title && data) {
-        return "both";
-    }
-    return title ? "title" : "data";
-};
-
-/** The messages of issues that map to no field. */
-const generalIssuesOf = (nodeId: string, issues: ListNodePreviewIssue[]): string[] => {
-    const mapped = mapValidationIssues(issues.map(item => ({ ...item, nodeId })));
-    return mapped.byNode[nodeId]?.other ?? [];
-};
-
-const signalOf = (answer: PreviewAnswer): QueryInvalidPreviewSignal => ({
-    hasDataIssue: answer.preview.issues.some(item =>
-        isDataTail(issueTail(answer.node.id, item.path))
-    ),
-    hasQueryError: answer.preview.queryError !== null
-});
-
-const toRow = (item: ListPreviewNode): ListPreviewRow => {
-    let reason: ListPreviewRow["reason"] = null;
-    if (item.reason === "unsafeUrl") {
-        reason = "unsafeUrl";
-    } else if (item.reason === "noUrl" || item.url === null) {
-        reason = "noUrl";
-    }
-    return { key: item.key, title: item.title, url: item.url, reason };
-};
-
 class ListPreviewPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
     private answer: PreviewAnswer | null = null;
@@ -191,7 +114,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
             return HIDDEN_VM;
         }
         const answer = this.answer?.node.id === target.node.id ? this.answer : null;
-        const signal = answer ? signalOf(answer) : null;
+        const signal = answer ? ListPreviewPresenterImpl.signalOf(answer) : null;
         if (!answer || this.failed) {
             return {
                 ...HIDDEN_VM,
@@ -205,8 +128,8 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
             };
         }
         const { preview } = answer;
-        const rows = preview.nodes.map(toRow);
-        const notReady = notReadyOf(answer);
+        const rows = preview.nodes.map(item => ListPreviewPresenterImpl.toRow(item));
+        const notReady = ListPreviewPresenterImpl.notReadyOf(answer);
         return {
             visible: true,
             requested: this.requested,
@@ -219,7 +142,9 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
             total: preview.totalCount,
             notReady,
             issues: preview.issues,
-            generalIssues: notReady ? [] : generalIssuesOf(answer.node.id, preview.issues),
+            generalIssues: notReady
+                ? []
+                : ListPreviewPresenterImpl.generalIssuesOf(answer.node.id, preview.issues),
             queryError: preview.queryError?.message ?? null,
             failed: false,
             signal
@@ -275,7 +200,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
             reaction(
                 () => this.watchKey(),
                 (key, previous) => this.follow(key, previous),
-                { equals: sameWatchKey, fireImmediately: true }
+                { equals: ListPreviewPresenterImpl.sameWatchKey, fireImmediately: true }
             ),
             // Expanding a node asks for its preview: a tree load that lands while idle is shown.
             reaction(
@@ -446,6 +371,91 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
             return null;
         }
         return { menuId: host.vm.menuId, node };
+    }
+
+    private static sameWatchKey(a: WatchKey, b: WatchKey): boolean {
+        return (
+            a.nodeId === b.nodeId &&
+            a.visible === b.visible &&
+            a.placement === b.placement &&
+            a.titleEmpty === b.titleEmpty &&
+            compareStructural(a.data, b.data)
+        );
+    }
+
+    /** The issue path after `nodes.<id>.`; the whole path when it names no node. */
+    private static issueTail(nodeId: string, path: string): string {
+        const prefix = `nodes.${nodeId}`;
+        if (path === prefix) {
+            return "";
+        }
+        return path.startsWith(`${prefix}.`) ? path.slice(prefix.length + 1) : path;
+    }
+
+    private static isDataTail(tail: string): boolean {
+        return tail === DATA_PATH || tail.startsWith(DATA_PREFIX);
+    }
+
+    /** No value, or an empty one: what a form has not filled in yet. */
+    private static isMissing(value: unknown): boolean {
+        return value === undefined || value === null || value === "";
+    }
+
+    /**
+     * Not ready when every issue is `titleRequired` or names a `data` key the sent node lacks (a new
+     * list without a model or a title).
+     */
+    private static notReadyOf(answer: PreviewAnswer): ListPreviewNotReady | null {
+        const { node, preview } = answer;
+        if (preview.issues.length === 0) {
+            return null;
+        }
+        let title = false;
+        let data = false;
+        for (const issue of preview.issues) {
+            if (issue.code === TITLE_REQUIRED) {
+                title = true;
+                continue;
+            }
+            const tail = ListPreviewPresenterImpl.issueTail(node.id, issue.path);
+            if (!tail.startsWith(DATA_PREFIX)) {
+                return null;
+            }
+            const key = tail.slice(DATA_PREFIX.length).split(".")[0];
+            if (!ListPreviewPresenterImpl.isMissing(node.data[key])) {
+                return null;
+            }
+            data = true;
+        }
+        if (title && data) {
+            return "both";
+        }
+        return title ? "title" : "data";
+    }
+
+    /** The messages of issues that map to no field. */
+    private static generalIssuesOf(nodeId: string, issues: ListNodePreviewIssue[]): string[] {
+        const withNode = issues.map(item => ({ ...item, nodeId }));
+        const mapped = mapValidationIssues(withNode);
+        return mapped.byNode[nodeId]?.other ?? [];
+    }
+
+    private static signalOf(answer: PreviewAnswer): QueryInvalidPreviewSignal {
+        const hasDataIssue = answer.preview.issues.some(item => {
+            const tail = ListPreviewPresenterImpl.issueTail(answer.node.id, item.path);
+            return ListPreviewPresenterImpl.isDataTail(tail);
+        });
+        return { hasDataIssue, hasQueryError: answer.preview.queryError !== null };
+    }
+
+    private static toRow(item: ListPreviewNode): ListPreviewRow {
+        let reason: ListPreviewRow["reason"] = null;
+        if (item.reason === "unsafeUrl") {
+            reason = "unsafeUrl";
+        } else if (item.reason === "noUrl" || item.url === null) {
+            reason = "noUrl";
+        }
+        return { key: item.key, title: item.title, url: item.url, reason };
     }
 }
 

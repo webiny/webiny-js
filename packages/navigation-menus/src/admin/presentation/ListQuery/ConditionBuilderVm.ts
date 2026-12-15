@@ -28,12 +28,13 @@ export class ConditionBuilderVm {
         const { fields, errors, unfinished } = this.input;
         return this.input.rows.map((row, index) => {
             const error = errors.rows[row.key] ?? null;
+            const rowUnfinished = unfinished.includes(row.key);
             return ConditionRowVm.from({
                 index,
                 row,
                 fields,
                 error,
-                unfinished: unfinished.includes(row.key)
+                unfinished: rowUnfinished
             });
         });
     }

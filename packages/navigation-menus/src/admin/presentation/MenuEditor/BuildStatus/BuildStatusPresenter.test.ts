@@ -19,7 +19,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildM
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type { BuildStatusStartInput } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatusPresenter.js";
-import { buildStatusState } from "./buildStatusState.js";
+import { BuildStatusState } from "./BuildStatusState.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { NotBuiltMember } from "~/admin/domain/NotBuiltReason.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
@@ -97,13 +97,13 @@ describe("buildStatusState", () => {
     it("follows the build status priority", () => {
         const failed = language("main-de", "de-DE", { error: { message: "x", at: BUILT_AT } });
         expect(
-            buildStatusState(
+            BuildStatusState.of(
                 createStatus({ building: true, slugConflict: true, outdated: true }),
                 "main"
             )
         ).toBe("building");
         expect(
-            buildStatusState(
+            BuildStatusState.of(
                 createStatus({
                     slugConflict: true,
                     outdated: true,
@@ -113,11 +113,11 @@ describe("buildStatusState", () => {
             )
         ).toBe("identifierInUse");
         expect(
-            buildStatusState(createStatus({ outdated: true, languages: [failed] }), "main")
+            BuildStatusState.of(createStatus({ outdated: true, languages: [failed] }), "main")
         ).toBe("failed");
-        expect(buildStatusState(createStatus({ outdated: true }), "main")).toBe("stopped");
-        expect(buildStatusState(createStatus(), "main")).toBe("live");
-        expect(buildStatusState(createStatus(), "main-de")).toBe("notBuilt");
+        expect(BuildStatusState.of(createStatus({ outdated: true }), "main")).toBe("stopped");
+        expect(BuildStatusState.of(createStatus(), "main")).toBe("live");
+        expect(BuildStatusState.of(createStatus(), "main-de")).toBe("notBuilt");
     });
 });
 

@@ -8,7 +8,7 @@ import type { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstra
 import type { RevisionDeleteOutcome } from "./abstractions.js";
 import type { RevisionWriteAction } from "./abstractions.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
-import { switchesToDraft } from "./switchesToDraft.js";
+import { SyncModeDraftSwitch } from "./SyncModeDraftSwitch.js";
 import { SyncModeDraftText } from "./SyncModeDraftText.js";
 import { RevisionWriteConfirmText } from "./RevisionWriteConfirmText.js";
 import type { EditorNotifierAction } from "./EditorNotifier.js";
@@ -231,7 +231,11 @@ export class RevisionWrites {
     /** A copy in a publishing sync mode switches to Draft mode on unpublish and rollback. */
     private switchesToDraft(): boolean {
         const record = this.host.record;
-        return record !== null && record.source !== null && switchesToDraft(record.syncMode);
+        return (
+            record !== null &&
+            record.source !== null &&
+            SyncModeDraftSwitch.switchesToDraft(record.syncMode)
+        );
     }
 
     /**

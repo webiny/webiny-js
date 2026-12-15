@@ -20,7 +20,7 @@ import type { SettingRowVm } from "../../Settings/SettingRowVm.js";
 import type { EditorNodeType } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
-import { groupNodeTypes } from "../nodeTypeGroups.js";
+import { EditorNodeTypeGroups } from "../EditorNodeTypeGroups.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
 import type { NodeFormKind } from "./abstractions.js";
 import type { NodeFormVm } from "./abstractions.js";
@@ -34,8 +34,8 @@ import type { NodeCopyVm } from "./NodeCopyVm.js";
 import type { MissingSetting } from "./MissingSetting.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
 import { writeExtensionValue } from "./nodeFieldValues.js";
-import { previewFieldErrors } from "./previewFieldErrors.js";
-import { queryInvalidState } from "./queryInvalidState.js";
+import { PreviewFieldErrors } from "./PreviewFieldErrors.js";
+import { QueryInvalidState } from "./QueryInvalidState.js";
 
 const PATH_SEPARATOR = " › ";
 // The Title's key among the issue keys; the data form's own `title` key does not count.
@@ -52,8 +52,6 @@ const ITEM_NOUN = "items";
 const UPDATES_BY_ITSELF_TEXT = "Updates by itself";
 const THIS_NODE_TEXT = "this node";
 const NODE_WARNING_LEVEL = "node";
-const copyNoteText = (sourceLanguageLabel: string): string =>
-    `From ${sourceLanguageLabel}. The next sync replaces these fields with the original's.`;
 
 /** What the custom fields form is built from; a change of any of them builds it again. */
 interface FormKey {
@@ -83,20 +81,6 @@ interface SelectedTypeKey {
     nodeId: string | null;
     type: string | null;
 }
-
-const sameSelectedTypeKey = (a: SelectedTypeKey, b: SelectedTypeKey): boolean =>
-    a.nodeId === b.nodeId && a.type === b.type;
-
-const sameFormKey = (a: FormKey, b: FormKey): boolean =>
-    a.nodeId === b.nodeId &&
-    a.extensions === b.extensions &&
-    a.readOnly === b.readOnly &&
-    a.known === b.known &&
-    a.nodeFields === b.nodeFields &&
-    a.lock === b.lock;
-
-const sameIssuesKey = (a: IssuesKey, b: IssuesKey): boolean =>
-    a.form === b.form && a.extensions === b.extensions;
 
 class NodeFormPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
@@ -186,7 +170,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         let copyNote: string | null = null;
         // Only where sync replaces something in the form: the data form or the placement.
         if (host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)) {
-            copyNote = copyNoteText(host.vm.sourceLanguageLabel ?? "");
+            copyNote = NodeFormPresenterImpl.copyNoteText(host.vm.sourceLanguageLabel ?? "");
         }
         const breadcrumb = EditorTree.nodePath(host.vm.tree, node.id)
             .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
@@ -206,7 +190,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             showOpenIn: !(config?.linkless ?? false),
             issues,
             issueKeys,
-            queryInvalid: queryInvalidState({
+            queryInvalid: QueryInvalidState.of({
                 buildIssues: host.nodeBuildIssues(node.id),
                 // Kept while a newer request loads and after a failed request.
                 preview: host.listPreview.vm.signal,
@@ -376,17 +360,17 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             reaction(
                 () => this.formKey(),
                 (key, previous) => this.buildForm(key, previous),
-                { equals: sameFormKey, fireImmediately: true }
+                { equals: NodeFormPresenterImpl.sameFormKey, fireImmediately: true }
             ),
             reaction(
                 () => this.issuesKey(),
                 key => this.showIssues(key),
-                { equals: sameIssuesKey, fireImmediately: true }
+                { equals: NodeFormPresenterImpl.sameIssuesKey, fireImmediately: true }
             ),
             reaction(
                 () => this.selectedTypeKey(),
                 (key, previous) => this.dropTargetTitle(key, previous),
-                { equals: sameSelectedTypeKey }
+                { equals: NodeFormPresenterImpl.sameSelectedTypeKey }
             ),
             // One menu settings load per editor visit; `ensureContext` reuses a started one.
             reaction(
@@ -489,7 +473,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         if (!preview.visible || preview.notReady !== null || preview.issues.length === 0) {
             return saved;
         }
-        const fromPreview = previewFieldErrors(node.id, preview.issues);
+        const fromPreview = PreviewFieldErrors.of(node.id, preview.issues);
         return {
             ...saved,
             title: saved.title ?? fromPreview.title,
@@ -717,13 +701,36 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
 
     private typeOptions(): NodeTypeOption[] {
         const nodeTypes = this.host?.vm.nodeTypes ?? [];
-        return groupNodeTypes(nodeTypes).flatMap(group =>
+        return EditorNodeTypeGroups.of(nodeTypes).flatMap(group =>
             group.types.map(nodeType => ({
                 value: nodeType.type,
                 label: nodeType.label,
                 group: group.label
             }))
         );
+    }
+
+    private static copyNoteText(sourceLanguageLabel: string): string {
+        return `From ${sourceLanguageLabel}. The next sync replaces these fields with the original's.`;
+    }
+
+    private static sameSelectedTypeKey(a: SelectedTypeKey, b: SelectedTypeKey): boolean {
+        return a.nodeId === b.nodeId && a.type === b.type;
+    }
+
+    private static sameFormKey(a: FormKey, b: FormKey): boolean {
+        return (
+            a.nodeId === b.nodeId &&
+            a.extensions === b.extensions &&
+            a.readOnly === b.readOnly &&
+            a.known === b.known &&
+            a.nodeFields === b.nodeFields &&
+            a.lock === b.lock
+        );
+    }
+
+    private static sameIssuesKey(a: IssuesKey, b: IssuesKey): boolean {
+        return a.form === b.form && a.extensions === b.extensions;
     }
 }
 

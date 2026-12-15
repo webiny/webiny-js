@@ -2,15 +2,12 @@ import React from "react";
 import { Text } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
 import type { MenuListRow } from "../abstractions.js";
-import type { MenuGroupBuildFailures } from "~/admin/domain/MenuBuildState.js";
+import { GroupFailuresText } from "../GroupFailuresText.js";
 import { NotBuiltReasonTooltip } from "./NotBuiltReasonTooltip.js";
 
 export interface ContextBuildProps {
     row: MenuListRow;
 }
-
-const groupFailuresText = (failures: MenuGroupBuildFailures): string =>
-    `${failures.failed} of ${failures.total} languages failed`;
 
 export const ContextBuild = ({ row }: ContextBuildProps) => {
     const build = row.build;
@@ -43,7 +40,7 @@ export const ContextBuild = ({ row }: ContextBuildProps) => {
             <Text className={"text-neutral-strong"}>{text}</Text>
             {row.groupBuildFailures ? (
                 <Text as={"div"} className={"text-neutral-strong"}>
-                    {groupFailuresText(row.groupBuildFailures)}
+                    {GroupFailuresText.of(row.groupBuildFailures)}
                 </Text>
             ) : null}
         </>

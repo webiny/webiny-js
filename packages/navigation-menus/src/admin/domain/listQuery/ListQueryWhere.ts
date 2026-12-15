@@ -1,3 +1,4 @@
+import stableStringify from "fast-json-stable-stringify";
 import type { QueryField } from "./QueryField.js";
 import type { ConditionMatch } from "./QueryRow.js";
 import type { ConditionValue } from "./QueryRow.js";
@@ -48,6 +49,16 @@ interface ReadState {
 export class ListQueryWhere {
     private static readonly FOLDER_KEY = "folderId";
     private static readonly UNREPRESENTABLE: UnrepresentableWhere = { representable: false };
+
+    /** Compares by content; `undefined` and `null` are the same "no filter". */
+    static key(where: unknown): string {
+        return stableStringify(where ?? null);
+    }
+
+    /** Whether two `where` values are the same filter (key order ignored, no filter as `null`). */
+    static same(a: unknown, b: unknown): boolean {
+        return ListQueryWhere.key(a) === ListQueryWhere.key(b);
+    }
 
     /**
      * Writes the filled rows: nothing → `undefined`; only `extra` → `extra` alone; one row with `all`

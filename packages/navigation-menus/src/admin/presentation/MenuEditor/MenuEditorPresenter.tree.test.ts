@@ -57,7 +57,7 @@ import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
-import { searchNodes } from "./searchNodes.js";
+import { NodeSearch } from "./NodeSearch.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface ISetupOptions {
@@ -654,11 +654,15 @@ describe("MenuEditorPresenter tree commands", () => {
             const typeLabel = (type: string): string =>
                 NODE_TYPES.find(item => item.type === type)?.label ?? type;
 
-            expect(searchNodes(tree, "", typeLabel, null)).toBeNull();
-            expect(searchNodes(tree, "PARTNERS.EXAMPLE", typeLabel, null)).toEqual(["a", "b", "c"]);
-            expect(searchNodes(tree, "external link", typeLabel, null)).toEqual(["a", "b", "c"]);
-            expect(searchNodes(tree, "e", typeLabel, null)).toEqual(["a", "b", "c", "e"]);
-            expect(searchNodes(tree, "zzz", typeLabel, null)).toEqual([]);
+            expect(NodeSearch.ids(tree, "", typeLabel, null)).toBeNull();
+            expect(NodeSearch.ids(tree, "PARTNERS.EXAMPLE", typeLabel, null)).toEqual([
+                "a",
+                "b",
+                "c"
+            ]);
+            expect(NodeSearch.ids(tree, "external link", typeLabel, null)).toEqual(["a", "b", "c"]);
+            expect(NodeSearch.ids(tree, "e", typeLabel, null)).toEqual(["a", "b", "c", "e"]);
+            expect(NodeSearch.ids(tree, "zzz", typeLabel, null)).toEqual([]);
         });
     });
 

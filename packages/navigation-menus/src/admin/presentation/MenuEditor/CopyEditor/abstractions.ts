@@ -28,6 +28,8 @@ export interface CopySyncModeVm {
     busy: boolean;
     /** "Sync now" runs (not a mode change); the button shows "Syncing…". */
     syncing: boolean;
+    /** The "Sync now" button text: "Syncing…" while it runs. */
+    syncNowText: string;
 }
 
 export interface TombstoneVm {

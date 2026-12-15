@@ -29,10 +29,6 @@ import { MenuActionState } from "~/admin/domain/MenuActionState.js";
 /** The build messages update the list; this quiet read only covers a message that never came. */
 const BUILD_FALLBACK_MS = 60_000;
 
-/** A build running, or a duplicate still running (a stopped one stays as it is). */
-const isRunning = (summary: MenuSummary): boolean =>
-    summary.build.building || (summary.duplicating && summary.duplicate?.running !== false);
-
 class MenuListPresenterImpl implements Abstraction.Interface {
     private dataSource: MenuSummaryDataSource | null = null;
     /** Groups with a retry in flight: a second click sends nothing. */
@@ -363,7 +359,7 @@ class MenuListPresenterImpl implements Abstraction.Interface {
     /** After a read: one quiet read in 60 s while a menu is building or duplicating. */
     private scheduleRefresh(summaries: MenuSummary[]): void {
         this.clearRefreshTimer();
-        if (this.disposed || !summaries.some(isRunning)) {
+        if (this.disposed || !summaries.some(summary => MenuListPresenterImpl.isRunning(summary))) {
             return;
         }
         this.refreshTimer = setTimeout(() => {
@@ -440,6 +436,13 @@ class MenuListPresenterImpl implements Abstraction.Interface {
             copies.push(copy.toCopy());
         }
         return copies;
+    }
+
+    /** A build running, or a duplicate still running (a stopped one stays as it is). */
+    private static isRunning(summary: MenuSummary): boolean {
+        return (
+            summary.build.building || (summary.duplicating && summary.duplicate?.running !== false)
+        );
     }
 }
 

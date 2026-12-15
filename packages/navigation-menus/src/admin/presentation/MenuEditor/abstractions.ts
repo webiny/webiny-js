@@ -28,7 +28,7 @@ import type { RevisionOpener } from "./RevisionOpener.js";
 import type { ModeSwitchAction } from "./SyncModeDraftText.js";
 import type { MenuIssues } from "./mapValidationIssues.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
-import type { StaleSaveText } from "./staleSaveText.js";
+import type { StaleSaveText } from "./StaleSaveText.js";
 
 /** The editor route params. */
 export interface MenuEditorLoadInput {

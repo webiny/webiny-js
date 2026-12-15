@@ -42,6 +42,11 @@ describe("CopyControls", () => {
         });
     });
 
+    it("takes the Sync now text from the line", () => {
+        const vm = controls({ line: line({ syncNowText: "Syncing…" }) }).syncModeVm();
+        expect(vm?.syncNowText).toBe("Syncing…");
+    });
+
     it("disables the Select when the line or the editor is not editable", () => {
         expect(controls({ line: line({ syncModeDisabled: true }) }).syncModeVm()?.disabled).toBe(
             true

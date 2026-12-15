@@ -1,7 +1,7 @@
 import type { NodeDto } from "@webiny/admin-ui";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
-import type { RowTag } from "../rowFlags.js";
+import type { RowTag } from "../RowFlags.js";
 
 export interface TreeDropInput {
     dragSourceId: string;

@@ -60,8 +60,8 @@ import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.j
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
-import { staleSaveText } from "./staleSaveText.js";
-import { adoptsWriteMenu } from "./writeAdoption.js";
+import { StaleSaveText } from "./StaleSaveText.js";
+import { WriteAdoption } from "./WriteAdoption.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
@@ -1091,7 +1091,7 @@ describe("MenuEditorPresenter save and publish", () => {
             const expected: StaleDialogState = {
                 kind: "stale",
                 cause: "editor",
-                text: staleSaveText({
+                text: StaleSaveText.from({
                     cause: "editor",
                     savedBy: "Jane Doe",
                     savedOn: SAVED_ON,
@@ -1384,10 +1384,10 @@ describe("MenuEditorPresenter save and publish", () => {
     });
 });
 
-describe("staleSaveText", () => {
+describe("StaleSaveText", () => {
     it("describes a sync with edits", () => {
         expect(
-            staleSaveText({
+            StaleSaveText.from({
                 cause: "sync",
                 savedBy: null,
                 savedOn: null,
@@ -1406,7 +1406,7 @@ describe("staleSaveText", () => {
 
     it("describes an editor save with edits", () => {
         expect(
-            staleSaveText({
+            StaleSaveText.from({
                 cause: "editor",
                 savedBy: "Jane Doe",
                 savedOn: SAVED_ON,
@@ -1425,7 +1425,7 @@ describe("staleSaveText", () => {
 
     it("names someone when savedBy is missing", () => {
         expect(
-            staleSaveText({
+            StaleSaveText.from({
                 cause: "editor",
                 savedBy: null,
                 savedOn: SAVED_ON,
@@ -1437,7 +1437,7 @@ describe("staleSaveText", () => {
 
     it("describes a publish with edits", () => {
         expect(
-            staleSaveText({
+            StaleSaveText.from({
                 cause: "publish",
                 savedBy: null,
                 savedOn: null,
@@ -1456,7 +1456,7 @@ describe("staleSaveText", () => {
 
     it("describes each cause without edits", () => {
         expect(
-            staleSaveText({
+            StaleSaveText.from({
                 cause: "sync",
                 savedBy: null,
                 savedOn: null,
@@ -1472,7 +1472,7 @@ describe("staleSaveText", () => {
             }
         });
         expect(
-            staleSaveText({
+            StaleSaveText.from({
                 cause: "editor",
                 savedBy: "Jane Doe",
                 savedOn: SAVED_ON,
@@ -1488,7 +1488,7 @@ describe("staleSaveText", () => {
             }
         });
         expect(
-            staleSaveText({
+            StaleSaveText.from({
                 cause: "publish",
                 savedBy: null,
                 savedOn: null,
@@ -1506,9 +1506,11 @@ describe("staleSaveText", () => {
     });
 });
 
-describe("adoptsWriteMenu", () => {
+describe("WriteAdoption.adoptsMenu", () => {
     it("is true only when the result is the latest revision", () => {
-        expect(adoptsWriteMenu(writeResult("main", [], {}))).toBe(true);
-        expect(adoptsWriteMenu(writeResult("main", [], {}, { id: "main#0001" }))).toBe(false);
+        expect(WriteAdoption.adoptsMenu(writeResult("main", [], {}))).toBe(true);
+        expect(WriteAdoption.adoptsMenu(writeResult("main", [], {}, { id: "main#0001" }))).toBe(
+            false
+        );
     });
 });

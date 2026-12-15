@@ -18,7 +18,7 @@ import type { BuildLanguageState } from "./abstractions.js";
 import type { BuildStatusKind } from "./abstractions.js";
 import type { BuildStatusStartInput } from "./abstractions.js";
 import type { BuildStatusVm } from "./abstractions.js";
-import { buildStatusState } from "./buildStatusState.js";
+import { BuildStatusState } from "./BuildStatusState.js";
 
 /** The build message reads the status back; this read only covers a message that never came. */
 const FALLBACK_INTERVAL_MS = 60_000;
@@ -29,13 +29,6 @@ const INTERRUPTED_TEXT = "Build didn't finish · live menu not updated";
 const NOT_BUILT_TEXT = "Not built";
 const LIVE_BEFORE_TEXT = "Live · built ";
 const LABEL_SEPARATOR = ", ";
-
-const languageState = (language: MenuBuildLanguage): BuildLanguageState => {
-    if (language.error) {
-        return "failed";
-    }
-    return language.builtAt ? "live" : "notBuilt";
-};
 
 class BuildStatusPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
@@ -112,7 +105,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
             };
         }
         const languages: BuildLanguageLine[] = status.languages.map(language => {
-            const state = languageState(language);
+            const state = BuildStatusPresenterImpl.languageState(language);
             return {
                 menuId: language.menuId,
                 label: input.languageLabel(language.language),
@@ -136,7 +129,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         const liveCount = status.languages.filter(
             language => language.builtAt !== null && language.error === null
         ).length;
-        const kind = buildStatusState(status, input.menuId);
+        const kind = BuildStatusState.of(status, input.menuId);
         return {
             kind,
             notBuiltReason: kind === "notBuilt" ? this.reason(input.menuId, status) : null,
@@ -345,6 +338,13 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
             case "notBuilt":
                 return text(NOT_BUILT_TEXT);
         }
+    }
+
+    private static languageState(language: MenuBuildLanguage): BuildLanguageState {
+        if (language.error) {
+            return "failed";
+        }
+        return language.builtAt ? "live" : "notBuilt";
     }
 }
 

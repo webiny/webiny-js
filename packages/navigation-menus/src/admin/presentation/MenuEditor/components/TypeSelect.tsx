@@ -4,12 +4,12 @@ import { Select } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import type { NodeTypeOption } from "../NodeForm/abstractions.js";
-import { BASIC_GROUP } from "../nodeTypeGroups.js";
+import { EditorNodeTypeGroups } from "../EditorNodeTypeGroups.js";
 import type { NodeFormProps } from "./NodeFormProps.js";
 
 const providedBy = (options: NodeTypeOption[], type: string): string | undefined => {
     const group = options.find(option => option.value === type)?.group;
-    return group && group !== BASIC_GROUP ? `Provided by ${group}` : undefined;
+    return group && group !== EditorNodeTypeGroups.BASIC_GROUP ? `Provided by ${group}` : undefined;
 };
 
 const groupOptions = (options: NodeTypeOption[]): SelectOptionDto[] => {

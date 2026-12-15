@@ -4,7 +4,7 @@ import { observableRef } from "mobx";
 import { runInAction } from "mobx";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
-import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
+import { NotAvailableOption } from "@webiny/navigation-menus/admin/presentation/ListQuery/NotAvailableOption.js";
 import type { ModelOption } from "~/admin/domain/ModelOption.js";
 import { ModelListDescription } from "~/admin/domain/ModelListDescription.js";
 import { ModelOptionsPresenter as Abstraction } from "./abstractions.js";
@@ -64,7 +64,7 @@ class ModelOptionsPresenterImpl implements Abstraction.Interface {
         if (this.loading) {
             return options;
         }
-        return notAvailableOptions(options, this.modelId ? [this.modelId] : []);
+        return NotAvailableOption.appendTo(options, this.modelId ? [this.modelId] : []);
     }
 
     private modelName(): string | null | undefined {

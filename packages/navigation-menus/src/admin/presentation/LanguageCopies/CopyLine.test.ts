@@ -271,6 +271,11 @@ describe("CopyLine", () => {
         expect(syncing.syncNowText).toBe("Syncing…");
     });
 
+    it("shows the sync error's retry as Syncing… while Sync now runs", () => {
+        expect(line({}).retryText).toBe("Try again");
+        expect(line({ busy: true, syncing: true }).retryText).toBe("Syncing…");
+    });
+
     it("has no changes item without changes in the original", () => {
         expect(line().changes).toBeNull();
         expect(line({ copy: { sourceHasChanges: true } }).changes).toEqual({

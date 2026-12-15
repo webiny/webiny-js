@@ -1,10 +1,10 @@
-import type { NodeTypeGroup } from "../nodeTypeGroups.js";
+import type { NodeTypeGroup } from "../EditorNodeTypeGroups.js";
 
 export interface AddNodeDialogVm {
     search: string;
     /** "Search <count> types", also the search input's label. */
     placeholder: string;
-    /** The types whose label holds the search, grouped as `groupNodeTypes` groups them. */
+    /** The types whose label holds the search, grouped as `EditorNodeTypeGroups.of` groups them. */
     groups: NodeTypeGroup[];
 }
 

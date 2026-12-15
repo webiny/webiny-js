@@ -12,15 +12,11 @@ import { KeptRowsReport } from "@webiny/navigation-menus/admin/presentation/List
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
 import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
 import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
-import { followLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/followLimitText.js";
-import { limitToText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitToText.js";
-import { listConditionErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/listConditionErrors.js";
-import { listLimitError } from "@webiny/navigation-menus/admin/presentation/ListQuery/listLimitError.js";
-import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
+import { ListLimit } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListLimit.js";
+import { ListQueryErrorText } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryErrorText.js";
+import { NotAvailableOption } from "@webiny/navigation-menus/admin/presentation/ListQuery/NotAvailableOption.js";
 import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
-import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
-import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
-import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
+import { ListFormData } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormData.js";
 import { ROOT_FOLDER_ID } from "~/admin/domain/ROOT_FOLDER_ID.js";
 import { WbPageListStoredSort } from "~/admin/domain/WbPageListStoredSort.js";
 import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
@@ -149,7 +145,7 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
 
     init(input: ListFormInput): void {
         this.initLimit = input.data.limit;
-        this.limitText = limitToText(input.data.limit);
+        this.limitText = ListLimit.toText(input.data.limit);
         this.follow(input);
         void this.loadFields();
         void this.loadFolders();
@@ -157,7 +153,7 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
     }
 
     update(input: ListFormInput): void {
-        this.limitText = followLimitText(this.limitText, input.data.limit);
+        this.limitText = ListLimit.followText(this.limitText, input.data.limit);
         this.follow(input);
         this.report.follow(input);
     }
@@ -218,7 +214,7 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
 
     setLimit(text: string): void {
         this.limitText = text;
-        const next = withLimitText(this.data, text);
+        const next = ListFormData.withLimitText(this.data, text);
         if (next) {
             this.write(next);
         }
@@ -235,7 +231,8 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
 
     /** Writes the query's `where`; nothing when it is unchanged. */
     private writeQuery(): void {
-        const next = withWhere(this.data, this.query.written().where);
+        const where = this.query.written().where;
+        const next = ListFormData.withWhere(this.data, where);
         if (next) {
             this.write(next);
         }
@@ -250,7 +247,7 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
         if (this.foldersLoading) {
             return options;
         }
-        return notAvailableOptions(options, folderId ? [folderId] : []);
+        return NotAvailableOption.appendTo(options, folderId ? [folderId] : []);
     }
 
     private follow(input: ListFormInput): void {
@@ -272,16 +269,16 @@ class WbPageListFormPresenterImpl implements Abstraction.Interface {
     private formErrors(): WbPageListErrors {
         const mapped = this.query.errorsFor(this.errors);
         return {
-            conditions: listConditionErrors(mapped, this.query.rows, this.fields),
+            conditions: ListQueryErrorText.conditions(mapped, this.query.rows, this.fields),
             folder: mapped.extra,
             sort: this.sortError(),
-            limit: listLimitError({
+            limit: ListLimit.error({
                 limit: this.data.limit,
                 maxLimit: this.maxLimit,
                 initLimit: this.initLimit,
                 errors: this.errors
             }),
-            raw: rawWhereErrors(this.errors)
+            raw: ListQueryErrorText.rawWhere(this.errors)
         };
     }
 

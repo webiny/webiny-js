@@ -4,9 +4,9 @@ import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
 import { OperatorLabel } from "~/admin/domain/listQuery/OperatorLabel.js";
 import { ConditionInput } from "~/admin/domain/listQuery/ConditionInput.js";
 import { ConditionValueVm } from "./ConditionValueVm.js";
-import type { ConditionValueOption } from "./ConditionValueVm.js";
-import type { ConditionValueValidation } from "./ConditionValueVm.js";
-import { notAvailableOptions } from "./notAvailableOptions.js";
+import type { FieldValidation } from "../FieldValidation.js";
+import type { ConditionOption } from "./ConditionOption.js";
+import { NotAvailableOption } from "./NotAvailableOption.js";
 
 /** What `ConditionRowVm` is built from. */
 export interface ConditionRowVmInput {
@@ -20,8 +20,6 @@ export interface ConditionRowVmInput {
 
 /** One condition row as its Field, Operator and Value inputs show it. */
 export class ConditionRowVm {
-    private static readonly NOT_AVAILABLE_TEXT = "(not available)";
-
     private constructor(
         private readonly input: ConditionRowVmInput,
         /** The row's field; null when the fields do not describe it. */
@@ -54,11 +52,12 @@ export class ConditionRowVm {
         const items = this.input.fields
             .filter(item => item.operators.length > 0)
             .map(item => ({ label: item.label, value: item.id }));
-        return notAvailableOptions(items, [this.input.row.fieldId]);
+        const fieldId = this.input.row.fieldId;
+        return NotAvailableOption.appendTo(items, [fieldId]);
     }
 
     /** The field's operators, plus the row's operator as "(not available)" when it is not one. */
-    public get operatorOptions(): ConditionValueOption[] {
+    public get operatorOptions(): ConditionOption[] {
         const items = this.offeredOperators.map(operator => ({
             label: OperatorLabel.of(this.valueType, operator),
             value: operator
@@ -66,13 +65,14 @@ export class ConditionRowVm {
         const operator = this.input.row.operator;
         if (!items.some(item => item.value === operator)) {
             const label = OperatorLabel.of(this.valueType, operator);
-            items.push({ label: `${label} ${ConditionRowVm.NOT_AVAILABLE_TEXT}`, value: operator });
+            const notAvailable = NotAvailableOption.label(label);
+            items.push({ label: notAvailable, value: operator });
         }
         return items;
     }
 
     /** The row's error on the Operator input, when the row has no value input to show it. */
-    public get operatorValidation(): ConditionValueValidation | undefined {
+    public get operatorValidation(): FieldValidation | undefined {
         if (!this.input.error || this.hasValueInput) {
             return undefined;
         }

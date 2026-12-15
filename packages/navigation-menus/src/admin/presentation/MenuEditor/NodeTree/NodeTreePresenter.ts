@@ -13,9 +13,9 @@ import type { ListPreviewState } from "~/admin/domain/menuTree/EditorTreeRows.js
 import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MoveDirection } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
-import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
-import { rowFlags } from "../rowFlags.js";
-import { searchNodes } from "../searchNodes.js";
+import { ListPreviewStates } from "../GeneratedRows/ListPreviewStates.js";
+import { RowFlags } from "../RowFlags.js";
+import { NodeSearch } from "../NodeSearch.js";
 import type { NodeTreePresenter as Abstraction } from "./abstractions.js";
 import type { NodeTreeBody } from "./abstractions.js";
 import type { NodeTreeRowVm } from "./abstractions.js";
@@ -106,7 +106,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
         if (Object.hasOwn(build.vm.nodeIssues, node.id)) {
             issues = build.vm.nodeIssues[node.id];
         }
-        const tags = rowFlags({
+        const tags = RowFlags.of({
             node,
             known: nodeType !== null,
             expands: nodeType?.expands ?? false,
@@ -218,7 +218,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
     }
 
     private get previewStates(): Record<string, ListPreviewState> {
-        return listPreviewStates(this.editor.generated.vm, NodeTreePresenter.formatReadTime);
+        return ListPreviewStates.of(this.editor.generated.vm, NodeTreePresenter.formatReadTime);
     }
 
     private get rows(): Row[] {
@@ -294,7 +294,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
         if (vm.tree.length === 0) {
             return null;
         }
-        const searchMatches = searchNodes(
+        const searchMatches = NodeSearch.ids(
             vm.tree,
             vm.search,
             type => vm.nodeTypes.find(item => item.type === type)?.label ?? type,

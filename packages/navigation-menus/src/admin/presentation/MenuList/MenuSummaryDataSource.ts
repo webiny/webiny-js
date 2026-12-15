@@ -92,7 +92,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         });
 
         const previous = this._lastQuery;
-        if (previous && onlyFiltersChange(previous, params)) {
+        if (previous && MenuSummaryDataSource.onlyFiltersChange(previous, params)) {
             this._lastQuery = params;
             return;
         }
@@ -255,7 +255,10 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             if (!summary) {
                 return false;
             }
-            if (filtersStatus && !matchesStatus(summary, row.needsAttention, status)) {
+            if (
+                filtersStatus &&
+                !MenuSummaryDataSource.matchesStatus(summary, row.needsAttention, status)
+            ) {
                 return false;
             }
             if (!language) {
@@ -367,38 +370,38 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             copies
         };
     }
-}
 
-/** By lifecycle, not by the shown status: slug conflicts and duplicates stay in their lifecycle filter. */
-const matchesStatus = (
-    summary: MenuSummary,
-    needsAttention: boolean,
-    status: MenuListFilters["status"]
-): boolean => {
-    switch (status) {
-        case "draft":
-            // A menu with pending changes has a draft latest revision: it belongs to its own filter.
-            return (
-                (summary.status === "draft" || summary.status === "unpublished") &&
-                !summary.changesPending
-            );
-        case "published":
-            return summary.status === "published" && !summary.changesPending;
-        case "changesPending":
-            return summary.changesPending;
-        case "needsAttention":
-            return needsAttention;
-        default:
-            return true;
+    /** By lifecycle, not by the shown status: slug conflicts and duplicates stay in their lifecycle filter. */
+    private static matchesStatus(
+        summary: MenuSummary,
+        needsAttention: boolean,
+        status: MenuListFilters["status"]
+    ): boolean {
+        switch (status) {
+            case "draft":
+                // A menu with pending changes has a draft latest revision: it belongs to its own filter.
+                return (
+                    (summary.status === "draft" || summary.status === "unpublished") &&
+                    !summary.changesPending
+                );
+            case "published":
+                return summary.status === "published" && !summary.changesPending;
+            case "changesPending":
+                return summary.changesPending;
+            case "needsAttention":
+                return needsAttention;
+            default:
+                return true;
+        }
     }
-};
 
-/** The same query apart from its filters: answered by `items`, without loading. */
-const onlyFiltersChange = (previous: IDataSourceQuery, next: IDataSourceQuery): boolean => {
-    const { filters: previousFilters, ...previousRest } = previous;
-    const { filters: nextFilters, ...nextRest } = next;
-    return (
-        JSON.stringify(previousRest) === JSON.stringify(nextRest) &&
-        JSON.stringify(previousFilters ?? {}) !== JSON.stringify(nextFilters ?? {})
-    );
-};
+    /** The same query apart from its filters: answered by `items`, without loading. */
+    private static onlyFiltersChange(previous: IDataSourceQuery, next: IDataSourceQuery): boolean {
+        const { filters: previousFilters, ...previousRest } = previous;
+        const { filters: nextFilters, ...nextRest } = next;
+        return (
+            JSON.stringify(previousRest) === JSON.stringify(nextRest) &&
+            JSON.stringify(previousFilters ?? {}) !== JSON.stringify(nextFilters ?? {})
+        );
+    }
+}

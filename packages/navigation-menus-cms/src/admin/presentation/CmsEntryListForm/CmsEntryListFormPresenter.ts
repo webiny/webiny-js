@@ -14,15 +14,11 @@ import { KeptRowsReport } from "@webiny/navigation-menus/admin/presentation/List
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
 import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
 import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
-import { followLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/followLimitText.js";
-import { limitToText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitToText.js";
-import { listConditionErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/listConditionErrors.js";
-import { listLimitError } from "@webiny/navigation-menus/admin/presentation/ListQuery/listLimitError.js";
-import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
+import { ListLimit } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListLimit.js";
+import { ListQueryErrorText } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryErrorText.js";
+import { NotAvailableOption } from "@webiny/navigation-menus/admin/presentation/ListQuery/NotAvailableOption.js";
 import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
-import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
-import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
-import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
+import { ListFormData } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormData.js";
 import { ListStoredSort } from "~/admin/domain/ListStoredSort.js";
 import { StoredModelId } from "~/admin/domain/StoredModelId.js";
 import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
@@ -178,7 +174,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
 
     init(input: ListFormInput): void {
         this.initLimit = input.data.limit;
-        this.limitText = limitToText(input.data.limit);
+        this.limitText = ListLimit.toText(input.data.limit);
         this.follow(input);
         const modelId = StoredModelId.from(input.data).toString();
         this.load(modelId);
@@ -186,7 +182,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
     }
 
     update(input: ListFormInput): void {
-        this.limitText = followLimitText(this.limitText, input.data.limit);
+        this.limitText = ListLimit.followText(this.limitText, input.data.limit);
         /*
          * Load first: it forgets the old model's fields before the rows are read. A model change
          * (the lead form's `ListModelChange`) starts the query over.
@@ -258,7 +254,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
 
     setLimit(text: string): void {
         this.limitText = text;
-        const next = withLimitText(this.data, text);
+        const next = ListFormData.withLimitText(this.data, text);
         if (next) {
             this.write(next);
         }
@@ -275,7 +271,8 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
 
     /** Writes the query's `where`; nothing when it is unchanged. */
     private writeQuery(): void {
-        const next = withWhere(this.data, this.query.written().where);
+        const where = this.query.written().where;
+        const next = ListFormData.withWhere(this.data, where);
         if (next) {
             this.write(next);
         }
@@ -326,15 +323,15 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
     private formErrors(fields: QueryField[]): CmsEntryListErrors {
         const mapped = this.query.errorsFor(this.errors);
         return {
-            conditions: listConditionErrors(mapped, this.query.rows, fields),
+            conditions: ListQueryErrorText.conditions(mapped, this.query.rows, fields),
             sort: this.sortError(fields),
-            limit: listLimitError({
+            limit: ListLimit.error({
                 limit: this.data.limit,
                 maxLimit: this.description ? this.description.maxLimit : 0,
                 initLimit: this.initLimit,
                 errors: this.errors
             }),
-            raw: rawWhereErrors(this.errors)
+            raw: ListQueryErrorText.rawWhere(this.errors)
         };
     }
 
@@ -395,7 +392,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         sortField: string | null
     ): SelectOptionDto[] {
         const options = sortFields.map(field => ({ label: field.label, value: field.id }));
-        return notAvailableOptions(options, sortField ? [sortField] : []);
+        return NotAvailableOption.appendTo(options, sortField ? [sortField] : []);
     }
 
     private static orderOptions(

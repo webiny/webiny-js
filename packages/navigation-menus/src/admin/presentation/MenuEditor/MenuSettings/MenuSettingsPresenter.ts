@@ -58,8 +58,6 @@ const SLUG_TAKEN_CODE = "NavigationMenus/MenuGroup/SlugTaken";
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 const SAVE_FIRST = "Save your changes first.";
 const OPEN_LATEST_FIRST = "Open the latest revision to duplicate.";
-const identifierChangedText = (slug: string): string =>
-    `Identifier changed. The website loads this menu as ${slug}.`;
 
 /** What the identifier check resets on: the loaded group and its identifier. */
 type IdentifierKey = [string, string];
@@ -230,7 +228,8 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
             this.changing = false;
             host.identifierChanged(group);
         });
-        host.notifier?.success(identifierChangedText(group.slug));
+        const text = MenuSettingsPresenterImpl.identifierChangedText(group.slug);
+        host.notifier?.success(text);
     }
 
     openDuplicate(): void {
@@ -659,6 +658,10 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         };
         walk(tree);
         return result;
+    }
+
+    private static identifierChangedText(slug: string): string {
+        return `Identifier changed. The website loads this menu as ${slug}.`;
     }
 }
 

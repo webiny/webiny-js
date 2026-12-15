@@ -66,7 +66,7 @@ import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
 import { BlockedCopy } from "../Lifecycle/DeleteMenu/BlockedCopy.js";
-import { detachCopyText } from "../Lifecycle/detachCopyText.js";
+import { DetachCopyText } from "../Lifecycle/DetachCopyText.js";
 import { MenuActionState } from "~/admin/domain/MenuActionState.js";
 import type { MenuActionPermissions } from "~/admin/domain/MenuActionState.js";
 import type { MenuActionSubject } from "~/admin/domain/MenuActionState.js";
@@ -109,9 +109,9 @@ import { RevisionWrites } from "./RevisionWrites.js";
 import type { RevisionOpener } from "./RevisionOpener.js";
 import { PendingRevisionIssues } from "./PendingRevisionIssues/abstractions.js";
 import type { RevisionWritesHost } from "./RevisionWritesHost.js";
-import { searchNodes } from "./searchNodes.js";
-import { staleSaveText } from "./staleSaveText.js";
-import { adoptsWriteMenu } from "./writeAdoption.js";
+import { NodeSearch } from "./NodeSearch.js";
+import { StaleSaveText } from "./StaleSaveText.js";
+import { WriteAdoption } from "./WriteAdoption.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 const SEARCH_MOVE_REASON = "Clear the search to move nodes.";
@@ -141,9 +141,6 @@ const FIX_SETTINGS_ERRORS_TEXT = "Fix the errors in Menu settings before saving.
 const OPEN_SETTINGS_TEXT = "Open";
 const EDITS_COPIED_TEXT = "Edits copied.";
 const EDITS_NOT_COPIED_TEXT = "Couldn't copy your edits.";
-const listLimitRefusal = (listNodeCount: number): string =>
-    `Unavailable: this menu has ${listNodeCount} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
-const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`;
 
 class MenuEditorPresenterImpl
     implements
@@ -749,7 +746,7 @@ class MenuEditorPresenterImpl
                 kind: "changeType",
                 nodeId: id,
                 type,
-                title: changeTypeTitle(nodeType.label),
+                title: MenuEditorPresenterImpl.changeTypeTitle(nodeType.label),
                 body: TypeChangeText.from(
                     oldTypeLabel,
                     oldConfig?.fieldLabels ?? [],
@@ -862,7 +859,7 @@ class MenuEditorPresenterImpl
 
     setSearch(text: string): void {
         this.search = text;
-        const filterIds = searchNodes(this.tree, text, type => this.typeLabel(type), null);
+        const filterIds = NodeSearch.ids(this.tree, text, type => this.typeLabel(type), null);
         if (!filterIds) {
             return;
         }
@@ -1223,7 +1220,7 @@ class MenuEditorPresenterImpl
                 if (!detached || this.disposed) {
                     return;
                 }
-                const text = detachCopyText(title, languageLabel);
+                const text = DetachCopyText.of(title, languageLabel);
                 this.notifier?.success(text);
                 void this.reload();
             }
@@ -1258,7 +1255,7 @@ class MenuEditorPresenterImpl
                 if (!detached || this.disposed) {
                     return;
                 }
-                const text = detachCopyText(title, languageLabel);
+                const text = DetachCopyText.of(title, languageLabel);
                 this.notifier?.success(text);
                 this.delete.copyDetached(menuId);
                 this.copyRemoved(menuId);
@@ -1600,7 +1597,7 @@ class MenuEditorPresenterImpl
     private adoptSave(result: MenuWriteResult): void {
         this.token = result.token;
         this.build.setHasPublished(result.token.publishedRevisionId !== null);
-        if (adoptsWriteMenu(result)) {
+        if (WriteAdoption.adoptsMenu(result)) {
             this.menu = result.menu;
             this.draft.adopt(result.menu);
         }
@@ -1651,7 +1648,7 @@ class MenuEditorPresenterImpl
             }
             return;
         }
-        if (!adoptsWriteMenu(result)) {
+        if (!WriteAdoption.adoptsMenu(result)) {
             return;
         }
         const { tree, tombstones } = EditorTree.splitTombstones(result.menu.tree);
@@ -1688,7 +1685,7 @@ class MenuEditorPresenterImpl
             this.dialog = {
                 kind: "stale",
                 cause,
-                text: staleSaveText({
+                text: StaleSaveText.from({
                     cause,
                     savedBy: typeof data.savedBy === "string" ? data.savedBy : null,
                     savedOn: typeof data.savedOn === "string" ? data.savedOn : null,
@@ -1789,7 +1786,7 @@ class MenuEditorPresenterImpl
     private filterIds(): string[] | null {
         const filtered = this.copyEditor.filter();
         const only = filtered === null ? null : new Set(filtered.matchIds);
-        const searched = searchNodes(this.tree, this.search, type => this.typeLabel(type), only);
+        const searched = NodeSearch.ids(this.tree, this.search, type => this.typeLabel(type), only);
         return searched ?? filtered?.ids ?? null;
     }
 
@@ -1892,7 +1889,7 @@ class MenuEditorPresenterImpl
         if (nodeType.expands && !kinds.expands(node.type)) {
             const listNodeCount = EditorTree.countListNodes(this.tree, kinds);
             if (listNodeCount >= MAX_LIST_NODES) {
-                return listLimitRefusal(listNodeCount);
+                return MenuEditorPresenterImpl.listLimitRefusal(listNodeCount);
             }
         }
         return null;
@@ -2056,6 +2053,14 @@ class MenuEditorPresenterImpl
             return ANY_LANGUAGE_LABEL;
         }
         return this.languages?.find(item => item.code === language)?.name ?? language;
+    }
+
+    private static listLimitRefusal(listNodeCount: number): string {
+        return `Unavailable: this menu has ${listNodeCount} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
+    }
+
+    private static changeTypeTitle(typeLabel: string): string {
+        return `Change to ${typeLabel}?`;
     }
 }
 

@@ -6,7 +6,7 @@ import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as DetachIcon } from "@webiny/icons/link_off.svg";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
-import { detachCopyText } from "../../Lifecycle/detachCopyText.js";
+import { DetachCopyText } from "../../Lifecycle/DetachCopyText.js";
 import type { CopyLineVm } from "../abstractions.js";
 import type { LanguageCopiesPresenter } from "../abstractions.js";
 
@@ -35,7 +35,7 @@ export const CopyLineActionsMenu = createReactiveComponent(
                 disabled={!line.canDetach}
                 onClick={() =>
                     presenter.openDetach(line.menuId, (title, languageLabel) => {
-                        const text = detachCopyText(title, languageLabel);
+                        const text = DetachCopyText.of(title, languageLabel);
                         toast.showSuccessToast({ title: text });
                     })
                 }

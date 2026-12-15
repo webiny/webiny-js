@@ -1,14 +1,10 @@
+import type { FieldValidation } from "../FieldValidation.js";
 import type { IdentifierState } from "./IdentifierState.js";
-
-export interface IdentifierValidation {
-    isValid: false;
-    message: string;
-}
 
 /** What an identifier input shows: its `note` and `validation` props. */
 export interface IdentifierFeedbackVm {
     note: string | undefined;
-    validation: IdentifierValidation | undefined;
+    validation: FieldValidation | undefined;
 }
 
 /** The note or error message an identifier input shows for a check state. */
@@ -46,7 +42,7 @@ export class IdentifierFeedback {
         }
     }
 
-    public get validation(): IdentifierValidation | undefined {
+    public get validation(): FieldValidation | undefined {
         if (!this.message) {
             return undefined;
         }
