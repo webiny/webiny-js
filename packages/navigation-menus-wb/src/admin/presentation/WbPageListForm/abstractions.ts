@@ -4,8 +4,7 @@ import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery
 import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/ConditionErrors.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
 import type { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
-
-export type WbPageListSort = "publishedOn_DESC" | "publishedOn_ASC";
+import type { WbPageListSort } from "~/admin/domain/WbPageListStoredSort.js";
 
 export interface WbPageListErrors {
     conditions: ConditionErrors;

@@ -1,6 +1,3 @@
-export const WB_PAGE_LIST_DEFAULT_LIMIT = 10;
-export const WB_PAGE_LIST_MAX_LIMIT = 100;
-
 export type PageListSort = "publishedOn_ASC" | "publishedOn_DESC";
 
 export type PageListWhere = {

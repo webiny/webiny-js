@@ -1,17 +1,6 @@
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 
-/** The page fields both `navigationMenusWb` page reads ask for. */
-export const WB_PAGE_SELECTION = /* GraphQL */ `
-    entryId
-    rootEntryId
-    title
-    path
-    language
-    isDraft
-    languageMismatch
-`;
-
 export interface WbNavigationPageDto {
     entryId: string;
     rootEntryId: string;
@@ -43,14 +32,27 @@ export interface WbGetPagesByEntryIdsResponse {
     navigationMenusWb: WbGetPagesByEntryIdsQuery;
 }
 
-export const toWbPageOption = (page: WbNavigationPageDto): WbPageOption => {
-    return {
-        entryId: page.entryId,
-        rootEntryId: page.rootEntryId,
-        title: page.title,
-        path: page.path ?? "",
-        language: page.language,
-        isDraft: page.isDraft,
-        languageMismatch: page.languageMismatch
-    };
-};
+/** The page fields both `navigationMenusWb` page reads ask for, and how a page becomes an option. */
+export class WbPageSelection {
+    static readonly FIELDS = /* GraphQL */ `
+    entryId
+    rootEntryId
+    title
+    path
+    language
+    isDraft
+    languageMismatch
+`;
+
+    static toOption(page: WbNavigationPageDto): WbPageOption {
+        return {
+            entryId: page.entryId,
+            rootEntryId: page.rootEntryId,
+            title: page.title,
+            path: page.path ?? "",
+            language: page.language,
+            isDraft: page.isDraft,
+            languageMismatch: page.languageMismatch
+        };
+    }
+}

@@ -3,16 +3,17 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { z } from "zod";
 import { WHERE_OPERATORS as ADMIN_WHERE_OPERATORS } from "@webiny/navigation-menus/admin/domain/listQuery/whereOperators.js";
-import { pageListQuerySchema } from "~/api/domain/pageListQuerySchema.js";
+import { PageListQuerySchema } from "~/api/domain/PageListQuerySchema.js";
 
 const GROUP_KEYS = ["AND", "OR"];
 
 /** The condition keys the server accepts at the top of `where`. */
 const whereConditionKeys = (): string[] => {
-    if (!(pageListQuerySchema instanceof z.ZodObject)) {
+    const schema = PageListQuerySchema.schema;
+    if (!(schema instanceof z.ZodObject)) {
         throw new Error("The page list query schema is not an object.");
     }
-    const where = pageListQuerySchema.shape.where;
+    const where = schema.shape.where;
     if (!(where instanceof z.ZodOptional)) {
         throw new Error("The page list where is not optional.");
     }

@@ -8,7 +8,7 @@ import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstr
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { NavigationPageView } from "~/api/domain/NavigationPageView.js";
-import { mapPageListWhere } from "~/api/domain/mapPageListWhere.js";
+import { PageListWhereMapper } from "~/api/domain/PageListWhereMapper.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { SearchNavigationPagesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { type SearchNavigationPagesQuery } from "./abstractions.js";
@@ -28,7 +28,7 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
          * Model fields at the root (`properties`), as Website Builder's `listPages` takes them: its
          * repository maps them with the CMS where mapper.
          */
-        const pageWhere = mapPageListWhere(undefined, query.language ?? undefined);
+        const pageWhere = PageListWhereMapper.map(undefined, query.language ?? undefined);
         const where: CmsEntryListWhere = pageWhere;
         const params: ListPagesUseCase.Params = {
             where,
