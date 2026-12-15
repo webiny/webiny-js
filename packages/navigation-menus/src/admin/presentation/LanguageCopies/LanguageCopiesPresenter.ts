@@ -16,7 +16,7 @@ import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermis
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
-import { SHARED_REASONS } from "../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
 import type { CopyLineVm } from "./abstractions.js";
 import type { CopyRootVm } from "./abstractions.js";

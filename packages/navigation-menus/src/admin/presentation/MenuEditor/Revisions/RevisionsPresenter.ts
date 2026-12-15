@@ -6,7 +6,7 @@ import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions/index.js";
 import type { MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
 import type { RevisionDeleteConfirm } from "./abstractions.js";
 import type { RevisionRow } from "./abstractions.js";

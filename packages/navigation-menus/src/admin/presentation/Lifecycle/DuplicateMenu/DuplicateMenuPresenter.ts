@@ -4,8 +4,10 @@ import { runInAction } from "mobx";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions/index.js";
+import { IdentifierAlert } from "../../IdentifierCheck/IdentifierAlert.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { IdentifierFeedback } from "../../IdentifierCheck/IdentifierFeedback.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { DuplicateMenuPresenter as Abstraction } from "./abstractions.js";
 import type { DuplicateMenuOpenInput } from "./abstractions.js";
 import type { DuplicateMenuVm } from "./abstractions.js";
@@ -36,13 +38,19 @@ class DuplicateMenuPresenterImpl implements Abstraction.Interface {
     }
 
     get vm(): DuplicateMenuVm {
+        const state = this.identifierCheck.state;
+        const feedback = IdentifierFeedback.from(state, undefined);
+        const alert = IdentifierAlert.from(this.error, state);
         return {
             open: this.isOpen,
             title: this.title,
+            newMenuTitle: this.title.trim(),
             identifier: this.identifierCheck.value,
-            identifierState: this.identifierCheck.state,
+            identifierState: state,
+            identifierFeedback: feedback.toVm(),
             duplicating: this.duplicating,
             error: this.error,
+            alert: alert.message,
             canSubmit:
                 this.identifierCheck.available && this.title.trim().length > 0 && !this.duplicating
         };

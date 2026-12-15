@@ -7,7 +7,6 @@ import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
 
 export interface InheritedSettingNoteProps {
     row: SettingRowVm;
-    showChain: boolean;
     levelLabel(level: SettingsLevelValues): string;
     onOpenLevel: OpenSettingsLevel;
     onAction(): void;
@@ -16,7 +15,6 @@ export interface InheritedSettingNoteProps {
 /** The note under a setting row: the fallback text, the row's action and the source chain. */
 export const InheritedSettingNote = ({
     row,
-    showChain,
     levelLabel,
     onOpenLevel,
     onAction
@@ -32,7 +30,7 @@ export const InheritedSettingNote = ({
                 onClick={onAction}
             />
         ) : null}
-        {showChain ? (
+        {row.showChain ? (
             <SettingSourceChain
                 chain={row.chain}
                 levelLabel={levelLabel}

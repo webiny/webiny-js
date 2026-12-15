@@ -265,6 +265,12 @@ describe("CopyLine", () => {
         expect(line({ busy: true, syncing: true }).syncing).toBe(true);
     });
 
+    it("names the Sync now button while it runs", () => {
+        expect(line({}).syncNowText).toBe("Sync now");
+        const syncing = line({ busy: true, syncing: true });
+        expect(syncing.syncNowText).toBe("Syncing…");
+    });
+
     it("has no changes item without changes in the original", () => {
         expect(line().changes).toBeNull();
         expect(line({ copy: { sourceHasChanges: true } }).changes).toEqual({

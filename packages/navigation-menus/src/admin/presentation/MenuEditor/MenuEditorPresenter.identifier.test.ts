@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
+import { autorun } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -422,6 +423,29 @@ describe("MenuEditorPresenter identifier", () => {
         await presenter.changeIdentifier();
 
         expect(presenter.vm.identifier.error).toBe("Something broke.");
+    });
+
+    it("updates the field's note and alert after the first read", async () => {
+        await setup();
+        const notes: Array<string | undefined> = [];
+        const alerts: Array<string | null> = [];
+        const stop = autorun(() => {
+            notes.push(presenter.vm.identifier.feedback.note);
+            alerts.push(presenter.vm.identifier.alert);
+        });
+        await typeAvailable("header");
+        changeMenuSlug.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Something broke." }))
+        );
+
+        await presenter.changeIdentifier();
+        stop();
+
+        expect(notes[0]).toBeUndefined();
+        expect(notes).toContain("Checking…");
+        expect(notes).toContain("Available");
+        expect(alerts[0]).toBeNull();
+        expect(alerts[alerts.length - 1]).toBe("Something broke.");
     });
 
     it("a read-only editor refuses setIdentifier and changeIdentifier", async () => {

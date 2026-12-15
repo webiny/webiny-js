@@ -1,5 +1,5 @@
-import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
-import { NotBuiltReason } from "../NotBuiltReason.js";
+import type { MenuSummary } from "./MenuSummary.js";
+import { NotBuiltReason } from "./NotBuiltReason.js";
 
 export interface MenuBuildDuplicating {
     kind: "duplicating";

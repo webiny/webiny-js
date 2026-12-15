@@ -24,12 +24,11 @@ export interface CopyLineItemProps {
 /** A copy's section: status, tags, progress, sync mode, Sync now, Open, ⋯ (Detach), errors, changes. */
 export const CopyLineItem = createReactiveComponent(
     ({ presenter, line, onOpenMenu }: CopyLineItemProps) => {
-        const syncNowText = line.syncing ? "Syncing…" : "Sync now";
         const syncNow = (
             <Button
                 variant={"secondary"}
                 size={"sm"}
-                text={syncNowText}
+                text={line.syncNowText}
                 disabled={line.syncNowDisabledReason !== null || line.busy}
                 onClick={() => void presenter.syncNow(line.menuId)}
             />

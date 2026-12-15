@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
-import type { MenuActionPermissions } from "../../MenuActionState.js";
+import type { MenuActionPermissions } from "~/admin/domain/MenuActionState.js";
 import { BlockedCopy } from "./BlockedCopy.js";
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}

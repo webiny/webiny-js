@@ -9,6 +9,6 @@ export interface TitleCellProps {
 }
 
 export const TitleCell = ({ row }: TitleCellProps) => {
-    const title = row.summary.isRoot ? <strong>{row.title}</strong> : row.title;
+    const title = row.isRoot ? <strong>{row.title}</strong> : row.title;
     return <Text className={row.context ? MUTED : undefined}>{title}</Text>;
 };

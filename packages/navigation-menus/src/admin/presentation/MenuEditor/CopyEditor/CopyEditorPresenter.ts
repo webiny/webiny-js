@@ -12,7 +12,7 @@ import { RestoreMenuNodesUseCase } from "~/admin/features/RestoreMenuNodes/abstr
 import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions/index.js";
 import { CopyLine } from "../../LanguageCopies/CopyLine.js";
 import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import type { CopyEditorHost } from "../CopyEditorHost.js";
 import { CopyEditorPresenter as Abstraction } from "./abstractions.js";
 import type { CopyEditorVm } from "./abstractions.js";

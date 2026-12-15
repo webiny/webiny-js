@@ -4,6 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { autorun } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -203,6 +204,7 @@ describe("DetachCopyPresenter", () => {
 
         expect(presenter.vm.open).toBe(false);
         expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.alert).toBeNull();
         expect(onClosed).not.toHaveBeenCalled();
     });
 
@@ -236,5 +238,28 @@ describe("DetachCopyPresenter", () => {
         release(Result.fail(new NavigationMenuSlugTakenError("footer-de")));
         await pending;
         expect(check).toHaveBeenCalledTimes(1);
+    });
+
+    it("notes the identifier check and updates the alert after the first read", async () => {
+        const detach = vi.fn(async () => Result.fail(new DomainError({ message: "Boom" })));
+        const { presenter } = setup({ detach });
+        const alerts: Array<string | null> = [];
+        const notes: Array<string | undefined> = [];
+        const stop = autorun(() => {
+            alerts.push(presenter.vm.alert);
+            notes.push(presenter.vm.identifierFeedback.note);
+        });
+        openIt(presenter);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        expect(notes[notes.length - 1]).toBe("Available");
+        await presenter.submit();
+        expect(alerts[alerts.length - 1]).toBe("Boom");
+
+        presenter.close();
+        stop();
+
+        expect(alerts[0]).toBeNull();
+        expect(presenter.vm.alert).toBeNull();
     });
 });

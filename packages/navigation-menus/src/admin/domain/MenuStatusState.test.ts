@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummary } from "./MenuSummary.js";
 import { MenuStatusState } from "./MenuStatusState.js";
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}

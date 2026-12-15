@@ -13,6 +13,7 @@ import { within } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";
+import { MenuDeleteDialogTexts } from "../DeleteMenu/MenuDeleteDialogTexts.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
 
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
@@ -48,9 +49,11 @@ const DIALOG: MenuDeleteBlockedState = {
     ]
 };
 
+const TEXTS = MenuDeleteDialogTexts.from(DIALOG).toVm();
+
 /** The dialog only calls the request methods, and none runs in this test. */
 const createPresenter = (): DeleteMenuPresenter.Interface => ({
-    vm: { dialog: DIALOG },
+    vm: { dialog: DIALOG, dialogTexts: TEXTS },
     open: vi.fn(),
     confirmDelete: vi.fn(async () => undefined),
     closeDeleteDialog: vi.fn(),
@@ -65,7 +68,12 @@ describe("DeleteMenuBlockedDialog", () => {
         const presenter = createPresenter();
         render(
             <AdminUiProvider>
-                <DeleteMenuBlockedDialog presenter={presenter} dialog={DIALOG} onDetach={vi.fn()} />
+                <DeleteMenuBlockedDialog
+                    presenter={presenter}
+                    dialog={DIALOG}
+                    texts={TEXTS}
+                    onDetach={vi.fn()}
+                />
             </AdminUiProvider>
         );
 

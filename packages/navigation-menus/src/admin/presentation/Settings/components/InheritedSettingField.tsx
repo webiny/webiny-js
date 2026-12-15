@@ -61,12 +61,9 @@ export const InheritedSettingField = ({
         </span>
     );
     const onAction = () => (row.set ? onReset(row.key) : onSet(row.key));
-    const showChain = row.chain.length > 2;
-    const hasNote = row.fallbackText !== null || row.actionText !== null || showChain;
-    const fieldNote = hasNote ? (
+    const fieldNote = row.hasNote ? (
         <InheritedSettingNote
             row={row}
-            showChain={showChain}
             levelLabel={levelLabel}
             onOpenLevel={onOpenLevel}
             onAction={onAction}

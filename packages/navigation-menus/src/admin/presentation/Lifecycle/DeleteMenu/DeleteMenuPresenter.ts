@@ -11,6 +11,7 @@ import type { MenuDeleteBlockedState } from "./abstractions.js";
 import type { MenuDeleteDialogState } from "./abstractions.js";
 import { BlockedCopy } from "./BlockedCopy.js";
 import { DeletedMenu } from "./DeletedMenu.js";
+import { MenuDeleteDialogTexts } from "./MenuDeleteDialogTexts.js";
 
 /**
  * The delete dialogs of a menu: the confirm, and for an original with copies the
@@ -35,7 +36,12 @@ class DeleteMenuPresenterImpl implements Abstraction.Interface {
     }
 
     get vm(): DeleteMenuVm {
-        return { dialog: this.dialog };
+        const dialog = this.dialog;
+        if (!dialog) {
+            return { dialog, dialogTexts: null };
+        }
+        const texts = MenuDeleteDialogTexts.from(dialog);
+        return { dialog, dialogTexts: texts.toVm() };
     }
 
     open(input: DeleteMenuOpenInput): void {

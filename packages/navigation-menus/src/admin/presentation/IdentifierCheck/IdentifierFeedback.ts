@@ -5,6 +5,12 @@ export interface IdentifierValidation {
     message: string;
 }
 
+/** What an identifier input shows: its `note` and `validation` props. */
+export interface IdentifierFeedbackVm {
+    note: string | undefined;
+    validation: IdentifierValidation | undefined;
+}
+
 /** The note or error message an identifier input shows for a check state. */
 export class IdentifierFeedback {
     private static readonly CHECKING_TEXT = "Checking…";
@@ -45,5 +51,9 @@ export class IdentifierFeedback {
             return undefined;
         }
         return { isValid: false, message: this.message };
+    }
+
+    public toVm(): IdentifierFeedbackVm {
+        return { note: this.note, validation: this.validation };
     }
 }

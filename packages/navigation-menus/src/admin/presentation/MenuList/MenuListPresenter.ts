@@ -24,7 +24,7 @@ import type { MenuListRow } from "./abstractions.js";
 import type { MenuListViewModel } from "./abstractions.js";
 import type { MenuRebuildResult } from "./abstractions.js";
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
-import { MenuActionState } from "../MenuActionState.js";
+import { MenuActionState } from "~/admin/domain/MenuActionState.js";
 
 /** The build messages update the list; this quiet read only covers a message that never came. */
 const BUILD_FALLBACK_MS = 60_000;
@@ -188,22 +188,23 @@ class MenuListPresenterImpl implements Abstraction.Interface {
 
     requestDelete(menuId: string, onDeleted?: DeleteMenuPresenter.DeletedListener): void {
         const row = this.findRow(menuId);
-        if (!row || !row.canDelete) {
+        const summary = this.dataSource?.summary(menuId);
+        if (!row || !summary || !row.canDelete) {
             return;
         }
         // The root row carries its own id as `rootMenuId`; it is not its own copy.
         let copies: MenuDeleteBlockedCopy[] = [];
-        if (row.summary.isRoot && row.summary.copyCount > 0) {
+        if (row.isRoot && summary.copyCount > 0) {
             const copyIds: string[] = [];
-            for (const summary of this.dataSource?.summaries ?? []) {
-                if (!summary.isRoot && summary.rootMenuId === menuId) {
-                    copyIds.push(summary.menuId);
+            for (const item of this.dataSource?.summaries ?? []) {
+                if (!item.isRoot && item.rootMenuId === menuId) {
+                    copyIds.push(item.menuId);
                 }
             }
             copies = this.blockedCopies(copyIds);
         }
         let languageLabel: string | null = null;
-        if (!row.summary.isRoot) {
+        if (!row.isRoot) {
             languageLabel = row.languageLabel;
         }
         this.delete.open({
@@ -227,17 +228,19 @@ class MenuListPresenterImpl implements Abstraction.Interface {
 
     async rebuild(menuId: string): Promise<MenuRebuildResult> {
         const row = this.findRow(menuId);
-        if (!row || !row.canRebuild) {
+        const dataSource = this.dataSource;
+        const summary = dataSource?.summary(menuId);
+        if (!row || !summary || !row.canRebuild) {
             return { error: row?.rebuildDisabledReason ?? null };
         }
-        const dataSource = this.dataSource;
+        const groupId = summary.groupId;
         const canMark = dataSource && !this.disposed;
         if (canMark) {
             /*
              * Marked before the request: its build message can come back before the response,
              * and a mark made after it would drop that message's read.
              */
-            runInAction(() => dataSource.markBuilding(row.summary.groupId));
+            runInAction(() => dataSource.markBuilding(groupId));
             this.scheduleRefresh(dataSource.summaries);
         }
         const result = await this.rebuildMenu.execute(menuId);
@@ -273,10 +276,11 @@ class MenuListPresenterImpl implements Abstraction.Interface {
 
     async retryDuplicate(menuId: string): Promise<MenuRebuildResult> {
         const row = this.findRow(menuId);
-        if (!row || !row.canRetryDuplicate) {
+        const summary = this.dataSource?.summary(menuId);
+        if (!row || !summary || !row.canRetryDuplicate) {
             return { error: row?.retryDisabledReason ?? null };
         }
-        const groupId = row.summary.groupId;
+        const groupId = summary.groupId;
         if (this.retrying.has(groupId)) {
             return { error: null };
         }
@@ -288,7 +292,7 @@ class MenuListPresenterImpl implements Abstraction.Interface {
         }
         const dataSource = this.dataSource;
         if (dataSource && !this.disposed) {
-            runInAction(() => dataSource.markDuplicateRunning(row.summary.groupId));
+            runInAction(() => dataSource.markDuplicateRunning(groupId));
             this.scheduleRefresh(dataSource.summaries);
         }
         return { error: null };

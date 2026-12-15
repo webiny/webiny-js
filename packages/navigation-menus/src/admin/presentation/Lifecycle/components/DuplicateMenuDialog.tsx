@@ -20,13 +20,9 @@ export interface DuplicateMenuDialogProps {
 export const DuplicateMenuDialog = createReactiveComponent(
     ({ presenter, onDuplicated }: DuplicateMenuDialogProps) => {
         const { vm } = presenter;
-        let alert = vm.error;
-        if (alert === null && vm.identifierState.kind === "error") {
-            alert = vm.identifierState.message;
-        }
 
         const submit = async () => {
-            const title = vm.title.trim();
+            const title = vm.newMenuTitle;
             const group = await presenter.submit();
             if (group) {
                 onDuplicated(group, title);
@@ -67,7 +63,7 @@ export const DuplicateMenuDialog = createReactiveComponent(
                 <IdentifierField
                     label={"New identifier"}
                     value={vm.identifier}
-                    state={vm.identifierState}
+                    feedback={vm.identifierFeedback}
                     disabled={vm.duplicating}
                     onChange={value => presenter.setIdentifier(value)}
                     onEnter={() => void submit()}
@@ -75,9 +71,9 @@ export const DuplicateMenuDialog = createReactiveComponent(
                 <Alert type={"info"} variant={"subtle"}>
                     {INFO}
                 </Alert>
-                {alert ? (
+                {vm.alert ? (
                     <Alert type={"danger"} variant={"subtle"}>
-                        {alert}
+                        {vm.alert}
                     </Alert>
                 ) : null}
             </Dialog>

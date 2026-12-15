@@ -16,15 +16,13 @@ export interface MenuSettingsEditableIdentifierProps {
 export const MenuSettingsEditableIdentifier = createReactiveComponent(
     ({ presenter }: MenuSettingsEditableIdentifierProps) => {
         const identifier = presenter.vm.identifier;
-        const checkError = identifier.state.kind === "error" ? identifier.state.message : null;
-        const alert = identifier.error ?? checkError;
         return (
             <div className={"flex flex-col gap-sm"}>
                 <IdentifierField
                     label={IDENTIFIER_LABEL}
                     description={IDENTIFIER_DESCRIPTION}
                     value={identifier.value}
-                    state={identifier.state}
+                    feedback={identifier.feedback}
                     disabled={identifier.readOnly || identifier.changing}
                     onChange={value => presenter.setIdentifier(value)}
                     onEnter={() => void presenter.changeIdentifier()}
@@ -37,9 +35,9 @@ export const MenuSettingsEditableIdentifier = createReactiveComponent(
                         onClick={() => void presenter.changeIdentifier()}
                     />
                 </div>
-                {alert ? (
+                {identifier.alert ? (
                     <Alert type={"danger"} variant={"subtle"}>
-                        {alert}
+                        {identifier.alert}
                     </Alert>
                 ) : null}
             </div>

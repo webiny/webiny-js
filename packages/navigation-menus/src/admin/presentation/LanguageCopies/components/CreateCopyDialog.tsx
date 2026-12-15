@@ -7,7 +7,6 @@ import { RadioGroup } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { useToast } from "@webiny/admin-ui";
-import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import type { LanguageCopiesPresenter } from "../abstractions.js";
 
@@ -25,16 +24,12 @@ export const CreateCopyDialog = createReactiveComponent(({ presenter }: CreateCo
     }
 
     const submit = async () => {
-        const language = create.languageOptions.find(option => option.code === create.language);
+        const createdText = create.createdText;
         const menuId = await presenter.createCopy();
         if (menuId) {
-            toast.showSuccessToast({
-                title: `${language?.label ?? create.language} copy created.`
-            });
+            toast.showSuccessToast({ title: createdText });
         }
     };
-
-    const alert = create.error ?? create.languageError;
 
     return (
         <Dialog
@@ -74,10 +69,7 @@ export const CreateCopyDialog = createReactiveComponent(({ presenter }: CreateCo
                     value={create.language ?? undefined}
                     placeholder={"Select a language"}
                     disabled={create.languagesLoading}
-                    options={create.languageOptions.map(option => ({
-                        label: LanguageOptionText.from(option.code, option.label).toString(),
-                        value: option.code
-                    }))}
+                    options={create.languageSelectOptions}
                     onChange={value => presenter.setCreateLanguage(value)}
                 />
             )}
@@ -85,18 +77,13 @@ export const CreateCopyDialog = createReactiveComponent(({ presenter }: CreateCo
             <RadioGroup
                 label={"Sync mode"}
                 value={create.syncMode}
-                items={create.syncModeOptions.map(option => ({
-                    label: option.label,
-                    value: option.value,
-                    description: option.description,
-                    disabled: option.disabled
-                }))}
+                items={create.syncModeOptions}
                 onChange={value => presenter.setCreateSyncMode(value as SyncMode)}
                 note={create.syncModeNote ?? undefined}
             />
-            {alert ? (
+            {create.alert ? (
                 <Alert type={"danger"} variant={"subtle"}>
-                    {alert}
+                    {create.alert}
                 </Alert>
             ) : null}
         </Dialog>
