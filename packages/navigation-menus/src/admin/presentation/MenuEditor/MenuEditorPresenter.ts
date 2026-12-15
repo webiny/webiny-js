@@ -53,6 +53,7 @@ import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import { MAX_NODE_DEPTH } from "~/shared/menuTree.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { TypeChangeText } from "./TypeChangeText.js";
+import { ListLimitReachedText } from "~/admin/presentation/MenuEditor/AddNodeDialog/ListLimitReachedText.js";
 import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import { RevisionsPresenter } from "./Revisions/abstractions.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
@@ -1888,7 +1889,8 @@ class MenuEditorPresenterImpl
         if (nodeType.expands && !kinds.expands(node.type)) {
             const listNodeCount = EditorTree.countListNodes(this.tree, kinds);
             if (listNodeCount >= MAX_LIST_NODES) {
-                return MenuEditorPresenterImpl.listLimitRefusal(listNodeCount);
+                const refusal = ListLimitReachedText.of(listNodeCount);
+                return refusal;
             }
         }
         return null;
@@ -2052,10 +2054,6 @@ class MenuEditorPresenterImpl
             return ANY_LANGUAGE_LABEL;
         }
         return this.languages?.find(item => item.code === language)?.name ?? language;
-    }
-
-    private static listLimitRefusal(listNodeCount: number): string {
-        return `Unavailable: this menu has ${listNodeCount} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
     }
 
     private static changeTypeTitle(typeLabel: string): string {

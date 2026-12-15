@@ -6,7 +6,7 @@ import { Alert } from "@webiny/admin-ui";
 import { AutoComplete } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import { StoredEntryId } from "~/admin/domain/StoredEntryId.js";
+import { StoredEntryId } from "@webiny/navigation-menus/admin/domain/StoredEntryId.js";
 import { WbPageDescription } from "~/admin/domain/WbPageDescription.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 import { WbPageFormPresenterFeature } from "~/admin/presentation/WbPageForm/feature.js";

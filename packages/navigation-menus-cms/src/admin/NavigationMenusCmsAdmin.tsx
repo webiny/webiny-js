@@ -17,6 +17,7 @@ import { CmsEntryListFormPresenterFeature } from "./presentation/CmsEntryListFor
 import { CmsModelSegmentsFeature } from "./settings/CmsModelSegmentsFeature.js";
 import { CmsSettingsFields } from "./settings/CmsSettingsFields.js";
 import { CmsLinkTitleDescription } from "./domain/CmsLinkTitleDescription.js";
+import { ListTitleRequirement } from "@webiny/navigation-menus/shared/ListTitleRequirement.js";
 import { CmsEntryListTitleDescription } from "./domain/CmsEntryListTitleDescription.js";
 
 const linkTitleRequired = () => false;
@@ -26,8 +27,6 @@ const entryTitleDescription = (node: NavigationMenuNode) =>
 
 const modelTitleDescription = (node: NavigationMenuNode) =>
     CmsLinkTitleDescription.forModel(node).toText();
-
-const entryListTitleRequired = (node: NavigationMenuNode) => node.expandPlacement !== "inline";
 
 const entryListTitleDescription = (node: NavigationMenuNode) =>
     CmsEntryListTitleDescription.from(node).toText();
@@ -78,7 +77,7 @@ export const NavigationMenusCmsAdmin = () => {
                     description={"Entries of a model by query: conditions, order and limit."}
                     form={CmsEntryListForm}
                     leadForm={CmsEntryListLeadForm}
-                    titleRequired={entryListTitleRequired}
+                    titleRequired={ListTitleRequirement.for}
                     titleDescription={entryListTitleDescription}
                     defaultData={createEntryListData}
                     placementLabel={"Show entries"}

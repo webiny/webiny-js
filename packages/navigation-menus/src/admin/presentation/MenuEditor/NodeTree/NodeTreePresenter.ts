@@ -18,8 +18,6 @@ import { RowFlags } from "~/admin/presentation/MenuEditor/RowFlags.js";
 import { NodeSearch } from "~/admin/presentation/MenuEditor/NodeSearch.js";
 import type { NodeTreePresenter as Abstraction } from "./abstractions.js";
 import type { NodeTreeBody } from "./abstractions.js";
-import type { NodeTreeRowVm } from "./abstractions.js";
-import type { NodeTreeVm } from "./abstractions.js";
 import type { TreeDropInput } from "./abstractions.js";
 import type { TreeDropTarget } from "./abstractions.js";
 import type { TreeKeyInput } from "./abstractions.js";
@@ -68,7 +66,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
         });
     }
 
-    get vm(): NodeTreeVm {
+    get vm(): Abstraction.ViewModel {
         const { vm } = this.editor;
         const count = EditorTree.countNodes(vm.tree);
         return {
@@ -84,7 +82,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
         };
     }
 
-    row(node: EditorNode): NodeTreeRowVm {
+    row(node: EditorNode): Abstraction.RowViewModel {
         const { vm, generated, build, copyEditor } = this.editor;
         const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
         const expanded = vm.expandedIds.includes(node.id);
@@ -185,7 +183,8 @@ export class NodeTreePresenter implements Abstraction.Interface {
             if (selectedId === null || !vm.expandedIds.includes(selectedId)) {
                 return false;
             }
-            editor.setExpandedIds(vm.expandedIds.filter(id => id !== selectedId));
+            const remaining = vm.expandedIds.filter(id => id !== selectedId);
+            editor.setExpandedIds(remaining);
             return true;
         }
         if (input.key === "ArrowRight") {
