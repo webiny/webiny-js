@@ -15,7 +15,6 @@ import type { EditorHost } from "../EditorHost.js";
 import { PREVIEW_ROWS } from "../GeneratedRows/abstractions.js";
 import { mapValidationIssues } from "../mapValidationIssues.js";
 import { ListPreviewPresenter as Abstraction } from "./abstractions.js";
-import type { IListPreviewPresenter } from "./abstractions.js";
 import type { ListPreviewNotReady } from "./abstractions.js";
 import type { ListPreviewRow } from "./abstractions.js";
 import type { ListPreviewVm } from "./abstractions.js";
@@ -145,7 +144,7 @@ const toRow = (item: ListPreviewNode): ListPreviewRow => {
     return { key: item.key, title: item.title, url: item.url, reason };
 };
 
-class ListPreviewPresenterImpl implements IListPreviewPresenter {
+class ListPreviewPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
     private answer: PreviewAnswer | null = null;
     private loading = false;

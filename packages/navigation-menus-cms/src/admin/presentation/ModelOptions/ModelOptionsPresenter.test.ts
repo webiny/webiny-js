@@ -7,7 +7,7 @@ import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ModelOptionsPresenterFeature } from "./feature.js";
-import type { IModelOptionsPresenter } from "./abstractions.js";
+import type { ModelOptionsPresenter } from "./abstractions.js";
 
 type DescribeResult = Result<unknown, DomainError>;
 
@@ -17,7 +17,7 @@ interface IDeferred<T> {
 }
 
 interface ISetup {
-    presenter: IModelOptionsPresenter;
+    presenter: ModelOptionsPresenter.Interface;
     describe: ReturnType<typeof vi.fn>;
 }
 

@@ -40,7 +40,6 @@ import type { EditorHost } from "../EditorHost.js";
 import { MenuSettingsPresenter as Abstraction } from "./abstractions.js";
 import type { IdentifierFieldMode } from "./abstractions.js";
 import type { IdentifierFieldVm } from "./abstractions.js";
-import type { IMenuSettingsPresenter } from "./abstractions.js";
 import type { MenuSettingsTab } from "./abstractions.js";
 import type { MenuSettingsVm } from "./abstractions.js";
 import { DownstreamOverridesText } from "./DownstreamOverridesText.js";
@@ -69,7 +68,7 @@ interface OverridingNode {
     keys: string[];
 }
 
-class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
+class MenuSettingsPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
     private disposed = false;
     private registry = SettingsFieldRegistry.from([]);

@@ -31,7 +31,6 @@ import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstraction
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
 import { DetachCopyPresenter } from "../../Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { LanguageCopiesPresenter as Abstraction } from "../abstractions.js";
-import type { LanguageCopiesListener } from "../abstractions.js";
 import { LanguageCopiesPresenter } from "../LanguageCopiesPresenter.js";
 import { LanguageCopiesDrawer } from "./LanguageCopiesDrawer.js";
 
@@ -53,7 +52,7 @@ interface IRenderOptions {
     changeMode?: ReturnType<typeof vi.fn>;
     sync?: ReturnType<typeof vi.fn>;
     sourceChanges?: ReturnType<typeof vi.fn>;
-    listener?: LanguageCopiesListener;
+    listener?: Abstraction.Listener;
 }
 
 const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => ({
@@ -402,7 +401,7 @@ describe("LanguageCopiesDrawer", () => {
         };
 
         it("detaches a copy from its menu, toasts, reads the copies once and tells the host", async () => {
-            const listener: LanguageCopiesListener = {
+            const listener: Abstraction.Listener = {
                 copiesRead: vi.fn(),
                 copiesChanged: vi.fn(),
                 copyDetached: vi.fn(),
@@ -438,7 +437,7 @@ describe("LanguageCopiesDrawer", () => {
         });
 
         it("disables Detach with its reason on the host's dirty copy", async () => {
-            const listener: LanguageCopiesListener = {
+            const listener: Abstraction.Listener = {
                 copiesRead: vi.fn(),
                 copiesChanged: vi.fn(),
                 copyDetached: vi.fn(),

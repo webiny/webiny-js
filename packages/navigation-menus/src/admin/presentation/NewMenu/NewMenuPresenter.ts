@@ -7,10 +7,9 @@ import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
 import { IdentifierCheck } from "../IdentifierCheck/IdentifierCheck.js";
 import { NewMenuPresenter as Abstraction } from "./abstractions.js";
-import type { INewMenuPresenter } from "./abstractions.js";
 import type { NewMenuViewModel } from "./abstractions.js";
 
-class NewMenuPresenterImpl implements INewMenuPresenter {
+class NewMenuPresenterImpl implements Abstraction.Interface {
     private isOpen = false;
     private title = "";
     private language: string | null = null;

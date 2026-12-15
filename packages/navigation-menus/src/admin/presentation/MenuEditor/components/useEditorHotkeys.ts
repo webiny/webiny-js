@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { FlaggedDirection } from "../CopyEditor/abstractions.js";
 
 export interface EditorHotkeysInput {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 const isSaveKey = (event: KeyboardEvent): boolean =>

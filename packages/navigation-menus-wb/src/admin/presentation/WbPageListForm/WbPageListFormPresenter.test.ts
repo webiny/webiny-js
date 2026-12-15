@@ -12,7 +12,7 @@ import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/feature
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { KeptFormState } from "@webiny/navigation-menus/admin/config/KeptFormState.js";
 import { WbPageListFormPresenterFeature } from "./feature.js";
-import type { IWbPageListFormPresenter } from "./abstractions.js";
+import type { WbPageListFormPresenter } from "./abstractions.js";
 
 type DescribeResult = Result<unknown, DomainError>;
 type FoldersResult = Result<FolderOption[], DomainError>;
@@ -28,7 +28,7 @@ interface ISetupOptions {
 }
 
 interface ISetup {
-    presenter: IWbPageListFormPresenter;
+    presenter: WbPageListFormPresenter.Interface;
     describe: ReturnType<typeof vi.fn>;
     folders: ReturnType<typeof vi.fn>;
 }
@@ -126,7 +126,7 @@ const flush = async (): Promise<void> => {
 
 /** Inits the presenter with data and feeds every `onChange` back as the next props (adopted). */
 const open = (
-    presenter: IWbPageListFormPresenter,
+    presenter: WbPageListFormPresenter.Interface,
     data: Record<string, unknown>,
     errors: Record<string, string> = {},
     kept: unknown = null,

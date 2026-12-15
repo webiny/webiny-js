@@ -1,12 +1,12 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MoveDirection } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
 
 export interface NodeTreeFocusAreaProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     children: React.ReactNode;
 }
 
@@ -20,7 +20,7 @@ const ALT_MOVES: Record<string, MoveDirection> = {
 const ARROW_KEYS = Object.keys(ALT_MOVES);
 
 /** A row that can open: it has children, or it is a list node and previews are on (`canEdit`). */
-const hasChildRows = (presenter: IMenuEditorPresenter, id: string): boolean => {
+const hasChildRows = (presenter: MenuEditorPresenter.Interface, id: string): boolean => {
     const node = EditorTree.findNode(presenter.vm.tree, id);
     if (!node) {
         return false;

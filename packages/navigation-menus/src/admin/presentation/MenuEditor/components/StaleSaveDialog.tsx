@@ -4,7 +4,7 @@ import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { StaleDialogState } from "../abstractions.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
 
@@ -14,7 +14,7 @@ const COPY_TEXT = "Copy my edits";
 const RELOAD_TEXT = "Reload menu";
 
 export interface StaleSaveDialogProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     dialog: StaleDialogState;
 }
 

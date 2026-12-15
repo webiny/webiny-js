@@ -30,7 +30,7 @@ import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermis
 import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
-import type { INavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "../abstractions.js";
 import { NavigationSettingsPresenterFeature } from "../feature.js";
 import { NavigationSettingsView } from "./NavigationSettingsView.js";
 
@@ -58,7 +58,7 @@ interface ISetupOptions {
 
 interface ISetupResult {
     rebuildAll: ReturnType<typeof vi.fn>;
-    presenter: () => INavigationSettingsPresenter;
+    presenter: () => NavigationSettingsPresenter.Interface;
     loadSettings: ReturnType<typeof vi.fn>;
     updateSettings: ReturnType<typeof vi.fn>;
 }

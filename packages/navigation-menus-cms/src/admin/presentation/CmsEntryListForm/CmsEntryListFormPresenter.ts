@@ -24,7 +24,6 @@ import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
 import type { CmsEntryListErrors } from "./abstractions.js";
 import type { CmsEntryListFormVm } from "./abstractions.js";
 import type { CmsEntryListSortDirection } from "./abstractions.js";
-import type { ICmsEntryListFormPresenter } from "./abstractions.js";
 
 const NODE_TYPE = "cmsEntryList";
 const MODEL_NOT_FOUND = "NavigationMenusCms/Model/NotFound";
@@ -32,7 +31,7 @@ const MODEL_NOT_FOUND_TEXT = "This model can't be used in menus.";
 const FOLDER_FIELD = "folderId";
 const FOLDER_NOTE = "This folder only. Entries in its subfolders are not included.";
 
-class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
+class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
     private readonly query = new ListQueryState({
         extractFolder: false,
         matchFixed: null,

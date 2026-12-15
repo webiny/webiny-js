@@ -2,7 +2,7 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Drawer } from "@webiny/admin-ui";
 import { Tabs } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { MenuSettingsGeneralTab } from "./MenuSettingsGeneralTab.js";
 import { MenuSettingsUrlsTab } from "./MenuSettingsUrlsTab.js";
 import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
@@ -13,7 +13,7 @@ const URLS_TEXT = "URLs";
 const URLS_TAB = "urls";
 
 export interface MenuSettingsDrawerProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     /** Opens the navigation settings of a scope id; null shows no link. */
     onOpenLevel: OpenSettingsLevel;
 }

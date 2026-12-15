@@ -1,4 +1,4 @@
-import type { INavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
 import type { NavigationNodeResolution } from "~/api/contracts/index.js";
@@ -17,7 +17,7 @@ import { MenuBuilder as BuilderAbstraction } from "./abstractions.js";
 /** A kept node with its registered type and its kept children. */
 interface CollectedNode {
     node: NavigationMenuNode;
-    nodeType: INavigationNodeType;
+    nodeType: NavigationNodeType.Interface;
     children: CollectedNode[];
 }
 

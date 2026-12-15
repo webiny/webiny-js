@@ -21,7 +21,7 @@ import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractio
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
 import { Routes } from "~/admin/routes.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MenuEditorVm } from "../abstractions.js";
 import type { RevisionDeleteOutcome } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
@@ -134,7 +134,7 @@ const setup = async (options: ISetupOptions = {}) => {
         publishRevision,
         unpublish,
         deleteRevision
-    } as unknown as IMenuEditorPresenter;
+    } as unknown as MenuEditorPresenter.Interface;
 
     await revisions.show();
     render(

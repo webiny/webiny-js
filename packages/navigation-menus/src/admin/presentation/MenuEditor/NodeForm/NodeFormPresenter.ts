@@ -22,7 +22,6 @@ import type { EditorHost } from "../EditorHost.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
 import { groupNodeTypes } from "../nodeTypeGroups.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
-import type { INodeFormPresenter } from "./abstractions.js";
 import type { NodeFormKind } from "./abstractions.js";
 import type { NodeFormVm } from "./abstractions.js";
 import type { NodePlacement } from "./abstractions.js";
@@ -99,7 +98,7 @@ const sameFormKey = (a: FormKey, b: FormKey): boolean =>
 const sameIssuesKey = (a: IssuesKey, b: IssuesKey): boolean =>
     a.form === b.form && a.extensions === b.extensions;
 
-class NodeFormPresenterImpl implements INodeFormPresenter {
+class NodeFormPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
     private form: IFormModel | null = null;
     private typeChangeRefusal: string | null = null;

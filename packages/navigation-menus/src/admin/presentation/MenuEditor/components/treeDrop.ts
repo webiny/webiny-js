@@ -3,7 +3,7 @@ import { EditorTreeMoves } from "~/admin/domain/menuTree/EditorTreeMoves.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 
 /** The admin-ui `Tree` root id; a drop onto it lands on the top level. */
 export const TREE_ROOT_ID = "0";
@@ -75,7 +75,7 @@ export const dropIndex = (
 export const handleTreeDrop = (
     newTree: NodeDto<EditorTreeRowData>[],
     options: TreeDropInput,
-    presenter: IMenuEditorPresenter
+    presenter: MenuEditorPresenter.Interface
 ): void => {
     const { dragSourceId, dropTargetId } = options;
     const parentId = dropTargetId === TREE_ROOT_ID ? null : dropTargetId;

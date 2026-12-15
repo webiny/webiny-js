@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import type { INavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
@@ -148,7 +148,7 @@ describe("copy domain helpers", () => {
     it("MenuWatchIds.collect skips tombstones", () => {
         const watching = {
             watchIds: (item: NavigationMenuNode) => [`w:${item.id}`]
-        } as unknown as INavigationNodeType;
+        } as unknown as NavigationNodeType.Interface;
         const tree = [
             node("a", [node("a1")]),
             node("t", [], { excludedFromSync: true, sourceNodeId: "t" })

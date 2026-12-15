@@ -5,7 +5,7 @@ import { Button } from "@webiny/admin-ui";
 import { Checkbox } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MoveInCopyDialogState } from "../abstractions.js";
 
 const DONT_ASK_TEXT = "Don't ask again in this menu";
@@ -17,7 +17,7 @@ const bodyText = (source: string): string =>
     `This node came from the ${source} original. The next sync puts it back where ${source} has it. Nodes you added in this copy keep their place.`;
 
 export interface MoveInCopyDialogProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     dialog: MoveInCopyDialogState;
 }
 

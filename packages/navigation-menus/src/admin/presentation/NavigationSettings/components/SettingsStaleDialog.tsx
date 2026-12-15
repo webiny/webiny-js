@@ -2,7 +2,7 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
-import type { INavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "../abstractions.js";
 
 const TITLE = "These settings changed";
 const DESCRIPTION =
@@ -11,7 +11,7 @@ const RELOAD_TEXT = "Reload";
 const CANCEL_TEXT = "Cancel";
 
 export interface SettingsStaleDialogProps {
-    presenter: INavigationSettingsPresenter;
+    presenter: NavigationSettingsPresenter.Interface;
 }
 
 /** A save refused as stale: Reload loads the settings again, Cancel keeps the edits. */

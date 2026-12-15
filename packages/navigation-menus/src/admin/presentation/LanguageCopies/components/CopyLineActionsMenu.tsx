@@ -8,10 +8,10 @@ import { ReactComponent as DetachIcon } from "@webiny/icons/link_off.svg";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import { detachCopyText } from "../../Lifecycle/detachCopyText.js";
 import type { CopyLineVm } from "../abstractions.js";
-import type { ILanguageCopiesPresenter } from "../abstractions.js";
+import type { LanguageCopiesPresenter } from "../abstractions.js";
 
 export interface CopyLineActionsMenuProps {
-    presenter: ILanguageCopiesPresenter;
+    presenter: LanguageCopiesPresenter.Interface;
     line: CopyLineVm;
 }
 

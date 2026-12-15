@@ -4,7 +4,7 @@ import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { DeleteNodeDialogState } from "../abstractions.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 
 const DELETE_TEXT = "Delete";
 
@@ -14,7 +14,7 @@ const bodyText = (descendants: number): string =>
     `It has ${descendants} nodes under it. They are deleted too.`;
 
 export interface DeleteNodeDialogProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     dialog: DeleteNodeDialogState;
 }
 

@@ -9,13 +9,13 @@ import { ReactComponent as DuplicateIcon } from "@webiny/icons/content_copy.svg"
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { Routes } from "~/admin/routes.js";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 
 const COPY_ACTIONS_LABEL = "Copy actions";
 const MENU_ACTIONS_LABEL = "Menu actions";
 
 export interface MenuActionsMenuProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 /**

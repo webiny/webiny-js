@@ -7,12 +7,12 @@ import { Loader } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { CopyLineVm } from "../abstractions.js";
-import type { ILanguageCopiesPresenter } from "../abstractions.js";
+import type { LanguageCopiesPresenter } from "../abstractions.js";
 
 const NO_CHANGES_TEXT = "No changes since the last sync.";
 
 export interface SourceChangesItemProps {
-    presenter: ILanguageCopiesPresenter;
+    presenter: LanguageCopiesPresenter.Interface;
     line: CopyLineVm;
 }
 

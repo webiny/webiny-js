@@ -63,7 +63,7 @@ import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelF
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
 import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import { MenuEditorView } from "./MenuEditorView.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
@@ -138,7 +138,7 @@ interface IViewProps {
 type UpdateMenuFn = (input: UpdateMenuInput) => Promise<unknown>;
 
 interface ISetupResult {
-    presenter: () => IMenuEditorPresenter;
+    presenter: () => MenuEditorPresenter.Interface;
     router: FakeRouter;
     getMenu: ReturnType<typeof vi.fn>;
     updateMenu: Mock<UpdateMenuFn>;
@@ -628,7 +628,7 @@ const describedReason = (element: HTMLElement): string | null => {
     return id ? (document.getElementById(id)?.textContent ?? null) : null;
 };
 
-const makeDirty = (presenter: IMenuEditorPresenter): void => {
+const makeDirty = (presenter: MenuEditorPresenter.Interface): void => {
     act(() => {
         presenter.updateNode("contact", { title: "Contact us" });
     });

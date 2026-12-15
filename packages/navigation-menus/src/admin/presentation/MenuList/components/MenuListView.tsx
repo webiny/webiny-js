@@ -20,7 +20,7 @@ import { MenuListPresenterFeature } from "../feature.js";
 import { NewMenuPresenterFeature } from "../../NewMenu/feature.js";
 import { NewMenuDialog } from "../../NewMenu/components/NewMenuDialog.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
-import type { IMenuListPresenter } from "../abstractions.js";
+import type { MenuListPresenter } from "../abstractions.js";
 import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
 import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
 import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
@@ -38,7 +38,7 @@ import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 const TRUNCATED = "Showing the first 1,000 menus. Search or filter to find the others.";
 
 interface PresenterProps {
-    presenter: IMenuListPresenter;
+    presenter: MenuListPresenter.Interface;
 }
 
 interface NewMenuButtonProps extends PresenterProps {

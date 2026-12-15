@@ -7,14 +7,13 @@ import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions.js";
 import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions.js";
 import { WbPageFormPresenter as Abstraction } from "./abstractions.js";
-import type { IWbPageFormPresenter } from "./abstractions.js";
 import type { WbPageFormInput } from "./abstractions.js";
 import type { WbPageFormVm } from "./abstractions.js";
 import type { WbPagePickedState } from "./abstractions.js";
 
 const DEBOUNCE_MS = 300;
 
-class WbPageFormPresenterImpl implements IWbPageFormPresenter {
+class WbPageFormPresenterImpl implements Abstraction.Interface {
     private search = "";
     private options: WbPageOption[] = [];
     private searching = false;

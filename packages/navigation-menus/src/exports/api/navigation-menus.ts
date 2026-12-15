@@ -15,8 +15,6 @@ export {
     NavigationMenuWatchTrigger
 } from "~/api/contracts/index.js";
 export type {
-    INavigationMenuWatchTrigger,
-    INavigationNodeType,
     NavigationMenuNode,
     NavigationNodeTypeContext,
     NavigationNodeResolution,
@@ -25,7 +23,6 @@ export type {
     NavigationNodeQueryError,
     NavigationNodeDataIssue,
     NavigationNodeLanguageMapping,
-    INavigationSettingsField,
     NavigationSettingsFieldIssue,
     NavigationSettingsFieldValidateInput,
     NavigationSettingsFieldPlaceholder,

@@ -10,7 +10,7 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { INavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "../abstractions.js";
 import type { NavigationSettingsVm } from "../abstractions.js";
 import { CodeChangedAlert } from "./CodeChangedAlert.js";
 
@@ -36,11 +36,11 @@ const createPresenter = (vm: Partial<NavigationSettingsVm>) => {
             ...vm
         },
         rebuildAll
-    } as unknown as INavigationSettingsPresenter;
+    } as unknown as NavigationSettingsPresenter.Interface;
     return { presenter, rebuildAll };
 };
 
-const renderAlert = (presenter: INavigationSettingsPresenter) =>
+const renderAlert = (presenter: NavigationSettingsPresenter.Interface) =>
     render(
         <AdminUiProvider>
             <CodeChangedAlert presenter={presenter} />

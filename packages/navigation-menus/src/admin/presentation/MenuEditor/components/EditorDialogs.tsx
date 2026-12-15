@@ -1,7 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import type { EditorDialog } from "../abstractions.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { AddNodeDialog } from "./AddNodeDialog.js";
 import { BuildDetailsDialog } from "./BuildDetailsDialog.js";
 import { ChangeTypeDialog } from "./ChangeTypeDialog.js";
@@ -11,11 +11,11 @@ import { RevisionWriteDialog } from "./RevisionWriteDialog.js";
 import { StaleSaveDialog } from "./StaleSaveDialog.js";
 
 export interface EditorDialogsProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 interface EditorDialogViewProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     dialog: EditorDialog;
 }
 

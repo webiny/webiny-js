@@ -9,11 +9,10 @@ import { SHARED_REASONS } from "../../sharedReasons.js";
 import { DuplicateMenuPresenter as Abstraction } from "./abstractions.js";
 import type { DuplicateMenuOpenInput } from "./abstractions.js";
 import type { DuplicateMenuVm } from "./abstractions.js";
-import type { IDuplicateMenuPresenter } from "./abstractions.js";
 
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 
-class DuplicateMenuPresenterImpl implements IDuplicateMenuPresenter {
+class DuplicateMenuPresenterImpl implements Abstraction.Interface {
     private isOpen = false;
     private menuId = "";
     private title = "";

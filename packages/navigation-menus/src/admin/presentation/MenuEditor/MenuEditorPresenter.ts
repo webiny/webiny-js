@@ -77,7 +77,6 @@ import type { EditorDialog } from "./abstractions.js";
 import type { EditorNodeType } from "./abstractions.js";
 import type { EditorReadOnlyReason } from "./abstractions.js";
 import type { EditorStatus } from "./abstractions.js";
-import type { IMenuEditorPresenter } from "./abstractions.js";
 import type { LanguageSwitchOption } from "./abstractions.js";
 import type { MenuEditorLoadInput } from "./abstractions.js";
 import type { MenuEditorVm } from "./abstractions.js";
@@ -145,7 +144,7 @@ const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`
 
 class MenuEditorPresenterImpl
     implements
-        IMenuEditorPresenter,
+        Abstraction.Interface,
         QuietReloadHost,
         NotBuiltMembersHost,
         RevisionWritesHost,

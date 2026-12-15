@@ -17,7 +17,6 @@ import type { CopyEditorHost } from "../CopyEditorHost.js";
 import { CopyEditorPresenter as Abstraction } from "./abstractions.js";
 import type { CopyEditorVm } from "./abstractions.js";
 import type { FlaggedDirection } from "./abstractions.js";
-import type { ICopyEditorPresenter } from "./abstractions.js";
 import type { NodeMarksVm } from "./abstractions.js";
 import { CopyControls } from "./CopyControls.js";
 import { CopyTombstones } from "./CopyTombstones.js";
@@ -32,7 +31,7 @@ const NO_FLAGGED_REASON = "No flagged nodes.";
 const COPY_FILTERS: CopyTreeFilter[] = ["all", "flagged", "syncChanged"];
 const ORIGINAL_FILTERS: CopyTreeFilter[] = ["all", "flagged"];
 
-class CopyEditorPresenterImpl implements ICopyEditorPresenter {
+class CopyEditorPresenterImpl implements Abstraction.Interface {
     private host: CopyEditorHost | null = null;
     private filterMode: CopyTreeFilter = "all";
     /** The ids as clicked; `selected` is what is still checkable, in display order. */

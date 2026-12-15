@@ -1,14 +1,14 @@
 import React from "react";
 import { Button } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
-import type { IMenuListPresenter } from "../abstractions.js";
+import type { MenuListPresenter } from "../abstractions.js";
 import type { MenuListRow } from "../abstractions.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 import { useRetryDuplicate } from "./useRetryDuplicate.js";
 
 export interface MenuStatusCellProps {
     row: MenuListRow;
-    presenter: IMenuListPresenter;
+    presenter: MenuListPresenter.Interface;
 }
 
 /**

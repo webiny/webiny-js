@@ -19,7 +19,7 @@ import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
 import { PREVIEW_TAG } from "../rowFlags.js";
 import { rowFlags } from "../rowFlags.js";
@@ -32,7 +32,7 @@ const MARK_REVIEWED_TEXT = "Mark as reviewed";
 const REFRESH_TEXT = "Refresh";
 
 export interface NodeTreeRowProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     row: WithDefaultNodeData<EditorTreeRowData>;
     /** The hand-made node of a `kind: "node"` row; null for preview, info and show-all rows. */
     node: EditorNode | null;
@@ -50,7 +50,7 @@ const hiddenText = (descendants: number): string => {
 };
 
 interface HandMadeRowProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     node: EditorNode;
 }
 

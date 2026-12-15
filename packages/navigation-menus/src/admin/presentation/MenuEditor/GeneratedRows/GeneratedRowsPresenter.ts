@@ -12,7 +12,6 @@ import { GeneratedRowsPresenter as Abstraction } from "./abstractions.js";
 import { PREVIEW_ROWS } from "./abstractions.js";
 import type { GeneratedRowsLoadInput } from "./abstractions.js";
 import type { GeneratedRowsVm } from "./abstractions.js";
-import type { IGeneratedRowsPresenter } from "./abstractions.js";
 
 /** The preview of one sent list node. */
 interface GeneratedEntry {
@@ -28,7 +27,7 @@ interface GeneratedEntry {
 const without = (ids: string[], id: string): string[] =>
     ids.includes(id) ? ids.filter(item => item !== id) : ids;
 
-class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
+class GeneratedRowsPresenterImpl implements Abstraction.Interface {
     private entries: GeneratedEntry[] = [];
     /** List node ids whose "Show all (n)" was used. */
     private shownAll: string[] = [];

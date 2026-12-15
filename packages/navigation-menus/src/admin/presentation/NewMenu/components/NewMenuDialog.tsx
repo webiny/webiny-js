@@ -7,7 +7,7 @@ import { Input } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
 import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
-import type { INewMenuPresenter } from "../abstractions.js";
+import type { NewMenuPresenter } from "../abstractions.js";
 
 const ANY_LANGUAGE = "Any language";
 const CHECK_FAILED_NOTE =
@@ -16,7 +16,7 @@ const CHECK_FAILED_NOTE =
 const ANY_LANGUAGE_VALUE = "__any__";
 
 export interface NewMenuDialogProps {
-    presenter: INewMenuPresenter;
+    presenter: NewMenuPresenter.Interface;
     /** Called with the new menu's id after the dialog closed. */
     onCreated: (menuId: string) => void;
 }

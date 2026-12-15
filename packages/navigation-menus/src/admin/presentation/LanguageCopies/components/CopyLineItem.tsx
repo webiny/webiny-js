@@ -7,7 +7,7 @@ import { Select } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { CopyLineVm } from "../abstractions.js";
-import type { ILanguageCopiesPresenter } from "../abstractions.js";
+import type { LanguageCopiesPresenter } from "../abstractions.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyLineActionsMenu } from "./CopyLineActionsMenu.js";
@@ -16,7 +16,7 @@ import { CopyTag } from "./CopyTag.js";
 import { SourceChangesItem } from "./SourceChangesItem.js";
 
 export interface CopyLineItemProps {
-    presenter: ILanguageCopiesPresenter;
+    presenter: LanguageCopiesPresenter.Interface;
     line: CopyLineVm;
     onOpenMenu: (menuId: string) => void;
 }

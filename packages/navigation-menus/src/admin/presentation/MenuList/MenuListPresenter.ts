@@ -13,14 +13,12 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractio
 import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
 import { CodeChangedText } from "../CodeChangedText.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
-import type { LanguageCopiesListener } from "../LanguageCopies/abstractions.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
 import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
 import { BlockedCopy } from "../Lifecycle/DeleteMenu/BlockedCopy.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
-import type { IMenuListPresenter } from "./abstractions.js";
 import type { MenuListExpanded } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
 import type { MenuListViewModel } from "./abstractions.js";
@@ -35,7 +33,7 @@ const BUILD_FALLBACK_MS = 60_000;
 const isRunning = (summary: MenuSummary): boolean =>
     summary.build.building || (summary.duplicating && summary.duplicate?.running !== false);
 
-class MenuListPresenterImpl implements IMenuListPresenter {
+class MenuListPresenterImpl implements Abstraction.Interface {
     private dataSource: MenuSummaryDataSource | null = null;
     /** Groups with a retry in flight: a second click sends nothing. */
     private retrying = new Set<string>();
@@ -254,7 +252,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     }
 
     openLanguageCopies(menuId: string): void {
-        const listener: LanguageCopiesListener = {
+        const listener: LanguageCopiesPresenter.Listener = {
             // The list needs nothing from a read; only a change re-reads it.
             copiesRead: () => undefined,
             copiesChanged: () => {

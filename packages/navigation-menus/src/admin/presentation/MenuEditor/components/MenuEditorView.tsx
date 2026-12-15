@@ -23,7 +23,7 @@ import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCo
 import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
 import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { CopyProgressStrip } from "./CopyProgressStrip.js";
 import { DeleteDialogs } from "./DeleteDialogs.js";
 import { EditorDialogs } from "./EditorDialogs.js";
@@ -52,7 +52,7 @@ export interface MenuEditorViewProps {
 type EditorRouteParams = Record<string, string>;
 
 interface EditorProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 const revisionText = (version: number): string =>

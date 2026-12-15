@@ -1,9 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { INavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationNodeType } from "~/api/contracts/index.js";
 
 export interface INodeTypeRegistry {
-    get(type: string): INavigationNodeType | undefined;
-    list(): INavigationNodeType[];
+    get(type: string): NavigationNodeType.Interface | undefined;
+    list(): NavigationNodeType.Interface[];
 }
 
 export const NodeTypeRegistry = createAbstraction<INodeTypeRegistry>(

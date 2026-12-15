@@ -10,7 +10,7 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { BuildStatusVm } from "../BuildStatus/abstractions.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
 
@@ -32,7 +32,7 @@ const createVm = (overrides: Partial<BuildStatusVm> = {}): BuildStatusVm => ({
 });
 
 const renderControl = (vm: BuildStatusVm): void => {
-    const presenter = { build: { vm } } as unknown as IMenuEditorPresenter;
+    const presenter = { build: { vm } } as unknown as MenuEditorPresenter.Interface;
     render(
         <AdminUiProvider>
             <BuildStatusControl presenter={presenter} />

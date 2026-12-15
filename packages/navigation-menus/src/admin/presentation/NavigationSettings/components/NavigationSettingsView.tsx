@@ -26,7 +26,7 @@ import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
 import { useEditorLeaveGuard } from "../../MenuEditor/components/useEditorLeaveGuard.js";
 import { useEditorNotifier } from "../../MenuEditor/components/useEditorNotifier.js";
 import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
-import type { INavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "../abstractions.js";
 import { NavigationSettingsPresenterFeature } from "../feature.js";
 import { CodeChangedAlert } from "./CodeChangedAlert.js";
 import { SettingsScopeList } from "./SettingsScopeList.js";
@@ -47,7 +47,7 @@ const SPLIT_VIEW_NAMESPACE = "navigationMenus.settings";
 const LEFT_PANEL_MAX_SIZE = 300;
 
 interface ScreenProps {
-    presenter: INavigationSettingsPresenter;
+    presenter: NavigationSettingsPresenter.Interface;
 }
 
 export interface NavigationSettingsViewProps {

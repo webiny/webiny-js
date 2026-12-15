@@ -28,7 +28,6 @@ import type { SettingsScope } from "../Settings/SettingsScope.js";
 import type { SettingSegmentItemVm } from "../Settings/SettingsSectionVm.js";
 import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
-import type { INavigationSettingsPresenter } from "./abstractions.js";
 import type { NavigationSettingsInit } from "./abstractions.js";
 import type { NavigationSettingsVm } from "./abstractions.js";
 import type { SettingsNotifier } from "./abstractions.js";
@@ -56,7 +55,7 @@ const REBUILD_STARTING_TEXT = "Starting the rebuild…";
 type IssueMaps = Record<string, Record<string, string>>;
 type WarningMaps = Record<string, Record<string, string[]>>;
 
-class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
+class NavigationSettingsPresenterImpl implements Abstraction.Interface {
     private notifier: SettingsNotifier | null = null;
     private disposed = false;
     private registry = SettingsFieldRegistry.from([]);

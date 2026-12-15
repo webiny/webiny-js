@@ -6,7 +6,7 @@ import { Drawer } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
-import type { ILanguageCopiesPresenter } from "../abstractions.js";
+import type { LanguageCopiesPresenter } from "../abstractions.js";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
 import { CopyLineItem } from "./CopyLineItem.js";
@@ -16,7 +16,7 @@ const DRAWER_TITLE = "Language copies";
 const CREATE_TEXT = "Create language copy";
 
 export interface LanguageCopiesDrawerProps {
-    presenter: ILanguageCopiesPresenter;
+    presenter: LanguageCopiesPresenter.Interface;
     /** The host navigates through its own leave guard. */
     onOpenMenu(menuId: string): void;
 }

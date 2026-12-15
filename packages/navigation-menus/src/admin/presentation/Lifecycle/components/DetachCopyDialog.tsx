@@ -4,10 +4,10 @@ import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
-import type { IDetachCopyPresenter } from "../DetachCopy/abstractions.js";
+import type { DetachCopyPresenter } from "../DetachCopy/abstractions.js";
 
 export interface DetachCopyDialogProps {
-    presenter: IDetachCopyPresenter;
+    presenter: DetachCopyPresenter.Interface;
 }
 
 export const DetachCopyDialog = createReactiveComponent(({ presenter }: DetachCopyDialogProps) => {

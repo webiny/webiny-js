@@ -23,7 +23,7 @@ import { EditorTreeRows } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
 import { searchNodes } from "../searchNodes.js";
 import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
@@ -50,7 +50,7 @@ const noSearchMatchText = (query: string): string => `No nodes match "${query}".
 type Row = NodeDto<EditorTreeRowData>;
 
 export interface NodeTreePanelProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 const listUsageText = (count: number, max: number): string => `${count} of ${max} in this menu`;

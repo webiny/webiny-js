@@ -13,7 +13,7 @@ import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderO
 import type { KeptFormState } from "@webiny/navigation-menus/admin/config/KeptFormState.js";
 import { ListModelChange } from "~/admin/domain/ListModelChange.js";
 import { CmsEntryListFormPresenterFeature } from "./feature.js";
-import type { ICmsEntryListFormPresenter } from "./abstractions.js";
+import type { CmsEntryListFormPresenter } from "./abstractions.js";
 
 type DescribeResult = Result<unknown, DomainError>;
 type FoldersResult = Result<FolderOption[], DomainError>;
@@ -31,7 +31,7 @@ interface ISetupOptions {
 }
 
 interface ISetup {
-    presenter: ICmsEntryListFormPresenter;
+    presenter: CmsEntryListFormPresenter.Interface;
     describe: Mock<DescribeAnswer>;
     folders: Mock<FoldersAnswer>;
 }
@@ -154,7 +154,7 @@ const flush = async (): Promise<void> => {
 
 /** Inits the presenter with data and feeds every `onChange` back as the next props (adopted). */
 const open = (
-    presenter: ICmsEntryListFormPresenter,
+    presenter: CmsEntryListFormPresenter.Interface,
     data: Record<string, unknown>,
     errors: Record<string, string> = {},
     kept: unknown = null,

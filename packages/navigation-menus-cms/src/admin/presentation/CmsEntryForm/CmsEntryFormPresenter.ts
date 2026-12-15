@@ -11,11 +11,10 @@ import { CmsEntryFormPresenter as Abstraction } from "./abstractions.js";
 import type { CmsEntryFormInput } from "./abstractions.js";
 import type { CmsEntryFormVm } from "./abstractions.js";
 import type { CmsEntryPickedState } from "./abstractions.js";
-import type { ICmsEntryFormPresenter } from "./abstractions.js";
 
 const DEBOUNCE_MS = 300;
 
-class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
+class CmsEntryFormPresenterImpl implements Abstraction.Interface {
     private search = "";
     private options: CmsEntryOption[] = [];
     private searching = false;

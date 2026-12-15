@@ -14,7 +14,7 @@ import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { CopyEditorVm } from "../CopyEditor/abstractions.js";
 import type { CopySyncModeVm } from "../CopyEditor/abstractions.js";
-import type { ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 import { CopySyncControls } from "./CopySyncControls.js";
 
@@ -86,7 +86,7 @@ const renderControls = (vm: CopyEditorVm) => {
     };
     render(
         <AdminUiProvider>
-            <CopySyncControls presenter={presenter as unknown as ICopyEditorPresenter} />
+            <CopySyncControls presenter={presenter as unknown as CopyEditorPresenter.Interface} />
         </AdminUiProvider>
     );
     return presenter;
