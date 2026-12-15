@@ -1,4 +1,6 @@
 import React from "react";
+import { useFeature } from "@webiny/app";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { DropdownMenu } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
@@ -15,20 +17,16 @@ import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg"
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as AccountTreeIcon } from "@webiny/icons/account_tree.svg";
-import type { ModelPanelVm } from "~/admin/editor/presentation/editor/abstractions.js";
-import type { ModelWorkflowFilter } from "~/admin/editor/presentation/editor/abstractions.js";
-import type { ModelRowVm } from "~/admin/editor/presentation/editor/abstractions.js";
+import type { ModelWorkflowFilter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
+import type { ModelRowVm } from "~/admin/editor/presentation/modelPanel/abstractions.js";
+import { ModelPanelPresenterFeature } from "~/admin/editor/presentation/modelPanel/feature.js";
 
+// The list, its search and its paging come from the panel presenter; the row actions open dialogs and touch the draft, so the editor runs them.
 export interface ModelPanelProps {
-    panel: ModelPanelVm;
     renderIcon(modelId: string): React.ReactNode;
-    onSearch(search: string): void;
-    onFilter(filter: ModelWorkflowFilter): void;
     onSelect(modelId: string): void;
     onCreateWorkflow(modelId: string): void;
     onDeleteWorkflow(modelId: string): void;
-    onLoadMore(): void;
-    onRetry(): void;
 }
 
 interface ModelRowProps {
@@ -131,15 +129,16 @@ const ModelRow = ({ row, icon, onSelect, onCreateWorkflow, onDeleteWorkflow }: M
 
 // The model panel: label, optional search, rows with icon, name, sub line and indicators, Load more.
 // The rows run edge to edge so their dividers span the panel; everything else keeps the rows' side padding.
-export const ModelPanel = (props: ModelPanelProps) => {
-    const { panel } = props;
+export const ModelPanel = createReactiveComponent(function ModelPanel(props: ModelPanelProps) {
+    const { presenter } = useFeature(ModelPanelPresenterFeature);
+    const panel = presenter.vm;
 
     let searchInput: React.ReactNode = null;
     if (panel.showSearch) {
         searchInput = (
             <Input
                 value={panel.search}
-                onChange={props.onSearch}
+                onChange={search => presenter.setSearch(search)}
                 placeholder="Search models"
                 startIcon={<Icon icon={<SearchIcon />} label={""} size={"sm"} />}
             />
@@ -153,7 +152,7 @@ export const ModelPanel = (props: ModelPanelProps) => {
                 label="Workflow"
                 items={FILTER_ITEMS}
                 value={panel.filter}
-                onChange={value => props.onFilter(value as ModelWorkflowFilter)}
+                onChange={value => presenter.setWorkflowFilter(value as ModelWorkflowFilter)}
                 fullWidth
             />
         );
@@ -197,7 +196,7 @@ export const ModelPanel = (props: ModelPanelProps) => {
             <Alert
                 type="danger"
                 variant="subtle"
-                actions={<Alert.Action text="Try again" onClick={props.onRetry} />}
+                actions={<Alert.Action text="Try again" onClick={() => presenter.retry()} />}
             >
                 {panel.error}
             </Alert>
@@ -212,7 +211,7 @@ export const ModelPanel = (props: ModelPanelProps) => {
                 size="sm"
                 text="Load more"
                 disabled={panel.loadingMore}
-                onClick={props.onLoadMore}
+                onClick={() => presenter.loadMore()}
             />
         );
     }
@@ -243,4 +242,4 @@ export const ModelPanel = (props: ModelPanelProps) => {
             {footer}
         </div>
     );
-};
+});

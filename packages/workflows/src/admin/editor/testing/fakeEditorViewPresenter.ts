@@ -7,15 +7,11 @@ import { createEditorViewModel } from "./createEditorViewModel.js";
 export interface FakeEditorViewPresenter extends WorkflowEditorViewPresenter {
     vm: WorkflowEditorPresenter.ViewModel;
     retry: Mock<WorkflowEditorViewPresenter["retry"]>;
-    retryModels: Mock<WorkflowEditorViewPresenter["retryModels"]>;
     retryOptions: Mock<WorkflowEditorViewPresenter["retryOptions"]>;
-    setSearch: Mock<WorkflowEditorViewPresenter["setSearch"]>;
-    setWorkflowFilter: Mock<WorkflowEditorViewPresenter["setWorkflowFilter"]>;
     createWorkflowForModel: Mock<WorkflowEditorViewPresenter["createWorkflowForModel"]>;
     requestDeleteWorkflowForModel: Mock<
         WorkflowEditorViewPresenter["requestDeleteWorkflowForModel"]
     >;
-    loadMore: Mock<WorkflowEditorViewPresenter["loadMore"]>;
     selectModel: Mock<WorkflowEditorViewPresenter["selectModel"]>;
     createWorkflow: Mock<WorkflowEditorViewPresenter["createWorkflow"]>;
     setName: Mock<WorkflowEditorViewPresenter["setName"]>;
@@ -45,13 +41,9 @@ export const createFakeEditorViewPresenter = (
     return {
         vm,
         retry: vi.fn(),
-        retryModels: vi.fn(),
         retryOptions: vi.fn(),
-        setSearch: vi.fn(),
-        setWorkflowFilter: vi.fn(),
         createWorkflowForModel: vi.fn(),
         requestDeleteWorkflowForModel: vi.fn(),
-        loadMore: vi.fn(),
         selectModel: vi.fn(),
         createWorkflow: vi.fn(),
         setName: vi.fn(),

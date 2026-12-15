@@ -7,7 +7,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
 import { createEditorStepType } from "~/admin/editor/testing/editorFixtures.js";
-import { createStepTypes } from "~/admin/editor/testing/draftFixtures.js";
 import { createWorkflowModelPage } from "~/admin/editor/testing/editorFixtures.js";
 import { createNotificationTransport } from "~/admin/editor/testing/editorFixtures.js";
 import { createWorkflowModelRow } from "~/admin/editor/testing/editorFixtures.js";
@@ -36,7 +35,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     });
 
     it("is loading until the first page arrives, then ready", async () => {
-        const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowModels, panel } = createEditorPresenterSetup();
         const page = createResultDeferred<WorkflowModelPage>();
         listWorkflowModels.execute.mockReturnValue(page.promise);
 
@@ -44,13 +43,13 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
         await vi.waitFor(() => expect(listWorkflowModels.execute).toHaveBeenCalled());
 
         expect(presenter.vm.status).toBe("loading");
-        expect(presenter.vm.panel.loading).toBe(true);
+        expect(panel.vm.loading).toBe(true);
 
         page.resolve(createWorkflowModelPage());
         await pending;
 
         expect(presenter.vm.status).toBe("ready");
-        expect(presenter.vm.panel.loading).toBe(false);
+        expect(panel.vm.loading).toBe(false);
         expect(presenter.vm.error).toBeNull();
     });
 
@@ -80,7 +79,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     });
 
     it("opens the model named by initialModelId instead of the first one", async () => {
-        const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowModels, panel } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
             Result.ok(
                 createWorkflowModelPage({
@@ -94,12 +93,12 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
 
         await presenter.init({ ...params, initialModelId: "page" });
 
-        const active = presenter.vm.panel.rows.filter(row => row.active);
+        const active = panel.vm.rows.filter(row => row.active);
         expect(active.map(row => row.name)).toEqual(["Page"]);
     });
 
     it("opens the first model when initialModelId is unknown or absent", async () => {
-        const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowModels, panel } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
             Result.ok(
                 createWorkflowModelPage({
@@ -113,14 +112,10 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
 
         await presenter.init({ ...params, initialModelId: "missing" });
         expect(presenter.vm.status).toBe("ready");
-        expect(presenter.vm.panel.rows.filter(row => row.active).map(row => row.name)).toEqual([
-            "Article"
-        ]);
+        expect(panel.vm.rows.filter(row => row.active).map(row => row.name)).toEqual(["Article"]);
 
         await presenter.init(params);
-        expect(presenter.vm.panel.rows.filter(row => row.active).map(row => row.name)).toEqual([
-            "Article"
-        ]);
+        expect(panel.vm.rows.filter(row => row.active).map(row => row.name)).toEqual(["Article"]);
     });
 
     it("takes the panel label and the search flag from the app adapter", async () => {
@@ -130,10 +125,10 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
         await cms.presenter.init(cms.params);
         await wb.presenter.init(wb.params);
 
-        expect(cms.presenter.vm.panel.label).toBe("Content models");
-        expect(cms.presenter.vm.panel.showSearch).toBe(true);
-        expect(wb.presenter.vm.panel.label).toBe("Website Builder");
-        expect(wb.presenter.vm.panel.showSearch).toBe(false);
+        expect(cms.panel.vm.label).toBe("Content models");
+        expect(cms.panel.vm.showSearch).toBe(true);
+        expect(wb.panel.vm.label).toBe("Website Builder");
+        expect(wb.panel.vm.showSearch).toBe(false);
         expect(cms.listWorkflowModels.execute).toHaveBeenCalledWith({
             app: "cms",
             search: "",
@@ -167,7 +162,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     });
 
     it("lists the rows render-ready (R280)", async () => {
-        const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowModels, panel } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
             Result.ok(
                 createWorkflowModelPage({
@@ -190,8 +185,8 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
 
         await presenter.init(params);
 
-        expect(presenter.vm.panel.rows.map(row => row.modelId)).toEqual(["blog", "press"]);
-        expect(presenter.vm.panel.rows[0]).toMatchObject({
+        expect(panel.vm.rows.map(row => row.modelId)).toEqual(["blog", "press"]);
+        expect(panel.vm.rows[0]).toMatchObject({
             name: "Blog",
             subLine: "No workflow",
             bound: false
@@ -199,7 +194,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     });
 
     it("opens the first model on its own: a bound workflow loads into the draft", async () => {
-        const { presenter, params, getWorkflow } = createEditorPresenterSetup();
+        const { presenter, params, getWorkflow, panel } = createEditorPresenterSetup();
 
         await presenter.init(params);
 
@@ -215,7 +210,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
         });
         expect(presenter.vm.empty).toBeNull();
         expect(presenter.vm.detail).toBe("workflow");
-        expect(presenter.vm.panel.rows[0]).toMatchObject({ active: true, subLine: "1 step" });
+        expect(panel.vm.rows[0]).toMatchObject({ active: true, subLine: "1 step" });
     });
 
     it("shows the empty state when the first model has no workflow", async () => {
@@ -253,47 +248,26 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
 });
 
 describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
-    it("loads every list and reports each as ready", async () => {
-        const { presenter, params, listAiModels } = createEditorPresenterSetup();
-
-        await presenter.init(params);
-
-        const options = presenter.getOptions();
-        expect(options.stepTypes.status).toBe("ready");
-        expect(options.stepTypes.items.map(item => item.type)).toEqual([
-            "review",
-            "ai",
-            "automation"
-        ]);
-        expect(options.automations).toMatchObject({ status: "ready" });
-        expect(options.automations.items.map(item => item.id)).toEqual(["send-webhook"]);
-        expect(options.transports.items.map(item => item.id)).toEqual(["e-mail"]);
-        expect(options.aiModels).toMatchObject({ status: "ready" });
-        expect(options.aiModels.items.map(item => item.id)).toEqual(["openai/gpt-4o"]);
-        expect(options.aiTools.items.map(item => item.name)).toEqual(["readContent"]);
-        expect(listAiModels.execute).toHaveBeenCalledTimes(1);
-        expect(presenter.vm.optionsBanner).toBeNull();
-    });
-
     it("reports a list as loading while it is pending", async () => {
-        const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
+        const { presenter, params, listNotificationTransports, editorOptions } =
+            createEditorPresenterSetup();
         const transports = createResultDeferred<NotificationTransport[]>();
         listNotificationTransports.execute.mockReturnValue(transports.promise);
 
         const pending = presenter.init(params);
         await vi.waitFor(() => expect(listNotificationTransports.execute).toHaveBeenCalled());
 
-        expect(presenter.getOptions().transports.status).toBe("loading");
+        expect(editorOptions.vm.transports.status).toBe("loading");
         expect(presenter.vm.optionsBanner).toBeNull();
 
         transports.resolve([createNotificationTransport()]);
         await pending;
 
-        expect(presenter.getOptions().transports.status).toBe("ready");
+        expect(editorOptions.vm.transports.status).toBe("ready");
     });
 
     it("never asks for AI models or tools when the AI row has no config schema, and calls them ready and empty", async () => {
-        const { presenter, params, listStepTypes, listAiModels, listAiTools } =
+        const { presenter, editorOptions, params, listStepTypes, listAiModels, listAiTools } =
             createEditorPresenterSetup();
         listStepTypes.execute.mockResolvedValue(
             Result.ok([
@@ -311,27 +285,15 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 
         expect(listAiModels.execute).not.toHaveBeenCalled();
         expect(listAiTools.execute).not.toHaveBeenCalled();
-        const options = presenter.getOptions();
+        const options = editorOptions.vm;
         expect(options.aiModels).toEqual({ status: "ready", items: [] });
         expect(options.aiTools).toEqual({ status: "ready", items: [] });
         expect(presenter.vm.optionsBanner).toBeNull();
     });
 
-    it("never asks for AI models or tools when the AI step type is unavailable", async () => {
-        const { presenter, params, listStepTypes, listAiModels } = createEditorPresenterSetup();
-        const stepTypes = createStepTypes().map(item => {
-            return item.type === "ai" ? { ...item, available: false } : item;
-        });
-        listStepTypes.execute.mockResolvedValue(Result.ok(stepTypes));
-
-        await presenter.init(params);
-
-        expect(listAiModels.execute).not.toHaveBeenCalled();
-        expect(presenter.getOptions().aiModels.status).toBe("ready");
-    });
-
     it("does not request the AI lists when the step types fail, and shows the banner", async () => {
-        const { presenter, params, listStepTypes, listAiModels } = createEditorPresenterSetup();
+        const { presenter, params, listStepTypes, listAiModels, editorOptions } =
+            createEditorPresenterSetup();
         listStepTypes.execute.mockResolvedValueOnce(
             Result.fail(new DomainError({ message: "down" }))
         );
@@ -339,13 +301,14 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
         await presenter.init(params);
 
         expect(listAiModels.execute).not.toHaveBeenCalled();
-        expect(presenter.getOptions().stepTypes).toEqual({ status: "failed", items: [] });
-        expect(presenter.getOptions().aiModels.status).toBe("ready");
+        expect(editorOptions.vm.stepTypes).toEqual({ status: "failed", items: [] });
+        expect(editorOptions.vm.aiModels.status).toBe("ready");
         expect(presenter.vm.optionsBanner).toEqual({ message: "Could not load the step options." });
     });
 
     it("fails one list alone, keeps the others and shows the banner", async () => {
-        const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
+        const { presenter, params, listNotificationTransports, editorOptions } =
+            createEditorPresenterSetup();
         listNotificationTransports.execute.mockResolvedValueOnce(
             Result.fail(new DomainError({ message: "down" }))
         );
@@ -354,7 +317,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 
         expect(presenter.vm.status).toBe("ready");
         expect(presenter.vm.optionsBanner).toEqual({ message: "Could not load the step options." });
-        const options = presenter.getOptions();
+        const options = editorOptions.vm;
         expect(options.transports).toEqual({ status: "failed", items: [] });
         expect(options.automations.status).toBe("ready");
         expect(options.stepTypes.status).toBe("ready");
@@ -362,17 +325,19 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
     });
 
     it("calls an empty list that loaded ready, not failed, and shows no banner", async () => {
-        const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
+        const { presenter, params, listNotificationTransports, editorOptions } =
+            createEditorPresenterSetup();
         listNotificationTransports.execute.mockResolvedValue(Result.ok([]));
 
         await presenter.init(params);
 
-        expect(presenter.getOptions().transports).toEqual({ status: "ready", items: [] });
+        expect(editorOptions.vm.transports).toEqual({ status: "ready", items: [] });
         expect(presenter.vm.optionsBanner).toBeNull();
     });
 
     it("makes the failed list ready and clears the banner when Try again reloads", async () => {
-        const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
+        const { presenter, params, listNotificationTransports, editorOptions } =
+            createEditorPresenterSetup();
         listNotificationTransports.execute.mockResolvedValueOnce(
             Result.fail(new DomainError({ message: "down" }))
         );
@@ -381,19 +346,19 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
         await presenter.retryOptions();
 
         expect(presenter.vm.optionsBanner).toBeNull();
-        expect(presenter.getOptions().transports.status).toBe("ready");
-        expect(presenter.getOptions().transports.items).toHaveLength(1);
+        expect(editorOptions.vm.transports.status).toBe("ready");
+        expect(editorOptions.vm.transports.items).toHaveLength(1);
     });
 
     it("fails a failed AI list with no items and shows the banner", async () => {
-        const { presenter, params, listAiModels } = createEditorPresenterSetup();
+        const { presenter, params, listAiModels, editorOptions } = createEditorPresenterSetup();
         listAiModels.execute.mockResolvedValueOnce(
             Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.init(params);
 
-        const options = presenter.getOptions();
+        const options = editorOptions.vm;
         expect(options.aiModels).toEqual({ status: "failed", items: [] });
         expect(options.aiTools.status).toBe("ready");
         expect(presenter.vm.optionsBanner).not.toBeNull();
@@ -401,8 +366,29 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 });
 
 describe("WorkflowEditorPresenter: dispose", () => {
+    it("resets the model panel, the option lists and the lookups it coordinates", async () => {
+        const { presenter, params, panel, editorOptions, referenceOptions } =
+            createEditorPresenterSetup();
+        await presenter.init(params);
+        expect(panel.vm.rows).not.toEqual([]);
+        expect(editorOptions.vm.stepTypes.status).toBe("ready");
+        expect(referenceOptions.vm.teams.known).not.toEqual([]);
+
+        presenter.dispose();
+
+        expect(panel.vm.rows).toEqual([]);
+        expect(panel.listStatus).toBe("loading");
+        expect(panel.selectedRow).toBeNull();
+        expect(editorOptions.vm.stepTypes).toEqual({ status: "loading", items: [] });
+        expect(editorOptions.vm.aiModels).toEqual({ status: "loading", items: [] });
+        expect(referenceOptions.vm.teams.known).toEqual([]);
+        expect(referenceOptions.vm.references.teams.size).toBe(0);
+        expect(referenceOptions.vm.folders.items).toEqual([]);
+    });
+
     it("resets the state and drops a pending response", async () => {
-        const { presenter, params, listWorkflowModels, getWorkflow } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowModels, getWorkflow, panel } =
+            createEditorPresenterSetup();
         const page = createResultDeferred<WorkflowModelPage>();
         listWorkflowModels.execute.mockReturnValue(page.promise);
         const pending = presenter.init(params);
@@ -413,21 +399,21 @@ describe("WorkflowEditorPresenter: dispose", () => {
         await pending;
 
         expect(presenter.vm.status).toBe("loading");
-        expect(presenter.vm.panel.rows).toEqual([]);
+        expect(panel.vm.rows).toEqual([]);
         expect(getWorkflow.execute).not.toHaveBeenCalled();
     });
 
     it("drops a pending search timer", async () => {
-        const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowModels, panel } = createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowModels.execute.mockClear();
         vi.useFakeTimers();
 
-        presenter.setSearch("art");
+        panel.setSearch("art");
         presenter.dispose();
         await vi.advanceTimersByTimeAsync(1000);
 
         expect(listWorkflowModels.execute).not.toHaveBeenCalled();
-        expect(presenter.vm.panel.search).toBe("");
+        expect(panel.vm.search).toBe("");
     });
 });

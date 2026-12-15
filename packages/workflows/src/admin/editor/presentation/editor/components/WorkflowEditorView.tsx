@@ -7,6 +7,7 @@ import type { Route } from "@webiny/app/features/router/Route.js";
 import { WorkflowEditorModelRouteSync } from "~/admin/editor/mounting/components/WorkflowEditorModelRouteSync.js";
 import type { WorkflowEditorAppAdapter } from "~/admin/editor/WorkflowEditorAppAdapter.js";
 import { WorkflowEditorPresenterFeature } from "~/admin/editor/presentation/editor/feature.js";
+import { ModelPanelPresenterFeature } from "~/admin/editor/presentation/modelPanel/feature.js";
 import { StepDrawer } from "~/admin/editor/presentation/stepDrawer/StepDrawer.js";
 import { WorkflowEditorLayout } from "./WorkflowEditorLayout.js";
 
@@ -29,6 +30,7 @@ export const WorkflowEditorView = createReactiveComponent(function WorkflowEdito
 ) {
     const { app } = props;
     const { presenter } = useFeature(WorkflowEditorPresenterFeature);
+    const { presenter: panel } = useFeature(ModelPanelPresenterFeature);
     const initialModelId = useRef(props.initialModelId).current;
 
     // The per-app mounting components pass a singleton: a new identity would re-run `init` and drop the draft.
@@ -41,7 +43,7 @@ export const WorkflowEditorView = createReactiveComponent(function WorkflowEdito
 
     // A model without a workflow has no flow yet, so its name comes from the open row first.
     const { vm } = presenter;
-    const activeRow = vm.panel.rows.find(row => row.active);
+    const activeRow = panel.vm.rows.find(row => row.active);
     const modelName = activeRow ? activeRow.name : vm.flow.modelName;
 
     let modelBreadcrumb: React.ReactNode = null;
@@ -53,7 +55,7 @@ export const WorkflowEditorView = createReactiveComponent(function WorkflowEdito
 
     let modelRouteSync: React.ReactNode = null;
     if (props.route) {
-        modelRouteSync = <WorkflowEditorModelRouteSync route={props.route} presenter={presenter} />;
+        modelRouteSync = <WorkflowEditorModelRouteSync route={props.route} />;
     }
 
     return (

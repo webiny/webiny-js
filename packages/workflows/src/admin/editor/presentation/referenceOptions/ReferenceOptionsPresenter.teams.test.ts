@@ -13,7 +13,7 @@ import { createWorkflowTeamSummary } from "~/admin/editor/testing/editorFixtures
 import { createWorkflowModelPage } from "~/admin/editor/testing/editorFixtures.js";
 import { createWorkflowModelRow } from "~/admin/editor/testing/editorFixtures.js";
 
-describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review Focus 9)", () => {
+describe("ReferenceOptionsPresenter: team names of the open workflow (R268, Review Focus 9)", () => {
     it("resolves the distinct team ids of every People step with one listTeams call", async () => {
         const { presenter, params, getWorkflow, listWorkflowTeams } = createEditorPresenterSetup();
         getWorkflow.execute.mockResolvedValue(

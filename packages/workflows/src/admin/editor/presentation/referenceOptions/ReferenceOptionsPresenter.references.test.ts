@@ -75,7 +75,7 @@ const fullRules = () => {
     ];
 };
 
-describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)", () => {
+describe("ReferenceOptionsPresenter: saved references (R298, D117, Review Focus 4)", () => {
     it("resolves users, rule teams and folders by id after the workflow loads", async () => {
         const setup = withWorkflow([createRoutingStep(fullRules())]);
         answerUsers(setup, [
@@ -93,7 +93,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
 
         await setup.presenter.init(setup.params);
 
-        const references = setup.presenter.getReferences();
+        const references = setup.referenceOptions.vm.references;
         expect(setup.listWorkflowUsers.execute).toHaveBeenCalledWith({
             search: null,
             ids: ["user-1", "user-2", "user-3"],
@@ -151,7 +151,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             ids: ["team-9"],
             limit: null
         });
-        expect(setup.presenter.getReferences().teams.get("team-1")?.label).toBe("Editors");
+        expect(setup.referenceOptions.vm.references.teams.get("team-1")?.label).toBe("Editors");
     });
 
     it("asks the folder list once, with the model id, and folderExists once per distinct unlisted id", async () => {
@@ -214,7 +214,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
 
         expect(setup.listWorkflowUsers.execute).not.toHaveBeenCalled();
         expect(setup.folderExists.execute).not.toHaveBeenCalled();
-        expect(setup.presenter.getReferences().users.size).toBe(0);
+        expect(setup.referenceOptions.vm.references.users.size).toBe(0);
     });
 
     it("asks 200 user ids per call and merges the answers of concurrent chunks", async () => {
@@ -236,7 +236,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             call => (call[0].ids ?? []).length
         );
         expect(sizes).toEqual([200, 200, 50]);
-        expect(setup.presenter.getReferences().users.size).toBe(450);
+        expect(setup.referenceOptions.vm.references.users.size).toBe(450);
     });
 
     it("shows the options banner when a lookup fails, and retry resolves only the unresolved ids", async () => {
@@ -267,11 +267,11 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         expect(setup.presenter.vm.optionsBanner).toEqual({
             message: "Could not load the step options."
         });
-        expect(setup.presenter.getReferences().users.size).toBe(200);
+        expect(setup.referenceOptions.vm.references.users.size).toBe(200);
 
         setup.listWorkflowUsers.execute.mockClear();
-        setup.presenter.retryReferences();
-        await vi.waitFor(() => expect(setup.presenter.getReferences().users.size).toBe(250));
+        setup.referenceOptions.retryReferences();
+        await vi.waitFor(() => expect(setup.referenceOptions.vm.references.users.size).toBe(250));
 
         expect(setup.listWorkflowUsers.execute).toHaveBeenCalledTimes(1);
         expect(setup.listWorkflowUsers.execute.mock.calls[0][0].ids).toHaveLength(50);
@@ -288,16 +288,21 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         setup.listWorkflowUsers.execute.mockReturnValueOnce(slow.promise);
 
         const loading = setup.presenter.init(setup.params);
-        await vi.waitFor(() => expect(setup.presenter.getReferencesStatus().loading).toBe(true));
+        await vi.waitFor(() =>
+            expect(setup.referenceOptions.vm.referencesStatus.loading).toBe(true)
+        );
         slow.reject(new Error("down"));
         await loading;
 
-        expect(setup.presenter.getReferencesStatus()).toEqual({ loading: false, failed: true });
+        expect(setup.referenceOptions.vm.referencesStatus).toEqual({
+            loading: false,
+            failed: true
+        });
 
         answerUsers(setup, [createListedUser("user-1", "Ada Lovelace")]);
-        setup.presenter.retryReferences();
+        setup.referenceOptions.retryReferences();
         await vi.waitFor(() => {
-            expect(setup.presenter.getReferencesStatus()).toEqual({
+            expect(setup.referenceOptions.vm.referencesStatus).toEqual({
                 loading: false,
                 failed: false
             });
@@ -316,7 +321,10 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
 
         await setup.presenter.init(setup.params);
 
-        expect(setup.presenter.getReferencesStatus()).toEqual({ loading: false, failed: true });
+        expect(setup.referenceOptions.vm.referencesStatus).toEqual({
+            loading: false,
+            failed: true
+        });
     });
 
     it("ends the loading state when the folder existence check fails", async () => {
@@ -334,7 +342,10 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
 
         await setup.presenter.init(setup.params);
 
-        expect(setup.presenter.getReferencesStatus()).toEqual({ loading: false, failed: true });
+        expect(setup.referenceOptions.vm.referencesStatus).toEqual({
+            loading: false,
+            failed: true
+        });
     });
 
     it("loads the folder list again on Try again after it failed, and shows the banner meanwhile", async () => {
@@ -356,12 +367,12 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             message: "Could not load the step options."
         });
         expect(setup.folderExists.execute).not.toHaveBeenCalled();
-        expect(setup.presenter.getReferences().folders.has("f1")).toBe(false);
+        expect(setup.referenceOptions.vm.references.folders.has("f1")).toBe(false);
 
         setup.listAppFolders.execute.mockResolvedValue(Result.ok([{ id: "f1", path: "/News" }]));
         await setup.presenter.retryOptions();
 
-        expect(setup.presenter.getReferences().folders.get("f1")?.label).toBe("/News");
+        expect(setup.referenceOptions.vm.references.folders.get("f1")?.label).toBe("/News");
         expect(setup.presenter.vm.optionsBanner).toBeNull();
     });
 
@@ -374,9 +385,11 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
                 missingIds: []
             })
         );
-        setup.presenter.searchTeams("");
+        setup.referenceOptions.searchTeams("");
         await vi.waitFor(() => {
-            expect(setup.presenter.getReferences().teams.get("team-9")?.label).toBe("Marketing");
+            expect(setup.referenceOptions.vm.references.teams.get("team-9")?.label).toBe(
+                "Marketing"
+            );
         });
         setup.listWorkflowTeams.execute.mockClear();
 
@@ -393,7 +406,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         // The lookups run deferred: let them settle before checking what was asked.
         await flushPromises();
 
-        expect(setup.presenter.getReferencesStatus().loading).toBe(false);
+        expect(setup.referenceOptions.vm.referencesStatus.loading).toBe(false);
         expect(setup.listWorkflowTeams.execute).not.toHaveBeenCalled();
     });
 
@@ -415,7 +428,9 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         });
 
         await vi.waitFor(() => {
-            expect(setup.presenter.getReferences().users.get("user-4")?.label).toBe("Alan Turing");
+            expect(setup.referenceOptions.vm.references.users.get("user-4")?.label).toBe(
+                "Alan Turing"
+            );
         });
     });
 
@@ -465,7 +480,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         slow.resolve({ users: [createListedUser("user-1", "Ada Lovelace")], missingIds: [] });
         await loading;
 
-        expect(setup.presenter.getReferences().users.size).toBe(0);
+        expect(setup.referenceOptions.vm.references.users.size).toBe(0);
     });
 
     it("drops the answer of a lookup that a newer step edit replaced", async () => {
@@ -497,12 +512,16 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             }
         });
         await vi.waitFor(() => {
-            expect(setup.presenter.getReferences().users.get("user-3")?.label).toBe("Alan Turing");
+            expect(setup.referenceOptions.vm.references.users.get("user-3")?.label).toBe(
+                "Alan Turing"
+            );
         });
         slow.resolve({ users: [createListedUser("user-1", "Stale name")], missingIds: [] });
         await loading;
 
-        expect(setup.presenter.getReferences().users.get("user-1")?.label).toBe("Ada Lovelace");
+        expect(setup.referenceOptions.vm.references.users.get("user-1")?.label).toBe(
+            "Ada Lovelace"
+        );
     });
 
     it("does not look a reference up again once every step dropped it", async () => {
@@ -524,11 +543,11 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             }
         });
         setup.listWorkflowUsers.execute.mockClear();
-        setup.presenter.retryReferences();
+        setup.referenceOptions.retryReferences();
         // The retry and its lookups run deferred: let them settle before checking what was asked.
         await flushPromises();
 
-        expect(setup.presenter.getReferencesStatus().loading).toBe(false);
+        expect(setup.referenceOptions.vm.referencesStatus.loading).toBe(false);
         expect(setup.listWorkflowUsers.execute).not.toHaveBeenCalled();
     });
 
@@ -543,7 +562,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             createListedUser("user-2", "Grace Hopper")
         ]);
         await setup.presenter.init(setup.params);
-        expect(setup.presenter.getReferences().users.has("user-1")).toBe(true);
+        expect(setup.referenceOptions.vm.references.users.has("user-1")).toBe(true);
         setup.storeWorkflow.execute.mockResolvedValue(
             Result.ok(
                 createEditorWorkflow({
@@ -561,7 +580,9 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         await setup.presenter.save();
 
         await vi.waitFor(() => {
-            expect(setup.presenter.getReferences().users.get("user-2")?.label).toBe("Grace Hopper");
+            expect(setup.referenceOptions.vm.references.users.get("user-2")?.label).toBe(
+                "Grace Hopper"
+            );
         });
         expect(setup.listWorkflowUsers.execute).toHaveBeenCalledWith({
             search: null,
@@ -569,11 +590,11 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             teamIds: null,
             limit: null
         });
-        expect(setup.presenter.getReferences().users.has("user-1")).toBe(false);
+        expect(setup.referenceOptions.vm.references.users.has("user-1")).toBe(false);
     });
 });
 
-describe("WorkflowEditorPresenter: teams off (R290, R309, Review Focus 5)", () => {
+describe("ReferenceOptionsPresenter: teams off (R290, R309, Review Focus 5)", () => {
     const withTeamsOff = (steps: EditorStep[]): EditorPresenterSetup => {
         const setup = withWorkflow(steps);
         setup.listStepTypes.execute.mockResolvedValue(
@@ -597,7 +618,7 @@ describe("WorkflowEditorPresenter: teams off (R290, R309, Review Focus 5)", () =
         expect(setup.listWorkflowUsers.execute).not.toHaveBeenCalled();
         expect(setup.listAppFolders.execute).not.toHaveBeenCalled();
         expect(setup.folderExists.execute).not.toHaveBeenCalled();
-        expect(setup.presenter.getReferences().users.size).toBe(0);
+        expect(setup.referenceOptions.vm.references.users.size).toBe(0);
         expect(setup.presenter.vm.optionsBanner).toBeNull();
     });
 

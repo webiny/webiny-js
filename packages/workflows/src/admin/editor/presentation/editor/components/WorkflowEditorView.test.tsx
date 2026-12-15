@@ -11,6 +11,10 @@ import type { WorkflowEditorAppAdapter } from "~/admin/editor/WorkflowEditorAppA
 import { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
 import { SortablePresenter } from "@webiny/app-admin/presentation/sortable/index.js";
 import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
+import { FakeModelPanelPresenter } from "~/admin/editor/testing/fakeModelPanelPresenter.js";
+import { createModelPanelVm } from "~/admin/editor/testing/createModelPanelVm.js";
+import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
+import type { IModelPanelViewModel } from "~/admin/editor/presentation/modelPanel/abstractions.js";
 import { createEditorViewModel } from "~/admin/editor/testing/createEditorViewModel.js";
 import { createFakeEditorViewPresenter } from "~/admin/editor/testing/fakeEditorViewPresenter.js";
 import { createFakeSortable } from "~/admin/editor/testing/fakeSortablePresenter.js";
@@ -59,7 +63,8 @@ const app = {
 const createSetup = (
     status: "loading" | "ready",
     openStepId: string | null = null,
-    overrides: Partial<WorkflowEditorPresenter.ViewModel> = {}
+    overrides: Partial<WorkflowEditorPresenter.ViewModel> = {},
+    panelVm: IModelPanelViewModel = createModelPanelVm()
 ) => {
     const fake = createFakeEditorViewPresenter(
         createEditorViewModel({ status, openStepId, ...overrides })
@@ -74,6 +79,7 @@ const createSetup = (
         presenter as unknown as WorkflowEditorPresenter.Interface
     );
     container.registerInstance(SortablePresenter, createFakeSortable());
+    container.registerInstance(ModelPanelPresenter, new FakeModelPanelPresenter(panelVm));
     return { container, init, dispose, presenter };
 };
 
@@ -172,12 +178,13 @@ describe("WorkflowEditorView", () => {
     });
 
     it("keeps the model breadcrumb for a model without a workflow", () => {
-        const base = createEditorViewModel();
-        const { container } = createSetup("ready", null, {
-            detail: "empty",
-            panel: { ...base.panel, rows: [{ ...base.panel.rows[0], active: true }] },
-            flow: { steps: [], stepsError: null, modelName: "" }
-        });
+        const base = createModelPanelVm();
+        const { container } = createSetup(
+            "ready",
+            null,
+            { detail: "empty", flow: { steps: [], stepsError: null, modelName: "" } },
+            createModelPanelVm({ rows: [{ ...base.rows[0], active: true }] })
+        );
 
         renderWithContainer(
             <WorkflowEditorView app={app} breadcrumbName="cms.workflows" />,

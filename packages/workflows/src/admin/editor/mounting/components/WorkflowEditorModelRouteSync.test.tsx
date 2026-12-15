@@ -5,7 +5,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { act } from "@testing-library/react";
-import { observable, runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
 import { SortablePresenter } from "@webiny/app-admin/presentation/sortable/index.js";
@@ -15,6 +14,9 @@ import { WorkflowEditorView } from "~/admin/editor/presentation/editor/component
 import { Route } from "@webiny/app/features/router/Route.js";
 import { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
 import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
+import { FakeModelPanelPresenter } from "~/admin/editor/testing/fakeModelPanelPresenter.js";
+import { createModelPanelVm } from "~/admin/editor/testing/createModelPanelVm.js";
+import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
 import { createEditorViewModel } from "~/admin/editor/testing/createEditorViewModel.js";
 import type { WorkflowEditorAppAdapter } from "~/admin/editor/WorkflowEditorAppAdapter.js";
 
@@ -72,30 +74,22 @@ const app = {
     renderModelIcon: () => null
 } as unknown as WorkflowEditorAppAdapter;
 
-/*
- * The feature is transient, so every resolve is a new presenter. Only the first one is the view's
- * own (the one with rows); a second resolve gets an empty, never-initialised presenter.
- */
 const setup = (activeModelId: string | null, urlParams: Record<string, unknown> = {}) => {
     hoisted.params = urlParams;
     hoisted.replaceRouteParams.mockClear();
-    const base = createEditorViewModel();
-    const vm = observable({ ...base, panel: { ...base.panel, rows: createRows(activeModelId) } });
-    const emptyVm = createEditorViewModel();
-    emptyVm.panel.rows = [];
-    let resolved = 0;
+    const panel = new FakeModelPanelPresenter(
+        createModelPanelVm({ rows: createRows(activeModelId) })
+    );
+    const fake = createFakeEditorViewPresenter(createEditorViewModel());
     const container = new Container();
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(SortablePresenter, createFakeSortable());
-    container.registerFactory(WorkflowEditorPresenter, () => {
-        const fake = createFakeEditorViewPresenter(resolved === 0 ? vm : emptyVm);
-        resolved++;
-        return {
-            ...fake,
-            init: vi.fn(),
-            dispose: vi.fn()
-        } as unknown as WorkflowEditorPresenter.Interface;
-    });
+    container.registerInstance(ModelPanelPresenter, panel);
+    container.registerInstance(WorkflowEditorPresenter, {
+        ...fake,
+        init: vi.fn(),
+        dispose: vi.fn()
+    } as unknown as WorkflowEditorPresenter.Interface);
     renderWithContainer(
         <WorkflowEditorView app={app} route={route} breadcrumbName="cms.workflows" />,
         container
@@ -103,9 +97,7 @@ const setup = (activeModelId: string | null, urlParams: Record<string, unknown> 
     const handle: ViewModelHandle = {
         open: async (modelId: string) => {
             await act(async () => {
-                runInAction(() => {
-                    vm.panel.rows = createRows(modelId);
-                });
+                panel.setVm(createModelPanelVm({ rows: createRows(modelId) }));
             });
         }
     };

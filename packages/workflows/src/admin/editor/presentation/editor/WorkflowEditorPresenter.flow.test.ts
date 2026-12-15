@@ -53,7 +53,7 @@ const setupWithoutWorkflow = (appKind: "cms" | "wb" = "cms") => {
 
 describe("WorkflowEditorPresenter: create a workflow (R276, R280)", () => {
     it("starts a draft named {Model} review that is dirty and has no steps", async () => {
-        const { presenter, params } = setupWithoutWorkflow();
+        const { presenter, params, panel } = setupWithoutWorkflow();
         await presenter.init(params);
 
         presenter.createWorkflow();
@@ -66,7 +66,7 @@ describe("WorkflowEditorPresenter: create a workflow (R276, R280)", () => {
             canDelete: false
         });
         expect(presenter.vm.flow).toEqual({ steps: [], stepsError: null, modelName: "Article" });
-        expect(presenter.vm.panel.rows[0]).toMatchObject({ unsaved: true, bound: false });
+        expect(panel.vm.rows[0]).toMatchObject({ unsaved: true, bound: false });
     });
 
     it("names a Website Builder draft after Pages", async () => {

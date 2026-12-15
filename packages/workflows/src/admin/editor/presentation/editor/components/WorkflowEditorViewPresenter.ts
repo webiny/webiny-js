@@ -9,13 +9,9 @@ export type WorkflowEditorViewPresenter = Pick<
     WorkflowEditorPresenter.Interface,
     | "vm"
     | "retry"
-    | "retryModels"
     | "retryOptions"
-    | "setSearch"
-    | "setWorkflowFilter"
     | "createWorkflowForModel"
     | "requestDeleteWorkflowForModel"
-    | "loadMore"
     | "selectModel"
     | "createWorkflow"
     | "setName"

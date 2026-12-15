@@ -28,6 +28,12 @@ import type { WorkflowTeamList } from "~/admin/editor/domain/types.js";
 import { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
 import type { WorkflowEditorInitParams } from "~/admin/editor/presentation/editor/abstractions.js";
 import { WorkflowEditorPresenterFeature } from "~/admin/editor/presentation/editor/feature.js";
+import { EditorOptionsPresenter } from "~/admin/editor/presentation/editorOptions/abstractions.js";
+import { EditorOptionsPresenterFeature } from "~/admin/editor/presentation/editorOptions/feature.js";
+import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
+import { ModelPanelPresenterFeature } from "~/admin/editor/presentation/modelPanel/feature.js";
+import { ReferenceOptionsPresenter } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
 import { createStepTypes } from "~/admin/editor/testing/draftFixtures.js";
 import { createWebhookAutomation } from "~/admin/editor/testing/draftFixtures.js";
 import { createAiModel } from "~/admin/editor/testing/editorFixtures.js";
@@ -67,6 +73,10 @@ export interface EditorPresenterSetupOptions {
 
 export interface EditorPresenterSetup {
     presenter: WorkflowEditorPresenter.Interface;
+    // The singletons the editor coordinates, resolved from the same container.
+    panel: ModelPanelPresenter.Interface;
+    editorOptions: EditorOptionsPresenter.Interface;
+    referenceOptions: ReferenceOptionsPresenter.Interface;
     container: Container;
     listWorkflowModels: FakeListWorkflowModelsUseCase;
     getWorkflow: FakeGetWorkflowUseCase;
@@ -176,13 +186,22 @@ export const createEditorPresenterSetup = (
     container.registerInstance(InspectRoutingUseCase, inspectRouting);
     container.registerInstance(FolderExistsUseCase, folderExists);
     container.registerInstance(ListAppFoldersUseCase, listAppFolders);
+    ModelPanelPresenterFeature.register(container);
+    EditorOptionsPresenterFeature.register(container);
+    ReferenceOptionsPresenterFeature.register(container);
     WorkflowEditorPresenterFeature.register(container);
     const presenter = container.resolve(WorkflowEditorPresenter);
+    const panel = container.resolve(ModelPanelPresenter);
+    const editorOptions = container.resolve(EditorOptionsPresenter);
+    const referenceOptions = container.resolve(ReferenceOptionsPresenter);
 
     const params: WorkflowEditorInitParams = { app };
 
     return {
         presenter,
+        panel,
+        editorOptions,
+        referenceOptions,
         container,
         listWorkflowModels,
         getWorkflow,

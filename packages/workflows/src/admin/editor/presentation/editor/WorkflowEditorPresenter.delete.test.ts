@@ -61,7 +61,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
     });
 
     it("deletes on confirm: closes the draft, unbinds the row and toasts", async () => {
-        const { presenter, params, deleteWorkflow, toasts } = createEditorPresenterSetup();
+        const { presenter, params, deleteWorkflow, toasts, panel } = createEditorPresenterSetup();
         await presenter.init(params);
         presenter.requestDelete();
 
@@ -71,7 +71,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
         expect(presenter.vm.dialog).toBeNull();
         expect(presenter.vm.header).toBeNull();
         expect(presenter.vm.empty?.title).toBe("Article has no workflow");
-        expect(presenter.vm.panel.rows[0]).toMatchObject({ bound: false, subLine: "No workflow" });
+        expect(panel.vm.rows[0]).toMatchObject({ bound: false, subLine: "No workflow" });
         expect(toasts.success).toHaveBeenCalledWith("Workflow deleted");
     });
 

@@ -1,13 +1,12 @@
 import { useEffect } from "react";
+import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useRoute } from "@webiny/app-admin";
 import type { Route } from "@webiny/app/features/router/Route.js";
-import type { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
+import { ModelPanelPresenterFeature } from "~/admin/editor/presentation/modelPanel/feature.js";
 
 export interface WorkflowEditorModelRouteSyncProps {
     route: Route<any>;
-    // The editor view's own presenter; the feature is transient, so this must never be resolved again.
-    presenter: Pick<WorkflowEditorPresenter.Interface, "vm">;
 }
 
 /*
@@ -19,8 +18,9 @@ export interface WorkflowEditorModelRouteSyncProps {
 export const WorkflowEditorModelRouteSync = createReactiveComponent(
     (props: WorkflowEditorModelRouteSyncProps) => {
         const { route: matched, replaceRouteParams } = useRoute(props.route);
+        const { presenter } = useFeature(ModelPanelPresenterFeature);
 
-        const activeRow = props.presenter.vm.panel.rows.find(row => row.active);
+        const activeRow = presenter.vm.rows.find(row => row.active);
         let activeModelId: string | undefined;
         if (activeRow) {
             activeModelId = activeRow.modelId;

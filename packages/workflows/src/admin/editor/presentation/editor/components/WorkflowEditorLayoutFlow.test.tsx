@@ -12,6 +12,7 @@ import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
 import { SortablePresenter } from "@webiny/app-admin/presentation/sortable/index.js";
+import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
 import type { StepCardVm } from "~/admin/editor/presentation/editor/abstractions.js";
 import type { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
 import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
@@ -19,6 +20,7 @@ import { createEditorViewModel } from "~/admin/editor/testing/createEditorViewMo
 import { createWorkflowHeaderVm } from "~/admin/editor/testing/createEditorViewModel.js";
 import { fakeViewApp } from "~/admin/editor/testing/fakeViewApp.js";
 import { createFakeEditorViewPresenter } from "~/admin/editor/testing/fakeEditorViewPresenter.js";
+import { FakeModelPanelPresenter } from "~/admin/editor/testing/fakeModelPanelPresenter.js";
 import { createFakeSortable } from "~/admin/editor/testing/fakeSortablePresenter.js";
 import { createDialogVm } from "~/admin/editor/testing/createDialogVm.js";
 import { WorkflowEditorLayout } from "./WorkflowEditorLayout.js";
@@ -68,13 +70,17 @@ const STEPS: StepCardVm[] = [
 
 const HEADER = createWorkflowHeaderVm({ canSave: false });
 
-const renderLayout = (overrides: Partial<WorkflowEditorPresenter.ViewModel> = {}) => {
+const renderLayout = (
+    overrides: Partial<WorkflowEditorPresenter.ViewModel> = {},
+    panel = new FakeModelPanelPresenter()
+) => {
     const presenter = createFakeEditorViewPresenter(
         createEditorViewModel({ detail: "workflow", header: HEADER, ...overrides })
     );
     const container = new Container();
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(SortablePresenter, createFakeSortable());
+    container.registerInstance(ModelPanelPresenter, panel);
     renderWithContainer(
         <WorkflowEditorLayout
             presenter={presenter}

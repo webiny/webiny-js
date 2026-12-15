@@ -53,6 +53,8 @@ import type { AutomationFormValues } from "~/admin/editor/presentation/stepForm/
 import type { CommonFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
 import type { PeopleFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
 import type { StepFormOptions } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";
+import { EditorOptionsPresenter } from "~/admin/editor/presentation/editorOptions/abstractions.js";
+import { ReferenceOptionsPresenter } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { StepDrawerPresenter as Abstraction } from "./abstractions.js";
 import type { StepDrawerSource } from "./abstractions.js";
 import type { StepKind } from "~/admin/domain/workflow/StepType.js";
@@ -112,10 +114,16 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
     private testRouting: TestRoutingState = createTestRoutingState();
     private testToken = 0;
 
-    constructor(private formModelFactory: FormModelFactory.Interface) {
+    constructor(
+        private formModelFactory: FormModelFactory.Interface,
+        private options: EditorOptionsPresenter.Interface,
+        private referenceOptions: ReferenceOptionsPresenter.Interface
+    ) {
         makeAutoObservable<
             StepDrawerPresenterImpl,
             | "formModelFactory"
+            | "options"
+            | "referenceOptions"
             | "source"
             | "step"
             | "form"
@@ -129,6 +137,8 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             | "testToken"
         >(this, {
             formModelFactory: false,
+            options: false,
+            referenceOptions: false,
             source: observableRef,
             step: observableRef,
             form: observableRef,
@@ -159,7 +169,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
         let typeLabel = "";
         if (source !== null && step !== null) {
-            typeLabel = StepType.from(step.type, source.getOptions().stepTypes.items).label;
+            typeLabel = StepType.from(step.type, this.options.vm.stepTypes.items).label;
         }
 
         const readOnly = this.isReadOnly();
@@ -214,8 +224,8 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             return createEmptyStepFormOptions();
         }
 
-        const options = source.getOptions();
-        const teamOptions = source.getTeamOptions();
+        const options = this.options.vm;
+        const teamOptions = this.referenceOptions.vm.teams;
         const namespace = source.getNamespace();
         const automationId = this.getFieldString("automationId");
         const readOnly = this.isReadOnly();
@@ -241,11 +251,11 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         const heldIds = [...this.getSelectedTeamIds(), ...this.getSettingTeamIds()];
         const selectedTeams = teamOptions.known.filter(team => heldIds.includes(team.id));
         const stepTeamIds = this.getSelectedTeamIds();
-        const userOptions = source.getUserOptions();
-        const memberOptions = source.getTargetMemberOptions(stepTeamIds);
-        const folderOptions = source.getFolderOptions();
-        const references = source.getReferences();
-        const referencesStatus = source.getReferencesStatus();
+        const userOptions = this.referenceOptions.vm.users;
+        const memberOptions = this.referenceOptions.getTargetMembers(stepTeamIds);
+        const folderOptions = this.referenceOptions.vm.folders;
+        const references = this.referenceOptions.vm.references;
+        const referencesStatus = this.referenceOptions.vm.referencesStatus;
 
         return {
             ...createEmptyStepFormOptions(),
@@ -253,11 +263,11 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 loading: teamOptions.loading,
                 failed: teamOptions.failed,
                 retry: () => {
-                    void source.retryTeams();
+                    void this.referenceOptions.retryTeams();
                 },
                 options: teamOptions.results.map(toTeamPickerOption),
                 selected: selectedTeams.map(toTeamPickerOption),
-                search: query => source.searchTeams(query)
+                search: query => this.referenceOptions.searchTeams(query)
             },
             transports: {
                 loading: options.transports.status === "loading",
@@ -319,34 +329,34 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             users: {
                 loading: userOptions.loading,
                 failed: userOptions.failed,
-                retry: () => source.retryUsers(),
+                retry: () => this.referenceOptions.retryUsers(),
                 items: userOptions.items,
                 selected: userOptions.selected,
-                searchUsers: query => source.searchUsers(query)
+                searchUsers: query => this.referenceOptions.searchUsers(query)
             },
             targetMembers: {
                 loading: memberOptions.loading,
                 failed: memberOptions.failed,
-                retry: () => source.retryTargetMembers(stepTeamIds),
+                retry: () => this.referenceOptions.retryTargetMembers(stepTeamIds),
                 items: memberOptions.items,
                 selected: memberOptions.selected,
                 searchTargetMembers: (teamIds, search) => {
-                    source.searchTargetMembers(teamIds, search);
+                    this.referenceOptions.searchTargetMembers(teamIds, search);
                 }
             },
             folders: {
                 loading: folderOptions.loading,
                 failed: folderOptions.failed,
                 // `retryReferences` loads a failed folder list again and resolves what is left.
-                retry: () => source.retryReferences(),
+                retry: () => this.referenceOptions.retryReferences(),
                 items: folderOptions.items,
-                folderType: source.getFolderType()
+                folderType: this.referenceOptions.vm.folderType
             },
             references: {
                 references,
                 loading: referencesStatus.loading,
                 failed: referencesStatus.failed,
-                retry: () => source.retryReferences()
+                retry: () => this.referenceOptions.retryReferences()
             }
         };
     }
@@ -363,8 +373,8 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.step = toJS(step);
         this.kind = StepType.from(step.type).kind;
         if (this.kind === "review" && !this.isReadOnly()) {
-            source.searchTeams("");
-            source.searchUsers("");
+            this.referenceOptions.searchTeams("");
+            this.referenceOptions.searchUsers("");
         }
 
         this.buildForm();
@@ -505,7 +515,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             if (token !== this.testToken) {
                 return;
             }
-            const references = source.getReferences();
+            const references = this.referenceOptions.vm.references;
             const result = composeTestRoutingResult(inspection, {
                 rules: input.rules,
                 strategy: input.strategy,
@@ -617,7 +627,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         // A list that reloads is empty until it is ready again: a rebuild then would drop the settings.
         const stopDefinitions = reaction(
             () => {
-                const automations = source.getOptions().automations;
+                const automations = this.options.vm.automations;
                 return automations.status === "ready" ? automations.items : null;
             },
             items => {
@@ -634,8 +644,8 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 this.rebuildKeepingEdits();
                 // The searches skipped while read-only run now (the member search follows its own key).
                 if (!readOnly && this.kind === "review") {
-                    source.searchTeams("");
-                    source.searchUsers("");
+                    this.referenceOptions.searchTeams("");
+                    this.referenceOptions.searchUsers("");
                 }
             }
         );
@@ -662,7 +672,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             () => {
                 if (this.kind === "review" && !this.isReadOnly()) {
                     const teamIds = this.getSelectedTeamIds();
-                    source.searchTargetMembers(teamIds, "");
+                    this.referenceOptions.searchTargetMembers(teamIds, "");
                 }
             },
             { fireImmediately: true }
@@ -864,7 +874,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
         const rules = this.getFormRules();
         const stepTeamIds = this.getSelectedTeamIds();
-        const references = source.getReferences();
+        const references = this.referenceOptions.vm.references;
         return getRuleIssues(rules, { stepTeamIds, references });
     }
 
@@ -1079,14 +1089,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             hasTeamSetting(definition.settingsSchema) &&
             this.source !== null
         ) {
-            this.source.searchTeams("");
+            this.referenceOptions.searchTeams("");
         }
         if (
             definition !== null &&
             hasUserSetting(definition.settingsSchema) &&
             this.source !== null
         ) {
-            this.source.searchUsers("");
+            this.referenceOptions.searchUsers("");
         }
         this.storedSettings = settingsValue;
         this.form = form;
@@ -1117,7 +1127,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         if (id === null || this.source === null) {
             return null;
         }
-        const definitions = this.source.getOptions().automations.items;
+        const definitions = this.options.vm.automations.items;
         return definitions.find(definition => definition.id === id) ?? null;
     }
 
@@ -1255,5 +1265,5 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
 export const StepDrawerPresenter = Abstraction.createImplementation({
     implementation: StepDrawerPresenterImpl,
-    dependencies: [FormModelFactory]
+    dependencies: [FormModelFactory, EditorOptionsPresenter, ReferenceOptionsPresenter]
 });

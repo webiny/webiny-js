@@ -77,8 +77,9 @@ const createSetup = (step: EditorStep, configure?: (source: FakeStepDrawerSource
     IdentityContextFeature.register(container);
     FormModelFeature.register(container);
     StepDrawerPresenterFeature.register(container);
-    const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
     const source = new FakeStepDrawerSource([step]);
+    source.registerIn(container);
+    const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
     if (configure) {
         configure(source);
     }

@@ -47,46 +47,6 @@ const setupWithThreeModels = () => {
     return setup;
 };
 
-describe("WorkflowEditorPresenter: workflow filter", () => {
-    it("starts with All and shows the control for the CMS only", async () => {
-        const cms = createEditorPresenterSetup();
-        await cms.presenter.init(cms.params);
-
-        expect(cms.presenter.vm.panel.filter).toBe("all");
-        expect(cms.presenter.vm.panel.showFilter).toBe(true);
-    });
-
-    it("reloads from the first page with hasWorkflow true, false and null", async () => {
-        const { presenter, params, listWorkflowModels } = setupWithThreeModels();
-        await presenter.init(params);
-        listWorkflowModels.execute.mockClear();
-
-        presenter.setWorkflowFilter("with");
-        await Promise.resolve();
-        presenter.setWorkflowFilter("without");
-        await Promise.resolve();
-        presenter.setWorkflowFilter("all");
-        await Promise.resolve();
-
-        expect(listWorkflowModels.execute.mock.calls.map(call => call[0])).toEqual([
-            { app: "cms", search: "", hasWorkflow: true, limit: 20, after: null },
-            { app: "cms", search: "", hasWorkflow: false, limit: 20, after: null },
-            { app: "cms", search: "", hasWorkflow: null, limit: 20, after: null }
-        ]);
-        expect(presenter.vm.panel.filter).toBe("all");
-    });
-
-    it("does not reload for the filter that is already set", async () => {
-        const { presenter, params, listWorkflowModels } = setupWithThreeModels();
-        await presenter.init(params);
-        listWorkflowModels.execute.mockClear();
-
-        presenter.setWorkflowFilter("all");
-
-        expect(listWorkflowModels.execute).not.toHaveBeenCalled();
-    });
-});
-
 describe("WorkflowEditorPresenter: row menu", () => {
     it("Create workflow opens the model and starts a new draft for it", async () => {
         const { presenter, params } = setupWithThreeModels();

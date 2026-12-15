@@ -62,7 +62,7 @@ describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
     });
 
     it("makes the returned workflow the baseline, updates the row and toasts", async () => {
-        const { presenter, params, storeWorkflow, toasts } = createEditorPresenterSetup();
+        const { presenter, params, storeWorkflow, toasts, panel } = createEditorPresenterSetup();
         await presenter.init(params);
         presenter.setName("Renamed");
         const saved: EditorWorkflow = createEditorWorkflow({
@@ -79,7 +79,7 @@ describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
             saving: false,
             canSave: false
         });
-        expect(presenter.vm.panel.rows[0].subLine).toBe("1 step");
+        expect(panel.vm.rows[0].subLine).toBe("1 step");
         expect(toasts.success).toHaveBeenCalledWith("Workflow saved");
         expect(presenter.vm.saveBanner).toBeNull();
 
@@ -123,7 +123,7 @@ describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
             teams: ["team-1"],
             assignment: { strategy: "none", allowManualPick: false, rules: [] }
         });
-        expect(setup.presenter.vm.panel.rows[0]).toMatchObject({ bound: true, subLine: "1 step" });
+        expect(setup.panel.vm.rows[0]).toMatchObject({ bound: true, subLine: "1 step" });
         expect(setup.presenter.vm.header?.canDelete).toBe(true);
     });
 
@@ -297,7 +297,7 @@ describe("WorkflowEditorPresenter: a save in flight (R277, Review Focus 8)", () 
     };
 
     it("ignores a model switch while the store call runs, then finishes cleanly", async () => {
-        const { presenter, params, getWorkflow, storeWorkflow, toasts } = withTwoModels();
+        const { presenter, params, getWorkflow, storeWorkflow, toasts, panel } = withTwoModels();
         await presenter.init(params);
         presenter.setName("Changed");
         const pending = createResultDeferred<EditorWorkflow>();
@@ -316,7 +316,7 @@ describe("WorkflowEditorPresenter: a save in flight (R277, Review Focus 8)", () 
 
         expect(presenter.vm.header).toMatchObject({ name: "Changed", saving: false, dirty: false });
         expect(toasts.success).toHaveBeenCalledWith("Workflow saved");
-        expect(presenter.vm.panel.rows.map(row => row.active)).toEqual([true, false]);
+        expect(panel.vm.rows.map(row => row.active)).toEqual([true, false]);
     });
 
     it("toasts nothing when the editor was disposed while the store ran", async () => {

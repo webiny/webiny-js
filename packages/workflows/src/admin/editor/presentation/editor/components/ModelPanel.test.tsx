@@ -7,9 +7,12 @@ import { vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
-import type { ModelPanelVm } from "~/admin/editor/presentation/editor/abstractions.js";
-import type { ModelRowVm } from "~/admin/editor/presentation/editor/abstractions.js";
-import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
+import { Container } from "@webiny/di";
+import type { IModelPanelViewModel } from "~/admin/editor/presentation/modelPanel/abstractions.js";
+import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
+import { FakeModelPanelPresenter } from "~/admin/editor/testing/fakeModelPanelPresenter.js";
+import type { ModelRowVm } from "~/admin/editor/presentation/modelPanel/abstractions.js";
+import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
 import { ModelPanel } from "./ModelPanel.js";
 import type { ModelPanelProps } from "./ModelPanel.js";
 
@@ -33,7 +36,7 @@ const AUTHOR: ModelRowVm = {
     actionsDisabled: false
 };
 
-const createPanel = (overrides: Partial<ModelPanelVm> = {}): ModelPanelVm => {
+const createPanel = (overrides: Partial<IModelPanelViewModel> = {}): IModelPanelViewModel => {
     return {
         label: "Content models",
         showSearch: true,
@@ -50,19 +53,19 @@ const createPanel = (overrides: Partial<ModelPanelVm> = {}): ModelPanelVm => {
     };
 };
 
-const createProps = (overrides: Partial<ModelPanelProps> = {}): ModelPanelProps => {
-    return {
-        panel: createPanel(),
+// The list and its commands come from the panel presenter; the row actions are props.
+const renderPanel = (panel: IModelPanelViewModel = createPanel()) => {
+    const presenter = new FakeModelPanelPresenter(panel);
+    const container = new Container();
+    container.registerInstance(ModelPanelPresenter, presenter);
+    const props: ModelPanelProps = {
         renderIcon: modelId => <span data-testid={`icon-${modelId}`} />,
-        onSearch: vi.fn(),
-        onFilter: vi.fn(),
         onSelect: vi.fn(),
         onCreateWorkflow: vi.fn(),
-        onDeleteWorkflow: vi.fn(),
-        onLoadMore: vi.fn(),
-        onRetry: vi.fn(),
-        ...overrides
+        onDeleteWorkflow: vi.fn()
     };
+    const result = renderWithContainer(<ModelPanel {...props} />, container);
+    return { props, presenter, unmount: result.unmount };
 };
 
 const rowOf = (name: string): HTMLElement => {
@@ -76,7 +79,7 @@ const openMenu = (name: string): void => {
 
 describe("ModelPanel", () => {
     it("renders the label, the rows, their sub lines and the app's icons", () => {
-        renderWithAdminUi(<ModelPanel {...createProps()} />);
+        renderPanel();
 
         expect(screen.getByText("Content models")).toBeTruthy();
         expect(within(rowOf("Article")).getByText("3 steps")).toBeTruthy();
@@ -86,7 +89,7 @@ describe("ModelPanel", () => {
     });
 
     it("runs the rows edge to edge, outside the padded controls", () => {
-        renderWithAdminUi(<ModelPanel {...createProps()} />);
+        renderPanel();
 
         const controls = document.querySelector('[data-role="model-panel-controls"]')!;
         expect(controls.contains(screen.getByText("Content models"))).toBe(true);
@@ -95,7 +98,7 @@ describe("ModelPanel", () => {
     });
 
     it("marks the open row, the bound indicator and the Unsaved tag", () => {
-        renderWithAdminUi(<ModelPanel {...createProps()} />);
+        renderPanel();
 
         const article = rowOf("Article");
         expect(article.getAttribute("aria-current")).toBe("true");
@@ -110,8 +113,7 @@ describe("ModelPanel", () => {
     });
 
     it("selects a model on a row click", () => {
-        const props = createProps();
-        renderWithAdminUi(<ModelPanel {...props} />);
+        const { props } = renderPanel();
 
         fireEvent.click(screen.getByText("Author"));
 
@@ -120,8 +122,7 @@ describe("ModelPanel", () => {
     });
 
     it("selects a model with the keyboard", () => {
-        const props = createProps();
-        renderWithAdminUi(<ModelPanel {...props} />);
+        const { props } = renderPanel();
 
         fireEvent.keyDown(rowOf("Author"), { key: "Enter" });
 
@@ -129,47 +130,41 @@ describe("ModelPanel", () => {
     });
 
     it("reports every change of the search input", () => {
-        const props = createProps();
-        renderWithAdminUi(<ModelPanel {...props} />);
+        const { presenter } = renderPanel();
 
         fireEvent.change(screen.getByPlaceholderText("Search models"), {
             target: { value: "art" }
         });
 
-        expect(props.onSearch).toHaveBeenCalledWith("art");
+        expect(presenter.setSearch).toHaveBeenCalledWith("art");
     });
 
     it("shows the current search text", () => {
-        renderWithAdminUi(
-            <ModelPanel {...createProps({ panel: createPanel({ search: "auth" }) })} />
-        );
+        renderPanel(createPanel({ search: "auth" }));
 
         expect(screen.getByDisplayValue("auth")).toBeTruthy();
     });
 
     it("has no search input when the app shows none (Website Builder)", () => {
-        renderWithAdminUi(
-            <ModelPanel {...createProps({ panel: createPanel({ showSearch: false }) })} />
-        );
+        renderPanel(createPanel({ showSearch: false }));
 
         expect(screen.queryByPlaceholderText("Search models")).toBeNull();
     });
 
     it("shows Load more only while there are more models and calls it", () => {
-        const { unmount } = renderWithAdminUi(<ModelPanel {...createProps()} />);
+        const { unmount } = renderPanel();
         expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
         unmount();
 
-        const shown = createProps({ panel: createPanel({ hasMore: true }) });
-        renderWithAdminUi(<ModelPanel {...shown} />);
+        const shown = renderPanel(createPanel({ hasMore: true }));
         fireEvent.click(screen.getByRole("button", { name: "Load more" }));
 
-        expect(shown.onLoadMore).toHaveBeenCalledTimes(1);
+        expect(shown.presenter.loadMore).toHaveBeenCalledTimes(1);
     });
 
     it("disables Load more while the next page loads", () => {
         const panel = createPanel({ hasMore: true, loadingMore: true });
-        renderWithAdminUi(<ModelPanel {...createProps({ panel })} />);
+        renderPanel(panel);
 
         const button = screen.getByRole("button", { name: "Load more" });
         expect(button.getAttribute("aria-disabled")).toBe("true");
@@ -177,14 +172,14 @@ describe("ModelPanel", () => {
 
     it("shows the empty text instead of the rows", () => {
         const panel = createPanel({ rows: [], emptyText: "No models match “zzz”." });
-        renderWithAdminUi(<ModelPanel {...createProps({ panel })} />);
+        renderPanel(panel);
 
         expect(screen.getByText("No models match “zzz”.")).toBeTruthy();
         expect(screen.queryByText("Article")).toBeNull();
     });
 
     it("draws the search icon at the start of the search input", () => {
-        renderWithAdminUi(<ModelPanel {...createProps()} />);
+        renderPanel();
 
         const input = screen.getByPlaceholderText("Search models");
         expect(input.parentElement?.querySelector("svg")).not.toBeNull();
@@ -192,15 +187,14 @@ describe("ModelPanel", () => {
 
     it("shows skeleton rows while loading", () => {
         const panel = createPanel({ rows: [], loading: true });
-        renderWithAdminUi(<ModelPanel {...createProps({ panel })} />);
+        renderPanel(panel);
 
         expect(screen.getByTestId("model-panel-loading")).toBeTruthy();
         expect(screen.queryByText("Article")).toBeNull();
     });
 
     it("shows a failed search or page under the rows with Try again", () => {
-        const props = createProps({ panel: createPanel({ error: "Could not load workflows" }) });
-        renderWithAdminUi(<ModelPanel {...props} />);
+        const { presenter } = renderPanel(createPanel({ error: "Could not load workflows" }));
 
         expect(
             within(screen.getByRole("alert")).getByText("Could not load workflows")
@@ -208,18 +202,17 @@ describe("ModelPanel", () => {
         expect(screen.getByText("Article")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-        expect(props.onRetry).toHaveBeenCalledTimes(1);
+        expect(presenter.retry).toHaveBeenCalledTimes(1);
     });
 
     it("shows no error block while nothing failed", () => {
-        renderWithAdminUi(<ModelPanel {...createProps()} />);
+        renderPanel();
 
         expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     });
 
     it("filters the models with the Workflow control: All, With and Without", () => {
-        const props = createProps();
-        renderWithAdminUi(<ModelPanel {...props} />);
+        const { presenter } = renderPanel();
 
         const group = screen.getByRole("radiogroup", { name: "Workflow" });
         expect(within(group).getByRole("radio", { name: "All" }).getAttribute("aria-checked")).toBe(
@@ -229,30 +222,25 @@ describe("ModelPanel", () => {
         fireEvent.click(within(group).getByRole("radio", { name: "With" }));
         fireEvent.click(within(group).getByRole("radio", { name: "Without" }));
 
-        expect(props.onFilter).toHaveBeenNthCalledWith(1, "with");
-        expect(props.onFilter).toHaveBeenNthCalledWith(2, "without");
+        expect(presenter.setWorkflowFilter).toHaveBeenNthCalledWith(1, "with");
+        expect(presenter.setWorkflowFilter).toHaveBeenNthCalledWith(2, "without");
     });
 
     it("shows the current filter as the checked option", () => {
-        renderWithAdminUi(
-            <ModelPanel {...createProps({ panel: createPanel({ filter: "without" }) })} />
-        );
+        renderPanel(createPanel({ filter: "without" }));
 
         const radio = screen.getByRole("radio", { name: "Without" });
         expect(radio.getAttribute("aria-checked")).toBe("true");
     });
 
     it("has no filter control when the app shows none (Website Builder)", () => {
-        renderWithAdminUi(
-            <ModelPanel {...createProps({ panel: createPanel({ showFilter: false }) })} />
-        );
+        renderPanel(createPanel({ showFilter: false }));
 
         expect(screen.queryByRole("radiogroup", { name: "Workflow" })).toBeNull();
     });
 
     it("offers Delete workflow in the menu of a model with a workflow", () => {
-        const props = createProps();
-        renderWithAdminUi(<ModelPanel {...props} />);
+        const { props } = renderPanel();
 
         openMenu("Article");
         expect(screen.queryByRole("menuitem", { name: "Create workflow" })).toBeNull();
@@ -264,8 +252,7 @@ describe("ModelPanel", () => {
     });
 
     it("offers Create workflow in the menu of a model without a workflow", () => {
-        const props = createProps();
-        renderWithAdminUi(<ModelPanel {...props} />);
+        const { props } = renderPanel();
 
         openMenu("Author");
         expect(screen.queryByRole("menuitem", { name: "Delete workflow" })).toBeNull();
@@ -278,7 +265,7 @@ describe("ModelPanel", () => {
 
     it("disables the row menu while a save or a dialog action runs", () => {
         const rows = [{ ...ARTICLE, actionsDisabled: true }];
-        renderWithAdminUi(<ModelPanel {...createProps({ panel: createPanel({ rows }) })} />);
+        renderPanel(createPanel({ rows }));
 
         const trigger = screen.getByRole("button", { name: "Actions for Article" });
         expect(

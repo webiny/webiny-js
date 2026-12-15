@@ -10,11 +10,14 @@ import type { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor
 import { Container } from "@webiny/di";
 import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
 import { SortablePresenter } from "@webiny/app-admin/presentation/sortable/index.js";
+import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
 import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
 import { createEditorViewModel } from "~/admin/editor/testing/createEditorViewModel.js";
+import { createModelPanelVm } from "~/admin/editor/testing/createModelPanelVm.js";
 import { createWorkflowHeaderVm } from "~/admin/editor/testing/createEditorViewModel.js";
 import { fakeViewApp } from "~/admin/editor/testing/fakeViewApp.js";
 import { createFakeEditorViewPresenter } from "~/admin/editor/testing/fakeEditorViewPresenter.js";
+import { FakeModelPanelPresenter } from "~/admin/editor/testing/fakeModelPanelPresenter.js";
 import { createFakeSortable } from "~/admin/editor/testing/fakeSortablePresenter.js";
 import { WorkflowEditorLayout } from "./WorkflowEditorLayout.js";
 
@@ -26,11 +29,15 @@ const app = fakeViewApp;
 
 const HEADER = createWorkflowHeaderVm({ dirty: true, canSave: true });
 
-const renderLayout = (overrides: Partial<WorkflowEditorPresenter.ViewModel> = {}) => {
+const renderLayout = (
+    overrides: Partial<WorkflowEditorPresenter.ViewModel> = {},
+    panel = new FakeModelPanelPresenter()
+) => {
     const presenter = createFakeEditorViewPresenter(createEditorViewModel(overrides));
     const container = new Container();
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(SortablePresenter, createFakeSortable());
+    container.registerInstance(ModelPanelPresenter, panel);
     renderWithContainer(
         <WorkflowEditorLayout presenter={presenter} app={app} drawer={null} />,
         container
@@ -122,30 +129,32 @@ describe("WorkflowEditorLayout", () => {
         expect(presenter.requestDelete).toHaveBeenCalledTimes(1);
     });
 
-    it("wires the model panel to the presenter", () => {
-        const base = createEditorViewModel();
-        const presenter = renderLayout({
-            panel: { ...base.panel, hasMore: true, error: "Could not load workflows" }
-        });
+    it("wires the model panel to the panel presenter and the editor", () => {
+        const panel = new FakeModelPanelPresenter(
+            createModelPanelVm({ hasMore: true, error: "Could not load workflows" })
+        );
+        const presenter = renderLayout({}, panel);
 
         fireEvent.change(screen.getByPlaceholderText("Search models"), {
             target: { value: "art" }
         });
-        expect(presenter.setSearch).toHaveBeenCalledWith("art");
+        expect(panel.setSearch).toHaveBeenCalledWith("art");
 
         fireEvent.click(screen.getByText("Article"));
         expect(presenter.selectModel).toHaveBeenCalledWith("article");
 
         fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-        expect(presenter.loadMore).toHaveBeenCalledTimes(1);
+        expect(panel.loadMore).toHaveBeenCalledTimes(1);
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-        expect(presenter.retryModels).toHaveBeenCalledTimes(1);
+        expect(panel.retry).toHaveBeenCalledTimes(1);
     });
 
     it("shows the panel with the app's label and no search for the Website Builder", () => {
-        const base = createEditorViewModel();
-        renderLayout({ panel: { ...base.panel, label: "Website Builder", showSearch: false } });
+        const panel = new FakeModelPanelPresenter(
+            createModelPanelVm({ label: "Website Builder", showSearch: false })
+        );
+        renderLayout({}, panel);
 
         expect(screen.getByText("Website Builder")).toBeTruthy();
         expect(screen.queryByPlaceholderText("Search models")).toBeNull();

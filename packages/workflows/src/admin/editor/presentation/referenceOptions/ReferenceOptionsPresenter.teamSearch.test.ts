@@ -15,9 +15,10 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe("WorkflowEditorPresenter: team names on the cards (R268)", () => {
+describe("ReferenceOptionsPresenter: team names on the cards (R268)", () => {
     it("shows the resolved names of every People step", async () => {
-        const { presenter, params, getWorkflow, listWorkflowTeams } = createEditorPresenterSetup();
+        const { presenter, params, getWorkflow, listWorkflowTeams, referenceOptions } =
+            createEditorPresenterSetup();
         getWorkflow.execute.mockResolvedValue(
             Result.ok(
                 createEditorWorkflow({
@@ -50,7 +51,7 @@ describe("WorkflowEditorPresenter: team names on the cards (R268)", () => {
             "Editors + Legal · Team pool",
             "Legal · Team pool"
         ]);
-        expect(presenter.getTeamOptions().known.map(team => team.id)).toEqual(["team-1", "team-2"]);
+        expect(referenceOptions.vm.teams.known.map(team => team.id)).toEqual(["team-1", "team-2"]);
     });
 
     it("names a team the server could not find as Unknown item", async () => {
@@ -98,9 +99,10 @@ describe("WorkflowEditorPresenter: team names on the cards (R268)", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
+describe("ReferenceOptionsPresenter: team search (R268, R282)", () => {
     it("runs an empty search at once with the default limit", async () => {
-        const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowTeams, referenceOptions } =
+            createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
         listWorkflowTeams.execute.mockResolvedValue(
@@ -110,7 +112,7 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
             })
         );
 
-        presenter.searchTeams("");
+        referenceOptions.searchTeams("");
         await vi.waitFor(() => expect(listWorkflowTeams.execute).toHaveBeenCalledTimes(1));
 
         expect(listWorkflowTeams.execute).toHaveBeenCalledWith({
@@ -118,19 +120,20 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
             ids: null,
             limit: 50
         });
-        await vi.waitFor(() => expect(presenter.getTeamOptions().results).toHaveLength(1));
-        expect(presenter.getTeamOptions().results[0].name).toBe("Press");
-        expect(presenter.getTeamOptions().loading).toBe(false);
+        await vi.waitFor(() => expect(referenceOptions.vm.teams.results).toHaveLength(1));
+        expect(referenceOptions.vm.teams.results[0].name).toBe("Press");
+        expect(referenceOptions.vm.teams.loading).toBe(false);
     });
 
     it("debounces a typed search by 250 ms", async () => {
-        const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowTeams, referenceOptions } =
+            createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
         vi.useFakeTimers();
 
-        presenter.searchTeams("le");
-        presenter.searchTeams("leg");
+        referenceOptions.searchTeams("le");
+        referenceOptions.searchTeams("leg");
         await vi.advanceTimersByTimeAsync(249);
         expect(listWorkflowTeams.execute).not.toHaveBeenCalled();
         await vi.advanceTimersByTimeAsync(1);
@@ -144,7 +147,8 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
     });
 
     it("merges the results into the known teams, so a chip keeps its name when the search narrows", async () => {
-        const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowTeams, referenceOptions } =
+            createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowTeams.execute.mockResolvedValue(
             Result.ok({
@@ -153,24 +157,25 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
             })
         );
 
-        presenter.searchTeams("");
-        await vi.waitFor(() => expect(presenter.getTeamOptions().results).toHaveLength(1));
+        referenceOptions.searchTeams("");
+        await vi.waitFor(() => expect(referenceOptions.vm.teams.results).toHaveLength(1));
 
-        const known = presenter.getTeamOptions().known.map(team => team.id);
+        const known = referenceOptions.vm.teams.known.map(team => team.id);
         expect(known).toContain("team-1");
         expect(known).toContain("team-9");
     });
 
     it("flags a failed search and repeats the last search on retry", async () => {
-        const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowTeams, referenceOptions } =
+            createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
         listWorkflowTeams.execute.mockResolvedValueOnce(
             Result.fail(new DomainError({ message: "down" }))
         );
 
-        presenter.searchTeams("");
-        await vi.waitFor(() => expect(presenter.getTeamOptions().failed).toBe(true));
+        referenceOptions.searchTeams("");
+        await vi.waitFor(() => expect(referenceOptions.vm.teams.failed).toBe(true));
         expect(presenter.vm.optionsBanner).not.toBeNull();
 
         listWorkflowTeams.execute.mockResolvedValueOnce(
@@ -179,10 +184,10 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
                 missingIds: []
             })
         );
-        await presenter.retryTeams();
+        await referenceOptions.retryTeams();
 
-        expect(presenter.getTeamOptions().failed).toBe(false);
-        expect(presenter.getTeamOptions().results[0].name).toBe("Press");
+        expect(referenceOptions.vm.teams.failed).toBe(false);
+        expect(referenceOptions.vm.teams.results[0].name).toBe("Press");
         expect(listWorkflowTeams.execute).toHaveBeenLastCalledWith({
             search: null,
             ids: null,
@@ -191,22 +196,23 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: Try again clears a failed team search (R284)", () => {
+describe("ReferenceOptionsPresenter: Try again clears a failed team search (R284)", () => {
     it("repeats the search when the banner's Try again runs", async () => {
-        const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
+        const { presenter, params, listWorkflowTeams, referenceOptions } =
+            createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
         listWorkflowTeams.execute.mockResolvedValueOnce(
             Result.fail(new DomainError({ message: "down" }))
         );
-        presenter.searchTeams("");
-        await vi.waitFor(() => expect(presenter.getTeamOptions().failed).toBe(true));
+        referenceOptions.searchTeams("");
+        await vi.waitFor(() => expect(referenceOptions.vm.teams.failed).toBe(true));
         expect(presenter.vm.optionsBanner).not.toBeNull();
 
         await presenter.retryOptions();
 
         expect(presenter.vm.optionsBanner).toBeNull();
-        expect(presenter.getTeamOptions().failed).toBe(false);
+        expect(referenceOptions.vm.teams.failed).toBe(false);
         expect(listWorkflowTeams.execute).toHaveBeenLastCalledWith({
             search: null,
             ids: null,

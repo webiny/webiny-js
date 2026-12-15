@@ -6,16 +6,10 @@ import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 import type { StepErrorTab } from "~/admin/editor/model/getStepErrorTab.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
-import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
-import type { WorkflowEditorOptions } from "~/admin/editor/presentation/editor/abstractions.js";
-import type { ReferencesStatus } from "~/admin/editor/presentation/editor/abstractions.js";
 import type { RoutingInspection } from "~/admin/editor/domain/types.js";
 import type { InspectionNames } from "~/admin/editor/model/testRouting/TestRoutingContext.js";
 import type { DrawerInspectParams } from "~/admin/editor/presentation/editor/abstractions.js";
-import type { FolderOptionsState } from "~/admin/editor/presentation/editor/abstractions.js";
-import type { UserOptionsState } from "~/admin/editor/presentation/editor/abstractions.js";
-import type { WorkflowTeamOptions } from "~/admin/editor/presentation/editor/abstractions.js";
 import type { SwitchAutomationConfirmationVm } from "~/admin/editor/presentation/stepForm/buildSwitchConfirmation.js";
 import type { StepFormOptions } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";
@@ -39,25 +33,9 @@ export interface StepDrawerSource {
     isStepReadOnly(stepId: string): boolean;
     // A save is in flight: the editor ignores edits, so the drawer disables its fields until it ends.
     isSaving(): boolean;
-    getOptions(): WorkflowEditorOptions;
-    getTeamOptions(): WorkflowTeamOptions;
-    searchTeams(search: string): void;
-    retryTeams(): Promise<void>;
     retryOptions(): Promise<void>;
-    // The resolved users, rule teams and folders of the open workflow (R298); replaced, never mutated.
-    getReferences(): RuleReferences;
-    getReferencesStatus(): ReferencesStatus;
-    retryReferences(): void;
     // The step's warning lines as the card shows them, with its rule lines (they carry a `ruleId`, R312).
     getStepWarnings(stepId: string): StepWarningLine[];
-    getUserOptions(): UserOptionsState;
-    searchUsers(search: string): void;
-    retryUsers(): void;
-    getTargetMemberOptions(stepTeamIds: string[]): UserOptionsState;
-    searchTargetMembers(stepTeamIds: string[], search: string): void;
-    retryTargetMembers(stepTeamIds: string[]): void;
-    getFolderOptions(): FolderOptionsState;
-    getFolderType(): string;
     getModelId(): string | null;
     // What routing would do with the drawer's draft step; a failure is the use case's failed `Result`.
     inspectRouting(params: DrawerInspectParams): InspectRoutingUseCase.Return;

@@ -143,8 +143,9 @@ const createSetup = () => {
     IdentityContextFeature.register(container);
     FormModelFeature.register(container);
     StepDrawerPresenterFeature.register(container);
-    const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
     const source = new FakeStepDrawerSource([createPeopleStep()]);
+    source.registerIn(container);
+    const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
     source.errors = [
         {
             field: "config.assignment.rules.target",

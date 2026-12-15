@@ -169,17 +169,12 @@ export const WorkflowEditorLayout = createReactiveComponent(function WorkflowEdi
             <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
                 <LeftPanel defaultSize={MODEL_PANEL_WIDTH}>
                     <ModelPanel
-                        panel={vm.panel}
                         renderIcon={modelId => app.renderModelIcon(modelId)}
-                        onSearch={search => presenter.setSearch(search)}
-                        onFilter={filter => presenter.setWorkflowFilter(filter)}
                         onCreateWorkflow={modelId => presenter.createWorkflowForModel(modelId)}
                         onDeleteWorkflow={modelId =>
                             presenter.requestDeleteWorkflowForModel(modelId)
                         }
                         onSelect={modelId => presenter.selectModel(modelId)}
-                        onLoadMore={() => presenter.loadMore()}
-                        onRetry={() => presenter.retryModels()}
                     />
                 </LeftPanel>
                 <RightPanel>

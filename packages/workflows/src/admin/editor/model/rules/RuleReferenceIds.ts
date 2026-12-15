@@ -4,6 +4,7 @@ import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { readAssignment } from "~/admin/editor/model/assignment/readAssignment.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
+import { getTeamSettingKeys } from "~/admin/editor/model/getTeamSettingKeys.js";
 import { getUserSettingKeys } from "~/admin/editor/model/getUserSettingKeys.js";
 import { readAutomationConfig } from "~/admin/editor/model/readAutomationConfig.js";
 import { readReviewConfig } from "~/admin/editor/model/readReviewConfig.js";
@@ -43,6 +44,45 @@ export class RuleReferenceIds {
             const assignment = readAssignment(config.assignment);
             for (const rule of assignment.rules) {
                 RuleReferenceIds.addRule(ids, rule);
+            }
+        }
+        return ids;
+    }
+
+    /*
+     * The distinct team ids of the People steps and of the `ui: "team"` settings of the Automation
+     * steps, in step order, for one `listTeams({ ids })` call.
+     */
+    static collectTeamIds(steps: EditorStep[], automations: AutomationDefinition[]): string[] {
+        const ids: string[] = [];
+        for (const step of steps) {
+            for (const id of RuleReferenceIds.getStepTeamIds(step, automations)) {
+                if (!ids.includes(id)) {
+                    ids.push(id);
+                }
+            }
+        }
+        return ids;
+    }
+
+    private static getStepTeamIds(step: EditorStep, automations: AutomationDefinition[]): string[] {
+        if (step.type === REVIEW_STEP_TYPE) {
+            return readReviewConfig(step.config).teams;
+        }
+        if (step.type !== AUTOMATION_STEP_TYPE) {
+            return [];
+        }
+        // A `ui: "team"` setting holds one team id (R271, R284); its keys come from the definition.
+        const config = readAutomationConfig(step.config);
+        const definition = automations.find(item => item.id === config.automationId);
+        if (!definition) {
+            return [];
+        }
+        const ids: string[] = [];
+        for (const key of getTeamSettingKeys(definition.settingsSchema)) {
+            const value = config.settings[key];
+            if (typeof value === "string" && value !== "") {
+                ids.push(value);
             }
         }
         return ids;

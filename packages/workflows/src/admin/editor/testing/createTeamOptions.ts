@@ -1,4 +1,4 @@
-import type { WorkflowTeamOptions } from "~/admin/editor/presentation/editor/abstractions.js";
+import type { WorkflowTeamOptions } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { createWorkflowTeamSummary } from "~/admin/editor/testing/editorFixtures.js";
 
 // Two teams, one with members and one without, as `known` and as the last search results.

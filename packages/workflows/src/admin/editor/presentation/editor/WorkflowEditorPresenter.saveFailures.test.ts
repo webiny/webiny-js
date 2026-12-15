@@ -260,7 +260,7 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
     });
 
     it("Reload asks first, keeps the draft on Keep editing and loads the other workflow on Reload", async () => {
-        const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
+        const { presenter, getWorkflow, storeWorkflow, panel } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValue(Result.fail(duplicate()));
         const other = createEditorWorkflow({
             id: "workflow-9",
@@ -297,7 +297,7 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
         expect(presenter.vm.header).toMatchObject({ name: "Article approval", dirty: false });
         expect(presenter.vm.saveBanner).toBeNull();
         expect(presenter.vm.dialog).toBeNull();
-        expect(presenter.vm.panel.rows[0].subLine).toBe("1 step");
+        expect(panel.vm.rows[0].subLine).toBe("1 step");
     });
 });
 
@@ -406,7 +406,7 @@ describe("WorkflowEditorPresenter: deleted while editing (D123, QBZ-94)", () => 
     });
 
     it("discards: the draft closes and the model shows its empty state", async () => {
-        const { presenter, storeWorkflow } = await dirtySetup();
+        const { presenter, storeWorkflow, panel } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValue(Result.fail(notFound()));
         await presenter.save();
 
@@ -415,7 +415,7 @@ describe("WorkflowEditorPresenter: deleted while editing (D123, QBZ-94)", () => 
         expect(presenter.vm.dialog).toBeNull();
         expect(presenter.vm.header).toBeNull();
         expect(presenter.vm.empty?.title).toBe("Article has no workflow");
-        expect(presenter.vm.panel.rows[0]).toMatchObject({
+        expect(panel.vm.rows[0]).toMatchObject({
             bound: false,
             subLine: "No workflow",
             unsaved: false

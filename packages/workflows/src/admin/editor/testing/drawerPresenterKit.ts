@@ -25,8 +25,9 @@ export const createDrawerSetup = (
     IdentityContextFeature.register(container);
     FormModelFeature.register(container);
     StepDrawerPresenterFeature.register(container);
-    const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
     const source = new FakeStepDrawerSource(steps);
+    source.registerIn(container);
+    const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
     if (configure) {
         configure(source);
     }

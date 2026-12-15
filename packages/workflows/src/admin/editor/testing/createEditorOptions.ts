@@ -1,4 +1,4 @@
-import type { WorkflowEditorOptions } from "~/admin/editor/presentation/editor/abstractions.js";
+import type { IEditorOptionsViewModel } from "~/admin/editor/presentation/editorOptions/abstractions.js";
 import { createStepTypes } from "~/admin/editor/testing/draftFixtures.js";
 import { createWebhookAutomation } from "~/admin/editor/testing/draftFixtures.js";
 import { createAiModel } from "~/admin/editor/testing/editorFixtures.js";
@@ -10,8 +10,8 @@ import { createNotificationTransport } from "~/admin/editor/testing/editorFixtur
 // (the AI editor exists), the Send webhook and Post to Slack automations, one transport, two models,
 // two tools of which one changes content.
 export const createEditorOptions = (
-    overrides: Partial<WorkflowEditorOptions> = {}
-): WorkflowEditorOptions => {
+    overrides: Partial<IEditorOptionsViewModel> = {}
+): IEditorOptionsViewModel => {
     return {
         stepTypes: { status: "ready", items: createStepTypes() },
         automations: {
