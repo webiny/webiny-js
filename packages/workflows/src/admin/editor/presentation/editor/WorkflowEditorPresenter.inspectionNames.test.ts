@@ -43,7 +43,7 @@ const openedSetup = async (): Promise<EditorPresenterSetup> => {
             })
         )
     );
-    setup.app.listFolders.mockResolvedValue([]);
+    setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
     setup.folderExists.execute.mockResolvedValue(Result.ok(true));
     answerUsers(setup, DIRECTORY);
     setup.listWorkflowTeams.execute.mockImplementation(async params => {

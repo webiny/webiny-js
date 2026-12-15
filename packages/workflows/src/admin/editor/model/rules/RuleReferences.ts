@@ -1,4 +1,4 @@
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 import type { WorkflowTeamSummary } from "~/admin/editor/domain/types.js";
 import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import type { ReferenceKind } from "./ReferenceLabel.js";

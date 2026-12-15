@@ -101,6 +101,10 @@ const operationCases: OperationCase[] = [
     {
         name: "folderExists",
         run: (gateway, app) => gateway.folderExists({ app, id: "folder-1", type: "cms:article" })
+    },
+    {
+        name: "listFolders",
+        run: (gateway, app) => gateway.listFolders({ app, modelId: "article" })
     }
 ];
 
@@ -254,6 +258,15 @@ describe("WorkflowEditorGateway", () => {
             await gateway.folderExists({ app: "cms", id: "folder-1", type: "cms:article" });
 
             expect(cms.folderExists).toHaveBeenCalledWith({ id: "folder-1", type: "cms:article" });
+        });
+
+        it("listFolders sends the model id", async () => {
+            const cms = createFakeEditorAppGateway("cms");
+            const gateway = createGateway([cms]);
+
+            await gateway.listFolders({ app: "cms", modelId: "article" });
+
+            expect(cms.listFolders).toHaveBeenCalledWith({ modelId: "article" });
         });
     });
 

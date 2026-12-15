@@ -297,7 +297,7 @@ describe("CmsWorkflows composition", () => {
         expect(gateways[0].app).toBe("cms");
     });
 
-    it("lists the folders of a model through the editor adapter with the flag on", async () => {
+    it("lists the folders of a model through the editor gateway with the flag on", async () => {
         const container = createContainer(true);
 
         render(
@@ -315,11 +315,10 @@ describe("CmsWorkflows composition", () => {
             }
         });
 
-        const adapter = container.resolve(CmsWorkflowEditorAppAdapter);
-        const folders = await adapter.listFolders("article");
+        const [gateway] = container.resolveAll(WorkflowEditorAppGateway);
+        const folders = await gateway.listFolders({ modelId: "article" });
 
-        expect(adapter.getFolderType("article")).toBe("cms:article");
-        expect(folders).toEqual([{ id: "folder-a", path: "/Campaigns" }]);
+        expect(folders).toEqual({ data: [{ id: "folder-a", path: "/Campaigns" }], error: null });
     });
 
     it("registers no folder gateway with the flag off", () => {

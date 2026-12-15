@@ -13,11 +13,12 @@ export interface FakeWorkflowEditorAppGateway extends WorkflowEditorAppGateway.I
     deleteWorkflow: Mock<WorkflowEditorAppGateway.Interface["deleteWorkflow"]>;
     inspectRouting: Mock<WorkflowEditorAppGateway.Interface["inspectRouting"]>;
     folderExists: Mock<WorkflowEditorAppGateway.Interface["folderExists"]>;
+    listFolders: Mock<WorkflowEditorAppGateway.Interface["listFolders"]>;
 }
 
 /*
  * One app's editor gateway as a test double. Every method resolves a success envelope: the default
- * model page, the default workflow, the default routing inspection and `true` for a folder.
+ * model page, the default workflow, the default routing inspection and `true` for a folder and no folders.
  * Tests override single methods with `mockResolvedValue` or `mockRejectedValue`.
  */
 export const createFakeEditorAppGateway = (app: WorkflowAppKind): FakeWorkflowEditorAppGateway => {
@@ -31,6 +32,7 @@ export const createFakeEditorAppGateway = (app: WorkflowAppKind): FakeWorkflowEd
         storeWorkflow: vi.fn().mockResolvedValue({ data: workflow, error: null }),
         deleteWorkflow: vi.fn().mockResolvedValue({ data: workflow, error: null }),
         inspectRouting: vi.fn().mockResolvedValue({ data: inspection, error: null }),
-        folderExists: vi.fn().mockResolvedValue({ data: true, error: null })
+        folderExists: vi.fn().mockResolvedValue({ data: true, error: null }),
+        listFolders: vi.fn().mockResolvedValue({ data: [], error: null })
     };
 };

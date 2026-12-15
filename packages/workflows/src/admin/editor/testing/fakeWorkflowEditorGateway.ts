@@ -12,12 +12,13 @@ export interface FakeWorkflowEditorGateway extends WorkflowEditorGateway.Interfa
     deleteWorkflow: Mock<WorkflowEditorGateway.Interface["deleteWorkflow"]>;
     inspectRouting: Mock<WorkflowEditorGateway.Interface["inspectRouting"]>;
     folderExists: Mock<WorkflowEditorGateway.Interface["folderExists"]>;
+    listFolders: Mock<WorkflowEditorGateway.Interface["listFolders"]>;
 }
 
 /*
  * The editor's area gateway as a test double for the use-case tests (R355): it answers DTOs, as
  * the routing gateway does after unwrapping. Defaults: the default model page, workflow and routing
- * inspection, and `true` for a folder.
+ * inspection, `true` for a folder and no folders.
  */
 export const createFakeEditorGateway = (): FakeWorkflowEditorGateway => {
     const page = createWorkflowModelPageDto();
@@ -29,6 +30,7 @@ export const createFakeEditorGateway = (): FakeWorkflowEditorGateway => {
         storeWorkflow: vi.fn().mockResolvedValue(workflow),
         deleteWorkflow: vi.fn().mockResolvedValue(workflow),
         inspectRouting: vi.fn().mockResolvedValue(inspection),
-        folderExists: vi.fn().mockResolvedValue(true)
+        folderExists: vi.fn().mockResolvedValue(true),
+        listFolders: vi.fn().mockResolvedValue([])
     };
 };

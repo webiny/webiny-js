@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { FolderModelProvider } from "@webiny/app-aco/features/folders/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { DomainError } from "@webiny/feature/admin";
@@ -15,6 +16,8 @@ import { DeleteWorkflowUseCase } from "@webiny/workflows/admin/editor/useCases/d
 import { DeleteWorkflowFeature } from "@webiny/workflows/admin/editor/useCases/deleteWorkflow/feature.js";
 import { FolderExistsUseCase } from "@webiny/workflows/admin/editor/useCases/folderExists/abstractions.js";
 import { FolderExistsFeature } from "@webiny/workflows/admin/editor/useCases/folderExists/feature.js";
+import { ListAppFoldersUseCase } from "@webiny/workflows/admin/editor/useCases/listAppFolders/abstractions.js";
+import { ListAppFoldersFeature } from "@webiny/workflows/admin/editor/useCases/listAppFolders/feature.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/admin/editor/useCases/getWorkflow/abstractions.js";
 import { GetWorkflowFeature } from "@webiny/workflows/admin/editor/useCases/getWorkflow/feature.js";
 import { InspectRoutingUseCase } from "@webiny/workflows/admin/editor/useCases/inspectRouting/abstractions.js";
@@ -27,6 +30,7 @@ import { EDITOR_SAVED_ON } from "@webiny/workflows/admin/editor/testing/editorFi
 import { createEditorWorkflowDto } from "@webiny/workflows/admin/editor/testing/editorFixtures.js";
 import { createRoutingInspectionDto } from "@webiny/workflows/admin/editor/testing/editorFixtures.js";
 import { createWorkflowModelRowDto } from "@webiny/workflows/admin/editor/testing/editorFixtures.js";
+import { createFolder } from "~/admin/testing/createFolder.js";
 import { CmsWorkflowEditorFeature } from "./feature.js";
 
 describe("CmsWorkflowEditorFeature", () => {
@@ -38,6 +42,10 @@ describe("CmsWorkflowEditorFeature", () => {
 
         container = new Container();
         container.registerInstance(MainGraphQLClient, client);
+        container.registerInstance(FolderModelProvider, {
+            getModel: vi.fn().mockRejectedValue(new Error("The folder model is not needed here.")),
+            getGraphQLSelection: vi.fn().mockResolvedValue("{ id title parentId }")
+        });
         CmsWorkflowEditorFeature.register(container);
     });
 
@@ -65,6 +73,7 @@ describe("CmsWorkflowEditorFeature", () => {
             DeleteWorkflowFeature.register(container);
             InspectRoutingFeature.register(container);
             FolderExistsFeature.register(container);
+            ListAppFoldersFeature.register(container);
         });
 
         it("runs the routing inspection with the bare model id", async () => {
@@ -99,6 +108,45 @@ describe("CmsWorkflowEditorFeature", () => {
             expect(inspection.candidateCount).toBe(4);
             expect(client.execute.mock.calls[0][0].variables.modelId).toBe("article");
             expect(client.execute.mock.calls[0][0].variables.folderId).toBeNull();
+        });
+
+        it("lists the folders of a model through the app-aco folder gateway", async () => {
+            client.execute.mockResolvedValue({
+                aco: {
+                    listFolders: {
+                        data: [
+                            createFolder("folder-a", "Campaigns", "root"),
+                            createFolder("folder-b", "Spring", "folder-a")
+                        ],
+                        error: null
+                    }
+                }
+            });
+            const useCase = container.resolve(ListAppFoldersUseCase);
+
+            const result = await useCase.execute({ app: "cms", modelId: "article" });
+
+            expect(result.value).toEqual([
+                { id: "folder-a", path: "/Campaigns" },
+                { id: "folder-b", path: "/Campaigns/Spring" }
+            ]);
+            expect(client.execute).toHaveBeenCalledTimes(1);
+            expect(client.execute.mock.calls[0][0].variables).toEqual({
+                type: "cms:article",
+                limit: 10000
+            });
+        });
+
+        it("fails with a DomainError when the folder query returns no data", async () => {
+            client.execute.mockResolvedValue({
+                aco: { listFolders: { data: null, error: { message: "Not allowed." } } }
+            });
+            const useCase = container.resolve(ListAppFoldersUseCase);
+
+            const result = await useCase.execute({ app: "cms", modelId: "article" });
+
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect(result.error?.message).toBe("Not allowed.");
         });
 
         it("answers false for a deleted folder, not an error", async () => {

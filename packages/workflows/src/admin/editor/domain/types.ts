@@ -204,3 +204,10 @@ export interface RoutingStepConfig {
     teams: string[];
     assignment: Record<string, unknown>;
 }
+
+// A folder the admin can see, with the readable path of the rule folder picker (R292).
+export interface AppFolder {
+    id: string;
+    // The titles through the parents, `/A/B`; the root folder is not listed.
+    path: string;
+}

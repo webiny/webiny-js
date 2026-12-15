@@ -22,7 +22,7 @@ import type { RoutingInspection } from "~/admin/editor/domain/types.js";
 import type { RuleTargetValue } from "~/admin/editor/model/assignment/RuleTargetValue.js";
 import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
 import { FakeStepDrawerSource } from "~/admin/editor/testing/fakeStepDrawerSource.js";
 import { PEOPLE_DRAWER_RENDERERS } from "~/admin/editor/testing/peopleDrawerRenderers.js";

@@ -7,8 +7,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
 import type { WorkflowUserList } from "~/admin/editor/domain/types.js";
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
-import { createDeferred } from "~/admin/editor/testing/createDeferred.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 import { createResultDeferred } from "~/admin/editor/testing/createResultDeferred.js";
 import { createStepTypes } from "~/admin/editor/testing/draftFixtures.js";
 import { createEditorPresenterSetup } from "~/admin/editor/testing/editorPresenterSetup.js";
@@ -32,7 +31,7 @@ const GRACE = createListedUser("user-2", "Grace Hopper", ["team-2"]);
 
 const openedSetup = async () => {
     const setup = createEditorPresenterSetup();
-    setup.app.listFolders.mockResolvedValue([]);
+    setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
     setup.folderExists.execute.mockResolvedValue(Result.ok(true));
     await setup.presenter.init(setup.params);
     setup.listWorkflowUsers.execute.mockClear();
@@ -246,8 +245,8 @@ describe("WorkflowEditorPresenter: folder options (R292, Q54)", () => {
     it("lists the app's folders once per model and reports loading and failure", async () => {
         const setup = createEditorPresenterSetup();
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));
-        const slow = createDeferred<AppFolder[]>();
-        setup.app.listFolders.mockReturnValue(slow.promise);
+        const slow = createResultDeferred<AppFolder[]>();
+        setup.listAppFolders.execute.mockReturnValue(slow.promise);
 
         const opening = setup.presenter.init(setup.params);
         await vi.waitFor(() => expect(setup.presenter.getFolderOptions().loading).toBe(true));
@@ -260,14 +259,19 @@ describe("WorkflowEditorPresenter: folder options (R292, Q54)", () => {
             loading: false,
             failed: false
         });
-        expect(setup.app.listFolders).toHaveBeenCalledTimes(1);
-        expect(setup.app.listFolders).toHaveBeenCalledWith("article");
+        expect(setup.listAppFolders.execute).toHaveBeenCalledTimes(1);
+        expect(setup.listAppFolders.execute).toHaveBeenCalledWith({
+            app: "cms",
+            modelId: "article"
+        });
     });
 
     it("shows the options banner when the list fails and loads it again on Try again", async () => {
         const setup = createEditorPresenterSetup();
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));
-        setup.app.listFolders.mockRejectedValueOnce(new Error("down"));
+        setup.listAppFolders.execute.mockResolvedValueOnce(
+            Result.fail(DomainError.from(new Error("down")))
+        );
 
         await setup.presenter.init(setup.params);
         await vi.waitFor(() => expect(setup.presenter.getFolderOptions().failed).toBe(true));
@@ -276,7 +280,7 @@ describe("WorkflowEditorPresenter: folder options (R292, Q54)", () => {
             message: "Could not load the step options."
         });
 
-        setup.app.listFolders.mockResolvedValue([{ id: "f1", path: "/News" }]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([{ id: "f1", path: "/News" }]));
         await setup.presenter.retryOptions();
 
         expect(setup.presenter.getFolderOptions().items).toEqual([{ id: "f1", path: "/News" }]);
@@ -287,13 +291,13 @@ describe("WorkflowEditorPresenter: folder options (R292, Q54)", () => {
     it("does not load the list for a workflow without People steps until one is added", async () => {
         const setup = createEditorPresenterSetup();
         setup.getWorkflow.execute.mockResolvedValue(Result.ok(createEditorWorkflow({ steps: [] })));
-        setup.app.listFolders.mockResolvedValue([{ id: "f1", path: "/News" }]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([{ id: "f1", path: "/News" }]));
 
         await setup.presenter.init(setup.params);
-        expect(setup.app.listFolders).not.toHaveBeenCalled();
+        expect(setup.listAppFolders.execute).not.toHaveBeenCalled();
 
         setup.presenter.addStep(0, "review");
-        await vi.waitFor(() => expect(setup.app.listFolders).toHaveBeenCalledTimes(1));
+        await vi.waitFor(() => expect(setup.listAppFolders.execute).toHaveBeenCalledTimes(1));
         await vi.waitFor(() => {
             expect(setup.presenter.getFolderOptions().items).toEqual([{ id: "f1", path: "/News" }]);
         });
@@ -303,7 +307,7 @@ describe("WorkflowEditorPresenter: folder options (R292, Q54)", () => {
 describe("WorkflowEditorPresenter: model id and folder type (R292, R300)", () => {
     it("returns the selected row's bare model id, null before a model is open", async () => {
         const setup = createEditorPresenterSetup();
-        setup.app.listFolders.mockResolvedValue([]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));
         expect(setup.presenter.getModelId()).toBeNull();
 
@@ -329,7 +333,7 @@ describe("WorkflowEditorPresenter: model id and folder type (R292, R300)", () =>
                 })
             )
         );
-        setup.app.listFolders.mockResolvedValue([]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));
 
         await setup.presenter.init(setup.params);
@@ -339,7 +343,7 @@ describe("WorkflowEditorPresenter: model id and folder type (R292, R300)", () =>
 
     it("asks the adapter for the folder type of the open model", async () => {
         const setup = createEditorPresenterSetup();
-        setup.app.listFolders.mockResolvedValue([]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));
         setup.app.getFolderType.mockReturnValue("cms:article");
         await setup.presenter.init(setup.params);

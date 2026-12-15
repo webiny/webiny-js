@@ -1,10 +1,6 @@
 import React from "react";
 import { Icon } from "@webiny/admin-ui";
-import { ROOT_FOLDER } from "@webiny/app-aco/constants.js";
-import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
 import { WB_PAGE_APP as WB_PAGE_FOLDER_TYPE } from "@webiny/app-website-builder/constants.js";
-import type { AppFolder } from "@webiny/workflows/admin/editor/WorkflowEditorAppAdapter.js";
-import { buildAppFolders } from "@webiny/workflows/admin/editor/folders/buildAppFolders.js";
 import { ReactComponent as PagesIcon } from "@webiny/icons/web.svg";
 import { WbReviewContentAdapter } from "~/admin/features/gateway/WbReviewContentAdapter/abstractions.js";
 import { WbWorkflowEditorAppAdapter as AdapterAbstraction } from "./abstractions.js";
@@ -19,10 +15,7 @@ class WbWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
     public readonly panelLabel = "Website Builder";
     public readonly appliesToLabel = "Website Builder";
 
-    constructor(
-        public readonly contentAdapter: WbReviewContentAdapter.Interface,
-        private listFoldersGateway: ListFoldersGateway.Interface
-    ) {}
+    constructor(public readonly contentAdapter: WbReviewContentAdapter.Interface) {}
 
     async init(): Promise<void> {
         // Pages need nothing loaded.
@@ -35,16 +28,9 @@ class WbWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
     getFolderType(): string {
         return WB_PAGE_FOLDER_TYPE;
     }
-
-    async listFolders(): Promise<AppFolder[]> {
-        const type = this.getFolderType();
-        const folders = await this.listFoldersGateway.execute(type);
-
-        return buildAppFolders(folders, ROOT_FOLDER);
-    }
 }
 
 export const WbWorkflowEditorAppAdapter = AdapterAbstraction.createImplementation({
     implementation: WbWorkflowEditorAppAdapterImpl,
-    dependencies: [WbReviewContentAdapter, ListFoldersGateway]
+    dependencies: [WbReviewContentAdapter]
 });

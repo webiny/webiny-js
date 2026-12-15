@@ -11,7 +11,7 @@ import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 import type { TestRoutingVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import { StepFormOptionsContext } from "~/admin/editor/presentation/stepForm/StepFormOptionsContext.js";
 import type { StepFormOptions } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";

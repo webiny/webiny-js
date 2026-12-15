@@ -23,6 +23,7 @@ import type { BaseError } from "@webiny/feature/admin";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { DeleteWorkflowUseCase } from "~/admin/editor/useCases/deleteWorkflow/abstractions.js";
 import { FolderExistsUseCase } from "~/admin/editor/useCases/folderExists/abstractions.js";
+import { ListAppFoldersUseCase } from "~/admin/editor/useCases/listAppFolders/abstractions.js";
 import { GetWorkflowUseCase } from "~/admin/editor/useCases/getWorkflow/abstractions.js";
 import { InspectRoutingUseCase } from "~/admin/editor/useCases/inspectRouting/abstractions.js";
 import { ListWorkflowModelsUseCase } from "~/admin/editor/useCases/listWorkflowModels/abstractions.js";
@@ -44,7 +45,7 @@ import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { RuleReferenceIds } from "~/admin/editor/model/rules/RuleReferenceIds.js";
 import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { ResolveRuleReferencesParams } from "~/admin/editor/model/rules/RuleReferences.js";
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 import { WorkflowDraft } from "~/admin/editor/model/WorkflowDraft.js";
 import { ListAiModelsUseCase } from "~/admin/config/useCases/listAiModels/abstractions.js";
 import { ListAiToolsUseCase } from "~/admin/config/useCases/listAiTools/abstractions.js";
@@ -230,6 +231,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         private deleteWorkflowUseCase: DeleteWorkflowUseCase.Interface,
         private inspectRoutingUseCase: InspectRoutingUseCase.Interface,
         private folderExistsUseCase: FolderExistsUseCase.Interface,
+        private listAppFoldersUseCase: ListAppFoldersUseCase.Interface,
         private identityContext: IdentityContext.Interface,
         private toasts: WorkflowEditorToasts.Interface
     ) {
@@ -248,6 +250,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             | "deleteWorkflowUseCase"
             | "inspectRoutingUseCase"
             | "folderExistsUseCase"
+            | "listAppFoldersUseCase"
             | "identityContext"
             | "toasts"
             | "params"
@@ -302,6 +305,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             deleteWorkflowUseCase: false,
             inspectRoutingUseCase: false,
             folderExistsUseCase: false,
+            listAppFoldersUseCase: false,
             identityContext: false,
             toasts: false,
             params: observableRef,
@@ -375,12 +379,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        try {
-            await params.app.init();
-        } catch {
-            // A failed adapter init only leaves the model icons empty: a workflows editor may lack
-            // the CMS model permissions, and the editor must still open.
-        }
+        await params.app.init();
         if (token !== this.runToken) {
             return;
         }
@@ -1823,19 +1822,19 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const token = this.foldersToken;
         this.foldersLoading = true;
         this.foldersFailed = false;
-        try {
-            const folders = await params.app.listFolders(modelId);
-            if (token !== this.foldersToken) {
-                return null;
-            }
-            this.applyFolders(folders);
-            return folders;
-        } catch {
-            if (token === this.foldersToken) {
-                this.applyFoldersFailure();
-            }
+        const result = await this.listAppFoldersUseCase.execute({
+            app: params.app.appKind,
+            modelId
+        });
+        if (token !== this.foldersToken) {
             return null;
         }
+        if (result.isFail()) {
+            this.applyFoldersFailure();
+            return null;
+        }
+        this.applyFolders(result.value);
+        return result.value;
     }
 
     private applyFolders(folders: AppFolder[]): void {
@@ -2124,6 +2123,7 @@ export const WorkflowEditorPresenter = Abstraction.createImplementation({
         DeleteWorkflowUseCase,
         InspectRoutingUseCase,
         FolderExistsUseCase,
+        ListAppFoldersUseCase,
         IdentityContext,
         WorkflowEditorToasts
     ]

@@ -1,4 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
+import { ListFoldersGqlGateway } from "@webiny/app-aco/features/folders/listFolders/ListFoldersGqlGateway.js";
 import { WbWorkflowEditorGateway } from "./WbWorkflowEditorGateway/WbWorkflowEditorGateway.js";
 
 /*
@@ -8,6 +9,9 @@ import { WbWorkflowEditorGateway } from "./WbWorkflowEditorGateway/WbWorkflowEdi
 export const WbWorkflowEditorFeature = createFeature({
     name: "WebsiteBuilderWorkflows/WorkflowEditor",
     register(container) {
+        // The gateway lists the page folders through app-aco's gateway (R292). The CMS registers
+        // the same implementation; the last registration wins and they are alike.
+        container.register(ListFoldersGqlGateway);
         container.register(WbWorkflowEditorGateway).inSingletonScope();
     }
 });

@@ -29,7 +29,7 @@ const dirtySetup = async () => {
             })
         )
     );
-    setup.app.listFolders.mockResolvedValue([]);
+    setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
     setup.folderExists.execute.mockResolvedValue(Result.ok(true));
     // Both targets resolve and belong to the step's team, so client validation lets the save through.
     setup.listWorkflowUsers.execute.mockResolvedValue(
@@ -184,7 +184,7 @@ describe("WorkflowEditorPresenter: rule errors of a save (R303, Review Focus 3)"
                 })
             )
         );
-        setup.app.listFolders.mockResolvedValue([]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));
         setup.listWorkflowUsers.execute.mockResolvedValue(
             Result.ok({

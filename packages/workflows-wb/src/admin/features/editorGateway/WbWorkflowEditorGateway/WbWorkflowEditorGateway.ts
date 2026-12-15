@@ -1,4 +1,9 @@
+import { ROOT_FOLDER } from "@webiny/app-aco/constants.js";
+import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
+import { WB_PAGE_APP as WB_PAGE_FOLDER_TYPE } from "@webiny/app-website-builder/constants.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import type { AppFolder } from "@webiny/workflows/admin/editor/domain/types.js";
+import { buildAppFolders } from "@webiny/workflows/admin/editor/folders/buildAppFolders.js";
 import type { EditorEnvelope } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { EditorErrorDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { EditorWorkflowDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
@@ -7,6 +12,7 @@ import type { WorkflowModelPageDto } from "@webiny/workflows/admin/editor/gatewa
 import type { WorkflowModelRowDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { FolderExistsParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { InspectRoutingParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
+import type { ListFoldersParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { StoreWorkflowParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { WorkflowAppKind } from "@webiny/workflows/admin/domain/WorkflowAppKind.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
@@ -43,7 +49,10 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     // The routing `WorkflowEditorGateway` picks this gateway for `app: "wb"` (R347).
     public readonly app: WorkflowAppKind = "wb";
 
-    constructor(private client: MainGraphQLClient.Interface) {}
+    constructor(
+        private client: MainGraphQLClient.Interface,
+        private listFoldersGateway: ListFoldersGateway.Interface
+    ) {}
 
     /*
      * Website Builder has one model, `wb.page`, so there is nothing to search or page: the
@@ -154,6 +163,13 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
 
         return response.websiteBuilder.websiteBuilderPageFolderExists;
     }
+
+    // The page folders, type `wb:page`, whatever the model id (R292).
+    async listFolders(_params: ListFoldersParams): Promise<EditorEnvelope<AppFolder[]>> {
+        const folders = await this.listFoldersGateway.execute(WB_PAGE_FOLDER_TYPE);
+
+        return { data: buildAppFolders(folders, ROOT_FOLDER), error: null };
+    }
 }
 
 /*
@@ -162,5 +178,5 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
  */
 export const WbWorkflowEditorGateway = GatewayAbstraction.createImplementation({
     implementation: WbWorkflowEditorGatewayImpl,
-    dependencies: [MainGraphQLClient]
+    dependencies: [MainGraphQLClient, ListFoldersGateway]
 });

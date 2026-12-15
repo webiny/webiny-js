@@ -150,18 +150,6 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
         });
     });
 
-    it("still opens the editor when the adapter init fails: only the icons are missing", async () => {
-        const { presenter, params, app, listWorkflowModels } = createEditorPresenterSetup();
-        app.init.mockRejectedValueOnce(new Error("Models are not available."));
-
-        await presenter.init(params);
-
-        expect(presenter.vm.status).toBe("ready");
-        expect(presenter.vm.error).toBeNull();
-        expect(listWorkflowModels.execute).toHaveBeenCalledTimes(1);
-        expect(presenter.vm.header?.name).toBe("Article review");
-    });
-
     it("fails when the first page fails, and retry loads it again", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValueOnce(

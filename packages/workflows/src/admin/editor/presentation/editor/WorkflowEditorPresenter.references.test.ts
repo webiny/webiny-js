@@ -29,7 +29,7 @@ const FOLDER_TYPE = "cms:article";
 const withWorkflow = (steps: EditorStep[]): EditorPresenterSetup => {
     const setup = createEditorPresenterSetup();
     setup.getWorkflow.execute.mockResolvedValue(Result.ok(createEditorWorkflow({ steps })));
-    setup.app.listFolders.mockResolvedValue([]);
+    setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
     setup.folderExists.execute.mockResolvedValue(Result.ok(true));
     return setup;
 };
@@ -86,7 +86,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             createWorkflowTeamSummary({ id: "team-1", name: "Editors" }),
             createWorkflowTeamSummary({ id: "team-9", name: "Marketing" })
         ]);
-        setup.app.listFolders.mockResolvedValue([{ id: "f1", path: "/News" }]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([{ id: "f1", path: "/News" }]));
         setup.folderExists.execute.mockImplementation(async params =>
             Result.ok(params.id === "f2")
         );
@@ -171,12 +171,15 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
                 })
             ])
         ]);
-        setup.app.listFolders.mockResolvedValue([{ id: "f1", path: "/News" }]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([{ id: "f1", path: "/News" }]));
 
         await setup.presenter.init(setup.params);
 
-        expect(setup.app.listFolders).toHaveBeenCalledTimes(1);
-        expect(setup.app.listFolders).toHaveBeenCalledWith("article");
+        expect(setup.listAppFolders.execute).toHaveBeenCalledTimes(1);
+        expect(setup.listAppFolders.execute).toHaveBeenCalledWith({
+            app: "cms",
+            modelId: "article"
+        });
         expect(setup.folderExists.execute).toHaveBeenCalledTimes(1);
         expect(setup.folderExists.execute).toHaveBeenCalledWith({
             app: "cms",
@@ -343,7 +346,9 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
                 })
             ])
         ]);
-        setup.app.listFolders.mockRejectedValueOnce(new Error("down"));
+        setup.listAppFolders.execute.mockResolvedValueOnce(
+            Result.fail(DomainError.from(new Error("down")))
+        );
 
         await setup.presenter.init(setup.params);
 
@@ -353,7 +358,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         expect(setup.folderExists.execute).not.toHaveBeenCalled();
         expect(setup.presenter.getReferences().folders.has("f1")).toBe(false);
 
-        setup.app.listFolders.mockResolvedValue([{ id: "f1", path: "/News" }]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([{ id: "f1", path: "/News" }]));
         await setup.presenter.retryOptions();
 
         expect(setup.presenter.getReferences().folders.get("f1")?.label).toBe("/News");
@@ -590,7 +595,7 @@ describe("WorkflowEditorPresenter: teams off (R290, R309, Review Focus 5)", () =
 
         expect(setup.listWorkflowTeams.execute).not.toHaveBeenCalled();
         expect(setup.listWorkflowUsers.execute).not.toHaveBeenCalled();
-        expect(setup.app.listFolders).not.toHaveBeenCalled();
+        expect(setup.listAppFolders.execute).not.toHaveBeenCalled();
         expect(setup.folderExists.execute).not.toHaveBeenCalled();
         expect(setup.presenter.getReferences().users.size).toBe(0);
         expect(setup.presenter.vm.optionsBanner).toBeNull();

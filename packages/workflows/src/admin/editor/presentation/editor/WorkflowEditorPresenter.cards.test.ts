@@ -44,7 +44,7 @@ const openWith = async (rules: Record<string, unknown>[]): Promise<EditorPresent
     const step = createReviewStep({ config: peopleConfig(rules) });
     setup.getWorkflow.execute.mockResolvedValue(Result.ok(createEditorWorkflow({ steps: [step] })));
     // The folder of the second rule is in no list and `folderExists` says it is gone.
-    setup.app.listFolders.mockResolvedValue([]);
+    setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
     setup.folderExists.execute.mockResolvedValue(Result.ok(false));
     await setup.presenter.init(setup.params);
     return setup;
@@ -126,7 +126,7 @@ describe("WorkflowEditorPresenter: People step card lines (R299, R303, R308, R30
         setup.getWorkflow.execute.mockResolvedValue(
             Result.ok(createEditorWorkflow({ steps: [step] }))
         );
-        setup.app.listFolders.mockResolvedValue([]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));
         await setup.presenter.init(setup.params);
 
@@ -179,7 +179,7 @@ describe("WorkflowEditorPresenter: People step card lines (R299, R303, R308, R30
         setup.getWorkflow.execute.mockResolvedValue(
             Result.ok(createEditorWorkflow({ steps: [step] }))
         );
-        setup.app.listFolders.mockResolvedValue([]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
         setup.folderExists.execute.mockResolvedValue(Result.ok(false));
 
         await setup.presenter.init(setup.params);

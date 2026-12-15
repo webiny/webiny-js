@@ -5,6 +5,10 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { ROOT_FOLDER } from "@webiny/app-aco/constants.js";
+import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
+import { RootFolder } from "@webiny/app-aco/domain/folder/RootFolder.js";
+import { createFolder } from "~/admin/testing/createFolder.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { ERROR_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { EDITOR_ROUTING_INSPECTION_FIELDS } from "@webiny/workflows/admin/editor/gateway/editorFields.js";
@@ -54,13 +58,17 @@ const folderParams: FolderExistsParams = { id: "folder-1", type: "cms:article" }
 
 describe("CmsWorkflowEditorGateway", () => {
     const client = { execute: vi.fn() };
+    // Mirrors the gateway of app-aco: the virtual root row comes first.
+    const listFoldersExecute = vi.fn<ListFoldersGateway.Interface["execute"]>();
     let gateway: GatewayAbstraction.Interface;
 
     beforeEach(() => {
         client.execute.mockReset();
+        listFoldersExecute.mockReset();
 
         const container = new Container();
         container.registerInstance(MainGraphQLClient, client);
+        container.registerInstance(ListFoldersGateway, { execute: listFoldersExecute });
         container.register(CmsWorkflowEditorGateway);
         gateway = container.resolve(GatewayAbstraction);
     });
@@ -378,6 +386,64 @@ describe("CmsWorkflowEditorGateway", () => {
             client.execute.mockRejectedValue(failure);
 
             await expect(gateway.inspectRouting(inspectParams)).rejects.toBe(failure);
+        });
+    });
+
+    describe("listFolders (R292)", () => {
+        it("asks for the folders of the model's type, root excluded, and answers the title paths", async () => {
+            listFoldersExecute.mockResolvedValue([
+                RootFolder.create(),
+                createFolder("folder-a", "Campaigns", ROOT_FOLDER),
+                createFolder("folder-b", "Spring", "folder-a"),
+                createFolder("folder-c", "Press", ROOT_FOLDER)
+            ]);
+
+            const result = await gateway.listFolders({ modelId: "article" });
+
+            expect(listFoldersExecute).toHaveBeenCalledTimes(1);
+            expect(listFoldersExecute).toHaveBeenCalledWith("cms:article");
+            expect(result).toEqual({
+                data: [
+                    { id: "folder-a", path: "/Campaigns" },
+                    { id: "folder-b", path: "/Campaigns/Spring" },
+                    { id: "folder-c", path: "/Press" }
+                ],
+                error: null
+            });
+        });
+
+        it("asks for the folders of the model it is given each time", async () => {
+            listFoldersExecute.mockResolvedValue([RootFolder.create()]);
+
+            await gateway.listFolders({ modelId: "article" });
+            await gateway.listFolders({ modelId: "author" });
+
+            expect(listFoldersExecute.mock.calls).toEqual([["cms:article"], ["cms:author"]]);
+        });
+
+        it("passes a permission-filtered list through: a child of a hidden folder starts at its own title", async () => {
+            listFoldersExecute.mockResolvedValue([
+                RootFolder.create(),
+                createFolder("folder-b", "Spring", "folder-hidden")
+            ]);
+
+            const result = await gateway.listFolders({ modelId: "article" });
+
+            expect(result.data).toEqual([{ id: "folder-b", path: "/Spring" }]);
+        });
+
+        it("lists nothing and sends no request without a model", async () => {
+            const result = await gateway.listFolders({ modelId: null });
+
+            expect(result).toEqual({ data: [], error: null });
+            expect(listFoldersExecute).not.toHaveBeenCalled();
+        });
+
+        it("rejects when the folders cannot be loaded", async () => {
+            const failure = new Error("Could not fetch folders");
+            listFoldersExecute.mockRejectedValue(failure);
+
+            await expect(gateway.listFolders({ modelId: "article" })).rejects.toBe(failure);
         });
     });
 

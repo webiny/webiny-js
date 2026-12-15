@@ -1,4 +1,8 @@
+import { ROOT_FOLDER } from "@webiny/app-aco/constants.js";
+import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import type { AppFolder } from "@webiny/workflows/admin/editor/domain/types.js";
+import { buildAppFolders } from "@webiny/workflows/admin/editor/folders/buildAppFolders.js";
 import type { EditorEnvelope } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { EditorErrorDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { EditorListMetaDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
@@ -8,6 +12,7 @@ import type { WorkflowModelPageDto } from "@webiny/workflows/admin/editor/gatewa
 import type { WorkflowModelRowDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { FolderExistsParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { InspectRoutingParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
+import type { ListFoldersParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { ListWorkflowModelsParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { StoreWorkflowParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { WorkflowAppKind } from "@webiny/workflows/admin/domain/WorkflowAppKind.js";
@@ -31,7 +36,10 @@ class CmsWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     // The routing `WorkflowEditorGateway` picks this gateway for `app: "cms"` (R347).
     public readonly app: WorkflowAppKind = "cms";
 
-    constructor(private client: MainGraphQLClient.Interface) {}
+    constructor(
+        private client: MainGraphQLClient.Interface,
+        private listFoldersGateway: ListFoldersGateway.Interface
+    ) {}
 
     async listModels(
         params: ListWorkflowModelsParams
@@ -122,6 +130,17 @@ class CmsWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
 
         return response.cms.cmsEntryFolderExists;
     }
+
+    // The ACO folders of type `cms:<modelId>` the admin can see (R292); without a model there is no type to ask for.
+    async listFolders(params: ListFoldersParams): Promise<EditorEnvelope<AppFolder[]>> {
+        if (params.modelId === null) {
+            return { data: [], error: null };
+        }
+
+        const folders = await this.listFoldersGateway.execute(`cms:${params.modelId}`);
+
+        return { data: buildAppFolders(folders, ROOT_FOLDER), error: null };
+    }
 }
 
 /*
@@ -130,5 +149,5 @@ class CmsWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
  */
 export const CmsWorkflowEditorGateway = GatewayAbstraction.createImplementation({
     implementation: CmsWorkflowEditorGatewayImpl,
-    dependencies: [MainGraphQLClient]
+    dependencies: [MainGraphQLClient, ListFoldersGateway]
 });

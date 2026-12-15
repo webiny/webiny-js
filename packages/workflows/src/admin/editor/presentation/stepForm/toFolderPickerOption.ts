@@ -1,5 +1,5 @@
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 
 // A folder as a picker option (R292, R307): the path is the label, with the `folder` icon.
 export const toFolderPickerOption = (folder: AppFolder): PickerOption => {

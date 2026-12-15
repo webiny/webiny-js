@@ -3,6 +3,7 @@ import type { EditorEnvelope } from "~/admin/editor/gateway/dto.js";
 import type { EditorWorkflowDto } from "~/admin/editor/gateway/dto.js";
 import type { RoutingInspectionDto } from "~/admin/editor/gateway/dto.js";
 import type { WorkflowModelPageDto } from "~/admin/editor/gateway/dto.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 import type { EditorWorkflowInput } from "~/admin/editor/domain/types.js";
 import type { RoutingStepConfig } from "~/admin/editor/domain/types.js";
 
@@ -37,12 +38,20 @@ export interface FolderExistsParams {
     type: string;
 }
 
+export interface ListFoldersParams {
+    // The bare model id; the CMS asks for the folder type `cms:<modelId>`, the WB ignores it (its type is always `wb:page`).
+    modelId: string | null;
+}
+
 /*
- * The workflow operations one app exposes over its own GraphQL documents (R202, R347). `app` is
- * the key the routing `WorkflowEditorGateway` picks the app by. Every method resolves with the
- * shared envelope, also when the server reports an error, and rejects only on a transport failure
- * (R204); the routing gateway unwraps the envelope once for every app (R346). Each app registers
- * its implementation under the shared `WorkflowEditorAppGateway` token (`./abstractions.ts`).
+ * The workflow operations one app exposes (R202, R347). `app` is the key the routing
+ * `WorkflowEditorGateway` picks the app by. Every method resolves with the shared envelope, also
+ * when the server reports an error, and rejects only on a transport failure (R204); the routing
+ * gateway unwraps the envelope once for every app (R346). Each app registers its implementation
+ * under the shared `WorkflowEditorAppGateway` token (`./abstractions.ts`).
+ *
+ * `listFolders` lists the folders of the app's folder type that the admin can see (the ACO list is
+ * permission-filtered), root excluded, with their readable paths (R292).
  */
 export interface IWorkflowEditorAppGateway {
     readonly app: WorkflowAppKind;
@@ -52,4 +61,5 @@ export interface IWorkflowEditorAppGateway {
     deleteWorkflow(id: string): Promise<EditorEnvelope<EditorWorkflowDto>>;
     inspectRouting(params: InspectRoutingParams): Promise<EditorEnvelope<RoutingInspectionDto>>;
     folderExists(params: FolderExistsParams): Promise<EditorEnvelope<boolean>>;
+    listFolders(params: ListFoldersParams): Promise<EditorEnvelope<AppFolder[]>>;
 }

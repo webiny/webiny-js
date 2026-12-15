@@ -1,4 +1,4 @@
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 import type { AiModel } from "~/admin/editor/domain/types.js";
 import type { AiTool } from "~/admin/editor/domain/types.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";

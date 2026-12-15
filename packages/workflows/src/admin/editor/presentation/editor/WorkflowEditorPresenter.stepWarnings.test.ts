@@ -36,7 +36,7 @@ describe("WorkflowEditorPresenter: step warnings for the drawer (R312)", () => {
         setup.listWorkflowUsers.execute.mockResolvedValue(
             Result.ok({ users: [], missingIds: ["user-1"] })
         );
-        setup.app.listFolders.mockResolvedValue([]);
+        setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));
 
         await setup.presenter.init(setup.params);

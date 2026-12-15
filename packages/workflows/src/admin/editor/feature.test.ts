@@ -17,6 +17,7 @@ import { StoreWorkflowUseCase } from "./useCases/storeWorkflow/abstractions.js";
 import { DeleteWorkflowUseCase } from "./useCases/deleteWorkflow/abstractions.js";
 import { InspectRoutingUseCase } from "./useCases/inspectRouting/abstractions.js";
 import { FolderExistsUseCase } from "./useCases/folderExists/abstractions.js";
+import { ListAppFoldersUseCase } from "./useCases/listAppFolders/abstractions.js";
 import { WorkflowEditorToasts } from "./toasts/abstractions.js";
 
 const createContainer = (): Container => {
@@ -51,7 +52,7 @@ describe("WorkflowEditorServicesFeature", () => {
         );
     });
 
-    it("registers the six editor use cases transient", () => {
+    it("registers the seven editor use cases transient", () => {
         const container = createContainer();
 
         expect(container.resolve(ListWorkflowModelsUseCase)).not.toBe(
@@ -71,6 +72,9 @@ describe("WorkflowEditorServicesFeature", () => {
         );
         expect(container.resolve(FolderExistsUseCase)).not.toBe(
             container.resolve(FolderExistsUseCase)
+        );
+        expect(container.resolve(ListAppFoldersUseCase)).not.toBe(
+            container.resolve(ListAppFoldersUseCase)
         );
     });
 

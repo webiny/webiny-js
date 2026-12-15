@@ -1,4 +1,4 @@
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 
 // What the path needs of a folder; an ACO `FolderDto` fits it, so no `app-aco` import (R292).
 export interface FolderNode {

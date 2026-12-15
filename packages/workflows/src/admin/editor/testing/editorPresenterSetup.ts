@@ -40,12 +40,14 @@ import { createRoutingInspection } from "~/admin/editor/testing/editorFixtures.j
 import { createWorkflowModelPage } from "~/admin/editor/testing/editorFixtures.js";
 import type { FakeDeleteWorkflowUseCase } from "~/admin/editor/testing/editorUseCaseFakes.js";
 import type { FakeFolderExistsUseCase } from "~/admin/editor/testing/editorUseCaseFakes.js";
+import type { FakeListAppFoldersUseCase } from "~/admin/editor/testing/editorUseCaseFakes.js";
 import type { FakeGetWorkflowUseCase } from "~/admin/editor/testing/editorUseCaseFakes.js";
 import type { FakeInspectRoutingUseCase } from "~/admin/editor/testing/editorUseCaseFakes.js";
 import type { FakeListWorkflowModelsUseCase } from "~/admin/editor/testing/editorUseCaseFakes.js";
 import type { FakeStoreWorkflowUseCase } from "~/admin/editor/testing/editorUseCaseFakes.js";
 import { DeleteWorkflowUseCase } from "~/admin/editor/useCases/deleteWorkflow/abstractions.js";
 import { FolderExistsUseCase } from "~/admin/editor/useCases/folderExists/abstractions.js";
+import { ListAppFoldersUseCase } from "~/admin/editor/useCases/listAppFolders/abstractions.js";
 import { GetWorkflowUseCase } from "~/admin/editor/useCases/getWorkflow/abstractions.js";
 import { InspectRoutingUseCase } from "~/admin/editor/useCases/inspectRouting/abstractions.js";
 import { ListWorkflowModelsUseCase } from "~/admin/editor/useCases/listWorkflowModels/abstractions.js";
@@ -72,6 +74,7 @@ export interface EditorPresenterSetup {
     deleteWorkflow: FakeDeleteWorkflowUseCase;
     inspectRouting: FakeInspectRoutingUseCase;
     folderExists: FakeFolderExistsUseCase;
+    listAppFolders: FakeListAppFoldersUseCase;
     listStepTypes: FakeListStepTypesUseCase;
     listAutomationDefinitions: FakeListAutomationDefinitionsUseCase;
     listNotificationTransports: FakeListNotificationTransportsUseCase;
@@ -123,6 +126,10 @@ export const createEditorPresenterSetup = (
         execute: vi.fn().mockResolvedValue(Result.ok(true))
     };
 
+    const listAppFolders: FakeListAppFoldersUseCase = {
+        execute: vi.fn().mockResolvedValue(Result.ok([]))
+    };
+
     const stepTypes = createStepTypes();
     const listStepTypes = createFakeListStepTypesUseCase();
     listStepTypes.execute.mockResolvedValue(Result.ok(stepTypes));
@@ -168,6 +175,7 @@ export const createEditorPresenterSetup = (
     container.registerInstance(DeleteWorkflowUseCase, deleteWorkflow);
     container.registerInstance(InspectRoutingUseCase, inspectRouting);
     container.registerInstance(FolderExistsUseCase, folderExists);
+    container.registerInstance(ListAppFoldersUseCase, listAppFolders);
     WorkflowEditorPresenterFeature.register(container);
     const presenter = container.resolve(WorkflowEditorPresenter);
 
@@ -182,6 +190,7 @@ export const createEditorPresenterSetup = (
         deleteWorkflow,
         inspectRouting,
         folderExists,
+        listAppFolders,
         listStepTypes,
         listAutomationDefinitions,
         listNotificationTransports,

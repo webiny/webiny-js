@@ -3,7 +3,7 @@ import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
 import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 
 // What every list a step form reads has: whether it is loading, whether loading failed, and a retry.
 export interface StepFormListState {

@@ -18,7 +18,7 @@ import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 import type { StepTypeOption } from "~/admin/editor/model/getStepTypeOptions.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
-import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
+import type { AppFolder } from "~/admin/editor/domain/types.js";
 import type { WorkflowEditorAppAdapter } from "~/admin/editor/WorkflowEditorAppAdapter.js";
 
 /*

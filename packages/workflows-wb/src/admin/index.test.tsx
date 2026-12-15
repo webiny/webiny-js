@@ -270,7 +270,7 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(gateways[0].app).toBe("wb");
     });
 
-    it("lists the folders of a model through the editor adapter with the flag on", async () => {
+    it("lists the folders of a model through the editor gateway with the flag on", async () => {
         const container = createContainer(true);
 
         render(
@@ -288,11 +288,13 @@ describe("WebsiteBuilderWorkflows composition", () => {
             }
         });
 
-        const adapter = container.resolve(WbWorkflowEditorAppAdapter);
-        const folders = await adapter.listFolders("page");
+        const [gateway] = container.resolveAll(WorkflowEditorAppGateway);
+        const folders = await gateway.listFolders({ modelId: "page" });
 
-        expect(adapter.getFolderType("page")).toBe("wb:page");
-        expect(folders).toEqual([{ id: "folder-a", path: "/Landing pages" }]);
+        expect(folders).toEqual({
+            data: [{ id: "folder-a", path: "/Landing pages" }],
+            error: null
+        });
     });
 
     it("registers no folder gateway with the flag off", () => {
