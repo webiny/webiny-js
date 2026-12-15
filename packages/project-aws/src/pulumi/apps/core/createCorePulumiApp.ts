@@ -1,6 +1,7 @@
 import * as aws from "@pulumi/aws";
 import { createPulumiApp, isResourceOfType } from "@webiny/pulumi";
 import { CoreCognito } from "./CoreCognito.js";
+import { getTemporaryPasswordValidityDays } from "./cognitoTemporaryPasswordValidityDays.js";
 import { CoreDynamo } from "./CoreDynamo.js";
 import { OpenSearch } from "./CoreOpenSearch.js";
 import { CoreEventBus } from "./CoreEventBus.js";
@@ -245,7 +246,10 @@ export function createCorePulumiApp() {
             const cognito = app.addModule(CoreCognito, {
                 protect,
                 useEmailAsUsername: false,
-                mfa: process.env.COGNITO_MFA === "true"
+                mfa: process.env.COGNITO_MFA === "true",
+                temporaryPasswordValidityDays: getTemporaryPasswordValidityDays(
+                    process.env.COGNITO_TEMPORARY_PASSWORD_VALIDITY_DAYS
+                )
             });
 
             // Cognito custom:id was originally set to maxLength 36 (UUID). Federated OIDC

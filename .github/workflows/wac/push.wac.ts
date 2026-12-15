@@ -51,8 +51,6 @@ const createE2EJobs = (storageOps: AbstractStorageOps) => {
     };
 
     const env: Record<string, string> = {
-        PULUMI_CONFIG_PASSPHRASE: "${{ secrets.PULUMI_CONFIG_PASSPHRASE }}",
-        PULUMI_SECRETS_PROVIDER: "${{ secrets.PULUMI_SECRETS_PROVIDER }}",
         YARN_ENABLE_IMMUTABLE_INSTALLS: "false",
         WEBINY_INFRA_API_MAX_BUNDLE_SIZE: "${{ vars.WEBINY_INFRA_API_MAX_BUNDLE_SIZE }}"
     };
@@ -69,7 +67,6 @@ const createE2EJobs = (storageOps: AbstractStorageOps) => {
         needs: ["constants", "build"],
         "runs-on": BUILD_PACKAGES_RUNNER,
         name: `E2E (${storageOps.displayName}) - Project setup`,
-        environment: "next",
         env,
         checkout: {
             "fetch-depth": 0,

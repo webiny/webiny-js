@@ -45,8 +45,6 @@ const createE2eJobs = (dbSetup: string) => {
     const dbDisplayName = dbSetup === "ddb-os" ? "DDB+OS" : "DDB";
 
     const env: Record<string, string> = {
-        PULUMI_CONFIG_PASSPHRASE: "${{ secrets.PULUMI_CONFIG_PASSPHRASE }}",
-        PULUMI_SECRETS_PROVIDER: "${{ secrets.PULUMI_SECRETS_PROVIDER }}",
         WEBINY_INFRA_API_MAX_BUNDLE_SIZE: "${{ vars.WEBINY_INFRA_API_MAX_BUNDLE_SIZE }}"
     };
 
@@ -61,7 +59,6 @@ const createE2eJobs = (dbSetup: string) => {
     const projectSetupJob: NormalJob = createJob({
         needs: ["baseBranch", "constants", "build", "checkComment"],
         name: `E2E (${dbSetup.toUpperCase()}) - Project setup`,
-        environment: "next",
         env,
         awsAuth: true,
         checkout: { path: DIR_WEBINY_JS },

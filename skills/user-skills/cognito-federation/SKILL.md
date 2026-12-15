@@ -7,7 +7,8 @@ description: >
   about Cognito federation, SSO with Cognito, adding Google/Microsoft/OIDC login
   to Cognito, federated identity providers, CognitoSignInConfig, CognitoIdpConfig, external
   users, signInWithRedirect, OAuth redirect URLs, hiding the password form,
-  allowCredentialsLogin, or customizing the federated login screen.
+  allowCredentialsLogin, customizing the federated login screen, MFA, or how
+  long temporary passwords of admin-created users stay valid.
 ---
 
 # Cognito Federation
@@ -40,12 +41,13 @@ Cognito Federation has three layers:
 
 ### `<Cognito />` Props
 
-| Prop          | Type                              | Description                                      |
-| ------------- | --------------------------------- | ------------------------------------------------ |
-| `federation`  | `object \| () => Promise<object>` | Federation config (see below) — sync or async    |
-| `mfa`         | `boolean`                         | Enable TOTP MFA for all users (default: `false`) |
-| `apiConfig`   | `string`                          | Path to API identity mapping extension           |
-| `adminConfig` | `string`                          | Path to Admin login customization extension      |
+| Prop                            | Type                              | Description                                                     |
+| ------------------------------- | --------------------------------- | --------------------------------------------------------------- |
+| `federation`                    | `object \| () => Promise<object>` | Federation config (see below) — sync or async                   |
+| `mfa`                           | `boolean`                         | Enable TOTP MFA for all users (default: `false`)                |
+| `temporaryPasswordValidityDays` | `number`                          | Days a temporary password stays valid, `0`–`365` (default: `7`) |
+| `apiConfig`                     | `string`                          | Path to API identity mapping extension                          |
+| `adminConfig`                   | `string`                          | Path to Admin login customization extension                     |
 
 ### `federation` Object
 
@@ -460,6 +462,19 @@ When MFA is enabled:
 - On first login, users see a TOTP setup screen with a QR code to scan with their authenticator app (Google Authenticator, Authy, etc.)
 - On subsequent logins, users enter a 6-digit code from their authenticator app
 - MFA applies to password-based logins only — federated IdP logins are handled by the external provider
+
+## Temporary Password Validity
+
+A user created by an admin gets a temporary password and stays in Cognito's `FORCE_CHANGE_PASSWORD` state until they sign in and set their own. If they don't sign in in time, the temporary password expires: sign-in fails with "invalid login" (`NotAuthorizedException: Temporary password has expired and must be reset by an administrator`), and an admin has to reset the password.
+
+The default is 7 days. Change it with `temporaryPasswordValidityDays` (a whole number from `0` to `365`):
+
+```tsx
+<Cognito temporaryPasswordValidityDays={30} />
+```
+
+- Deploy the Core app (`yarn webiny deploy core`) to apply it. The user pool is updated in place, not replaced.
+- Values outside `0`–`365` fail config validation.
 
 ## Quick Reference
 
