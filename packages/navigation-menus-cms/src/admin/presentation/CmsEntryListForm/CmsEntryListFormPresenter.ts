@@ -18,8 +18,8 @@ import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentat
 import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
 import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
 import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
-import { LIST_DEFAULT_SORT_DIRECTION } from "~/admin/domain/listDefaultSort.js";
-import { LIST_DEFAULT_SORT_FIELD } from "~/admin/domain/listDefaultSort.js";
+import { ListStoredSort } from "~/admin/domain/ListStoredSort.js";
+import { StoredModelId } from "~/admin/domain/StoredModelId.js";
 import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
 import type { CmsEntryListErrors } from "./abstractions.js";
 import type { CmsEntryListFormVm } from "./abstractions.js";
@@ -31,48 +31,6 @@ const MODEL_NOT_FOUND = "NavigationMenusCms/Model/NotFound";
 const MODEL_NOT_FOUND_TEXT = "This model can't be used in menus.";
 const FOLDER_FIELD = "folderId";
 const FOLDER_NOTE = "This folder only. Entries in its subfolders are not included.";
-const SORT_TEXT = /^(.+)_(ASC|DESC)$/;
-
-interface StoredSort {
-    field: string | null;
-    direction: CmsEntryListSortDirection;
-}
-
-const noChange = (): void => undefined;
-
-const folderType = (modelId: string): string => `cms:${modelId}`;
-
-const storedModelId = (data: Record<string, unknown>): string => {
-    return typeof data.modelId === "string" ? data.modelId : "";
-};
-
-/** No `sort`, or an empty one, reads as the default order (the server rejects `[]` on save). */
-const storedSort = (data: Record<string, unknown>): StoredSort => {
-    if (data.sort === undefined || (Array.isArray(data.sort) && data.sort.length === 0)) {
-        return { field: LIST_DEFAULT_SORT_FIELD, direction: LIST_DEFAULT_SORT_DIRECTION };
-    }
-    const first = Array.isArray(data.sort) ? data.sort[0] : undefined;
-    const match = typeof first === "string" ? SORT_TEXT.exec(first) : null;
-    if (!match) {
-        return { field: null, direction: LIST_DEFAULT_SORT_DIRECTION };
-    }
-    return { field: match[1], direction: match[2] === "ASC" ? "ASC" : "DESC" };
-};
-
-/** The folder field as a choice of the model's folders; every other field with empty operators. */
-const formFields = (description: ListQueryDescription, folders: FolderOption[]): QueryField[] => {
-    return description.fields.map((field): QueryField => {
-        if (field.id !== FOLDER_FIELD) {
-            return { ...field, emptyOperators: true };
-        }
-        return {
-            ...field,
-            valueType: "choice",
-            options: folders.map(folder => ({ label: folder.label, value: folder.id })),
-            note: FOLDER_NOTE
-        };
-    });
-};
 
 class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     private readonly query = new ListQueryState({
@@ -82,7 +40,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     });
     private data: Record<string, unknown> = {};
     private errors: Record<string, string> = {};
-    private onChange: (data: Record<string, unknown>) => void = noChange;
+    private onChange: (data: Record<string, unknown>) => void = () => undefined;
     private readonly report = new KeptRowsReport(
         this.query,
         () => !this.loading && !this.foldersLoading
@@ -151,7 +109,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
 
     get vm(): CmsEntryListFormVm {
         const fields = this.fields();
-        const sort = storedSort(this.data);
+        const sort = ListStoredSort.from(this.data);
         return {
             modelId: this.modelId,
             loading: this.loading,
@@ -173,7 +131,8 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
         this.initLimit = input.data.limit;
         this.limitText = limitToText(input.data.limit);
         this.follow(input);
-        this.load(storedModelId(input.data));
+        const modelId = StoredModelId.from(input.data).toString();
+        this.load(modelId);
         this.report.start(input);
     }
 
@@ -183,7 +142,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
          * Load first: it forgets the old model's fields before the rows are read. A model change
          * (the lead form's `ListModelChange`) starts the query over.
          */
-        const modelId = storedModelId(input.data);
+        const modelId = StoredModelId.from(input.data).toString();
         if (modelId !== this.modelId) {
             this.query.reset();
             this.load(modelId);
@@ -200,12 +159,12 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     }
 
     setSortField(fieldId: string): void {
-        const { direction } = storedSort(this.data);
+        const { direction } = ListStoredSort.from(this.data);
         this.write({ ...this.data, sort: [`${fieldId}_${direction}`] });
     }
 
     setSortDirection(direction: CmsEntryListSortDirection): void {
-        const { field } = storedSort(this.data);
+        const { field } = ListStoredSort.from(this.data);
         if (!field) {
             return;
         }
@@ -242,7 +201,10 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     }
 
     private fields(): QueryField[] {
-        return this.description ? formFields(this.description, this.folders) : [];
+        if (!this.description) {
+            return [];
+        }
+        return CmsEntryListFormPresenterImpl.formFields(this.description, this.folders);
     }
 
     /** Forgets the previous model's fields and folders and loads the given model's. */
@@ -284,7 +246,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     }
 
     private sortError(fields: QueryField[]): string | null {
-        const { field } = storedSort(this.data);
+        const { field } = ListStoredSort.from(this.data);
         if (this.description) {
             const described = fields.find(item => item.id === field);
             if (!described || !described.sortable) {
@@ -317,7 +279,8 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
 
     private async loadFolders(modelId: string): Promise<void> {
         const sequence = this.folderSequence;
-        const result = await this.listFolderOptions.execute(folderType(modelId));
+        const folderType = CmsEntryListFormPresenterImpl.folderType(modelId);
+        const result = await this.listFolderOptions.execute(folderType);
         if (sequence !== this.folderSequence) {
             return;
         }
@@ -331,6 +294,28 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             if (this.description) {
                 this.query.setFields(this.fields());
             }
+        });
+    }
+
+    private static folderType(modelId: string): string {
+        return `cms:${modelId}`;
+    }
+
+    /** The folder field as a choice of the model's folders; every other field with empty operators. */
+    private static formFields(
+        description: ListQueryDescription,
+        folders: FolderOption[]
+    ): QueryField[] {
+        return description.fields.map((field): QueryField => {
+            if (field.id !== FOLDER_FIELD) {
+                return { ...field, emptyOperators: true };
+            }
+            return {
+                ...field,
+                valueType: "choice",
+                options: folders.map(folder => ({ label: folder.label, value: folder.id })),
+                note: FOLDER_NOTE
+            };
         });
     }
 }

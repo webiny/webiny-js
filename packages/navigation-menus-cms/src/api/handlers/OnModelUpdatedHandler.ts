@@ -1,17 +1,17 @@
 import { ModelAfterUpdateEventHandler } from "@webiny/api-headless-cms/features/contentModel/UpdateModel/index.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
+import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 
 class OnModelUpdatedHandlerClass implements ModelAfterUpdateEventHandler.Interface {
     constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: ModelAfterUpdateEventHandler.Event): Promise<void> {
         const { model, original } = event.payload;
-        if (!isNavigationModel(model) && !isNavigationModel(original)) {
+        if (!NavigationModel.isEligible(model) && !NavigationModel.isEligible(original)) {
             return;
         }
-        await this.watchTrigger.execute([cmsModelDefWatchId(model.modelId)]);
+        await this.watchTrigger.execute([CmsWatchIds.modelDef(model.modelId)]);
     }
 }
 

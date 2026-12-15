@@ -1,65 +1,50 @@
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
 import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
-import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
-import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
-import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
-import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
-import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { readContextString } from "~/api/domain/readContextString.js";
-import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
-import { CMS_MODEL_URL_TEMPLATE_KEYS } from "~/api/domain/cmsUrlTemplateKeys.js";
+import { CmsUrlTemplateIssues } from "~/api/domain/CmsUrlTemplateIssues.js";
+import { CmsUrlTemplateSchema } from "~/api/domain/CmsUrlTemplateSchema.js";
+import { CmsUrlTemplateValues } from "~/api/domain/CmsUrlTemplateValues.js";
+import { ContextString } from "~/api/domain/ContextString.js";
+import { CmsUrlTemplatePreview } from "~/api/domain/CmsUrlTemplatePreview.js";
+import { CmsUrlTemplateKeys } from "~/api/domain/CmsUrlTemplateKeys.js";
+import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions.js";
 
 class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "cms.modelUrlTemplate";
     public readonly label = "Default model URL";
     public readonly group = "CMS URL patterns";
-    public readonly schema = cmsUrlTemplateSchema;
+    public readonly schema = CmsUrlTemplateSchema.schema;
 
-    public constructor(private readonly getModel: GetModelUseCase.Interface) {}
+    public constructor(private readonly getNavigationModel: GetNavigationModelUseCase.Interface) {}
 
     public async placeholders({
         context
     }: NavigationSettingsField.PlaceholdersInput): Promise<NavigationSettingsField.Placeholder[]> {
-        const modelId = readContextString(context, "modelId");
+        const modelId = ContextString.read(context, "modelId");
         if (modelId) {
-            const modelResult = await this.getModel.execute(modelId);
+            const modelResult = await this.getNavigationModel.execute(modelId);
             if (modelResult.isFail()) {
-                if (modelResult.error.code === CMS_MODEL_NOT_FOUND) {
-                    throw new CmsNavigationModelNotFoundError(modelId);
-                }
                 throw modelResult.error;
             }
-            if (!isNavigationModel(modelResult.value)) {
-                throw new CmsNavigationModelNotFoundError(modelId);
-            }
         }
-        return CMS_MODEL_URL_TEMPLATE_KEYS;
+        return CmsUrlTemplateKeys.MODEL;
     }
 
     public async preview({
         value,
         context
     }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
-        const modelId = readContextString(context, "modelId");
+        const modelId = ContextString.read(context, "modelId");
         let model: CmsModel | undefined;
         if (modelId) {
-            const modelResult = await this.getModel.execute(modelId);
+            const modelResult = await this.getNavigationModel.execute(modelId);
             if (modelResult.isFail()) {
-                if (modelResult.error.code === CMS_MODEL_NOT_FOUND) {
-                    throw new CmsNavigationModelNotFoundError(modelId);
-                }
                 throw modelResult.error;
-            }
-            if (!isNavigationModel(modelResult.value)) {
-                throw new CmsNavigationModelNotFoundError(modelId);
             }
             model = modelResult.value;
         }
 
-        const validation = UrlTemplate.validate(value, { keys: CMS_MODEL_URL_TEMPLATE_KEYS });
+        const validation = UrlTemplate.validate(value, { keys: CmsUrlTemplateKeys.MODEL });
         if (validation.errors.length > 0) {
             return {
                 reason: "invalidTemplate",
@@ -76,9 +61,9 @@ class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
             };
         }
 
-        const language = readContextString(context, "language");
-        const values = cmsModelUrlTemplateValues(model.modelId, language);
-        return renderCmsUrlTemplatePreview(value, values, validation.warnings);
+        const language = ContextString.read(context, "language");
+        const values = CmsUrlTemplateValues.forModel(model.modelId, language);
+        return CmsUrlTemplatePreview.render(value, values, validation.warnings);
     }
 
     public async validate(
@@ -88,8 +73,8 @@ class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
             if (typeof input.value !== "string") {
                 return [];
             }
-            return cmsUrlTemplateIssues(index, input.value, {
-                keys: CMS_MODEL_URL_TEMPLATE_KEYS
+            return CmsUrlTemplateIssues.collect(index, input.value, {
+                keys: CmsUrlTemplateKeys.MODEL
             });
         });
     }
@@ -97,5 +82,5 @@ class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
 
 export const ModelUrlTemplateSettingsField = NavigationSettingsField.createImplementation({
     implementation: ModelUrlTemplateSettingsFieldImpl,
-    dependencies: [GetModelUseCase]
+    dependencies: [GetNavigationModelUseCase]
 });

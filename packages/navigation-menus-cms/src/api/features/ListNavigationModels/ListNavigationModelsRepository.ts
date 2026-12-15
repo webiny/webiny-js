@@ -3,7 +3,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
 import { ListNavigationModelsRepository as RepositoryAbstraction } from "./abstractions.js";
 
 class ListNavigationModelsRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -21,11 +21,9 @@ class ListNavigationModelsRepositoryImpl implements RepositoryAbstraction.Interf
                 return Result.fail(new CmsNavigationEntriesError(result.error));
             }
 
-            return Result.ok(result.value.filter(isNavigationModel));
+            return Result.ok(result.value.filter(model => NavigationModel.isEligible(model)));
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            const failure = new CmsNavigationEntriesError(cause);
-            return Result.fail(failure);
+            return Result.fail(CmsNavigationEntriesError.from(error));
         }
     }
 }

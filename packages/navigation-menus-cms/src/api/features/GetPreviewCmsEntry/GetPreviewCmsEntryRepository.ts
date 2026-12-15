@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
-import { toNavigationCmsEntry } from "~/api/domain/toNavigationCmsEntry.js";
+import { NavigationCmsEntryMapper } from "~/api/domain/NavigationCmsEntryMapper.js";
 import { CMS_ENTRY_NOT_AUTHORIZED } from "~/api/domain/cmsErrorCodes.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { GetPreviewCmsEntryRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -34,7 +34,7 @@ class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interfac
                 }
                 // Entry ids share a storage partition across models.
                 const entry = result.value.find(item => item.modelId === model.modelId);
-                return Result.ok(entry ? toNavigationCmsEntry(entry) : null);
+                return Result.ok(entry ? NavigationCmsEntryMapper.fromCmsEntry(entry) : null);
             }
 
             const result = await this.listPublishedEntries.execute(model, {
@@ -48,11 +48,9 @@ class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interfac
                 return Result.fail(new CmsNavigationEntriesError(result.error));
             }
             const [entry] = result.value.entries;
-            return Result.ok(entry ? toNavigationCmsEntry(entry) : null);
+            return Result.ok(entry ? NavigationCmsEntryMapper.fromCmsEntry(entry) : null);
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            const failure = new CmsNavigationEntriesError(cause);
-            return Result.fail(failure);
+            return Result.fail(CmsNavigationEntriesError.from(error));
         }
     }
 }

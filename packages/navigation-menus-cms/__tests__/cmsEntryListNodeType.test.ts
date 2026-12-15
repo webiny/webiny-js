@@ -15,7 +15,7 @@ import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsE
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import { cmsListFields } from "~/api/domain/cmsListFields.js";
+import { CmsListFields } from "~/api/domain/CmsListFields.js";
 import { createEntry } from "./helpers/createEntry.js";
 import { publishSingletonEntry } from "./helpers/createEntry.js";
 import { createModels } from "./helpers/createModels.js";
@@ -192,7 +192,7 @@ describe("cmsEntryList node type", () => {
             const result = await getNodeType().describe!({ modelId: "article" });
 
             expect(result.maxLimit).toBe(100);
-            expect(result.fields).toEqual(cmsListFields(models.article));
+            expect(result.fields).toEqual(CmsListFields.from(models.article).toList());
         });
 
         it.each([
