@@ -18,7 +18,6 @@ import type { BuildLanguageState } from "./abstractions.js";
 import type { BuildStatusKind } from "./abstractions.js";
 import type { BuildStatusStartInput } from "./abstractions.js";
 import type { BuildStatusVm } from "./abstractions.js";
-import type { IBuildStatusPresenter } from "./abstractions.js";
 import { buildStatusState } from "./buildStatusState.js";
 
 /** The build message reads the status back; this read only covers a message that never came. */
@@ -38,7 +37,7 @@ const languageState = (language: MenuBuildLanguage): BuildLanguageState => {
     return language.builtAt ? "live" : "notBuilt";
 };
 
-class BuildStatusPresenterImpl implements IBuildStatusPresenter {
+class BuildStatusPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
     /** Set by `dispose`, cleared by `start`: no read and no fallback read in between. */
     private disposed = false;

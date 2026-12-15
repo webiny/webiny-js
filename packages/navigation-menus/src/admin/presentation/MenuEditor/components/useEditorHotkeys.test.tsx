@@ -8,7 +8,7 @@ import { vi } from "vitest";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { render } from "@testing-library/react";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { useEditorHotkeys } from "./useEditorHotkeys.js";
 
 interface IPresenterOptions {
@@ -40,11 +40,11 @@ const createPresenter = (options: IPresenterOptions = {}) => {
         },
         save: vi.fn()
     };
-    return { presenter: presenter as unknown as IMenuEditorPresenter, selectFlagged };
+    return { presenter: presenter as unknown as MenuEditorPresenter.Interface, selectFlagged };
 };
 
 interface IHostProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 const Host = ({ presenter }: IHostProps) => {

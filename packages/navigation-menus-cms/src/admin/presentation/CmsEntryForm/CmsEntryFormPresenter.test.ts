@@ -12,7 +12,7 @@ import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
 import { SearchEntriesUseCase } from "~/admin/features/SearchEntries/abstractions.js";
 import { GetEntriesByIdsUseCase } from "~/admin/features/GetEntriesByIds/abstractions.js";
 import { CmsEntryFormPresenterFeature } from "./feature.js";
-import type { ICmsEntryFormPresenter } from "./abstractions.js";
+import type { CmsEntryFormPresenter } from "./abstractions.js";
 
 type EntriesResult = Result<CmsEntryOption[], DomainError>;
 
@@ -22,7 +22,7 @@ interface IDeferred {
 }
 
 interface ISetup {
-    presenter: ICmsEntryFormPresenter;
+    presenter: CmsEntryFormPresenter.Interface;
     search: ReturnType<typeof vi.fn>;
     read: ReturnType<typeof vi.fn>;
     onTargetTitle: Mock<(title: string | null) => void>;

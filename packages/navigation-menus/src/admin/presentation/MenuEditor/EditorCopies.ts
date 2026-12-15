@@ -1,6 +1,6 @@
 import { runInAction } from "mobx";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
-import type { LanguageCopiesListener } from "../LanguageCopies/abstractions.js";
+import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 
 /**
@@ -9,7 +9,7 @@ import type { EditorCopiesHost } from "./EditorCopiesHost.js";
  * menu is a listed copy, its `record.syncMode`; the drawer asks the editor's dirty
  * state for its own menu; a detach of the open copy reloads the editor.
  */
-export class EditorCopies implements LanguageCopiesListener {
+export class EditorCopies implements LanguageCopiesPresenter.Listener {
     constructor(private readonly host: EditorCopiesHost) {}
 
     open(): void {

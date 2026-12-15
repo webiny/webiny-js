@@ -15,7 +15,7 @@ import { Routes } from "~/admin/routes.js";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import { useRetryDuplicate } from "./useRetryDuplicate.js";
 import { useDetachCopy } from "./useDetachCopy.js";
-import type { IMenuListPresenter } from "../abstractions.js";
+import type { MenuListPresenter } from "../abstractions.js";
 import type { MenuListRow } from "../abstractions.js";
 
 const CANNOT_OPEN_WHILE_DUPLICATING = "This menu opens once its duplication finishes.";
@@ -24,7 +24,7 @@ const REBUILD_STARTED = "Rebuild started.";
 
 export interface MenuRowActionsProps {
     row: MenuListRow;
-    presenter: IMenuListPresenter;
+    presenter: MenuListPresenter.Interface;
 }
 
 /**

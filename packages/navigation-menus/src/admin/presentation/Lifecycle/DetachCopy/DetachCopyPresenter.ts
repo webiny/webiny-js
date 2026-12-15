@@ -8,12 +8,11 @@ import { SHARED_REASONS } from "../../sharedReasons.js";
 import { DetachCopyPresenter as Abstraction } from "./abstractions.js";
 import type { DetachCopyOpenInput } from "./abstractions.js";
 import type { DetachCopyVm } from "./abstractions.js";
-import type { IDetachCopyPresenter } from "./abstractions.js";
 
 const NOT_A_COPY = "This menu is no longer a copy.";
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 
-class DetachCopyPresenterImpl implements IDetachCopyPresenter {
+class DetachCopyPresenterImpl implements Abstraction.Interface {
     private isOpen = false;
     private menuId = "";
     private menuTitle = "";

@@ -12,7 +12,7 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { CopyEditorVm } from "../CopyEditor/abstractions.js";
-import type { ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 import { CopyProgressStrip } from "./CopyProgressStrip.js";
 
@@ -71,7 +71,7 @@ const renderStrip = (vm: CopyEditorVm) => {
     const presenter = { vm, selectFlagged: vi.fn() };
     render(
         <AdminUiProvider>
-            <CopyProgressStrip presenter={presenter as unknown as ICopyEditorPresenter} />
+            <CopyProgressStrip presenter={presenter as unknown as CopyEditorPresenter.Interface} />
         </AdminUiProvider>
     );
     return presenter;

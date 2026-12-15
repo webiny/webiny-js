@@ -3,10 +3,10 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import type { INavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "../abstractions.js";
 
 interface CodeChangedAlertProps {
-    presenter: INavigationSettingsPresenter;
+    presenter: NavigationSettingsPresenter.Interface;
 }
 
 /** The banner above the split view: what changed in code and the action that rebuilds the menus. */

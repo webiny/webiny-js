@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { INavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuTreeValidator as ValidatorAbstraction } from "./abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
@@ -262,7 +262,7 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
 
     private validateKnownNode(
         node: NavigationMenuNode,
-        nodeType: INavigationNodeType,
+        nodeType: NavigationNodeType.Interface,
         mode: ValidatorAbstraction.Input["mode"],
         issues: NavigationMenuValidationIssue[]
     ): boolean {

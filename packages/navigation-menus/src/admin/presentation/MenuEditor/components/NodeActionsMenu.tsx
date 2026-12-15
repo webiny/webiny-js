@@ -6,11 +6,11 @@ import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MoveDirection } from "../abstractions.js";
 
 export interface NodeActionsMenuProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     nodeId: string;
     /** The tree row's (default) or the form header's trigger. */
     placement?: "row" | "header";

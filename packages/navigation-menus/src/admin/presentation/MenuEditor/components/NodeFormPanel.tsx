@@ -25,7 +25,7 @@ import { FormView } from "@webiny/app-admin/features/formModel/index.js";
 import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { NodeFormVm } from "../NodeForm/abstractions.js";
 import type { NodeTypeOption } from "../NodeForm/abstractions.js";
 import { BASIC_GROUP } from "../nodeTypeGroups.js";
@@ -68,11 +68,11 @@ const PLACEMENT_ITEMS = [
 ];
 
 export interface NodeFormPanelProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 interface NodeFormProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     node: EditorNode;
     vm: NodeFormVm;
 }

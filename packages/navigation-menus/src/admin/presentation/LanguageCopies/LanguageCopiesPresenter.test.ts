@@ -30,7 +30,6 @@ import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstraction
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
-import type { LanguageCopiesListener } from "./abstractions.js";
 import { LanguageCopiesPresenter } from "./LanguageCopiesPresenter.js";
 
 interface IDeferred<T> {
@@ -146,7 +145,7 @@ const listenerFor = (options: IListenerOptions = {}) => {
         copyDetached: vi.fn(),
         hasUnsavedChanges: vi.fn((menuId: string) => dirty.includes(menuId)),
         isSaving: vi.fn(() => options.saving ?? false)
-    } satisfies LanguageCopiesListener;
+    } satisfies Abstraction.Listener;
 };
 
 const setup = (options: ISetupOptions = {}) => {

@@ -1,7 +1,7 @@
 import { useToast } from "@webiny/admin-ui";
-import type { IMenuListPresenter } from "../abstractions.js";
+import type { MenuListPresenter } from "../abstractions.js";
 
-export const useRetryDuplicate = (presenter: IMenuListPresenter) => {
+export const useRetryDuplicate = (presenter: MenuListPresenter.Interface) => {
     const toast = useToast();
 
     return async (menuId: string): Promise<void> => {

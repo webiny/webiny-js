@@ -12,7 +12,7 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { CopyEditorVm } from "../CopyEditor/abstractions.js";
-import type { ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 
 import { DeletedInCopySection } from "./DeletedInCopySection.js";
@@ -70,7 +70,9 @@ const renderSection = (vm: CopyEditorVm) => {
     const presenter = { vm, restore: vi.fn(async () => undefined) };
     render(
         <AdminUiProvider>
-            <DeletedInCopySection presenter={presenter as unknown as ICopyEditorPresenter} />
+            <DeletedInCopySection
+                presenter={presenter as unknown as CopyEditorPresenter.Interface}
+            />
         </AdminUiProvider>
     );
     return presenter;
