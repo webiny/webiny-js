@@ -47,6 +47,7 @@ import { CompareFieldHighlight } from "~/presentation/contentEntries/compareMode
 import { CompareListItemMeta } from "~/presentation/contentEntries/compareMode/CompareListMarks.js";
 import { CompareRemovedItems } from "~/presentation/contentEntries/compareMode/CompareListMarks.js";
 import { CompareListItemFrame } from "~/presentation/contentEntries/compareMode/CompareListMarks.js";
+import { CompareLabelActions } from "~/presentation/contentEntries/compareMode/CompareLabelActions.js";
 import { ModelEditorComponentDiscovery } from "~/presentation/contentEntries/preview/ModelEditorComponentDiscovery.js";
 import { LivePreviewFeature } from "~/presentation/contentEntries/preview/feature.js";
 import { PreviewPanesFeature } from "~/presentation/contentEntries/preview/panes/feature.js";
@@ -89,6 +90,7 @@ const HeadlessCMSExtension = () => {
             <CompareListItemMeta />
             <CompareRemovedItems />
             <CompareListItemFrame />
+            <CompareLabelActions />
             <ModelEditorComponentDiscovery />
             <AdminConfig>
                 <AdminConfig.Dialog
