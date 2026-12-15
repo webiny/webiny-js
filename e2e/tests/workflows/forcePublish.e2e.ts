@@ -16,18 +16,19 @@ import type { ReviewCast } from "./support/reviewCast.ts";
 import { createReviewWorkflow } from "./support/reviewWorkflow.ts";
 import type { ReviewWorkflow } from "./support/reviewWorkflow.ts";
 import { signInAs } from "../../support/signIn.ts";
-import { deleteTestWorkflow, savePublishingOverrides } from "./support/workflow.ts";
+import { deleteTestWorkflow } from "./support/workflow.ts";
+import type { RolePermission } from "../../support/role.ts";
 import { createRunId } from "../../support/createRunId.ts";
 
 /*
- * A user on the Force publish list publishes an in-review entry from the entry form: the
+ * A user whose role grants force publish publishes an in-review entry from the entry form: the
  * confirmation names the consequence, the entry is published, and Content Reviews lists the review
- * as Force published. The list is tenant-wide, so the test clears it at the end.
+ * as Force published.
  *
  * `wcp`: workflows and teams only exist on a licensed project.
  */
 describe(
-    "a listed user force publishes an in-review entry",
+    "a user with force publish force publishes an in-review entry",
     { serial: true, session: "admin", tags: ["wcp", "workflows"] },
     () => {
         // Fresh per run, so earlier runs' data never matches.
@@ -38,7 +39,6 @@ describe(
         let cast: ReviewCast | null = null;
         let workflow: ReviewWorkflow | null = null;
         let entry: TestEntry | null = null;
-        let listed = false;
 
         beforeEach(async ({ browser }) => {
             await recordPageErrorsFromNowOn(browser);
@@ -55,9 +55,6 @@ describe(
                 return;
             }
             const problems: (string | null)[] = [];
-            if (listed) {
-                problems.push(await savePublishingOverrides(admin, []));
-            }
             if (model && entry) {
                 problems.push(await cancelReviewsForDelete(admin, model, entry));
                 problems.push(await deleteEntryPermanently(admin, model, entry));
@@ -77,23 +74,19 @@ describe(
             }
         });
 
-        test("the listed author force publishes the entry in review", async ({
-            app,
-            screen,
-            browser
-        }) => {
+        test("the author force publishes the entry in review", async ({ app, screen, browser }) => {
             const captured = await captureApiSession(browser);
             await app.open("/");
             admin = await waitForApiSession(captured);
             model = await createTestModel(admin, runId);
-            cast = await createReviewCast(admin, runId);
+            // The cast's role may force publish entries of this model.
+            const forcePublish: RolePermission = {
+                name: "workflows",
+                forcePublish: [{ app: "cms", targets: [model.modelId] }]
+            };
+            cast = await createReviewCast(admin, runId, [forcePublish]);
             workflow = await createReviewWorkflow(admin, model, cast, runId);
             entry = await createDraftEntry(admin, model, entryTitle);
-            const saved = await savePublishingOverrides(admin, [
-                { userId: cast.author.id, app: "cms", targets: [model.modelId] }
-            ]);
-            expect(saved).toBeNull();
-            listed = true;
 
             const author = await signInAs({ app, screen, browser }, cast.author);
             const requested = await requestReview(author, model, entry);

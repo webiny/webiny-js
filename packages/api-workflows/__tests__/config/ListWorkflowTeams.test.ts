@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import {
@@ -8,7 +8,6 @@ import {
 } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
-import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { setTeamsFlag, type TeamsFlagValue } from "~tests/__helpers/teamsFlag.js";
 import { expectOk } from "~tests/__helpers/fixtures.js";
@@ -45,15 +44,6 @@ class ThrowingListTeams implements ListTeamsUseCase.Interface {
 class ThrowingListUsers implements ListUsersUseCase.Interface {
     public async execute(): ReturnType<ListUsersUseCase.Interface["execute"]> {
         throw new Error("Users are down.");
-    }
-}
-
-/** Throws from the flag read. */
-class ThrowingFeatureFlags implements FeatureFlags.Interface {
-    constructor(private decoratee: FeatureFlags.Interface) {}
-
-    get(): ReturnType<FeatureFlags.Interface["get"]> {
-        throw new Error("Flags are down.");
     }
 }
 
@@ -153,26 +143,6 @@ describe("ListWorkflowTeamsUseCase with teams off (Q58, R290)", () => {
         expect(on.teams.map(team => team.id)).toEqual(["team-design"]);
         expect(off.teams).toEqual([]);
         expect(onAgain.teams.map(team => team.id)).toEqual(["team-design"]);
-    });
-
-    it("returns the persistence error when the flag read throws (R87)", async () => {
-        const { listTeams, teams } = await createTeamsContext({
-            permissions: EDITOR,
-            setup: container => {
-                container.registerDecorator(
-                    FeatureFlags.createDecorator({
-                        decorator: ThrowingFeatureFlags,
-                        dependencies: []
-                    })
-                );
-            }
-        });
-
-        const result = await listTeams.execute();
-
-        expect(result.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe("Flags are down.");
-        expect(teams.calls).toEqual([]);
     });
 });
 
@@ -382,7 +352,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         const failed = await listTeams.execute();
 
         expect(failed.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(failed.error) && failed.error.source.message).toBe(
+        expect(PersistenceError.hasSource(failed.error) && failed.error.source.message).toBe(
             "Storage is not available."
         );
         expect(users.calls).toEqual([]);
@@ -397,7 +367,9 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         const thrown = await listTeams.execute({ ids: ["team-design"] });
 
         expect(thrown.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(thrown.error) && thrown.error.source.message).toBe("Teams are down.");
+        expect(PersistenceError.hasSource(thrown.error) && thrown.error.source.message).toBe(
+            "Teams are down."
+        );
     });
 
     it("returns the persistence error, not a list of zeros, when the member scan fails (R87)", async () => {
@@ -408,7 +380,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
 
         expect(failed.isFail()).toBe(true);
         expect(failed.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(failed.error) && failed.error.source.message).toBe(
+        expect(PersistenceError.hasSource(failed.error) && failed.error.source.message).toBe(
             "Storage is not available."
         );
     });
@@ -422,7 +394,9 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         const thrown = await listTeams.execute();
 
         expect(thrown.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(thrown.error) && thrown.error.source.message).toBe("Users are down.");
+        expect(PersistenceError.hasSource(thrown.error) && thrown.error.source.message).toBe(
+            "Users are down."
+        );
     });
 
     it("returns the persistence error when the permission check throws (R87)", async () => {
@@ -432,6 +406,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
@@ -440,7 +415,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         const result = await listTeams.execute();
 
         expect(result.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Permissions are down."
         );
         expect(teams.calls).toEqual([]);

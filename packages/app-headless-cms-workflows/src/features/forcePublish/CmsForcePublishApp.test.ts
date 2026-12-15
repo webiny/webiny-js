@@ -6,7 +6,6 @@ import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
-import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { ForcePublishApp } from "@webiny/app-workflows/settings/apps/abstractions.js";
 import { ListWorkflowModelsUseCase } from "@webiny/app-workflows/editor/useCases/listWorkflowModels/abstractions.js";
@@ -19,22 +18,9 @@ const MODELS: CmsModel[] = [
     { ...MODEL, modelId: "product", name: "Product" }
 ];
 
-const createSetup = (warm: boolean) => {
+const createSetup = () => {
     const cache = new ListCache<CmsModel>("modelId");
-    if (warm) {
-        cache.setItems(MODELS);
-    }
-    // Mirrors `ListModelsRepository`: the first call fills the cache, later calls serve it.
-    const listModels = {
-        execute: vi.fn(async () => {
-            // The gateway answers asynchronously.
-            await Promise.resolve();
-            if (!cache.hasItems()) {
-                cache.setItems(MODELS);
-            }
-            return Result.ok(cache.getItems());
-        })
-    };
+    cache.setItems(MODELS);
     const listWorkflowModels = {
         execute: vi.fn<ListWorkflowModelsUseCase.Interface["execute"]>().mockResolvedValue(
             Result.ok({
@@ -49,13 +35,11 @@ const createSetup = (warm: boolean) => {
     };
     const container = new Container();
     container.registerInstance(ModelsCache, cache);
-    container.registerInstance(ListModelsUseCase, listModels);
     container.registerInstance(ListWorkflowModelsUseCase, listWorkflowModels);
     CmsForcePublishFeature.register(container);
     return {
         app: container.resolve(ForcePublishApp),
         presenter: container.resolve(CmsForcePublishTargetsPresenter),
-        listModels,
         listWorkflowModels
     };
 };
@@ -68,41 +52,14 @@ const flush = async (): Promise<void> => {
 
 describe("CmsForcePublishApp", () => {
     it("describes the CMS app", () => {
-        const { app } = createSetup(true);
+        const { app } = createSetup();
 
         expect(app.id).toBe("cms");
         expect(app.label).toBe("CMS");
     });
 
-    it("cms: describes targets by model name, falling back to the id; ['*'] is 'All models'", () => {
-        const { app, listModels } = createSetup(true);
-
-        expect(app.describeTargets(["article", "product"])).toBe("Article, Product");
-        expect(app.describeTargets(["article", "removed-model"])).toBe("Article, removed-model");
-        expect(app.describeTargets(["*"])).toBe("All models");
-        expect(listModels.execute).not.toHaveBeenCalled();
-    });
-
-    it("fills a cold models cache once, then describes by name", async () => {
-        const { app, listModels } = createSetup(false);
-
-        expect(app.describeTargets(["article", "product"])).toBe("article, product");
-        expect(app.describeTargets(["article"])).toBe("article");
-        await flush();
-
-        expect(listModels.execute).toHaveBeenCalledTimes(1);
-        expect(app.describeTargets(["article", "product"])).toBe("Article, Product");
-    });
-
-    it("does not fill the cache for 'All models'", () => {
-        const { app, listModels } = createSetup(false);
-
-        expect(app.describeTargets(["*"])).toBe("All models");
-        expect(listModels.execute).not.toHaveBeenCalled();
-    });
-
     it("cms: 'All models' writes ['*']; picking models writes their ids", async () => {
-        const { presenter, listWorkflowModels } = createSetup(true);
+        const { presenter, listWorkflowModels } = createSetup();
         presenter.init([]);
         await flush();
 
@@ -123,8 +80,25 @@ describe("CmsForcePublishApp", () => {
         expect(presenter.vm.selected.map(option => option.label)).toEqual(["Article", "Product"]);
     });
 
+    it("loads the model list only in pick mode, once", async () => {
+        const { presenter, listWorkflowModels } = createSetup();
+
+        presenter.init(["*"]);
+        await flush();
+        expect(listWorkflowModels.execute).toHaveBeenCalledTimes(0);
+
+        presenter.choosePick();
+        await flush();
+        expect(listWorkflowModels.execute).toHaveBeenCalledTimes(1);
+
+        presenter.chooseAll();
+        presenter.choosePick();
+        await flush();
+        expect(listWorkflowModels.execute).toHaveBeenCalledTimes(1);
+    });
+
     it("reads an existing ['*'] as 'All models' and a model list as picked models", () => {
-        const { presenter } = createSetup(true);
+        const { presenter } = createSetup();
 
         presenter.init(["*"]);
         expect(presenter.vm.mode).toBe("all");
@@ -136,7 +110,7 @@ describe("CmsForcePublishApp", () => {
     });
 
     it("labels a picked model the cache does not know by its id", () => {
-        const { presenter } = createSetup(true);
+        const { presenter } = createSetup();
 
         presenter.pick(["removed-model"]);
 

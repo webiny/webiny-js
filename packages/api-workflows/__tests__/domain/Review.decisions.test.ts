@@ -179,6 +179,17 @@ describe("Review.approve", () => {
         expect(result.isOk()).toBe(true);
         expect(review.toData().steps[0].state).toBe("approved");
     });
+
+    it("refuses an owner who left the step's teams", () => {
+        const review = createStartedReview();
+
+        const result = review.approve({ ...decision(reviewer), actorTeamIds: [] });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Review/NotCandidate");
+        expect(review.toData().steps[0].state).toBe("inReview");
+        expect(review.pullFacts()).toEqual([]);
+    });
 });
 
 describe("Review.reject", () => {
@@ -238,6 +249,20 @@ describe("Review.reject", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error.code).toBe("Workflows/Review/InvalidState");
         expect(result.error.data).toMatchObject({ transition: "reject", stepState: "awaiting" });
+    });
+
+    it("refuses an owner who left the step's teams", () => {
+        const review = createStartedReview();
+
+        const result = review.reject({
+            ...decision(reviewer, "Needs another pass."),
+            actorTeamIds: []
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Review/NotCandidate");
+        expect(review.toData().steps[0].state).toBe("inReview");
+        expect(review.pullFacts()).toEqual([]);
     });
 });
 

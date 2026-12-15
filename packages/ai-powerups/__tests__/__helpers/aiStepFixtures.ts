@@ -70,13 +70,17 @@ export interface AiReviewFixtureParams {
     /** The stored config of the AI step; passing the key with `undefined` is a config that is missing. */
     config?: unknown;
     requester?: Actor;
+    /** Steps that come before the AI step in the workflow. */
+    stepsBefore?: WorkflowStep[];
 }
 
 /** Requested, nothing reached: the AI step is the pending first step of a one-step workflow. */
 export const createAiReview = (params: AiReviewFixtureParams = {}): Review => {
     const step = createAiStep("config" in params ? { config: params.config } : {});
+    const steps: WorkflowStep[] = [...(params.stepsBefore ?? []), step];
     const workflow: Workflow = {
         ...createAiWorkflowValues(step),
+        steps,
         createdOn: NOW,
         savedOn: NOW,
         createdBy: { id: "admin", displayName: "Admin", type: "admin" },

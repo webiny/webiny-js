@@ -63,10 +63,10 @@ export const ApiGraphql = createAppModule({
         });
 
         /*
-         * A daily EventBridge rule that invokes the GraphQL Lambda. The event needs a `detail`, or
-         * the Lambda's EventBridge input type does not recognise it.
+         * A scheduled EventBridge rule that invokes the GraphQL Lambda. The event needs a `detail`,
+         * or the Lambda's EventBridge input type does not recognise it.
          */
-        const addDailyRule = (rule: {
+        const addScheduledRule = (rule: {
             name: string;
             description: string;
             scheduleExpression: string;
@@ -104,18 +104,32 @@ export const ApiGraphql = createAppModule({
             });
         };
 
-        addDailyRule({
+        addScheduledRule({
             name: "empty-trash-bin",
             description: "Enable us to empty the trash-bin ever day",
             scheduleExpression: "cron(0 3 * * ? *)",
             detailType: "WebinyEmptyTrashBin"
         });
 
-        addDailyRule({
+        addScheduledRule({
             name: "delete-temporary-uploads",
             description: "Deletes the temporary files users uploaded before yesterday",
             scheduleExpression: "cron(30 3 * * ? *)",
             detailType: "WebinyDeleteTemporaryUploads"
+        });
+
+        /*
+         * The activity log's stale-value sweep. Weekly, because it searches the whole activity
+         * record model, which is costly on a large project, and saving the same entry again
+         * already clears a stranded record. What is left is the abandoned tail, which can wait a
+         * week. Sunday 04:00 UTC, after the daily rules. In a project without the activity log,
+         * the Lambda returns without starting anything.
+         */
+        addScheduledRule({
+            name: "activity-log-sweep",
+            description: "Clears content values from activity records whose summary job never ran",
+            scheduleExpression: "cron(0 4 ? * SUN *)",
+            detailType: "WebinyActivityLogSweep"
         });
 
         return {

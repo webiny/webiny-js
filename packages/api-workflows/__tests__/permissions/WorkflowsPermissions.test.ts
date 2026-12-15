@@ -94,6 +94,35 @@ describe("WorkflowsPermissions", () => {
         expect(await checker.getPermissionSet()).toEqual(NONE);
     });
 
+    it("force publishes every namespace with full access", async () => {
+        const checker = await resolveChecker([{ name: "workflows.*" }]);
+
+        expect(await checker.canForcePublish("cms.article")).toBe(true);
+    });
+
+    it("force publishes a namespace covered by a forcePublish scope", async () => {
+        const checker = await resolveChecker([
+            { name: "workflows", forcePublish: [{ app: "cms", targets: ["article"] }] }
+        ]);
+
+        expect(await checker.canForcePublish("cms.article")).toBe(true);
+    });
+
+    it("does not force publish a namespace outside the forcePublish scopes", async () => {
+        const checker = await resolveChecker([
+            { name: "workflows", forcePublish: [{ app: "cms", targets: ["article"] }] }
+        ]);
+
+        expect(await checker.canForcePublish("cms.product")).toBe(false);
+        expect(await checker.canForcePublish("wb.page")).toBe(false);
+    });
+
+    it("does not force publish without the forcePublish flag", async () => {
+        const checker = await resolveChecker([{ name: "workflows", editor: true }]);
+
+        expect(await checker.canForcePublish("cms.article")).toBe(false);
+    });
+
     it("grants full access when authorization is disabled", async () => {
         const { context } = await createContextHandler({ permissions: [] });
         const identityContext = context.container.resolve(IdentityContext);

@@ -308,10 +308,10 @@ describe("CMS blocking reviews wrapper (R265)", () => {
         expect(few).toEqual(expected);
         expect(many).toEqual(expected);
         // One engine call; one review list query and one confirming batch read, whatever the count
-        // (the other list is the bound-workflow lookup).
+        // (the bound-workflow list was read by the first call and is kept for the request).
         expect(engineCalls.filter(call => call === "ListReviewsByTargets")).toHaveLength(1);
-        expect(cmsEntryReads).toEqual(fewReads);
-        expect(cmsEntryReads.listLatestEntries).toBe(2);
+        expect(fewReads.listLatestEntries).toBe(2);
+        expect(cmsEntryReads).toEqual({ ...fewReads, listLatestEntries: 1 });
         expect(cmsEntryReads.getEntriesByIds).toBe(1);
         expect(cmsEntryReads.getRevisionById).toBe(0);
         expect(cmsEntryReads.getEntryById).toBe(0);
@@ -365,8 +365,8 @@ describe("CMS blocking reviews wrapper (R265)", () => {
         );
 
         expect(reviews).toEqual([]);
-        // The binding lookup lists the workflows itself; no review is looked up.
-        expect(engineCalls).toEqual(["GetBoundWorkflow", "ListWorkflows"]);
+        // The binding lookup reads the workflows itself; no review is looked up.
+        expect(engineCalls).toEqual(["GetBoundWorkflow"]);
         expect(engineCalls).not.toContain("ListReviewsByTargets");
         expect(latestEntryReads).toEqual([]);
     });

@@ -61,23 +61,4 @@ describe("toWorkflowSettingsDto (R317)", () => {
         expect(dto.exclusions).not.toBe(settings.exclusions);
         expect(dto.exclusions?.[0]).not.toBe(settings.exclusions?.[0]);
     });
-
-    it("writes publishing overrides and leaves out the field that is not given", () => {
-        const settings: WorkflowSettingsUpdate = {
-            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
-        };
-
-        const dto = toWorkflowSettingsDto(settings);
-
-        expect(dto).toEqual({
-            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
-        });
-        expect(Object.keys(dto)).toEqual(["publishingOverrides"]);
-    });
-
-    it("leaves out publishingOverrides when only exclusions are given", () => {
-        const dto = toWorkflowSettingsDto({ exclusions: [] });
-
-        expect(Object.keys(dto)).toEqual(["exclusions"]);
-    });
 });

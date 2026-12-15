@@ -54,26 +54,39 @@ vi.mock("@webiny/app-headless-cms/admin/hooks/usePermission.js", () => {
     };
 });
 
+// The element the mount registered for the route; tests render it like the router would.
+const registered = vi.hoisted(() => {
+    return { element: null as React.ReactElement | null };
+});
+
 vi.mock(
     "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsRoute.js",
     async () => {
         const React = await import("react");
         const { createReactiveComponent } = await import("@webiny/app-admin");
         return {
-            // Reactive like the real page, which reads the content types live.
-            ReviewContentReviewsRoute: createReactiveComponent((props: RouteStubProps) => {
-                const vm = props.contentTypes.vm;
-                return React.createElement("div", {
-                    "data-testid": "route",
-                    "data-route": props.route.name,
-                    "data-app": props.app,
-                    "data-namespaces": vm.namespaces.join(","),
-                    "data-show-content-type": String(props.showContentType),
-                    "data-options": JSON.stringify(vm.options),
-                    "data-breadcrumb": props.breadcrumbName,
-                    "data-ready": String(!vm.loading)
+            // Registers the page like the real route; the page is reactive and loads the
+            // content types on mount, like the real one.
+            ReviewContentReviewsRoute: (props: RouteStubProps) => {
+                const Page = createReactiveComponent((pageProps: RouteStubProps) => {
+                    const vm = pageProps.contentTypes.vm;
+                    React.useEffect(() => {
+                        void pageProps.contentTypes.init();
+                    }, [pageProps.contentTypes]);
+                    return React.createElement("div", {
+                        "data-testid": "route",
+                        "data-route": pageProps.route.name,
+                        "data-app": pageProps.app,
+                        "data-namespaces": vm.namespaces.join(","),
+                        "data-show-content-type": String(pageProps.showContentType),
+                        "data-options": JSON.stringify(vm.options),
+                        "data-breadcrumb": pageProps.breadcrumbName,
+                        "data-ready": String(!vm.loading)
+                    });
                 });
-            })
+                registered.element = React.createElement(Page, props);
+                return null;
+            }
         };
     }
 );
@@ -130,6 +143,10 @@ const createContainer = (
     return container;
 };
 
+const renderRoute = () => {
+    render(registered.element);
+};
+
 const mount = (container: Container) => {
     render(
         <DiContainerProvider container={container}>
@@ -142,6 +159,7 @@ describe("CmsContentReviews", () => {
     beforeEach(() => {
         permission.canAccessManageEndpoint = true;
         permission.canReadContentModels = true;
+        registered.element = null;
     });
 
     it.each([
@@ -156,10 +174,20 @@ describe("CmsContentReviews", () => {
         mount(container);
         await act(async () => {});
 
-        expect(screen.queryByTestId("route")).toBeNull();
+        expect(registered.element).toBeNull();
         expect(screen.queryByTestId("menu")).toBeNull();
         expect(execute).not.toHaveBeenCalled();
         expect(notifications.error).not.toHaveBeenCalled();
+    });
+
+    it("does not call the model list when only mounted", async () => {
+        const execute = vi.fn(async () => []);
+        const container = createContainer(execute);
+
+        mount(container);
+        await act(async () => {});
+
+        expect(execute).not.toHaveBeenCalled();
     });
 
     it("mounts the shared route and menu for the cms app with the model list, ready once the models are known", async () => {
@@ -170,6 +198,7 @@ describe("CmsContentReviews", () => {
         ]);
 
         mount(container);
+        renderRoute();
 
         await waitFor(() => {
             expect(screen.getByTestId("route").getAttribute("data-ready")).toBe("true");
@@ -199,6 +228,7 @@ describe("CmsContentReviews", () => {
         const container = createContainer(() => pending);
 
         mount(container);
+        renderRoute();
 
         expect(screen.getByTestId("route").getAttribute("data-ready")).toBe("false");
 
@@ -215,6 +245,7 @@ describe("CmsContentReviews", () => {
         const container = createContainer(() => Promise.reject(new Error("network")));
 
         mount(container);
+        renderRoute();
 
         await waitFor(() => {
             expect(screen.getByTestId("route").getAttribute("data-ready")).toBe("true");

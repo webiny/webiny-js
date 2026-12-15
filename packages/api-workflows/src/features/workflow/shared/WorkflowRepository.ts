@@ -13,8 +13,26 @@ import type { Workflow, WorkflowValues } from "~/domain/workflow/types.js";
 import { WorkflowEntryMapper, type WorkflowEntryValues } from "./WorkflowEntryMapper.js";
 
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";
+const BOUND_MAX_AGE_MS = 5_000;
+const BOUND_PAGE_SIZE = 100;
 
+interface BoundWorkflows {
+    loadedOn: number;
+    byModel: Map<string, Workflow>;
+}
+
+/*
+ * Keeps the bound workflows (namespace to workflow) for the request: one paged list of every
+ * workflow builds the map, and every binding lookup reads it. `create`, `update` and `delete`
+ * clear it. A map older than 5 seconds is read again, so a long task container sees a new binding
+ * within seconds. The workflow model is private, so the list does not vary by identity and one map
+ * serves every identity in the request. Each tenant scope is its own container, so each tenant
+ * gets its own instance. The returned workflows are shared for the request; callers must not
+ * mutate them.
+ */
 class WorkflowRepositoryImpl implements Abstraction.Interface {
+    private bound: BoundWorkflows | null = null;
+
     constructor(
         private modelProvider: WorkflowModelProvider.Interface,
         private getEntryById: GetEntryByIdUseCase.Interface,
@@ -72,6 +90,35 @@ class WorkflowRepositoryImpl implements Abstraction.Interface {
         });
     }
 
+    async getBound(model: string): Promise<Result<Workflow | null, WorkflowPersistenceError>> {
+        const cached = this.bound;
+        if (cached && Date.now() - cached.loadedOn < BOUND_MAX_AGE_MS) {
+            return Result.ok(cached.byModel.get(model) ?? null);
+        }
+        const loadedOn = Date.now();
+        const byModel = new Map<string, Workflow>();
+        let after: string | null = null;
+        let hasMoreItems = true;
+        while (hasMoreItems) {
+            // oxlint-disable-next-line no-await-in-loop -- one query per page of workflows.
+            const page = await this.list({ limit: BOUND_PAGE_SIZE, after });
+            if (page.isFail()) {
+                return Result.fail(page.error);
+            }
+            for (const workflow of page.value.items) {
+                for (const bound of workflow.models) {
+                    if (!byModel.has(bound)) {
+                        byModel.set(bound, workflow);
+                    }
+                }
+            }
+            after = page.value.meta.cursor;
+            hasMoreItems = page.value.meta.hasMoreItems;
+        }
+        this.bound = { loadedOn, byModel };
+        return Result.ok(byModel.get(model) ?? null);
+    }
+
     async create(values: WorkflowValues): Promise<Result<Workflow, WorkflowPersistenceError>> {
         const model = await this.modelProvider.get();
         const result = await this.createEntry.execute<WorkflowEntryValues>(model, {
@@ -81,6 +128,7 @@ class WorkflowRepositoryImpl implements Abstraction.Interface {
         if (result.isFail()) {
             return Result.fail(new WorkflowPersistenceError(result.error));
         }
+        this.bound = null;
         return Result.ok(WorkflowEntryMapper.fromEntry(result.value));
     }
 
@@ -99,6 +147,7 @@ class WorkflowRepositoryImpl implements Abstraction.Interface {
             }
             return Result.fail(new WorkflowPersistenceError(result.error));
         }
+        this.bound = null;
         return Result.ok(WorkflowEntryMapper.fromEntry(result.value));
     }
 
@@ -115,6 +164,7 @@ class WorkflowRepositoryImpl implements Abstraction.Interface {
             }
             return Result.fail(new WorkflowPersistenceError(result.error));
         }
+        this.bound = null;
         return Result.ok();
     }
 }

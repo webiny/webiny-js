@@ -8,7 +8,7 @@ import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/en
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { countEngineCalls, engineCalls } from "~tests/__helpers/CountingEngineCalls.js";
 import { failGetActiveTargetReview } from "~tests/__helpers/FailingGetActiveTargetReview.js";
-import { failListWorkflows } from "~tests/__helpers/FailingListWorkflows.js";
+import { failGetBoundWorkflow } from "~tests/__helpers/FailingGetBoundWorkflow.js";
 import {
     approveEntryReview,
     cancelEntryReview,
@@ -210,7 +210,7 @@ describe("Revision create and save block", () => {
     });
 
     it("blocks updates when the workflow lookup fails (fail closed, A38)", async () => {
-        const context = await createUnboundContext([failListWorkflows]);
+        const context = await createUnboundContext([failGetBoundWorkflow]);
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
         const blocked = await updateName(context, entry.id, "Changed");

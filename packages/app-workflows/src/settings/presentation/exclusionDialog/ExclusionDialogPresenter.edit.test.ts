@@ -272,7 +272,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
 
     it("hands the saved record to the page without a user, toasts and closes (R327)", async () => {
         const source = openEdit(setup, { exclusions: [createAnaExclusion()], userId: "user-ana" });
-        const saved = { exclusions: [createAnaExclusion()], publishingOverrides: [] };
+        const saved = { exclusions: [createAnaExclusion()] };
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.ok(saved));
 
         await setup.presenter.submit();

@@ -1,0 +1,47 @@
+import { EntryBeforeCreateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
+import { ApprovedReviewPublishRule } from "@webiny/api-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
+import { getCmsNamespace } from "~/utils/appName.js";
+
+/*
+ * Creating an entry as published is a publish on a model bound to a workflow (replaces D134 point
+ * 2). A new entry has no review, so only force publish lets it through. The marker scope is opened
+ * here because nothing after a create reads the marker. Private models are left to their app.
+ */
+class RequireApprovedReviewOnCreatePublishedImpl
+    implements EntryBeforeCreateEventHandler.Interface
+{
+    public constructor(
+        private publishRule: ApprovedReviewPublishRule.Interface,
+        private forcePublishMarkers: ForcePublishMarkers.Interface
+    ) {}
+
+    public async handle(event: EntryBeforeCreateEventHandler.Event): Promise<void> {
+        const { model, entry } = event.payload;
+        if (entry.status !== "published") {
+            return;
+        }
+
+        const namespace = getCmsNamespace(model);
+        if (!namespace) {
+            return;
+        }
+
+        const params: ApprovedReviewPublishRule.Params = {
+            namespace,
+            targetRevisionId: entry.id,
+            allowForcePublish: true,
+            newRevision: true
+        };
+        const allowed = await this.forcePublishMarkers.run(() => this.publishRule.check(params));
+        if (allowed.isFail()) {
+            throw allowed.error;
+        }
+    }
+}
+
+export const RequireApprovedReviewOnCreatePublished =
+    EntryBeforeCreateEventHandler.createImplementation({
+        implementation: RequireApprovedReviewOnCreatePublishedImpl,
+        dependencies: [ApprovedReviewPublishRule, ForcePublishMarkers]
+    });

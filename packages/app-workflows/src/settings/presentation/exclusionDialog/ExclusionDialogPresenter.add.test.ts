@@ -207,8 +207,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
                 createAnaExclusion(),
                 createBenExclusion(),
                 { userId: "user-ivan", reason: null, endsOn: null }
-            ],
-            publishingOverrides: []
+            ]
         };
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.ok(saved));
         setup.presenter.setUser("user-ivan");

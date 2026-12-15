@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import { ReviewContentReviewsMenu } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsMenu.js";
@@ -9,7 +9,8 @@ import { Routes } from "~/routes.js";
 
 /*
  * Mounts the shared Content Reviews route and menu item for the `cms` app. Only the content type
- * list is CMS knowledge (D113, A80); the page reads it live from the presenter. The dashboard
+ * list is CMS knowledge (D113, A80); the page reads it live from the presenter and loads it when
+ * it opens. The dashboard
  * widgets are shared by every app (D1): `CmsReviewWidgetSource` binds their CMS rows.
  *
  * Keep `createReactiveComponent`: it memoizes the AdminConfig registration of the route and menu.
@@ -19,13 +20,6 @@ import { Routes } from "~/routes.js";
 export const CmsContentReviewsMount = createReactiveComponent(() => {
     const { presenter } = useFeature(CmsContentReviewsPresenterFeature);
     const { rowProvider } = useFeature(CmsReviewFeature);
-
-    useEffect(() => {
-        void presenter.init();
-        return () => {
-            presenter.dispose();
-        };
-    }, [presenter]);
 
     return (
         <>

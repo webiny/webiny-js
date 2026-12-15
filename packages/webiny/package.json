@@ -171,7 +171,7 @@
     "./infra": "./infra.js",
     "./api/tenant-manager": "./api/tenant-manager.js"
   },
-  "exportGenerationHash": "00767baff5d97638f0ab621834e45b9abdf9b721395ae27512e823dc845f6f2c",
+  "exportGenerationHash": "1ecb615657ac806523e22de536f6e9aca857a3d7ddd762129dc818affd83067d",
   "webiny": {
     "publishFrom": "dist"
   }

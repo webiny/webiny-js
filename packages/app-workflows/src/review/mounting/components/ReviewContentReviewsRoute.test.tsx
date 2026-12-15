@@ -28,6 +28,7 @@ interface CapturingRouteProps {
 
 interface ContentTypesState {
     vm: ReviewContentTypesVm;
+    init: () => Promise<void>;
 }
 
 interface PassthroughProps {
@@ -113,8 +114,10 @@ describe("ReviewContentReviewsRoute registered before the content types load", (
                 </AdminUiProvider>
             );
         };
+        const init = vi.fn(() => Promise.resolve());
         const contentTypes = observable<ContentTypesState>({
-            vm: { loading: true, namespaces: [], options: [] }
+            vm: { loading: true, namespaces: [], options: [] },
+            init
         });
         render(
             <ReviewContentReviewsRoute
@@ -129,6 +132,7 @@ describe("ReviewContentReviewsRoute registered before the content types load", (
         );
         expect(screen.queryByRole("radiogroup", { name: "Whose reviews" })).toBeNull();
         expect(listReviews.execute).not.toHaveBeenCalled();
+        expect(init).toHaveBeenCalledTimes(1);
 
         runInAction(() => {
             contentTypes.vm = {

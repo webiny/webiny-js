@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createUserContext } from "~tests/__helpers/userContext.js";
 import { createPage } from "~tests/__helpers/pages.js";
 import { requestPageReview, storeWbWorkflow } from "~tests/__helpers/engine.js";
+import { WB_PUBLISHER_WITHOUT_FORCE_PUBLISH } from "~tests/__helpers/identities.js";
 import { asGraphQLUser } from "~tests/__helpers/graphql.js";
 
 const PUBLISH_PAGE = /* GraphQL */ `
@@ -29,7 +30,8 @@ describe("publishPage on /graphql with a pages workflow (A26, R103)", () => {
         const page = await createPage(admin, { title: "Page A" });
         const unreviewed = await createPage(admin, { title: "Page B" });
         await requestPageReview(admin, page);
-        const user = asGraphQLUser();
+        // A non-full-access identity: full access force publishes past an unapproved review.
+        const user = asGraphQLUser({ permissions: WB_PUBLISHER_WITHOUT_FORCE_PUBLISH });
 
         const inReview = await user.run(PUBLISH_PAGE, { id: page.id });
         const withoutReview = await user.run(PUBLISH_PAGE, { id: unreviewed.id });

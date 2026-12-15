@@ -37,11 +37,7 @@ class NotificationRecipientServiceImpl implements Abstraction.Interface {
         try {
             listed = await this.routing.listMembers(membersParams);
         } catch (error) {
-            return Result.fail(
-                new WorkflowPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new WorkflowPersistenceError(error));
         }
         if (listed.isFail()) {
             return Result.fail(new WorkflowPersistenceError(listed.error));
@@ -84,11 +80,7 @@ class NotificationRecipientServiceImpl implements Abstraction.Interface {
                     return this.listUsersUseCase.execute({ where: { id_in: chunk } });
                 });
             } catch (error) {
-                return Result.fail(
-                    new WorkflowPersistenceError(
-                        error instanceof Error ? error : new Error(String(error))
-                    )
-                );
+                return Result.fail(new WorkflowPersistenceError(error));
             }
             if (listed.isFail()) {
                 return Result.fail(new WorkflowPersistenceError(listed.error));

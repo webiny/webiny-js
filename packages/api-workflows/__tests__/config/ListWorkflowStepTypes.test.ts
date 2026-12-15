@@ -10,7 +10,7 @@ import { createContextHandler } from "~tests/__helpers/handler.js";
 import { setTeamsFlag, type TeamsFlagValue } from "~tests/__helpers/teamsFlag.js";
 import { expectOk } from "~tests/__helpers/fixtures.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { createTestStepType } from "~tests/__helpers/TestStepType.js";
 import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";
 import { automationStepConfigSchema } from "~/domain/automation/automationStepConfigSchema.js";
@@ -30,22 +30,13 @@ const expectFixedFailure = (
         JSON.stringify({ message: result.error.message, data: result.error.data })
     ).not.toContain(rawText);
     // The cause travels on the error and the resolver logs it once; the use case logs nothing.
-    expect(hasErrorSource(result.error) && result.error.source.message).toBe(rawText);
+    expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(rawText);
     expect(loggedErrors).toEqual([]);
 };
 
 beforeEach(() => {
     loggedErrors.length = 0;
 });
-
-/** Throws from the flag read. */
-class ThrowingFeatureFlags implements FeatureFlags.Interface {
-    constructor(private decoratee: FeatureFlags.Interface) {}
-
-    get(): ReturnType<FeatureFlags.Interface["get"]> {
-        throw new Error("Flags are down.");
-    }
-}
 
 /** Turns the `aiPowerups` flag on; every other flag answers as before. */
 class AiPowerupsEnabledFeatureFlags implements FeatureFlags.Interface {
@@ -351,7 +342,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Persistence");
         expect(result.error.message).toBe(FIXED_MESSAGE);
-        expect(hasErrorSource(result.error)).toBe(true);
+        expect(PersistenceError.hasSource(result.error)).toBe(true);
         expect(loggedErrors).toEqual([]);
     });
 
@@ -384,24 +375,6 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
         expect(result.isOk()).toBe(true);
     });
 
-    it("returns the workflow persistence error when the flag read throws", async () => {
-        const { listStepTypes } = await createStepTypesContext({
-            setup: container => {
-                captureLoggedErrors(container);
-                container.registerDecorator(
-                    FeatureFlags.createDecorator({
-                        decorator: ThrowingFeatureFlags,
-                        dependencies: []
-                    })
-                );
-            }
-        });
-
-        const result = await listStepTypes.execute();
-
-        expectFixedFailure(result, "Flags are down.");
-    });
-
     it("refuses a user without editor", async () => {
         const { listStepTypes } = await createStepTypesContext({
             permissions: [{ name: "workflows", reassign: true }]
@@ -431,6 +404,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
@@ -440,7 +414,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Lookup");
         expect(result.error.message).toBe("A lookup the workflow editor needs failed.");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Permissions are down."
         );
         expect(loggedErrors).toEqual([]);

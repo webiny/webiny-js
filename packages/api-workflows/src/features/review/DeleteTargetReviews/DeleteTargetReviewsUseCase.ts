@@ -1,4 +1,5 @@
 import { Result } from "@webiny/feature/api";
+import { ConcurrencySlots } from "@webiny/utils";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { CleanupTaskSubtreeUseCase } from "@webiny/background-tasks/api/features/CleanupTaskSubtree/index.js";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
@@ -6,15 +7,15 @@ import { AssignmentRepository } from "~/domain/assignment/abstractions/Assignmen
 import { ReviewPersistenceError } from "~/domain/review/errors.js";
 import { Review } from "~/domain/review/Review.js";
 import { ReviewTaskAbortService } from "~/features/stepRun/ReviewTaskAbortService/index.js";
-import { forEachWithConcurrency } from "~/domain/forEachWithConcurrency.js";
 import { toChunks } from "~/domain/toChunks.js";
-import { AssignmentPageSize } from "./AssignmentPageSize.js";
 import { DeleteTargetReviewsUseCase as DeleteTargetReviewsUseCaseAbstraction } from "./abstractions.js";
 
 type AssignmentListPage = Awaited<ReturnType<AssignmentRepository.Interface["list"]>>;
 
 /** Reviews per batch: one record list, one delete per repository and one abort call each. */
 const REVIEW_BATCH_SIZE = 50;
+// Assignment records per page when a batch's records are collected.
+const ASSIGNMENT_PAGE_SIZE = 100;
 /** How many task cleanups run at once. */
 const CLEANUP_CONCURRENCY = 5;
 
@@ -28,7 +29,6 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
     constructor(
         private reviewRepository: ReviewRepository.Interface,
         private assignmentRepository: AssignmentRepository.Interface,
-        private assignmentPageSize: AssignmentPageSize.Interface,
         private taskAbort: ReviewTaskAbortService.Interface,
         private cleanupTask: CleanupTaskSubtreeUseCase.Interface,
         private logger: Logger.Interface
@@ -64,7 +64,7 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
                 // oxlint-disable-next-line no-await-in-loop -- one query per page of the batch's records.
                 const page: AssignmentListPage = await this.assignmentRepository.list({
                     where: { reviewId_in: reviewIds },
-                    limit: this.assignmentPageSize.value,
+                    limit: ASSIGNMENT_PAGE_SIZE,
                     after
                 });
                 if (page.isFail()) {
@@ -112,8 +112,9 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
             // calls run a few at a time. The cleanup documents that it never throws, but a
             // decorator may, so each call has its own `try`: a failure is logged and never fails
             // the delete (the review is already gone, so nothing retries it).
-            // oxlint-disable-next-line no-await-in-loop -- one concurrency-limited cleanup run per batch of reviews.
-            await forEachWithConcurrency(cleanups, CLEANUP_CONCURRENCY, async cleanup => {
+            const slots = new ConcurrencySlots(CLEANUP_CONCURRENCY);
+            const runs = cleanups.map(async cleanup => {
+                await slots.acquire();
                 try {
                     await this.cleanupTask.execute(cleanup.taskId);
                 } catch (error) {
@@ -121,8 +122,12 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
                         { err: error, reviewId: cleanup.reviewId, taskId: cleanup.taskId },
                         "Could not clean up the background task of a deleted review."
                     );
+                } finally {
+                    slots.release();
                 }
             });
+            // oxlint-disable-next-line no-await-in-loop -- one concurrency-limited cleanup run per batch of reviews.
+            await Promise.all(runs);
         }
 
         return Result.ok({ deletedReviewIds });
@@ -135,7 +140,6 @@ export const DeleteTargetReviewsUseCase =
         dependencies: [
             ReviewRepository,
             AssignmentRepository,
-            AssignmentPageSize,
             ReviewTaskAbortService,
             CleanupTaskSubtreeUseCase,
             Logger

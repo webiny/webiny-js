@@ -139,8 +139,7 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
             }
             return Result.ok(blocking);
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new ReviewPersistenceError(cause));
+            return Result.fail(new ReviewPersistenceError(error));
         }
     }
 }

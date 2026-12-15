@@ -1,5 +1,5 @@
 import { EntryBeforePublishEventHandler } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
-import { ApprovedReviewPublishRule } from "~/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ApprovedReviewPublishRule } from "@webiny/api-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { getCmsNamespace } from "~/utils/appName.js";
 
 /**
@@ -8,10 +8,10 @@ import { getCmsNamespace } from "~/utils/appName.js";
  * unpublished can be published again because approved reviews stay active (D23). Lookup failures
  * block (fail closed). `system.workflow` is not trusted: the update input can set it. Private
  * models (Website Builder pages, R52) are left to their app (`RequireApprovedReviewOnPagePublish`).
- * Only the publish actions are guarded (this and `RequireApprovedReviewOnRepublish`): creating
- * content as published stays allowed for data transfer (D134 point 2, R83). The rule itself is
- * `ApprovedReviewPublishRule`, shared with the scheduler guard; this immediate publish allows force
- * publish, the scheduler guard does not.
+ * Creating as published is guarded by `RequireApprovedReviewOnCreatePublished` and
+ * `RequireApprovedReviewOnRevisionCreatePublished`. The rule itself is `ApprovedReviewPublishRule`,
+ * shared with the scheduler guard; this immediate publish allows force publish, the scheduler guard
+ * does not.
  */
 class RequireApprovedReviewOnPublishImpl implements EntryBeforePublishEventHandler.Interface {
     public constructor(private publishRule: ApprovedReviewPublishRule.Interface) {}

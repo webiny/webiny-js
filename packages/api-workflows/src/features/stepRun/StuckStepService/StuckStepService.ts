@@ -14,7 +14,7 @@ import { ReviewSaver } from "~/features/review/ReviewSaver/abstractions.js";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
 import { StepRunnerRegistryService } from "~/features/stepRun/StepRunnerRegistryService/index.js";
 import { StuckStepService as Abstraction } from "./abstractions.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 
 class StuckStepServiceImpl implements Abstraction.Interface {
     constructor(
@@ -91,7 +91,7 @@ class StuckStepServiceImpl implements Abstraction.Interface {
         if (stored.isFail()) {
             this.logger.error(
                 {
-                    err: hasErrorSource(stored.error) ? stored.error.source : stored.error,
+                    err: PersistenceError.sourceOf(stored.error),
                     reviewId: review.id,
                     stepId: step.id,
                     taskId
@@ -124,7 +124,7 @@ class StuckStepServiceImpl implements Abstraction.Interface {
         if (failed.isFail()) {
             this.logger.error(
                 {
-                    err: hasErrorSource(failed.error) ? failed.error.source : failed.error,
+                    err: PersistenceError.sourceOf(failed.error),
                     reviewId: review.id,
                     stepId: step.id,
                     taskId
@@ -144,7 +144,7 @@ class StuckStepServiceImpl implements Abstraction.Interface {
             if (saved.error instanceof ReviewTargetSyncError) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(saved.error) ? saved.error.source : saved.error,
+                        err: PersistenceError.sourceOf(saved.error),
                         reviewId: review.id,
                         stepId: step.id,
                         taskId
@@ -155,7 +155,7 @@ class StuckStepServiceImpl implements Abstraction.Interface {
             }
             this.logger.error(
                 {
-                    err: hasErrorSource(saved.error) ? saved.error.source : saved.error,
+                    err: PersistenceError.sourceOf(saved.error),
                     reviewId: review.id,
                     stepId: step.id,
                     taskId

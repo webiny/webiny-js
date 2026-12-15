@@ -55,8 +55,12 @@ export const createRsbuildConfig = ({ cwd }) => {
         // port is a reasonable default, but it's the wrong answer when something was pointed at the
         // port that was asked for: the dev proxy forwards to WEBINY_ADMIN_PORT, and a dev server that
         // quietly moved one along would just leave it forwarding into nothing.
+        //
+        // The port must be a number. Rsbuild compares the port it found with the configured one
+        // using `!==`, so a string from the environment prints "port 3001 is in use, using port
+        // 3001." even when 3001 was free.
         server: {
-            port: process.env.WEBINY_ADMIN_PORT || process.env.PORT || 3001,
+            port: Number(process.env.WEBINY_ADMIN_PORT || process.env.PORT || 3001),
             strictPort: Boolean(process.env.WEBINY_ADMIN_PORT),
             host: "0.0.0.0"
         },

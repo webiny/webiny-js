@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import {
@@ -120,8 +120,7 @@ describe("Workflow settings for editors (D133, R97)", () => {
         );
 
         expect(saved).toEqual({
-            exclusions: [{ userId: "user-c", reason: "Leave" }],
-            publishingOverrides: []
+            exclusions: [{ userId: "user-c", reason: "Leave" }]
         });
         const read = expectOk(
             await container.resolve(GetWorkflowSettingsUseCase).execute({ includeExpired: true })
@@ -180,6 +179,7 @@ describe("Workflow settings for editors (D133, R97)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
@@ -189,7 +189,7 @@ describe("Workflow settings for editors (D133, R97)", () => {
         const saved = await saveForEditor.execute({ exclusions: [] });
 
         expect(read.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(read.error) && read.error.source.message).toBe(
+        expect(PersistenceError.hasSource(read.error) && read.error.source.message).toBe(
             "Permissions are down."
         );
         expect(saved.error.code).toBe("Workflows/Workflow/Lookup");

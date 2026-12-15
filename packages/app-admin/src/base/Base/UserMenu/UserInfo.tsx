@@ -34,7 +34,7 @@ export const UserInfo = ({ accountRoute }: UserInfoProps) => {
         </>
     );
 
-    let listItem = <Menu.User.Item text={content} />;
+    let listItem = <Menu.User.Item text={content} readOnly />;
     if (accountRoute && isDefaultTenant) {
         listItem = <Menu.User.Link text={content} to={accountRoute} />;
     }

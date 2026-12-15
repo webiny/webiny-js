@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-11T02:12:50.305Z",
+  "createdAt": "2026-12-15T02:14:05.493Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry \"E2E tenant 1796955150138\" was created and saved. The page now shows the entry's edit view with a saved entry id in the URL (id=6b1b5c0fa2e9b13af5881e0b#0001), and the heading shows the tenant name. I didn't open the entries list to confirm it appears there.",
+    "summary": "The tenant entry \"E2E tenant 1797300825449\" was saved. The URL now carries an entry id (6b20a25bc5c89039c8a7f706#0001) and the heading shows the tenant name, with the name and description fields filled.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b1b5c0fa2e9b13af5881e0b%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b20a25bc5c89039c8a7f706%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -97,6 +97,9 @@
     ],
     "goneAnchors": [
       {
+        "text": "Expand / Collapse"
+      },
+      {
         "role": "heading",
         "name": "Tenant"
       },
@@ -121,13 +124,9 @@
       {
         "role": "button",
         "name": "New Folder"
-      },
-      {
-        "role": "button",
-        "name": "New Entry"
       }
     ],
-    "endWaitMs": 10106,
+    "endWaitMs": 10111,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

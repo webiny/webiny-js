@@ -25,9 +25,17 @@ export class SetupStandaloneWebinyProject {
         const getProjectRoot = new GetProjectRootPath();
         const projectRootFolderPath = getProjectRoot.execute(cliArgs);
 
-        // Copies the storage-specific template files into the project: `webiny.config.tsx` and a
-        // `.env.example` (all vars commented).
+        // Copies the storage-specific template files into the project: `webiny.config.tsx`, a
+        // `.env.example` (all vars commented) and, where the storage can run in Docker, `compose.yml`.
         fs.copySync(storageTemplatePath, projectRootFolderPath);
+
+        // The Dockerfile and its nginx config, which `compose.yml` builds. A storage template without
+        // a `compose.yml` gets neither: PGlite, for one, runs only next to `webiny watch`.
+        const composeFilePath = path.join(storageTemplatePath, "compose.yml");
+        if (fs.existsSync(composeFilePath)) {
+            const dockerTemplatePath = path.join(templatesFolderPath, "standalone", "docker");
+            fs.copySync(dockerTemplatePath, projectRootFolderPath);
+        }
 
         // The secrets go into `.env` with random values, because webiny.config holds none.
         writeLocalSecrets(projectRootFolderPath);

@@ -165,6 +165,10 @@ class FaultyWorkflowReadsImpl implements WorkflowRepository.Interface {
         return this.decoratee.list(params);
     }
 
+    public getBound(model: string): ReturnType<WorkflowRepository.Interface["getBound"]> {
+        return this.decoratee.getBound(model);
+    }
+
     public create(values: WorkflowValues): ReturnType<WorkflowRepository.Interface["create"]> {
         return this.decoratee.create(values);
     }

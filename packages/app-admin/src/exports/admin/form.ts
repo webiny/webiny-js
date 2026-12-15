@@ -10,6 +10,7 @@ export type {
 } from "~/features/formModel/abstractions.js";
 export { FieldType } from "~/features/formModel/abstractions.js";
 export { FormModelFactory } from "~/features/formModel/abstractions.js";
+export { AccessControlRuleMatcher } from "~/features/formModel/abstractions.js";
 export { FieldBuilder } from "~/features/formModel/FieldBuilder.js";
 export {
     createFieldRenderer,

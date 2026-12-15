@@ -2,13 +2,14 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { ContentEntriesCacheProvider as ContentEntriesCacheProviderAbstraction } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/ContentEntriesCacheProvider.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
 import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
-import { toSystemWorkflow } from "@webiny/app-workflows/review/domain/toSystemWorkflow.js";
+import { SystemWorkflow } from "@webiny/app-workflows/review/domain/SystemWorkflow.js";
 import type { SystemWorkflowValue } from "@webiny/app-workflows/review/domain/types.js";
 import { ReviewChangedEvent } from "@webiny/app-workflows/review/events/ReviewChangedEvent.js";
 import { ReviewChangedHandler } from "@webiny/app-workflows/review/events/ReviewChangedHandler.js";
@@ -113,6 +114,20 @@ describe("CmsReviewCacheWriter", () => {
         expect(getSystem(readCache("article", "entry-1"))).toEqual({ workflow: null });
     });
 
+    it("a write with the same summary does not update the cache", () => {
+        seedCache("article", [createEntry("entry-1", { workflow: WORKFLOW })]);
+        const provider = container.resolve(ContentEntriesCacheProviderAbstraction);
+        const updateItems = vi.spyOn(provider.get("article"), "updateItems");
+        const writer = container.resolve(Abstraction);
+
+        writer.write(
+            { namespace: "cms.article", targetId: "entry-1", targetRevisionId: "entry-1#0001" },
+            { ...WORKFLOW }
+        );
+
+        expect(updateItems).not.toHaveBeenCalled();
+    });
+
     it("an older revision does not mark the latest row", () => {
         seedCache("article", [createEntry("entry-1", undefined, 2)]);
         const writer = container.resolve(Abstraction);
@@ -153,10 +168,10 @@ describe("CmsReviewCacheSyncHandler", () => {
         expect(handler.constructor).not.toBe(ReviewCacheSyncHandler);
     });
 
-    it("stores toSystemWorkflow of the changed review", async () => {
+    it("stores SystemWorkflow.fromReview of the changed review", async () => {
         seedCache("article", [createEntry("entry-1", undefined)]);
         const review = createReview({ namespace: "cms.article" });
-        const expected = toSystemWorkflow(review);
+        const expected = SystemWorkflow.fromReview(review);
         const event = new ReviewChangedEvent({
             namespace: "cms.article",
             targetId: "entry-1",

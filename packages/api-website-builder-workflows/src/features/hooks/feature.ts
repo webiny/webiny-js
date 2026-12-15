@@ -46,8 +46,8 @@ export const WbHooksFeature = createFeature({
         // The page revision delete (R235): the same block and cleanup for one revision.
         container.register(BlockPageRevisionDeleteWhileInReview);
         container.register(DeleteReviewsOnPageRevisionDelete);
-        // Scheduling a page publish needs what publishing needs (the rule is registered by the
-        // CMS workflows); without the scheduler nothing is decorated.
+        // Scheduling a page publish needs what publishing needs (the workflows engine registers the
+        // rule); without the scheduler nothing is decorated.
         container.registerDecorator(RequireApprovedReviewOnPageSchedulePublishDecorator);
     }
 });
