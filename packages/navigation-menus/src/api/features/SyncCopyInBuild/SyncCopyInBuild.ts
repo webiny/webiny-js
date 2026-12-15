@@ -5,7 +5,7 @@ import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuLanguageMapper } from "~/api/features/MenuLanguageMapper/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";

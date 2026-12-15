@@ -13,7 +13,7 @@ import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/P
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { TranslatePageUseCase } from "@webiny/api-website-builder/features/pages/TranslatePage/index.js";
-import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions.js";
+import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions/index.js";
 import { useHandler } from "./helpers/useHandler.js";
 import { createLanguage } from "./helpers/createLanguage.js";
 

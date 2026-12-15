@@ -11,9 +11,9 @@ import { CmsUrlTemplateValues } from "~/api/domain/CmsUrlTemplateValues.js";
 import { CmsModelFingerprint } from "~/api/domain/CmsModelFingerprint.js";
 import { CmsUrlTemplateSchema } from "~/api/domain/CmsUrlTemplateSchema.js";
 import { CmsUrlTemplatePicker } from "~/api/domain/CmsUrlTemplatePicker.js";
-import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
-import type { CmsEntriesByIdsRequest } from "~/api/features/ListPublishedCmsEntriesByIds/abstractions.js";
-import { ListPublishedCmsEntriesByIdsUseCase } from "~/api/features/ListPublishedCmsEntriesByIds/abstractions.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
+import type { CmsEntriesByIdsRequest } from "~/api/features/ListPublishedCmsEntriesByIds/abstractions/index.js";
+import { ListPublishedCmsEntriesByIdsUseCase } from "~/api/features/ListPublishedCmsEntriesByIds/abstractions/index.js";
 
 interface ParsedNode {
     node: NavigationNodeType.Node;

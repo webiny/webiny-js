@@ -10,8 +10,8 @@ import { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/websit
 import { NavigationPageView } from "~/api/domain/NavigationPageView.js";
 import { PageListWhereMapper } from "~/api/domain/PageListWhereMapper.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
-import { SearchNavigationPagesRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { SearchNavigationPagesQuery } from "./abstractions.js";
+import { SearchNavigationPagesRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { SearchNavigationPagesQuery } from "./abstractions/index.js";
 
 class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

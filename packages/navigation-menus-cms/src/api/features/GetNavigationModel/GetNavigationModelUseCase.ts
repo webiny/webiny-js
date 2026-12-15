@@ -2,8 +2,8 @@ import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 import { NavigationModel } from "~/api/domain/NavigationModel.js";
-import { GetNavigationModelRepository } from "./abstractions.js";
-import { GetNavigationModelUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetNavigationModelRepository } from "./abstractions/index.js";
+import { GetNavigationModelUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class GetNavigationModelUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: GetNavigationModelRepository.Interface) {}

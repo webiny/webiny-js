@@ -1,5 +1,5 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { NavigationSettingsAfterUpdateEventHandler } from "~/api/features/UpdateNavigationSettings/abstractions.js";
+import { NavigationSettingsAfterUpdateEventHandler } from "~/api/features/UpdateNavigationSettings/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { REBUILD_ALL_GROUP_KEY } from "~/api/domain/constants.js";
 

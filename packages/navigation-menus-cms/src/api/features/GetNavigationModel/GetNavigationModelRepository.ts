@@ -3,8 +3,8 @@ import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
-import { GetNavigationModelRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { GetNavigationModelUseCase } from "./abstractions.js";
+import { GetNavigationModelRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { GetNavigationModelUseCase } from "./abstractions/index.js";
 
 class GetNavigationModelRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly getModel: GetModelUseCase.Interface) {}

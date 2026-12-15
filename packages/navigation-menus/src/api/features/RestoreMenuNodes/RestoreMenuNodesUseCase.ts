@@ -4,12 +4,12 @@ import { RestoreMenuNodesUseCase as UseCaseAbstraction } from "./abstractions.js
 import { RestoreMenuNodesInputSchema } from "./schema.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";

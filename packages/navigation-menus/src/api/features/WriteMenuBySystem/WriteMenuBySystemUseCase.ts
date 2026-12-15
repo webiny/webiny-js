@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { WriteMenuBySystemUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";

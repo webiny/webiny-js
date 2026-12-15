@@ -14,8 +14,8 @@ import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/P
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import type { PageListWhere } from "~/api/domain/PageListQuery.js";
-import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abstractions.js";
-import type { ListPublishedPagesInput } from "~/api/features/ListPublishedPages/abstractions.js";
+import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abstractions/index.js";
+import type { ListPublishedPagesInput } from "~/api/features/ListPublishedPages/abstractions/index.js";
 import { useHandler } from "./helpers/useHandler.js";
 import { createLanguage } from "./helpers/createLanguage.js";
 

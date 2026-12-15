@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { GetMenuRepository } from "./abstractions.js";
-import { GetMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetMenuRepository } from "./abstractions/index.js";
+import { GetMenuUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";

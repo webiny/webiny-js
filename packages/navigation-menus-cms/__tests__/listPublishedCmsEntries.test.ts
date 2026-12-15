@@ -14,8 +14,8 @@ import { MoveEntryToBinUseCase } from "@webiny/api-headless-cms/features/content
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { PRIVATE_TEST_MODEL_ID } from "./helpers/PrivateTestModel.js";
-import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
-import type { ListPublishedCmsEntriesInput } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
+import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions/index.js";
+import type { ListPublishedCmsEntriesInput } from "~/api/features/ListPublishedCmsEntries/abstractions/index.js";
 import { createModels } from "./helpers/createModels.js";
 import type { TestModels } from "./helpers/createModels.js";
 import { createEntry } from "./helpers/createEntry.js";

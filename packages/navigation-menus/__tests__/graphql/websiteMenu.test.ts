@@ -16,7 +16,7 @@ import { NoopTaskService } from "~/testing/index.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { NavigationMenuNodeExtension } from "~/exports/api/navigation-menus.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { GetWebsiteMenuUseCase } from "~/api/features/GetWebsiteMenu/abstractions.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 

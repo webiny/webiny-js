@@ -9,8 +9,8 @@ import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
-import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
-import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 
 export const groupNode = (id: string, children: NavigationMenuNode[] = []): NavigationMenuNode => ({

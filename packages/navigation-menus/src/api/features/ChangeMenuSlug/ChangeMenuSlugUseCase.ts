@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { ChangeMenuSlugUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ChangeMenuSlugUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { ChangeMenuSlugInputSchema } from "./schema.js";
 import { NavigationMenuGroupAfterSlugChangeEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";

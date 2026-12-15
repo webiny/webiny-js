@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { ListMenusRepository } from "./abstractions.js";
-import { ListMenusUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListMenusRepository } from "./abstractions/index.js";
+import { ListMenusUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { ListMenusInputSchema } from "./schema.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
@@ -8,7 +8,7 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { MenuGroupRoot } from "~/api/domain/MenuGroupRoot.js";
-import type { NavigationMenuListItem } from "./abstractions.js";
+import type { NavigationMenuListItem } from "./abstractions/index.js";
 
 class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

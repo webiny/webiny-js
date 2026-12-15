@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { NavigationMenuNodeExtension } from "./abstractions.js";
-import { NodeFieldRegistry as RegistryAbstraction } from "./abstractions.js";
+import { NavigationMenuNodeExtension } from "./abstractions/index.js";
+import { NodeFieldRegistry as RegistryAbstraction } from "./abstractions/index.js";
 import { NodeFieldBuilder } from "./NodeFieldBuilder.js";
 import type { NodeFieldDefinition } from "./types.js";
 import type { NodeFieldIssue } from "./types.js";

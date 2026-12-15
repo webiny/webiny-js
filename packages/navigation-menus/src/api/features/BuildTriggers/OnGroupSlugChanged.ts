@@ -1,5 +1,5 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { NavigationMenuGroupAfterSlugChangeEventHandler } from "~/api/features/ChangeMenuSlug/abstractions.js";
+import { NavigationMenuGroupAfterSlugChangeEventHandler } from "~/api/features/ChangeMenuSlug/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 
 class OnGroupSlugChangedImpl implements NavigationMenuGroupAfterSlugChangeEventHandler.Interface {

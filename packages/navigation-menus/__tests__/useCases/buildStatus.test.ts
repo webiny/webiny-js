@@ -17,7 +17,7 @@ import { NoopTaskService } from "~/testing/index.js";
 import { FakeBuildTaskStatus } from "~/testing/index.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { RebuildMenuUseCase } from "~/api/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/api/features/StopMenuBuild/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/api/features/GetMenuBuildStatus/abstractions.js";

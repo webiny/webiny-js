@@ -7,7 +7,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { publishLatest } from "~tests/helpers/menus.js";
-import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";

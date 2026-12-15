@@ -2,7 +2,7 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { NavigationSettingsLevel } from "~/api/contracts/index.js";
 import type { NavigationSettingsLevelValues } from "~/api/contracts/index.js";
-import type { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import type { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface GetMenuEffectiveSettingsInput {

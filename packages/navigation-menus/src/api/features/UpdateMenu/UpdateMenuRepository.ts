@@ -6,7 +6,7 @@ import { CreateEntryRevisionFromRepository } from "@webiny/api-headless-cms/feat
 import { CreateEntryRevisionFromDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
-import { UpdateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateMenuRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";

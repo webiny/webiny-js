@@ -14,7 +14,7 @@ import type { CmsEntryValues } from "@webiny/api-headless-cms/exports/api/cms/en
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { EntryPersistenceError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
-import { ListPublishedCmsEntriesByIdsUseCase } from "~/api/features/ListPublishedCmsEntriesByIds/abstractions.js";
+import { ListPublishedCmsEntriesByIdsUseCase } from "~/api/features/ListPublishedCmsEntriesByIds/abstractions/index.js";
 import { createModels } from "./helpers/createModels.js";
 import type { TestModels } from "./helpers/createModels.js";
 import { createEntry } from "./helpers/createEntry.js";

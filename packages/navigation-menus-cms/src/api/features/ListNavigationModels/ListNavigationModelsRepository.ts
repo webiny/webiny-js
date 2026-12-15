@@ -4,7 +4,7 @@ import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { NavigationModel } from "~/api/domain/NavigationModel.js";
-import { ListNavigationModelsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListNavigationModelsRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class ListNavigationModelsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

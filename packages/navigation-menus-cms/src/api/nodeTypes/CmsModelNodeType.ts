@@ -11,7 +11,7 @@ import { NavigationModel } from "~/api/domain/NavigationModel.js";
 import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 import { CmsUrlTemplateSchema } from "~/api/domain/CmsUrlTemplateSchema.js";
 import { CmsUrlTemplatePicker } from "~/api/domain/CmsUrlTemplatePicker.js";
-import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
 
 interface ParsedNode {
     node: NavigationNodeType.Node;

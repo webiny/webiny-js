@@ -3,10 +3,10 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { tokenOf } from "~tests/helpers/menus.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
-import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions.js";
-import { UpdateNavigationSettingsUseCase } from "~/api/features/UpdateNavigationSettings/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions/index.js";
+import { UpdateNavigationSettingsUseCase } from "~/api/features/UpdateNavigationSettings/abstractions/index.js";
 import { GetMenuEffectiveSettingsUseCase } from "~/api/features/GetMenuEffectiveSettings/abstractions.js";
 
 const setup = async () => {

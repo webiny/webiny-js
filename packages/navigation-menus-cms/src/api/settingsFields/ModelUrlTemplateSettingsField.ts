@@ -7,7 +7,7 @@ import { CmsUrlTemplateValues } from "~/api/domain/CmsUrlTemplateValues.js";
 import { ContextString } from "~/api/domain/ContextString.js";
 import { CmsUrlTemplatePreview } from "~/api/domain/CmsUrlTemplatePreview.js";
 import { CmsUrlTemplateKeys } from "~/api/domain/CmsUrlTemplateKeys.js";
-import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions.js";
+import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions/index.js";
 
 class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "cms.modelUrlTemplate";

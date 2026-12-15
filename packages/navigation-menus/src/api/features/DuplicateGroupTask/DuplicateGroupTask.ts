@@ -7,7 +7,7 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
 import { DuplicateMenuId } from "~/api/domain/DuplicateMenuId.js";
