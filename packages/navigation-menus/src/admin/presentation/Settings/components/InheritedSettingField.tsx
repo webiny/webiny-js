@@ -89,7 +89,7 @@ export const InheritedSettingField = ({
     // An inherited row shows the field's own input, read only, so a select shows its option label.
     const field = (
         <SettingInput
-            settingKey={row.key}
+            settingKey={row.settingKey}
             label={label}
             description={row.inheritedDescription ?? row.description}
             value={row.set ? row.value : row.inheritedValue}

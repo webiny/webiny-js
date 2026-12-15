@@ -4,6 +4,8 @@ import type { SettingSourceVm } from "./SettingSourceVm.js";
 
 export interface SettingRowVm {
     key: string;
+    /** The settings field key the input previews; `key` is what the row writes (the override key on a node row). */
+    settingKey: string;
     label: string;
     /** The plain field label; `label` may be prefixed by the segment. */
     fieldLabel: string;
