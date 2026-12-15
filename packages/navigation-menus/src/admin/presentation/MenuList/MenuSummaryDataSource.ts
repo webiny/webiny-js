@@ -208,7 +208,11 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     }
 
     private get summariesById(): Map<string, MenuSummary> {
-        return new Map(this._summaries.map(summary => [summary.menuId, summary]));
+        const entries = this._summaries.map<[string, MenuSummary]>(summary => [
+            summary.menuId,
+            summary
+        ]);
+        return new Map(entries);
     }
 
     /** Roots (and orphan copies) with all their copies, before filters. */

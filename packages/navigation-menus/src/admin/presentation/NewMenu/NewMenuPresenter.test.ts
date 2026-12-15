@@ -279,9 +279,9 @@ describe("NewMenuPresenter", () => {
             { code: "en-US", label: "English" },
             { code: "de-DE", label: "German" }
         ]);
-        presenter.setLanguage("de-DE");
+        presenter.selectLanguage("de-DE");
         expect(presenter.vm.language).toBe("de-DE");
-        presenter.setLanguage(null);
+        presenter.selectLanguage(presenter.vm.languageSelectOptions[0].value);
         expect(presenter.vm.language).toBeNull();
     });
 
@@ -292,7 +292,7 @@ describe("NewMenuPresenter", () => {
 
         expect(presenter.vm.languageOptions).toEqual([]);
         expect(presenter.vm.error).toBeNull();
-        presenter.setLanguage("de-DE");
+        presenter.selectLanguage("de-DE");
         expect(presenter.vm.language).toBe("de-DE");
     });
 
@@ -300,7 +300,7 @@ describe("NewMenuPresenter", () => {
         const { presenter, create } = setup();
         presenter.open();
         presenter.setTitle(" Main menu ");
-        presenter.setLanguage("en-US");
+        presenter.selectLanguage("en-US");
         await settle();
 
         const menuId = await presenter.submit();

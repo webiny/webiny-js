@@ -92,10 +92,6 @@ class NewMenuPresenterImpl implements Abstraction.Interface {
         this.identifierCheck.set(identifier);
     }
 
-    setLanguage(language: string | null): void {
-        this.language = language;
-    }
-
     selectLanguage(value: string): void {
         if (value === ANY_LANGUAGE_VALUE) {
             this.language = null;

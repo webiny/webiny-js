@@ -34,7 +34,6 @@ export interface INewMenuPresenter {
     close(): void;
     setTitle(title: string): void;
     setIdentifier(identifier: string): void;
-    setLanguage(language: string | null): void;
     /** A language `Select` value; the "Any language" marker is `null`. */
     selectLanguage(value: string): void;
     /** The new menu's id; null when it failed. */
