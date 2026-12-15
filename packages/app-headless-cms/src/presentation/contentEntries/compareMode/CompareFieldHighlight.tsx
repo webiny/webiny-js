@@ -146,10 +146,9 @@ const MarkedText = ({ label, text, side, onEdit }: MarkedTextProps) => {
  * Marks a field on either side of compare mode, inside a `CompareHighlightProvider`. Every field
  * is an anchor the two sides line up at.
  *
- * A changed field gets a bar on its left in the colour of the change. The
- * field of the change last gone to gets a light grey row. An edited text field shows its value as
- * text with the words only that side has marked: removed words on the baseline, added words on
- * the open revision. A click on the open revision's text puts the input back.
+ * A changed field gets a bar on its left in the colour of the change. An edited text field shows
+ * its value as text with the words only that side has marked: removed words on the baseline,
+ * added words on the open revision. A click on the open revision's text puts the input back.
  * With "Changed" on, a field with no change at, inside or around it is not rendered.
  */
 export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original => {
@@ -173,9 +172,8 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
         }
 
         const change = context.diff.changeAt(context.side, path);
-        const active = context.activePath === path;
         const anchor = context.anchorKey(path);
-        if (!change && !active) {
+        if (!change) {
             return (
                 <Anchor anchor={anchor}>
                     <Original {...props} />
@@ -189,22 +187,16 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
             <Anchor anchor={anchor} data-compare-change-ids={changeIdsAt(context, path)}>
                 <div
                     ref={ref}
-                    className={cn(
-                        "relative -mx-sm rounded-md px-sm py-xs",
-                        active && "bg-neutral-light"
-                    )}
-                    data-compare-change={change ?? "none"}
-                    data-compare-active={active || undefined}
+                    className={"relative -mx-sm rounded-md px-sm py-xs"}
+                    data-compare-change={change}
                 >
-                    {change ? (
-                        <div
-                            aria-hidden={true}
-                            className={cn(
-                                "absolute top-xs bottom-xs left-[-4px] w-[3px] rounded-full",
-                                BAR_CLASSES[change]
-                            )}
-                        />
-                    ) : null}
+                    <div
+                        aria-hidden={true}
+                        className={cn(
+                            "absolute top-xs bottom-xs left-[-4px] w-[3px] rounded-full",
+                            BAR_CLASSES[change]
+                        )}
+                    />
                     {marked ? (
                         <MarkedText
                             label={props.field.label}

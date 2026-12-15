@@ -30,8 +30,6 @@ interface CompareFormsProps {
     baselineForm: IFormVM;
     currentForm: IFormVM;
     changedOnly: boolean;
-    activePath: string | null;
-    activeBaselinePath: string | null;
     baselineLabel: string;
 }
 
@@ -76,7 +74,6 @@ export const CompareForms = createReactiveComponent((props: CompareFormsProps) =
                 diff={diff}
                 side={name}
                 values={values}
-                activePath={name === "baseline" ? props.activeBaselinePath : props.activePath}
                 changedOnly={props.changedOnly}
                 baselineLabel={props.baselineLabel}
             >

@@ -398,8 +398,7 @@ const setup = (options: SetupOptions) => {
             enabled: false,
             diff: null,
             baselineOptions: [],
-            baselineRevisionId: null,
-            activePath: null
+            baselineRevisionId: null
         },
         dispose: () => undefined
     } as unknown as CompareModePresenter.Interface);

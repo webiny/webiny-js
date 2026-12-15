@@ -280,8 +280,6 @@ const CompareBody = createReactiveComponent(() => {
                     baselineForm={vm.baselineForm}
                     currentForm={currentForm}
                     changedOnly={vm.changedOnly}
-                    activePath={vm.activePath}
-                    activeBaselinePath={vm.activeBaselinePath}
                     baselineLabel={baselineLabel(vm)}
                 />
             </>

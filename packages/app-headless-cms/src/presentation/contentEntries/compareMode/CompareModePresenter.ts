@@ -94,9 +94,7 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             changedOnly: this.changedOnly,
             changes,
             activeChangeId: activeIndex === -1 ? null : this.activeChangeId,
-            activeIndex,
-            activePath: activeIndex === -1 ? null : this.focusPath(changes[activeIndex]),
-            activeBaselinePath: activeIndex === -1 ? null : this.baselinePath(changes[activeIndex])
+            activeIndex
         };
     }
 

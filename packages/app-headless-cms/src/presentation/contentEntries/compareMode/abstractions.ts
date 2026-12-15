@@ -29,10 +29,6 @@ export interface ICompareModeViewModel {
     activeChangeId: string | null;
     /** Its index in `changes`, or -1. */
     activeIndex: number;
-    /** The form field the active change is shown at, or `null`. */
-    activePath: string | null;
-    /** The baseline field the active change is shown at, or `null`. */
-    activeBaselinePath: string | null;
 }
 
 export interface ICompareModePresenter {

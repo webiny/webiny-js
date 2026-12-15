@@ -11,7 +11,6 @@ interface CompareHighlightProviderProps {
     side: EntryDiffSide;
     /** The values of each side, read when they are needed so they are always the latest. */
     values: (side: EntryDiffSide) => Record<string, unknown>;
-    activePath?: string | null;
     changedOnly?: boolean;
     baselineLabel?: string;
     children: React.ReactNode;
@@ -26,7 +25,6 @@ export const CompareHighlightProvider = ({
     diff,
     side,
     values,
-    activePath = null,
     changedOnly = false,
     baselineLabel = "",
     children
@@ -37,13 +35,12 @@ export const CompareHighlightProvider = ({
             diff,
             side,
             container,
-            activePath,
             changedOnly,
             baselineLabel,
             anchorKey: (path: string) => anchorKey(values(side), path),
             values
         };
-    }, [diff, side, container, activePath, changedOnly, baselineLabel, values]);
+    }, [diff, side, container, changedOnly, baselineLabel, values]);
 
     return (
         <CompareHighlightContext.Provider value={value}>

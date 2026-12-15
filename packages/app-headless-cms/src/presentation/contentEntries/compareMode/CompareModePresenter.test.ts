@@ -377,12 +377,10 @@ describe("CompareModePresenter", () => {
             expect(presenter.vm.activeIndex).toBe(0);
         });
 
-        it("shows the active change at the same field of the baseline", async () => {
+        it("moves the baseline to the same field as the active change", async () => {
             const { presenter } = await open();
 
             presenter.next();
-            expect(presenter.vm.activePath).toBe("title");
-            expect(presenter.vm.activeBaselinePath).toBe("title");
             expect(presenter.vm.baselineForm?.focusField).toHaveBeenLastCalledWith("title");
         });
     });
