@@ -59,8 +59,18 @@ export interface DeleteMenuOpenInput {
     resolveCopies?(menuIds: string[]): MenuDeleteBlockedCopy[];
 }
 
+export interface MenuDeleteDialogTextsVm {
+    title: string;
+    /** The blocked dialog's text; null on the confirm, whose text names the identifier. */
+    text: string | null;
+    /** The blocked dialog's footer hint and disabled "Delete menu" reason; null when it is on. */
+    hint: string | null;
+}
+
 export interface DeleteMenuVm {
     dialog: MenuDeleteDialogState | null;
+    /** The open dialog's texts; null while no dialog is open. */
+    dialogTexts: MenuDeleteDialogTextsVm | null;
 }
 
 export interface IDeleteMenuPresenter {
@@ -90,5 +100,6 @@ export namespace DeleteMenuPresenter {
     export type OpenInput = DeleteMenuOpenInput;
     export type BlockedCopy = MenuDeleteBlockedCopy;
     export type DialogState = MenuDeleteDialogState;
+    export type DialogTexts = MenuDeleteDialogTextsVm;
     export type DeletedListener = MenuDeletedListener;
 }

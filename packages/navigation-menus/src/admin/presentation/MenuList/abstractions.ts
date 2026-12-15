@@ -1,11 +1,10 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IListViewModel } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
-import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
-import type { MenuStatusKind } from "./MenuStatusState.js";
-import type { MenuBuildStateValue } from "./MenuBuildState.js";
-import type { MenuGroupBuildFailures } from "./MenuBuildState.js";
-import type { MenuTranslationStateValue } from "./MenuTranslationState.js";
+import type { MenuStatusKind } from "~/admin/domain/MenuStatusState.js";
+import type { MenuBuildStateValue } from "~/admin/domain/MenuBuildState.js";
+import type { MenuGroupBuildFailures } from "~/admin/domain/MenuBuildState.js";
+import type { MenuTranslationStateValue } from "~/admin/domain/MenuTranslationState.js";
 import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
@@ -32,7 +31,8 @@ export interface MenuListRow {
     title: string;
     slug: string;
     savedOn: string;
-    summary: MenuSummary;
+    /** An original, or a menu without copies; a copy is not. */
+    isRoot: boolean;
     /** "Any language" without a language; the language name when known, else the code. */
     languageLabel: string;
     status: MenuStatusKind;

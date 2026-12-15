@@ -10,8 +10,8 @@ import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions/in
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions/index.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
-import { NotBuiltReason } from "../../NotBuiltReason.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { NotBuiltReason } from "~/admin/domain/NotBuiltReason.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type { BuildLanguageLine } from "./abstractions.js";
 import type { BuildLanguageState } from "./abstractions.js";

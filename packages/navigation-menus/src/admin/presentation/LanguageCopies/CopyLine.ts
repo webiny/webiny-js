@@ -3,9 +3,9 @@ import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
 import type { MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
-import { MenuActionState } from "../MenuActionState.js";
-import type { MenuActionSubject } from "../MenuActionState.js";
-import { SHARED_REASONS } from "../sharedReasons.js";
+import { MenuActionState } from "~/admin/domain/MenuActionState.js";
+import type { MenuActionSubject } from "~/admin/domain/MenuActionState.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { STATUS_TAGS } from "../statusTag.js";
 import { STATUS_LIGHT } from "../statusTag.js";
 import type { StatusTag } from "../statusTag.js";
@@ -17,6 +17,8 @@ import type { SourceChangeVm } from "./abstractions.js";
 import type { SyncModeSelectOptionVm } from "./abstractions.js";
 
 const SYNC_PENDING_REASON = "A sync is already requested.";
+const SYNC_NOW_TEXT = "Sync now";
+const SYNCING_TEXT = "Syncing…";
 
 const CHANGE_KINDS: Record<MenuSourceChangeKind, CopyTagVm> = {
     added: { text: "Added", variant: "success-light", tooltip: null },
@@ -117,6 +119,7 @@ export class CopyLine {
             detachDisabledReason,
             busy: action.busy,
             syncing: action.syncing,
+            syncNowText: action.syncing ? SYNCING_TEXT : SYNC_NOW_TEXT,
             actionError: action.error,
             syncError: copy.syncError,
             changes: this.changes()

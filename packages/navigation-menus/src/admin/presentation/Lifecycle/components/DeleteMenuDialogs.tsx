@@ -13,7 +13,8 @@ export interface DeleteMenuDialogsProps {
 export const DeleteMenuDialogs = createReactiveComponent(
     ({ presenter, onDetach }: DeleteMenuDialogsProps) => {
         const dialog = presenter.vm.dialog;
-        if (!dialog) {
+        const texts = presenter.vm.dialogTexts;
+        if (!dialog || !texts) {
             return null;
         }
         if (dialog.kind === "blocked") {
@@ -21,10 +22,11 @@ export const DeleteMenuDialogs = createReactiveComponent(
                 <DeleteMenuBlockedDialog
                     presenter={presenter}
                     dialog={dialog}
+                    texts={texts}
                     onDetach={onDetach}
                 />
             );
         }
-        return <DeleteMenuDialog presenter={presenter} dialog={dialog} />;
+        return <DeleteMenuDialog presenter={presenter} dialog={dialog} texts={texts} />;
     }
 );

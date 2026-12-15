@@ -1,4 +1,4 @@
-import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummary } from "./MenuSummary.js";
 
 export type MenuStatusKind =
     | "duplicationIncomplete"

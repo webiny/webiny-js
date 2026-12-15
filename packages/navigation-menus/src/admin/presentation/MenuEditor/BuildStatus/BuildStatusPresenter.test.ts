@@ -21,7 +21,7 @@ import type { BuildStatusStartInput } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatusPresenter.js";
 import { buildStatusState } from "./buildStatusState.js";
 import type { EditorHost } from "../EditorHost.js";
-import type { NotBuiltMember } from "../../NotBuiltReason.js";
+import type { NotBuiltMember } from "~/admin/domain/NotBuiltReason.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
 
 interface IDeferred<T> {

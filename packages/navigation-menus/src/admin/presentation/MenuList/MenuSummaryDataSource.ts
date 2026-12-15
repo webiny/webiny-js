@@ -11,15 +11,15 @@ import type { ListLanguagesUseCase } from "@webiny/languages/admin/features/list
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions/index.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
-import { SHARED_REASONS } from "../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuLanguageOption } from "./abstractions.js";
 import type { MenuListFilters } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
-import { MenuStatusState } from "./MenuStatusState.js";
-import { MenuBuildState } from "./MenuBuildState.js";
-import { MenuTranslationState } from "./MenuTranslationState.js";
-import { MenuActionState } from "../MenuActionState.js";
+import { MenuStatusState } from "~/admin/domain/MenuStatusState.js";
+import { MenuBuildState } from "~/admin/domain/MenuBuildState.js";
+import { MenuTranslationState } from "~/admin/domain/MenuTranslationState.js";
+import { MenuActionState } from "~/admin/domain/MenuActionState.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 const NO_LANGUAGE_LABEL = "No language";
@@ -60,13 +60,21 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         super();
         makeObservable<
             MenuSummaryDataSource,
-            "_summaries" | "_truncated" | "_languages" | "_filters" | "_hidden" | "groups" | "items"
+            | "_summaries"
+            | "_truncated"
+            | "_languages"
+            | "_filters"
+            | "_hidden"
+            | "summariesById"
+            | "groups"
+            | "items"
         >(this, {
             _summaries: observableRef,
             _truncated: observable,
             _languages: observableRef,
             _filters: observableRef,
             _hidden: observable,
+            summariesById: computed,
             groups: computed,
             items: computed,
             truncated: computed,
@@ -105,6 +113,11 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     /** Every loaded summary, hidden ones included. */
     get summaries(): MenuSummary[] {
         return this._summaries;
+    }
+
+    /** The loaded summary of a menu, hidden ones included. */
+    summary(menuId: string): MenuSummary | undefined {
+        return this.summariesById.get(menuId);
     }
 
     get languageOptions(): MenuLanguageOption[] {
@@ -194,6 +207,10 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         this.loadListener?.loaded(list.items);
     }
 
+    private get summariesById(): Map<string, MenuSummary> {
+        return new Map(this._summaries.map(summary => [summary.menuId, summary]));
+    }
+
     /** Roots (and orphan copies) with all their copies, before filters. */
     private get groups(): MenuListRow[] {
         const visible = this._summaries.filter(summary => !this._hidden.has(summary.menuId));
@@ -228,17 +245,22 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             return this.groups;
         }
 
+        const summaries = this.summariesById;
         const matches = (row: MenuListRow): boolean => {
-            if (filtersStatus && !matchesStatus(row, status)) {
+            const summary = summaries.get(row.id);
+            if (!summary) {
+                return false;
+            }
+            if (filtersStatus && !matchesStatus(summary, row.needsAttention, status)) {
                 return false;
             }
             if (!language) {
                 return true;
             }
             if (language === NO_LANGUAGE_FILTER) {
-                return !row.summary.language;
+                return !summary.language;
             }
-            return row.summary.language === language;
+            return summary.language === language;
         };
 
         const rows: MenuListRow[] = [];
@@ -321,7 +343,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             title: summary.title,
             slug: summary.slug,
             savedOn: summary.savedOn,
-            summary,
+            isRoot: summary.isRoot,
             languageLabel: this.languageLabel(summary.language),
             status: MenuStatusState.from(summary).kind,
             build: build.value,
@@ -344,20 +366,24 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
 }
 
 /** By lifecycle, not by the shown status: slug conflicts and duplicates stay in their lifecycle filter. */
-const matchesStatus = (row: MenuListRow, status: MenuListFilters["status"]): boolean => {
+const matchesStatus = (
+    summary: MenuSummary,
+    needsAttention: boolean,
+    status: MenuListFilters["status"]
+): boolean => {
     switch (status) {
         case "draft":
             // A menu with pending changes has a draft latest revision: it belongs to its own filter.
             return (
-                (row.summary.status === "draft" || row.summary.status === "unpublished") &&
-                !row.summary.changesPending
+                (summary.status === "draft" || summary.status === "unpublished") &&
+                !summary.changesPending
             );
         case "published":
-            return row.summary.status === "published" && !row.summary.changesPending;
+            return summary.status === "published" && !summary.changesPending;
         case "changesPending":
-            return row.summary.changesPending;
+            return summary.changesPending;
         case "needsAttention":
-            return row.needsAttention;
+            return needsAttention;
         default:
             return true;
     }

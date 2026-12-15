@@ -1,6 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { IdentifierFeedbackVm } from "../IdentifierCheck/IdentifierFeedback.js";
 import type { IdentifierState } from "../IdentifierCheck/IdentifierState.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+
+export interface NewMenuLanguageSelectOption {
+    label: string;
+    value: string;
+}
 
 export interface NewMenuViewModel {
     open: boolean;
@@ -8,10 +14,15 @@ export interface NewMenuViewModel {
     identifier: string;
     identifierEdited: boolean;
     identifierState: IdentifierState;
+    identifierFeedback: IdentifierFeedbackVm;
     /** `null` is "Any language". */
     language: string | null;
-    /** The languages to pick from; "Any language" is the view's own first option. */
+    /** The languages to pick from, without "Any language". */
     languageOptions: MenuLanguageOption[];
+    /** The language `Select` value; "Any language" is a marker value. */
+    languageSelectValue: string;
+    /** The language `Select` options: "Any language" first, then the languages. */
+    languageSelectOptions: NewMenuLanguageSelectOption[];
     creating: boolean;
     error: string | null;
     canSubmit: boolean;
@@ -24,6 +35,8 @@ export interface INewMenuPresenter {
     setTitle(title: string): void;
     setIdentifier(identifier: string): void;
     setLanguage(language: string | null): void;
+    /** A language `Select` value; the "Any language" marker is `null`. */
+    selectLanguage(value: string): void;
     /** The new menu's id; null when it failed. */
     submit(): Promise<string | null>;
 }

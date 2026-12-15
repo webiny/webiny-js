@@ -1,12 +1,13 @@
 import { makeAutoObservable } from "mobx";
 import { runInAction } from "mobx";
 import type { MenuCopyPreview } from "~/admin/domain/MenuCopyPreview.js";
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import type { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions/index.js";
 import type { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions/index.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
-import { SHARED_REASONS } from "../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import type { CreateCopyVm } from "./abstractions.js";
 
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
@@ -62,9 +63,16 @@ export class CreateCopyForm {
         const canPublish = this.input.canPublish;
         const languageOptions = languages.options;
         const label = this.languageLabel(languageOptions);
+        const languageError = this.languageTaken ? `${label} already has a copy.` : null;
+        const languageSelectOptions = languageOptions.map(option => {
+            const text = LanguageOptionText.from(option.code, option.label);
+            return { label: text.toString(), value: option.code };
+        });
         return {
             languageOptions,
+            languageSelectOptions,
             language: this.language,
+            createdText: `${label} copy created.`,
             noLanguages: !languages.loading && !languages.failed && languageOptions.length === 0,
             languagesLoading: languages.loading,
             languagesError: languages.failed ? LANGUAGES_FAILED : null,
@@ -78,9 +86,10 @@ export class CreateCopyForm {
             syncModeNote: canPublish ? null : SHARED_REASONS.publishingNotAllowed,
             preflight: this.preflight(label),
             preflightLoading: this.previewLoading,
-            languageError: this.languageTaken ? `${label} already has a copy.` : null,
+            languageError,
             creating: this.creating,
             error: this.error,
+            alert: this.error ?? languageError,
             canSubmit:
                 this.language !== null &&
                 languageOptions.length > 0 &&

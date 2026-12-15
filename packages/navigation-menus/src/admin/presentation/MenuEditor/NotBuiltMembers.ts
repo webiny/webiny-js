@@ -1,7 +1,7 @@
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
-import { NotBuiltReason } from "../NotBuiltReason.js";
-import type { NotBuiltMember } from "../NotBuiltReason.js";
+import { NotBuiltReason } from "~/admin/domain/NotBuiltReason.js";
+import type { NotBuiltMember } from "~/admin/domain/NotBuiltReason.js";
 import type { NotBuiltMembersHost } from "./NotBuiltMembersHost.js";
 
 /** What the "Not built" reason reads of each menu of the open group, from the editor's raw fields. */

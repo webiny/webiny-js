@@ -4,6 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { autorun } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -165,6 +166,7 @@ describe("DuplicateMenuPresenter", () => {
 
         expect(presenter.vm.open).toBe(false);
         expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.alert).toBeNull();
     });
 
     it("dispose cancels the pending check", async () => {
@@ -205,5 +207,37 @@ describe("DuplicateMenuPresenter", () => {
         release(Result.fail(new NavigationMenuSlugTakenError("main-copy")));
         await pending;
         expect(check).toHaveBeenCalledTimes(1);
+    });
+
+    it("names the new menu by the trimmed title and notes the identifier check", async () => {
+        const { presenter } = setup();
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        presenter.setTitle("  Footer  ");
+        expect(presenter.vm.newMenuTitle).toBe("Footer");
+        expect(presenter.vm.identifierFeedback.note).toBe("Checking…");
+        await settle();
+        expect(presenter.vm.identifierFeedback).toEqual({
+            note: "Available",
+            validation: undefined
+        });
+    });
+
+    it("updates the alert after the first read and clears it on close", async () => {
+        const duplicate = vi.fn(async () => Result.fail(new DomainError({ message: "Boom" })));
+        const { presenter } = setup({ duplicate });
+        const alerts: Array<string | null> = [];
+        const stop = autorun(() => {
+            alerts.push(presenter.vm.alert);
+        });
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        await settle();
+        await presenter.submit();
+        expect(alerts[alerts.length - 1]).toBe("Boom");
+
+        presenter.close();
+        stop();
+
+        expect(alerts[0]).toBeNull();
+        expect(presenter.vm.alert).toBeNull();
     });
 });

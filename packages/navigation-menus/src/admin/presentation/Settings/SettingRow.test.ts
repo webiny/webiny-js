@@ -250,4 +250,28 @@ describe("SettingRow", () => {
         expect(vm.valueLabels).toBe(valueLabels);
         expect(vm.fallbackText).toBe("Site-wide: Always add");
     });
+
+    it("shows the chain past two levels and has a note with the chain or an action", () => {
+        const menu = levels.menu({});
+        const german = levels.language({});
+        const global = levels.global({ [KEY]: "x" });
+        const twoLevels = [
+            { level: menu, key: null, value: undefined, used: false },
+            { level: global, key: KEY, value: "x", used: true }
+        ];
+        const threeLevels = [twoLevels[0], { ...twoLevels[0], level: german }, twoLevels[1]];
+
+        const short = SettingRow.from(input(menuScope, [menu, global], { chain: twoLevels }));
+        expect(short.toVm().showChain).toBe(false);
+        expect(short.toVm().hasNote).toBe(true);
+        const long = SettingRow.from(input(menuScope, [menu, global], { chain: threeLevels }));
+        expect(long.toVm().showChain).toBe(true);
+        expect(long.toVm().hasNote).toBe(true);
+    });
+
+    it("has no note site-wide without a chain to show", () => {
+        const vm = SettingRow.from(input(globalScope, [levels.global({})])).toVm();
+        expect(vm.showChain).toBe(false);
+        expect(vm.hasNote).toBe(false);
+    });
 });

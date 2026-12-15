@@ -2,7 +2,7 @@ import React from "react";
 import { Text } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
 import type { MenuListRow } from "../abstractions.js";
-import type { MenuGroupBuildFailures } from "../MenuBuildState.js";
+import type { MenuGroupBuildFailures } from "~/admin/domain/MenuBuildState.js";
 import { NotBuiltReasonTooltip } from "./NotBuiltReasonTooltip.js";
 
 export interface ContextBuildProps {

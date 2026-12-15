@@ -1,7 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
 
 interface EditorProps {

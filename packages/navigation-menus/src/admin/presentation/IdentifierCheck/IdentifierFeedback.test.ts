@@ -43,4 +43,14 @@ describe("IdentifierFeedback", () => {
             expect(feedback.validation).toBeUndefined();
         }
     });
+
+    it("gives the note and the validation as the input's props", () => {
+        const taken = IdentifierFeedback.from({ kind: "taken", takenByTitle: "Main" }, undefined);
+        expect(taken.toVm()).toEqual({
+            note: undefined,
+            validation: { isValid: false, message: "Main already uses this identifier." }
+        });
+        const failed = IdentifierFeedback.from({ kind: "error", message: "x" }, CHECK_FAILED);
+        expect(failed.toVm()).toEqual({ note: CHECK_FAILED, validation: undefined });
+    });
 });

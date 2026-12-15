@@ -473,6 +473,9 @@ describe("MenuListPresenter", () => {
             expect(rowById("footer").languageLabel).toBe("Any language");
             expect(rowById("main").needsAttention).toBe(false);
             expect(rowById("main-fr").needsAttention).toBe(true);
+            expect(rowById("main").isRoot).toBe(true);
+            expect(row.isRoot).toBe(false);
+            expect(rowById("footer").isRoot).toBe(true);
         });
 
         it("reads the language names once and keeps codes when they fail or are not available", async () => {

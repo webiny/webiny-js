@@ -86,6 +86,8 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     actionText: "Override for this menu",
     fallbackText: null,
     chain,
+    showChain: false,
+    hasNote: true,
     valueLabels: null,
     baseUrl: null,
     trailingSlash: null,
@@ -219,7 +221,7 @@ describe("InheritedSettingField", () => {
     });
 
     it("renders a site-wide row without tag or action", () => {
-        setup(createRow({ set: true, value: "v", source: null, actionText: null }));
+        setup(createRow({ set: true, value: "v", source: null, actionText: null, hasNote: false }));
         expect(screen.queryByRole("button", { name: "Override for this menu" })).toBeNull();
         expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
         expect(screen.getByTestId("note").textContent).toBe("");
@@ -231,7 +233,7 @@ describe("InheritedSettingField", () => {
     });
 
     it("lists the chain levels with Used on the winner", () => {
-        setup(createRow({ chain: threeLevelChain }));
+        setup(createRow({ chain: threeLevelChain, showChain: true }));
         fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
         expect(screen.getByText("Site-wide")).toBeTruthy();
         expect(screen.getAllByText("Not set")).toHaveLength(2);
@@ -319,7 +321,7 @@ describe("InheritedSettingField", () => {
 
     it("links a site-wide winner to the site-wide settings", () => {
         const onOpenLevel = vi.fn();
-        setup(createRow({ chain: threeLevelChain }), FakeInput, { onOpenLevel });
+        setup(createRow({ chain: threeLevelChain, showChain: true }), FakeInput, { onOpenLevel });
         fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
         fireEvent.click(screen.getByRole("button", { name: "Open site-wide settings" }));
         expect(onOpenLevel).toHaveBeenCalledWith("global");
@@ -337,7 +339,7 @@ describe("InheritedSettingField", () => {
             },
             { level: level("global"), key: "baseUrl", value: "https://a.b", used: false }
         ];
-        setup(createRow({ chain: languageChain }), FakeInput, { onOpenLevel });
+        setup(createRow({ chain: languageChain, showChain: true }), FakeInput, { onOpenLevel });
         fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
         fireEvent.click(screen.getByRole("button", { name: "Open German settings" }));
         expect(onOpenLevel).toHaveBeenCalledWith("language:de");
@@ -355,7 +357,7 @@ describe("InheritedSettingField", () => {
             { level: level("global"), key: "baseUrl", value: "https://a.b", used: false }
         ];
         const codeLabel = (values: SettingsLevelValues): string => values.language ?? "site-wide";
-        setup(createRow({ chain: languageChain }), FakeInput, {
+        setup(createRow({ chain: languageChain, showChain: true }), FakeInput, {
             onOpenLevel: vi.fn(),
             levelLabel: codeLabel
         });
@@ -369,11 +371,13 @@ describe("InheritedSettingField", () => {
             { level: level("menu"), key: "baseUrl", value: "https://m.b", used: true },
             { level: level("global"), key: "baseUrl", value: "https://a.b", used: false }
         ];
-        setup(createRow({ chain: menuChain }), FakeInput, { onOpenLevel: vi.fn() });
+        setup(createRow({ chain: menuChain, showChain: true }), FakeInput, {
+            onOpenLevel: vi.fn()
+        });
         fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
         expect(screen.queryByRole("button", { name: /^Open / })).toBeNull();
         cleanup();
-        setup(createRow({ chain: threeLevelChain }));
+        setup(createRow({ chain: threeLevelChain, showChain: true }));
         fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
         expect(screen.queryByRole("button", { name: "Open site-wide settings" })).toBeNull();
     });
@@ -388,6 +392,7 @@ describe("InheritedSettingField", () => {
             createRow({
                 key: "trailingSlash",
                 chain: slashChain,
+                showChain: true,
                 valueLabels: { add: "Always add" }
             })
         );

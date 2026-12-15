@@ -20,6 +20,9 @@ export class SettingRow {
         const winner = input.chain.find(entry => entry.used);
         const inheritedValue = set ? undefined : winner?.value;
         const source = set ? texts.setTag : this.inheritedSource(texts, winner);
+        const actionText = set ? texts.setAction : texts.inheritedAction;
+        const fallbackText = set && !siteWide ? this.fallbackText() : null;
+        const showChain = input.chain.length > 2;
         return {
             key: input.key,
             settingKey: input.field.key,
@@ -31,9 +34,11 @@ export class SettingRow {
             value: input.ownValue,
             inheritedValue,
             source,
-            actionText: set ? texts.setAction : texts.inheritedAction,
-            fallbackText: set && !siteWide ? this.fallbackText() : null,
+            actionText,
+            fallbackText,
             chain: input.chain,
+            showChain,
+            hasNote: fallbackText !== null || actionText !== null || showChain,
             valueLabels: input.valueLabels,
             baseUrl: input.baseUrl,
             trailingSlash: input.trailingSlash,

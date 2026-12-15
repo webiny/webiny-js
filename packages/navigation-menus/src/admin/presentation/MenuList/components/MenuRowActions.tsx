@@ -164,11 +164,11 @@ export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
         <DropdownMenu align={"end"} trigger={trigger}>
             {open}
             {settings}
-            {row.summary.isRoot ? copies : null}
+            {row.isRoot ? copies : null}
             {rebuild}
             <DropdownMenu.Separator />
             {duplicate}
-            {row.summary.isRoot ? null : detach}
+            {row.isRoot ? null : detach}
             <DropdownMenu.Separator />
             {remove}
         </DropdownMenu>

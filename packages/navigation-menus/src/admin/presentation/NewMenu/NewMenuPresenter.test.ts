@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { autorun } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -402,5 +403,60 @@ describe("NewMenuPresenter", () => {
         expect(presenter.vm.title).toBe("");
         expect(presenter.vm.identifier).toBe("");
         expect(presenter.vm.identifierEdited).toBe(false);
+    });
+
+    it("gives the language select its options and maps the Any language marker", async () => {
+        const { presenter } = setup({
+            languages: [{ id: "2", code: "de-DE", name: "German" }]
+        });
+        presenter.open();
+        await settle(0);
+
+        expect(presenter.vm.languageSelectValue).toBe("__any__");
+        expect(presenter.vm.languageSelectOptions).toEqual([
+            { label: "Any language", value: "__any__" },
+            { label: "German (de-DE)", value: "de-DE" }
+        ]);
+        presenter.selectLanguage("de-DE");
+        expect(presenter.vm.language).toBe("de-DE");
+        expect(presenter.vm.languageSelectValue).toBe("de-DE");
+        presenter.selectLanguage("__any__");
+        expect(presenter.vm.language).toBeNull();
+        expect(presenter.vm.languageSelectValue).toBe("__any__");
+    });
+
+    it("notes a failed identifier check with the create note", async () => {
+        const { presenter } = setup({
+            check: async () => Result.fail(new DomainError({ message: "Network down" }))
+        });
+        presenter.open();
+        presenter.setIdentifier("main");
+        await settle();
+
+        expect(presenter.vm.identifierFeedback).toEqual({
+            note: "Couldn't check this identifier. You can still create the menu; it's checked again when you do.",
+            validation: undefined
+        });
+    });
+
+    it("updates the read select options and identifier feedback after the first read", async () => {
+        const { presenter } = setup({
+            languages: [{ id: "2", code: "de-DE", name: "German" }]
+        });
+        const seen: string[] = [];
+        const notes: Array<string | undefined> = [];
+        const stop = autorun(() => {
+            seen.push(presenter.vm.languageSelectOptions.map(option => option.value).join(","));
+            notes.push(presenter.vm.identifierFeedback.note);
+        });
+        presenter.open();
+        await settle(0);
+        presenter.setIdentifier("main");
+        await settle();
+        stop();
+
+        expect(seen[0]).toBe("__any__");
+        expect(seen[seen.length - 1]).toBe("__any__,de-DE");
+        expect(notes[notes.length - 1]).toBe("Available");
     });
 });

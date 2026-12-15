@@ -107,15 +107,27 @@ export interface CopyLineVm {
     busy: boolean;
     /** "Sync now" runs (not a mode change); the button shows "Syncing…". */
     syncing: boolean;
+    /** The "Sync now" button text: "Syncing…" while it runs. */
+    syncNowText: string;
     actionError: string | null;
     syncError: SyncErrorVm | null;
     /** `null` when the original has no changes for this copy. */
     changes: SourceChangesVm | null;
 }
 
+/** One option of the create dialog's language `Select`. */
+export interface CreateCopyLanguageSelectOptionVm {
+    label: string;
+    value: string;
+}
+
 export interface CreateCopyVm {
     languageOptions: MenuLanguageOption[];
+    /** The language `Select` options: each language as its name and code. */
+    languageSelectOptions: CreateCopyLanguageSelectOptionVm[];
     language: string | null;
+    /** The toast after a create: the picked language's name, else its code. */
+    createdText: string;
     /** True only once the languages are read and none is left. */
     noLanguages: boolean;
     languagesLoading: boolean;
@@ -129,6 +141,8 @@ export interface CreateCopyVm {
     languageError: string | null;
     creating: boolean;
     error: string | null;
+    /** The danger alert under the form: the error, else the language error. */
+    alert: string | null;
     canSubmit: boolean;
 }
 

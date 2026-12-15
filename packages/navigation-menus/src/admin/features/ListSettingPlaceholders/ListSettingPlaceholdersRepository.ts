@@ -7,6 +7,7 @@ import { ListSettingPlaceholdersRepository as RepositoryAbstraction } from "./ab
 /**
  * Caches successful answers per key and context for the lifetime of the container the screen registers it in,
  * and shares one pending call between concurrent callers. A failure is never cached.
+ * The cache stays because nothing below caches: the GraphQL client posts every request with `fetch`.
  */
 class ListSettingPlaceholdersRepositoryImpl implements RepositoryAbstraction.Interface {
     private readonly cache = new Map<string, SettingPlaceholder[]>();

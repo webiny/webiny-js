@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { IdentifierFeedbackVm } from "../../IdentifierCheck/IdentifierFeedback.js";
 import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 
 export interface DetachCopyOpenInput {
@@ -18,8 +19,11 @@ export interface DetachCopyVm {
     body: string;
     identifier: string;
     identifierState: IdentifierState;
+    identifierFeedback: IdentifierFeedbackVm;
     detaching: boolean;
     error: string | null;
+    /** The danger alert: the error, else the failed identifier check's message. */
+    alert: string | null;
     canSubmit: boolean;
 }
 
