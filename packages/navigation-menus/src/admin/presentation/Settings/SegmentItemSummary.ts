@@ -37,14 +37,16 @@ export class SegmentItemSummary {
         if (this.input.changed) {
             return UNSAVED_TEXT;
         }
-        const parts = this.input.rows.map(row => this.part(row)).filter(part => part !== null);
+        const parts = this.input.rows
+            .map(row => SegmentItemSummary.part(row))
+            .filter(part => part !== null);
         if (!ownPattern || parts.length === 0) {
             return this.input.emptyText;
         }
         return parts.join(SEPARATOR);
     }
 
-    private part(row: SettingRowVm): string | null {
+    private static part(row: SettingRowVm): string | null {
         const value = row.set ? row.value : row.inheritedValue;
         const text = SettingValueText.from(value, row.valueLabels).toString();
         return text === "" ? null : `${row.fieldLabel} ${text}`;

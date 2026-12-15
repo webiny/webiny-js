@@ -93,7 +93,7 @@ const startInput = (
     ...overrides
 });
 
-describe("buildStatusState", () => {
+describe("BuildStatusState", () => {
     it("follows the build status priority", () => {
         const failed = language("main-de", "de-DE", { error: { message: "x", at: BUILT_AT } });
         expect(
@@ -296,6 +296,7 @@ describe("BuildStatusPresenter", () => {
                     state: "live",
                     builtAt: BUILT_AT,
                     errorMessage: null,
+                    text: "Live · built ",
                     reason: null
                 },
                 {
@@ -304,6 +305,7 @@ describe("BuildStatusPresenter", () => {
                     state: "live",
                     builtAt: BUILT_AT,
                     errorMessage: null,
+                    text: "Live · built ",
                     reason: null
                 },
                 {
@@ -312,6 +314,7 @@ describe("BuildStatusPresenter", () => {
                     state: "failed",
                     builtAt: BUILT_AT,
                     errorMessage: "Timed out.",
+                    text: "Failed: Timed out. The previous version stays live.",
                     reason: null
                 },
                 {
@@ -320,6 +323,7 @@ describe("BuildStatusPresenter", () => {
                     state: "notBuilt",
                     builtAt: null,
                     errorMessage: null,
+                    text: "Not built",
                     reason: null
                 }
             ]);

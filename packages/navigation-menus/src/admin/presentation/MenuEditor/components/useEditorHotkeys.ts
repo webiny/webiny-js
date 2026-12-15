@@ -1,36 +1,10 @@
 import { useEffect } from "react";
 import type { MenuEditorPresenter } from "../abstractions.js";
-import type { FlaggedDirection } from "../CopyEditor/abstractions.js";
+import { EditorHotkey } from "./EditorHotkey.js";
 
 export interface EditorHotkeysInput {
     presenter: MenuEditorPresenter.Interface;
 }
-
-const isSaveKey = (event: KeyboardEvent): boolean =>
-    (event.ctrlKey || event.metaKey) &&
-    !event.altKey &&
-    !event.shiftKey &&
-    // `code` is the physical key, so a non-Latin layout (Cyrillic, Greek) saves too.
-    (event.key.toLowerCase() === "s" || event.code === "KeyS");
-
-// Typing, and the popups that own their keys (a dialog, a drawer, an open menu).
-const KEY_OWNERS =
-    "input, textarea, select, [contenteditable], [role='dialog'], [role='menu'], [role='listbox'], [role='combobox'], [role='option'], [role='textbox']";
-
-/** `j` walks to the next flagged node, Shift+`j` to the previous one; null for any other key. */
-const flaggedDirection = (event: KeyboardEvent): FlaggedDirection | null => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) {
-        return null;
-    }
-    // `code` is the physical key, so a non-Latin layout walks too.
-    if (event.key.toLowerCase() !== "j" && event.code !== "KeyJ") {
-        return null;
-    }
-    if (event.target instanceof Element && event.target.closest(KEY_OWNERS)) {
-        return null;
-    }
-    return event.shiftKey ? "previous" : "next";
-};
 
 /**
  * `mod+s` saves. Its own `keydown` listener on `window`, not `useHotkeys`: that runs
@@ -53,7 +27,7 @@ export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
         const onKeyDown = (event: KeyboardEvent): void => {
             // A write blocks the editor, drawers included (they portal out of the inert content).
             const saving = presenter.vm.savingText !== null;
-            const direction = flaggedDirection(event);
+            const direction = EditorHotkey.flaggedDirection(event);
             if (direction !== null) {
                 if (saving) {
                     return;
@@ -66,7 +40,7 @@ export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
                 }
                 return;
             }
-            if (!isSaveKey(event)) {
+            if (!EditorHotkey.isSave(event)) {
                 return;
             }
             event.preventDefault();

@@ -26,8 +26,8 @@ import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { RevisionOpener } from "./RevisionOpener.js";
 import type { ModeSwitchAction } from "./SyncModeDraftText.js";
-import type { MenuIssues } from "./mapValidationIssues.js";
-import type { NodeValidationIssues } from "./mapValidationIssues.js";
+import type { MenuIssues } from "./ValidationIssues.js";
+import type { NodeValidationIssues } from "./ValidationIssues.js";
 import type { StaleSaveText } from "./StaleSaveText.js";
 
 /** The editor route params. */

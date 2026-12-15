@@ -7,14 +7,10 @@ import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MoveInCopyDialogState } from "../abstractions.js";
+import { MoveInCopyDialogText } from "../MoveInCopyDialogText.js";
 
 const DONT_ASK_TEXT = "Don't ask again in this menu";
 const MOVE_TEXT = "Move anyway";
-
-const titleText = (source: string): string => `Move a node from ${source}?`;
-
-const bodyText = (source: string): string =>
-    `This node came from the ${source} original. The next sync puts it back where ${source} has it. Nodes you added in this copy keep their place.`;
 
 export interface MoveInCopyDialogProps {
     presenter: MenuEditorPresenter.Interface;
@@ -33,7 +29,7 @@ export const MoveInCopyDialog = createReactiveComponent(
                         presenter.cancelDialog();
                     }
                 }}
-                title={titleText(dialog.sourceLanguageLabel)}
+                title={MoveInCopyDialogText.title(dialog.sourceLanguageLabel)}
                 actions={
                     <>
                         <Dialog.CancelAction />
@@ -45,7 +41,7 @@ export const MoveInCopyDialog = createReactiveComponent(
                     </>
                 }
             >
-                <Text as={"div"}>{bodyText(dialog.sourceLanguageLabel)}</Text>
+                <Text as={"div"}>{MoveInCopyDialogText.body(dialog.sourceLanguageLabel)}</Text>
                 <Checkbox
                     label={DONT_ASK_TEXT}
                     checked={dontAskAgain}

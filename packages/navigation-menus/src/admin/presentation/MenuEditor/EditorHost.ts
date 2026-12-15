@@ -8,7 +8,7 @@ import type { EditorNotifier } from "./EditorNotifier.js";
 import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type { NotBuiltMembers } from "./NotBuiltMembers.js";
-import type { MenuIssues } from "./mapValidationIssues.js";
+import type { MenuIssues } from "./ValidationIssues.js";
 import type { MenuDraft } from "./MenuDraft.js";
 import type { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 

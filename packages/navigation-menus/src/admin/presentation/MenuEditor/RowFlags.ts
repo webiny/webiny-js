@@ -130,7 +130,8 @@ export class RowFlags {
             add(HIDDEN_TEXT, MUTED);
         }
         if (input.collapsedDescendants !== null) {
-            add(String(input.collapsedDescendants), STATUS_STRONG);
+            const collapsed = String(input.collapsedDescendants);
+            add(collapsed, STATUS_STRONG);
         }
         if (input.collapsedGenerated !== null) {
             add(`${input.collapsedGenerated} generated`, STATUS_STRONG);

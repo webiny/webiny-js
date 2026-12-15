@@ -60,7 +60,7 @@ import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.
 import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "../ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
-import { moveInCopyStorageKey } from "../moveInCopyStorageKey.js";
+import { MoveInCopyPreference } from "../MoveInCopyPreference.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
@@ -586,7 +586,8 @@ describe("EditorDialogs", () => {
 
         expect(presenter.vm.dialog).toBeNull();
         expect(presenter.vm.tree.map(item => item.id)).toEqual(["b", "a"]);
-        expect(storage.get(moveInCopyStorageKey("main-de"))).toBe("1");
+        const storageKey = MoveInCopyPreference.storageKey("main-de");
+        expect(storage.get(storageKey)).toBe("1");
     });
 
     it("confirms the unpublish of a copy that switches to Draft in one dialog", async () => {

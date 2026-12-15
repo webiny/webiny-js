@@ -24,7 +24,7 @@ import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
-import type { MenuIssues } from "../mapValidationIssues.js";
+import type { MenuIssues } from "../ValidationIssues.js";
 import { MenuDraft } from "../MenuDraft.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import { GeneratedRowsPresenter as GeneratedRowsAbstraction } from "../GeneratedRows/abstractions.js";

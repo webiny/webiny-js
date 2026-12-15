@@ -25,8 +25,6 @@ interface MenuListTableRow extends MenuListRow {
 
 const MUTED = "text-neutral-strong";
 
-const getSubRows = (row: MenuListTableRow): MenuListTableRow[] => row.copies;
-
 export interface MenuListTableProps {
     presenter: MenuListPresenter.Interface;
 }
@@ -105,7 +103,7 @@ export const MenuListTable = createReactiveComponent(({ presenter }: MenuListTab
             loading={loading}
             sorting={sorting}
             onSortingChange={onSortingChange}
-            getSubRows={getSubRows}
+            getSubRows={row => row.copies}
             expanded={vm.expanded}
             onExpandedChange={onExpandedChange}
             stickyHeader={true}

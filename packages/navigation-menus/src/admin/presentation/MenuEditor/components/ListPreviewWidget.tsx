@@ -8,7 +8,7 @@ import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ListPreviewDialog } from "./ListPreviewDialog.js";
 import { PreviewBody } from "./PreviewBody.js";
 import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
-import type { ListPreviewVm } from "../ListPreview/abstractions.js";
+import { PreviewRowCount } from "../ListPreview/PreviewRowCount.js";
 
 const TITLE = "Preview";
 const ICON_LABEL = "Preview icon";
@@ -20,21 +20,6 @@ export interface ListPreviewWidgetProps {
     /** An unconfirmed rule-invalid state: its Alert action loads the preview instead. */
     hideLoad: boolean;
 }
-
-/** The answer has rows to count: none of the other states applies. */
-const showsRows = (vm: ListPreviewVm): boolean =>
-    !vm.loading &&
-    !vm.failed &&
-    vm.notReady === null &&
-    vm.issues.length === 0 &&
-    vm.queryError === null;
-
-const matchingText = (vm: ListPreviewVm): string => {
-    if (vm.total === null) {
-        return `${vm.shown} matching · read only`;
-    }
-    return `${vm.shown} of ${vm.total} matching · read only`;
-};
 
 export const ListPreviewWidget = createReactiveComponent(
     ({ preview, hideLoad }: ListPreviewWidgetProps) => {
@@ -71,7 +56,7 @@ export const ListPreviewWidget = createReactiveComponent(
                 padding={"sm"}
                 title={TITLE}
                 icon={<Widget.Icon icon={<VisibilityIcon />} label={ICON_LABEL} />}
-                description={showsRows(vm) ? matchingText(vm) : undefined}
+                description={PreviewRowCount.shown(vm) ? PreviewRowCount.text(vm) : undefined}
                 headerActions={
                     <IconButton
                         icon={<RefreshIcon />}

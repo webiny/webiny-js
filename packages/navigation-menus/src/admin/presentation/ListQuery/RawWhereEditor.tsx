@@ -6,7 +6,7 @@ export interface RawWhereEditorProps {
     text: string;
     /** The parse error of the text, shown under the field. */
     error: string | null;
-    /** "<path>: <message>" lines (`rawWhereErrors`). */
+    /** "<path>: <message>" lines (`ListQueryErrorText.rawWhere`). */
     serverErrors: string[];
     readOnly: boolean;
     /** Shown under the label: why the filter opened in Raw (`ListQueryState.rawNote`). */

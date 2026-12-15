@@ -4,7 +4,7 @@ import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
-import type { NodeValidationIssues } from "../mapValidationIssues.js";
+import type { NodeValidationIssues } from "../ValidationIssues.js";
 import type { NodeCopyVm } from "./NodeCopyVm.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
 
