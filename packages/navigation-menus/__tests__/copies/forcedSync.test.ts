@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
-import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -67,7 +66,7 @@ const setup = async () => {
             .execute({ menuId: root.menuId, language: "de", syncMode: "draft" })
     ).value!.menu;
     return {
-        container: container as Container,
+        container,
         root,
         copy,
         tasks: container.resolve(TaskService) as unknown as NoopTaskService

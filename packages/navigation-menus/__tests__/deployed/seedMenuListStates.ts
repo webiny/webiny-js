@@ -422,7 +422,7 @@ const plainNode = (
 ): NavigationMenuNodeInput => ({ id, type, title, data, extensions: {}, children: [] });
 
 const findNavigationModel = async (): Promise<ModelRef | undefined> => {
-    const data = (await nestedOperation(
+    const dataResponse = await nestedOperation(
         "describeNodeType cmsModel",
         "navigationMenus",
         /* GraphQL */ `
@@ -438,12 +438,13 @@ const findNavigationModel = async (): Promise<ModelRef | undefined> => {
                 }
             }
         `
-    )) as ModelListing;
+    );
+    const data = dataResponse as ModelListing;
     return data.models.find(model => model.modelId === "code-article") ?? data.models[0];
 };
 
 const findEntry = async (modelId: string): Promise<ListedEntry | undefined> => {
-    const models = (await cmsOperation(
+    const modelsResponse = await cmsOperation(
         "listContentModels",
         /* GraphQL */ `
             query SeedListModels {
@@ -459,12 +460,13 @@ const findEntry = async (modelId: string): Promise<ListedEntry | undefined> => {
                 }
             }
         `
-    )) as ListedModel[];
+    );
+    const models = modelsResponse as ListedModel[];
     const model = models.find(item => item.modelId === modelId);
     if (!model) {
         return undefined;
     }
-    const entries = (await cmsOperation(
+    const entriesResponse = await cmsOperation(
         `list ${model.pluralApiName}`,
         /* GraphQL */ `
             query SeedListEntries {
@@ -479,12 +481,13 @@ const findEntry = async (modelId: string): Promise<ListedEntry | undefined> => {
                 }
             }
         `
-    )) as ListedEntry[];
+    );
+    const entries = entriesResponse as ListedEntry[];
     return entries[0];
 };
 
 const findPage = async (): Promise<ListedPage | undefined> => {
-    const pages = (await nestedOperation(
+    const pagesResponse = await nestedOperation(
         "listPages",
         "websiteBuilder",
         /* GraphQL */ `
@@ -502,7 +505,8 @@ const findPage = async (): Promise<ListedPage | undefined> => {
                 }
             }
         `
-    )) as ListedPage[];
+    );
+    const pages = pagesResponse as ListedPage[];
     return pages.find(page => page.status === "published") ?? pages[0];
 };
 
@@ -558,7 +562,7 @@ const createSeedModel = async (model: SeedModel): Promise<boolean> => {
         console.log(`skipped   model "${model.modelId}" exists already`);
         return false;
     }
-    const groups = (await cmsOperation(
+    const groupsResponse = await cmsOperation(
         "listContentModelGroups",
         /* GraphQL */ `
             query SeedListGroups {
@@ -573,7 +577,8 @@ const createSeedModel = async (model: SeedModel): Promise<boolean> => {
                 }
             }
         `
-    )) as ContentModelGroup[];
+    );
+    const groups = groupsResponse as ContentModelGroup[];
     const group = groups.find(item => item.slug === "ungrouped") ?? groups[0];
     if (!group) {
         console.log(`skipped   model ${model.modelId}: dev has no content model group`);
@@ -612,7 +617,7 @@ const createPublishedEntry = async (
         ? { values: entry.values, wbyAco_location: { folderId: entry.folderId } }
         : { values: entry.values };
     try {
-        const created = (await cmsOperation(
+        const createdResponse = await cmsOperation(
             `create ${apiName}`,
             /* GraphQL */ `
                 mutation SeedCreateEntry($data: ${apiName}Input!) {
@@ -628,7 +633,8 @@ const createPublishedEntry = async (
                 }
             `,
             { data }
-        )) as ListedEntry;
+        );
+        const created = createdResponse as ListedEntry;
         await cmsOperation(
             `publish ${apiName}`,
             /* GraphQL */ `
@@ -843,9 +849,10 @@ const createFolder = async (
     slug: string,
     parentId: string | null
 ): Promise<CreatedFolder> => {
-    const folder = (await nestedOperation(`createFolder ${slug}`, "aco", CREATE_FOLDER, {
+    const folderResponse = await nestedOperation(`createFolder ${slug}`, "aco", CREATE_FOLDER, {
         data: { title, slug, type: `cms:${DATED_MODEL.modelId}`, parentId }
-    })) as CreatedFolder;
+    });
+    const folder = folderResponse as CreatedFolder;
     console.log(`folder    ${title}  id=${folder.id}`);
     return folder;
 };
@@ -974,11 +981,8 @@ const missingKeys = (
  * level, so the script sends the existing keys along and adds only what is missing).
  */
 const seedSettings = async (modelId: string | undefined): Promise<void> => {
-    const state = (await nestedOperation(
-        "getSettings",
-        "navigationMenus",
-        GET_SETTINGS
-    )) as SettingsState;
+    const stateResponse = await nestedOperation("getSettings", "navigationMenus", GET_SETTINGS);
+    const state = stateResponse as SettingsState;
     const { global, languages } = state.settings;
     const germanCurrent = Object.hasOwn(languages, SEED_LANGUAGE) ? languages[SEED_LANGUAGE] : {};
 
@@ -1004,9 +1008,15 @@ const seedSettings = async (modelId: string | undefined): Promise<void> => {
     if (Object.keys(germanAdded).length > 0) {
         input.languages = { [SEED_LANGUAGE]: { ...germanCurrent, ...germanAdded } };
     }
-    const updated = (await nestedOperation("updateSettings", "navigationMenus", UPDATE_SETTINGS, {
-        input
-    })) as SettingsUpdated;
+    const updatedResponse = await nestedOperation(
+        "updateSettings",
+        "navigationMenus",
+        UPDATE_SETTINGS,
+        {
+            input
+        }
+    );
+    const updated = updatedResponse as SettingsUpdated;
     console.log(
         `settings  site-wide: ${Object.keys(globalAdded).join(", ") || "-"}; ` +
             `${SEED_LANGUAGE}: ${Object.keys(germanAdded).join(", ") || "-"}`

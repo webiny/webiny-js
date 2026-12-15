@@ -18,7 +18,8 @@ interface IFakeGateway extends SearchEntriesGateway.Interface {
 
 const createRepository = (execute: ReturnType<typeof vi.fn>): RepositoryAbstraction.Interface => {
     const container = new Container();
-    container.registerInstance(SearchEntriesGateway, { execute } as IFakeGateway);
+    const gateway = { execute } as IFakeGateway;
+    container.registerInstance(SearchEntriesGateway, gateway);
     container.register(SearchEntriesRepository);
     return container.resolve(RepositoryAbstraction);
 };

@@ -8,52 +8,6 @@ import type { NodeFieldIssue } from "./types.js";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
 
-const createSchema = (definition: NodeFieldDefinition): z.ZodType => {
-    switch (definition.type) {
-        case "text":
-        case "longText": {
-            let schema = z.string();
-            if (definition.minLength !== undefined) {
-                schema = schema.min(definition.minLength);
-            }
-            if (definition.maxLength !== undefined) {
-                schema = schema.max(definition.maxLength);
-            }
-            if (definition.pattern !== undefined) {
-                schema = schema.regex(new RegExp(definition.pattern, definition.patternFlags));
-            }
-            return schema;
-        }
-        case "number": {
-            let schema = z.number().finite();
-            if (definition.min !== undefined) {
-                schema = schema.min(definition.min);
-            }
-            if (definition.max !== undefined) {
-                schema = schema.max(definition.max);
-            }
-            return schema;
-        }
-        case "boolean":
-            return z.boolean();
-        case "select": {
-            const values = (definition.options ?? []).map(option => option.value);
-            return z.string().refine(value => values.includes(value), {
-                message: "Must be one of the available options."
-            });
-        }
-        case "date":
-            return z
-                .string()
-                .refine(
-                    value =>
-                        (DATE_PATTERN.test(value) || DATE_TIME_PATTERN.test(value)) &&
-                        !Number.isNaN(Date.parse(value)),
-                    { message: "Must be an ISO date (YYYY-MM-DD) or datetime." }
-                );
-    }
-};
-
 class NodeFieldRegistryImpl implements RegistryAbstraction.Interface {
     private readonly definitions: NodeFieldDefinition[];
     private readonly rows: string[][];
@@ -67,7 +21,7 @@ class NodeFieldRegistryImpl implements RegistryAbstraction.Interface {
         this.definitions = builder.getDefinitions();
         this.rows = builder.getLayout();
         for (const definition of this.definitions) {
-            this.schemas.set(definition.fieldId, createSchema(definition));
+            this.schemas.set(definition.fieldId, NodeFieldRegistryImpl.createSchema(definition));
         }
     }
 
@@ -98,6 +52,53 @@ class NodeFieldRegistryImpl implements RegistryAbstraction.Interface {
             }
         }
         return issues;
+    }
+
+    private static createSchema(definition: NodeFieldDefinition): z.ZodType {
+        switch (definition.type) {
+            case "text":
+            case "longText": {
+                let schema = z.string();
+                if (definition.minLength !== undefined) {
+                    schema = schema.min(definition.minLength);
+                }
+                if (definition.maxLength !== undefined) {
+                    schema = schema.max(definition.maxLength);
+                }
+                if (definition.pattern !== undefined) {
+                    const pattern = new RegExp(definition.pattern, definition.patternFlags);
+                    schema = schema.regex(pattern);
+                }
+                return schema;
+            }
+            case "number": {
+                let schema = z.number().finite();
+                if (definition.min !== undefined) {
+                    schema = schema.min(definition.min);
+                }
+                if (definition.max !== undefined) {
+                    schema = schema.max(definition.max);
+                }
+                return schema;
+            }
+            case "boolean":
+                return z.boolean();
+            case "select": {
+                const values = (definition.options ?? []).map(option => option.value);
+                return z.string().refine(value => values.includes(value), {
+                    message: "Must be one of the available options."
+                });
+            }
+            case "date":
+                return z
+                    .string()
+                    .refine(
+                        value =>
+                            (DATE_PATTERN.test(value) || DATE_TIME_PATTERN.test(value)) &&
+                            !Number.isNaN(Date.parse(value)),
+                        { message: "Must be an ISO date (YYYY-MM-DD) or datetime." }
+                    );
+        }
     }
 }
 

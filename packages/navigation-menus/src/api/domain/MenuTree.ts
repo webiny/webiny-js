@@ -79,7 +79,8 @@ export class MenuTree {
         sourceTree: NavigationMenuNode[],
         tombstones: NavigationMenuNode[]
     ): Set<string> {
-        const tombstoned = new Set(tombstones.map(node => node.sourceNodeId));
+        const tombstonedList = tombstones.map(node => node.sourceNodeId);
+        const tombstoned = new Set(tombstonedList);
         const result = new Set<string>();
         MenuTree.collectTombstoned(sourceTree, false, tombstoned, result);
         return result;

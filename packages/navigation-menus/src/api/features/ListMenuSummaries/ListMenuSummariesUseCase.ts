@@ -22,6 +22,10 @@ import { MenuGroupRoot } from "~/api/domain/MenuGroupRoot.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
 
 class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -61,10 +65,17 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
         if (statesResult.isFail()) {
             return Result.fail(statesResult.error);
         }
-        const recordsByMenuId = new Map(recordsResult.value.map(record => [record.menuId, record]));
-        const statesByMenuId = new Map(statesResult.value.map(state => [state.menuId, state]));
+        const recordsByMenuIdEntries = recordsResult.value.map(
+            (record): [string, NavigationMenuSettingsRecord] => [record.menuId, record]
+        );
+        const recordsByMenuId = new Map(recordsByMenuIdEntries);
+        const statesByMenuIdEntries = statesResult.value.map(
+            (state): [string, NavigationMenuSyncState] => [state.menuId, state]
+        );
+        const statesByMenuId = new Map(statesByMenuIdEntries);
 
-        const groupIds = [...new Set(recordsResult.value.map(record => record.groupId))];
+        const recordGroupIds = recordsResult.value.map(record => record.groupId);
+        const groupIds = [...new Set(recordGroupIds)];
         const [groupsResult, ownersResult] = await Promise.all([
             this.groups.getMany(groupIds),
             this.owners.getMany(groupIds)
@@ -75,8 +86,15 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
         if (ownersResult.isFail()) {
             return Result.fail(ownersResult.error);
         }
-        const groupsById = new Map(groupsResult.value.map(group => [group.groupId, group]));
-        const ownersByGroupId = new Map(ownersResult.value.map(owner => [owner.groupKey, owner]));
+        const groupsByIdEntries = groupsResult.value.map((group): [string, NavigationMenuGroup] => [
+            group.groupId,
+            group
+        ]);
+        const groupsById = new Map(groupsByIdEntries);
+        const ownersByGroupIdEntries = ownersResult.value.map(
+            (owner): [string, NavigationMenuGroupOwner] => [owner.groupKey, owner]
+        );
+        const ownersByGroupId = new Map(ownersByGroupIdEntries);
 
         const membersByGroupId = new Map<string, string[]>();
         for (const record of recordsResult.value) {
@@ -86,13 +104,10 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         // One task read, only when a listed group is duplicating.
-        const duplicateTaskIds = [
-            ...new Set(
-                groupsResult.value.flatMap(group =>
-                    group.duplicating && group.duplicateTaskId ? [group.duplicateTaskId] : []
-                )
-            )
-        ];
+        const duplicatingTaskIds = groupsResult.value.flatMap(group =>
+            group.duplicating && group.duplicateTaskId ? [group.duplicateTaskId] : []
+        );
+        const duplicateTaskIds = [...new Set(duplicatingTaskIds)];
         let activeResult: Result<Set<string>, Error> = Result.ok(new Set<string>());
         if (duplicateTaskIds.length > 0) {
             activeResult = await this.buildTaskStatus.listActive(duplicateTaskIds);

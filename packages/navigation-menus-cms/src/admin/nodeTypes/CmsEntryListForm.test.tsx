@@ -221,13 +221,13 @@ const setup = (options: ISetupOptions = {}): ISetup => {
 };
 
 const radio = (name: string): HTMLButtonElement =>
-    screen.getByRole("radio", { name }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("radio", { name });
 
 const combobox = (name: RegExp): HTMLButtonElement =>
-    screen.getByRole("combobox", { name }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("combobox", { name });
 
 const limitInput = (): HTMLInputElement =>
-    screen.getByRole("spinbutton", { name: "Limit" }) as HTMLInputElement;
+    screen.getByRole<HTMLInputElement>("spinbutton", { name: "Limit" });
 
 const pick = async (select: RegExp, label: string): Promise<void> => {
     await waitFor(() => expect(combobox(select).disabled).toBe(false));
@@ -456,13 +456,13 @@ describe("CmsEntryListForm", () => {
         expect(radio("Conditions").disabled).toBe(true);
         expect(radio("Raw").disabled).toBe(true);
         expect(limitInput().disabled).toBe(true);
-        const addCondition = screen.getByRole("button", {
+        const addCondition = screen.getByRole<HTMLButtonElement>("button", {
             name: "Add condition"
-        }) as HTMLButtonElement;
+        });
         expect(addCondition.disabled).toBe(true);
-        const removeCondition = screen.getByRole("button", {
+        const removeCondition = screen.getByRole<HTMLButtonElement>("button", {
             name: "Remove condition"
-        }) as HTMLButtonElement;
+        });
         expect(removeCondition.disabled).toBe(true);
         await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(4));
         for (const item of screen.getAllByRole("combobox")) {

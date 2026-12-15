@@ -180,7 +180,7 @@ const setup = (options: ISetupOptions = {}): ISetup => {
 };
 
 const modelSelect = (): HTMLButtonElement =>
-    screen.getByRole("combobox", { name: /Model/ }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("combobox", { name: /Model/ });
 
 const entryInput = (): HTMLInputElement => {
     const input = screen.getAllByRole("combobox").find(element => element.tagName === "INPUT") as

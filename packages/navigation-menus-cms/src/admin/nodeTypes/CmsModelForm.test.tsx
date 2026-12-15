@@ -132,7 +132,7 @@ const setup = (options: ISetupOptions = {}): ISetup => {
 };
 
 const modelSelect = (): HTMLButtonElement =>
-    screen.getByRole("combobox", { name: /Model/ }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("combobox", { name: /Model/ });
 
 const openModels = async (): Promise<void> => {
     await waitFor(() => expect(modelSelect().disabled).toBe(false));

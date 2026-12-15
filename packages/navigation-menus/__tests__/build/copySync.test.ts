@@ -327,7 +327,7 @@ const setup = async () => {
     ).value!.menu;
     await publishLatest(container, root.menuId);
     return {
-        container: container as Container,
+        container,
         root,
         groupId: root.menuId,
         trigger: container.resolve(TriggerGroupBuild),

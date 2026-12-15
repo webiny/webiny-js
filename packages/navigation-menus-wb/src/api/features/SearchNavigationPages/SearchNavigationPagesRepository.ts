@@ -72,7 +72,8 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
                     return Result.fail(new WbNavigationPagesError(publishedSearch.error));
                 }
 
-                const found = new Set(pages.map(page => page.entryId));
+                const foundList = pages.map(page => page.entryId);
+                const found = new Set(foundList);
                 const publishedOnlyIds = publishedSearch.value.entries
                     .map(entry => entry.entryId)
                     .filter(entryId => !found.has(entryId));

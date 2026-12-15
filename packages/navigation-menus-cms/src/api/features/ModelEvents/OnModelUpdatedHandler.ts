@@ -3,8 +3,8 @@ import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contrac
 import { NavigationModel } from "~/api/domain/NavigationModel.js";
 import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 
-class OnModelUpdatedHandlerClass implements ModelAfterUpdateEventHandler.Interface {
-    constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
+class OnModelUpdatedHandlerImpl implements ModelAfterUpdateEventHandler.Interface {
+    constructor(private readonly watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: ModelAfterUpdateEventHandler.Event): Promise<void> {
         const { model, original } = event.payload;
@@ -16,6 +16,6 @@ class OnModelUpdatedHandlerClass implements ModelAfterUpdateEventHandler.Interfa
 }
 
 export const OnModelUpdatedHandler = ModelAfterUpdateEventHandler.createImplementation({
-    implementation: OnModelUpdatedHandlerClass,
+    implementation: OnModelUpdatedHandlerImpl,
     dependencies: [NavigationMenuWatchTrigger]
 });

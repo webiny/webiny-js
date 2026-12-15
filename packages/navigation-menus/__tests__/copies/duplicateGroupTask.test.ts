@@ -98,7 +98,7 @@ const setup = async () => {
     ).value!.menu;
     await publishLatest(container, root.menuId);
     return {
-        container: container as Container,
+        container,
         root,
         groups: container.resolve(MenuGroupRepository),
         records: container.resolve(MenuSettingsRecordRepository),

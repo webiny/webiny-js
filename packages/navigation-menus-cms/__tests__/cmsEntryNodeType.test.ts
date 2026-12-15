@@ -428,7 +428,8 @@ describe("cmsEntry node type", () => {
     });
 
     describe("validate", () => {
-        const noPermissions = { permissions: [] as SecurityPermission[] };
+        const emptyPermissions: SecurityPermission[] = [];
+        const noPermissions = { permissions: emptyPermissions };
 
         const validateAs = async (
             permissions: SecurityPermission[],

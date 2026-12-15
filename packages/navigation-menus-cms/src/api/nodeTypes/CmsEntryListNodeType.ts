@@ -68,7 +68,8 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
     public async describe(input: Record<string, unknown>): Promise<Record<string, unknown>> {
         const { modelId } = input;
         if (typeof modelId !== "string" || modelId === "") {
-            throw new CmsNavigationModelNotFoundError(String(modelId ?? ""));
+            const missingModelId = String(modelId ?? "");
+            throw new CmsNavigationModelNotFoundError(missingModelId);
         }
 
         // Runs with the caller identity: a model the caller cannot read has no fields.
@@ -88,7 +89,8 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         if (modelsResult.isFail()) {
             throw modelsResult.error;
         }
-        const modelIds = new Set(modelsResult.value.map(model => model.modelId));
+        const modelIdsList = modelsResult.value.map(model => model.modelId);
+        const modelIds = new Set(modelIdsList);
 
         /*
          * Raw `modelId` on purpose: a node whose query no longer parses stays live, so that
@@ -127,7 +129,11 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         if (modelsResult.isFail()) {
             throw modelsResult.error;
         }
-        const modelsById = new Map(modelsResult.value.map(model => [model.modelId, model]));
+        const modelsByIdEntries = modelsResult.value.map((model): [string, CmsModel] => [
+            model.modelId,
+            model
+        ]);
+        const modelsById = new Map(modelsByIdEntries);
 
         const expansions = new Map<string, NavigationNodeExpansion>();
         const readable: ReadableListNode[] = [];
@@ -226,7 +232,11 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         if (modelsResult.isFail()) {
             throw modelsResult.error;
         }
-        const modelsById = new Map(modelsResult.value.map(model => [model.modelId, model]));
+        const modelsByIdEntries = modelsResult.value.map((model): [string, CmsModel] => [
+            model.modelId,
+            model
+        ]);
+        const modelsById = new Map(modelsByIdEntries);
 
         const issues: NavigationNodeDataIssue[] = [];
         for (const node of nodes) {

@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { z } from "zod";
-import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
@@ -73,7 +72,7 @@ const setup = async () => {
         })
     ).value!.menu;
     return {
-        container: container as Container,
+        container,
         root,
         tasks: container.resolve(TaskService) as unknown as NoopTaskService
     };

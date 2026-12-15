@@ -20,6 +20,8 @@ export class FakeBuildTaskStatus implements BuildTaskStatus.Interface {
         if (this.listActiveError) {
             return Result.fail(this.listActiveError);
         }
-        return Result.ok(new Set(taskIds.filter(taskId => this.active.get(taskId) ?? false)));
+        const activeTaskIds = taskIds.filter(taskId => this.active.get(taskId) ?? false);
+        const active = new Set(activeTaskIds);
+        return Result.ok(active);
     }
 }

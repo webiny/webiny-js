@@ -19,6 +19,8 @@ import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 
 class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -94,9 +96,20 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         const request = requestResult.value;
         const owner = ownerResult.value;
 
-        const latestById = new Map(latestResult.value.map(item => [item.menuId, item]));
-        const publishedById = new Map(publishedResult.value.map(item => [item.menuId, item]));
-        const statesById = new Map(statesResult.value.map(item => [item.menuId, item]));
+        const latestByIdEntries = latestResult.value.map((item): [string, NavigationMenu] => [
+            item.menuId,
+            item
+        ]);
+        const latestById = new Map(latestByIdEntries);
+        const publishedByIdEntries = publishedResult.value.map((item): [string, NavigationMenu] => [
+            item.menuId,
+            item
+        ]);
+        const publishedById = new Map(publishedByIdEntries);
+        const statesByIdEntries = statesResult.value.map(
+            (item): [string, NavigationMenuSyncState] => [item.menuId, item]
+        );
+        const statesById = new Map(statesByIdEntries);
 
         const rootLatest = latestById.get(group.rootMenuId);
         if (!rootLatest) {

@@ -78,7 +78,8 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const tombstoneNodes = original.tree.filter(node => node.excludedFromSync);
-        const tombstoneIds = new Set(tombstoneNodes.map(node => node.id));
+        const tombstoneIdsList = tombstoneNodes.map(node => node.id);
+        const tombstoneIds = new Set(tombstoneIdsList);
         const issues: NavigationMenuValidationIssue[] = [];
         for (const nodeId of new Set(nodeIds)) {
             if (!tombstoneIds.has(nodeId)) {
@@ -95,7 +96,8 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const pendingNodes = original.tree.filter(node => node.restorePending);
-        const pendingIds = new Set(pendingNodes.map(node => node.id));
+        const pendingIdsList = pendingNodes.map(node => node.id);
+        const pendingIds = new Set(pendingIdsList);
         const restorableIds = nodeIds.filter(nodeId => !pendingIds.has(nodeId));
         const restoring = new Set(restorableIds);
         if (restoring.size === 0) {

@@ -2,15 +2,16 @@ import { PageAfterDeleteEventHandler } from "@webiny/api-website-builder/exports
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
 import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";
 
-class OnPageDeletedHandlerClass implements PageAfterDeleteEventHandler.Interface {
-    constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
+class OnPageDeletedHandlerImpl implements PageAfterDeleteEventHandler.Interface {
+    constructor(private readonly watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: PageAfterDeleteEventHandler.Event): Promise<void> {
-        await this.watchTrigger.execute(WbPageWatchIds.event(event.payload.page));
+        const watchIds = WbPageWatchIds.event(event.payload.page);
+        await this.watchTrigger.execute(watchIds);
     }
 }
 
 export const OnPageDeletedHandler = PageAfterDeleteEventHandler.createImplementation({
-    implementation: OnPageDeletedHandlerClass,
+    implementation: OnPageDeletedHandlerImpl,
     dependencies: [NavigationMenuWatchTrigger]
 });
