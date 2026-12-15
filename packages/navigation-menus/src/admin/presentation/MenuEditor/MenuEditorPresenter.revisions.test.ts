@@ -1320,6 +1320,30 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.menuSettings.vm.open).toBe(true);
         });
 
+        it("opens a node form focus request on the first flagged node of the opened revision", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0006", VALIDATION_ISSUES);
+
+            await presenter.load({ menuId: "main", revision: null });
+
+            expect(presenter.nodeFormFocus.focusRequest).toEqual({
+                target: "b",
+                token: presenter.focusErrorRequest
+            });
+        });
+
+        it("acknowledges the opened issues when the node form handled the focus request", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0006", VALIDATION_ISSUES);
+            await presenter.load({ menuId: "main", revision: null });
+            presenter.nodeFormFocus.focusTaken();
+
+            presenter.nodeFormFocus.focusHandled();
+
+            expect(presenter.nodeFormFocus.focusRequest).toBeNull();
+            expect(presenter.openedWithIssues).toBe(false);
+        });
+
         it("acknowledges the opened issues once the node form handled them", async () => {
             await setup({ publishedRevisionId: "main#0004" });
             store.put("main#0006", VALIDATION_ISSUES);

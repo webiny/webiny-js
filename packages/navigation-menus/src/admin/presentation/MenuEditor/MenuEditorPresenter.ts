@@ -78,6 +78,7 @@ import type { EditorNodeType } from "./abstractions.js";
 import type { EditorReadOnlyReason } from "./abstractions.js";
 import type { EditorStatus } from "./abstractions.js";
 import type { LanguageSwitchOption } from "./abstractions.js";
+import type { MenuEditorInitInput } from "./abstractions.js";
 import type { MenuEditorLoadInput } from "./abstractions.js";
 import type { MenuEditorVm } from "./abstractions.js";
 import type { MoveDirection } from "./abstractions.js";
@@ -99,6 +100,7 @@ import type { MenuWriteError } from "./MenuWriteError.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { NotBuiltMembers } from "./NotBuiltMembers.js";
 import { NodeTreePresenter } from "./NodeTree/NodeTreePresenter.js";
+import { NodeFormFocusPresenter } from "./NodeFormFocus/NodeFormFocusPresenter.js";
 import type { NotBuiltMembersHost } from "./NotBuiltMembersHost.js";
 import { QuietReload } from "./QuietReload.js";
 import type { QuietReloadHost } from "./QuietReloadHost.js";
@@ -208,6 +210,9 @@ class MenuEditorPresenterImpl
     private readonly editorCopies: EditorCopies;
     readonly nodeTree: NodeTreePresenter;
     readonly addNodeDialog: AddNodeDialogPresenter;
+    readonly nodeFormFocus: NodeFormFocusPresenter;
+    /** The settings field configs last handed to `menuSettings`, so `init` skips the same ones. */
+    private settingsFieldConfigs: SettingsFieldConfig[] | null = null;
     /** `delete` is a reserved word: no parameter property. */
     readonly delete: DeleteMenuPresenter.Interface;
 
@@ -249,6 +254,7 @@ class MenuEditorPresenterImpl
         this.editorCopies = new EditorCopies(this);
         this.nodeTree = new NodeTreePresenter(this);
         this.addNodeDialog = new AddNodeDialogPresenter(this);
+        this.nodeFormFocus = new NodeFormFocusPresenter(this);
         makeAutoObservable<
             MenuEditorPresenterImpl,
             | "configs"
@@ -279,6 +285,7 @@ class MenuEditorPresenterImpl
             | "localStorage"
             | "pendingIssues"
             | "listLanguages"
+            | "settingsFieldConfigs"
         >(this, {
             vm: computed,
             notifier: false,
@@ -316,6 +323,8 @@ class MenuEditorPresenterImpl
             editorCopies: false,
             nodeTree: false,
             addNodeDialog: false,
+            nodeFormFocus: false,
+            settingsFieldConfigs: false,
             build: false,
             revisions: false,
             generated: false,
@@ -490,7 +499,23 @@ class MenuEditorPresenterImpl
     }
 
     setSettingsFieldConfigs(configs: SettingsFieldConfig[]): void {
+        this.settingsFieldConfigs = configs;
         this.menuSettings.setRegistrations(configs);
+    }
+
+    init(input: MenuEditorInitInput): void {
+        if (input.notifier !== this.notifier) {
+            this.setNotifier(input.notifier);
+        }
+        if (input.openRevision !== this.revisionOpener) {
+            this.setRevisionOpener(input.openRevision);
+        }
+        if (input.nodeTypeConfigs !== this.configs) {
+            this.setNodeTypeConfigs(input.nodeTypeConfigs);
+        }
+        if (input.settingsFieldConfigs !== this.settingsFieldConfigs) {
+            this.setSettingsFieldConfigs(input.settingsFieldConfigs);
+        }
     }
 
     async load(input: MenuEditorLoadInput): Promise<void> {
@@ -997,6 +1022,9 @@ class MenuEditorPresenterImpl
             const firstId = this.firstNodeIn(incomplete);
             this.select(firstId);
             this.focusErrors++;
+            if (firstId !== null) {
+                this.nodeFormFocus.request(firstId, this.focusErrors);
+            }
             this.notifier?.error(FIX_ERRORS_TEXT);
             return false;
         }
@@ -1136,6 +1164,7 @@ class MenuEditorPresenterImpl
         this.delete.dispose();
         this.revisions.reset();
         this.addNodeDialog.reset();
+        this.nodeFormFocus.reset();
     }
 
     openLanguageCopies(): void {
@@ -1459,6 +1488,7 @@ class MenuEditorPresenterImpl
         this.menuIssues = NO_MENU_ISSUES;
         this.saveWarnings = [];
         this.openedWithStoredIssues = false;
+        this.nodeFormFocus.reset();
         this.draft.reset();
     }
 
@@ -1699,6 +1729,7 @@ class MenuEditorPresenterImpl
         if (firstNode !== null) {
             this.select(firstNode);
             this.focusErrors++;
+            this.nodeFormFocus.request(firstNode, this.focusErrors);
         }
         return firstNode;
     }

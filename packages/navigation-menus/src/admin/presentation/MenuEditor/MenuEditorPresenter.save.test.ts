@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
+import { autorun } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -684,6 +685,10 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(notifier.error).toHaveBeenCalledWith("Fix the errors before saving.");
             expect(presenter.focusErrorRequest).toBe(focusRequest + 1);
             expect(presenter.vm.dirty).toBe(true);
+            expect(presenter.nodeFormFocus.focusRequest).toEqual({
+                target: "e",
+                token: focusRequest + 1
+            });
         });
 
         it("selects the first node in tree order and flags every unfinished node on a refused save", async () => {
@@ -985,6 +990,48 @@ describe("MenuEditorPresenter save and publish", () => {
             await presenter.save();
 
             expect(presenter.focusErrorRequest).toBe(before + 1);
+        });
+
+        it("opens a node form focus request on the first flagged node of a rejected save", async () => {
+            await setup();
+            failValidation();
+            const tokens: Array<number | null> = [];
+            const dispose = autorun(() => {
+                tokens.push(presenter.nodeFormFocus.focusRequest?.token ?? null);
+            });
+
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+            dispose();
+
+            expect(presenter.nodeFormFocus.focusRequest).toEqual({
+                target: presenter.vm.selectedId,
+                token: presenter.focusErrorRequest
+            });
+            expect(tokens).toEqual([null, presenter.focusErrorRequest]);
+        });
+
+        it("drops the node form focus request when the menu loads again", async () => {
+            await setup();
+            failValidation();
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+            expect(presenter.nodeFormFocus.focusRequest).not.toBeNull();
+
+            await presenter.load({ menuId: "main", revision: null });
+
+            expect(presenter.nodeFormFocus.focusRequest).toBeNull();
+        });
+
+        it("drops the node form focus request on dispose", async () => {
+            await setup();
+            failValidation();
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+
+            presenter.dispose();
+
+            expect(presenter.nodeFormFocus.focusRequest).toBeNull();
         });
 
         it("does not ask for focus when only the menu settings have issues", async () => {
