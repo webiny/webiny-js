@@ -5,6 +5,7 @@ import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStorageInput } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuCreateStorageInput } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 const STATUSES: NavigationMenuStatus[] = ["draft", "published", "unpublished"];
@@ -60,6 +61,17 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
         }
 
         return values;
+    }
+
+    public toCreateValues(menu: NavigationMenuCreateStorageInput): NavigationMenuValues {
+        return { title: menu.title, ...this.toStorage(menu) };
+    }
+
+    public toUpdateValues(
+        menu: NavigationMenuStorageInput,
+        current: NavigationMenuValues
+    ): NavigationMenuValues {
+        return { ...current, ...this.toStorage(menu) };
     }
 
     private parse<T>(stored: string | null | undefined, field: string, fallback: T): T {

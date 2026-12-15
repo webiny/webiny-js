@@ -14,6 +14,7 @@ import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuStorageInput } from "~/api/domain/NavigationMenu.js";
 
 class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -56,15 +57,15 @@ class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             }
 
             // Editor saves carry no systemStamp: the stored one survives untouched through the merge.
-            const storageValues = this.transformer.toStorage({
+            const storageInput: NavigationMenuStorageInput = {
                 title: input.title,
                 tree: input.tree,
                 settings: input.settings,
                 systemStamp: input.systemStamp
-            });
-            const values = storageValues as NavigationMenuValues;
+            };
 
             if (!latest.locked && latest.status === "draft") {
+                const values = this.transformer.toStorage(storageInput);
                 const dataResult = await this.updateEntryDataFactory.create<NavigationMenuValues>(
                     model,
                     { values },
@@ -82,6 +83,7 @@ class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.ok(this.transformer.fromStorage(entry));
             }
 
+            const values = this.transformer.toUpdateValues(storageInput, latest.values);
             const dataResult = await this.createRevisionDataFactory.create<NavigationMenuValues>(
                 latest.id,
                 model,

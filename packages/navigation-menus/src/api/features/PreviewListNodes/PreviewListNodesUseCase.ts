@@ -3,7 +3,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
-import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
+import { GetNavigationSettingsBySystemUseCase } from "~/api/features/GetNavigationSettingsBySystem/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
@@ -25,7 +25,7 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly getMenu: GetMenuUseCase.Interface,
-        private readonly settingsRepository: GetNavigationSettingsRepository.Interface,
+        private readonly getSettings: GetNavigationSettingsBySystemUseCase.Interface,
         private readonly validator: MenuTreeValidator.Interface,
         private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly cascade: SettingsCascade.Interface
@@ -109,7 +109,7 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             groups.add(nodeType, node);
         }
 
-        const settingsResult = await this.settingsRepository.execute();
+        const settingsResult = await this.getSettings.execute();
         if (settingsResult.isFail()) {
             return Result.fail(settingsResult.error);
         }
@@ -196,7 +196,7 @@ export const PreviewListNodesUseCase = UseCaseAbstraction.createImplementation({
     dependencies: [
         NavigationMenuPermissions,
         GetMenuUseCase,
-        GetNavigationSettingsRepository,
+        GetNavigationSettingsBySystemUseCase,
         MenuTreeValidator,
         NodeTypeRegistry,
         SettingsCascade
