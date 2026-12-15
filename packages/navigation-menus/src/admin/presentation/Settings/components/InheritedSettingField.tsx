@@ -3,13 +3,12 @@ import { useEffect } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import { Alert } from "@webiny/admin-ui";
-import { Button } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
-import { SettingSourceChain } from "./SettingSourceChain.js";
+import { InheritedSettingNote } from "./InheritedSettingNote.js";
 import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
 
 const INPUT_SELECTOR = "input,textarea,[role=combobox]";
@@ -65,26 +64,13 @@ export const InheritedSettingField = ({
     const showChain = row.chain.length > 2;
     const hasNote = row.fallbackText !== null || row.actionText !== null || showChain;
     const fieldNote = hasNote ? (
-        <span className={"flex flex-wrap items-center gap-xs"}>
-            {row.fallbackText ? <span>{`${row.fallbackText} \u00b7`}</span> : null}
-            {row.actionText ? (
-                <Button
-                    variant={"ghost"}
-                    size={"sm"}
-                    text={row.actionText}
-                    disabled={row.readOnly}
-                    onClick={onAction}
-                />
-            ) : null}
-            {showChain ? (
-                <SettingSourceChain
-                    chain={row.chain}
-                    levelLabel={levelLabel}
-                    valueLabels={row.valueLabels}
-                    onOpenLevel={onOpenLevel}
-                />
-            ) : null}
-        </span>
+        <InheritedSettingNote
+            row={row}
+            showChain={showChain}
+            levelLabel={levelLabel}
+            onOpenLevel={onOpenLevel}
+            onAction={onAction}
+        />
     ) : null;
     // An inherited row shows the field's own input, read only, so a select shows its option label.
     const field = (

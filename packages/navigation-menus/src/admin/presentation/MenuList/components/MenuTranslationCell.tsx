@@ -4,35 +4,11 @@ import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as CheckIcon } from "@webiny/icons/check.svg";
 import type { MenuListRow } from "../abstractions.js";
+import { ContextTranslation } from "./ContextTranslation.js";
 
 export interface MenuTranslationCellProps {
     row: MenuListRow;
 }
-
-const ContextTranslation = ({ row }: MenuTranslationCellProps) => {
-    const translation = row.translation;
-    let text: string;
-    switch (translation.kind) {
-        case "original":
-            text = "Original";
-            break;
-        case "noCopies":
-            text = "No copies";
-            break;
-        case "notEditableYet":
-            text = "Not editable yet";
-            break;
-        case "upToDate":
-            text = "Up to date";
-            break;
-        case "broken":
-            text = `${translation.count} broken`;
-            break;
-        default:
-            text = `${translation.toTranslate} to translate`;
-    }
-    return <Text className={"text-neutral-strong"}>{text}</Text>;
-};
 
 export const MenuTranslationCell = ({ row }: MenuTranslationCellProps) => {
     if (row.context) {

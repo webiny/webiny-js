@@ -4,14 +4,14 @@ import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { AutoComplete } from "@webiny/admin-ui";
-import { Tag } from "@webiny/admin-ui";
-import { Text } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
 import { ModelSelect } from "~/admin/ModelSelect.js";
 import { CmsEntryFormPresenterFeature } from "~/admin/presentation/CmsEntryForm/feature.js";
 import type { CmsEntryFormVm } from "~/admin/presentation/CmsEntryForm/abstractions.js";
+import { EntryOption } from "./EntryOption.js";
+import { EntryStatus } from "./EntryStatus.js";
 
 const MISSING_TEXT = "This entry no longer exists or you can't open it.";
 const FAILED_TEXT = "The entry could not be loaded.";
@@ -25,27 +25,6 @@ interface EntryAutoCompleteOption {
     value: string;
     item?: CmsEntryOption;
 }
-
-interface EntryStatusProps {
-    entry: CmsEntryOption;
-}
-
-/** "Published" when the entry has a published revision, else "Draft". */
-const EntryStatus = ({ entry }: EntryStatusProps) => {
-    if (entry.published) {
-        return <Tag content={"Published"} variant={"success-light"} />;
-    }
-    return <Tag content={"Draft"} variant={"neutral-muted"} />;
-};
-
-const EntryOption = (entry: CmsEntryOption) => {
-    return (
-        <div className={"flex items-center gap-sm"}>
-            <Text>{entry.title}</Text>
-            <EntryStatus entry={entry} />
-        </div>
-    );
-};
 
 const toOption = (entry: CmsEntryOption): EntryAutoCompleteOption => ({
     label: entry.title,

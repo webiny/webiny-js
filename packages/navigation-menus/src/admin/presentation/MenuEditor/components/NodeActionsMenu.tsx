@@ -5,9 +5,9 @@ import { IconButton } from "@webiny/admin-ui";
 import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
-import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MoveDirection } from "../abstractions.js";
+import { ItemWithReason } from "./ItemWithReason.js";
 
 export interface NodeActionsMenuProps {
     presenter: MenuEditorPresenter.Interface;
@@ -28,19 +28,11 @@ const MOVE_ITEMS: MoveItem[] = [
     { direction: "outdent", text: "Outdent" }
 ];
 
-interface ItemWithReasonProps {
-    reason: string | null;
-    children: React.ReactElement;
-}
-
 // The id is copied from the node actions.
 const COPY_ID_TEXT = "Copy node id";
 const ID_COPIED_TEXT = "Node id copied";
 const MARK_TRANSLATED_TEXT = "Mark as translated";
 const MARK_REVIEWED_TEXT = "Mark as reviewed";
-
-const ItemWithReason = ({ reason, children }: ItemWithReasonProps) =>
-    reason ? <DisabledWithReason reason={reason}>{children}</DisabledWithReason> : children;
 
 export const NodeActionsMenu = createReactiveComponent(
     ({ presenter, nodeId, placement = "row" }: NodeActionsMenuProps) => {

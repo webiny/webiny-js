@@ -3,65 +3,13 @@ import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
 import type { MenuListRow } from "../abstractions.js";
-import type { MenuGroupBuildFailures } from "../MenuBuildState.js";
 import { NotBuiltReasonTooltip } from "./NotBuiltReasonTooltip.js";
+import { ContextBuild } from "./ContextBuild.js";
+import { GroupFailures } from "./GroupFailures.js";
 
 export interface MenuBuildCellProps {
     row: MenuListRow;
 }
-
-interface GroupFailuresProps {
-    failures: MenuGroupBuildFailures | null;
-}
-
-const groupFailuresText = (failures: MenuGroupBuildFailures): string =>
-    `${failures.failed} of ${failures.total} languages failed`;
-
-/** The original's group summary as a destructive tag, not repeated on the copies. */
-const GroupFailures = ({ failures }: GroupFailuresProps) => {
-    if (!failures) {
-        return null;
-    }
-    return <Tag variant={"destructive-light"} content={groupFailuresText(failures)} />;
-};
-
-const ContextBuild = ({ row }: MenuBuildCellProps) => {
-    const build = row.build;
-    let text: React.ReactNode;
-    switch (build.kind) {
-        case "duplicating":
-            text = `Duplicating… ${build.created} of ${build.total}`;
-            break;
-        case "building":
-            text = "Building…";
-            break;
-        case "failed":
-            text = "Build failed";
-            break;
-        case "built":
-            text = (
-                <>
-                    {"Built "}
-                    <TimeAgo datetime={build.builtAt} />
-                </>
-            );
-            break;
-        default:
-            text = (
-                <NotBuiltReasonTooltip reason={build.reason}>{"Not built"}</NotBuiltReasonTooltip>
-            );
-    }
-    return (
-        <>
-            <Text className={"text-neutral-strong"}>{text}</Text>
-            {row.groupBuildFailures ? (
-                <Text as={"div"} className={"text-neutral-strong"}>
-                    {groupFailuresText(row.groupBuildFailures)}
-                </Text>
-            ) : null}
-        </>
-    );
-};
 
 export const MenuBuildCell = ({ row }: MenuBuildCellProps) => {
     if (row.context) {
