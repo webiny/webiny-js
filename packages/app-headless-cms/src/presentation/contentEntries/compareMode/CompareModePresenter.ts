@@ -1,12 +1,8 @@
-import cloneDeep from "lodash/cloneDeep.js";
-import get from "lodash/get.js";
-import set from "lodash/set.js";
 import { computed } from "mobx";
 import { makeAutoObservable } from "mobx";
 import { reaction } from "mobx";
 import { runInAction } from "mobx";
 import type { FormModel } from "@webiny/app-admin";
-import { LocalStorage } from "@webiny/app/features/localStorage";
 import { LayoutTreePresenter } from "@webiny/app-admin/features/formModel/layoutTree/abstractions.js";
 import type { CmsContentEntryRevision } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
@@ -18,24 +14,12 @@ import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/ab
 import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
 import { CompareModePresenter as Abstraction } from "./abstractions.js";
 
-const VIEWED_KEY = "cms-entry-compare/viewed";
-
-/** What a change was when it was marked as viewed. Another value makes it a new change. */
-const viewedStamp = (change: IEntryChange): string => {
-    return JSON.stringify([change.baselineValue ?? null, change.currentValue ?? null]);
-};
-
 class CompareModePresenterImpl implements Abstraction.Interface {
     private enabled = false;
     private selectedBaselineId: string | null = null;
     private loadingId: string | null = null;
     private error: string | null = null;
     private changedOnly = false;
-    /**
-     * The changes marked as viewed against the current baseline: change id to the values the
-     * change had then. Kept in local storage for each pair of revisions.
-     */
-    private viewed = new Map<string, string>();
     private activeChangeId: string | null = null;
     /** Revisions other than the latest draft never change, so a loaded one is kept. */
     private baselineForms = new Map<string, FormModel.Interface>();
@@ -46,8 +30,7 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         private getRevisionUseCase: GetRevisionUseCase.Interface,
         private modelContext: CmsModelContext.Interface,
         private formFactory: ContentEntryFormFactory.Interface,
-        private layoutTree: LayoutTreePresenter.Interface,
-        private localStorage: LocalStorage.Interface
+        private layoutTree: LayoutTreePresenter.Interface
     ) {
         makeAutoObservable<
             CompareModePresenterImpl,
@@ -57,7 +40,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             | "modelContext"
             | "formFactory"
             | "layoutTree"
-            | "localStorage"
         >(this, {
             formPresenter: false,
             revisionsPresenter: false,
@@ -65,7 +47,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             modelContext: false,
             formFactory: false,
             layoutTree: false,
-            localStorage: false,
             vm: computed
         });
 
@@ -84,13 +65,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         reaction(
             () => this.diff?.current ?? null,
             changes => this.layoutTree.setChanges(changes),
-            { fireImmediately: true }
-        );
-
-        // What was viewed is read back for each pair of revisions compared.
-        reaction(
-            () => (this.enabled ? this.viewedKey : null),
-            key => this.loadViewed(key),
             { fireImmediately: true }
         );
 
@@ -119,7 +93,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             diff: this.diff,
             changedOnly: this.changedOnly,
             changes,
-            viewedCount: changes.filter(change => this.isViewed(change)).length,
             activeChangeId: activeIndex === -1 ? null : this.activeChangeId,
             activeIndex,
             activePath: activeIndex === -1 ? null : this.focusPath(changes[activeIndex]),
@@ -177,78 +150,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         this.step(1);
     }
 
-    isViewed(change: IEntryChange): boolean {
-        return this.viewed.get(change.id) === viewedStamp(change);
-    }
-
-    setViewed(changeIds: string[], viewed: boolean): void {
-        const ids = new Set(changeIds);
-        for (const change of this.diff?.changes ?? []) {
-            if (!ids.has(change.id)) {
-                continue;
-            }
-            if (viewed) {
-                this.viewed.set(change.id, viewedStamp(change));
-            } else {
-                this.viewed.delete(change.id);
-            }
-        }
-        const key = this.viewedKey;
-        if (!key) {
-            return;
-        }
-        if (this.viewed.size === 0) {
-            this.localStorage.remove(key);
-            return;
-        }
-        this.localStorage.set(key, Object.fromEntries(this.viewed));
-    }
-
-    /** The local storage key of what was viewed in this pair of revisions. */
-    private get viewedKey(): string | null {
-        const currentId = this.currentRevisionId;
-        const baselineId = this.baselineId;
-        if (!currentId || !baselineId) {
-            return null;
-        }
-        return `${VIEWED_KEY}/${currentId}/${baselineId}`;
-    }
-
-    private loadViewed(key: string | null): void {
-        const saved = key ? this.localStorage.get<Record<string, string>>(key) : null;
-        this.viewed = new Map(saved && typeof saved === "object" ? Object.entries(saved) : []);
-    }
-
-    canRestore(change: IEntryChange): boolean {
-        return change.kind !== "moved" && !!this.formPresenter.vm.form;
-    }
-
-    restore(changeId: string): void {
-        const change = this.diff?.changes.find(item => item.id === changeId);
-        const form = this.formPresenter.vm.form;
-        if (!change || !form || !this.canRestore(change)) {
-            return;
-        }
-        const data = cloneDeep(form.getData());
-        if (change.kind === "changed" && change.currentPath) {
-            set(data, change.currentPath, cloneDeep(change.baselineValue));
-        } else if (change.item) {
-            const listPath = change.item.listPath.current;
-            const list = [...((get(data, listPath) as unknown[] | undefined) ?? [])];
-            if (change.kind === "removed" && change.item.baselineIndex !== null) {
-                const index = Math.min(change.item.baselineIndex, list.length);
-                list.splice(index, 0, cloneDeep(change.baselineValue));
-            } else if (change.kind === "added" && change.item.currentIndex !== null) {
-                list.splice(change.item.currentIndex, 1);
-            }
-            set(data, listPath, list);
-        }
-        form.setData(data, { dirty: true });
-        if (this.activeChangeId === changeId) {
-            this.activeChangeId = null;
-        }
-    }
-
     previous(): void {
         this.step(-1);
     }
@@ -260,38 +161,19 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         this.error = null;
         this.changedOnly = false;
         this.activeChangeId = null;
-        this.viewed.clear();
         this.baselineForms.clear();
     }
 
-    /**
-     * Moves to the next or the previous change that is not viewed, and wraps around at the ends.
-     * When every change is viewed, it moves through all of them.
-     */
+    /** Moves to the next or the previous change, and wraps around at the ends. */
     private step(direction: 1 | -1): void {
-        const all = this.diff?.changes ?? [];
-        const pending = all.filter(change => !this.isViewed(change));
-        const changes = pending.length > 0 ? pending : all;
+        const changes = this.diff?.changes ?? [];
         if (changes.length === 0) {
             return;
         }
         const index = changes.findIndex(change => change.id === this.activeChangeId);
-        let nextIndex = index + direction;
-        if (index === -1) {
-            nextIndex = direction === 1 ? 0 : changes.length - 1;
-            // From a viewed change, the next one is the first pending change after it.
-            const activeIndex = all.findIndex(change => change.id === this.activeChangeId);
-            if (activeIndex !== -1) {
-                const after = changes.filter(change => all.indexOf(change) > activeIndex);
-                const before = changes.filter(change => all.indexOf(change) < activeIndex);
-                const target =
-                    direction === 1 ? (after[0] ?? changes[0]) : (before.at(-1) ?? changes.at(-1));
-                this.goTo(target!.id);
-                return;
-            }
-        }
-        nextIndex = (nextIndex + changes.length) % changes.length;
-        this.goTo(changes[nextIndex].id);
+        const nextIndex =
+            index === -1 ? (direction === 1 ? 0 : changes.length - 1) : index + direction;
+        this.goTo(changes[(nextIndex + changes.length) % changes.length].id);
     }
 
     /**
@@ -406,7 +288,6 @@ export const CompareModePresenter = Abstraction.createImplementation({
         GetRevisionUseCase,
         CmsModelContext,
         ContentEntryFormFactory,
-        LayoutTreePresenter,
-        LocalStorage
+        LayoutTreePresenter
     ]
 });

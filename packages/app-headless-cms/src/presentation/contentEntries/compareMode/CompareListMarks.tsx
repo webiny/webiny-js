@@ -1,10 +1,7 @@
 import React from "react";
-import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import get from "lodash/get.js";
-import { ReactComponent as RestoreIcon } from "@webiny/icons/history.svg";
 import {
     ListAfterItems,
     ListItemFrame,
@@ -16,13 +13,11 @@ import type {
     ListItemMetaProps
 } from "@webiny/app-admin/features/formModel/ListSlots.js";
 import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
-import { CompareModeFeature } from "./feature.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import { anchorKey } from "./align/alignment.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
 import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
 import { Anchor } from "./align/Anchor.js";
-import { ViewedToggle } from "./ViewedToggle.js";
 import { childFields, itemSummary } from "./changes/valueText.js";
 
 /**
@@ -59,21 +54,10 @@ export const CompareListItemMeta = ListItemMeta.createDecorator(Original => {
             );
         }
 
-        const change =
-            context.side === "current" && (kind === "added" || kind === "moved")
-                ? context.diff.changes.find(item => item.kind === kind && item.currentPath === path)
-                : undefined;
-
         return (
             <>
                 <Original {...props} />
                 {tags}
-                {change ? (
-                    // The title opens and closes the item; ticking "Viewed" should not.
-                    <span onClick={event => event.stopPropagation()}>
-                        <ViewedToggle change={change} compact={true} />
-                    </span>
-                ) : null}
             </>
         );
     });
@@ -132,13 +116,9 @@ const HATCH: React.CSSProperties = {
         "repeating-linear-gradient(135deg, var(--border-color-neutral-dimmed) 0 1px, transparent 1px 8px)"
 };
 
-/**
- * Stripes where an item is on the other side only, as tall as that item, with what it was. On the
- * open revision, a removed item can be restored from here.
- */
+/** Stripes where an item is on the other side only, as tall as that item, with what it was. */
 const MissingItem = createReactiveComponent(
     ({ context, missing }: { context: ICompareHighlightContext; missing: IMissingItem }) => {
-        const { presenter } = useFeature(CompareModeFeature);
         const { change } = missing;
         const value = change.kind === "removed" ? change.baselineValue : change.currentValue;
         const summary = itemSummary(childFields(change.field, value, change.template), value);
@@ -165,19 +145,7 @@ const MissingItem = createReactiveComponent(
                             {summary ? ` · ${summary}` : null}
                         </span>
                         {current ? (
-                            <>
-                                <ChangeKindTag kind={"removed"} />
-                                <ViewedToggle change={change} />
-                                {presenter.canRestore(change) ? (
-                                    <Button
-                                        variant={"secondary"}
-                                        size={"sm"}
-                                        icon={<RestoreIcon />}
-                                        text={"Restore"}
-                                        onClick={() => presenter.restore(change.id)}
-                                    />
-                                ) : null}
-                            </>
+                            <ChangeKindTag kind={"removed"} />
                         ) : (
                             <span className={"shrink-0 text-neutral-strong"}>
                                 {`Not in ${context.baselineLabel || "the baseline"}`}

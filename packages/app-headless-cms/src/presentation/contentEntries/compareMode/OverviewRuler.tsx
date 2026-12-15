@@ -133,7 +133,6 @@ export const OverviewRuler = createReactiveComponent(
                     if (!change) {
                         return null;
                     }
-                    const viewed = presenter.isViewed(change);
                     const label = `${CHANGE_KIND_LABELS[change.kind]}: ${[...change.trail, change.label].join(" / ")}`;
                     return (
                         <button
@@ -143,7 +142,7 @@ export const OverviewRuler = createReactiveComponent(
                             aria-label={label}
                             className={cn(
                                 "absolute left-[4px] h-[3px] w-[8px] rounded-full",
-                                viewed ? "bg-neutral-muted" : TICK_CLASSES[change.kind]
+                                TICK_CLASSES[change.kind]
                             )}
                             style={{ top: `${tick.top * 100}%` }}
                             onClick={event => {

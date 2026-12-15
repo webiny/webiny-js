@@ -1,11 +1,9 @@
 import React from "react";
 import { useMemo } from "react";
 import { useContainer } from "@webiny/app";
-import { useFeature } from "@webiny/app";
 import type { EntryDiff } from "~/domain/contentEntry/diff/index.js";
 import type { EntryDiffSide } from "~/domain/contentEntry/diff/index.js";
 import { CompareHighlightContext } from "./CompareHighlightContext.js";
-import { CompareModeFeature } from "./feature.js";
 import { anchorKey } from "./align/alignment.js";
 
 interface CompareHighlightProviderProps {
@@ -34,14 +32,7 @@ export const CompareHighlightProvider = ({
     children
 }: CompareHighlightProviderProps) => {
     const container = useContainer();
-    const { presenter } = useFeature(CompareModeFeature);
     const value = useMemo(() => {
-        const isViewedAt = (path: string) => {
-            return diff.changes.some(change => {
-                const at = side === "baseline" ? change.baselinePath : change.currentPath;
-                return at === path && presenter.isViewed(change);
-            });
-        };
         return {
             diff,
             side,
@@ -49,11 +40,10 @@ export const CompareHighlightProvider = ({
             activePath,
             changedOnly,
             baselineLabel,
-            isViewedAt,
             anchorKey: (path: string) => anchorKey(values(side), path),
             values
         };
-    }, [diff, side, container, activePath, changedOnly, baselineLabel, values, presenter]);
+    }, [diff, side, container, activePath, changedOnly, baselineLabel, values]);
 
     return (
         <CompareHighlightContext.Provider value={value}>

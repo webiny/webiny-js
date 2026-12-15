@@ -25,8 +25,6 @@ export interface ICompareModeViewModel {
     changedOnly: boolean;
     /** Every change, in the order of the form. */
     changes: IEntryChange[];
-    /** How many of `changes` are marked as viewed. */
-    viewedCount: number;
     /** The change last gone to, when it is in `changes`. */
     activeChangeId: string | null;
     /** Its index in `changes`, or -1. */
@@ -46,29 +44,9 @@ export interface ICompareModePresenter {
     setChangedOnly(changedOnly: boolean): void;
     /** Makes the change the active one and moves the form to the field it is at. */
     goTo(changeId: string): void;
-    /**
-     * True when `restore()` can undo the change. A moved item cannot be put back on its own: its
-     * old place depends on the items around it.
-     */
-    canRestore(change: IEntryChange): boolean;
-    /**
-     * Undoes a change in the form, as an unsaved edit: an edited field gets its old value back, a
-     * removed item goes back to its old place, and an added item is removed.
-     */
-    restore(changeId: string): void;
-    /**
-     * True when the change is marked as viewed and has not changed since. Editing a viewed field
-     * makes it a change to look at again.
-     */
-    isViewed(change: IEntryChange): boolean;
-    /** Marks the changes, by id, as viewed or not. */
-    setViewed(changeIds: string[], viewed: boolean): void;
-    /**
-     * Goes to the next change that is not viewed, or the first one after the last. When every
-     * change is viewed, it goes through all of them.
-     */
+    /** Goes to the next change, or the first one after the last. */
     next(): void;
-    /** Goes to the previous change that is not viewed, like `next()` the other way. */
+    /** Goes to the previous change, or the last one before the first. */
     previous(): void;
     /** Turns compare mode off and forgets the loaded revisions. */
     dispose(): void;

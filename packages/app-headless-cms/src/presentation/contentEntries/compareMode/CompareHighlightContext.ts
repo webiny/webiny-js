@@ -17,8 +17,6 @@ export interface ICompareHighlightContext {
     changedOnly: boolean;
     /** The baseline revision, as "v1". */
     baselineLabel: string;
-    /** True when the change at the field is marked as viewed. It gets a grey bar. */
-    isViewedAt: (path: string) => boolean;
     /** The key a field or list item of this side lines up at with the other side. */
     anchorKey: (path: string) => string;
     /** The values of each side, as the forms have them now. */

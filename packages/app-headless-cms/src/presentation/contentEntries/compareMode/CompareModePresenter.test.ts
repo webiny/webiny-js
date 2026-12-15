@@ -6,7 +6,6 @@ import { observable } from "mobx";
 import { runInAction } from "mobx";
 import { when } from "mobx";
 import { Container } from "@webiny/di";
-import { LocalStorage } from "@webiny/app/features/localStorage";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import { LayoutTreePresenter } from "@webiny/app-admin/features/formModel/layoutTree/abstractions.js";
@@ -50,17 +49,9 @@ interface SetupParams {
     openVersion: number | null;
     values: Record<string, Record<string, unknown>>;
     failing?: string[];
-    /** Local storage, shared between presenters to act like a reload. */
-    storage?: Map<string, unknown>;
 }
 
-const setup = ({
-    revisions,
-    openVersion,
-    values,
-    failing = [],
-    storage = new Map<string, unknown>()
-}: SetupParams) => {
+const setup = ({ revisions, openVersion, values, failing = [] }: SetupParams) => {
     const openRevision = revisions.find(r => r.meta.version === openVersion);
     const currentForm = createForm();
     if (openRevision) {
@@ -85,13 +76,6 @@ const setup = ({
     });
 
     const container = new Container();
-    container.registerInstance(LocalStorage, {
-        get: (key: string) => storage.get(key) ?? null,
-        set: (key: string, value: unknown) => storage.set(key, value),
-        remove: (key: string) => storage.delete(key),
-        clear: () => storage.clear(),
-        keys: () => [...storage.keys()]
-    } as unknown as LocalStorage.Interface);
     container.registerInstance(ContentEntryFormPresenter, {
         get vm() {
             return formState;
@@ -134,7 +118,6 @@ const setup = ({
 
     return {
         presenter,
-        storage,
         getEntry,
         currentForm,
         revisionsState,
@@ -352,12 +335,11 @@ describe("CompareModePresenter", () => {
             "e1#0002": { title: "Two", body: "Other" }
         };
 
-        const open = async (storage?: Map<string, unknown>) => {
+        const open = async () => {
             const result = setup({
                 revisions: [revision(2, "draft"), revision(1, "published")],
                 openVersion: 2,
-                values: changedValues,
-                storage
+                values: changedValues
             });
             result.presenter.enable();
             await result.loaded();
@@ -395,87 +377,6 @@ describe("CompareModePresenter", () => {
             expect(presenter.vm.activeIndex).toBe(0);
         });
 
-        it("counts the changes marked as viewed", async () => {
-            const { presenter } = await open();
-            const [title] = presenter.vm.changes;
-
-            presenter.setViewed([title.id], true);
-            expect(presenter.vm.viewedCount).toBe(1);
-            expect(presenter.isViewed(presenter.vm.changes[0])).toBe(true);
-
-            presenter.setViewed([title.id], false);
-            expect(presenter.vm.viewedCount).toBe(0);
-        });
-
-        it("skips viewed changes when it goes to the next one", async () => {
-            const { presenter } = await open();
-            presenter.setViewed([presenter.vm.changes[0].id], true);
-
-            presenter.next();
-            expect(presenter.vm.activeIndex).toBe(1);
-            presenter.next();
-            expect(presenter.vm.activeIndex).toBe(1);
-            presenter.previous();
-            expect(presenter.vm.activeIndex).toBe(1);
-        });
-
-        it("goes through every change once all of them are viewed", async () => {
-            const { presenter } = await open();
-            presenter.setViewed(
-                presenter.vm.changes.map(change => change.id),
-                true
-            );
-
-            presenter.next();
-            expect(presenter.vm.activeIndex).toBe(0);
-            presenter.next();
-            expect(presenter.vm.activeIndex).toBe(1);
-        });
-
-        it("makes a viewed field a change again when it is edited", async () => {
-            const { presenter, currentForm } = await open();
-            presenter.setViewed([presenter.vm.changes[0].id], true);
-
-            currentForm.setData({ title: "Two, edited", body: "Other" });
-            expect(presenter.isViewed(presenter.vm.changes[0])).toBe(false);
-            expect(presenter.vm.viewedCount).toBe(0);
-        });
-
-        it("keeps what was viewed for each baseline", async () => {
-            const { presenter, loaded } = setup({
-                revisions: [revision(3, "draft"), revision(2, "draft"), revision(1, "published")],
-                openVersion: 2,
-                values: { ...changedValues, "e1#0003": { title: "Three", body: "Other" } }
-            });
-            presenter.enable();
-            await loaded();
-            presenter.setViewed([presenter.vm.changes[0].id], true);
-
-            presenter.selectBaseline("e1#0003");
-            expect(presenter.vm.viewedCount).toBe(0);
-            presenter.selectBaseline("e1#0001");
-            expect(presenter.vm.viewedCount).toBe(1);
-        });
-
-        it("remembers what was viewed after a reload", async () => {
-            const first = await open();
-            first.presenter.setViewed([first.presenter.vm.changes[0].id], true);
-            expect([...first.storage.keys()]).toEqual(["cms-entry-compare/viewed/e1#0002/e1#0001"]);
-
-            const second = await open(first.storage);
-            expect(second.presenter.vm.viewedCount).toBe(1);
-            expect(second.presenter.isViewed(second.presenter.vm.changes[0])).toBe(true);
-        });
-
-        it("removes the saved state when nothing is viewed any more", async () => {
-            const { presenter, storage } = await open();
-            const ids = [presenter.vm.changes[0].id];
-
-            presenter.setViewed(ids, true);
-            presenter.setViewed(ids, false);
-            expect(storage.size).toBe(0);
-        });
-
         it("shows the active change at the same field of the baseline", async () => {
             const { presenter } = await open();
 
@@ -483,41 +384,6 @@ describe("CompareModePresenter", () => {
             expect(presenter.vm.activePath).toBe("title");
             expect(presenter.vm.activeBaselinePath).toBe("title");
             expect(presenter.vm.baselineForm?.focusField).toHaveBeenLastCalledWith("title");
-        });
-    });
-
-    describe("restoring a change", () => {
-        const open = async (
-            baselineValues: Record<string, unknown>,
-            currentValues: Record<string, unknown>
-        ) => {
-            const result = setup({
-                revisions: [revision(2, "draft"), revision(1, "published")],
-                openVersion: 2,
-                values: { "e1#0001": baselineValues, "e1#0002": currentValues }
-            });
-            result.presenter.enable();
-            await result.loaded();
-            return result;
-        };
-
-        it("gives an edited field its old value back", async () => {
-            const { presenter, currentForm } = await open(
-                { title: "One", body: "Body" },
-                { title: "Two", body: "Body" }
-            );
-            const [change] = presenter.vm.changes;
-
-            presenter.restore(change.id);
-
-            expect(currentForm.getData()).toEqual({ title: "One", body: "Body" });
-            expect(presenter.vm.changes).toEqual([]);
-        });
-
-        it("cannot restore a moved item", async () => {
-            const { presenter } = await open({}, {});
-            const moved = { kind: "moved" } as Parameters<typeof presenter.canRestore>[0];
-            expect(presenter.canRestore(moved)).toBe(false);
         });
     });
 });

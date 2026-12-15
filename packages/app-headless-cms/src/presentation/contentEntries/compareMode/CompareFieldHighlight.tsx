@@ -2,23 +2,16 @@ import React from "react";
 import { useEffect } from "react";
 import { useRef } from "react";
 import { useState } from "react";
-import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { IconButton } from "@webiny/admin-ui";
-import { Text } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import type { FormModel } from "@webiny/app-admin";
 import { FormFieldWrapper } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
-import { ReactComponent as RestoreIcon } from "@webiny/icons/history.svg";
 import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
-import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
-import { CompareModeFeature } from "./feature.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
 import { diffWords } from "./changes/wordDiff.js";
 import { Anchor } from "./align/Anchor.js";
-import { ViewedToggle } from "./ViewedToggle.js";
-import { LabelActionsBox, LabelActionsProvider } from "./CompareLabelActions.js";
 import type { IWordDiffPart } from "./changes/wordDiff.js";
 
 interface WrapperProps {
@@ -52,38 +45,6 @@ const changeIdsAt = (context: ICompareHighlightContext, path: string): string | 
 
 /** Field types whose old value the baseline shows as text, with the removed words marked. */
 const TEXT_TYPES = ["text", "long-text"];
-
-/** The edited field of the open revision at `path`, which gets "Viewed" and "Restore". */
-const actionableChange = (context: ICompareHighlightContext, path: string) => {
-    if (context.side !== "current" || context.diff.current.get(path) !== "changed") {
-        return null;
-    }
-    return context.diff.changes.find(item => item.currentPath === path) ?? null;
-};
-
-/** "Viewed" and "Restore v1", small, for the label row of an edited field. */
-const FieldActions = createReactiveComponent(
-    ({ change, baselineLabel }: { change: IEntryChange; baselineLabel: string }) => {
-        const { presenter } = useFeature(CompareModeFeature);
-        const restore = `Restore ${baselineLabel || "baseline"}`;
-        return (
-            <>
-                <ViewedToggle change={change} compact={true} />
-                {presenter.canRestore(change) ? (
-                    <IconButton
-                        variant={"ghost"}
-                        size={"xs"}
-                        icon={<RestoreIcon />}
-                        title={restore}
-                        aria-label={restore}
-                        onClick={() => presenter.restore(change.id)}
-                        data-testid={"cms.compare.restore-field"}
-                    />
-                ) : null}
-            </>
-        );
-    }
-);
 
 interface IMarkedText {
     /**
@@ -122,8 +83,6 @@ interface MarkedTextProps {
     side: ICompareHighlightContext["side"];
     /** On the open revision, a click puts the field's input in place of the text. */
     onEdit?: () => void;
-    /** "Viewed" and "Restore", at the end of the label row. */
-    actions?: React.ReactNode;
 }
 
 /**
@@ -131,20 +90,11 @@ interface MarkedTextProps {
  * the removed words underlined in red. The open revision shows it in an input's border, with the
  * added words in green.
  */
-const MarkedText = ({ label, text, side, onEdit, actions }: MarkedTextProps) => {
+const MarkedText = ({ label, text, side, onEdit }: MarkedTextProps) => {
     const baseline = side === "baseline";
     return (
         <div data-compare-marked-text={side}>
-            <div className={"mb-xs flex items-center gap-sm"}>
-                <Text
-                    as={"div"}
-                    size={"sm"}
-                    className={"min-w-0 flex-1 font-semibold text-neutral-primary"}
-                >
-                    {label}
-                </Text>
-                {actions ? <LabelActionsBox>{actions}</LabelActionsBox> : null}
-            </div>
+            <FormComponentLabel text={label} />
             <div
                 role={onEdit ? "button" : undefined}
                 tabIndex={onEdit ? 0 : undefined}
@@ -196,11 +146,10 @@ const MarkedText = ({ label, text, side, onEdit, actions }: MarkedTextProps) => 
  * Marks a field on either side of compare mode, inside a `CompareHighlightProvider`. Every field
  * is an anchor the two sides line up at.
  *
- * A changed field gets a bar on its left in the colour of the change, grey once it is viewed. The
+ * A changed field gets a bar on its left in the colour of the change. The
  * field of the change last gone to gets a light grey row. An edited text field shows its value as
  * text with the words only that side has marked: removed words on the baseline, added words on
- * the open revision. A click on the open revision's text puts the input back. An edited field
- * there also gets "Viewed" and "Restore" at the end of its label row, without adding height.
+ * the open revision. A click on the open revision's text puts the input back.
  * With "Changed" on, a field with no change at, inside or around it is not rendered.
  */
 export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original => {
@@ -235,10 +184,6 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
         }
 
         const marked = editing ? null : markedText(context, path);
-        const actionable = actionableChange(context, path);
-        const actions = actionable ? (
-            <FieldActions change={actionable} baselineLabel={context.baselineLabel} />
-        ) : null;
 
         return (
             <Anchor anchor={anchor} data-compare-change-ids={changeIdsAt(context, path)}>
@@ -256,7 +201,7 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                             aria-hidden={true}
                             className={cn(
                                 "absolute top-xs bottom-xs left-[-4px] w-[3px] rounded-full",
-                                context.isViewedAt(path) ? "bg-neutral-muted" : BAR_CLASSES[change]
+                                BAR_CLASSES[change]
                             )}
                         />
                     ) : null}
@@ -266,12 +211,9 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                             text={marked}
                             side={context.side}
                             onEdit={context.side === "current" ? () => setEditing(true) : undefined}
-                            actions={actions}
                         />
                     ) : (
-                        <LabelActionsProvider actions={actions}>
-                            <Original {...props} />
-                        </LabelActionsProvider>
+                        <Original {...props} />
                     )}
                 </div>
             </Anchor>
