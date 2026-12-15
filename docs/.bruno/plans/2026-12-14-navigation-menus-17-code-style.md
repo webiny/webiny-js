@@ -82,11 +82,14 @@ Phase 3 close: sweep (+ OS/SQL), builds, `validate-webiny-package`, deploy api +
 
 - 4.1 one component per file: `NodeFormPanel.tsx` (12), `MenuEditorView.tsx` (4), `NavigationMenusRoutes.tsx` (`MenuEditorRoute`), `CmsEntryForm.tsx` (`EntryStatus`, `EntryOption`), `WbPageForm.tsx` (`PageTags`, `PageOption`), the other admin-ae/af items, and large JSX ternary blocks (ruling 9).
 - 4.2a presenter owns state, CMS/WB forms: `CmsEntryForm`, `CmsEntryListForm` (`vm.query` mutation → presenter commands), `ModelSelect`, `WbPageForm`, `WbPageListForm`.
-- 4.2b presenter owns state, MenuEditor: `NodeTreePanel` / `NodeTreeRow` / `NodeTreeFocusArea`, `AddNodeDialog`, `RevisionsDrawer`, `NodeFormPanel` focus (keep only the DOM part in the view), `MenuEditorView` effects (the `createChildContainer` scope stays), `ConditionRow`, `ListQuery` presentation helpers (`ConditionValueInput`, `IdentifierCheck`, `BuildStatus`, `GeneratedRows`, `detachCopyText`, `KeptRowsReport`, `treeDrop`, `editorStatus`, `modeSwitchText`).
+- 4.2b presenter owns state, MenuEditor, in four tasks: 4.2b1 tree (`NodeTreePanel`, `NodeTreeRow`, `NodeTreeFocusArea`, `treeDrop`); 4.2b2 dialogs and drawer (`AddNodeDialog`, `RevisionsDrawer`, `editorStatus`, `modeSwitchText`); 4.2b3 focus and view effects alone (`NodeFormPanel` focus, `MenuEditorView` effects; the `createChildContainer` scope stays); 4.2b4 ListQuery views (`ConditionRow`, `ConditionValueInput`, `ConditionBuilder`, `IdentifierCheck`, `BuildStatus`, `GeneratedRows`, `KeptRowsReport`).
 - 4.2c presenter owns state, list / settings / dialogs: `MenuListRow`, `NewMenuDialog`, `InheritedSettingField`, `CreateCopyDialog`, `DuplicateMenuDialog`; decide the `ListSettingPlaceholdersRepository` cache against `check-the-layer-below-before-caching.md`.
+- 4.2d presentation free helpers to classes (`ListQuery/*` helper files, module-level helpers in presenters, audit admin-ad/ae/af helper items).
 - 4.3 `IXPresenter` → `XPresenter.Interface`; drop `I*` re-exports (keep `X.Interface` exported where public).
 - 4.4 admin `abstractions.ts` → `abstractions/` folders, every importer updated.
 - 4.5 remaining stateless private methods (admin-ad/ae/af lists).
+
+Order: 4.3, 4.4, 4.1, 4.2a, 4.2b1–4, 4.2c, 4.2d, 4.5 (the `~` alias rewrite of `src/admin` is the last, separate commit). Browser check after 4.2b3.
 
 Phase 4 close: sweep, builds, `validate-webiny-package`, deploy admin, browser smoke check; final sample re-audit (one auditor per package).
 
