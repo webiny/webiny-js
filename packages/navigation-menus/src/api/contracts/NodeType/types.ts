@@ -1,6 +1,6 @@
 import type { ZodType } from "zod";
-import type { NavigationOverridableSetting } from "../SettingsField/types.js";
-import type { NavigationResolvedSettings } from "../SettingsField/types.js";
+import type { NavigationOverridableSetting } from "~/api/contracts/SettingsField/types.js";
+import type { NavigationResolvedSettings } from "~/api/contracts/SettingsField/types.js";
 
 export interface NavigationMenuNode {
     id: string;

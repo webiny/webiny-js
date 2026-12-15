@@ -1,7 +1,7 @@
 import type { ZodType } from "zod";
-import type { NavigationMenuNode } from "../NodeType/types.js";
-import type { UrlTemplateKey } from "../urlTemplate/types.js";
-import type { UrlTemplateWarning } from "../urlTemplate/types.js";
+import type { NavigationMenuNode } from "~/api/contracts/NodeType/types.js";
+import type { UrlTemplateKey } from "~/api/contracts/urlTemplate/types.js";
+import type { UrlTemplateWarning } from "~/api/contracts/urlTemplate/types.js";
 
 export type NavigationSettingsLevel = "node" | "menu" | "language" | "global";
 

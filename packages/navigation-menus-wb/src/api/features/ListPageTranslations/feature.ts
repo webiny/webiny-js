@@ -5,7 +5,7 @@ import { ListPageTranslationsUseCase } from "./ListPageTranslationsUseCase.js";
 export const ListPageTranslationsFeature = createFeature({
     name: "NavigationMenusWb/ListPageTranslations",
     register(container) {
-        container.register(ListPageTranslationsRepository).inSingletonScope();
-        container.register(ListPageTranslationsUseCase).inSingletonScope();
+        container.register(ListPageTranslationsRepository);
+        container.register(ListPageTranslationsUseCase);
     }
 });
