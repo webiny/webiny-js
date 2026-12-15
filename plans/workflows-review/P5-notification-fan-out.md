@@ -282,3 +282,7 @@ seconds later; request latency no longer grows with pool size.
   one. The trigger must not run once per review inside a loop.
 - **Task input stays the review snapshot**; the GraphQL `getTask`/`listTasks` exposure (correction 7) is accepted and
   documented as a known risk.
+
+Note (2026-12-15): the automated security review flagged the snapshot-in-task-input exposure again (WIP commit
+`31b152fb0d`). The owner accepted it; a possible follow-up is to make background-tasks `GetTask`/`ListTasks` filter
+or redact tasks of private definitions, which would close it for every private task, not only workflows.
