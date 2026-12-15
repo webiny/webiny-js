@@ -15,25 +15,26 @@ State as of 2026-12-14, for the next session.
 - Not deployed from this branch yet. Before deploying: `yarn build`, `yarn link-workspaces`.
 - Not pushed. The owner pushes; never `git push`.
 
-## Next steps (state 2026-12-15, end of day)
+## Next steps (state 2026-12-15, evening)
 
-Done and committed on `bruno/refactor/workflow-consolidation-2026-12-14` (PR #6421), deployed to dev and UI-checked:
-C1, C2, C3, S6, S2 (+ fail-closed fix), O1, P4, P14, O2 (all 22 phases), O3, O6, P6 (P9 and P12 were already in).
+Done, committed on `bruno/refactor/workflow-consolidation-2026-12-14` (PR #6421), deployed to dev and UI-checked:
+C1, C2, C3, S6, S2 (+ fail-closed fix), O1, O2 (all 22 phases), O3, O6, O8 (comments removed, lint rules as errors),
+P4, P5 (notifications in a background task with continuation; verified on AWS: tasks run and delete themselves),
+P6 (P9 and P12 were already in), P14.
 
-1. **P5 (in progress).** Plan reviewed, owner decisions recorded at the end of `P5-notification-fan-out.md`
-   (continuation via output cursor, one task per bulk save, `canHandle`, no selfCleanup, delete on done/error).
-   An implementer was stopped mid-way; its unfinished, untested work is on branch
-   `bruno/wip/p5-notification-task` (one WIP commit on top of this branch). Either finish from it
-   (`git cherry-pick` or diff) or rebuild from the plan. Verify with the full suites before committing.
-2. **P3:** documentation only. Owner to decide where the DynamoDB-only note goes (new `packages/workflows/README.md`,
+Contract changes to mention in the PR: review actions moved to the `workflows` GraphQL root (O1); persistence and
+validation error codes end in `Error` (O8); notification handlers implement `ReviewNotificationHandler`, not
+`Review*EventHandler` (P5).
+
+1. **P3:** documentation only. Owner to decide where the DynamoDB-only note goes (new `packages/workflows/README.md`,
    `ai-context/core-features-reference.md`, or a docs.webiny.com page).
-3. **O8 (last):** remove all comments except lint directives and rare "why" comments; update
-   `ai-context/code-style/comments.md`; lint-enforced rule sweep. Group into 1–2 commits.
-4. Open for the owner: convert O2's static-only classes (e.g. `RoutingRuleList`, `EditorStepDraft`) into real
-   instance objects? Deep test pass (ddb/sql/pg). A second reviewer user on dev to UI-test approve/reject/restart.
-   Picker comboboxes append typed text to the selected label (component behaviour, pre-existing).
-5. Way of working this session: group plan phases into few commits; every plan is reviewed before building
-   (never ask); implementers run tests in the foreground only and leave nothing running.
+2. Open for the owner: convert O2's static-only classes (e.g. `RoutingRuleList`, `EditorStepDraft`) into instance
+   objects? Deep test pass (ddb/sql/pg/os). A second reviewer user on dev to UI-test approve/reject/restart and
+   notification delivery. Background-tasks `getTask`/`listTasks` could redact private tasks' input (P5 follow-up).
+   Picker comboboxes append typed text to the selected label (pre-existing component behaviour).
+   `yarn check:test:types` is red repo-wide (not compared to a baseline).
+3. Way of working: group plan phases into few commits; every plan is reviewed before building (never ask);
+   implementers run tests in the foreground only and leave nothing running.
 
 ## Owner decisions (2026-12-14)
 
