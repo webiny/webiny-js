@@ -52,11 +52,10 @@ export const useFieldErrorFocus = ({
             return;
         }
         focus.nodeShown(nodeId);
-        focus.focusTaken();
+        focus.focusAttempted();
         focusPending();
     }, [focus, token, nodeId, focusPending]);
     useEffect(() => {
-        focus.nodeShown(nodeId);
         const container = fields.current;
         if (!container) {
             return;

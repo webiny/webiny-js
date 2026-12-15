@@ -17,7 +17,7 @@ export interface INodeFormFocusPresenter {
     /** A rejected write selected `target`, its first flagged node. */
     request(target: string, token: number): void;
     /** The node form tried the open request, after the render that showed it. */
-    focusTaken(): void;
+    focusAttempted(): void;
     /** The node form took the focus, or the request ended without it. */
     focusHandled(): void;
     /** A click or a focus change: ends a request the node form has tried; an untried one stays. */
