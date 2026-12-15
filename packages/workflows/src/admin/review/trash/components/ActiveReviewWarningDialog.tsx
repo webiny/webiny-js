@@ -7,8 +7,8 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { useNamedConfirmationDialog } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import type { ActiveReviewWarningDialogParams } from "../ActiveReviewGuard/abstractions.js";
-import { buildActiveReviewWarning } from "../buildActiveReviewWarning.js";
-import { ACTIVE_REVIEW_WARNING_BUSY_LABEL } from "../buildActiveReviewWarning.js";
+import { BlockingReviews } from "~/admin/review/trash/BlockingReviews.js";
+import { ACTIVE_REVIEW_WARNING_BUSY_LABEL } from "../BlockingReviews.js";
 import { ActiveReviewTrashFeature } from "../feature.js";
 
 export const ActiveReviewWarningDialog = createReactiveComponent(
@@ -19,7 +19,7 @@ export const ActiveReviewWarningDialog = createReactiveComponent(
         const { reviews, action, run } = params;
 
         useEffect(() => {
-            const texts = buildActiveReviewWarning({ reviews, action });
+            const texts = BlockingReviews.warning({ reviews, action });
             presenter.init(texts);
 
             return () => {

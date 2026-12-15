@@ -1,6 +1,6 @@
 import { TableRowMapper } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { isReviewSelectable } from "@webiny/workflows/admin/review/domain/isReviewSelectable.js";
+import { ReviewListRows } from "@webiny/workflows/admin/review/domain/ReviewListRows.js";
 import type { ICmsEntryMetaWithReview } from "~/admin/types.js";
 
 class CmsReviewTableRowMapper implements TableRowMapper.Interface {
@@ -11,7 +11,7 @@ class CmsReviewTableRowMapper implements TableRowMapper.Interface {
         const meta: ICmsEntryMetaWithReview = entry.meta;
         const reviewState = meta.system?.workflow?.reviewState ?? null;
 
-        if (isReviewSelectable(reviewState)) {
+        if (ReviewListRows.isSelectable(reviewState)) {
             return row;
         }
 

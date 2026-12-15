@@ -4,7 +4,7 @@ import type { StepCandidate } from "~/admin/review/domain/types.js";
 import { ReviewerPickerPresenter as Abstraction } from "./abstractions.js";
 import type { ReviewerPickerOptionVm } from "./abstractions.js";
 import type { ReviewerPickerInitParams } from "./abstractions.js";
-import { getPickerOptions } from "./getPickerOptions.js";
+import { ReviewerPickerOptions } from "~/admin/review/presentation/reviewerPicker/ReviewerPickerOptions.js";
 
 class ReviewerPickerPresenterImpl implements Abstraction.Interface {
     private params: ReviewerPickerInitParams | null = null;
@@ -30,7 +30,7 @@ class ReviewerPickerPresenterImpl implements Abstraction.Interface {
             return candidate.displayName.toLowerCase().includes(needle);
         });
         const currentOwnerId = this.getCurrentOwnerId();
-        const options = getPickerOptions(matching, currentOwnerId);
+        const options = ReviewerPickerOptions.of(matching, currentOwnerId);
         const eligibleCount = all.filter(option => !option.disabled).length;
 
         let emptyMessage = "No reviewers to show.";
@@ -101,7 +101,7 @@ class ReviewerPickerPresenterImpl implements Abstraction.Interface {
 
     private getAllOptions(): ReviewerPickerOptionVm[] {
         const currentOwnerId = this.getCurrentOwnerId();
-        return getPickerOptions(this.candidates, currentOwnerId);
+        return ReviewerPickerOptions.of(this.candidates, currentOwnerId);
     }
 
     private begin(params: ReviewerPickerInitParams): number {

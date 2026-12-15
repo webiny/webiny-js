@@ -4,8 +4,7 @@ import type { Result } from "@webiny/feature/admin";
 import { ActiveReviewWarningPresenter as Abstraction } from "./abstractions.js";
 import type { ActiveReviewWarningInitParams } from "./abstractions.js";
 import type { ActiveReviewWarningViewModel } from "./abstractions.js";
-import { classifyReviewActionError } from "~/admin/review/presentation/actionDialog/classifyReviewActionError.js";
-import { getActionErrorMessage } from "~/admin/review/presentation/actionDialog/getActionErrorMessage.js";
+import { ReviewActionError } from "~/admin/review/presentation/actionDialog/ReviewActionError.js";
 
 class ActiveReviewWarningPresenterImpl implements Abstraction.Interface {
     private title = "";
@@ -77,9 +76,9 @@ class ActiveReviewWarningPresenterImpl implements Abstraction.Interface {
     }
 
     private failConfirm(error: BaseError<any>): void {
-        const errorKind = classifyReviewActionError(error);
+        const errorKind = ReviewActionError.classify(error);
         this.busy = false;
-        this.error = getActionErrorMessage(errorKind, error);
+        this.error = ReviewActionError.message(errorKind, error);
     }
 }
 

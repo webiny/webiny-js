@@ -2,7 +2,6 @@ import React, { useId } from "react";
 import { Tooltip } from "@webiny/admin-ui";
 import { OptionsMenuItem } from "@webiny/app-admin";
 import { ReactComponent as PublishIcon } from "@webiny/icons/visibility.svg";
-import { ignoreAction } from "./ignoreAction.js";
 
 export interface PagePublishBlockedProps {
     reason: string;
@@ -24,7 +23,7 @@ export const PagePublishBlocked = ({ reason }: PagePublishBlockedProps) => {
                         icon={<PublishIcon />}
                         label={"Publish"}
                         disabled={true}
-                        onAction={ignoreAction}
+                        onAction={() => {}}
                         data-testid={"wb.page-list.page-action.publish.blocked"}
                     />
                 }

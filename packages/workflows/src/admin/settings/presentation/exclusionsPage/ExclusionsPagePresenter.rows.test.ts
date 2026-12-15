@@ -10,7 +10,7 @@ import type { ListWorkflowUsersUseCase } from "~/admin/config/useCases/listWorkf
 import type { WorkflowUserList } from "~/admin/editor/domain/types.js";
 import { createWorkflowUserSummary } from "~/admin/editor/testing/editorFixtures.js";
 import type { WorkflowExclusion } from "~/admin/settings/domain/types.js";
-import { buildExclusionRowVm } from "~/admin/settings/presentation/exclusionsPage/buildExclusionRowVm.js";
+import { ExclusionRow } from "~/admin/settings/presentation/exclusionsPage/ExclusionRow.js";
 import { createAnaExclusion } from "~/admin/settings/testing/exclusionFixtures.js";
 import { createBenExclusion } from "~/admin/settings/testing/exclusionFixtures.js";
 import { createCidExclusion } from "~/admin/settings/testing/exclusionFixtures.js";
@@ -290,9 +290,9 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
     });
 });
 
-describe("buildExclusionRowVm (R323, QBZ-91)", () => {
+describe("ExclusionRow.toVm (R323, QBZ-91)", () => {
     it("mutes a deleted user's row and adds the sub line", () => {
-        const row = buildExclusionRowVm(
+        const row = ExclusionRow.toVm(
             createAnaExclusion(),
             { userId: "user-ana", label: "Deleted user", state: "deleted", teamNames: [] },
             EXCLUSIONS_NOW,
@@ -308,7 +308,7 @@ describe("buildExclusionRowVm (R323, QBZ-91)", () => {
     });
 
     it("shows the team names of a found user as the sub line, and none without teams", () => {
-        const withTeams = buildExclusionRowVm(
+        const withTeams = ExclusionRow.toVm(
             createBenExclusion(),
             {
                 userId: "user-ben",
@@ -319,7 +319,7 @@ describe("buildExclusionRowVm (R323, QBZ-91)", () => {
             EXCLUSIONS_NOW,
             ZAGREB
         );
-        const withoutTeams = buildExclusionRowVm(
+        const withoutTeams = ExclusionRow.toVm(
             createBenExclusion(),
             { userId: "user-ben", label: "Ben Babić", state: "found", teamNames: [] },
             EXCLUSIONS_NOW,
@@ -331,7 +331,7 @@ describe("buildExclusionRowVm (R323, QBZ-91)", () => {
     });
 
     it("keeps the deleted note for a deleted user", () => {
-        const row = buildExclusionRowVm(
+        const row = ExclusionRow.toVm(
             createAnaExclusion(),
             { userId: "user-ana", label: "Deleted user", state: "deleted", teamNames: ["Legal"] },
             EXCLUSIONS_NOW,
@@ -342,7 +342,7 @@ describe("buildExclusionRowVm (R323, QBZ-91)", () => {
     });
 
     it("has no initials for a user whose name is not known yet", () => {
-        const row = buildExclusionRowVm(
+        const row = ExclusionRow.toVm(
             createBenExclusion(),
             { userId: "user-ben", label: "user-ben", state: "unknown", teamNames: [] },
             EXCLUSIONS_NOW,
@@ -353,7 +353,7 @@ describe("buildExclusionRowVm (R323, QBZ-91)", () => {
     });
 
     it("names a found user", () => {
-        const row = buildExclusionRowVm(
+        const row = ExclusionRow.toVm(
             createBenExclusion(),
             { userId: "user-ben", label: "Ben Babić", state: "found", teamNames: [] },
             EXCLUSIONS_NOW,

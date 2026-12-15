@@ -3,11 +3,8 @@ import { useState } from "react";
 import { MultiAutoComplete } from "@webiny/admin-ui";
 import type { PickerOption } from "./PickerOption.js";
 import { PickerChip } from "./PickerChip.js";
-import { getPickerEmptyMessage } from "./getPickerEmptyMessage.js";
-import { limitPickerOptions } from "./limitPickerOptions.js";
-import { renderPickerOption } from "./renderPickerOption.js";
-import { resolvePickerSelection } from "./resolvePickerSelection.js";
-import { toPickerCommandOptions } from "./toPickerCommandOptions.js";
+import { PickerOptions } from "./PickerOptions.js";
+import { PickerOptionRow } from "./PickerOptionRow.js";
 import { usePickerRemountKey } from "./usePickerRemountKey.js";
 import { usePickerFocusRestore } from "./usePickerFocusRestore.js";
 import { usePickerSearchReset } from "./usePickerSearchReset.js";
@@ -37,16 +34,21 @@ export const WorkflowMultiPicker = (props: WorkflowMultiPickerProps) => {
     const { values, selected, options, onSearch, onChange, placeholder, disabled, error } = props;
     const [query, setQuery] = useState("");
 
-    const limited = limitPickerOptions(options);
-    const chosen = resolvePickerSelection(values, selected, options);
+    const limited = PickerOptions.limit(options);
+    const chosen = PickerOptions.resolveSelection(values, selected, options);
     const remountKey = usePickerRemountKey(chosen);
     const focusRestore = usePickerFocusRestore(remountKey);
     usePickerSearchReset(remountKey, query, () => {
         setQuery("");
         onSearch("");
     });
-    const commandOptions = toPickerCommandOptions(chosen, limited.options, limited.hasMore, query);
-    const emptyMessage = getPickerEmptyMessage(query);
+    const commandOptions = PickerOptions.commandOptions(
+        chosen,
+        limited.options,
+        limited.hasMore,
+        query
+    );
+    const emptyMessage = PickerOptions.emptyMessage(query);
     const validation = error === null ? undefined : { isValid: false, message: error };
 
     const handleOpenChange = (open: boolean) => {
@@ -101,7 +103,7 @@ export const WorkflowMultiPicker = (props: WorkflowMultiPickerProps) => {
                 values={values}
                 emptyMessage={emptyMessage}
                 initialMessage={emptyMessage}
-                optionRenderer={renderPickerOption}
+                optionRenderer={option => <PickerOptionRow option={option} />}
                 selectedOptionRenderer={renderChip}
                 validation={validation}
                 onOpenChange={handleOpenChange}

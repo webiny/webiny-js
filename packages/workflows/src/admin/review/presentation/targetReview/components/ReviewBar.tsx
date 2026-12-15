@@ -19,7 +19,7 @@ import { ReviewProgress } from "./ReviewProgress.js";
 import { ReviewStepTag } from "./ReviewStepTag.js";
 import { ReviewActionDialogs } from "../../actionDialog/components/ReviewActionDialogs.js";
 import { RequestReviewDialog } from "../../requestReview/components/RequestReviewDialog.js";
-import { toActionRequest } from "../../actionDialog/toActionRequest.js";
+import { ReviewActionOpen } from "~/admin/review/presentation/actionDialog/ReviewActionOpen.js";
 import type { TargetReviewPresenter } from "../abstractions.js";
 
 export interface ReviewBarProps {
@@ -57,7 +57,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
     }
 
     const TileIcon = REVIEW_TILE_ICONS[vm.tile];
-    const request = toActionRequest(vm.openAction);
+    const request = ReviewActionOpen.toRequest(vm.openAction);
     const target = { namespace: vm.namespace, targetRevisionId: vm.targetRevisionId };
 
     const inlineLock = layout === "strip";

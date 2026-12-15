@@ -15,7 +15,7 @@ import { ListWorkflowTeamsUseCase } from "~/admin/config/useCases/listWorkflowTe
 import { ListWorkflowUsersUseCase } from "~/admin/config/useCases/listWorkflowUsers/abstractions.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { InspectionNameLookup } from "~/admin/editor/presentation/editor/InspectionNameLookup.js";
-import { chunkIds } from "~/admin/editor/presentation/editor/chunkIds.js";
+import { IdChunks } from "~/admin/editor/presentation/editor/IdChunks.js";
 import { SEARCH_DEBOUNCE_MS } from "~/admin/editor/presentation/editor/constants.js";
 import { TEAM_IDS_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import { TEAM_SEARCH_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
@@ -288,7 +288,7 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         this.referencesToken += 1;
         const token = this.referencesToken;
         this.referencesLoading = true;
-        const userChunks = chunkIds(missing.userIds, USER_IDS_LIMIT);
+        const userChunks = IdChunks.of(missing.userIds, USER_IDS_LIMIT);
         const userCalls = userChunks.map(ids => {
             return this.listWorkflowUsersUseCase.execute({
                 search: null,
@@ -297,7 +297,7 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
                 limit: null
             });
         });
-        const teamChunks = chunkIds(missing.teamIds, TEAM_IDS_LIMIT);
+        const teamChunks = IdChunks.of(missing.teamIds, TEAM_IDS_LIMIT);
         const teamCalls = teamChunks.map(ids => {
             return this.listWorkflowTeamsUseCase.execute({ search: null, ids, limit: null });
         });
@@ -394,7 +394,7 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
 
     async resolveInspectionNames(inspection: RoutingInspection): Promise<InspectionNames> {
         const ids = InspectionNameLookup.lookupIds(inspection, this.references);
-        const userChunks = chunkIds(ids.userIds, USER_IDS_LIMIT);
+        const userChunks = IdChunks.of(ids.userIds, USER_IDS_LIMIT);
         const userCalls = userChunks.map(chunk => {
             return this.listWorkflowUsersUseCase.execute({
                 search: null,
@@ -403,7 +403,7 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
                 limit: null
             });
         });
-        const teamChunks = chunkIds(ids.teamIds, TEAM_IDS_LIMIT);
+        const teamChunks = IdChunks.of(ids.teamIds, TEAM_IDS_LIMIT);
         const teamCalls = teamChunks.map(chunk => {
             return this.listWorkflowTeamsUseCase.execute({
                 search: null,

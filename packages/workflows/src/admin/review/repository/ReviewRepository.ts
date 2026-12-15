@@ -11,12 +11,7 @@ import type { ReviewWorkflow } from "~/admin/review/domain/types.js";
 import type { StepCandidate } from "~/admin/review/domain/types.js";
 import { ReviewGateway } from "~/admin/review/gateway/abstractions.js";
 import type { WorkflowDto } from "~/admin/review/gateway/dto.js";
-import { mapBlockingReview } from "~/admin/review/gateway/mapBlockingReview.js";
-import { mapReview } from "~/admin/review/gateway/mapReview.js";
-import { mapReviewWithFlags } from "~/admin/review/gateway/mapReviewWithFlags.js";
-import { mapStepCandidate } from "~/admin/review/gateway/mapStepCandidate.js";
-import { mapStepRunInfo } from "~/admin/review/gateway/mapStepRunInfo.js";
-import { mapWorkflow } from "~/admin/review/gateway/mapWorkflow.js";
+import { ReviewDtoMapper } from "~/admin/review/gateway/ReviewDtoMapper.js";
 import { ReviewRepository as RepositoryAbstraction } from "./abstractions.js";
 import type { ReviewTarget } from "~/admin/review/domain/types.js";
 import type { CancelForDeleteParams } from "~/admin/review/appGateway/IReviewAppGateway.js";
@@ -37,7 +32,7 @@ import type { TakeOverReviewParams } from "~/admin/review/gateway/params.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 const mapWorkflows = (dtos: WorkflowDto[]): ReviewWorkflow[] => {
-    return dtos.map(mapWorkflow);
+    return dtos.map(ReviewDtoMapper.workflow);
 };
 
 /*
@@ -90,11 +85,13 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
         if (!result.value) {
             return Result.fail(new TargetReviewNotFoundError(params));
         }
-        return Result.ok(mapReviewWithFlags(result.value));
+        return Result.ok(ReviewDtoMapper.reviewWithFlags(result.value));
     }
 
     getReview(params: GetReviewParams): RepositoryAbstraction.Return<ReviewWithFlags> {
-        return this.call(async () => mapReviewWithFlags(await this.gateway.getReview(params)));
+        return this.call(async () =>
+            ReviewDtoMapper.reviewWithFlags(await this.gateway.getReview(params))
+        );
     }
 
     listStepCandidates(
@@ -102,7 +99,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     ): RepositoryAbstraction.Return<StepCandidate[]> {
         return this.call(async () => {
             const dtos = await this.gateway.listStepCandidates(params);
-            return dtos.map(mapStepCandidate);
+            return dtos.map(ReviewDtoMapper.stepCandidate);
         });
     }
 
@@ -111,7 +108,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     ): RepositoryAbstraction.Return<StepCandidate[]> {
         return this.call(async () => {
             const dtos = await this.gateway.listReviewStepCandidates(params);
-            return dtos.map(mapStepCandidate);
+            return dtos.map(ReviewDtoMapper.stepCandidate);
         });
     }
 
@@ -131,13 +128,13 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
                 })
             );
         }
-        return Result.ok(mapStepRunInfo(result.value));
+        return Result.ok(ReviewDtoMapper.stepRunInfo(result.value));
     }
 
     listReviews(params: ListReviewsGatewayParams): RepositoryAbstraction.Return<ReviewListPage> {
         return this.call(async () => {
             const result = await this.gateway.listReviews(params);
-            const items = result.data.map(mapReviewWithFlags);
+            const items = result.data.map(ReviewDtoMapper.reviewWithFlags);
             return { items, meta: result.meta ?? { cursor: null, hasMoreItems: false } };
         });
     }
@@ -147,47 +144,59 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     ): RepositoryAbstraction.Return<ReviewListPage> {
         return this.call(async () => {
             const result = await this.gateway.listReviewsAcrossApps(params);
-            const items = result.data.map(mapReviewWithFlags);
+            const items = result.data.map(ReviewDtoMapper.reviewWithFlags);
             return { items, meta: result.meta ?? { cursor: null, hasMoreItems: false } };
         });
     }
 
     requestReview(params: RequestReviewParams): RepositoryAbstraction.Return<Review> {
-        return this.call(async () => mapReview(await this.gateway.requestReview(params)));
+        return this.call(async () =>
+            ReviewDtoMapper.review(await this.gateway.requestReview(params))
+        );
     }
 
     startStep(params: ReviewStepRef): RepositoryAbstraction.Return<Review> {
-        return this.call(async () => mapReview(await this.gateway.startStep(params)));
+        return this.call(async () => ReviewDtoMapper.review(await this.gateway.startStep(params)));
     }
 
     takeOverStep(params: TakeOverReviewParams): RepositoryAbstraction.Return<Review> {
-        return this.call(async () => mapReview(await this.gateway.takeOverStep(params)));
+        return this.call(async () =>
+            ReviewDtoMapper.review(await this.gateway.takeOverStep(params))
+        );
     }
 
     reassignStep(params: ReassignReviewParams): RepositoryAbstraction.Return<Review> {
-        return this.call(async () => mapReview(await this.gateway.reassignStep(params)));
+        return this.call(async () =>
+            ReviewDtoMapper.review(await this.gateway.reassignStep(params))
+        );
     }
 
     approveStep(params: ApproveReviewParams): RepositoryAbstraction.Return<Review> {
-        return this.call(async () => mapReview(await this.gateway.approveStep(params)));
+        return this.call(async () =>
+            ReviewDtoMapper.review(await this.gateway.approveStep(params))
+        );
     }
 
     rejectStep(params: RejectReviewParams): RepositoryAbstraction.Return<Review> {
-        return this.call(async () => mapReview(await this.gateway.rejectStep(params)));
+        return this.call(async () => ReviewDtoMapper.review(await this.gateway.rejectStep(params)));
     }
 
     cancelReview(params: CancelReviewParams): RepositoryAbstraction.Return<Review> {
-        return this.call(async () => mapReview(await this.gateway.cancelReview(params)));
+        return this.call(async () =>
+            ReviewDtoMapper.review(await this.gateway.cancelReview(params))
+        );
     }
 
     restartStep(params: ReviewStepRef): RepositoryAbstraction.Return<Review> {
-        return this.call(async () => mapReview(await this.gateway.restartStep(params)));
+        return this.call(async () =>
+            ReviewDtoMapper.review(await this.gateway.restartStep(params))
+        );
     }
 
     cancelForDelete(params: CancelForDeleteParams): RepositoryAbstraction.Return<Review[]> {
         return this.call(async () => {
             const dtos = await this.gateway.cancelForDelete(params);
-            return dtos.map(mapReview);
+            return dtos.map(ReviewDtoMapper.review);
         });
     }
 
@@ -196,7 +205,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     ): RepositoryAbstraction.Return<WorkflowBlockingReview[]> {
         return this.call(async () => {
             const dtos = await this.gateway.listBlockingReviews(params);
-            return dtos.map(mapBlockingReview);
+            return dtos.map(ReviewDtoMapper.blockingReview);
         });
     }
 

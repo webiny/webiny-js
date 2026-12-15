@@ -5,8 +5,8 @@ import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
 import { REVIEW_LIST_SCOPES } from "./reviewListScopes.js";
 import { REVIEW_LIST_PAGE_SIZE } from "~/admin/review/domain/constants.js";
 import type { ReviewListRow } from "~/admin/review/domain/types.js";
-import { toReviewListRow } from "~/admin/review/domain/toReviewListRow.js";
-import { getRowStateTag } from "~/admin/review/presentation/targetReview/getRowStateTag.js";
+import { ReviewListRows } from "~/admin/review/domain/ReviewListRows.js";
+import { ReviewStateTag } from "~/admin/review/presentation/targetReview/ReviewStateTag.js";
 import type { TargetReviewActionVm } from "~/admin/review/presentation/targetReview/abstractions.js";
 import type { ReviewListPage } from "~/admin/review/domain/ReviewListPage.js";
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
@@ -21,19 +21,11 @@ import type { ReviewListRouteParams } from "./abstractions.js";
 import type { ReviewListRowVm } from "./abstractions.js";
 import type { ReviewListSortField } from "./abstractions.js";
 import type { ReviewListStatus } from "./abstractions.js";
-import { formatLastChange } from "./formatLastChange.js";
-import { getDefaultReviewListState } from "./getDefaultReviewListState.js";
-import { isFilteredReviewList } from "./isFilteredReviewList.js";
-import { getListOwnerLabel } from "./getListOwnerLabel.js";
-import { getListReviewStateLabel } from "./getListReviewStateLabel.js";
-import { getListRowActions } from "./getListRowActions.js";
-import { getReviewListEmpty } from "./getReviewListEmpty.js";
-import { getReviewListStates } from "./getReviewListStates.js";
-import { hasRowChanged } from "./hasRowChanged.js";
-import { isBeyondRefetchWindow } from "./isBeyondRefetchWindow.js";
-import { resolveReviewListRoute } from "./resolveReviewListRoute.js";
-import { resolveRowBinding } from "./resolveRowBinding.js";
-import { toggleReviewListSort } from "./toggleReviewListSort.js";
+import { ReviewTime } from "~/admin/review/presentation/time/ReviewTime.js";
+import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewListRoute.js";
+import { ReviewListRowView } from "~/admin/review/presentation/reviewList/ReviewListRowView.js";
+import { ReviewListStateOptions } from "~/admin/review/presentation/reviewList/ReviewListStateOptions.js";
+import { ReviewListSorting } from "~/admin/review/presentation/reviewList/ReviewListSorting.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
@@ -127,12 +119,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         const rows = this._entries.map(entry => this.toRowVm(entry, now));
         const hasFilters = this._search.trim() !== "" || this._contentTypeId !== null;
         // The same test as the empty copy: "Clear filters" shows only beside the filtered text.
-        const isFiltered = isFilteredReviewList(hasFilters, this._state);
+        const isFiltered = ReviewListRoute.isFiltered(hasFilters, this._state);
         const hasTeams = this.identityContext.getIdentity().teams.length > 0;
 
         let empty: ReviewListEmptyVm | null = null;
         if (this._status === "ready" && this._entries.length === 0 && this._heldIds.length === 0) {
-            empty = getReviewListEmpty({
+            empty = ReviewListStateOptions.emptyState({
                 scope: this._scope,
                 state: this._state,
                 hasFilters,
@@ -151,7 +143,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             scope: this._scope,
             scopes: REVIEW_LIST_SCOPES,
             state: this._state,
-            states: getReviewListStates(this._scope),
+            states: ReviewListStateOptions.states(this._scope),
             rows,
             status: this._status,
             loadingMore: this._loadingMore,
@@ -174,7 +166,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         this.rowProvider = params.rowProvider;
         this.showContentType = params.showContentType;
         this.fixedContentTypeId = params.fixedContentTypeId;
-        const { scope, state } = resolveReviewListRoute({
+        const { scope, state } = ReviewListRoute.resolve({
             scope: params.initialScope,
             state: params.initialState
         });
@@ -203,7 +195,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        const { scope, state } = resolveReviewListRoute(params);
+        const { scope, state } = ReviewListRoute.resolve(params);
         if (scope === this._scope && state === this._state) {
             return;
         }
@@ -235,7 +227,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         // the content model filter are kept; paging and the sort reset to the scope's (B11).
         this._scope = scope;
         if (ReviewListFilter.from(scope, this._state).isEmpty()) {
-            this._state = getDefaultReviewListState(scope);
+            this._state = ReviewListRoute.defaultState(scope);
         }
         this._sort = ReviewListFilter.from(scope, this._state).defaultSort();
 
@@ -331,7 +323,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        this._sort = toggleReviewListSort(this._sort, field);
+        this._sort = ReviewListSorting.toggle(this._sort, field);
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
@@ -355,7 +347,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         this._search = "";
         this._searchDraft = "";
         this._contentTypeId = null;
-        this._state = getDefaultReviewListState(this._scope);
+        this._state = ReviewListRoute.defaultState(this._scope);
         this._sort = ReviewListFilter.from(this._scope, this._state).defaultSort();
 
         const token = this.beginLoad(false);
@@ -586,7 +578,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         const knownIds = this._entries.map(entry => entry.row.reviewId);
         const known = new Set<string>(knownIds);
         this._entries = listed.items.map(item => {
-            const row = toReviewListRow(item);
+            const row = ReviewListRows.fromReview(item);
             return { row, highlighted: highlightNew && !known.has(row.reviewId) };
         });
         this._heldIds = [];
@@ -625,7 +617,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         const known = new Set<string>(knownIds);
         const added: ReviewListEntry[] = [];
         listed.items.forEach(item => {
-            const row = toReviewListRow(item);
+            const row = ReviewListRows.fromReview(item);
             if (known.has(row.reviewId)) {
                 return;
             }
@@ -645,7 +637,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
     }
 
     private applyRefresh(listed: ReviewListPage): void {
-        const incoming = listed.items.map(item => toReviewListRow(item));
+        const incoming = listed.items.map(item => ReviewListRows.fromReview(item));
         let lastReturned: ReviewListRow | null = null;
         if (incoming.length > 0) {
             lastReturned = incoming[incoming.length - 1];
@@ -662,7 +654,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             known.add(entry.row.reviewId);
             const updated = incomingById.get(entry.row.reviewId);
             if (updated) {
-                const highlighted = hasRowChanged(entry.row, updated);
+                const highlighted = ReviewListRowView.hasChanged(entry.row, updated);
                 entries.push({ row: updated, highlighted });
                 return;
             }
@@ -670,7 +662,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             // The refetch window may not reach a row that sorts after its last row: keep it.
             const outsideWindow =
                 listed.meta.hasMoreItems &&
-                isBeyondRefetchWindow(entry.row, lastReturned, this._sort);
+                ReviewListRowView.isBeyondRefetchWindow(entry.row, lastReturned, this._sort);
             if (outsideWindow) {
                 keptBeyondWindow = true;
                 entries.push({ row: entry.row, highlighted: false });
@@ -721,27 +713,27 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
     private toRowVm(entry: ReviewListEntry, now: Date): ReviewListRowVm {
         const row = entry.row;
-        const resolved = resolveRowBinding(this.rowProvider, row);
+        const resolved = ReviewListRowView.binding(this.rowProvider, row);
 
         let actions: TargetReviewActionVm[] = [];
         if (resolved.binding) {
-            actions = getListRowActions(row);
+            actions = ReviewListRowView.actions(row);
         }
 
-        const stepStateTag = getRowStateTag(row);
+        const stepStateTag = ReviewStateTag.forRow(row);
 
         return {
             reviewId: row.reviewId,
             namespace: row.namespace,
             title: row.title,
-            reviewStateLabel: getListReviewStateLabel(row.reviewState),
+            reviewStateLabel: ReviewListRowView.stateLabel(row.reviewState),
             stepTitle: row.stepTitle,
             stepColor: row.stepColor,
             stepStateLabel: stepStateTag.label,
             stepStateVariant: stepStateTag.variant,
-            ownerLabel: getListOwnerLabel(row.owner, row.stepTitle, row.stepState),
+            ownerLabel: ReviewListRowView.ownerLabel(row.owner, row.stepTitle, row.stepState),
             requesterName: row.requester.displayName,
-            lastChange: formatLastChange(row.lastChangedOn, now),
+            lastChange: ReviewTime.lastChange(row.lastChangedOn, now),
             contentTypeLabel: resolved.contentTypeLabel,
             contentTypeIcon: resolved.contentTypeIcon,
             contentTypeApp: this.app ? WIDGET_APP_LABELS[this.app] : "",

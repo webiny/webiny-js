@@ -3,11 +3,10 @@ import { IdentityContext } from "@webiny/app-admin/features/security/IdentityCon
 import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import { REVIEW_WIDGET_PAGE_SIZE } from "~/admin/review/domain/constants.js";
 import type { ReviewListRow } from "~/admin/review/domain/types.js";
-import { toReviewListRow } from "~/admin/review/domain/toReviewListRow.js";
-import { formatLastChange } from "~/admin/review/presentation/reviewList/formatLastChange.js";
-import { getListReviewStateLabel } from "~/admin/review/presentation/reviewList/getListReviewStateLabel.js";
-import { resolveRowBinding } from "~/admin/review/presentation/reviewList/resolveRowBinding.js";
-import { getRowStateTag } from "~/admin/review/presentation/targetReview/getRowStateTag.js";
+import { ReviewListRows } from "~/admin/review/domain/ReviewListRows.js";
+import { ReviewTime } from "~/admin/review/presentation/time/ReviewTime.js";
+import { ReviewListRowView } from "~/admin/review/presentation/reviewList/ReviewListRowView.js";
+import { ReviewStateTag } from "~/admin/review/presentation/targetReview/ReviewStateTag.js";
 import type { ReviewListPage } from "~/admin/review/domain/ReviewListPage.js";
 import { ReviewNamespace } from "~/admin/review/presentation/ReviewNamespace.js";
 import type { ReviewsAcrossAppsScope } from "~/admin/review/domain/ReviewsAcrossAppsScope.js";
@@ -279,7 +278,7 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
     }
 
     private applyPage(listed: ReviewListPage): void {
-        this._rows = listed.items.map(item => toReviewListRow(item));
+        this._rows = listed.items.map(item => ReviewListRows.fromReview(item));
         this._status = "ready";
 
         // A signal that arrived during the load is answered by one refresh now that the rows exist.
@@ -318,7 +317,7 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
     }
 
     private toRowVm(row: ReviewListRow, now: Date): ReviewWidgetRowVm {
-        const resolved = resolveRowBinding(this.rowProvider, row);
+        const resolved = ReviewListRowView.binding(this.rowProvider, row);
 
         // The content type the review was requested for, else the app's label for it.
         let contentType = row.contentTypeName;
@@ -326,8 +325,8 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             contentType = resolved.contentTypeLabel || null;
         }
 
-        const stateTag = getRowStateTag(row);
-        let stateLabel = getListReviewStateLabel(row.reviewState);
+        const stateTag = ReviewStateTag.forRow(row);
+        let stateLabel = ReviewListRowView.stateLabel(row.reviewState);
         if (stateTag.label) {
             stateLabel = stateTag.label;
         }
@@ -344,7 +343,7 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             app,
             stateLabel,
             stateVariant: stateTag.variant,
-            lastChange: formatLastChange(row.lastChangedOn, now),
+            lastChange: ReviewTime.lastChange(row.lastChangedOn, now),
             contentUrl: resolved.contentUrl
         };
     }

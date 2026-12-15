@@ -9,8 +9,7 @@ import type { OnDataTableSortingChange } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import type { ReviewListPresenter } from "../abstractions.js";
 import type { ReviewListRowVm } from "../abstractions.js";
-import { getClickedReviewListSortField } from "../getClickedReviewListSortField.js";
-import { toReviewListTableSorting } from "../toReviewListTableSorting.js";
+import { ReviewListSorting } from "~/admin/review/presentation/reviewList/ReviewListSorting.js";
 import { ReviewListContentTypeCell } from "./ReviewListContentTypeCell.js";
 import { ReviewListNameCell } from "./ReviewListNameCell.js";
 import { ReviewListRowActions } from "./ReviewListRowActions.js";
@@ -90,12 +89,12 @@ export const ReviewListTable = createReactiveComponent((props: ReviewListTablePr
         return data.filter(row => row.highlighted);
     }, [data]);
 
-    const sorting = useMemo(() => toReviewListTableSorting(vm.sort), [vm.sort]);
+    const sorting = useMemo(() => ReviewListSorting.tableSorting(vm.sort), [vm.sort]);
 
     // The list sorts on the server, one column at a time, ascending or descending, never unsorted.
     const onSortingChange: OnDataTableSortingChange = updater => {
         const next = typeof updater === "function" ? updater(sorting) : updater;
-        const field = getClickedReviewListSortField(sorting, next);
+        const field = ReviewListSorting.clickedField(sorting, next);
         if (field) {
             void presenter.toggleSort(field);
         }

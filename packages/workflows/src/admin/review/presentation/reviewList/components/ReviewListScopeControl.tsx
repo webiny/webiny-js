@@ -3,7 +3,7 @@ import { useId } from "react";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import type { ReviewListPresenter } from "../abstractions.js";
-import { parseReviewListScope } from "../parseReviewListScope.js";
+import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewListRoute.js";
 
 export interface ReviewListScopeControlProps {
     presenter: ReviewListPresenter.Interface;
@@ -21,7 +21,7 @@ export const ReviewListScopeControl = createReactiveComponent(
         });
 
         const onChange = (value: string) => {
-            const scope = parseReviewListScope(value);
+            const scope = ReviewListRoute.parseScope(value);
             if (!scope) {
                 return;
             }

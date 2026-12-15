@@ -144,7 +144,7 @@ interface PublishCase {
 /**
  * `base` is the base Publish (only for a workflow-less namespace on an editable canvas), `enabled` the
  * workflows Publish that publishes, `disabled` the focusable disabled one. The reasons are not
- * repeated here: they come from the real `getEditorRules` through the fixture and are pinned by Task 13.
+ * repeated here: they come from the real `TargetReviewEditorRules.of` through the fixture and are pinned by Task 13.
  */
 const MATRIX: PublishCase[] = [
     { kind: "loading", page: "draft", base: false, enabled: false, disabled: true },

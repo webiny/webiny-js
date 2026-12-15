@@ -5,21 +5,19 @@ import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import { WorkflowEditorToasts } from "~/admin/editor/toasts/abstractions.js";
 import { ListWorkflowUsersUseCase } from "~/admin/config/useCases/listWorkflowUsers/abstractions.js";
 import type { WorkflowExclusion } from "~/admin/settings/domain/types.js";
-import { normaliseReason } from "~/admin/settings/model/list/normaliseReason.js";
-import { upsertExclusion } from "~/admin/settings/model/list/upsertExclusion.js";
+import { ExclusionList } from "~/admin/settings/model/list/ExclusionList.js";
 import { ZonedDay } from "~/admin/settings/model/time/ZonedDay.js";
 import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 import type { ExclusionsSource } from "~/admin/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import { toUserNameOption } from "~/admin/settings/presentation/userNames/toUserNameOption.js";
+import { UserNames } from "~/admin/settings/presentation/userNames/UserNames.js";
 import { WorkflowUserSearch } from "~/admin/settings/presentation/userNames/WorkflowUserSearch.js";
-import { getSettingsSaveError } from "~/admin/settings/presentation/userNames/getSettingsSaveError.js";
+import { SettingsSaveError } from "~/admin/settings/presentation/userNames/SettingsSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/admin/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { ExclusionDialogPresenter as Abstraction } from "./abstractions.js";
 import type { ExclusionDialogInitParams } from "./abstractions.js";
 import type { ExclusionDialogMode } from "./abstractions.js";
 import type { ExclusionDialogNoteVm } from "./abstractions.js";
 import type { ExclusionDialogUserVm } from "./abstractions.js";
-import { toUserPickerOption } from "~/admin/settings/presentation/userNames/toUserPickerOption.js";
 
 const ADD_EXCLUSION = "Add exclusion";
 const EDIT_EXCLUSION = "Edit exclusion";
@@ -201,11 +199,11 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
             originalEndsOn,
             timeZone: this.timeZone
         });
-        const reason = normaliseReason(this.reason);
+        const reason = ExclusionList.normaliseReason(this.reason);
         const entry: WorkflowExclusion = { userId, reason, endsOn };
         // The whole list from the last load plus exactly this change (R318, D106).
         const list = source.getExclusions();
-        const exclusions = upsertExclusion(list, entry);
+        const exclusions = ExclusionList.upsert(list, entry);
         const change = this.mode;
         const user = this.pickedUser;
         const toast = change === "add" ? ADDED_TOAST : UPDATED_TOAST;
@@ -321,7 +319,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
             if (source !== null && this.userId !== null) {
                 const name = source.getUserName(this.userId);
                 // The locked User field shows the page's name (QBZ-91).
-                selected = toUserNameOption(name, null);
+                selected = UserNames.option(name, null);
             }
             return { value: this.userId, selected, options: [], locked: true, error: null };
         }
@@ -334,11 +332,11 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         }
         const options = this.userSearch.results.map(user => {
             const inList = listed.has(user.id);
-            return toUserPickerOption(user, inList ? ALREADY_EXCLUDED : null);
+            return UserNames.searchOption(user, inList ? ALREADY_EXCLUDED : null);
         });
         let selected: PickerOption | null = null;
         if (this.pickedUser !== null) {
-            selected = toUserPickerOption(this.pickedUser, null);
+            selected = UserNames.searchOption(this.pickedUser, null);
         }
         let error = this.userError;
         if (error === null && this.userSearch.failed) {
@@ -376,7 +374,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     private applyFailure(error: UpdateWorkflowSettingsUseCase.Error): void {
         // The dialog stays open with every entered value (R325, QBZ-37).
         this.saving = false;
-        this.alert = getSettingsSaveError(error);
+        this.alert = SettingsSaveError.message(error);
     }
 
     private endSaving(): void {

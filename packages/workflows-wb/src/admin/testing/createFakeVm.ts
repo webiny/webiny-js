@@ -1,7 +1,7 @@
 import type { TargetReviewKind } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 import type { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 import type { TargetReviewStatus } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
-import { getEditorRules } from "@webiny/workflows/admin/review/presentation/targetReview/getEditorRules.js";
+import { TargetReviewEditorRules } from "@webiny/workflows/admin/review/presentation/targetReview/TargetReviewEditorRules.js";
 import { createTargetReviewViewModel } from "@webiny/workflows/admin/review/testing/createTargetReviewViewModel.js";
 
 export type FakeReviewKind =
@@ -36,7 +36,12 @@ export const createFakeVm = (
     canForcePublish: boolean = false
 ): TargetReviewPresenter.ViewModel => {
     const { status, reviewKind } = FAKE_REVIEW_STATES[kind];
-    const rules = getEditorRules({ status, reviewKind, isUnpublished, canForcePublish });
+    const rules = TargetReviewEditorRules.of({
+        status,
+        reviewKind,
+        isUnpublished,
+        canForcePublish
+    });
 
     return createTargetReviewViewModel({
         status,

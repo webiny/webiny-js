@@ -1,7 +1,7 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import { WorkflowEditorAppGateway } from "~/admin/editor/appGateway/abstractions.js";
-import { requireEnvelopeData } from "~/admin/gateway/requireEnvelopeData.js";
+import { ApiEnvelope } from "~/admin/gateway/ApiEnvelope.js";
 import type { DeleteWorkflowUseCase } from "~/admin/editor/useCases/deleteWorkflow/abstractions.js";
 import type { FolderExistsUseCase } from "~/admin/editor/useCases/folderExists/abstractions.js";
 import type { GetWorkflowUseCase } from "~/admin/editor/useCases/getWorkflow/abstractions.js";
@@ -33,7 +33,7 @@ class WorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private appGateways: WorkflowEditorAppGateway.Interface[]) {}
 
     async listModels(params: ListWorkflowModelsUseCase.Params): Promise<WorkflowModelPageDto> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).listModels({
                 search: params.search,
                 hasWorkflow: params.hasWorkflow,
@@ -45,14 +45,14 @@ class WorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async getWorkflow(params: GetWorkflowUseCase.Params): Promise<EditorWorkflowDto> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).getWorkflow(params.id);
         });
         return data;
     }
 
     async storeWorkflow(params: StoreWorkflowUseCase.Params): Promise<EditorWorkflowDto> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).storeWorkflow({
                 data: params.data,
                 savedOn: params.savedOn
@@ -62,14 +62,14 @@ class WorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async deleteWorkflow(params: DeleteWorkflowUseCase.Params): Promise<EditorWorkflowDto> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).deleteWorkflow(params.id);
         });
         return data;
     }
 
     async inspectRouting(params: InspectRoutingUseCase.Params): Promise<RoutingInspectionDto> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).inspectRouting({
                 stepConfig: params.stepConfig,
                 requesterId: params.requesterId,
@@ -82,14 +82,14 @@ class WorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
 
     async folderExists(params: FolderExistsUseCase.Params): Promise<boolean> {
         // `false` is a valid answer, so only a missing answer (`null`, `undefined`) is an error.
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).folderExists({ id: params.id, type: params.type });
         }, isBoolean);
         return data;
     }
 
     async listFolders(params: ListAppFoldersUseCase.Params): Promise<AppFolder[]> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).listFolders({ modelId: params.modelId });
         });
         return data;

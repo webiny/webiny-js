@@ -1,7 +1,6 @@
 import React, { useId } from "react";
 import { BulkActionButton } from "@webiny/app-admin/components/BulkActions/index.js";
 import { ReactComponent as PublishIcon } from "@webiny/icons/visibility.svg";
-import { ignoreAction } from "./ignoreAction.js";
 
 export interface PageBulkPublishBlockedProps {
     reason: string;
@@ -20,7 +19,7 @@ export const PageBulkPublishBlocked = ({ reason }: PageBulkPublishBlockedProps) 
                 tooltipContent={reason}
                 icon={<PublishIcon />}
                 disabled={true}
-                onClick={ignoreAction}
+                onClick={() => {}}
                 data-testid={"wb.page-list.bulk.publish.blocked"}
             />
             <span id={descriptionId} className={"sr-only"}>

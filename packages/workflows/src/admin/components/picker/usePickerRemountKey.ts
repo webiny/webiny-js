@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PickerOption } from "./PickerOption.js";
-import { toPickerChosenEntry } from "./toPickerChosenEntry.js";
+import { PickerOptions } from "./PickerOptions.js";
 
 /*
  * The admin-ui pickers keep its own chip list: it adds a chip for a new value, but never
@@ -9,7 +9,7 @@ import { toPickerChosenEntry } from "./toPickerChosenEntry.js";
  * props again; a pure addition (the picker already added the chip itself) keeps the key.
  */
 export const usePickerRemountKey = (chosen: PickerOption[]): number => {
-    const entries = chosen.map(toPickerChosenEntry);
+    const entries = chosen.map(PickerOptions.chosenEntry);
     const signature = entries.join(",");
     const [shown, setShown] = useState({ signature, entries, key: 0 });
 

@@ -14,6 +14,8 @@ import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listM
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { createFakeContentAdapter } from "@webiny/workflows/admin/editor/testing/fakeReviewContentAdapter.js";
 import { CmsReviewContentAdapter } from "~/admin/features/gateway/CmsReviewContentAdapter/abstractions.js";
+import { ModelIcon } from "~/admin/utils/ModelIcon.js";
+import type { ModelIconProps } from "~/admin/utils/ModelIcon.js";
 import { MODEL } from "~/admin/testing/models.js";
 import { CmsWorkflowEditorAppAdapter as AdapterAbstraction } from "./abstractions.js";
 import { CmsWorkflowEditorAppAdapter } from "./CmsWorkflowEditorAppAdapter.js";
@@ -26,6 +28,17 @@ interface RenderedIconProps {
     label: string;
     icon: React.ReactElement<FontAwesomeElementProps>;
 }
+
+const resolveModelIcon = (node: React.ReactNode): React.ReactElement<RenderedIconProps> => {
+    if (!React.isValidElement<ModelIconProps>(node)) {
+        throw new Error("The model icon is not an element.");
+    }
+    const icon = ModelIcon(node.props);
+    if (!React.isValidElement<RenderedIconProps>(icon)) {
+        throw new Error("The model icon did not render an icon.");
+    }
+    return icon;
+};
 
 const createModel = (modelId: string, name: string, icon: string): CmsModel => {
     return { ...MODEL, modelId, name, icon };
@@ -93,11 +106,10 @@ describe("CmsWorkflowEditorAppAdapter", () => {
 
         const node = adapter.renderModelIcon("article");
 
-        if (!React.isValidElement<RenderedIconProps>(node)) {
-            throw new Error("The model icon is not an element.");
-        }
-        expect(node.props.label).toBe("Article");
-        expect(node.props.icon.props.icon).toEqual(["fas", "newspaper"]);
+        const element = resolveModelIcon(node);
+
+        expect(element.props.label).toBe("Article");
+        expect(element.props.icon.props.icon).toEqual(["fas", "newspaper"]);
     });
 
     it("renders nothing for a model that is not cached", async () => {
@@ -115,11 +127,10 @@ describe("CmsWorkflowEditorAppAdapter", () => {
 
         const node = adapter.renderModelIcon("article");
 
-        if (!React.isValidElement<RenderedIconProps>(node)) {
-            throw new Error("The model icon is not an element.");
-        }
-        expect(node.props.label).toBe("Article");
-        expect(node.props.icon.type).not.toBe(FontAwesomeIcon);
+        const element = resolveModelIcon(node);
+
+        expect(element.props.label).toBe("Article");
+        expect(element.props.icon.type).not.toBe(FontAwesomeIcon);
     });
 
     describe("folders (R292)", () => {

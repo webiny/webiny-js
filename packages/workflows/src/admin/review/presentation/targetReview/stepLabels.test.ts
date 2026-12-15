@@ -2,28 +2,24 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { getDisplayStep } from "./getDisplayStep.js";
-import { getRejectionText } from "./getRejectionText.js";
-import { getReviewKind } from "./getReviewKind.js";
-import { getReviewProgress } from "./getReviewProgress.js";
-import { getReviewStateTag } from "./getReviewStateTag.js";
-import { getStepOwnerLabel } from "./getStepOwnerLabel.js";
-import { getStepStateTag } from "./getStepStateTag.js";
+import { TargetReviewFacts } from "~/admin/review/presentation/targetReview/TargetReviewFacts.js";
+import { TargetReviewStep } from "~/admin/review/presentation/targetReview/TargetReviewStep.js";
+import { ReviewStateTag } from "~/admin/review/presentation/targetReview/ReviewStateTag.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
 import { StepState } from "~/shared/review/StepState.js";
 
-describe("getStepOwnerLabel", () => {
+describe("TargetReviewStep.ownerLabel", () => {
     it("names a user", () => {
         const step = createStep({ owner: createActor({ displayName: "Luka Perić" }) });
-        expect(getStepOwnerLabel(step)).toBe("Luka Perić");
+        expect(TargetReviewStep.ownerLabel(step)).toBe("Luka Perić");
     });
 
     it("names a user with a blank name 'A user'", () => {
         const step = createStep({ owner: createActor({ displayName: "  " }) });
-        expect(getStepOwnerLabel(step)).toBe("A user");
+        expect(TargetReviewStep.ownerLabel(step)).toBe("A user");
     });
 
     it("names an AI or automation owner by the step title (QBZ-79)", () => {
@@ -35,8 +31,8 @@ describe("getStepOwnerLabel", () => {
             title: "Notify web team",
             owner: createActor({ type: "automation", displayName: "Send webhook" })
         });
-        expect(getStepOwnerLabel(ai)).toBe("AI tone check");
-        expect(getStepOwnerLabel(automation)).toBe("Notify web team");
+        expect(TargetReviewStep.ownerLabel(ai)).toBe("AI tone check");
+        expect(TargetReviewStep.ownerLabel(automation)).toBe("Notify web team");
     });
 
     it("names the team pool with the candidate team names (R232)", () => {
@@ -47,24 +43,24 @@ describe("getStepOwnerLabel", () => {
                 { id: "t2", name: "Legal" }
             ]
         });
-        expect(getStepOwnerLabel(step)).toBe("Team pool (Marketing, Legal)");
+        expect(TargetReviewStep.ownerLabel(step)).toBe("Team pool (Marketing, Legal)");
     });
 
     it("names the team pool without a team name when none resolved", () => {
         const step = createStep({ state: StepState.Awaiting });
-        expect(getStepOwnerLabel(step)).toBe("Team pool");
+        expect(TargetReviewStep.ownerLabel(step)).toBe("Team pool");
     });
 
     it("says a pending step is not reached yet", () => {
         const step = createStep({ state: StepState.Pending });
-        expect(getStepOwnerLabel(step)).toBe("Not reached yet");
+        expect(TargetReviewStep.ownerLabel(step)).toBe("Not reached yet");
     });
 });
 
-describe("getRejectionText", () => {
+describe("TargetReviewStep.rejectionText", () => {
     it("quotes the comment", () => {
         const step = createStep({ title: "Legal sign-off", comment: "Missing the disclaimer." });
-        expect(getRejectionText(step)).toBe(
+        expect(TargetReviewStep.rejectionText(step)).toBe(
             "Rejected at Legal sign-off: “Missing the disclaimer.”"
         );
     });
@@ -72,14 +68,14 @@ describe("getRejectionText", () => {
     it("omits the colon part without a comment and never says 'by'", () => {
         const none = createStep({ title: "Legal sign-off", comment: null });
         const blank = createStep({ title: "Legal sign-off", comment: "   " });
-        expect(getRejectionText(none)).toBe("Rejected at Legal sign-off.");
-        expect(getRejectionText(blank)).toBe("Rejected at Legal sign-off.");
+        expect(TargetReviewStep.rejectionText(none)).toBe("Rejected at Legal sign-off.");
+        expect(TargetReviewStep.rejectionText(blank)).toBe("Rejected at Legal sign-off.");
     });
 
     it("shows a long comment in full", () => {
         const comment = "x".repeat(300);
         const step = createStep({ title: "Legal", comment });
-        expect(getRejectionText(step)).toBe(`Rejected at Legal: “${comment}”`);
+        expect(TargetReviewStep.rejectionText(step)).toBe(`Rejected at Legal: “${comment}”`);
     });
 });
 
@@ -94,33 +90,33 @@ const ALL_STEP_STATES = [
 
 describe("tags", () => {
     it("tags the review state (QBZ-52)", () => {
-        expect(getReviewStateTag(ReviewState.InProgress)).toBeNull();
-        expect(getReviewStateTag(ReviewState.Cancelled)).toBeNull();
-        expect(getReviewStateTag(ReviewState.Approved)).toEqual({
+        expect(ReviewStateTag.forReview(ReviewState.InProgress)).toBeNull();
+        expect(ReviewStateTag.forReview(ReviewState.Cancelled)).toBeNull();
+        expect(ReviewStateTag.forReview(ReviewState.Approved)).toEqual({
             label: "Approved",
             variant: "success-light"
         });
-        expect(getReviewStateTag(ReviewState.Rejected)).toEqual({
+        expect(ReviewStateTag.forReview(ReviewState.Rejected)).toEqual({
             label: "Rejected",
             variant: "destructive"
         });
     });
 
     it("makes only the failed step state light red, with the sync_problem icon (R239, Q24, R263)", () => {
-        expect(getStepStateTag(StepState.Failed)).toEqual({
+        expect(ReviewStateTag.forStep(StepState.Failed)).toEqual({
             label: "Failed",
             variant: "destructive-light",
             icon: "sync_problem"
         });
-        expect(getStepStateTag(StepState.Rejected).variant).toBe("destructive");
-        expect(getStepStateTag(StepState.Awaiting).variant).toBe("warning-light");
+        expect(ReviewStateTag.forStep(StepState.Rejected).variant).toBe("destructive");
+        expect(ReviewStateTag.forStep(StepState.Awaiting).variant).toBe("warning-light");
         const others = ALL_STEP_STATES.filter(state => state !== StepState.Failed);
-        const variants = others.map(state => getStepStateTag(state).variant);
+        const variants = others.map(state => ReviewStateTag.forStep(state).variant);
         expect(variants).not.toContain("destructive-light");
     });
 
     it("tags all six step states with distinct labels", () => {
-        const labels = ALL_STEP_STATES.map(state => getStepStateTag(state).label);
+        const labels = ALL_STEP_STATES.map(state => ReviewStateTag.forStep(state).label);
         expect(labels).toEqual([
             "Pending",
             "Awaiting",
@@ -132,12 +128,12 @@ describe("tags", () => {
     });
 
     it("gives the six step states distinct variants", () => {
-        const variants = ALL_STEP_STATES.map(state => getStepStateTag(state).variant);
+        const variants = ALL_STEP_STATES.map(state => ReviewStateTag.forStep(state).variant);
         expect(new Set(variants).size).toBe(6);
     });
 });
 
-describe("getReviewProgress", () => {
+describe("TargetReviewFacts.progress", () => {
     it("counts the approved steps and all steps", () => {
         const review = createReview({
             steps: [
@@ -146,17 +142,17 @@ describe("getReviewProgress", () => {
                 createStep({ id: "c", state: StepState.Pending })
             ]
         });
-        expect(getReviewProgress(review)).toEqual({ approved: 1, total: 3 });
+        expect(TargetReviewFacts.progress(review)).toEqual({ approved: 1, total: 3 });
     });
 });
 
-describe("getDisplayStep", () => {
+describe("TargetReviewFacts.displayStep", () => {
     it("describes the current step", () => {
         const review = createReview({
             currentStepId: "b",
             steps: [createStep({ id: "a" }), createStep({ id: "b" }), createStep({ id: "c" })]
         });
-        const display = getDisplayStep(review);
+        const display = TargetReviewFacts.displayStep(review);
         expect(display?.step.id).toBe("b");
         expect(display?.index).toBe(1);
         expect(display?.total).toBe(3);
@@ -172,7 +168,7 @@ describe("getDisplayStep", () => {
                 createStep({ id: "c", state: StepState.Pending })
             ]
         });
-        expect(getDisplayStep(review)?.step.id).toBe("b");
+        expect(TargetReviewFacts.displayStep(review)?.step.id).toBe("b");
     });
 
     it("describes the last step of an approved review", () => {
@@ -184,23 +180,23 @@ describe("getDisplayStep", () => {
                 createStep({ id: "b", state: StepState.Approved })
             ]
         });
-        expect(getDisplayStep(review)?.step.id).toBe("b");
+        expect(TargetReviewFacts.displayStep(review)?.step.id).toBe("b");
     });
 
     it("returns null for a review without steps", () => {
         const review = createReview({ steps: [], currentStepId: null });
-        expect(getDisplayStep(review)).toBeNull();
+        expect(TargetReviewFacts.displayStep(review)).toBeNull();
     });
 });
 
-describe("getReviewKind", () => {
+describe("TargetReviewFacts.kind", () => {
     it("is none unless the status is active", () => {
         const review = createReview({ state: ReviewState.Approved });
-        expect(getReviewKind("none", review)).toBe("none");
-        expect(getReviewKind("noWorkflow", null)).toBe("none");
-        expect(getReviewKind("loading", null)).toBe("none");
-        expect(getReviewKind("failed", null)).toBe("none");
-        expect(getReviewKind("active", null)).toBe("none");
+        expect(TargetReviewFacts.kind("none", review)).toBe("none");
+        expect(TargetReviewFacts.kind("noWorkflow", null)).toBe("none");
+        expect(TargetReviewFacts.kind("loading", null)).toBe("none");
+        expect(TargetReviewFacts.kind("failed", null)).toBe("none");
+        expect(TargetReviewFacts.kind("active", null)).toBe("none");
     });
 
     it("maps the review state and reads a cancelled review as none (D75)", () => {
@@ -208,9 +204,9 @@ describe("getReviewKind", () => {
         const approved = createReview({ state: ReviewState.Approved });
         const rejected = createReview({ state: ReviewState.Rejected });
         const cancelled = createReview({ state: ReviewState.Cancelled });
-        expect(getReviewKind("active", inProgress)).toBe("inProgress");
-        expect(getReviewKind("active", approved)).toBe("approved");
-        expect(getReviewKind("active", rejected)).toBe("rejected");
-        expect(getReviewKind("active", cancelled)).toBe("none");
+        expect(TargetReviewFacts.kind("active", inProgress)).toBe("inProgress");
+        expect(TargetReviewFacts.kind("active", approved)).toBe("approved");
+        expect(TargetReviewFacts.kind("active", rejected)).toBe("rejected");
+        expect(TargetReviewFacts.kind("active", cancelled)).toBe("none");
     });
 });

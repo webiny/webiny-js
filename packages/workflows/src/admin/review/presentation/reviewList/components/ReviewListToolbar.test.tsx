@@ -11,7 +11,7 @@ import { fireEvent } from "@testing-library/react";
 import { renderWithAdminUi as render } from "~/admin/review/testing/renderWithAdminUi.js";
 import { screen } from "@testing-library/react";
 import type { ReviewListPresenter } from "../abstractions.js";
-import { getReviewListStates } from "../getReviewListStates.js";
+import { ReviewListStateOptions } from "~/admin/review/presentation/reviewList/ReviewListStateOptions.js";
 import { REVIEW_LIST_SCOPES } from "../reviewListScopes.js";
 import type { IReviewContentTypeFilter } from "../IReviewContentTypeFilter.js";
 import { ReviewListToolbar } from "./ReviewListToolbar.js";
@@ -23,7 +23,7 @@ const createVm = (
         scope: "assignedToMe",
         scopes: REVIEW_LIST_SCOPES,
         state: "inReview",
-        states: getReviewListStates("assignedToMe"),
+        states: ReviewListStateOptions.states("assignedToMe"),
         rows: [],
         status: "ready",
         loadingMore: false,

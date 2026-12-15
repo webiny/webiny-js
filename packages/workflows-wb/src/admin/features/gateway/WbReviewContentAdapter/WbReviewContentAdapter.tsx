@@ -5,7 +5,7 @@ import type { ReviewContentRef } from "@webiny/workflows/admin/review/content/IR
 import { ReactComponent as PagesIcon } from "@webiny/icons/web.svg";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbReviewContentAdapter as AdapterAbstraction } from "./abstractions.js";
-import { assertWbPageNamespace } from "../assertWbPageNamespace.js";
+import { WbPageNamespace } from "~/shared/WbPageNamespace.js";
 
 class WbReviewContentAdapterImpl implements AdapterAbstraction.Interface {
     canHandle(namespace: string): boolean {
@@ -13,7 +13,7 @@ class WbReviewContentAdapterImpl implements AdapterAbstraction.Interface {
     }
 
     getContentUrl(ref: ReviewContentRef): string {
-        assertWbPageNamespace(ref.namespace);
+        WbPageNamespace.assert(ref.namespace);
 
         const encodedRevisionId = encodeURIComponent(ref.targetRevisionId);
 

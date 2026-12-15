@@ -5,10 +5,7 @@ import type { WorkflowExclusion } from "~/admin/settings/domain/types.js";
 import type { WorkflowSettings } from "~/admin/settings/domain/types.js";
 import type { ExclusionTab } from "~/admin/settings/model/list/ExclusionTab.js";
 import type { ExclusionsEmptyVm } from "~/admin/settings/model/list/ExclusionsEmptyVm.js";
-import { filterExclusions } from "~/admin/settings/model/list/filterExclusions.js";
-import { getExclusionsEmptyState } from "~/admin/settings/model/list/getExclusionsEmptyState.js";
-import { searchExclusionsByName } from "~/admin/settings/model/list/searchExclusionsByName.js";
-import { sortExclusions } from "~/admin/settings/model/list/sortExclusions.js";
+import { ExclusionList } from "~/admin/settings/model/list/ExclusionList.js";
 import { GetWorkflowSettingsUseCase } from "~/admin/settings/useCases/getWorkflowSettings/abstractions.js";
 import { ExclusionsPagePresenter as Abstraction } from "./abstractions.js";
 import type { ExclusionDialogRequest } from "./abstractions.js";
@@ -19,13 +16,10 @@ import type { ExclusionsPageStatus } from "./abstractions.js";
 import type { ExclusionsSortDirection } from "./abstractions.js";
 import type { ApplySavedParams } from "./ExclusionsSource.js";
 import type { SettingsUserName } from "~/admin/settings/presentation/userNames/SettingsUserName.js";
-import { buildExclusionRowVm } from "./buildExclusionRowVm.js";
-import { collectNameLookupIds } from "~/admin/settings/presentation/userNames/collectNameLookupIds.js";
-import { applyNameAnswers } from "~/admin/settings/presentation/userNames/applyNameAnswers.js";
-import { isNotAuthorized } from "~/admin/settings/presentation/userNames/isNotAuthorized.js";
-import { lookupUserNames } from "~/admin/settings/presentation/userNames/lookupUserNames.js";
-import type { UserNamesAnswer } from "~/admin/settings/presentation/userNames/lookupUserNames.js";
-import { toUnknownName } from "~/admin/settings/presentation/userNames/toUnknownName.js";
+import { ExclusionRow } from "~/admin/settings/presentation/exclusionsPage/ExclusionRow.js";
+import { UserNames } from "~/admin/settings/presentation/userNames/UserNames.js";
+import { SettingsSaveError } from "~/admin/settings/presentation/userNames/SettingsSaveError.js";
+import type { UserNamesAnswer } from "~/admin/settings/presentation/userNames/UserNames.js";
 
 const TABS: ExclusionTabVm[] = [
     { id: "active", label: "Active" },
@@ -142,14 +136,14 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         if (this.status !== "ready") {
             return;
         }
-        const ids = collectNameLookupIds(this.exclusions, this.names);
+        const ids = UserNames.lookupIds(this.exclusions, this.names);
         this.namesToken += 1;
         const token = this.namesToken;
         if (ids.length === 0) {
             this.namesFailed = false;
             return;
         }
-        const answers = await lookupUserNames(this.listWorkflowUsersUseCase, ids);
+        const answers = await UserNames.lookup(this.listWorkflowUsersUseCase, ids);
         if (token !== this.namesToken) {
             return;
         }
@@ -207,7 +201,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         if (known !== undefined) {
             return known;
         }
-        return toUnknownName(userId);
+        return UserNames.unknown(userId);
     }
 
     applySaved(params: ApplySavedParams): void {
@@ -246,7 +240,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     }
 
     private applyNameAnswers(answers: UserNamesAnswer[]): void {
-        const applied = applyNameAnswers(this.names, answers);
+        const applied = UserNames.applyAnswers(this.names, answers);
         if (applied.noAccess) {
             this.status = "noAccess";
             this.dialog = null;
@@ -262,7 +256,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     }
 
     private applyLoadFailure(error: GetWorkflowSettingsUseCase.Error): void {
-        if (isNotAuthorized(error)) {
+        if (SettingsSaveError.isNotAuthorized(error)) {
             this.status = "noAccess";
             return;
         }
@@ -291,16 +285,16 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         if (this.status !== "ready") {
             return [];
         }
-        const tabbed = filterExclusions(this.exclusions, { tab: this.tab, now });
+        const tabbed = ExclusionList.filter(this.exclusions, { tab: this.tab, now });
         const labels = this.buildLabels(tabbed);
-        const searched = searchExclusionsByName(tabbed, labels, this.search);
-        const sorted = sortExclusions(searched, labels);
+        const searched = ExclusionList.search(tabbed, labels, this.search);
+        const sorted = ExclusionList.sort(searched, labels);
         if (this.sortDirection === "desc") {
             sorted.reverse();
         }
         return sorted.map(exclusion => {
             const name = this.getUserName(exclusion.userId);
-            return buildExclusionRowVm(exclusion, name, now, this.timeZone);
+            return ExclusionRow.toVm(exclusion, name, now, this.timeZone);
         });
     }
 
@@ -308,7 +302,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         if (this.status !== "ready" || rowCount > 0) {
             return null;
         }
-        return getExclusionsEmptyState({
+        return ExclusionList.emptyState({
             total: this.exclusions.length,
             tab: this.tab,
             search: this.search.trim()

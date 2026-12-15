@@ -3,7 +3,7 @@ import { Button } from "@webiny/admin-ui";
 import { REVIEW_ACTION_ICONS } from "./reviewBarAppearance.js";
 import { ReviewDisabledActionButton } from "./ReviewDisabledActionButton.js";
 import { ReviewOverflowMenu } from "./ReviewOverflowMenu.js";
-import { splitReviewActions } from "../splitReviewActions.js";
+import { TargetReviewActions } from "~/admin/review/presentation/targetReview/TargetReviewActions.js";
 import type { TargetReviewActionKind } from "../abstractions.js";
 import type { TargetReviewActionVm } from "../abstractions.js";
 
@@ -19,7 +19,7 @@ export interface ReviewActionListProps {
  */
 export const ReviewActionList = (props: ReviewActionListProps) => {
     const { actions, busy, onSelect } = props;
-    const { buttons, menu } = splitReviewActions(actions);
+    const { buttons, menu } = TargetReviewActions.split(actions);
 
     return (
         <>

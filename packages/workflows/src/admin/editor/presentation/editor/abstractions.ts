@@ -7,7 +7,7 @@ import type { InspectionNames } from "~/admin/editor/model/testRouting/TestRouti
 import type { StepDetailRow } from "~/admin/editor/model/StepDetailRow.js";
 import type { RoutingStepConfig } from "~/admin/editor/domain/types.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
-import type { StepTypeOption } from "~/admin/editor/model/getStepTypeOptions.js";
+import type { StepTypeOption } from "~/admin/editor/model/StepTypeOptions.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
 import type { WorkflowEditorAppAdapter } from "~/admin/editor/WorkflowEditorAppAdapter.js";

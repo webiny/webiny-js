@@ -2,61 +2,48 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { toReviewListRow } from "~/admin/review/domain/toReviewListRow.js";
+import { ReviewListRows } from "~/admin/review/domain/ReviewListRows.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createReviewListItem } from "~/admin/review/testing/createReviewListItem.js";
 import type { ReviewListItemOverrides } from "~/admin/review/testing/createReviewListItem.js";
 import type { IReviewRowBinding } from "./abstractions.js";
-import { formatLastChange } from "./formatLastChange.js";
-import { getListOwnerLabel } from "./getListOwnerLabel.js";
-import { getListReviewStateLabel } from "./getListReviewStateLabel.js";
-import { getListRowActions } from "./getListRowActions.js";
-import { getDefaultReviewListState } from "./getDefaultReviewListState.js";
-import { getReviewListEmpty } from "./getReviewListEmpty.js";
-import type { ReviewListEmptyParams } from "./getReviewListEmpty.js";
-import { getReviewListStates } from "./getReviewListStates.js";
-import { getDisabledReviewListStateReason } from "./getDisabledReviewListStateReason.js";
-import { hasRowChanged } from "./hasRowChanged.js";
-import { isBeyondRefetchWindow } from "./isBeyondRefetchWindow.js";
-import { isFilteredReviewList } from "./isFilteredReviewList.js";
-import { parseReviewListScope } from "./parseReviewListScope.js";
-import { parseReviewListState } from "./parseReviewListState.js";
-import { resolveReviewListRoute } from "./resolveReviewListRoute.js";
-import { resolveRowBinding } from "./resolveRowBinding.js";
+import { ReviewTime } from "~/admin/review/presentation/time/ReviewTime.js";
+import { ReviewListRowView } from "~/admin/review/presentation/reviewList/ReviewListRowView.js";
+import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewListRoute.js";
+import { ReviewListStateOptions } from "~/admin/review/presentation/reviewList/ReviewListStateOptions.js";
+import type { ReviewListEmptyParams } from "./ReviewListStateOptions.js";
 import { REVIEW_LIST_SCOPES } from "./reviewListScopes.js";
 import { REVIEW_LIST_STATES } from "./reviewListStates.js";
-import { toggleReviewListSort } from "./toggleReviewListSort.js";
-import { toReviewListTableSorting } from "./toReviewListTableSorting.js";
-import { getClickedReviewListSortField } from "./getClickedReviewListSortField.js";
+import { ReviewListSorting } from "~/admin/review/presentation/reviewList/ReviewListSorting.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
 import { StepState } from "~/shared/review/StepState.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 
 const row = (overrides: ReviewListItemOverrides = {}) => {
-    return toReviewListRow(createReviewListItem(overrides));
+    return ReviewListRows.fromReview(createReviewListItem(overrides));
 };
 
 describe("review list pure functions", () => {
     it("flips the active sort and starts another field ascending", () => {
-        expect(toggleReviewListSort("lastChangedOn_ASC", "lastChangedOn")).toBe(
+        expect(ReviewListSorting.toggle("lastChangedOn_ASC", "lastChangedOn")).toBe(
             "lastChangedOn_DESC"
         );
-        expect(toggleReviewListSort("lastChangedOn_DESC", "lastChangedOn")).toBe(
+        expect(ReviewListSorting.toggle("lastChangedOn_DESC", "lastChangedOn")).toBe(
             "lastChangedOn_ASC"
         );
-        expect(toggleReviewListSort("lastChangedOn_DESC", "title")).toBe("title_ASC");
-        expect(toggleReviewListSort("title_ASC", "title")).toBe("title_DESC");
-        expect(toggleReviewListSort("title_DESC", "title")).toBe("title_ASC");
-        expect(toggleReviewListSort("title_DESC", "lastChangedOn")).toBe("lastChangedOn_ASC");
+        expect(ReviewListSorting.toggle("lastChangedOn_DESC", "title")).toBe("title_ASC");
+        expect(ReviewListSorting.toggle("title_ASC", "title")).toBe("title_DESC");
+        expect(ReviewListSorting.toggle("title_DESC", "title")).toBe("title_ASC");
+        expect(ReviewListSorting.toggle("title_DESC", "lastChangedOn")).toBe("lastChangedOn_ASC");
     });
 
     it("gives the table exactly one sorted column for the list's sort", () => {
-        expect(toReviewListTableSorting("title_ASC")).toEqual([{ id: "title", desc: false }]);
-        expect(toReviewListTableSorting("title_DESC")).toEqual([{ id: "title", desc: true }]);
-        expect(toReviewListTableSorting("lastChangedOn_ASC")).toEqual([
+        expect(ReviewListSorting.tableSorting("title_ASC")).toEqual([{ id: "title", desc: false }]);
+        expect(ReviewListSorting.tableSorting("title_DESC")).toEqual([{ id: "title", desc: true }]);
+        expect(ReviewListSorting.tableSorting("lastChangedOn_ASC")).toEqual([
             { id: "lastChange", desc: false }
         ]);
-        expect(toReviewListTableSorting("lastChangedOn_DESC")).toEqual([
+        expect(ReviewListSorting.tableSorting("lastChangedOn_DESC")).toEqual([
             { id: "lastChange", desc: true }
         ]);
     });
@@ -65,16 +52,18 @@ describe("review list pure functions", () => {
         const byTitle = [{ id: "title", desc: false }];
         const byChange = [{ id: "lastChange", desc: true }];
         // The sorted column clicked again: its direction flips.
-        expect(getClickedReviewListSortField(byTitle, [{ id: "title", desc: true }])).toBe("title");
+        expect(ReviewListSorting.clickedField(byTitle, [{ id: "title", desc: true }])).toBe(
+            "title"
+        );
         // Another column clicked, alone or added as a second sort.
-        expect(getClickedReviewListSortField(byTitle, byChange)).toBe("lastChangedOn");
-        expect(getClickedReviewListSortField(byTitle, [...byTitle, ...byChange])).toBe(
+        expect(ReviewListSorting.clickedField(byTitle, byChange)).toBe("lastChangedOn");
+        expect(ReviewListSorting.clickedField(byTitle, [...byTitle, ...byChange])).toBe(
             "lastChangedOn"
         );
         // A column the list does not sort by.
-        expect(getClickedReviewListSortField(byTitle, [{ id: "requesterName", desc: false }])).toBe(
-            null
-        );
+        expect(
+            ReviewListSorting.clickedField(byTitle, [{ id: "requesterName", desc: false }])
+        ).toBe(null);
     });
 
     it("knows the scope and state pairs that are empty by definition (B2 design 1)", () => {
@@ -88,49 +77,49 @@ describe("review list pure functions", () => {
         ];
         for (const scope of REVIEW_LIST_SCOPES.map(item => item.value)) {
             expect(
-                getReviewListStates(scope)
+                ReviewListStateOptions.states(scope)
                     .filter(item => item.disabled)
                     .map(item => `${scope}×${item.value}`)
             ).toEqual(empty.filter(pair => pair.startsWith(`${scope}×`)));
-            for (const state of getReviewListStates(scope)) {
+            for (const state of ReviewListStateOptions.states(scope)) {
                 expect(state.disabledReason !== null).toBe(state.disabled);
             }
         }
     });
 
     it("explains every disabled scope and state pair (B8)", () => {
-        expect(getDisabledReviewListStateReason("pool", "approved")).toBe(
+        expect(ReviewListStateOptions.disabledReason("pool", "approved")).toBe(
             "Team pool only holds open reviews."
         );
-        expect(getDisabledReviewListStateReason("pool", "rejected")).toBe(
+        expect(ReviewListStateOptions.disabledReason("pool", "rejected")).toBe(
             "Team pool only holds open reviews."
         );
-        expect(getDisabledReviewListStateReason("pool", "failed")).toBe(
+        expect(ReviewListStateOptions.disabledReason("pool", "failed")).toBe(
             "Team pool only holds steps waiting for a person, never failed ones."
         );
-        expect(getDisabledReviewListStateReason("assignedToMe", "failed")).toBe(
+        expect(ReviewListStateOptions.disabledReason("assignedToMe", "failed")).toBe(
             "Failed steps are AI or automation steps, which no person owns."
         );
-        expect(getDisabledReviewListStateReason("teamInReview", "failed")).toBe(
+        expect(ReviewListStateOptions.disabledReason("teamInReview", "failed")).toBe(
             "Failed steps are AI or automation steps, which no person owns."
         );
-        expect(getDisabledReviewListStateReason("pool", "inReview")).toBeNull();
-        expect(getDisabledReviewListStateReason("myRequests", "failed")).toBeNull();
+        expect(ReviewListStateOptions.disabledReason("pool", "inReview")).toBeNull();
+        expect(ReviewListStateOptions.disabledReason("myRequests", "failed")).toBeNull();
     });
 
     it("defaults the queues to In review and Requested by me and All to All", () => {
-        expect(getDefaultReviewListState("assignedToMe")).toBe("inReview");
-        expect(getDefaultReviewListState("pool")).toBe("inReview");
-        expect(getDefaultReviewListState("teamInReview")).toBe("inReview");
-        expect(getDefaultReviewListState("myRequests")).toBe("all");
-        expect(getDefaultReviewListState("all")).toBe("all");
+        expect(ReviewListRoute.defaultState("assignedToMe")).toBe("inReview");
+        expect(ReviewListRoute.defaultState("pool")).toBe("inReview");
+        expect(ReviewListRoute.defaultState("teamInReview")).toBe("inReview");
+        expect(ReviewListRoute.defaultState("myRequests")).toBe("all");
+        expect(ReviewListRoute.defaultState("all")).toBe("all");
     });
 
     it("labels every review state", () => {
-        expect(getListReviewStateLabel(ReviewState.InProgress)).toBe("In progress");
-        expect(getListReviewStateLabel(ReviewState.Approved)).toBe("Approved");
-        expect(getListReviewStateLabel(ReviewState.Rejected)).toBe("Rejected");
-        expect(getListReviewStateLabel(ReviewState.Cancelled)).toBe("Cancelled");
+        expect(ReviewListRowView.stateLabel(ReviewState.InProgress)).toBe("In progress");
+        expect(ReviewListRowView.stateLabel(ReviewState.Approved)).toBe("Approved");
+        expect(ReviewListRowView.stateLabel(ReviewState.Rejected)).toBe("Rejected");
+        expect(ReviewListRowView.stateLabel(ReviewState.Cancelled)).toBe("Cancelled");
     });
 
     it("shows the person for a user owner and the step title for AI and automation (QBZ-79)", () => {
@@ -142,40 +131,54 @@ describe("review list pure functions", () => {
             type: "automation"
         });
 
-        expect(getListOwnerLabel(user, "Editorial check", StepState.InReview)).toBe("Marko Babić");
-        expect(getListOwnerLabel(ai, "AI review", StepState.InReview)).toBe("AI review");
-        expect(getListOwnerLabel(automation, "Notify web team", StepState.InReview)).toBe(
-            "Notify web team"
+        expect(ReviewListRowView.ownerLabel(user, "Editorial check", StepState.InReview)).toBe(
+            "Marko Babić"
         );
-        expect(getListOwnerLabel(automation, null, StepState.InReview)).toBe("Send webhook");
+        expect(ReviewListRowView.ownerLabel(ai, "AI review", StepState.InReview)).toBe("AI review");
+        expect(
+            ReviewListRowView.ownerLabel(automation, "Notify web team", StepState.InReview)
+        ).toBe("Notify web team");
+        expect(ReviewListRowView.ownerLabel(automation, null, StepState.InReview)).toBe(
+            "Send webhook"
+        );
     });
 
     it("shows Team pool for an awaiting step without an owner, nothing otherwise (README 8)", () => {
-        expect(getListOwnerLabel(null, "Legal sign-off", StepState.Awaiting)).toBe("Team pool");
-        expect(getListOwnerLabel(null, "Legal sign-off", StepState.Pending)).toBeNull();
-        expect(getListOwnerLabel(null, null, null)).toBeNull();
+        expect(ReviewListRowView.ownerLabel(null, "Legal sign-off", StepState.Awaiting)).toBe(
+            "Team pool"
+        );
+        expect(ReviewListRowView.ownerLabel(null, "Legal sign-off", StepState.Pending)).toBeNull();
+        expect(ReviewListRowView.ownerLabel(null, null, null)).toBeNull();
     });
 
     it("formats the last change (README 8)", () => {
         const now = new Date(2026, 9, 16, 12, 0, 0);
 
-        expect(formatLastChange(new Date(2026, 9, 16, 11, 59, 40).toISOString(), now)).toBe(
+        expect(ReviewTime.lastChange(new Date(2026, 9, 16, 11, 59, 40).toISOString(), now)).toBe(
             "Just now"
         );
-        expect(formatLastChange(new Date(2026, 9, 16, 11, 48).toISOString(), now)).toBe(
+        expect(ReviewTime.lastChange(new Date(2026, 9, 16, 11, 48).toISOString(), now)).toBe(
             "12 min ago"
         );
-        expect(formatLastChange(new Date(2026, 9, 16, 9, 0).toISOString(), now)).toBe("3 h ago");
-        expect(formatLastChange(new Date(2026, 9, 15, 9, 0).toISOString(), now)).toBe("Yesterday");
-        expect(formatLastChange(new Date(2026, 9, 13, 9, 0).toISOString(), now)).toBe("3 days ago");
-        expect(formatLastChange(new Date(2026, 9, 17, 9, 0).toISOString(), now)).toBe("Just now");
-        expect(formatLastChange("not a date", now)).toBe("");
+        expect(ReviewTime.lastChange(new Date(2026, 9, 16, 9, 0).toISOString(), now)).toBe(
+            "3 h ago"
+        );
+        expect(ReviewTime.lastChange(new Date(2026, 9, 15, 9, 0).toISOString(), now)).toBe(
+            "Yesterday"
+        );
+        expect(ReviewTime.lastChange(new Date(2026, 9, 13, 9, 0).toISOString(), now)).toBe(
+            "3 days ago"
+        );
+        expect(ReviewTime.lastChange(new Date(2026, 9, 17, 9, 0).toISOString(), now)).toBe(
+            "Just now"
+        );
+        expect(ReviewTime.lastChange("not a date", now)).toBe("");
     });
 
-    it("builds the list actions from the flags only, through getReviewActions (D5, D54)", () => {
-        expect(getListRowActions(row())).toEqual([]);
+    it("builds the list actions from the flags only, through TargetReviewActions.of (D5, D54)", () => {
+        expect(ReviewListRowView.actions(row())).toEqual([]);
 
-        const actions = getListRowActions(
+        const actions = ReviewListRowView.actions(
             row({
                 stepId: "step-9",
                 flags: {
@@ -202,12 +205,12 @@ describe("review list pure functions", () => {
 
     it("offers Restart on a failed step only with canRestart (Task 11, D34)", () => {
         expect(
-            getListRowActions(row({ stepState: StepState.Failed, flags: { canCancel: true } })).map(
-                action => action.kind
-            )
+            ReviewListRowView.actions(
+                row({ stepState: StepState.Failed, flags: { canCancel: true } })
+            ).map(action => action.kind)
         ).toEqual(["cancel"]);
 
-        const actions = getListRowActions(
+        const actions = ReviewListRowView.actions(
             row({
                 stepId: "step-4",
                 stepState: StepState.Failed,
@@ -228,7 +231,7 @@ describe("review list pure functions", () => {
 
     it("has an empty state per scope, for filters and for a viewer in no team (README 8, QBZ-72, QBZ-73)", () => {
         const empty = (overrides: Partial<ReviewListEmptyParams>) => {
-            return getReviewListEmpty({
+            return ReviewListStateOptions.emptyState({
                 scope: "assignedToMe",
                 state: "inReview",
                 hasFilters: false,
@@ -284,7 +287,7 @@ describe("review list pure functions", () => {
 
     it("names no content model in the filtered empty state of an app without one", () => {
         expect(
-            getReviewListEmpty({
+            ReviewListStateOptions.emptyState({
                 scope: "pool",
                 state: "inReview",
                 hasFilters: true,
@@ -305,7 +308,7 @@ describe("review list pure functions", () => {
         };
         for (const scope of ["all", "myRequests"] as ReviewListScope[]) {
             expect(
-                getReviewListEmpty({
+                ReviewListStateOptions.emptyState({
                     scope,
                     state: "failed",
                     hasFilters: false,
@@ -333,13 +336,13 @@ describe("review list pure functions", () => {
             "Rejected",
             "Force published"
         ]);
-        expect(parseReviewListScope("pool")).toBe("pool");
-        expect(parseReviewListScope("all")).toBe("all");
-        expect(parseReviewListScope("failedSteps")).toBeNull();
-        expect(parseReviewListScope(undefined)).toBeNull();
-        expect(parseReviewListState("failed")).toBe("failed");
-        expect(parseReviewListState("awaiting")).toBeNull();
-        expect(parseReviewListState(null)).toBeNull();
+        expect(ReviewListRoute.parseScope("pool")).toBe("pool");
+        expect(ReviewListRoute.parseScope("all")).toBe("all");
+        expect(ReviewListRoute.parseScope("failedSteps")).toBeNull();
+        expect(ReviewListRoute.parseScope(undefined)).toBeNull();
+        expect(ReviewListRoute.parseState("failed")).toBe("failed");
+        expect(ReviewListRoute.parseState("awaiting")).toBeNull();
+        expect(ReviewListRoute.parseState(null)).toBeNull();
     });
 
     it("lists every scope, All last, as every scope is open to every viewer (B7)", () => {
@@ -355,18 +358,25 @@ describe("review list pure functions", () => {
     it("detects a changed row by step, state, owner, review state and last change", () => {
         const base = row({ id: "r1" });
 
-        expect(hasRowChanged(base, row({ id: "r1" }))).toBe(false);
-        expect(hasRowChanged(base, row({ id: "r1", stepId: "step-2" }))).toBe(true);
-        expect(hasRowChanged(base, row({ id: "r1", stepState: StepState.InReview }))).toBe(true);
+        expect(ReviewListRowView.hasChanged(base, row({ id: "r1" }))).toBe(false);
+        expect(ReviewListRowView.hasChanged(base, row({ id: "r1", stepId: "step-2" }))).toBe(true);
         expect(
-            hasRowChanged(
+            ReviewListRowView.hasChanged(base, row({ id: "r1", stepState: StepState.InReview }))
+        ).toBe(true);
+        expect(
+            ReviewListRowView.hasChanged(
                 base,
                 row({ id: "r1", owner: createActor({ id: "u9", displayName: "X" }) })
             )
         ).toBe(true);
-        expect(hasRowChanged(base, row({ id: "r1", state: ReviewState.Approved }))).toBe(true);
         expect(
-            hasRowChanged(base, row({ id: "r1", lastChangedOn: "2026-10-17T10:00:00.000Z" }))
+            ReviewListRowView.hasChanged(base, row({ id: "r1", state: ReviewState.Approved }))
+        ).toBe(true);
+        expect(
+            ReviewListRowView.hasChanged(
+                base,
+                row({ id: "r1", lastChangedOn: "2026-10-17T10:00:00.000Z" })
+            )
         ).toBe(true);
     });
 
@@ -374,21 +384,33 @@ describe("review list pure functions", () => {
         const early = row({ id: "early", lastChangedOn: "2026-10-16T08:00:00.000Z" });
         const late = row({ id: "late", lastChangedOn: "2026-10-16T09:00:00.000Z" });
 
-        expect(isBeyondRefetchWindow(late, early, "lastChangedOn_ASC")).toBe(true);
-        expect(isBeyondRefetchWindow(early, late, "lastChangedOn_ASC")).toBe(false);
-        expect(isBeyondRefetchWindow(early, late, "lastChangedOn_DESC")).toBe(true);
-        expect(isBeyondRefetchWindow(late, early, "lastChangedOn_DESC")).toBe(false);
-        expect(isBeyondRefetchWindow(late, null, "lastChangedOn_ASC")).toBe(true);
+        expect(ReviewListRowView.isBeyondRefetchWindow(late, early, "lastChangedOn_ASC")).toBe(
+            true
+        );
+        expect(ReviewListRowView.isBeyondRefetchWindow(early, late, "lastChangedOn_ASC")).toBe(
+            false
+        );
+        expect(ReviewListRowView.isBeyondRefetchWindow(early, late, "lastChangedOn_DESC")).toBe(
+            true
+        );
+        expect(ReviewListRowView.isBeyondRefetchWindow(late, early, "lastChangedOn_DESC")).toBe(
+            false
+        );
+        expect(ReviewListRowView.isBeyondRefetchWindow(late, null, "lastChangedOn_ASC")).toBe(true);
 
         const alpha = row({ id: "alpha", title: "  alpha" });
         const beta = row({ id: "beta", title: "Beta" });
-        expect(isBeyondRefetchWindow(beta, alpha, "title_ASC")).toBe(true);
-        expect(isBeyondRefetchWindow(alpha, beta, "title_ASC")).toBe(false);
-        expect(isBeyondRefetchWindow(alpha, beta, "title_DESC")).toBe(true);
-        expect(isBeyondRefetchWindow(beta, alpha, "title_DESC")).toBe(false);
-        expect(isBeyondRefetchWindow(alpha, row({ id: "a2", title: "ALPHA" }), "title_ASC")).toBe(
-            true
-        );
+        expect(ReviewListRowView.isBeyondRefetchWindow(beta, alpha, "title_ASC")).toBe(true);
+        expect(ReviewListRowView.isBeyondRefetchWindow(alpha, beta, "title_ASC")).toBe(false);
+        expect(ReviewListRowView.isBeyondRefetchWindow(alpha, beta, "title_DESC")).toBe(true);
+        expect(ReviewListRowView.isBeyondRefetchWindow(beta, alpha, "title_DESC")).toBe(false);
+        expect(
+            ReviewListRowView.isBeyondRefetchWindow(
+                alpha,
+                row({ id: "a2", title: "ALPHA" }),
+                "title_ASC"
+            )
+        ).toBe(true);
     });
 
     it("resolves a row's binding, URL and content type label, or nothing for an unbound namespace", () => {
@@ -401,7 +423,7 @@ describe("review list pure functions", () => {
             getBinding: (namespace: string) => (namespace === "cms.article" ? binding : null)
         };
 
-        const bound = resolveRowBinding(
+        const bound = ReviewListRowView.binding(
             provider,
             row({ targetRevisionId: "e1#1", modelId: "article" })
         );
@@ -409,7 +431,7 @@ describe("review list pure functions", () => {
         expect(bound.contentUrl).toBe("/c/article?id=e1#1");
         expect(bound.contentTypeLabel).toBe("Type article");
 
-        const unbound = resolveRowBinding(provider, row({ namespace: "other.app" }));
+        const unbound = ReviewListRowView.binding(provider, row({ namespace: "other.app" }));
         expect(unbound).toEqual({
             binding: null,
             contentUrl: null,
@@ -417,7 +439,7 @@ describe("review list pure functions", () => {
             contentTypeIcon: null
         });
 
-        expect(resolveRowBinding(null, row())).toEqual({
+        expect(ReviewListRowView.binding(null, row())).toEqual({
             binding: null,
             contentUrl: null,
             contentTypeLabel: null,
@@ -426,28 +448,28 @@ describe("review list pure functions", () => {
     });
 
     it("counts a search, a content model, Approved and Rejected as filters, not a scope's own state", () => {
-        expect(isFilteredReviewList(false, "inReview")).toBe(false);
-        expect(isFilteredReviewList(false, "all")).toBe(false);
-        expect(isFilteredReviewList(false, "failed")).toBe(false);
-        expect(isFilteredReviewList(false, "approved")).toBe(true);
-        expect(isFilteredReviewList(false, "rejected")).toBe(true);
-        expect(isFilteredReviewList(true, "inReview")).toBe(true);
+        expect(ReviewListRoute.isFiltered(false, "inReview")).toBe(false);
+        expect(ReviewListRoute.isFiltered(false, "all")).toBe(false);
+        expect(ReviewListRoute.isFiltered(false, "failed")).toBe(false);
+        expect(ReviewListRoute.isFiltered(false, "approved")).toBe(true);
+        expect(ReviewListRoute.isFiltered(false, "rejected")).toBe(true);
+        expect(ReviewListRoute.isFiltered(true, "inReview")).toBe(true);
     });
 
     it("resolves the route's scope and state with the defaults and the empty-by-definition fallback", () => {
-        expect(resolveReviewListRoute({ scope: null, state: null })).toEqual({
+        expect(ReviewListRoute.resolve({ scope: null, state: null })).toEqual({
             scope: "assignedToMe",
             state: "inReview"
         });
-        expect(resolveReviewListRoute({ scope: "myRequests", state: null })).toEqual({
+        expect(ReviewListRoute.resolve({ scope: "myRequests", state: null })).toEqual({
             scope: "myRequests",
             state: "all"
         });
-        expect(resolveReviewListRoute({ scope: "pool", state: "approved" })).toEqual({
+        expect(ReviewListRoute.resolve({ scope: "pool", state: "approved" })).toEqual({
             scope: "pool",
             state: "inReview"
         });
-        expect(resolveReviewListRoute({ scope: "all", state: "failed" })).toEqual({
+        expect(ReviewListRoute.resolve({ scope: "all", state: "failed" })).toEqual({
             scope: "all",
             state: "failed"
         });

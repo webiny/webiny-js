@@ -1,21 +1,18 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { isReviewSelectable } from "~/admin/review/domain/isReviewSelectable.js";
+import { ReviewListRows } from "~/admin/review/domain/ReviewListRows.js";
 import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
-import { getDisplayStep } from "~/admin/review/presentation/targetReview/getDisplayStep.js";
-import { getEditorRules } from "~/admin/review/presentation/targetReview/getEditorRules.js";
-import { getReviewKind } from "~/admin/review/presentation/targetReview/getReviewKind.js";
-import { getReviewMessage } from "~/admin/review/presentation/targetReview/getReviewMessage.js";
-import { getReviewStateTag } from "~/admin/review/presentation/targetReview/getReviewStateTag.js";
-import { getStepStateTag } from "~/admin/review/presentation/targetReview/getStepStateTag.js";
+import { TargetReviewFacts } from "~/admin/review/presentation/targetReview/TargetReviewFacts.js";
+import { TargetReviewEditorRules } from "~/admin/review/presentation/targetReview/TargetReviewEditorRules.js";
+import { TargetReviewMessage } from "~/admin/review/presentation/targetReview/TargetReviewMessage.js";
+import { ReviewStateTag } from "~/admin/review/presentation/targetReview/ReviewStateTag.js";
 import { REVIEW_STATE_LABELS } from "~/admin/review/presentation/targetReview/reviewStateLabels.js";
-import { buildTargetReviewViewModel } from "~/admin/review/presentation/targetReview/buildTargetReviewViewModel.js";
-import { getRowPublishDisabledReason } from "~/admin/review/presentation/listActions/getRowPublishDisabledReason.js";
+import { TargetReviewViewModel } from "~/admin/review/presentation/targetReview/TargetReviewViewModel.js";
+import { ListPublishGate } from "~/admin/review/presentation/listActions/ListPublishGate.js";
 import { REVIEW_LIST_STATES } from "~/admin/review/presentation/reviewList/reviewListStates.js";
-import { isFilteredReviewList } from "~/admin/review/presentation/reviewList/isFilteredReviewList.js";
-import { getListReviewStateLabel } from "~/admin/review/presentation/reviewList/getListReviewStateLabel.js";
-import { getAttempts } from "~/admin/review/presentation/reviewDetails/getAttempts.js";
-import { getExpandedStepId } from "~/admin/review/presentation/reviewDetails/getExpandedStepId.js";
+import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewListRoute.js";
+import { ReviewListRowView } from "~/admin/review/presentation/reviewList/ReviewListRowView.js";
+import { ReviewDetailsViewModel } from "~/admin/review/presentation/reviewDetails/ReviewDetailsViewModel.js";
 import { createReview, createReviewWithFlags } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
@@ -53,29 +50,29 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: LABEL
     },
     {
-        site: "getListReviewStateLabel",
-        actual: () => getListReviewStateLabel(ReviewState.Overridden),
+        site: "ReviewListRowView.stateLabel",
+        actual: () => ReviewListRowView.stateLabel(ReviewState.Overridden),
         expected: LABEL
     },
     {
-        site: "getReviewStateTag",
-        actual: () => getReviewStateTag(ReviewState.Overridden),
+        site: "ReviewStateTag.forReview",
+        actual: () => ReviewStateTag.forReview(ReviewState.Overridden),
         expected: { label: LABEL, variant: "warning-light" }
     },
     {
-        site: "getStepStateTag",
-        actual: () => getStepStateTag(StepState.Overridden),
+        site: "ReviewStateTag.forStep",
+        actual: () => ReviewStateTag.forStep(StepState.Overridden),
         expected: { label: LABEL, variant: "warning-light" }
     },
     {
-        site: "getReviewKind",
-        actual: () => getReviewKind("active", review),
+        site: "TargetReviewFacts.kind",
+        actual: () => TargetReviewFacts.kind("active", review),
         expected: "overridden"
     },
     {
-        site: "getEditorRules",
+        site: "TargetReviewEditorRules.of",
         actual: () => {
-            const rules = getEditorRules({
+            const rules = TargetReviewEditorRules.of({
                 status: "active",
                 reviewKind: "overridden",
                 isUnpublished: false,
@@ -86,9 +83,9 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: { publish: true, edit: false }
     },
     {
-        site: "getRowPublishDisabledReason",
+        site: "ListPublishGate.forRow",
         actual: () =>
-            getRowPublishDisabledReason({
+            ListPublishGate.forRow({
                 workflowStatus: "bound",
                 reviewState: ReviewState.Overridden,
                 isUnpublished: false
@@ -96,8 +93,8 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: null
     },
     {
-        site: "isReviewSelectable",
-        actual: () => isReviewSelectable(ReviewState.Overridden),
+        site: "ReviewListRows.isSelectable",
+        actual: () => ReviewListRows.isSelectable(ReviewState.Overridden),
         expected: true
     },
     {
@@ -106,19 +103,19 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: { value: "overridden", label: LABEL }
     },
     {
-        site: "isFilteredReviewList",
-        actual: () => isFilteredReviewList(false, "overridden"),
+        site: "ReviewListRoute.isFiltered",
+        actual: () => ReviewListRoute.isFiltered(false, "overridden"),
         expected: true
     },
     {
-        site: "getAttempts",
-        actual: () => getAttempts(review.steps[0], false)[0].outcome,
+        site: "ReviewDetailsViewModel.attempts",
+        actual: () => ReviewDetailsViewModel.attempts(review.steps[0], false)[0].outcome,
         expected: LABEL
     },
     {
-        site: "getReviewMessage",
+        site: "TargetReviewMessage.of",
         actual: () =>
-            getReviewMessage({
+            TargetReviewMessage.of({
                 status: "active",
                 failureKind: null,
                 review,
@@ -131,9 +128,9 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: "Published without an approved review."
     },
     {
-        site: "getReviewMessage names who force published",
+        site: "TargetReviewMessage.of names who force published",
         actual: () =>
-            getReviewMessage({
+            TargetReviewMessage.of({
                 status: "active",
                 failureKind: null,
                 review: createReview({
@@ -154,9 +151,9 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: "Published by Ana Anić without an approved review."
     },
     {
-        site: "buildTargetReviewViewModel tile",
+        site: "TargetReviewViewModel.build tile",
         actual: () =>
-            buildTargetReviewViewModel({
+            TargetReviewViewModel.build({
                 status: "active",
                 failureKind: null,
                 review: createReviewWithFlags(review),
@@ -183,13 +180,13 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: { reviewState: "overridden", stepState: "overridden" }
     },
     {
-        site: "getDisplayStep",
-        actual: () => getDisplayStep(review)?.step.id,
+        site: "TargetReviewFacts.displayStep",
+        actual: () => TargetReviewFacts.displayStep(review)?.step.id,
         expected: "legal"
     },
     {
-        site: "getExpandedStepId",
-        actual: () => getExpandedStepId(review.steps),
+        site: "ReviewDetailsViewModel.expandedStepId",
+        actual: () => ReviewDetailsViewModel.expandedStepId(review.steps),
         expected: "legal"
     }
 ];

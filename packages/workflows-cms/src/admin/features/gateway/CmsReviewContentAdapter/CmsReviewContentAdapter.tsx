@@ -2,7 +2,7 @@ import React from "react";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
 import { Routes } from "@webiny/app-headless-cms/routes.js";
 import type { ReviewContentRef } from "@webiny/workflows/admin/review/content/IReviewContentAdapter.js";
-import { renderModelIconOrFallback } from "~/admin/utils/renderModelIconOrFallback.js";
+import { ModelIcon } from "~/admin/utils/ModelIcon.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsReviewContentAdapter as AdapterAbstraction } from "./abstractions.js";
 
@@ -38,7 +38,7 @@ class CmsReviewContentAdapterImpl implements AdapterAbstraction.Interface {
 
     renderContentTypeIcon(contentTypeId: string): React.ReactNode {
         const model = this.modelsCache.getItem(item => item.modelId === contentTypeId);
-        return renderModelIconOrFallback(model, contentTypeId);
+        return <ModelIcon model={model} fallbackLabel={contentTypeId} />;
     }
 }
 

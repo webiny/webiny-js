@@ -11,12 +11,12 @@ import { Drawer } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReviewActionDialogs } from "../../actionDialog/components/ReviewActionDialogs.js";
-import { toActionRequest } from "../../actionDialog/toActionRequest.js";
+import { ReviewActionOpen } from "~/admin/review/presentation/actionDialog/ReviewActionOpen.js";
 import { ReviewActionList } from "../../targetReview/components/ReviewActionList.js";
 import { ReviewDetailsPresenterFeature } from "../feature.js";
 import type { ReviewDetailsPresenter } from "../abstractions.js";
 import type { ReviewFieldLabels } from "../abstractions.js";
-import { isToastInteraction } from "../isToastInteraction.js";
+import { ToastInteraction } from "~/admin/review/presentation/reviewDetails/ToastInteraction.js";
 import { ReviewStepRunPanel } from "./ReviewStepRunPanel.js";
 import { ReviewStepItem } from "./ReviewStepItem.js";
 import { ReviewDetailsSkeleton } from "./ReviewDetailsSkeleton.js";
@@ -46,7 +46,7 @@ const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDr
 ) {
     const { presenter, reviewsUrl, onClose, onChanged } = props;
     const { vm } = presenter;
-    const request = toActionRequest(vm.openAction);
+    const request = ReviewActionOpen.toRequest(vm.openAction);
 
     // A conflict means the review changed behind the drawer: reload it and tell the host.
     const handleConflict = async () => {
@@ -120,7 +120,7 @@ const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDr
                 open={true}
                 modal={true}
                 onInteractOutside={event => {
-                    if (isToastInteraction(event.target)) {
+                    if (ToastInteraction.isIn(event.target)) {
                         event.preventDefault();
                     }
                 }}

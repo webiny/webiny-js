@@ -15,8 +15,7 @@ import { usePermissions } from "@webiny/app-website-builder/presentation/securit
 import { WbPageContentReloader } from "~/admin/features/editorReview/WbPageContentReloader.js";
 import { WbPageUnsavedChanges } from "~/admin/features/editorReview/WbPageUnsavedChanges.js";
 import { Routes } from "~/admin/routes.js";
-import { getPageReadOnlyReason } from "./getPageReadOnlyReason.js";
-import { getPageReviewContext } from "./getPageReviewContext.js";
+import { WbPageReviewContext } from "~/admin/Components/PageEditor/WbPageReviewContext.js";
 import type { IPageEditorDocument } from "./pageEditorDocument.js";
 import type { ISelectedPage } from "./pageEditorDocument.js";
 
@@ -42,7 +41,7 @@ export const PageReviewBar = createReactiveComponent(() => {
     );
 
     useEffect(() => {
-        const context = getPageReviewContext(editor, page, canEdit);
+        const context = WbPageReviewContext.of(editor, page, canEdit);
         const contentReloader = new WbPageContentReloader(editor, fullPageCache, getPage);
         const unsavedChanges = new WbPageUnsavedChanges(editor);
         void session.presenter.init({
@@ -57,7 +56,7 @@ export const PageReviewBar = createReactiveComponent(() => {
     }, [session, editor, page.id, fullPageCache, getPage]);
 
     useEffect(() => {
-        const context = getPageReviewContext(editor, page, canEdit);
+        const context = WbPageReviewContext.of(editor, page, canEdit);
         session.presenter.setContext(context);
     }, [session, editor, page.title, page.status, canEdit]);
 
@@ -66,7 +65,7 @@ export const PageReviewBar = createReactiveComponent(() => {
         return null;
     }
 
-    const reason = getPageReadOnlyReason(vm, page.status);
+    const reason = WbPageReviewContext.readOnlyReason(vm, page.status);
     let note: React.ReactElement | null = null;
     if (reason) {
         note = (

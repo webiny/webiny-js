@@ -4,7 +4,7 @@ import { AutoComplete } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { ReviewerPickerPresenter } from "../abstractions.js";
-import { renderReviewerOption } from "./renderReviewerOption.js";
+import { ReviewerOptionRow } from "./ReviewerOptionRow.js";
 
 export interface ReviewerPickerProps {
     presenter: ReviewerPickerPresenter.Interface;
@@ -62,7 +62,7 @@ export const ReviewerPicker = createReactiveComponent(function ReviewerPicker(
                 loadingMessage={"Searching…"}
                 emptyMessage={emptyMessage}
                 initialMessage={emptyMessage}
-                optionRenderer={renderReviewerOption}
+                optionRenderer={option => <ReviewerOptionRow option={option} />}
                 onValueSearch={query => presenter.search(query)}
                 onValueChange={id => presenter.select(id)}
             />

@@ -2,10 +2,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { getStepStartedAt } from "./getStepStartedAt.js";
-import { getStepRunMessage } from "./getStepRunMessage.js";
-import { getStepTagTooltip } from "./getStepTagTooltip.js";
-import { getStepStateTag } from "./getStepStateTag.js";
+import { TargetReviewStep } from "~/admin/review/presentation/targetReview/TargetReviewStep.js";
+import { ReviewStateTag } from "~/admin/review/presentation/targetReview/ReviewStateTag.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { at } from "~/admin/review/testing/at.js";
@@ -16,52 +14,60 @@ import { StepState } from "~/shared/review/StepState.js";
 
 const LUKA = createActor({ id: "user-2", displayName: "Luka Perić" });
 
-describe("getStepStartedAt", () => {
+describe("TargetReviewStep.startedAt", () => {
     it("formats the start of the attempt as hh:mm", () => {
-        expect(getStepStartedAt(createRunningAiStep())).toBe("14:20");
+        expect(TargetReviewStep.startedAt(createRunningAiStep())).toBe("14:20");
     });
 
     it("is null without a start time", () => {
-        expect(getStepStartedAt(createRunningAiStep({ startedOn: null }))).toBeNull();
+        expect(TargetReviewStep.startedAt(createRunningAiStep({ startedOn: null }))).toBeNull();
     });
 
     it("is null for an unparsable start time", () => {
-        expect(getStepStartedAt(createRunningAiStep({ startedOn: "not a date" }))).toBeNull();
+        expect(
+            TargetReviewStep.startedAt(createRunningAiStep({ startedOn: "not a date" }))
+        ).toBeNull();
     });
 });
 
-describe("getStepRunMessage (R263)", () => {
+describe("TargetReviewStep.runMessage (R263)", () => {
     it("reads '{Step} is running.' for a running AI step", () => {
-        expect(getStepRunMessage(createRunningAiStep())).toBe("AI tone check is running.");
+        expect(TargetReviewStep.runMessage(createRunningAiStep())).toBe(
+            "AI tone check is running."
+        );
     });
 
     it("reads the same for a running automation step", () => {
         const step = createRunningAutomationStep();
-        expect(getStepRunMessage(step)).toBe("Notify web team is running.");
+        expect(TargetReviewStep.runMessage(step)).toBe("Notify web team is running.");
     });
 
     it("is null for a running step without a usable start time", () => {
-        expect(getStepRunMessage(createRunningAiStep({ startedOn: null }))).toBeNull();
-        expect(getStepRunMessage(createRunningAiStep({ startedOn: "not a date" }))).toBeNull();
+        expect(TargetReviewStep.runMessage(createRunningAiStep({ startedOn: null }))).toBeNull();
+        expect(
+            TargetReviewStep.runMessage(createRunningAiStep({ startedOn: "not a date" }))
+        ).toBeNull();
     });
 
     it("reads '{Step} failed: {reason}' for a failed step", () => {
-        expect(getStepRunMessage(createFailedAutomationStep())).toBe(
+        expect(TargetReviewStep.runMessage(createFailedAutomationStep())).toBe(
             "Notify web team failed: Webhook returned 503 Service Unavailable"
         );
     });
 
     it("trims the reason", () => {
         expect(
-            getStepRunMessage(createFailedAutomationStep({ comment: "  Provider unavailable.  " }))
+            TargetReviewStep.runMessage(
+                createFailedAutomationStep({ comment: "  Provider unavailable.  " })
+            )
         ).toBe("Notify web team failed: Provider unavailable.");
     });
 
     it("reads '{Step} failed.' for a failed step without a reason (R264)", () => {
-        expect(getStepRunMessage(createFailedAutomationStep({ comment: null }))).toBe(
+        expect(TargetReviewStep.runMessage(createFailedAutomationStep({ comment: null }))).toBe(
             "Notify web team failed."
         );
-        expect(getStepRunMessage(createFailedAutomationStep({ comment: "   " }))).toBe(
+        expect(TargetReviewStep.runMessage(createFailedAutomationStep({ comment: "   " }))).toBe(
             "Notify web team failed."
         );
     });
@@ -72,32 +78,38 @@ describe("getStepRunMessage (R263)", () => {
             owner: LUKA,
             startedOn: at(14, 20)
         });
-        expect(getStepRunMessage(person)).toBeNull();
-        expect(getStepRunMessage(createRunningAiStep({ state: StepState.Approved }))).toBeNull();
+        expect(TargetReviewStep.runMessage(person)).toBeNull();
         expect(
-            getStepRunMessage(createRunningAiStep({ state: StepState.Awaiting, owner: null }))
+            TargetReviewStep.runMessage(createRunningAiStep({ state: StepState.Approved }))
         ).toBeNull();
         expect(
-            getStepRunMessage(createRunningAiStep({ state: StepState.Pending, owner: null }))
+            TargetReviewStep.runMessage(
+                createRunningAiStep({ state: StepState.Awaiting, owner: null })
+            )
+        ).toBeNull();
+        expect(
+            TargetReviewStep.runMessage(
+                createRunningAiStep({ state: StepState.Pending, owner: null })
+            )
         ).toBeNull();
     });
 });
 
-describe("getStepTagTooltip (R264)", () => {
+describe("TargetReviewStep.tagTooltip (R264)", () => {
     it("explains a running step", () => {
-        expect(getStepTagTooltip(createRunningAiStep())).toBe(
+        expect(TargetReviewStep.tagTooltip(createRunningAiStep())).toBe(
             "AI tone check is running since 14:20."
         );
     });
 
     it("explains a failed step", () => {
-        expect(getStepTagTooltip(createFailedAutomationStep())).toBe(
+        expect(TargetReviewStep.tagTooltip(createFailedAutomationStep())).toBe(
             "Notify web team failed. The requester or an operator can restart it."
         );
     });
 
     it("explains a failed step without a reason the same way", () => {
-        expect(getStepTagTooltip(createFailedAutomationStep({ comment: null }))).toBe(
+        expect(TargetReviewStep.tagTooltip(createFailedAutomationStep({ comment: null }))).toBe(
             "Notify web team failed. The requester or an operator can restart it."
         );
     });
@@ -108,15 +120,17 @@ describe("getStepTagTooltip (R264)", () => {
             owner: LUKA,
             startedOn: at(14, 20)
         });
-        expect(getStepTagTooltip(person)).toBeNull();
-        expect(getStepTagTooltip(createRunningAiStep({ state: StepState.Approved }))).toBeNull();
-        expect(getStepTagTooltip(createRunningAiStep({ startedOn: null }))).toBeNull();
+        expect(TargetReviewStep.tagTooltip(person)).toBeNull();
+        expect(
+            TargetReviewStep.tagTooltip(createRunningAiStep({ state: StepState.Approved }))
+        ).toBeNull();
+        expect(TargetReviewStep.tagTooltip(createRunningAiStep({ startedOn: null }))).toBeNull();
     });
 });
 
-describe("getStepStateTag with running (R263)", () => {
+describe("ReviewStateTag.forStep with running (R263)", () => {
     it("is 'Running' with the progress_activity icon for a running in-review step", () => {
-        expect(getStepStateTag(StepState.InReview, true)).toEqual({
+        expect(ReviewStateTag.forStep(StepState.InReview, true)).toEqual({
             label: "Running",
             variant: "accent-light",
             icon: "progress_activity"
@@ -124,12 +138,12 @@ describe("getStepStateTag with running (R263)", () => {
     });
 
     it("gives 'In review' the rate_review icon for a step a person reviews", () => {
-        expect(getStepStateTag(StepState.InReview, false)).toEqual({
+        expect(ReviewStateTag.forStep(StepState.InReview, false)).toEqual({
             label: "In review",
             variant: "accent-light",
             icon: "rate_review"
         });
-        expect(getStepStateTag(StepState.InReview)).toEqual({
+        expect(ReviewStateTag.forStep(StepState.InReview)).toEqual({
             label: "In review",
             variant: "accent-light",
             icon: "rate_review"
@@ -137,12 +151,12 @@ describe("getStepStateTag with running (R263)", () => {
     });
 
     it("ignores running for every other state and keeps Failed with sync_problem (R263)", () => {
-        expect(getStepStateTag(StepState.Failed, true)).toEqual({
+        expect(ReviewStateTag.forStep(StepState.Failed, true)).toEqual({
             label: "Failed",
             variant: "destructive-light",
             icon: "sync_problem"
         });
-        expect(getStepStateTag(StepState.Approved, true)).toEqual({
+        expect(ReviewStateTag.forStep(StepState.Approved, true)).toEqual({
             label: "Approved",
             variant: "success-light"
         });

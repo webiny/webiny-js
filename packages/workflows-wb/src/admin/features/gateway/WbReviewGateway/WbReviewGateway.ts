@@ -13,7 +13,7 @@ import type { RequestReviewParams } from "@webiny/workflows/admin/review/appGate
 import type { WorkflowAppKind } from "@webiny/workflows/admin/domain/WorkflowAppKind.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { ReviewAppGateway as GatewayAbstraction } from "@webiny/workflows/admin/review/appGateway/abstractions.js";
-import { assertWbPageNamespace } from "../assertWbPageNamespace.js";
+import { WbPageNamespace } from "~/shared/WbPageNamespace.js";
 import type { WbOperationResponse } from "../graphql/WbOperationResponse.js";
 import type { BlockingReviewDto } from "@webiny/workflows/admin/review/gateway/dto.js";
 import { CANCEL_WEBSITE_BUILDER_PAGE_REVIEWS_FOR_DELETE } from "../graphql/cancelWebsiteBuilderPageReviewsForDelete.js";
@@ -46,7 +46,7 @@ class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
     async getTargetReview(
         target: ReviewTarget
     ): Promise<ReviewEnvelope<ReviewWithFlagsDto | null>> {
-        assertWbPageNamespace(target.namespace);
+        WbPageNamespace.assert(target.namespace);
 
         const response = await this.client.execute<
             WbOperationResponse<
@@ -64,7 +64,7 @@ class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
     async listStepCandidates(
         params: ListStepCandidatesParams
     ): Promise<ReviewEnvelope<StepCandidateDto[]>> {
-        assertWbPageNamespace(params.target.namespace);
+        WbPageNamespace.assert(params.target.namespace);
 
         const response = await this.client.execute<
             WbOperationResponse<
@@ -104,7 +104,7 @@ class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async requestReview(params: RequestReviewParams): Promise<ReviewEnvelope<ReviewDto>> {
-        assertWbPageNamespace(params.target.namespace);
+        WbPageNamespace.assert(params.target.namespace);
 
         const response = await this.client.execute<
             WbOperationResponse<"requestWebsiteBuilderPageReview", ReviewEnvelope<ReviewDto>>
@@ -128,7 +128,7 @@ class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async cancelForDelete(params: CancelForDeleteParams): Promise<ReviewEnvelope<ReviewDto[]>> {
-        assertWbPageNamespace(params.namespace);
+        WbPageNamespace.assert(params.namespace);
 
         const response = await this.client.execute<
             WbOperationResponse<

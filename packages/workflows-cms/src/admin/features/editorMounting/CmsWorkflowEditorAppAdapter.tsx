@@ -2,7 +2,8 @@ import React from "react";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import { CmsReviewContentAdapter } from "~/admin/features/gateway/CmsReviewContentAdapter/abstractions.js";
-import { renderModelIconOrFallback } from "~/admin/utils/renderModelIconOrFallback.js";
+import { ModelIcon } from "~/admin/utils/ModelIcon.js";
+import { CmsFolderType } from "~/shared/CmsFolderType.js";
 import { CmsWorkflowEditorAppAdapter as AdapterAbstraction } from "./abstractions.js";
 
 /*
@@ -34,11 +35,11 @@ class CmsWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
             return null;
         }
 
-        return renderModelIconOrFallback(model, modelId);
+        return <ModelIcon model={model} fallbackLabel={modelId} />;
     }
 
     getFolderType(modelId: string | null): string {
-        return `cms:${modelId ?? ""}`;
+        return CmsFolderType.forModel(modelId ?? "").toString();
     }
 }
 

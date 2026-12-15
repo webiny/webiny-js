@@ -8,7 +8,7 @@ import { SegmentedControl } from "@webiny/admin-ui";
 import { Skeleton } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
-import { getReviewListEmpty } from "~/admin/review/presentation/reviewList/getReviewListEmpty.js";
+import { ReviewListStateOptions } from "~/admin/review/presentation/reviewList/ReviewListStateOptions.js";
 import type { ReviewWidgetKind } from "../abstractions.js";
 import type { ReviewWidgetTab } from "../abstractions.js";
 import { ReviewWidgetPresenterFeature } from "../feature.js";
@@ -92,7 +92,7 @@ export const ReviewWidgetCard = createReactiveComponent((props: ReviewWidgetCard
             />
         );
     } else if (vm.empty) {
-        const empty = getReviewListEmpty({
+        const empty = ReviewListStateOptions.emptyState({
             scope,
             state,
             hasFilters: false,

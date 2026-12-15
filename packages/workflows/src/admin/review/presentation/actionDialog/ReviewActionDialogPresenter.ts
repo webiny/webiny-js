@@ -15,11 +15,9 @@ import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 import { ReviewActionDialogPresenter as Abstraction } from "./abstractions.js";
 import type { ReviewActionConflictVm } from "./abstractions.js";
 import type { ReviewActionDialogInitParams } from "./abstractions.js";
-import { getActionDialogCopy } from "./getActionDialogCopy.js";
-import { getConflictMessage } from "./getConflictMessage.js";
-import { getNextStepTitle } from "./getNextStepTitle.js";
-import { classifyReviewActionError } from "./classifyReviewActionError.js";
-import { getActionErrorMessage } from "./getActionErrorMessage.js";
+import { ReviewActionDialogCopy } from "~/admin/review/presentation/actionDialog/ReviewActionDialogCopy.js";
+import { ReviewActionConflict } from "~/admin/review/presentation/actionDialog/ReviewActionConflict.js";
+import { ReviewActionError } from "~/admin/review/presentation/actionDialog/ReviewActionError.js";
 import { GENERIC_ERROR } from "./reviewErrorMessages.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
 
@@ -118,7 +116,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             };
         }
 
-        const copy = getActionDialogCopy({
+        const copy = ReviewActionDialogCopy.of({
             kind: params.request.kind,
             review: review.review,
             stepId: params.request.stepId,
@@ -275,7 +273,10 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             if (result.isFail()) {
                 error = result.error;
             } else {
-                toast = { ...toast, nextStepTitle: getNextStepTitle(result.value) };
+                toast = {
+                    ...toast,
+                    nextStepTitle: ReviewActionDialogCopy.nextStepTitle(result.value)
+                };
             }
         } else if (request.kind === "reject") {
             toast = { kind: "rejected", stepTitle, personName: null, reviewsUrl };
@@ -304,7 +305,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                 return;
             }
 
-            const errorKind = classifyReviewActionError(error);
+            const errorKind = ReviewActionError.classify(error);
 
             if (errorKind === "targetSync") {
                 /*
@@ -318,7 +319,10 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                         return;
                     }
                     if (fresh) {
-                        toast = { ...toast, nextStepTitle: getNextStepTitle(fresh.review) };
+                        toast = {
+                            ...toast,
+                            nextStepTitle: ReviewActionDialogCopy.nextStepTitle(fresh.review)
+                        };
                     }
                 }
                 toast = { ...toast, contentNotUpdated: true };
@@ -328,7 +332,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                     return;
                 }
                 const now = new Date();
-                const message = getConflictMessage({
+                const message = ReviewActionConflict.message({
                     kind: request.kind,
                     stepId: request.stepId,
                     review: fresh ? fresh.review : null,
@@ -344,7 +348,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                 this.applyFieldError(error.message);
                 return;
             } else {
-                this.applyDialogError(getActionErrorMessage(errorKind, error));
+                this.applyDialogError(ReviewActionError.message(errorKind, error));
                 return;
             }
         }
@@ -414,8 +418,8 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             this.dialogError = GENERIC_ERROR;
             return;
         }
-        const errorKind = classifyReviewActionError(error);
-        this.dialogError = getActionErrorMessage(errorKind, error);
+        const errorKind = ReviewActionError.classify(error);
+        this.dialogError = ReviewActionError.message(errorKind, error);
     }
 
     private startSubmit(): void {
@@ -433,7 +437,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
         const params = this.params;
         const before = this.review;
         if (params && before) {
-            const copy = getActionDialogCopy({
+            const copy = ReviewActionDialogCopy.of({
                 kind: params.request.kind,
                 review: before.review,
                 stepId: params.request.stepId,

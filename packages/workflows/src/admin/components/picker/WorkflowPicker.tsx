@@ -4,16 +4,13 @@ import { AutoComplete } from "@webiny/admin-ui";
 import type { IconElement } from "@webiny/admin-ui";
 import { Alert } from "@webiny/admin-ui";
 import type { PickerOption } from "./PickerOption.js";
-import { getPickerEmptyMessage } from "./getPickerEmptyMessage.js";
-import { limitPickerOptions } from "./limitPickerOptions.js";
+import { PickerOptions } from "./PickerOptions.js";
 import type { PickerFieldIcon } from "./PickerFieldIcon.js";
 import type { PickerSize } from "./PickerSize.js";
 import { PickerFieldIconView } from "./PickerFieldIconView.js";
 import { PickerOptionIconView } from "./PickerOptionIconView.js";
 import { PICKER_ANY_VALUE } from "./pickerTexts.js";
-import { renderPickerOption } from "./renderPickerOption.js";
-import { resolvePickerSelection } from "./resolvePickerSelection.js";
-import { toPickerCommandOptions } from "./toPickerCommandOptions.js";
+import { PickerOptionRow } from "./PickerOptionRow.js";
 import { usePickerRemountKey } from "./usePickerRemountKey.js";
 import { usePickerFocusRestore } from "./usePickerFocusRestore.js";
 import { usePickerSearchReset } from "./usePickerSearchReset.js";
@@ -67,17 +64,17 @@ export const WorkflowPicker = (props: WorkflowPickerProps) => {
     const anyAsValue = props.anyAsValue ?? false;
     const [query, setQuery] = useState("");
 
-    const limited = limitPickerOptions(options);
+    const limited = PickerOptions.limit(options);
     const ids = value === null ? [] : [value];
-    const chosen = resolvePickerSelection(ids, selected ? [selected] : [], options);
-    const commandOptions = toPickerCommandOptions(
+    const chosen = PickerOptions.resolveSelection(ids, selected ? [selected] : [], options);
+    const commandOptions = PickerOptions.commandOptions(
         chosen,
         limited.options,
         limited.hasMore,
         query,
         anyLabel
     );
-    const emptyMessage = getPickerEmptyMessage(query);
+    const emptyMessage = PickerOptions.emptyMessage(query);
     const validation = error === null ? undefined : { isValid: false, message: error };
     const warning = chosen.length > 0 ? chosen[0].warning : null;
     const remountKey = usePickerRemountKey(chosen);
@@ -152,7 +149,7 @@ export const WorkflowPicker = (props: WorkflowPickerProps) => {
                 shouldFilter={!anyAsValue}
                 emptyMessage={emptyMessage}
                 initialMessage={emptyMessage}
-                optionRenderer={renderPickerOption}
+                optionRenderer={option => <PickerOptionRow option={option} />}
                 validation={validation}
                 onOpenChange={handleOpenChange}
                 onValueSearch={handleSearch}

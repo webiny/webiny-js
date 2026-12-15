@@ -6,8 +6,7 @@ import { AdminLayout } from "@webiny/app-admin";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useRoute } from "@webiny/app-admin";
 import { ReviewListView } from "~/admin/review/presentation/reviewList/components/ReviewListView.js";
-import { parseReviewListScope } from "~/admin/review/presentation/reviewList/parseReviewListScope.js";
-import { parseReviewListState } from "~/admin/review/presentation/reviewList/parseReviewListState.js";
+import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewListRoute.js";
 import type { ReviewListRouteParams } from "~/admin/review/presentation/reviewList/abstractions.js";
 import type { ReviewContentReviewsRouteProps } from "./ReviewContentReviewsRoute.js";
 
@@ -20,8 +19,10 @@ export const ReviewContentReviewsPage = createReactiveComponent(
         // its default (an unavailable scope or an empty-by-definition pair too).
         const scopeParam = matched?.params?.scope;
         const stateParam = matched?.params?.state;
-        const scope = typeof scopeParam === "string" ? parseReviewListScope(scopeParam) : null;
-        const state = typeof stateParam === "string" ? parseReviewListState(stateParam) : null;
+        const scope =
+            typeof scopeParam === "string" ? ReviewListRoute.parseScope(scopeParam) : null;
+        const state =
+            typeof stateParam === "string" ? ReviewListRoute.parseState(stateParam) : null;
 
         // A choice in the list replaces the query, without a history entry per click.
         const onRouteChange = (params: ReviewListRouteParams) => {

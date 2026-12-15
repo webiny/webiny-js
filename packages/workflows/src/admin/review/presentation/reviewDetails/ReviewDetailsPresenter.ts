@@ -8,15 +8,13 @@ import { GetStepRunUseCase } from "~/admin/review/useCases/getStepRun/abstractio
 import { WorkflowsPermission } from "~/admin/domain/permissions/WorkflowsPermission.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 import type { ReviewStepRunInfo } from "~/admin/review/domain/types.js";
-import { classifyReviewActionError } from "../actionDialog/classifyReviewActionError.js";
-import { getActionErrorMessage } from "../actionDialog/getActionErrorMessage.js";
+import { ReviewActionError } from "~/admin/review/presentation/actionDialog/ReviewActionError.js";
 import type { TargetReviewActionKind } from "../targetReview/abstractions.js";
 import type { TargetReviewOpenAction } from "../targetReview/abstractions.js";
 import { ReviewDetailsPresenter as Abstraction } from "./abstractions.js";
 import type { ReviewDetailsInitParams } from "./abstractions.js";
 import type { ReviewDetailsStatus } from "./abstractions.js";
-import { buildReviewDetailsViewModel } from "./buildReviewDetailsViewModel.js";
-import { getStepRunPanel } from "./getStepRunPanel.js";
+import { ReviewDetailsViewModel } from "~/admin/review/presentation/reviewDetails/ReviewDetailsViewModel.js";
 
 const LOAD_FAILED_MESSAGE = "The server did not respond. Try again in a moment.";
 
@@ -82,13 +80,13 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
     get vm(): Abstraction.ViewModel {
         const identity = this.identityContext.getIdentity();
         const permissions = WorkflowsPermission.fromIdentity(identity).toSet();
-        const stepRun = getStepRunPanel({
+        const stepRun = ReviewDetailsViewModel.stepRunPanel({
             open: this.stepRunOpen,
             loading: this.stepRunLoading,
             error: this.stepRunError,
             info: this.stepRunInfo
         });
-        return buildReviewDetailsViewModel({
+        return ReviewDetailsViewModel.build({
             status: this.status,
             review: this.review,
             error: this.error,
@@ -261,8 +259,8 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
     private applyStepRunFailure(error: BaseError<any>): void {
         this.stepRunLoading = false;
         this.stepRunInfo = null;
-        const errorKind = classifyReviewActionError(error);
-        this.stepRunError = getActionErrorMessage(errorKind, error, LOAD_FAILED_MESSAGE);
+        const errorKind = ReviewActionError.classify(error);
+        this.stepRunError = ReviewActionError.message(errorKind, error, LOAD_FAILED_MESSAGE);
     }
 
     private resetStepRun(): void {
@@ -314,8 +312,8 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         this.refreshQueued = false;
         this.review = null;
         this.status = "failed";
-        const errorKind = classifyReviewActionError(error);
-        this.error = getActionErrorMessage(errorKind, error, LOAD_FAILED_MESSAGE);
+        const errorKind = ReviewActionError.classify(error);
+        this.error = ReviewActionError.message(errorKind, error, LOAD_FAILED_MESSAGE);
     }
 }
 

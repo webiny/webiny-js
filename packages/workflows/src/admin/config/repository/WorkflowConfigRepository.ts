@@ -10,10 +10,7 @@ import type { EditorStepType } from "~/admin/editor/domain/types.js";
 import type { NotificationTransport } from "~/admin/editor/domain/types.js";
 import type { WorkflowTeamList } from "~/admin/editor/domain/types.js";
 import type { WorkflowUserList } from "~/admin/editor/domain/types.js";
-import { mapAiTool } from "~/admin/editor/gateway/mapAiTool.js";
-import { mapAutomationDefinition } from "~/admin/editor/gateway/mapAutomationDefinition.js";
-import { mapEditorStepType } from "~/admin/editor/gateway/mapEditorStepType.js";
-import { mapWorkflowUserList } from "~/admin/editor/gateway/mapWorkflowUserList.js";
+import { EditorDtoMapper } from "~/admin/editor/gateway/EditorDtoMapper.js";
 import { WorkflowConfigRepository as RepositoryAbstraction } from "./abstractions.js";
 
 /*
@@ -27,14 +24,14 @@ class WorkflowConfigRepositoryImpl implements RepositoryAbstraction.Interface {
     public listStepTypes(): RepositoryAbstraction.Return<EditorStepType[]> {
         return this.call(async () => {
             const dtos = await this.gateway.listStepTypes();
-            return dtos.map(mapEditorStepType);
+            return dtos.map(EditorDtoMapper.stepType);
         });
     }
 
     public listAutomationDefinitions(): RepositoryAbstraction.Return<AutomationDefinition[]> {
         return this.call(async () => {
             const dtos = await this.gateway.listAutomationDefinitions();
-            return dtos.map(mapAutomationDefinition);
+            return dtos.map(EditorDtoMapper.automationDefinition);
         });
     }
 
@@ -53,7 +50,7 @@ class WorkflowConfigRepositoryImpl implements RepositoryAbstraction.Interface {
     ): RepositoryAbstraction.Return<WorkflowUserList> {
         return this.call(async () => {
             const dto = await this.gateway.listUsers(params);
-            return mapWorkflowUserList(dto);
+            return EditorDtoMapper.userList(dto);
         });
     }
 
@@ -64,7 +61,7 @@ class WorkflowConfigRepositoryImpl implements RepositoryAbstraction.Interface {
     public listAiTools(): RepositoryAbstraction.Return<AiTool[]> {
         return this.call(async () => {
             const dtos = await this.gateway.listAiTools();
-            return dtos.map(mapAiTool);
+            return dtos.map(EditorDtoMapper.aiTool);
         });
     }
 

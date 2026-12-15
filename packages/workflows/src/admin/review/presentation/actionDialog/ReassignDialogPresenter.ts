@@ -12,9 +12,8 @@ import { ReassignDialogPresenter as Abstraction } from "./reassignAbstractions.j
 import type { ReassignNobodyVm } from "./reassignAbstractions.js";
 import type { ReassignDialogInitParams } from "./reassignAbstractions.js";
 import type { ReviewActionConflictVm } from "./abstractions.js";
-import { classifyReviewActionError } from "./classifyReviewActionError.js";
-import { getActionErrorMessage } from "./getActionErrorMessage.js";
-import { getConflictMessage } from "./getConflictMessage.js";
+import { ReviewActionError } from "~/admin/review/presentation/actionDialog/ReviewActionError.js";
+import { ReviewActionConflict } from "~/admin/review/presentation/actionDialog/ReviewActionConflict.js";
 import { GENERIC_ERROR } from "./reviewErrorMessages.js";
 
 const NOBODY = "Nobody else is eligible to review this step.";
@@ -213,7 +212,7 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
             }
 
             const error = result.error;
-            const errorKind = classifyReviewActionError(error);
+            const errorKind = ReviewActionError.classify(error);
 
             if (errorKind === "targetSync") {
                 contentNotUpdated = true;
@@ -226,7 +225,7 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
                     return;
                 }
                 const now = new Date();
-                const message = getConflictMessage({
+                const message = ReviewActionConflict.message({
                     kind: "reassign",
                     stepId: request.stepId,
                     review: fresh ? fresh.review : null,
@@ -242,7 +241,7 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
                 this.applyFieldError(error.message);
                 return;
             } else {
-                this.applyDialogError(getActionErrorMessage(errorKind, error));
+                this.applyDialogError(ReviewActionError.message(errorKind, error));
                 return;
             }
         }
@@ -307,8 +306,8 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
             this.dialogError = GENERIC_ERROR;
             return;
         }
-        const errorKind = classifyReviewActionError(error);
-        this.dialogError = getActionErrorMessage(errorKind, error);
+        const errorKind = ReviewActionError.classify(error);
+        this.dialogError = ReviewActionError.message(errorKind, error);
     }
 
     private startSubmit(): void {

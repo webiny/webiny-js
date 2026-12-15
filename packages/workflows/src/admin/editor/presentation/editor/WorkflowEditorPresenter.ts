@@ -38,8 +38,8 @@ import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { EditorStepDraft } from "~/admin/editor/model/EditorStepDraft.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 import { StepType } from "~/admin/domain/workflow/StepType.js";
-import { getStepTypeOptions } from "~/admin/editor/model/getStepTypeOptions.js";
-import type { StepTypeOption } from "~/admin/editor/model/getStepTypeOptions.js";
+import { StepTypeOptions } from "~/admin/editor/model/StepTypeOptions.js";
+import type { StepTypeOption } from "~/admin/editor/model/StepTypeOptions.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import type { StepContext } from "~/admin/editor/model/StepContext.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
@@ -713,7 +713,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         if (params === null || row === null) {
             return [];
         }
-        return getStepTypeOptions({
+        return StepTypeOptions.of({
             stepTypes: this.options.vm.stepTypes.items,
             automations: this.options.vm.automations.items,
             namespace: row.model,

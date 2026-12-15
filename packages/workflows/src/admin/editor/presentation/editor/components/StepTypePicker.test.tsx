@@ -8,7 +8,7 @@ import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
-import type { StepTypeOption } from "~/admin/editor/model/getStepTypeOptions.js";
+import type { StepTypeOption } from "~/admin/editor/model/StepTypeOptions.js";
 import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
 import { StepTypePicker } from "./StepTypePicker.js";
 import type { StepTypePickerProps } from "./StepTypePicker.js";

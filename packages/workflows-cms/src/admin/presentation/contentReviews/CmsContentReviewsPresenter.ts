@@ -7,7 +7,7 @@ import { CmsContentReviewsPresenter as Abstraction } from "./abstractions.js";
 import type { CmsContentTypeOption } from "./abstractions.js";
 import type { ContentType } from "./abstractions.js";
 import type { ListedModel } from "./abstractions.js";
-import { toContentTypes } from "./toContentTypes.js";
+import { ContentTypes } from "~/admin/presentation/contentReviews/ContentTypes.js";
 
 type PrivateMembers = "listModels" | "notifications" | "identityContext" | "pending";
 
@@ -95,7 +95,7 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
         this.pending = null;
         this.pendingFor = null;
         this.loadedFor = userId;
-        this._contentTypes = toContentTypes(models);
+        this._contentTypes = ContentTypes.fromModels(models);
         this._loading = false;
     }
 

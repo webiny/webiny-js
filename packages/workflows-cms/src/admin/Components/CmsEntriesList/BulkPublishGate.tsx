@@ -5,11 +5,11 @@ import { useContentEntriesPresenter } from "@webiny/app-headless-cms/exports/adm
 import { useModel } from "@webiny/app-headless-cms/admin/components/ModelProvider/index.js";
 import { usePermission } from "@webiny/app-headless-cms/admin/hooks/usePermission.js";
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
-import { getSelectionPublishDisabledReason } from "@webiny/workflows/admin/review/presentation/listActions/getSelectionPublishDisabledReason.js";
+import { ListPublishGate } from "@webiny/workflows/admin/review/presentation/listActions/ListPublishGate.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 import { BulkPublishBlocked } from "./BulkPublishBlocked.js";
-import { toListPublishRow } from "./toListPublishRow.js";
+import { CmsListPublishRow } from "~/admin/Components/CmsEntriesList/CmsListPublishRow.js";
 
 export interface BulkPublishGateProps {
     children?: React.ReactNode;
@@ -39,8 +39,8 @@ export const BulkPublishGate = createReactiveComponent((props: BulkPublishGatePr
         .filter(row => {
             return selection.selectedIds.has(row.id);
         })
-        .map(toListPublishRow);
-    const reason = getSelectionPublishDisabledReason({
+        .map(CmsListPublishRow.fromEntry);
+    const reason = ListPublishGate.forSelection({
         workflowStatus: presenter.vm.status,
         rows: selectedRows,
         allSelected: selection.allSelected,

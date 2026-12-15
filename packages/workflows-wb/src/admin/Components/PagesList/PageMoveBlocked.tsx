@@ -3,7 +3,6 @@ import { Tooltip } from "@webiny/admin-ui";
 import { OptionsMenuItem } from "@webiny/app-admin";
 import { ReactComponent as MoveIcon } from "@webiny/icons/exit_to_app.svg";
 import { MOVE_BLOCKED_IN_REVIEW } from "@webiny/workflows/admin/review/presentation/targetReview/moveBlockedInReview.js";
-import { ignoreAction } from "./ignoreAction.js";
 
 /*
  * The row's "Move" shown disabled while the page is in review (the Headless CMS list does the
@@ -22,7 +21,7 @@ export const PageMoveBlocked = () => {
                         icon={<MoveIcon />}
                         label={"Move"}
                         disabled={true}
-                        onAction={ignoreAction}
+                        onAction={() => {}}
                     />
                 }
             />

@@ -7,7 +7,7 @@ import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createReviewDto } from "~/admin/review/testing/reviewFixtures.js";
 import { createStepDto } from "~/admin/review/testing/reviewFixtures.js";
-import { mapReview } from "~/admin/review/gateway/mapReview.js";
+import { ReviewDtoMapper } from "~/admin/review/gateway/ReviewDtoMapper.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
 import { StepState } from "~/shared/review/StepState.js";
 
@@ -29,7 +29,7 @@ describe("SystemWorkflow", () => {
     });
 
     it("derives approved from an approved current step", () => {
-        const review = mapReview(
+        const review = ReviewDtoMapper.review(
             createReviewDto({
                 state: "approved",
                 currentStepId: "step-2",
@@ -51,7 +51,7 @@ describe("SystemWorkflow", () => {
     });
 
     it("derives rejected from a rejected current step", () => {
-        const review = mapReview(
+        const review = ReviewDtoMapper.review(
             createReviewDto({
                 state: "rejected",
                 currentStepId: "step-2",
@@ -70,7 +70,7 @@ describe("SystemWorkflow", () => {
     });
 
     it("keeps an in-review step as in progress", () => {
-        const review = mapReview(
+        const review = ReviewDtoMapper.review(
             createReviewDto({
                 currentStepId: "step-1",
                 currentStepState: "inReview",
@@ -91,7 +91,9 @@ describe("SystemWorkflow", () => {
     });
 
     it("takes the first step that is not approved, whatever currentStepId says (server rule)", () => {
-        const review = mapReview(createReviewDto({ currentStepId: null, currentStepState: null }));
+        const review = ReviewDtoMapper.review(
+            createReviewDto({ currentStepId: null, currentStepState: null })
+        );
 
         expect(SystemWorkflow.fromReview(review)).toEqual({
             workflowId: "workflow-1",
@@ -103,7 +105,7 @@ describe("SystemWorkflow", () => {
     });
 
     it("skips every approved step before the current one", () => {
-        const review = mapReview(
+        const review = ReviewDtoMapper.review(
             createReviewDto({
                 currentStepId: "step-1",
                 steps: [

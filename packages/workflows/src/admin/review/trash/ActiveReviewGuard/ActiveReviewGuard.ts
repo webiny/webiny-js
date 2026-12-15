@@ -9,9 +9,7 @@ import type { ActiveReviewConfirmBlockingParams } from "./abstractions.js";
 import type { ActiveReviewGuardResultParams } from "./abstractions.js";
 import type { ActiveReviewWarningDialogParams } from "./abstractions.js";
 import { ACTIVE_REVIEW_WARNING_DIALOG } from "../constants.js";
-import { distinctReviewTargets } from "../distinctReviewTargets.js";
-import { mergeBlockingReviews } from "../mergeBlockingReviews.js";
-import { parseActiveReviewOnTrash } from "../parseActiveReviewOnTrash.js";
+import { BlockingReviews } from "~/admin/review/trash/BlockingReviews.js";
 import { REVIEW_TOAST_DURATION } from "~/admin/review/toasts/constants.js";
 import { REVIEW_TOAST_POSITION } from "~/admin/review/toasts/constants.js";
 import { CancelReviewsForDeleteUseCase } from "~/admin/review/useCases/cancelReviewsForDelete/abstractions.js";
@@ -42,7 +40,7 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
             return result;
         }
 
-        const data = parseActiveReviewOnTrash(result.error);
+        const data = BlockingReviews.parse(result.error);
         if (!data) {
             return result;
         }
@@ -54,7 +52,7 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
         }
 
         // On confirm each distinct target is cancelled and the action repeated once.
-        const targets = distinctReviewTargets(data.reviews);
+        const targets = BlockingReviews.distinctTargets(data.reviews);
         const confirmed = await this.confirmWarning<TValue>({
             reviews: data.reviews,
             action: data.action,
@@ -115,7 +113,7 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
      * Cancels the reviews of each distinct target; stops at the first failed cancel.
      */
     private async cancelTargets(
-        targets: ReturnType<typeof distinctReviewTargets>,
+        targets: ReturnType<typeof BlockingReviews.distinctTargets>,
         targetRevisionId: string | null,
         action: ReviewActiveOnTrashAction
     ): Promise<Result<void, CancelReviewsForDeleteUseCase.Error>> {
@@ -152,7 +150,7 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
             return;
         }
 
-        const reviews = mergeBlockingReviews(collected);
+        const reviews = BlockingReviews.merge(collected);
         const action = collected[0].action;
         const blockedIds = reviews.map(review => review.targetId);
         const blockedTargetIds = new Set(blockedIds);
@@ -186,7 +184,7 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
     async confirmBlocking(params: ActiveReviewConfirmBlockingParams): Promise<boolean> {
         const { reviews, action, afterCancel } = params;
 
-        const targets = distinctReviewTargets(reviews);
+        const targets = BlockingReviews.distinctTargets(reviews);
         const confirmed = await this.confirmWarning<void>({
             reviews,
             action,

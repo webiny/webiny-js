@@ -1,6 +1,6 @@
 import type { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
 import { TableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/abstractions.js";
-import { isReviewSelectable } from "@webiny/workflows/admin/review/domain/isReviewSelectable.js";
+import { ReviewListRows } from "@webiny/workflows/admin/review/domain/ReviewListRows.js";
 import "~/admin/types.js";
 
 class WbReviewTableRowMapperDecoratorImpl implements TableRowMapper.Interface {
@@ -10,7 +10,7 @@ class WbReviewTableRowMapperDecoratorImpl implements TableRowMapper.Interface {
         const row = this.decoratee.fromPage(page);
 
         const reviewState = page.system?.workflow?.reviewState ?? null;
-        if (isReviewSelectable(reviewState)) {
+        if (ReviewListRows.isSelectable(reviewState)) {
             return row;
         }
 

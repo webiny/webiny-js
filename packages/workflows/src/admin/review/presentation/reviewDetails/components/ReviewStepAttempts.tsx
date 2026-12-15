@@ -7,15 +7,15 @@ import { HasPermission } from "@webiny/background-tasks/admin/presentation/secur
 import type { ReviewAttemptVm } from "../abstractions.js";
 import type { AttemptOutcomeTone } from "../AttemptOutcomeTone.js";
 import type { TargetReviewTagVariant } from "../../targetReview/abstractions.js";
-import { getStepStateTag } from "../../targetReview/getStepStateTag.js";
+import { ReviewStateTag } from "~/admin/review/presentation/targetReview/ReviewStateTag.js";
 import { StepState } from "~/shared/review/StepState.js";
 
 const OUTCOME_VARIANTS: Record<AttemptOutcomeTone, TargetReviewTagVariant> = {
     failed: "destructive-light",
     approved: "success-light",
-    rejected: getStepStateTag(StepState.Rejected).variant,
+    rejected: ReviewStateTag.forStep(StepState.Rejected).variant,
     running: "accent-light",
-    overridden: getStepStateTag(StepState.Overridden).variant
+    overridden: ReviewStateTag.forStep(StepState.Overridden).variant
 };
 
 export interface ReviewStepAttemptsProps {

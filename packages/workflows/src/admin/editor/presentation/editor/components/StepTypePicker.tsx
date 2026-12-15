@@ -4,7 +4,7 @@ import { Icon } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as LockIcon } from "@webiny/icons/lock.svg";
-import type { StepTypeOption } from "~/admin/editor/model/getStepTypeOptions.js";
+import type { StepTypeOption } from "~/admin/editor/model/StepTypeOptions.js";
 import { StepType } from "~/admin/domain/workflow/StepType.js";
 import { StepTypeIcon } from "./StepTypeIcon.js";
 

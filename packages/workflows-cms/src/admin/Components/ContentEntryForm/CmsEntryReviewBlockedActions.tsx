@@ -7,7 +7,6 @@ import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentat
 import { ReviewTooltip } from "@webiny/workflows/admin/review/presentation/targetReview/components/ReviewTooltip.js";
 import { useCmsEntryReview } from "~/admin/features/editorReview/useCmsEntryReview.js";
 import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
-import { ignoreAction } from "../ignoreAction.js";
 
 const { Actions } = InternalContentEntryEditorConfig;
 
@@ -44,7 +43,7 @@ const BlockedActions = createReactiveComponent(() => {
                         <ButtonSecondary
                             aria-disabled={true}
                             aria-describedby={describedBy}
-                            onAction={ignoreAction}
+                            onAction={() => {}}
                         >
                             {"Save"}
                         </ButtonSecondary>
@@ -53,7 +52,7 @@ const BlockedActions = createReactiveComponent(() => {
                         <ButtonPrimary
                             aria-disabled={true}
                             aria-describedby={describedBy}
-                            onAction={ignoreAction}
+                            onAction={() => {}}
                         >
                             {"Publish"}
                         </ButtonPrimary>

@@ -1,7 +1,7 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import { requireEnvelopeData } from "~/admin/gateway/requireEnvelopeData.js";
+import { ApiEnvelope } from "~/admin/gateway/ApiEnvelope.js";
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import { ReviewAppGateway } from "~/admin/review/appGateway/abstractions.js";
 import type { BlockingReviewDto } from "./dto.js";
@@ -68,7 +68,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async listWorkflows(app: WorkflowAppKind): Promise<WorkflowDto[]> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forApp(app).listWorkflows();
         });
         return data;
@@ -83,7 +83,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async getReview(params: GetReviewParams): Promise<ReviewWithFlagsDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"getReview", ReviewEnvelope<ReviewWithFlagsDto>>
             >({
@@ -96,7 +96,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async listStepCandidates(params: ListStepCandidatesParams): Promise<StepCandidateDto[]> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forNamespace(params.target.namespace).listStepCandidates(params);
         });
         return data;
@@ -105,7 +105,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     async listReviewStepCandidates(
         params: ListReviewStepCandidatesParams
     ): Promise<StepCandidateDto[]> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<
                     "listReviewStepCandidates",
@@ -142,7 +142,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async listReviews(params: ListReviewsGatewayParams): Promise<ReviewListResultDto> {
-        const { data, meta } = await requireEnvelopeData(() => {
+        const { data, meta } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).listReviews({
                 scope: params.scope,
                 where: params.where,
@@ -157,7 +157,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     async listReviewsAcrossApps(
         params: ListReviewsAcrossAppsGatewayParams
     ): Promise<ReviewListResultDto> {
-        const { data, meta } = await requireEnvelopeData(async () => {
+        const { data, meta } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"listReviewsAcrossApps", ReviewListEnvelope>
             >({
@@ -176,14 +176,14 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async requestReview(params: RequestReviewParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forNamespace(params.target.namespace).requestReview(params);
         });
         return data;
     }
 
     async startStep(params: ReviewStepRef): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"startReviewStep", ReviewEnvelope<ReviewDto>>
             >({
@@ -196,7 +196,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async takeOverStep(params: TakeOverReviewParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"takeOverReviewStep", ReviewEnvelope<ReviewDto>>
             >({
@@ -213,7 +213,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async reassignStep(params: ReassignReviewParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"reassignReviewStep", ReviewEnvelope<ReviewDto>>
             >({
@@ -230,7 +230,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async approveStep(params: ApproveReviewParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"approveReviewStep", ReviewEnvelope<ReviewDto>>
             >({
@@ -247,7 +247,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async rejectStep(params: RejectReviewParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"rejectReviewStep", ReviewEnvelope<ReviewDto>>
             >({
@@ -264,7 +264,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async cancelReview(params: CancelReviewParams): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"cancelReview", ReviewEnvelope<ReviewDto>>
             >({
@@ -277,7 +277,7 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async restartStep(params: ReviewStepRef): Promise<ReviewDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"restartReviewStep", ReviewEnvelope<ReviewDto>>
             >({
@@ -290,14 +290,14 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async cancelForDelete(params: CancelForDeleteParams): Promise<ReviewDto[]> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forNamespace(params.namespace).cancelForDelete(params);
         });
         return data;
     }
 
     async listBlockingReviews(params: ListBlockingReviewsParams): Promise<BlockingReviewDto[]> {
-        const { data } = await requireEnvelopeData(() => {
+        const { data } = await ApiEnvelope.data(() => {
             return this.forNamespace(params.namespace).listBlockingReviews(params);
         });
         return data;

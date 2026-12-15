@@ -16,9 +16,8 @@ import type { TargetReviewFailureKind } from "./abstractions.js";
 import type { TargetReviewInitParams } from "./abstractions.js";
 import type { TargetReviewOpenAction } from "./abstractions.js";
 import type { TargetReviewStatus } from "./abstractions.js";
-import { buildTargetReviewViewModel } from "./buildTargetReviewViewModel.js";
-import { getContentNotice } from "./getContentNotice.js";
-import { getFinishedAutomatedStep } from "./getFinishedAutomatedStep.js";
+import { TargetReviewViewModel } from "~/admin/review/presentation/targetReview/TargetReviewViewModel.js";
+import { TargetReviewStep } from "~/admin/review/presentation/targetReview/TargetReviewStep.js";
 import { RevisionId } from "~/shared/review/RevisionId.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
 import { PermissionsErrorCode } from "~/shared/permissions/errors.js";
@@ -93,7 +92,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         const identity = this.identityContext.getIdentity();
         const viewerTeamIds = identity.teams.map(team => team.id);
         const forcePublish = WorkflowsPermission.fromIdentity(identity);
-        return buildTargetReviewViewModel({
+        return TargetReviewViewModel.build({
             status: this.status,
             failureKind: this.failureKind,
             review: this.review,
@@ -199,7 +198,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             // A failing cache writer must not break the bar; the state above is already applied.
         }
 
-        const finished = getFinishedAutomatedStep(
+        const finished = TargetReviewStep.finishedAutomated(
             previous ? previous.review : null,
             current ? current.review : null
         );
@@ -216,7 +215,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
                 // A failing reload shows no notice; the review state above is already applied.
             }
             if (changed && generation === this.generation) {
-                const notice = getContentNotice(finished);
+                const notice = TargetReviewStep.contentNotice(finished);
                 this.setContentNotice(notice);
             }
         }

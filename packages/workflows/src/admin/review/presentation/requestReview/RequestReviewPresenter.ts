@@ -6,8 +6,7 @@ import { ListStepCandidatesUseCase } from "~/admin/review/useCases/listStepCandi
 import { RequestReviewUseCase } from "~/admin/review/useCases/requestReview/abstractions.js";
 import type { ReviewWorkflow } from "~/admin/review/domain/types.js";
 import { ReviewerPickerFactory } from "../reviewerPicker/ReviewerPickerFactory.js";
-import { classifyReviewActionError } from "../actionDialog/classifyReviewActionError.js";
-import { getActionErrorMessage } from "../actionDialog/getActionErrorMessage.js";
+import { ReviewActionError } from "~/admin/review/presentation/actionDialog/ReviewActionError.js";
 import { RequestReviewPresenter as Abstraction } from "./abstractions.js";
 import type { RequestReviewConflictVm } from "./abstractions.js";
 import type { RequestReviewInitParams } from "./abstractions.js";
@@ -15,8 +14,7 @@ import type { RequestReviewMode } from "./abstractions.js";
 import type { RequestReviewStepVm } from "./abstractions.js";
 import { StepType } from "~/admin/domain/workflow/StepType.js";
 import type { ReviewerPickerPresenter } from "../reviewerPicker/abstractions.js";
-import { getNobodyEligibleNote } from "./getNobodyEligibleNote.js";
-import { getAssignmentNote } from "./getAssignmentNote.js";
+import { RequestReviewNotes } from "~/admin/review/presentation/requestReview/RequestReviewNotes.js";
 
 type Status = "loadingSteps" | "stepsFailed" | "ready" | "submitting";
 
@@ -85,7 +83,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                 const stepType = StepType.withTitle(step.type, step.typeTitle);
                 const typeLabel = stepType.label;
                 const labelTag = getLabelTag(step.type, typeLabel, step.assignedAutomatically);
-                const assignmentNote = getAssignmentNote(
+                const assignmentNote = RequestReviewNotes.assignment(
                     step.type,
                     step.allowManualPick,
                     step.assignedAutomatically
@@ -109,7 +107,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                     mode: this.modes[step.id] ?? "automatic",
                     hasPicker: picker !== undefined,
                     noCandidates,
-                    noCandidatesNote: getNobodyEligibleNote(step.candidateTeamNames)
+                    noCandidatesNote: RequestReviewNotes.nobodyEligible(step.candidateTeamNames)
                 });
             });
         }
@@ -237,7 +235,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
             }
 
             const error = result.error;
-            const errorKind = classifyReviewActionError(error);
+            const errorKind = ReviewActionError.classify(error);
 
             if (errorKind === "targetSync") {
                 contentNotUpdated = true;
@@ -248,7 +246,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                 }
                 return;
             } else {
-                this.applyDialogError(getActionErrorMessage(errorKind, error));
+                this.applyDialogError(ReviewActionError.message(errorKind, error));
                 return;
             }
         }

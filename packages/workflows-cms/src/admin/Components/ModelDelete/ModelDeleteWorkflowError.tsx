@@ -8,7 +8,7 @@ import { FullyDeleteModelError } from "@webiny/app-headless-cms/presentation/con
 import { useWorkflowsPermission } from "@webiny/workflows/admin/presentation/permissions/useWorkflowsPermission.js";
 import { ReactComponent as AccountTreeIcon } from "@webiny/icons/account_tree.svg";
 import { Routes } from "~/admin/routes.js";
-import { getModelDeleteWorkflowCopy } from "./getModelDeleteWorkflowCopy.js";
+import { ModelDeleteCopy } from "~/admin/Components/ModelDelete/ModelDeleteCopy.js";
 import "./ModelBoundToWorkflowError.js";
 
 /*
@@ -29,7 +29,7 @@ export const ModelDeleteWorkflowError = FullyDeleteModelError.createDecorator(Or
             return <Original {...props} />;
         }
 
-        const copy = getModelDeleteWorkflowCopy({
+        const copy = ModelDeleteCopy.of({
             modelName: props.model.name,
             workflowName: workflow.name,
             canManage: permission.editor

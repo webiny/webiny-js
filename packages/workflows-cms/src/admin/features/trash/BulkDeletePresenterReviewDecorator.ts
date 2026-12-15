@@ -3,8 +3,7 @@ import { Notifications } from "@webiny/app-admin/features/notifications/abstract
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-headless-cms/presentation/contentEntries/bulkActions/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
-import { classifyReviewActionError } from "@webiny/workflows/admin/review/presentation/actionDialog/classifyReviewActionError.js";
-import { getActionErrorMessage } from "@webiny/workflows/admin/review/presentation/actionDialog/getActionErrorMessage.js";
+import { ReviewActionError } from "@webiny/workflows/admin/review/presentation/actionDialog/ReviewActionError.js";
 import { REVIEW_TOAST_DURATION } from "@webiny/workflows/admin/review/toasts/constants.js";
 import { REVIEW_TOAST_POSITION } from "@webiny/workflows/admin/review/toasts/constants.js";
 import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
@@ -59,8 +58,8 @@ class BulkDeletePresenterReviewDecoratorImpl implements BulkDeletePresenter.Inte
                 targetIds
             });
             if (result.isFail()) {
-                const errorKind = classifyReviewActionError(result.error);
-                const title = getActionErrorMessage(errorKind, result.error);
+                const errorKind = ReviewActionError.classify(result.error);
+                const title = ReviewActionError.message(errorKind, result.error);
                 this.notifications.error({
                     title,
                     position: REVIEW_TOAST_POSITION,

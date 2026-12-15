@@ -1,9 +1,9 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { WorkflowEditorToasts } from "~/admin/editor/toasts/abstractions.js";
-import { removeExclusion } from "~/admin/settings/model/list/removeExclusion.js";
+import { ExclusionList } from "~/admin/settings/model/list/ExclusionList.js";
 import type { ExclusionsSource } from "~/admin/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import { getSettingsSaveError } from "~/admin/settings/presentation/userNames/getSettingsSaveError.js";
+import { SettingsSaveError } from "~/admin/settings/presentation/userNames/SettingsSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/admin/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { RemoveExclusionDialogPresenter as Abstraction } from "./abstractions.js";
 import type { RemoveExclusionDialogInitParams } from "./abstractions.js";
@@ -68,7 +68,7 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
         this.alert = null;
         // The whole list from the last load without this entry (R318, D106).
         const list = source.getExclusions();
-        const exclusions = removeExclusion(list, userId);
+        const exclusions = ExclusionList.remove(list, userId);
         const token = this.runToken;
         this.removing = true;
 
@@ -125,7 +125,7 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
     private applyFailure(error: UpdateWorkflowSettingsUseCase.Error): void {
         // The dialog stays open and the row stays in the list (QBZ-74).
         this.removing = false;
-        this.alert = getSettingsSaveError(error);
+        this.alert = SettingsSaveError.message(error);
     }
 
     private endRemoving(): void {

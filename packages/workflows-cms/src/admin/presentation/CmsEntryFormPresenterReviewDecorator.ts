@@ -3,10 +3,9 @@ import { makeAutoObservable } from "mobx";
 import { reaction } from "mobx";
 import { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 import { CmsEntryReview } from "~/admin/features/editorReview/abstractions.js";
-import { getCmsEntryReviewContext } from "~/admin/presentation/getCmsEntryReviewContext.js";
+import { CmsEntryReviewContext } from "~/admin/presentation/CmsEntryReviewContext.js";
 import { CmsEntryContentReloader } from "~/admin/presentation/CmsEntryContentReloader.js";
 import { CmsEntryUnsavedChanges } from "~/admin/presentation/CmsEntryUnsavedChanges.js";
-import { getCmsEntryReviewInitParams } from "~/admin/presentation/getCmsEntryReviewInitParams.js";
 import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
 /*
@@ -97,7 +96,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
 
         const contentReloader = new CmsEntryContentReloader(this.original, entry.id);
         const unsavedChanges = new CmsEntryUnsavedChanges(this.original);
-        const params = getCmsEntryReviewInitParams({
+        const params = CmsEntryReviewContext.initParams({
             model,
             entry,
             canRequest: this.original.vm.canSave,
@@ -125,7 +124,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
 
             const contentReloader = new CmsEntryContentReloader(this.original, entry.id);
             const unsavedChanges = new CmsEntryUnsavedChanges(this.original);
-            const params = getCmsEntryReviewInitParams({
+            const params = CmsEntryReviewContext.initParams({
                 model,
                 entry,
                 canRequest: this.original.vm.canSave,
@@ -166,7 +165,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
         const canRequest = this.original.vm.canSave;
 
         if (entry.id === this.revisionId) {
-            const context = getCmsEntryReviewContext(model, entry, canRequest);
+            const context = CmsEntryReviewContext.of(model, entry, canRequest);
             this.session.presenter.setContext(context);
             return saved;
         }
@@ -176,7 +175,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
 
         const contentReloader = new CmsEntryContentReloader(this.original, entry.id);
         const unsavedChanges = new CmsEntryUnsavedChanges(this.original);
-        const params = getCmsEntryReviewInitParams({
+        const params = CmsEntryReviewContext.initParams({
             model,
             entry,
             canRequest,
@@ -203,7 +202,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
         const entry = this.original.vm.entry;
 
         if (published && entry) {
-            const context = getCmsEntryReviewContext(
+            const context = CmsEntryReviewContext.of(
                 this.original.vm.model,
                 entry,
                 this.original.vm.canSave
@@ -224,7 +223,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
         const entry = this.original.vm.entry;
 
         if (unpublished && entry && this.phase === "tracking") {
-            const context = getCmsEntryReviewContext(
+            const context = CmsEntryReviewContext.of(
                 this.original.vm.model,
                 entry,
                 this.original.vm.canSave
@@ -287,7 +286,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
             return;
         }
 
-        const context = getCmsEntryReviewContext(model, entry, canSave);
+        const context = CmsEntryReviewContext.of(model, entry, canSave);
         this.session.presenter.setContext(context);
     }
 }

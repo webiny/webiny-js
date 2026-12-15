@@ -2,7 +2,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstra
 import { ERROR_FIELDS } from "~/admin/review/gateway/reviewFields.js";
 import type { EditorEnvelope } from "~/admin/editor/gateway/dto.js";
 import type { WorkflowsOperationResponse } from "~/admin/editor/gateway/dto.js";
-import { requireEnvelopeData } from "~/admin/gateway/requireEnvelopeData.js";
+import { ApiEnvelope } from "~/admin/gateway/ApiEnvelope.js";
 import type { WorkflowSettingsDto } from "./dto.js";
 import type { WorkflowSettingsInputDto } from "./dto.js";
 import type { GetSettingsParams } from "~/admin/settings/domain/GetSettingsParams.js";
@@ -49,7 +49,7 @@ class WorkflowSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async getSettings(params: GetSettingsParams): Promise<WorkflowSettingsDto> {
-        const { data } = await requireEnvelopeData(async () => {
+        const { data } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"getSettings", EditorEnvelope<WorkflowSettingsDto>>
             >({
@@ -62,7 +62,7 @@ class WorkflowSettingsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async updateSettings(data: WorkflowSettingsInputDto): Promise<WorkflowSettingsDto> {
-        const { data: settings } = await requireEnvelopeData(async () => {
+        const { data: settings } = await ApiEnvelope.data(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"updateSettings", EditorEnvelope<WorkflowSettingsDto>>
             >({

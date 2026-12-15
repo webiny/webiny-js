@@ -6,8 +6,8 @@ import { Dialog } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { ReviewDetailsPresenter } from "../abstractions.js";
-import { STEP_RUN_GONE_TEXT } from "../getStepRunPanel.js";
-import { STEP_RUN_PANEL_TITLE } from "../getStepRunPanel.js";
+import { STEP_RUN_GONE_TEXT } from "~/admin/review/presentation/reviewDetails/ReviewDetailsViewModel.js";
+import { STEP_RUN_PANEL_TITLE } from "~/admin/review/presentation/reviewDetails/ReviewDetailsViewModel.js";
 
 export interface ReviewStepRunPanelProps {
     presenter: ReviewDetailsPresenter.Interface;
