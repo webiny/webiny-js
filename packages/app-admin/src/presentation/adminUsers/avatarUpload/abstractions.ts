@@ -1,0 +1,35 @@
+import { createAbstraction } from "@webiny/feature/admin";
+
+/** What a user's `avatar` field holds: the same shape for an upload and a File Manager file. */
+export interface AvatarValue {
+    /** For an uploaded avatar, its storage key. For a File Manager file, the file's id. */
+    id: string;
+    src: string;
+}
+
+export interface AvatarUploadVM {
+    uploading: boolean;
+    /** Why the last upload failed. Cleared when the next one starts. */
+    error: string | null;
+}
+
+export interface IAvatarUploadPresenter {
+    vm: AvatarUploadVM;
+
+    /**
+     * Uploads an avatar from the user's computer. It never shows in File Manager. Returns the value
+     * to save on the user, or `null` when the upload failed, with the reason in `vm.error`.
+     * Replacing the avatar later deletes this file when the user is saved.
+     */
+    upload(file: File): Promise<AvatarValue | null>;
+}
+
+export const AvatarUploadPresenter = createAbstraction<IAvatarUploadPresenter>(
+    "AdminUsers/AvatarUploadPresenter"
+);
+
+export namespace AvatarUploadPresenter {
+    export type Interface = IAvatarUploadPresenter;
+    export type VM = AvatarUploadVM;
+    export type Value = AvatarValue;
+}

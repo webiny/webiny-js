@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as TrashIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
+import { ReactComponent as UploadIcon } from "@webiny/icons/upload.svg";
 
 import { Icon, IconButton, Tooltip, cn, type FileItemFormatted } from "@webiny/admin-ui";
 
@@ -8,6 +9,8 @@ interface AvatarImagePreviewProps {
     value: FileItemFormatted;
     onReplaceItem: any;
     onRemoveItem: any;
+    /** Opens the browser's file dialog to upload another avatar from the computer. */
+    onUpload: () => void;
     disabled?: boolean;
 }
 
@@ -15,6 +18,7 @@ const AvatarImagePreview = ({
     value,
     onReplaceItem,
     onRemoveItem,
+    onUpload,
     disabled
 }: AvatarImagePreviewProps) => {
     return (
@@ -31,15 +35,34 @@ const AvatarImagePreview = ({
                         "opacity-0 hover:opacity-100 transition-opacity"
                     ])}
                 >
+                    <Tooltip
+                        content={"Upload another image"}
+                        trigger={
+                            <IconButton
+                                icon={
+                                    <Icon
+                                        icon={<UploadIcon />}
+                                        label={"Upload another image"}
+                                        size={"md"}
+                                        color={"neutral-light"}
+                                    />
+                                }
+                                variant={"ghost-negative"}
+                                size={"sm"}
+                                onClick={onUpload}
+                                disabled={disabled}
+                            />
+                        }
+                    />
                     {onReplaceItem && (
                         <Tooltip
-                            content={"Select another image"}
+                            content={"Select another image from library"}
                             trigger={
                                 <IconButton
                                     icon={
                                         <Icon
                                             icon={<EditIcon />}
-                                            label={"Select another image"}
+                                            label={"Select another image from library"}
                                             size={"md"}
                                             color={"neutral-light"}
                                         />
