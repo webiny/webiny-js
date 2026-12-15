@@ -3,7 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
-import type { StepFormRuleError } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";
+import type { RuleErrorVm } from "./abstractions.js";
 import { countRuleErrors } from "./countRuleErrors.js";
 
 const issue = (overrides: Partial<RuleIssue>): RuleIssue => {
@@ -17,7 +17,7 @@ const issue = (overrides: Partial<RuleIssue>): RuleIssue => {
     };
 };
 
-const serverError = (overrides: Partial<StepFormRuleError>): StepFormRuleError => {
+const serverError = (overrides: Partial<RuleErrorVm>): RuleErrorVm => {
     return { ruleId: "r-1", field: "target", message: "Server says no.", ...overrides };
 };
 

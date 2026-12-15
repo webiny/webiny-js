@@ -8,7 +8,9 @@ import { Text } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { STEP_FORM_MESSAGES } from "../stepFormMessages.js";
-import { useStepFormOptions } from "../useStepFormOptions.js";
+import { useFeature } from "@webiny/app";
+import { EditorOptionsPresenterFeature } from "~/admin/editor/presentation/editorOptions/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import { WRAPPING_LABEL_CLASS_NAME } from "./wrappingLabelClassName.js";
 import "../stepFormRendererNames.js";
 
@@ -22,7 +24,10 @@ const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
  */
 export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCards">(
     ({ field }) => {
-        const { automations } = useStepFormOptions();
+        const { presenter: editorOptions } = useFeature(EditorOptionsPresenterFeature);
+        const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+        const list = editorOptions.vm.automations;
+        const automations = drawer.vm.automations;
         const arrowKeyRef = useRef(false);
         const invalid = field.validation.isValid === false;
         const value = typeof field.value === "string" ? field.value : undefined;
@@ -38,7 +43,7 @@ export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCa
             />
         );
 
-        if (automations.failed) {
+        if (list.status === "failed") {
             return (
                 <div className={"w-full"}>
                     {label}
@@ -48,7 +53,9 @@ export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCa
                         actions={
                             <Alert.Action
                                 text={STEP_FORM_MESSAGES.tryAgain}
-                                onClick={automations.retry}
+                                onClick={() => {
+                                    void drawer.retryOptions();
+                                }}
                             />
                         }
                     >
@@ -58,7 +65,7 @@ export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCa
             );
         }
 
-        if (automations.loading) {
+        if (list.status === "loading") {
             return <div className={"w-full"}>{label}</div>;
         }
 
@@ -82,7 +89,7 @@ export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCa
             }
             if (target.getAttribute("role") === "radio") {
                 event.preventDefault();
-                automations.select(target.value);
+                drawer.selectAutomation(target.value);
             }
         };
 
@@ -90,16 +97,14 @@ export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCa
             if (arrowKeyRef.current) {
                 return;
             }
-            automations.select(id);
+            drawer.selectAutomation(id);
         };
 
         return (
             <div className={"flex w-full flex-col gap-sm"}>
                 {label}
-                {automations.options.length === 0 && (
-                    <Text size={"sm"}>{automations.emptyText}</Text>
-                )}
-                {automations.options.length > 0 && (
+                {automations.cards.length === 0 && <Text size={"sm"}>{automations.emptyText}</Text>}
+                {automations.cards.length > 0 && (
                     <div
                         onKeyDownCapture={handleKeyDownCapture}
                         onKeyUpCapture={handleKeyUpCapture}
@@ -109,7 +114,7 @@ export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCa
                             aria-labelledby={labelId}
                             value={value ?? ""}
                             disabled={field.disabled}
-                            items={automations.options.map(option => ({
+                            items={automations.cards.map(option => ({
                                 id: `${field.name}-${option.id}`,
                                 value: option.id,
                                 label: (

@@ -1,6 +1,7 @@
 import type { AssignmentValue } from "~/admin/editor/model/assignment/AssignmentValue.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import type { ReferenceLabel } from "~/admin/editor/model/rules/ReferenceLabel.js";
+import type { ReferencesStatus } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 
 // A rule with no conditions that assigns to the pool of `team-1`.
@@ -57,4 +58,20 @@ export const createRuleReferences = (entries: RuleReferenceEntries = {}): RuleRe
         folders: new Map<string, ReferenceLabel>(folders.map(item => [item.id, item])),
         userTeamIds: new Map<string, string[]>(userTeamEntries)
     });
+};
+
+// The resolved references with the state of their resolution, as a lookup helper takes them.
+export interface ReferencesFixture {
+    references: RuleReferences;
+    referencesStatus: ReferencesStatus;
+}
+
+export const createReferencesFixture = (
+    entries: RuleReferenceEntries = {},
+    status: Partial<ReferencesStatus> = {}
+): ReferencesFixture => {
+    return {
+        references: createRuleReferences(entries),
+        referencesStatus: { loading: false, failed: false, ...status }
+    };
 };

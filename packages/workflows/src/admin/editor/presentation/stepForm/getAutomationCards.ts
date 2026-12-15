@@ -1,6 +1,6 @@
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import { AutomationScope } from "~/shared/automation/AutomationScope.js";
-import type { StepFormAutomationOption } from "./StepFormOptions.js";
+import type { AutomationCardVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import { getSchemaDescription } from "./getSchemaDescription.js";
 
 export interface AutomationCardsParams {
@@ -14,9 +14,9 @@ export interface AutomationCardsParams {
  * The cards of the automation field (D35, R274): the definitions covering the workflow's model,
  * plus the stored one even when it does not cover it, so the field never points at a hidden card.
  */
-export const getAutomationCards = (params: AutomationCardsParams): StepFormAutomationOption[] => {
+export const getAutomationCards = (params: AutomationCardsParams): AutomationCardVm[] => {
     const { definitions, namespace, selectedId } = params;
-    const cards: StepFormAutomationOption[] = [];
+    const cards: AutomationCardVm[] = [];
 
     for (const definition of definitions) {
         const covers =

@@ -8,21 +8,15 @@ import { vi } from "vitest";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import { Container } from "@webiny/di";
-import { AdminUiProvider } from "@webiny/admin-ui";
-import { DiContainerProvider } from "@webiny/app";
-import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
-import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { createAiStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createAutomationStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
-import { FakeStepDrawerSource } from "~/admin/editor/testing/fakeStepDrawerSource.js";
+import type { DrawerSetup } from "~/admin/editor/testing/drawerPresenterKit.js";
+import { createDrawerSetup } from "~/admin/editor/testing/drawerPresenterKit.js";
+import { renderStepDrawer } from "~/admin/editor/testing/renderStepDrawer.js";
 import { findFormFieldVm } from "~/admin/editor/testing/findFormFieldVm.js";
-import { StepDrawerPresenterFeature } from "./feature.js";
-import { StepDrawer } from "./StepDrawer.js";
 
 interface FormViewStubFieldVm {
     name: string;
@@ -43,12 +37,13 @@ interface FormViewStubProps {
 }
 
 // The real FormView needs the admin config to find renderers; the stub lists the fields it was given
-// and proves the options context reaches the form.
+// and proves the options presenter resolves inside the form.
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();
     const react = await import("react");
-    const { useStepFormOptions } =
-        await import("~/admin/editor/presentation/stepForm/useStepFormOptions.js");
+    const { useFeature } = await import("@webiny/app");
+    const { EditorOptionsPresenterFeature } =
+        await import("~/admin/editor/presentation/editorOptions/feature.js");
     const collectNames = (nodes: FormViewStubNodeVm[], names: string[]): void => {
         for (const node of nodes) {
             for (const field of node.fields ?? []) {
@@ -60,43 +55,22 @@ vi.mock("@webiny/app-admin", async importOriginal => {
         }
     };
     const FormView = (props: FormViewStubProps) => {
-        const options = useStepFormOptions();
+        const { presenter } = useFeature(EditorOptionsPresenterFeature);
         const names: string[] = [];
         collectNames(props.form.layout, names);
         return react.createElement("div", {
             "data-testid": "form-view",
             "data-fields": names.join(","),
-            "data-transports": String(options.transports.options.length)
+            "data-transports": String(presenter.vm.transports.items.length)
         });
     };
     return { ...actual, FormView };
 });
 
-const createSetup = (step: EditorStep, configure?: (source: FakeStepDrawerSource) => void) => {
-    const container = new Container();
-    IdentityContextFeature.register(container);
-    FormModelFeature.register(container);
-    StepDrawerPresenterFeature.register(container);
-    const source = new FakeStepDrawerSource([step]);
-    source.registerIn(container);
-    const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
-    if (configure) {
-        configure(source);
-    }
-    const wrap = (stepId: string | null) => {
-        return (
-            <AdminUiProvider>
-                <DiContainerProvider container={container}>
-                    <StepDrawer source={source} stepId={stepId} />
-                </DiContainerProvider>
-            </AdminUiProvider>
-        );
-    };
-    const view = render(wrap(null));
-    const open = (stepId: string | null) => {
-        view.rerender(wrap(stepId));
-    };
-    return { presenter, source, open, container };
+const createSetup = (step: EditorStep, configure?: (setup: DrawerSetup) => void) => {
+    const setup = createDrawerSetup([step], configure);
+    const open = renderStepDrawer(setup);
+    return { ...setup, open };
 };
 
 const automationStep = () => {
@@ -131,7 +105,7 @@ describe("StepDrawer (README 4, R284)", () => {
     });
 
     it("closes without telling the editor when stepId turns null", () => {
-        const { open, source } = createSetup(createReviewStep());
+        const { open, editor } = createSetup(createReviewStep());
         act(() => {
             open("step-1");
         });
@@ -141,7 +115,7 @@ describe("StepDrawer (README 4, R284)", () => {
         });
 
         expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
-        expect(source.closeStep).not.toHaveBeenCalled();
+        expect(editor.closeStep).not.toHaveBeenCalled();
     });
 
     it("renders the form and provides the options context to it", () => {
@@ -159,7 +133,7 @@ describe("StepDrawer (README 4, R284)", () => {
     });
 
     it("applies the edits and calls closeStep on Done", async () => {
-        const { open, presenter, source } = createSetup(createReviewStep());
+        const { open, presenter, editor } = createSetup(createReviewStep());
         act(() => {
             open("step-1");
         });
@@ -171,16 +145,16 @@ describe("StepDrawer (README 4, R284)", () => {
             fireEvent.click(screen.getByRole("button", { name: "Done" }));
         });
 
-        expect(source.updateStep).toHaveBeenCalledWith(
+        expect(editor.updateStep).toHaveBeenCalledWith(
             "step-1",
             expect.objectContaining({ title: "Legal review" })
         );
-        expect(source.closeStep).toHaveBeenCalledTimes(1);
+        expect(editor.closeStep).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
     });
 
     it("Escape applies the edits like Done and calls closeStep", async () => {
-        const { open, presenter, source } = createSetup(createReviewStep());
+        const { open, presenter, editor } = createSetup(createReviewStep());
         act(() => {
             open("step-1");
         });
@@ -192,8 +166,8 @@ describe("StepDrawer (README 4, R284)", () => {
             fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
         });
 
-        expect(source.updateStep).toHaveBeenCalledTimes(1);
-        expect(source.closeStep).toHaveBeenCalledTimes(1);
+        expect(editor.updateStep).toHaveBeenCalledTimes(1);
+        expect(editor.closeStep).toHaveBeenCalledTimes(1);
     });
 
     it("reopens the same step after the editor cleared and set the id again", () => {
@@ -214,7 +188,7 @@ describe("StepDrawer (README 4, R284)", () => {
 
     it("shows an error with no form field at the top of the drawer", () => {
         const { open } = createSetup(createReviewStep(), configured => {
-            configured.errors = [
+            configured.editor.errors = [
                 {
                     field: "config.assignment",
                     message: "Rule 1: the user was deleted.",
@@ -232,7 +206,7 @@ describe("StepDrawer (README 4, R284)", () => {
 
     it("shows the licence alert for an AI step without the licence (QBZ-47)", () => {
         const { open } = createSetup(createAiStep({ id: "step-1" }), configured => {
-            configured.readOnly = true;
+            configured.editor.readOnly = true;
         });
 
         act(() => {
@@ -256,7 +230,7 @@ describe("StepDrawer (README 4, R284)", () => {
         expect(screen.getByTestId("form-view").getAttribute("data-fields")).toContain("settings");
 
         act(() => {
-            presenter.formOptions.automations.select("post-to-slack");
+            presenter.selectAutomation("post-to-slack");
         });
 
         expect(screen.getByText("Switch to “Post to Slack”?")).toBeDefined();
@@ -277,7 +251,7 @@ describe("StepDrawer (README 4, R284)", () => {
             open("step-1");
         });
         act(() => {
-            presenter.formOptions.automations.select("post-to-slack");
+            presenter.selectAutomation("post-to-slack");
         });
 
         await act(async () => {

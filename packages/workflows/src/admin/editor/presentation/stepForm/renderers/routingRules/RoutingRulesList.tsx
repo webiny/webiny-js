@@ -7,6 +7,8 @@ import { FormComponentDescription } from "@webiny/admin-ui";
 import { Heading } from "@webiny/admin-ui";
 import { Separator } from "@webiny/admin-ui";
 import type { FormModel } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useFeature } from "@webiny/app";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { addRule } from "~/admin/editor/model/rules/addRule.js";
 import { clearFolderCondition } from "~/admin/editor/model/rules/clearFolderCondition.js";
@@ -16,8 +18,8 @@ import { removeRule } from "~/admin/editor/model/rules/removeRule.js";
 import type { RulePatch } from "~/admin/editor/model/rules/RulePatch.js";
 import { updateRule } from "~/admin/editor/model/rules/updateRule.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../../assignmentFormMessages.js";
-import { useStepFormOptions } from "../../useStepFormOptions.js";
 import { readRules } from "./readRules.js";
 import type { RuleMoveRequest } from "./RuleMoveRequest.js";
 import { RuleCard } from "./RuleCard.js";
@@ -35,8 +37,11 @@ export interface RoutingRulesListProps {
  * Task 10 helpers, so ids stay stable and nothing the editor does not edit is lost. The only
  * state is the live region's text, a visual one, and a ref for the pending keyboard move.
  */
-export const RoutingRulesList = ({ field }: RoutingRulesListProps) => {
-    const options = useStepFormOptions();
+export const RoutingRulesList = createReactiveComponent(function RoutingRulesList({
+    field
+}: RoutingRulesListProps) {
+    const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+    const { assignment, ruleIssues, ruleErrors } = drawer.vm;
     const rules = readRules(field.value);
     const readOnly = field.disabled;
     const rootRef = useRef<HTMLDivElement>(null);
@@ -108,7 +113,7 @@ export const RoutingRulesList = ({ field }: RoutingRulesListProps) => {
 
     const handleAdd = () => {
         const existingIds = rules.map(rule => rule.id);
-        const rule = createRule(options.assignment.stepTeamIds, existingIds);
+        const rule = createRule(assignment.stepTeamIds, existingIds);
         const next = addRule(rules, rule);
         commit(next);
     };
@@ -129,7 +134,7 @@ export const RoutingRulesList = ({ field }: RoutingRulesListProps) => {
     };
 
     const handleDelete = (ruleId: string) => {
-        options.ruleErrors.clearRuleError(ruleId);
+        drawer.clearRuleError(ruleId);
         const next = removeRule(rules, ruleId);
         commit(next);
     };
@@ -173,7 +178,7 @@ export const RoutingRulesList = ({ field }: RoutingRulesListProps) => {
             </div>
             {rules.length === 0 && (
                 <RulesEmptyNote
-                    strategy={options.assignment.strategy}
+                    strategy={assignment.strategy}
                     disabled={readOnly}
                     onAdd={handleAdd}
                 />
@@ -185,9 +190,8 @@ export const RoutingRulesList = ({ field }: RoutingRulesListProps) => {
                     index={index}
                     total={rules.length}
                     readOnly={readOnly}
-                    options={options}
-                    issues={options.ruleIssues.items.filter(issue => issue.ruleId === rule.id)}
-                    errors={options.ruleErrors.items.filter(error => error.ruleId === rule.id)}
+                    issues={ruleIssues.filter(issue => issue.ruleId === rule.id)}
+                    errors={ruleErrors.filter(error => error.ruleId === rule.id)}
                     onChange={patch => handleChange(rule.id, patch)}
                     onRemoveFolder={() => handleRemoveFolder(rule.id)}
                     onMoveUp={() => handleMove(index, "up")}
@@ -197,4 +201,4 @@ export const RoutingRulesList = ({ field }: RoutingRulesListProps) => {
             ))}
         </div>
     );
-};
+});

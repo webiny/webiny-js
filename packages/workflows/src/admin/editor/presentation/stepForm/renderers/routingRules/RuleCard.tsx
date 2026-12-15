@@ -1,4 +1,6 @@
 import React from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useFeature } from "@webiny/app";
 import { ButtonGroup } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { Separator } from "@webiny/admin-ui";
@@ -11,9 +13,10 @@ import { describeRule } from "~/admin/editor/model/rules/describeRule.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
 import type { RulePatch } from "~/admin/editor/model/rules/RulePatch.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../../assignmentFormMessages.js";
-import type { StepFormRuleError } from "../../StepFormOptions.js";
+import type { RuleErrorVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
+import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import { getRuleFieldMessages } from "./getRuleFieldMessages.js";
-import type { RuleCardOptions } from "./RuleCardOptions.js";
 import { RuleFields } from "./RuleFields.js";
 import { RuleSummary } from "./RuleSummary.js";
 import { RuleWarnings } from "./RuleWarnings.js";
@@ -24,10 +27,9 @@ export interface RuleCardProps {
     index: number;
     total: number;
     readOnly: boolean;
-    options: RuleCardOptions;
     // The live issues of this rule (R299) and the server errors of this rule (R303).
     issues: RuleIssue[];
-    errors: StepFormRuleError[];
+    errors: RuleErrorVm[];
     onChange(patch: RulePatch): void;
     onRemoveFolder(): void;
     onMoveUp(): void;
@@ -41,13 +43,15 @@ export interface RuleCardProps {
  * controlled: it reports edits and never holds the rule. A rule's errors show under its fields; its
  * warnings show as warning alerts at the end of the section, also when the rule has an error.
  */
-export const RuleCard = (props: RuleCardProps) => {
-    const { rule, index, total, readOnly, options } = props;
+export const RuleCard = createReactiveComponent(function RuleCard(props: RuleCardProps) {
+    const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
+    const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+    const { rule, index, total, readOnly } = props;
     const messages = getRuleFieldMessages(props.issues, props.errors);
     const summary = describeRule(
         rule,
-        options.references.references,
-        options.assignment.stepTeamIds
+        referenceOptions.vm.references,
+        drawer.vm.assignment.stepTeamIds
     );
     const title = ASSIGNMENT_FORM_MESSAGES.ruleTitle(index + 1);
     // Every warning of the rule shows, also next to a field error (design: Rule 2 has both).
@@ -99,7 +103,6 @@ export const RuleCard = (props: RuleCardProps) => {
                 <RuleSummary text={summary} />
                 <RuleFields
                     rule={rule}
-                    options={options}
                     messages={messages}
                     readOnly={readOnly}
                     onChange={props.onChange}
@@ -109,4 +112,4 @@ export const RuleCard = (props: RuleCardProps) => {
             </div>
         </section>
     );
-};
+});

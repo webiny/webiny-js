@@ -8,7 +8,8 @@ import { vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
+import { createTeamOptions } from "~/admin/editor/testing/createTeamOptions.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
@@ -91,6 +92,22 @@ vi.mock("~/admin/components/picker/WorkflowPicker.js", async () => {
 const TEAM_1 = createPickerOption({ id: "team-1", label: "Legal" });
 const TEAM_2 = createPickerOption({ id: "team-2", label: "Editors" });
 
+interface KitTeams {
+    options: PickerOption[];
+    selected: PickerOption[];
+    failed?: boolean;
+}
+
+// The teams the renderer reads: the search options from the reference presenter, the chosen from the drawer.
+const createKit = (teams: KitTeams): StepFormKit => {
+    const kit = new StepFormKit();
+    kit.referenceOptions.setTeams(
+        createTeamOptions({ options: teams.options, failed: teams.failed ?? false })
+    );
+    kit.drawer.setVm({ selectedTeams: teams.selected });
+    return kit;
+};
+
 const createPeopleForm = (teams: string[]) => {
     const form = createTestFormModelFactory().create(buildPeopleStepForm());
     form.setData({ teams }, { dirty: false });
@@ -105,21 +122,9 @@ describe("TeamsPickerRenderer (R282, Q42)", () => {
     it("passes the label, description, value, options, selected teams and placeholder to the multi picker", () => {
         const form = createPeopleForm(["team-1"]);
 
-        renderStepFormField({
-            form,
-            name: "teams",
-            Renderer: TeamsPickerRenderer,
-            options: createStepFormOptions({
-                teams: {
-                    loading: false,
-                    failed: false,
-                    retry: vi.fn(),
-                    options: [TEAM_1, TEAM_2],
-                    selected: [TEAM_1],
-                    search: vi.fn()
-                }
-            })
-        });
+        const kit = createKit({ options: [TEAM_1, TEAM_2], selected: [TEAM_1] });
+
+        renderStepFormField({ form, name: "teams", Renderer: TeamsPickerRenderer, kit });
 
         const picker = screen.getByTestId("multi-picker");
         expect(picker.getAttribute("data-values")).toBe("team-1");
@@ -135,35 +140,26 @@ describe("TeamsPickerRenderer (R282, Q42)", () => {
 
     it("writes the picked ids to the field and forwards a search to the options", () => {
         const form = createPeopleForm(["team-1"]);
-        const search = vi.fn();
-        renderStepFormField({
-            form,
-            name: "teams",
-            Renderer: TeamsPickerRenderer,
-            options: createStepFormOptions({
-                teams: {
-                    loading: false,
-                    failed: false,
-                    retry: vi.fn(),
-                    options: [TEAM_1, TEAM_2],
-                    selected: [TEAM_1],
-                    search
-                }
-            })
-        });
+        const kit = createKit({ options: [TEAM_1, TEAM_2], selected: [TEAM_1] });
+        renderStepFormField({ form, name: "teams", Renderer: TeamsPickerRenderer, kit });
 
         fireEvent.click(screen.getByText("pick team-2"));
         fireEvent.click(screen.getByText("search"));
 
         expect(form.field("teams").getValue()).toEqual(["team-2"]);
-        expect(search).toHaveBeenCalledWith("leg");
+        expect(kit.referenceOptions.searchTeams).toHaveBeenCalledWith("leg");
     });
 
     it("shows the validation message through the picker's error", async () => {
         const form = createPeopleForm([]);
         await form.field("teams").validate({ force: true });
 
-        renderStepFormField({ form, name: "teams", Renderer: TeamsPickerRenderer });
+        renderStepFormField({
+            form,
+            name: "teams",
+            Renderer: TeamsPickerRenderer,
+            kit: createKit({ options: [], selected: [] })
+        });
 
         expect(screen.getByTestId("multi-picker").getAttribute("data-error")).toBe(
             "Choose at least one reviewing team."
@@ -172,22 +168,8 @@ describe("TeamsPickerRenderer (R282, Q42)", () => {
 
     it("replaces the picker with the options failure and a Try again button", () => {
         const form = createPeopleForm(["team-1"]);
-        const retry = vi.fn();
-        renderStepFormField({
-            form,
-            name: "teams",
-            Renderer: TeamsPickerRenderer,
-            options: createStepFormOptions({
-                teams: {
-                    loading: false,
-                    failed: true,
-                    retry,
-                    options: [],
-                    selected: [],
-                    search: vi.fn()
-                }
-            })
-        });
+        const kit = createKit({ options: [], selected: [], failed: true });
+        renderStepFormField({ form, name: "teams", Renderer: TeamsPickerRenderer, kit });
 
         expect(screen.queryByTestId("multi-picker")).toBeNull();
         expect(screen.getByText("Reviewing teams")).toBeDefined();
@@ -195,7 +177,7 @@ describe("TeamsPickerRenderer (R282, Q42)", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(kit.referenceOptions.retryTeams).toHaveBeenCalledTimes(1);
     });
 
     it("renders a clearable single picker for a plain text field (a team setting)", () => {
@@ -208,21 +190,8 @@ describe("TeamsPickerRenderer (R282, Q42)", () => {
         });
         form.setData({ team: "team-2" }, { dirty: false });
 
-        renderStepFormField({
-            form,
-            name: "team",
-            Renderer: TeamsPickerRenderer,
-            options: createStepFormOptions({
-                teams: {
-                    loading: false,
-                    failed: false,
-                    retry: vi.fn(),
-                    options: [TEAM_1, TEAM_2],
-                    selected: [],
-                    search: vi.fn()
-                }
-            })
-        });
+        const kit = createKit({ options: [TEAM_1, TEAM_2], selected: [] });
+        renderStepFormField({ form, name: "team", Renderer: TeamsPickerRenderer, kit });
 
         const picker = screen.getByTestId("single-picker");
         expect(picker.getAttribute("data-value")).toBe("team-2");

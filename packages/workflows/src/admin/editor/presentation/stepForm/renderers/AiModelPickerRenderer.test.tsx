@@ -8,12 +8,12 @@ import { vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
+import { createEditorOptions } from "~/admin/editor/testing/createEditorOptions.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import { createPickerOption } from "~/admin/editor/testing/createPickerOption.js";
-import type { StepFormAiModelsOptions } from "../StepFormOptions.js";
 import { buildAiStepForm } from "../buildAiStepForm.js";
 import { AiModelPickerRenderer } from "./AiModelPickerRenderer.js";
 
@@ -73,29 +73,48 @@ const MODEL = createPickerOption({
     description: "Anthropic"
 });
 
-const aiModels = (overrides: Partial<StepFormAiModelsOptions> = {}): StepFormAiModelsOptions => {
+interface AiModelsSetup {
+    loading: boolean;
+    failed: boolean;
+    options: PickerOption[];
+    selected: PickerOption | null;
+    empty: boolean;
+}
+
+const aiModels = (overrides: Partial<AiModelsSetup> = {}): AiModelsSetup => {
     return {
         loading: false,
         failed: false,
-        retry: vi.fn(),
         options: [MODEL],
         selected: null,
         empty: false,
-        search: vi.fn(),
         ...overrides
     };
 };
 
-const renderModel = (model: string | null, options: StepFormAiModelsOptions) => {
+// The list state comes from the options presenter, the picker's options from the drawer.
+const createKit = (setup: AiModelsSetup): StepFormKit => {
+    const kit = new StepFormKit();
+    let status: "loading" | "ready" | "failed" = "ready";
+    if (setup.loading) {
+        status = "loading";
+    }
+    if (setup.failed) {
+        status = "failed";
+    }
+    kit.editorOptions.setVm(createEditorOptions({ aiModels: { status, items: [] } }));
+    kit.drawer.setVm({
+        aiModels: { options: setup.options, selected: setup.selected, empty: setup.empty }
+    });
+    return kit;
+};
+
+const renderModel = (model: string | null, setup: AiModelsSetup) => {
     const form = createTestFormModelFactory().create(buildAiStepForm({ readOnly: false }));
     form.setData({ model }, { dirty: false });
-    renderStepFormField({
-        form,
-        name: "model",
-        Renderer: AiModelPickerRenderer,
-        options: createStepFormOptions({ aiModels: options })
-    });
-    return form;
+    const kit = createKit(setup);
+    renderStepFormField({ form, name: "model", Renderer: AiModelPickerRenderer, kit });
+    return { form, kit };
 };
 
 describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
@@ -120,8 +139,7 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
     });
 
     it("writes the picked id to the field, clears it with null and forwards a search", () => {
-        const search = vi.fn();
-        const form = renderModel(null, aiModels({ search }));
+        const { form, kit } = renderModel(null, aiModels());
 
         fireEvent.click(screen.getByText("pick"));
         expect(form.field("model").getValue()).toBe("openai/gpt-fast");
@@ -130,7 +148,7 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
         expect(form.field("model").getValue()).toBeNull();
 
         fireEvent.click(screen.getByText("search"));
-        expect(search).toHaveBeenCalledWith("gpt");
+        expect(kit.drawer.searchAiModels).toHaveBeenCalledWith("gpt");
     });
 
     it("passes a retired model's label and warning through (QBZ-8)", () => {
@@ -154,7 +172,7 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
             form,
             name: "model",
             Renderer: AiModelPickerRenderer,
-            options: createStepFormOptions({ aiModels: aiModels() })
+            kit: createKit(aiModels())
         });
 
         expect(screen.getByTestId("model-picker").getAttribute("data-error")).toBe(
@@ -163,10 +181,9 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
     });
 
     it("disables the picker and offers Retry when the list failed (QBZ-89)", () => {
-        const retry = vi.fn();
-        renderModel(
+        const { kit } = renderModel(
             "anthropic/claude-balanced",
-            aiModels({ failed: true, retry, options: [], selected: MODEL })
+            aiModels({ failed: true, options: [], selected: MODEL })
         );
 
         const picker = screen.getByTestId("model-picker");
@@ -176,7 +193,7 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(kit.drawer.retryOptions).toHaveBeenCalledTimes(1);
     });
 
     it("disables the picker and explains when the list is empty (QBZ-89)", () => {

@@ -24,7 +24,7 @@ import type { WorkflowEditorViewPresenter } from "./WorkflowEditorViewPresenter.
 export interface WorkflowEditorLayoutProps {
     presenter: WorkflowEditorViewPresenter;
     app: Pick<WorkflowEditorAppAdapter, "renderModelIcon">;
-    // The step drawer, mounted once beside the editor (`WorkflowEditorView` passes `<StepDrawer source={presenter} stepId={vm.openStepId} />`, R284: the drawer opens and closes its own presenter from `stepId` and calls `source.closeStep()` when it closes itself).
+    // The step drawer, mounted once beside the editor (`WorkflowEditorView` passes `<StepDrawer stepId={vm.openStepId} />`, R284: the drawer opens and closes its own presenter from `stepId` and calls the editor's `closeStep()` when it closes itself).
     drawer: React.ReactNode;
 }
 

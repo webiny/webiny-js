@@ -11,9 +11,14 @@ import { screen } from "@testing-library/react";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import { createAppFolder } from "~/admin/editor/testing/editorFixtures.js";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
-import { createFoldersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createReferencesSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
+import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
+import { createFolderOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { createReferenceOptionsVm } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { FakeReferenceOptionsPresenter } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
+import { Container } from "@webiny/di";
+import type { IReferenceOptionsViewModel } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import { ReferenceOptionsPresenter } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { FolderPickerControl } from "./FolderPickerControl.js";
 import type { FolderPickerControlProps } from "./FolderPickerControl.js";
 
@@ -34,14 +39,26 @@ const createProps = (
         placeholder: "Search folders",
         anyLabel: "Any folder",
         value: null,
-        folders: createFoldersSlice({ items: [CAMPAIGNS, PARTNERS], folderType: "cms:article" }),
-        references: createReferencesSlice(),
         disabled: false,
         error: null,
         onRemove: null,
         onChange: vi.fn(),
         ...overrides
     };
+};
+
+// Renders the control over a fake reference presenter that lists the two folders, adjusted by `vm`.
+const renderControl = (
+    props: Partial<FolderPickerControlProps> = {},
+    vm: Partial<IReferenceOptionsViewModel> = {}
+): FakeReferenceOptionsPresenter => {
+    const referenceOptions = new FakeReferenceOptionsPresenter();
+    const folders = createFolderOptions({ items: [CAMPAIGNS, PARTNERS] });
+    referenceOptions.setVm(createReferenceOptionsVm({ folders, ...vm }));
+    const container = new Container();
+    container.registerInstance(ReferenceOptionsPresenter, referenceOptions);
+    renderWithContainer(<FolderPickerControl {...createProps(props)} />, container);
+    return referenceOptions;
 };
 
 const getPicker = () => {
@@ -53,7 +70,7 @@ const getOptionDetails = (): PickerOption[] => {
 };
 
 const restrictedReferences = () => {
-    return createReferencesSlice({
+    return createRuleReferences({
         folders: [
             createReferenceLabel({ id: "f9", label: "Restricted folder", state: "restricted" })
         ]
@@ -66,7 +83,7 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
     });
 
     it("lists the folder paths in order with the folder icon and passes the clear row", () => {
-        renderWithAdminUi(<FolderPickerControl {...createProps()} />);
+        renderControl();
 
         const details = getOptionDetails();
         expect(details.map(option => option.label)).toEqual(["/Campaigns", "/Partners"]);
@@ -76,7 +93,7 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
     });
 
     it("filters the complete list by the typed text on the client", () => {
-        renderWithAdminUi(<FolderPickerControl {...createProps()} />);
+        renderControl();
 
         fireEvent.click(screen.getByRole("button", { name: "Content is in folder: search" }));
 
@@ -84,7 +101,7 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
     });
 
     it("shows a saved folder the list contains", () => {
-        renderWithAdminUi(<FolderPickerControl {...createProps({ value: "folder-2" })} />);
+        renderControl({ value: "folder-2" });
 
         expect(getPicker().getAttribute("data-selected")).toBe("/Partners");
         expect(getPicker().getAttribute("data-selected-icon")).toBe("folder");
@@ -93,7 +110,7 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
 
     it("reports the picked folder id and null for the clear row", () => {
         const onChange = vi.fn();
-        renderWithAdminUi(<FolderPickerControl {...createProps({ onChange })} />);
+        renderControl({ onChange });
 
         fireEvent.click(
             screen.getByRole("button", { name: "Content is in folder: choose /Partners" })
@@ -106,11 +123,7 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
 
     it("shows a restricted folder as a disabled picker with Restricted folder, Remove and the hint", () => {
         const onRemove = vi.fn();
-        renderWithAdminUi(
-            <FolderPickerControl
-                {...createProps({ references: restrictedReferences(), value: "f9", onRemove })}
-            />
-        );
+        renderControl({ value: "f9", onRemove }, { references: restrictedReferences() });
 
         const picker = getPicker();
         expect(picker.getAttribute("data-selected")).toBe("Restricted folder");
@@ -127,26 +140,16 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
     });
 
     it("shows the hint but no Remove for a restricted folder when the control has no remove callback", () => {
-        renderWithAdminUi(
-            <FolderPickerControl
-                {...createProps({ references: restrictedReferences(), value: "f9" })}
-            />
-        );
+        renderControl({ value: "f9" }, { references: restrictedReferences() });
 
         expect(screen.getByText(HINT)).toBeDefined();
         expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     });
 
     it("disables Remove when the control is disabled", () => {
-        renderWithAdminUi(
-            <FolderPickerControl
-                {...createProps({
-                    references: restrictedReferences(),
-                    value: "f9",
-                    onRemove: vi.fn(),
-                    disabled: true
-                })}
-            />
+        renderControl(
+            { value: "f9", onRemove: vi.fn(), disabled: true },
+            { references: restrictedReferences() }
         );
 
         const remove: HTMLButtonElement = screen.getByRole("button", { name: "Remove" });
@@ -154,7 +157,7 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
     });
 
     it("does not treat a listed folder as restricted, whatever the references say", () => {
-        const references = createReferencesSlice({
+        const references = createRuleReferences({
             folders: [
                 createReferenceLabel({
                     id: "folder-1",
@@ -163,11 +166,7 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
                 })
             ]
         });
-        renderWithAdminUi(
-            <FolderPickerControl
-                {...createProps({ references, value: "folder-1", onRemove: vi.fn() })}
-            />
-        );
+        renderControl({ value: "folder-1", onRemove: vi.fn() }, { references });
 
         expect(getPicker().getAttribute("data-selected")).toBe("/Campaigns");
         expect(screen.queryByText(HINT)).toBeNull();
@@ -175,12 +174,10 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
     });
 
     it("shows a deleted folder as Deleted folder: not muted, no icon, not disabled, no hint", () => {
-        const references = createReferencesSlice({
+        const references = createRuleReferences({
             folders: [createReferenceLabel({ id: "f8", label: "Deleted folder", state: "deleted" })]
         });
-        renderWithAdminUi(
-            <FolderPickerControl {...createProps({ references, value: "f8", onRemove: vi.fn() })} />
-        );
+        renderControl({ value: "f8", onRemove: vi.fn() }, { references });
 
         const picker = getPicker();
         expect(picker.getAttribute("data-selected")).toBe("Deleted folder");
@@ -191,31 +188,29 @@ describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
     });
 
     it("shows the neutral Searching label for an unresolved folder while resolving", () => {
-        const references = createReferencesSlice({}, { loading: true });
-        renderWithAdminUi(<FolderPickerControl {...createProps({ references, value: "f7" })} />);
+        renderControl({ value: "f7" }, { referencesStatus: { loading: true, failed: false } });
 
         expect(getPicker().getAttribute("data-selected")).toBe("Searching…");
     });
 
     it("passes the error and the disabled flag to the picker", () => {
-        renderWithAdminUi(
-            <FolderPickerControl {...createProps({ error: "Pick a folder.", disabled: true })} />
-        );
+        renderControl({ error: "Pick a folder.", disabled: true });
 
         expect(getPicker().getAttribute("data-error")).toBe("Pick a folder.");
         expect(getPicker().getAttribute("data-disabled")).toBe("true");
     });
 
     it("shows the options failure with Try again in place of the picker", () => {
-        const retry = vi.fn();
-        const folders = createFoldersSlice({ failed: true, retry });
-        renderWithAdminUi(<FolderPickerControl {...createProps({ folders })} />);
+        const { retryReferences } = renderControl(
+            {},
+            { folders: createFolderOptions({ failed: true }) }
+        );
 
         expect(screen.queryByTestId("picker-Content is in folder")).toBeNull();
         expect(screen.getByText("Could not load the step options.")).toBeDefined();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(retryReferences).toHaveBeenCalledTimes(1);
     });
 });

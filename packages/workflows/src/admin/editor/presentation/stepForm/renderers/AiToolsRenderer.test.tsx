@@ -4,25 +4,30 @@ import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { Tag } from "@webiny/admin-ui";
 import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
+import { createEditorOptions } from "~/admin/editor/testing/createEditorOptions.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
+import type { AiTool } from "~/admin/editor/domain/types.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
-import type { StepFormAiToolsOptions } from "../StepFormOptions.js";
 import { buildAiStepForm } from "../buildAiStepForm.js";
 import { AiToolsRenderer } from "./AiToolsRenderer.js";
 
-const tools = (overrides: Partial<StepFormAiToolsOptions> = {}): StepFormAiToolsOptions => {
+interface ToolsSetup {
+    loading: boolean;
+    failed: boolean;
+    options: AiTool[];
+}
+
+const tools = (overrides: Partial<ToolsSetup> = {}): ToolsSetup => {
     return {
         loading: false,
         failed: false,
-        retry: vi.fn(),
         options: [
             {
                 name: "read-fields",
@@ -53,13 +58,18 @@ const createForm = (stored: string[], readOnly = false) => {
     return form;
 };
 
-const renderTools = (form: ReturnType<typeof createForm>, options: StepFormAiToolsOptions) => {
-    renderStepFormField({
-        form,
-        name: "tools",
-        Renderer: AiToolsRenderer,
-        options: createStepFormOptions({ aiTools: options })
-    });
+const renderTools = (form: ReturnType<typeof createForm>, setup: ToolsSetup): StepFormKit => {
+    const kit = new StepFormKit();
+    let status: "loading" | "ready" | "failed" = "ready";
+    if (setup.loading) {
+        status = "loading";
+    }
+    if (setup.failed) {
+        status = "failed";
+    }
+    kit.editorOptions.setVm(createEditorOptions({ aiTools: { status, items: setup.options } }));
+    renderStepFormField({ form, name: "tools", Renderer: AiToolsRenderer, kit });
+    return kit;
 };
 
 describe("AiToolsRenderer (R275)", () => {
@@ -177,14 +187,13 @@ describe("AiToolsRenderer (R275)", () => {
     });
 
     it("shows the options failure with Try again", () => {
-        const retry = vi.fn();
-        renderTools(createForm([]), tools({ options: [], failed: true, retry }));
+        const kit = renderTools(createForm([]), tools({ options: [], failed: true }));
 
         expect(screen.getByText("Could not load the step options.")).toBeDefined();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(kit.drawer.retryOptions).toHaveBeenCalledTimes(1);
     });
 
     it("shows only the label while the tools load", () => {

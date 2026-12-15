@@ -5,7 +5,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { AdminUiProvider } from "@webiny/admin-ui";
+import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -13,12 +13,12 @@ import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import type { AppFolder } from "~/admin/editor/domain/types.js";
 import type { TestRoutingVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
-import { StepFormOptionsContext } from "~/admin/editor/presentation/stepForm/StepFormOptionsContext.js";
-import type { StepFormOptions } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
-import { createTestRoutingOptions } from "~/admin/editor/testing/testRoutingFixtures.js";
+import { createFolderOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { createUserOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
 import { createTestRoutingResultVm } from "~/admin/editor/testing/testRoutingFixtures.js";
-import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
+import { createTestRoutingVm } from "~/admin/editor/testing/testRoutingFixtures.js";
+import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
 import { TestRoutingRenderer } from "./TestRoutingRenderer.js";
 
 interface PickerStubProps {
@@ -100,37 +100,26 @@ interface SetupParams {
 }
 
 const createSetup = (params: SetupParams = {}) => {
-    const testRouting = createTestRoutingOptions(params.vm);
-    const users = {
-        loading: false,
-        failed: params.usersFailed ?? false,
-        retry: vi.fn(),
-        items: params.users ?? [IVAN, ANA],
-        selected: [],
-        searchUsers: vi.fn()
-    };
-    const folders = {
-        loading: false,
-        failed: params.foldersFailed ?? false,
-        retry: vi.fn(),
-        items: [CAMPAIGNS, PARTNERS, ARCHIVE],
-        folderType: "cms:article"
-    };
-    const options = createStepFormOptions({ users, folders, testRouting });
-    return { options, testRouting, users, folders };
-};
-
-const wrap = (options: StepFormOptions) => {
-    return (
-        <StepFormOptionsContext.Provider value={options}>
-            <TestRoutingRenderer field={{}} />
-        </StepFormOptionsContext.Provider>
+    const kit = new StepFormKit();
+    kit.drawer.setVm({ testRouting: createTestRoutingVm(params.vm) });
+    kit.referenceOptions.setUsers(
+        createUserOptions({
+            items: params.users ?? [IVAN, ANA],
+            failed: params.usersFailed ?? false
+        })
     );
+    kit.referenceOptions.setFolders(
+        createFolderOptions({
+            items: [CAMPAIGNS, PARTNERS, ARCHIVE],
+            failed: params.foldersFailed ?? false
+        })
+    );
+    return { kit, testRouting: kit.drawer, referenceOptions: kit.referenceOptions };
 };
 
 const renderTab = (params: SetupParams = {}) => {
     const setup = createSetup(params);
-    const view = renderWithAdminUi(wrap(setup.options));
+    const view = renderWithContainer(<TestRoutingRenderer field={{}} />, setup.kit.container);
     return { ...setup, view };
 };
 
@@ -219,16 +208,16 @@ describe("TestRoutingRenderer (R300, R301, R315)", () => {
     });
 
     it("searches users on the server and folders on the loaded list", () => {
-        const { users } = renderTab();
+        const { referenceOptions } = renderTab();
 
         fireEvent.click(screen.getByRole("button", { name: "search Requester" }));
-        expect(users.searchUsers).toHaveBeenCalledWith("cam");
+        expect(referenceOptions.searchUsers).toHaveBeenCalledWith("cam");
 
         fireEvent.click(screen.getByRole("button", { name: "search Folder" }));
         expect(screen.getByTestId("picker-Folder").getAttribute("data-options")).toBe(
             "/Campaigns|/Campaign archive/2025"
         );
-        expect(users.searchUsers).toHaveBeenCalledTimes(1);
+        expect(referenceOptions.searchUsers).toHaveBeenCalledTimes(1);
     });
 
     it("shows the chosen requester and folder with their labels", () => {
@@ -242,16 +231,19 @@ describe("TestRoutingRenderer (R300, R301, R315)", () => {
     });
 
     it("keeps the label of the picked requester when a search narrows the list", () => {
-        const { options, view } = renderTab();
+        const { kit } = renderTab();
         fireEvent.click(screen.getByRole("button", { name: "pick first Requester" }));
 
-        const narrowed = createSetup({
-            users: [ANA],
-            vm: { requesterId: "user-1", canRun: true, hint: null }
+        act(() => {
+            kit.referenceOptions.setUsers(createUserOptions({ items: [ANA] }));
+            kit.drawer.setVm({
+                testRouting: createTestRoutingVm({
+                    requesterId: "user-1",
+                    canRun: true,
+                    hint: null
+                })
+            });
         });
-        view.rerender(
-            <AdminUiProvider>{wrap({ ...options, ...narrowed.options })}</AdminUiProvider>
-        );
 
         const requester = screen.getByTestId("picker-Requester");
         expect(requester.getAttribute("data-options")).toBe("Ana Kovac");
@@ -467,23 +459,23 @@ describe("TestRoutingRenderer (R300, R301, R315)", () => {
     });
 
     it("shows the options banner in place of a requester list that failed to load", () => {
-        const { users } = renderTab({ usersFailed: true });
+        const { referenceOptions } = renderTab({ usersFailed: true });
 
         expect(screen.queryByTestId("picker-Requester")).toBeNull();
         expect(screen.getByTestId("picker-Folder")).toBeTruthy();
         expect(screen.getByText("Could not load the step options.")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(users.retry).toHaveBeenCalledTimes(1);
+        expect(referenceOptions.retryUsers).toHaveBeenCalledTimes(1);
     });
 
     it("shows the options banner in place of a folder list that failed to load", () => {
-        const { folders } = renderTab({ foldersFailed: true });
+        const { referenceOptions } = renderTab({ foldersFailed: true });
 
         expect(screen.queryByTestId("picker-Folder")).toBeNull();
         expect(screen.getByTestId("picker-Requester")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(folders.retry).toHaveBeenCalledTimes(1);
+        expect(referenceOptions.retryReferences).toHaveBeenCalledTimes(1);
     });
 });

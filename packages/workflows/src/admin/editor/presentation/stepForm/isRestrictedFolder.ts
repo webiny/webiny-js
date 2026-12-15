@@ -1,5 +1,5 @@
-import type { StepFormFoldersOptions } from "./StepFormOptions.js";
-import type { StepFormReferencesOptions } from "./StepFormOptions.js";
+import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import type { FolderOptionsState } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 
 /*
  * True for a folder id the admin's folder list does not contain whose reference resolved as
@@ -8,8 +8,8 @@ import type { StepFormReferencesOptions } from "./StepFormOptions.js";
  */
 export const isRestrictedFolder = (
     folderId: string | null,
-    folders: StepFormFoldersOptions,
-    references: StepFormReferencesOptions
+    folders: FolderOptionsState,
+    references: RuleReferences
 ): boolean => {
     if (folderId === null) {
         return false;
@@ -18,6 +18,6 @@ export const isRestrictedFolder = (
     if (listed) {
         return false;
     }
-    const reference = references.references.folders.get(folderId);
+    const reference = references.folders.get(folderId);
     return reference !== undefined && reference.state === "restricted";
 };

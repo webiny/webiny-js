@@ -1,9 +1,13 @@
 import React from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useFeature } from "@webiny/app";
 import { Switch } from "@webiny/admin-ui";
 import type { PickerSize } from "~/admin/components/picker/PickerSize.js";
 import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import type { RulePatch } from "~/admin/editor/model/rules/RulePatch.js";
+import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../../assignmentFormMessages.js";
 import { FolderPickerControl } from "../../components/FolderPickerControl.js";
 import { PickerLoadFailed } from "../../components/PickerLoadFailed.js";
@@ -14,7 +18,6 @@ import { getTeamNames } from "../../getTeamNames.js";
 import { isRestrictedFolder } from "../../isRestrictedFolder.js";
 import { parseRuleTargetOptionId } from "../../parseRuleTargetOptionId.js";
 import { toRuleTargetOptionId } from "../../toRuleTargetOptionId.js";
-import type { RuleCardOptions } from "./RuleCardOptions.js";
 import type { RuleFieldMessages } from "./RuleFieldMessages.js";
 
 /*
@@ -26,7 +29,6 @@ const RULE_PICKER_SIZE: PickerSize = "md";
 
 export interface RuleFieldsProps {
     rule: RuleValue;
-    options: RuleCardOptions;
     messages: RuleFieldMessages;
     readOnly: boolean;
     onChange(patch: RulePatch): void;
@@ -38,10 +40,14 @@ export interface RuleFieldsProps {
  * subfolders flag, and the target. Each reports its edit as a `RulePatch`; the rule itself is
  * never mutated.
  */
-export const RuleFields = (props: RuleFieldsProps) => {
-    const { rule, options, messages, readOnly } = props;
-    const { assignment, teams, targetMembers, folders, references } = options;
-    const teamNames = getTeamNames(teams, references);
+export const RuleFields = createReactiveComponent(function RuleFields(props: RuleFieldsProps) {
+    const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
+    const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+    const { rule, messages, readOnly } = props;
+    const { assignment, selectedTeams } = drawer.vm;
+    const { teams, folders, references, referencesStatus, folderType } = referenceOptions.vm;
+    const targetMembers = referenceOptions.getTargetMembers(assignment.stepTeamIds);
+    const teamNames = getTeamNames(teams.options, selectedTeams, references);
     const folderId = rule.folder === null ? null : rule.folder.id;
     const restricted = isRestrictedFolder(folderId, folders, references);
 
@@ -63,7 +69,7 @@ export const RuleFields = (props: RuleFieldsProps) => {
             includeDescendants = rule.folder.includeDescendants;
         }
         props.onChange({
-            folder: { id: newFolderId, type: folders.folderType, includeDescendants }
+            folder: { id: newFolderId, type: folderType, includeDescendants }
         });
     };
 
@@ -90,16 +96,19 @@ export const RuleFields = (props: RuleFieldsProps) => {
                 label={ASSIGNMENT_FORM_MESSAGES.requesterTeamLabel}
                 disabled={readOnly}
                 error={messages.requesterTeam}
-                onRetry={teams.retry}
+                onRetry={() => {
+                    void referenceOptions.retryTeams();
+                }}
             />
         );
     } else {
-        const known = [...teams.selected, ...teams.options];
+        const known = [...selectedTeams, ...teams.options];
         const selected = getReferenceSelection({
             id: rule.requesterTeamId,
             kind: "team",
             known,
-            references
+            references,
+            referencesStatus
         });
         teamPicker = (
             <WorkflowPicker
@@ -109,7 +118,7 @@ export const RuleFields = (props: RuleFieldsProps) => {
                 value={rule.requesterTeamId}
                 selected={selected}
                 options={teams.options}
-                onSearch={teams.search}
+                onSearch={query => referenceOptions.searchTeams(query)}
                 onChange={handleTeamChange}
                 disabled={readOnly}
                 error={messages.requesterTeam}
@@ -129,7 +138,7 @@ export const RuleFields = (props: RuleFieldsProps) => {
                 required
                 disabled={readOnly}
                 error={messages.target}
-                onRetry={targetMembers.retry}
+                onRetry={() => referenceOptions.retryTargetMembers(assignment.stepTeamIds)}
             />
         );
     } else {
@@ -138,7 +147,8 @@ export const RuleFields = (props: RuleFieldsProps) => {
             teamNames,
             members: targetMembers,
             target: rule.target,
-            references
+            references,
+            referencesStatus
         });
         let targetValue: string | null = null;
         if (rule.target !== null) {
@@ -152,7 +162,9 @@ export const RuleFields = (props: RuleFieldsProps) => {
                 value={targetValue}
                 selected={targetOptions.selected}
                 options={targetOptions.options}
-                onSearch={query => targetMembers.searchTargetMembers(assignment.stepTeamIds, query)}
+                onSearch={query => {
+                    referenceOptions.searchTargetMembers(assignment.stepTeamIds, query);
+                }}
                 onChange={handleTargetChange}
                 disabled={readOnly}
                 error={messages.target}
@@ -172,8 +184,6 @@ export const RuleFields = (props: RuleFieldsProps) => {
                 placeholder={ASSIGNMENT_FORM_MESSAGES.anyUser}
                 anyLabel={ASSIGNMENT_FORM_MESSAGES.anyUser}
                 value={rule.requesterUserId}
-                users={options.users}
-                references={references}
                 teamNames={teamNames}
                 disabled={readOnly}
                 error={messages.requesterUser}
@@ -189,8 +199,6 @@ export const RuleFields = (props: RuleFieldsProps) => {
                 placeholder={ASSIGNMENT_FORM_MESSAGES.anyFolder}
                 anyLabel={ASSIGNMENT_FORM_MESSAGES.anyFolder}
                 value={folderId}
-                folders={folders}
-                references={references}
                 disabled={readOnly}
                 error={messages.folder}
                 size={RULE_PICKER_SIZE}
@@ -212,4 +220,4 @@ export const RuleFields = (props: RuleFieldsProps) => {
             <div className={"col-span-2"}>{targetPicker}</div>
         </div>
     );
-};
+});

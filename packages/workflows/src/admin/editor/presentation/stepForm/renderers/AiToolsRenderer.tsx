@@ -11,7 +11,9 @@ import { createFieldRenderer } from "@webiny/app-admin/features/formModel/create
 import { ReactComponent as EditNoteIcon } from "@webiny/icons/edit_note.svg";
 import { AI_FORM_MESSAGES } from "../aiFormMessages.js";
 import { STEP_FORM_MESSAGES } from "../stepFormMessages.js";
-import { useStepFormOptions } from "../useStepFormOptions.js";
+import { useFeature } from "@webiny/app";
+import { EditorOptionsPresenterFeature } from "~/admin/editor/presentation/editorOptions/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import { WRAPPING_LABEL_CLASS_NAME } from "./wrappingLabelClassName.js";
 import "../stepFormRendererNames.js";
 
@@ -23,13 +25,15 @@ import "../stepFormRendererNames.js";
  * `CheckboxGroup`.
  */
 export const AiToolsRenderer = createFieldRenderer<"workflowAiTools">(({ field }) => {
-    const { aiTools } = useStepFormOptions();
+    const { presenter: editorOptions } = useFeature(EditorOptionsPresenterFeature);
+    const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+    const aiTools = editorOptions.vm.aiTools;
     const stored: string[] = Array.isArray(field.value) ? field.value : [];
-    const known = new Set(aiTools.options.map(option => option.name));
+    const known = new Set(aiTools.items.map(option => option.name));
     const kept = stored.filter(name => !known.has(name));
     const ticked = stored.filter(name => known.has(name));
 
-    if (aiTools.failed) {
+    if (aiTools.status === "failed") {
         return (
             <div className={"w-full"}>
                 <FormComponentLabel text={field.label} disabled={field.disabled} />
@@ -37,7 +41,12 @@ export const AiToolsRenderer = createFieldRenderer<"workflowAiTools">(({ field }
                     type={"danger"}
                     variant={"subtle"}
                     actions={
-                        <Alert.Action text={STEP_FORM_MESSAGES.tryAgain} onClick={aiTools.retry} />
+                        <Alert.Action
+                            text={STEP_FORM_MESSAGES.tryAgain}
+                            onClick={() => {
+                                void drawer.retryOptions();
+                            }}
+                        />
                     }
                 >
                     {STEP_FORM_MESSAGES.optionsFailed}
@@ -46,7 +55,7 @@ export const AiToolsRenderer = createFieldRenderer<"workflowAiTools">(({ field }
         );
     }
 
-    if (aiTools.loading) {
+    if (aiTools.status === "loading") {
         return (
             <div className={"w-full"}>
                 <FormComponentLabel text={field.label} disabled={field.disabled} />
@@ -58,7 +67,7 @@ export const AiToolsRenderer = createFieldRenderer<"workflowAiTools">(({ field }
 
     // No tools to offer: nothing to show, unless the server refused the stored tools, which must
     // stay visible (a stored tool that is no longer registered).
-    if (aiTools.options.length === 0) {
+    if (aiTools.items.length === 0) {
         if (!invalid) {
             return null;
         }
@@ -99,7 +108,7 @@ export const AiToolsRenderer = createFieldRenderer<"workflowAiTools">(({ field }
                 disabled={field.disabled}
                 value={ticked}
                 onChange={onChange}
-                items={aiTools.options.map(option => ({
+                items={aiTools.items.map(option => ({
                     id: `ai-tool-${option.name}`,
                     value: option.name,
                     label: (

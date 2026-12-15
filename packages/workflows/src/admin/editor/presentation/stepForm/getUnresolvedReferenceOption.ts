@@ -1,6 +1,6 @@
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import { PICKER_LOADING_LABEL } from "~/admin/components/picker/pickerTexts.js";
-import type { StepFormReferencesOptions } from "./StepFormOptions.js";
+import type { ReferencesStatus } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 
 /*
  * What a picker shows for a saved id that no reference map knows (R298): while the resolution
@@ -10,9 +10,9 @@ import type { StepFormReferencesOptions } from "./StepFormOptions.js";
  */
 export const getUnresolvedReferenceOption = (
     id: string,
-    references: StepFormReferencesOptions
+    status: ReferencesStatus
 ): PickerOption | null => {
-    if (!references.loading && !references.failed) {
+    if (!status.loading && !status.failed) {
         return null;
     }
     return {

@@ -1,14 +1,5 @@
-import { vi } from "vitest";
-import type { Mock } from "vitest";
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";
 import type { TestRoutingVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
-
-export interface FakeTestRoutingOptions {
-    vm: TestRoutingVm;
-    setTestRequester: Mock<(id: string | null) => void>;
-    setTestFolder: Mock<(id: string | null) => void>;
-    runTest: Mock<() => void>;
-}
 
 // An idle Test routing tab: no requester, so the button is disabled and the hint shows.
 export const createTestRoutingVm = (overrides: Partial<TestRoutingVm> = {}): TestRoutingVm => {
@@ -51,16 +42,5 @@ export const createTestRoutingResultVm = (
         strategyLine: "Not used: a rule chose the reviewer.",
         skipped: [{ name: "Ana Kovac", reason: "Excluded from reviews." }],
         ...overrides
-    };
-};
-
-export const createTestRoutingOptions = (
-    vm: Partial<TestRoutingVm> = {}
-): FakeTestRoutingOptions => {
-    return {
-        vm: createTestRoutingVm(vm),
-        setTestRequester: vi.fn(),
-        setTestFolder: vi.fn(),
-        runTest: vi.fn()
     };
 };

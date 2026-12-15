@@ -1,7 +1,8 @@
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import type { ReferenceKind } from "~/admin/editor/model/rules/ReferenceLabel.js";
 import { getUnresolvedReferenceOption } from "./getUnresolvedReferenceOption.js";
-import type { StepFormReferencesOptions } from "./StepFormOptions.js";
+import type { ReferencesStatus } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import { toReferencePickerOption } from "./toReferencePickerOption.js";
 
 export interface ReferenceSelectionParams {
@@ -9,7 +10,8 @@ export interface ReferenceSelectionParams {
     kind: ReferenceKind;
     // The options a picker already knows: a pick, the search results, the chosen items.
     known: PickerOption[];
-    references: StepFormReferencesOptions;
+    references: RuleReferences;
+    referencesStatus: ReferencesStatus;
 }
 
 /*
@@ -18,7 +20,7 @@ export interface ReferenceSelectionParams {
  * neutral label while unresolved, else null (the picker shows `Unknown item`).
  */
 export const getReferenceSelection = (params: ReferenceSelectionParams): PickerOption | null => {
-    const { id, kind, known, references } = params;
+    const { id, kind, known, references, referencesStatus } = params;
     if (id === null) {
         return null;
     }
@@ -28,17 +30,17 @@ export const getReferenceSelection = (params: ReferenceSelectionParams): PickerO
         return option;
     }
 
-    let labels = references.references.users;
+    let labels = references.users;
     if (kind === "team") {
-        labels = references.references.teams;
+        labels = references.teams;
     }
     if (kind === "folder") {
-        labels = references.references.folders;
+        labels = references.folders;
     }
     const label = labels.get(id);
     if (label !== undefined) {
         return toReferencePickerOption(label, kind);
     }
 
-    return getUnresolvedReferenceOption(id, references);
+    return getUnresolvedReferenceOption(id, referencesStatus);
 };

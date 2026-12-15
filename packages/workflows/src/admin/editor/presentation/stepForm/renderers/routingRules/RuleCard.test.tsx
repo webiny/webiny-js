@@ -17,17 +17,19 @@ import { createAppFolder } from "~/admin/editor/testing/editorFixtures.js";
 import { createWorkflowUserSummary } from "~/admin/editor/testing/editorFixtures.js";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
 import { createRuleValue } from "~/admin/editor/testing/ruleFixtures.js";
-import { createAssignmentSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createFoldersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createReferencesSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createTargetMembersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createUsersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
+import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
+import { createFolderOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { createReferenceOptionsVm } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { createUserOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
+import { createTeamOptions } from "~/admin/editor/testing/createTeamOptions.js";
 import { WORKFLOW_PICKER_STUB_SEARCH } from "~/admin/editor/testing/workflowPickerStub.js";
-import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
-import { createEmptyStepFormOptions } from "../../createEmptyStepFormOptions.js";
+import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
+import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import type { UserOptionsState } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import type { WorkflowTeamOptions } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { RuleCard } from "./RuleCard.js";
 import type { RuleCardProps } from "./RuleCard.js";
-import type { RuleCardOptions } from "./RuleCardOptions.js";
 
 vi.mock("~/admin/components/picker/WorkflowPicker.js", async () => {
     const stub = await import("~/admin/editor/testing/workflowPickerStub.js");
@@ -49,16 +51,27 @@ const ANA = createWorkflowUserSummary({
 const CAMPAIGNS = createAppFolder({ id: "folder-1", path: "/Campaigns" });
 const HINT = "You can't see this folder. The condition stays as it is unless you remove it.";
 
-const createOptions = (overrides: Partial<RuleCardOptions> = {}): RuleCardOptions => {
-    return {
-        assignment: createAssignmentSlice({ stepTeamIds: ["team-1", "team-2"], strategy: "none" }),
-        teams: { ...createEmptyStepFormOptions().teams, options: [LEGAL, MARKETING], selected: [] },
-        users: createUsersSlice({ items: [IVAN, ANA] }),
-        targetMembers: createTargetMembersSlice({ items: [IVAN, ANA] }),
-        folders: createFoldersSlice({ items: [CAMPAIGNS], folderType: "cms:article" }),
-        references: createReferencesSlice(),
-        ...overrides
-    };
+interface KitOverrides {
+    references?: RuleReferences;
+    teams?: Partial<WorkflowTeamOptions>;
+    members?: UserOptionsState;
+}
+
+// The presenters a card reads: two reviewing teams, two users, two team options and one folder.
+const createKit = (overrides: KitOverrides = {}): StepFormKit => {
+    const kit = new StepFormKit();
+    kit.drawer.setVm({ assignment: { stepTeamIds: ["team-1", "team-2"], strategy: "none" } });
+    kit.referenceOptions.setVm(
+        createReferenceOptionsVm({
+            teams: createTeamOptions({ options: [LEGAL, MARKETING], ...overrides.teams }),
+            users: createUserOptions({ items: [IVAN, ANA] }),
+            folders: createFolderOptions({ items: [CAMPAIGNS] }),
+            folderType: "cms:article",
+            references: overrides.references ?? createRuleReferences()
+        })
+    );
+    kit.referenceOptions.setMembers(overrides.members ?? createUserOptions({ items: [IVAN, ANA] }));
+    return kit;
 };
 
 const createProps = (overrides: Partial<RuleCardProps> = {}): RuleCardProps => {
@@ -67,7 +80,6 @@ const createProps = (overrides: Partial<RuleCardProps> = {}): RuleCardProps => {
         index: 0,
         total: 2,
         readOnly: false,
-        options: createOptions(),
         issues: [],
         errors: [],
         onChange: vi.fn(),
@@ -79,8 +91,8 @@ const createProps = (overrides: Partial<RuleCardProps> = {}): RuleCardProps => {
     };
 };
 
-const renderCard = (props: RuleCardProps) => {
-    return renderWithAdminUi(<RuleCard {...props} />);
+const renderCard = (props: RuleCardProps, kit: StepFormKit = createKit()) => {
+    return renderWithContainer(<RuleCard {...props} />, kit.container);
 };
 
 const getPicker = (label: string) => {
@@ -91,21 +103,20 @@ const getOptionDetails = (label: string): PickerOption[] => {
     return JSON.parse(getPicker(label).getAttribute("data-option-details") ?? "[]");
 };
 
+const createRestrictedFolderKit = (): StepFormKit => {
+    return createKit({
+        references: createRuleReferences({
+            folders: [
+                createReferenceLabel({ id: "f9", label: "Restricted folder", state: "restricted" })
+            ]
+        })
+    });
+};
+
 const restrictedFolderProps = (overrides: Partial<RuleCardProps> = {}): RuleCardProps => {
     return createProps({
         rule: createRuleValue({
             folder: { id: "f9", type: "cms:article", includeDescendants: true }
-        }),
-        options: createOptions({
-            references: createReferencesSlice({
-                folders: [
-                    createReferenceLabel({
-                        id: "f9",
-                        label: "Restricted folder",
-                        state: "restricted"
-                    })
-                ]
-            })
         }),
         ...overrides
     });
@@ -173,23 +184,19 @@ describe("RuleCard: summary (R313)", () => {
     });
 
     it("shows what describeRule says of the rule with the references", () => {
-        const options = createOptions({
-            references: createReferencesSlice({
-                teams: [createReferenceLabel({ id: "team-2", label: "Marketing" })]
-            })
+        const references = createRuleReferences({
+            teams: [createReferenceLabel({ id: "team-2", label: "Marketing" })]
         });
         const rule = createRuleValue({ requesterTeamId: "team-2" });
-        renderCard(createProps({ rule, options }));
+        renderCard(createProps({ rule }), createKit({ references }));
 
-        expect(screen.getByTestId("rule-summary").textContent).toBe(
-            describeRule(rule, options.references.references)
-        );
+        expect(screen.getByTestId("rule-summary").textContent).toBe(describeRule(rule, references));
         expect(screen.getByTestId("rule-summary").textContent).toContain("Marketing");
     });
 
     it("says that other conditions apply when the rule keeps a condition the editor cannot show", () => {
-        const options = createOptions({
-            references: createReferencesSlice({
+        const kit = createKit({
+            references: createRuleReferences({
                 teams: [createReferenceLabel({ id: "team-2", label: "Marketing" })]
             })
         });
@@ -197,7 +204,7 @@ describe("RuleCard: summary (R313)", () => {
             requesterTeamId: "team-2",
             preserved: { conditions: { modelId: "article" } }
         });
-        renderCard(createProps({ rule: withEditable, options }));
+        renderCard(createProps({ rule: withEditable }), kit);
 
         expect(screen.getByTestId("rule-summary").textContent).toContain("and other conditions");
 
@@ -205,7 +212,7 @@ describe("RuleCard: summary (R313)", () => {
         const onlyPreserved = createRuleValue({
             preserved: { conditions: { modelId: "article" } }
         });
-        renderCard(createProps({ rule: onlyPreserved, options }));
+        renderCard(createProps({ rule: onlyPreserved }), kit);
 
         expect(screen.getByTestId("rule-summary").textContent).toContain(
             "If other conditions match"
@@ -241,12 +248,12 @@ describe("RuleCard: the summary of a target outside the reviewing teams (R307)",
     });
 
     it("marks a person who left the reviewing teams in the summary and the picker", () => {
-        const references = createReferencesSlice({
+        const references = createRuleReferences({
             users: [createReferenceLabel({ id: "user-9", label: "Marko Babić" })],
             userTeamIds: { "user-9": ["team-9"] }
         });
         const rule = createRuleValue({ id: "rule-1", target: { type: "user", id: "user-9" } });
-        renderCard(createProps({ rule, options: createOptions({ references }) }));
+        renderCard(createProps({ rule }), createKit({ references }));
 
         expect(screen.getByTestId("rule-summary").textContent).toBe(
             "Always → Marko Babić (not in reviewing teams)"
@@ -285,14 +292,14 @@ describe("RuleCard: the requester fields (R307)", () => {
     });
 
     it("shows a deleted requester user as muted Deleted user (copy gap 2)", () => {
-        const options = createOptions({
-            references: createReferencesSlice({
+        const kit = createKit({
+            references: createRuleReferences({
                 users: [
                     createReferenceLabel({ id: "user-9", label: "Deleted user", state: "deleted" })
                 ]
             })
         });
-        renderCard(createProps({ rule: createRuleValue({ requesterUserId: "user-9" }), options }));
+        renderCard(createProps({ rule: createRuleValue({ requesterUserId: "user-9" }) }), kit);
 
         const picker = getPicker("Requester is");
         expect(picker.getAttribute("data-selected")).toBe("Deleted user");
@@ -309,12 +316,9 @@ describe("RuleCard: the requester fields (R307)", () => {
     });
 
     it("sets and clears the requester team and forwards a team search", () => {
-        const search = vi.fn();
-        const options = createOptions({
-            teams: { ...createOptions().teams, search }
-        });
-        const props = createProps({ options });
-        renderCard(props);
+        const kit = createKit();
+        const props = createProps();
+        renderCard(props, kit);
 
         fireEvent.click(
             screen.getByRole("button", { name: "Requester is in team: choose Marketing" })
@@ -324,25 +328,25 @@ describe("RuleCard: the requester fields (R307)", () => {
 
         expect(props.onChange).toHaveBeenNthCalledWith(1, { requesterTeamId: "team-2" });
         expect(props.onChange).toHaveBeenNthCalledWith(2, { requesterTeamId: null });
-        expect(search).toHaveBeenCalledWith(WORKFLOW_PICKER_STUB_SEARCH);
+        expect(kit.referenceOptions.searchTeams).toHaveBeenCalledWith(WORKFLOW_PICKER_STUB_SEARCH);
     });
 
     it("shows a saved requester team the search does not contain through the references, a deleted one muted", () => {
-        const options = createOptions({
-            teams: { ...createOptions().teams, options: [LEGAL] },
-            references: createReferencesSlice({
+        const kit = createKit({
+            teams: { options: [LEGAL] },
+            references: createRuleReferences({
                 teams: [
                     createReferenceLabel({ id: "team-3", label: "Press" }),
                     createReferenceLabel({ id: "team-9", label: "Deleted team", state: "deleted" })
                 ]
             })
         });
-        renderCard(createProps({ rule: createRuleValue({ requesterTeamId: "team-3" }), options }));
+        renderCard(createProps({ rule: createRuleValue({ requesterTeamId: "team-3" }) }), kit);
 
         expect(getPicker("Requester is in team").getAttribute("data-selected")).toBe("Press");
 
         cleanup();
-        renderCard(createProps({ rule: createRuleValue({ requesterTeamId: "team-9" }), options }));
+        renderCard(createProps({ rule: createRuleValue({ requesterTeamId: "team-9" }) }), kit);
 
         const deleted = getPicker("Requester is in team");
         expect(deleted.getAttribute("data-selected")).toBe("Deleted team");
@@ -351,17 +355,14 @@ describe("RuleCard: the requester fields (R307)", () => {
     });
 
     it("shows the options banner in place of the team picker when the team search failed", () => {
-        const retry = vi.fn();
-        const options = createOptions({
-            teams: { ...createOptions().teams, failed: true, retry }
-        });
-        renderCard(createProps({ options }));
+        const kit = createKit({ teams: { failed: true } });
+        renderCard(createProps(), kit);
 
         expect(screen.queryByTestId("picker-Requester is in team")).toBeNull();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(kit.referenceOptions.retryTeams).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -452,7 +453,7 @@ describe("RuleCard: the folder fields (R292, R295, QBZ-15)", () => {
 
     it("shows a restricted folder as a disabled Restricted folder with Remove, the hint and the saved subfolders flag read-only", () => {
         const props = restrictedFolderProps();
-        renderCard(props);
+        renderCard(props, createRestrictedFolderKit());
 
         const picker = getPicker("Content is in folder");
         expect(picker.getAttribute("data-selected")).toBe("Restricted folder");
@@ -471,8 +472,8 @@ describe("RuleCard: the folder fields (R292, R295, QBZ-15)", () => {
     });
 
     it("shows a deleted folder as Deleted folder and a warning", () => {
-        const options = createOptions({
-            references: createReferencesSlice({
+        const kit = createKit({
+            references: createRuleReferences({
                 folders: [
                     createReferenceLabel({ id: "f8", label: "Deleted folder", state: "deleted" })
                 ]
@@ -490,7 +491,7 @@ describe("RuleCard: the folder fields (R292, R295, QBZ-15)", () => {
         const rule = createRuleValue({
             folder: { id: "f8", type: "cms:article", includeDescendants: false }
         });
-        renderCard(createProps({ rule, options, issues }));
+        renderCard(createProps({ rule, issues }), kit);
 
         expect(getPicker("Content is in folder").getAttribute("data-selected")).toBe(
             "Deleted folder"
@@ -559,15 +560,12 @@ describe("RuleCard: the target field (R296, R299, R307)", () => {
     });
 
     it("searches the members of the reviewing teams", () => {
-        const searchTargetMembers = vi.fn();
-        const options = createOptions({
-            targetMembers: createTargetMembersSlice({ items: [IVAN], searchTargetMembers })
-        });
-        renderCard(createProps({ options }));
+        const kit = createKit({ members: createUserOptions({ items: [IVAN] }) });
+        renderCard(createProps(), kit);
 
         fireEvent.click(screen.getByRole("button", { name: "Then assign to: search" }));
 
-        expect(searchTargetMembers).toHaveBeenCalledWith(
+        expect(kit.referenceOptions.searchTargetMembers).toHaveBeenCalledWith(
             ["team-1", "team-2"],
             WORKFLOW_PICKER_STUB_SEARCH
         );
@@ -579,14 +577,12 @@ describe("RuleCard: the target field (R296, R299, R307)", () => {
             displayName: "Luka Perić",
             teamIds: ["team-9"]
         });
-        const options = createOptions({
-            targetMembers: createTargetMembersSlice({ items: [IVAN], selected: [left] })
+        const kit = createKit({
+            members: createUserOptions({ items: [IVAN], selected: [left] })
         });
         renderCard(
-            createProps({
-                rule: createRuleValue({ target: { type: "user", id: "user-3" } }),
-                options
-            })
+            createProps({ rule: createRuleValue({ target: { type: "user", id: "user-3" } }) }),
+            kit
         );
 
         expect(getPicker("Then assign to").getAttribute("data-selected")).toBe(
@@ -595,18 +591,16 @@ describe("RuleCard: the target field (R296, R299, R307)", () => {
     });
 
     it("shows a deleted user target as muted Deleted user", () => {
-        const options = createOptions({
-            references: createReferencesSlice({
+        const kit = createKit({
+            references: createRuleReferences({
                 users: [
                     createReferenceLabel({ id: "user-9", label: "Deleted user", state: "deleted" })
                 ]
             })
         });
         renderCard(
-            createProps({
-                rule: createRuleValue({ target: { type: "user", id: "user-9" } }),
-                options
-            })
+            createProps({ rule: createRuleValue({ target: { type: "user", id: "user-9" } }) }),
+            kit
         );
 
         const picker = getPicker("Then assign to");
@@ -623,17 +617,14 @@ describe("RuleCard: the target field (R296, R299, R307)", () => {
     });
 
     it("shows the options banner in place of the target picker when the members failed to load", () => {
-        const retry = vi.fn();
-        const options = createOptions({
-            targetMembers: createTargetMembersSlice({ failed: true, retry })
-        });
-        renderCard(createProps({ options }));
+        const kit = createKit({ members: createUserOptions({ failed: true }) });
+        renderCard(createProps(), kit);
 
         expect(screen.queryByTestId("picker-Then assign to")).toBeNull();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(kit.referenceOptions.retryTargetMembers).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -779,7 +770,7 @@ describe("RuleCard: read-only", () => {
     });
 
     it("disables Remove on a restricted folder", () => {
-        renderCard(restrictedFolderProps({ readOnly: true }));
+        renderCard(restrictedFolderProps({ readOnly: true }), createRestrictedFolderKit());
 
         const remove: HTMLButtonElement = screen.getByRole("button", { name: "Remove" });
         expect(remove.disabled).toBe(true);

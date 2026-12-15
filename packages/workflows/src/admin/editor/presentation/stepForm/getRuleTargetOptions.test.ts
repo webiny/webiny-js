@@ -5,8 +5,8 @@ import { it } from "vitest";
 import { createPickerOption } from "~/admin/editor/testing/createPickerOption.js";
 import { createWorkflowUserSummary } from "~/admin/editor/testing/editorFixtures.js";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
-import { createReferencesSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createTargetMembersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
+import { createUserOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { createReferencesFixture } from "~/admin/editor/testing/ruleFixtures.js";
 import { getRuleTargetOptions } from "./getRuleTargetOptions.js";
 import type { RuleTargetOptionsParams } from "./getRuleTargetOptions.js";
 
@@ -31,9 +31,9 @@ const createParams = (
     return {
         stepTeamIds: ["team-1", "team-2"],
         teamNames: TEAM_NAMES,
-        members: createTargetMembersSlice({ items: [IVAN, ANA] }),
+        members: createUserOptions({ items: [IVAN, ANA] }),
         target: null,
-        references: createReferencesSlice(),
+        ...createReferencesFixture(),
         ...overrides
     };
 };
@@ -62,7 +62,7 @@ describe("getRuleTargetOptions: the list (R307)", () => {
 
     it("names a team pool with Unknown item when its team name is not known", () => {
         const { options } = getRuleTargetOptions(
-            createParams({ stepTeamIds: ["team-9"], members: createTargetMembersSlice() })
+            createParams({ stepTeamIds: ["team-9"], members: createUserOptions() })
         );
 
         expect(options[0].label).toBe("Unknown item team pool");
@@ -70,7 +70,7 @@ describe("getRuleTargetOptions: the list (R307)", () => {
 
     it("lists no pool for a step with no teams and selects nothing for no target", () => {
         const result = getRuleTargetOptions(
-            createParams({ stepTeamIds: [], members: createTargetMembersSlice() })
+            createParams({ stepTeamIds: [], members: createUserOptions() })
         );
 
         expect(result).toEqual({ options: [], selected: null });
@@ -89,12 +89,12 @@ describe("getRuleTargetOptions: a saved team target", () => {
     });
 
     it("lists a team outside the reviewing teams as {Name} (not in reviewing teams)", () => {
-        const references = createReferencesSlice({
+        const references = createReferencesFixture({
             teams: [createReferenceLabel({ id: "team-3", label: "Press" })]
         });
 
         const { selected, options } = getRuleTargetOptions(
-            createParams({ target: { type: "team", id: "team-3" }, references })
+            createParams({ target: { type: "team", id: "team-3" }, ...references })
         );
 
         expect(selected).toEqual(
@@ -108,12 +108,12 @@ describe("getRuleTargetOptions: a saved team target", () => {
     });
 
     it("shows a deleted team as muted Deleted team", () => {
-        const references = createReferencesSlice({
+        const references = createReferencesFixture({
             teams: [createReferenceLabel({ id: "team-9", label: "Deleted team", state: "deleted" })]
         });
 
         const { selected } = getRuleTargetOptions(
-            createParams({ target: { type: "team", id: "team-9" }, references })
+            createParams({ target: { type: "team", id: "team-9" }, ...references })
         );
 
         expect(selected).toEqual(
@@ -127,12 +127,12 @@ describe("getRuleTargetOptions: a saved team target", () => {
     });
 
     it("shows a deleted team as Deleted team even while its id is still in the step's teams (Q59.1)", () => {
-        const references = createReferencesSlice({
+        const references = createReferencesFixture({
             teams: [createReferenceLabel({ id: "team-2", label: "Deleted team", state: "deleted" })]
         });
 
         const { selected, options } = getRuleTargetOptions(
-            createParams({ target: { type: "team", id: "team-2" }, references })
+            createParams({ target: { type: "team", id: "team-2" }, ...references })
         );
 
         expect(selected).toEqual(
@@ -150,7 +150,7 @@ describe("getRuleTargetOptions: a saved team target", () => {
         const target = { type: "team", id: "team-3" } as const;
 
         const loading = getRuleTargetOptions(
-            createParams({ target, references: createReferencesSlice({}, { loading: true }) })
+            createParams({ target, ...createReferencesFixture({}, { loading: true }) })
         );
         const settled = getRuleTargetOptions(createParams({ target }));
 
@@ -183,7 +183,7 @@ describe("getRuleTargetOptions: a saved user target", () => {
             displayName: "Luka Perić",
             teamIds: ["team-9"]
         });
-        const members = createTargetMembersSlice({ items: [IVAN], selected: [left] });
+        const members = createUserOptions({ items: [IVAN], selected: [left] });
 
         const { selected } = getRuleTargetOptions(
             createParams({ members, target: { type: "user", id: "user-3" } })
@@ -204,7 +204,7 @@ describe("getRuleTargetOptions: a saved user target", () => {
             displayName: "Luka Perić",
             teamIds: ["team-1"]
         });
-        const members = createTargetMembersSlice({ items: [IVAN, listed], selected: [left] });
+        const members = createUserOptions({ items: [IVAN, listed], selected: [left] });
 
         const { options, selected } = getRuleTargetOptions(
             createParams({ members, target: { type: "user", id: "user-3" } })
@@ -216,13 +216,13 @@ describe("getRuleTargetOptions: a saved user target", () => {
     });
 
     it("resolves a user nobody listed through the references and flags it by its known teams", () => {
-        const references = createReferencesSlice({
+        const references = createReferencesFixture({
             users: [createReferenceLabel({ id: "user-4", label: "Maja Kos" })],
             userTeamIds: { "user-4": ["team-9"] }
         });
 
         const { selected } = getRuleTargetOptions(
-            createParams({ references, target: { type: "user", id: "user-4" } })
+            createParams({ ...references, target: { type: "user", id: "user-4" } })
         );
 
         expect(selected).toEqual(
@@ -235,7 +235,7 @@ describe("getRuleTargetOptions: a saved user target", () => {
     });
 
     it("does not flag a resolved user whose teams are unknown or include a reviewing team", () => {
-        const references = createReferencesSlice({
+        const references = createReferencesFixture({
             users: [
                 createReferenceLabel({ id: "user-4", label: "Maja Kos" }),
                 createReferenceLabel({ id: "user-5", label: "Tin Babić" })
@@ -244,10 +244,10 @@ describe("getRuleTargetOptions: a saved user target", () => {
         });
 
         const unknownTeams = getRuleTargetOptions(
-            createParams({ references, target: { type: "user", id: "user-4" } })
+            createParams({ ...references, target: { type: "user", id: "user-4" } })
         );
         const inTeam = getRuleTargetOptions(
-            createParams({ references, target: { type: "user", id: "user-5" } })
+            createParams({ ...references, target: { type: "user", id: "user-5" } })
         );
 
         expect(unknownTeams.selected?.label).toBe("Maja Kos");
@@ -255,12 +255,12 @@ describe("getRuleTargetOptions: a saved user target", () => {
     });
 
     it("shows a deleted user as muted Deleted user", () => {
-        const references = createReferencesSlice({
+        const references = createReferencesFixture({
             users: [createReferenceLabel({ id: "user-9", label: "Deleted user", state: "deleted" })]
         });
 
         const { selected } = getRuleTargetOptions(
-            createParams({ references, target: { type: "user", id: "user-9" } })
+            createParams({ ...references, target: { type: "user", id: "user-9" } })
         );
 
         expect(selected).toEqual(
@@ -277,10 +277,10 @@ describe("getRuleTargetOptions: a saved user target", () => {
         const target = { type: "user", id: "user-8" } as const;
 
         const loading = getRuleTargetOptions(
-            createParams({ target, references: createReferencesSlice({}, { loading: true }) })
+            createParams({ target, ...createReferencesFixture({}, { loading: true }) })
         );
         const failed = getRuleTargetOptions(
-            createParams({ target, references: createReferencesSlice({}, { failed: true }) })
+            createParams({ target, ...createReferencesFixture({}, { failed: true }) })
         );
         const settled = getRuleTargetOptions(createParams({ target }));
 

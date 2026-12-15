@@ -5,7 +5,9 @@ import { Text } from "@webiny/admin-ui";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
 import { AI_FORM_MESSAGES } from "../aiFormMessages.js";
-import { useStepFormOptions } from "../useStepFormOptions.js";
+import { useFeature } from "@webiny/app";
+import { EditorOptionsPresenterFeature } from "~/admin/editor/presentation/editorOptions/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import "../stepFormRendererNames.js";
 
 /*
@@ -15,7 +17,11 @@ import "../stepFormRendererNames.js";
  * required marker; the hint (`note`) follows the messages.
  */
 export const AiModelPickerRenderer = createFieldRenderer<"workflowAiModel">(({ field }) => {
-    const { aiModels } = useStepFormOptions();
+    const { presenter: editorOptions } = useFeature(EditorOptionsPresenterFeature);
+    const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+    const list = editorOptions.vm.aiModels;
+    const aiModels = drawer.vm.aiModels;
+    const failed = list.status === "failed";
     const invalid = field.validation.isValid === false;
     const error = invalid ? (field.validation.message ?? null) : null;
     const value = typeof field.value === "string" ? field.value : null;
@@ -28,20 +34,25 @@ export const AiModelPickerRenderer = createFieldRenderer<"workflowAiModel">(({ f
                 value={value}
                 selected={aiModels.selected}
                 options={aiModels.options}
-                onSearch={aiModels.search}
+                onSearch={query => drawer.searchAiModels(query)}
                 onChange={id => field.onChange(id)}
                 placeholder={AI_FORM_MESSAGES.modelPlaceholder}
                 icon={"smart_toy"}
                 clearable={false}
-                disabled={field.disabled || aiModels.failed || aiModels.empty}
+                disabled={field.disabled || failed || aiModels.empty}
                 error={error}
             />
-            {aiModels.failed && (
+            {failed && (
                 <Alert
                     type={"danger"}
                     variant={"subtle"}
                     actions={
-                        <Alert.Action text={AI_FORM_MESSAGES.retry} onClick={aiModels.retry} />
+                        <Alert.Action
+                            text={AI_FORM_MESSAGES.retry}
+                            onClick={() => {
+                                void drawer.retryOptions();
+                            }}
+                        />
                     }
                 >
                     <Text size={"sm"}>{AI_FORM_MESSAGES.modelsFailed}</Text>

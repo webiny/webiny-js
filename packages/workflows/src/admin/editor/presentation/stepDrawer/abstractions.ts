@@ -1,50 +1,15 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { InspectRoutingUseCase } from "~/admin/editor/useCases/inspectRouting/abstractions.js";
 import type { FormModel } from "@webiny/app-admin";
-import type { EditorStep } from "~/admin/editor/domain/types.js";
-import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
+import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
+import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import type { StepErrorTab } from "~/admin/editor/model/getStepErrorTab.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
-import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
-import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
-import type { RoutingInspection } from "~/admin/editor/domain/types.js";
-import type { InspectionNames } from "~/admin/editor/model/testRouting/TestRoutingContext.js";
-import type { DrawerInspectParams } from "~/admin/editor/presentation/editor/abstractions.js";
 import type { SwitchAutomationConfirmationVm } from "~/admin/editor/presentation/stepForm/buildSwitchConfirmation.js";
-import type { StepFormOptions } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";
 import type { TestRoutingStatus } from "./TestRoutingState.js";
 import type { StepKind } from "~/admin/domain/workflow/StepType.js";
 
 // `review` is the People type (D98); any other type id is unknown and shown read-only (R270).
-
-/*
- * What the drawer reads from the editor presenter (Task 9's non-VM accessors, the R234 precedent):
- * the editor presenter satisfies it structurally and is passed to `open`.
- */
-export interface StepDrawerSource {
-    getStep(stepId: string): EditorStep | null;
-    // The drawer's Done; also clears that step's errors.
-    updateStep(stepId: string, patch: EditorStepPatch): void;
-    // The client validation errors of a failed Save and the mapped server error of the step.
-    getStepFieldErrors(stepId: string): StepFieldError[];
-    // Whether the open step's form has edits not yet applied (Done applies them); false once it closes.
-    setOpenStepEdited(edited: boolean): void;
-    isStepReadOnly(stepId: string): boolean;
-    // A save is in flight: the editor ignores edits, so the drawer disables its fields until it ends.
-    isSaving(): boolean;
-    retryOptions(): Promise<void>;
-    // The step's warning lines as the card shows them, with its rule lines (they carry a `ruleId`, R312).
-    getStepWarnings(stepId: string): StepWarningLine[];
-    getModelId(): string | null;
-    // What routing would do with the drawer's draft step; a failure is the use case's failed `Result`.
-    inspectRouting(params: DrawerInspectParams): InspectRoutingUseCase.Return;
-    resolveInspectionNames(inspection: RoutingInspection): Promise<InspectionNames>;
-    // The open workflow's model namespace (`cms.article`, `wb.page`); null with no model open.
-    getNamespace(): string | null;
-    // Tells the editor the drawer closed itself (Done, X, Escape, scrim, a vanished step): `vm.openStepId` becomes null.
-    closeStep(): void;
-}
 
 export interface StepDrawerAlertVm {
     title: string;
@@ -74,6 +39,44 @@ export interface TestRoutingVm {
     errorMessage: string | null;
 }
 
+/*
+ * What a People step's rule list and pickers need of the step as the form holds it now (R293): a
+ * layout element or a field renderer cannot read a sibling field, so the drawer exposes it.
+ */
+export interface StepAssignmentVm {
+    // The ids of the reviewing teams, as the `teams` field holds them now.
+    stepTeamIds: string[];
+    // The `assignment.strategy` field's value; null for a stored strategy the editor does not know.
+    strategy: string | null;
+}
+
+export interface AutomationCardVm {
+    id: string;
+    name: string;
+    description: string | null;
+}
+
+// The automation field's cards and warnings for the step as the form holds it now.
+export interface StepAutomationsVm {
+    // The definitions covering the workflow's model (R274).
+    cards: AutomationCardVm[];
+    // The reason shown instead of the cards when there are none.
+    emptyText: string;
+    // `The automation “{name}” no longer exists.` or null.
+    warning: string | null;
+    // `Saved settings no longer validate: {error}` or null (QBZ-13).
+    settingsWarning: string | null;
+}
+
+// The model picker's options over the loaded list, for the stored model and the typed search.
+export interface StepAiModelsVm {
+    options: PickerOption[];
+    // The stored model, also when it is retired (QBZ-8) or the list failed.
+    selected: PickerOption | null;
+    // The list loaded and has no model.
+    empty: boolean;
+}
+
 // Render-ready (R234).
 export interface IStepDrawerViewModel {
     open: boolean;
@@ -100,18 +103,21 @@ export interface IStepDrawerViewModel {
     ruleIssues: RuleIssue[];
     // The Test routing tab of a People step; null for any other step and for a read-only one (R300).
     testRouting: TestRoutingVm | null;
+    assignment: StepAssignmentVm;
+    // The known teams a team field of the form holds, with their labels.
+    selectedTeams: PickerOption[];
+    automations: StepAutomationsVm;
+    aiModels: StepAiModelsVm;
 }
 
 export interface IStepDrawerPresenter {
     readonly vm: IStepDrawerViewModel;
-    // The lists the renderers read through `StepFormOptionsContext`; not part of the view model, it carries callbacks.
-    readonly formOptions: StepFormOptions;
-    open(source: StepDrawerSource, stepId: string): void;
-    // Applies the form to the draft and closes through `source.closeStep()`; stays open on an unfinished hex colour.
+    open(stepId: string): void;
+    // Applies the form to the draft and closes through the editor's `closeStep()`; stays open on an unfinished hex colour.
     done(): Promise<void>;
     // The X, Escape and the scrim: the same, without the hex block (an unfinished hex keeps the old colour).
     dismiss(): void;
-    // Closes without applying and without telling the source; the view uses it when its `stepId` is null.
+    // Closes without applying and without telling the editor; the view uses it when its `stepId` is null.
     close(): void;
     confirmSwitch(): void;
     cancelSwitch(): void;
@@ -123,6 +129,12 @@ export interface IStepDrawerPresenter {
     setTestRequester(id: string | null): void;
     setTestFolder(id: string | null): void;
     runTest(): Promise<void>;
+    // Reloads every option list and the team names of the open workflow.
+    retryOptions(): Promise<void>;
+    // A click on an automation card: switches at once, or asks to confirm when settings would be lost (QBZ-14).
+    selectAutomation(id: string): void;
+    // The model picker's search over the loaded list.
+    searchAiModels(query: string): void;
     dispose(): void;
 }
 
@@ -133,5 +145,4 @@ export const StepDrawerPresenter = createAbstraction<IStepDrawerPresenter>(
 export namespace StepDrawerPresenter {
     export type Interface = IStepDrawerPresenter;
     export type ViewModel = IStepDrawerViewModel;
-    export type Source = StepDrawerSource;
 }

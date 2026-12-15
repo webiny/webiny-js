@@ -9,12 +9,12 @@ import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { createAppFolder } from "~/admin/editor/testing/editorFixtures.js";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
+import { createFolderOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
-import { createFoldersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createReferencesSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
+import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
 import { STEP_FORM_RENDERER } from "../stepFormRendererNames.js";
 import { FolderPickerRenderer } from "./FolderPickerRenderer.js";
 
@@ -25,6 +25,12 @@ vi.mock("~/admin/components/picker/WorkflowPicker.js", async () => {
 
 const CAMPAIGNS = createAppFolder({ id: "folder-1", path: "/Campaigns" });
 const PARTNERS = createAppFolder({ id: "folder-2", path: "/Partners" });
+
+const createKit = (): StepFormKit => {
+    const kit = new StepFormKit();
+    kit.referenceOptions.setFolders(createFolderOptions({ items: [CAMPAIGNS, PARTNERS] }));
+    return kit;
+};
 
 const createForm = (folder: string | null) => {
     const form = createTestFormModelFactory().create({
@@ -49,9 +55,7 @@ describe("FolderPickerRenderer (R292, R307)", () => {
             form,
             name: "folder",
             Renderer: FolderPickerRenderer,
-            options: createStepFormOptions({
-                folders: createFoldersSlice({ items: [CAMPAIGNS, PARTNERS] })
-            })
+            kit: createKit()
         });
 
         const picker = screen.getByTestId("picker-Folder");
@@ -67,9 +71,7 @@ describe("FolderPickerRenderer (R292, R307)", () => {
             form,
             name: "folder",
             Renderer: FolderPickerRenderer,
-            options: createStepFormOptions({
-                folders: createFoldersSlice({ items: [CAMPAIGNS, PARTNERS] })
-            })
+            kit: createKit()
         });
 
         fireEvent.click(screen.getByRole("button", { name: "Folder: choose /Campaigns" }));
@@ -83,16 +85,18 @@ describe("FolderPickerRenderer (R292, R307)", () => {
 
     it("clears the field when Remove is pressed on a restricted folder", () => {
         const form = createForm("f9");
-        const references = createReferencesSlice({
+        const kit = createKit();
+        const references = createRuleReferences({
             folders: [
                 createReferenceLabel({ id: "f9", label: "Restricted folder", state: "restricted" })
             ]
         });
+        kit.referenceOptions.setReferences(references);
         renderStepFormField({
             form,
             name: "folder",
             Renderer: FolderPickerRenderer,
-            options: createStepFormOptions({ references })
+            kit
         });
 
         expect(screen.getByTestId("picker-Folder").getAttribute("data-selected")).toBe(

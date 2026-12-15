@@ -17,23 +17,22 @@ import { createPickerOption } from "~/admin/editor/testing/createPickerOption.js
 import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createAppFolder } from "~/admin/editor/testing/editorFixtures.js";
 import { createWorkflowUserSummary } from "~/admin/editor/testing/editorFixtures.js";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
+import { createTeamOptions } from "~/admin/editor/testing/createTeamOptions.js";
+import { createFolderOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { createReferenceOptionsVm } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { createUserOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
+import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import type { RuleErrorVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
+import type { StepAssignmentVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import type { StepFormFieldRendererProps } from "~/admin/editor/testing/renderStepFormField.js";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
 import { createRuleValue } from "~/admin/editor/testing/ruleFixtures.js";
-import { createAssignmentSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createFoldersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createReferencesSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createRuleErrorsSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createRuleIssuesSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createTargetMembersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createUsersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import type { StepFormOptions } from "../StepFormOptions.js";
+import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
 import { buildPeopleStepForm } from "../buildPeopleStepForm.js";
 import { getPeopleFormData } from "../getPeopleFormData.js";
-import { createEmptyStepFormOptions } from "../createEmptyStepFormOptions.js";
 import { RoutingRulesRenderer } from "./RoutingRulesRenderer.js";
 
 vi.mock("~/admin/components/picker/WorkflowPicker.js", async () => {
@@ -76,23 +75,40 @@ const createForm = (rules: RuleValue[], readOnly = false) => {
     return form;
 };
 
-const createOptions = (overrides: Partial<StepFormOptions> = {}): StepFormOptions => {
-    return createStepFormOptions({
-        assignment: createAssignmentSlice({ stepTeamIds: ["team-1", "team-2"], strategy: "none" }),
-        teams: { ...createEmptyStepFormOptions().teams, options: [LEGAL, MARKETING] },
-        users: createUsersSlice({ items: [IVAN, ANA] }),
-        targetMembers: createTargetMembersSlice({ items: [IVAN, ANA] }),
-        folders: createFoldersSlice({ items: [CAMPAIGNS], folderType: "cms:article" }),
-        ...overrides
+interface KitOverrides {
+    assignment?: StepAssignmentVm;
+    ruleIssues?: RuleIssue[];
+    ruleErrors?: RuleErrorVm[];
+    references?: RuleReferences;
+}
+
+// The presenters the list reads: two reviewing teams, two users and members, two team options and one folder.
+const createKit = (overrides: KitOverrides = {}): StepFormKit => {
+    const kit = new StepFormKit();
+    kit.drawer.setVm({
+        assignment: overrides.assignment ?? { stepTeamIds: ["team-1", "team-2"], strategy: "none" },
+        ruleIssues: overrides.ruleIssues ?? [],
+        ruleErrors: overrides.ruleErrors ?? []
     });
+    kit.referenceOptions.setVm(
+        createReferenceOptionsVm({
+            teams: createTeamOptions({ options: [LEGAL, MARKETING] }),
+            users: createUserOptions({ items: [IVAN, ANA] }),
+            folders: createFolderOptions({ items: [CAMPAIGNS] }),
+            folderType: "cms:article",
+            references: overrides.references ?? createRuleReferences()
+        })
+    );
+    kit.referenceOptions.setMembers(createUserOptions({ items: [IVAN, ANA] }));
+    return kit;
 };
 
-const renderRules = (form: ReturnType<typeof createForm>, options = createOptions()) => {
+const renderRules = (form: ReturnType<typeof createForm>, kit: StepFormKit = createKit()) => {
     return renderStepFormField({
         form,
         name: "assignment.rules",
         Renderer: RoutingRulesRenderer,
-        options
+        kit
     });
 };
 
@@ -163,8 +179,8 @@ describe("RoutingRulesRenderer: header and empty note (design 4.2)", () => {
     });
 
     it("shows the other empty note for a picking strategy and for an unknown one", () => {
-        const picking = createOptions({
-            assignment: createAssignmentSlice({ stepTeamIds: ["team-1"], strategy: "roundRobin" })
+        const picking = createKit({
+            assignment: { stepTeamIds: ["team-1"], strategy: "roundRobin" }
         });
         renderRules(createForm([]), picking);
 
@@ -173,8 +189,8 @@ describe("RoutingRulesRenderer: header and empty note (design 4.2)", () => {
         ).toBeDefined();
 
         cleanup();
-        const unknown = createOptions({
-            assignment: createAssignmentSlice({ stepTeamIds: ["team-1"], strategy: null })
+        const unknown = createKit({
+            assignment: { stepTeamIds: ["team-1"], strategy: null }
         });
         renderRules(createForm([]), unknown);
 
@@ -229,13 +245,11 @@ describe("RoutingRulesRenderer: the cards", () => {
                 message: "The folder no longer exists."
             }
         ];
-        const options = createOptions({
-            ruleIssues: createRuleIssuesSlice({ items: issues }),
-            ruleErrors: createRuleErrorsSlice({
-                items: [{ ruleId: "rule-3", field: "target", message: "Server says no." }]
-            })
+        const kit = createKit({
+            ruleIssues: issues,
+            ruleErrors: [{ ruleId: "rule-3", field: "target", message: "Server says no." }]
         });
-        renderRules(createForm(createRules()), options);
+        renderRules(createForm(createRules()), kit);
 
         expect(
             within(getCard("rule-2")).getByText("Rule 2: The folder no longer exists.")
@@ -284,13 +298,13 @@ describe("RoutingRulesRenderer: add (R294, R296)", () => {
 
     it("targets the first team in the order the form holds the teams", () => {
         const form = createForm([]);
-        const options = createOptions({
-            assignment: createAssignmentSlice({
+        const kit = createKit({
+            assignment: {
                 stepTeamIds: ["team-2", "team-1"],
                 strategy: "none"
-            })
+            }
         });
-        renderRules(form, options);
+        renderRules(form, kit);
 
         fireEvent.click(getHeaderAddButton());
 
@@ -309,10 +323,10 @@ describe("RoutingRulesRenderer: add (R294, R296)", () => {
 
     it("adds a rule with no target when the step has no teams", () => {
         const form = createForm([]);
-        const options = createOptions({
-            assignment: createAssignmentSlice({ stepTeamIds: [], strategy: "none" })
+        const kit = createKit({
+            assignment: { stepTeamIds: [], strategy: "none" }
         });
-        renderRules(form, options);
+        renderRules(form, kit);
 
         fireEvent.click(getHeaderAddButton());
 
@@ -437,22 +451,22 @@ describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
     });
 
     it("deletes a rule, renumbers the cards and clears the rule's server error", () => {
-        const clearRuleError = vi.fn();
+        const kit = createKit();
         const form = createForm(createRules());
-        renderRules(form, createOptions({ ruleErrors: createRuleErrorsSlice({ clearRuleError }) }));
+        renderRules(form, kit);
 
         press("rule-2", "Delete rule");
 
         expect(getStoredRules(form).map(rule => rule.id)).toEqual(["rule-1", "rule-3"]);
         expect(getCardOrder()).toEqual(["rule-1", "rule-3"]);
         expect(screen.queryByText("Rule 3")).toBeNull();
-        expect(clearRuleError).toHaveBeenCalledWith("rule-2");
+        expect(kit.drawer.clearRuleError).toHaveBeenCalledWith("rule-2");
     });
 
     it("writes the edit of one field into that rule only and leaves its server errors to the presenter", () => {
-        const clearRuleError = vi.fn();
+        const kit = createKit();
         const form = createForm(createRules());
-        renderRules(form, createOptions({ ruleErrors: createRuleErrorsSlice({ clearRuleError }) }));
+        renderRules(form, kit);
 
         fireEvent.click(
             within(getCard("rule-1")).getByRole("button", {
@@ -467,7 +481,7 @@ describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
             rules[2]
         ]);
         // The presenter clears only the edited field's error; clearing the rule would drop the rest.
-        expect(clearRuleError).not.toHaveBeenCalled();
+        expect(kit.drawer.clearRuleError).not.toHaveBeenCalled();
         expect(form.isDirty).toBe(true);
     });
 
@@ -508,16 +522,14 @@ describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
     });
 
     it("removes a restricted folder condition and keeps the rest of the rule", () => {
-        const clearRuleError = vi.fn();
         const rule = createRuleValue({
             id: "rule-1",
             requesterTeamId: "team-2",
             folder: { id: "f9", type: "cms:article", includeDescendants: true }
         });
         const form = createForm([rule]);
-        const options = createOptions({
-            ruleErrors: createRuleErrorsSlice({ clearRuleError }),
-            references: createReferencesSlice({
+        const kit = createKit({
+            references: createRuleReferences({
                 folders: [
                     createReferenceLabel({
                         id: "f9",
@@ -527,12 +539,12 @@ describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
                 ]
             })
         });
-        renderRules(form, options);
+        renderRules(form, kit);
 
         press("rule-1", "Remove");
 
         expect(getStoredRules(form)[0]).toEqual({ ...rule, folder: null });
-        expect(clearRuleError).not.toHaveBeenCalled();
+        expect(kit.drawer.clearRuleError).not.toHaveBeenCalled();
     });
 
     it("keeps the form value plain JSON after every kind of edit (no React node, function or proxy)", () => {
@@ -550,7 +562,7 @@ describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
             form,
             name: "assignment.rules",
             Renderer: SpyingRenderer,
-            options: createOptions()
+            kit: createKit()
         });
 
         press("rule-1", "Move rule down");

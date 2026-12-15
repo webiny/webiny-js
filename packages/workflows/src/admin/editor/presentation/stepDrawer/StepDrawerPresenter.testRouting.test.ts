@@ -34,8 +34,8 @@ const matchedInspection = (): RoutingInspection => {
 // An open People step with two rules, a requester chosen and a result ready for the evaluator.
 const openWithRequester = (): DrawerSetup => {
     const setup = createDrawerSetup([createTwoRulesStep()]);
-    setup.source.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
-    setup.presenter.open(setup.source, "step-1");
+    setup.editor.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
+    setup.presenter.open("step-1");
     setup.presenter.setTestRequester("user-1");
     return setup;
 };
@@ -46,9 +46,9 @@ const transportFailure = (): DomainError => {
 
 describe("StepDrawerPresenter: Test routing inputs and button (R300, Q59.2)", () => {
     it("cannot run without a requester and shows the hint", () => {
-        const { presenter, source } = createDrawerSetup([createTwoRulesStep()]);
+        const { presenter } = createDrawerSetup([createTwoRulesStep()]);
 
-        presenter.open(source, "step-1");
+        presenter.open("step-1");
 
         expect(presenter.vm.testRouting).toEqual({
             requesterId: null,
@@ -64,8 +64,8 @@ describe("StepDrawerPresenter: Test routing inputs and button (R300, Q59.2)", ()
     });
 
     it("can run once a requester is chosen, and keeps the folder", () => {
-        const { presenter, source } = createDrawerSetup([createTwoRulesStep()]);
-        presenter.open(source, "step-1");
+        const { presenter } = createDrawerSetup([createTwoRulesStep()]);
+        presenter.open("step-1");
 
         presenter.setTestRequester("user-1");
         presenter.setTestFolder("f-1");
@@ -84,22 +84,22 @@ describe("StepDrawerPresenter: Test routing inputs and button (R300, Q59.2)", ()
     });
 
     it("does not run without a requester", async () => {
-        const { presenter, source } = createDrawerSetup([createTwoRulesStep()]);
-        presenter.open(source, "step-1");
+        const { presenter, editor } = createDrawerSetup([createTwoRulesStep()]);
+        presenter.open("step-1");
 
         await presenter.runTest();
 
-        expect(source.inspectRouting).not.toHaveBeenCalled();
+        expect(editor.inspectRouting).not.toHaveBeenCalled();
     });
 
     it("has no Test routing state for an Automation step or a read-only People step", () => {
         const automation = createDrawerSetup([createAutomationStep({ id: "step-1" })]);
-        const readOnly = createDrawerSetup([createTwoRulesStep()], source => {
-            source.readOnly = true;
+        const readOnly = createDrawerSetup([createTwoRulesStep()], setup => {
+            setup.editor.readOnly = true;
         });
 
-        automation.presenter.open(automation.source, "step-1");
-        readOnly.presenter.open(readOnly.source, "step-1");
+        automation.presenter.open("step-1");
+        readOnly.presenter.open("step-1");
 
         expect(automation.presenter.vm.testRouting).toBeNull();
         expect(readOnly.presenter.vm.testRouting).toBeNull();
@@ -108,9 +108,9 @@ describe("StepDrawerPresenter: Test routing inputs and button (R300, Q59.2)", ()
 
 describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () => {
     it("shows Testing… and disables the button while running, then the result", async () => {
-        const { presenter, source } = openWithRequester();
+        const { presenter, editor } = openWithRequester();
         const slow = createResultDeferred<RoutingInspection>();
-        source.inspectRouting.mockReturnValue(slow.promise);
+        editor.inspectRouting.mockReturnValue(slow.promise);
 
         const run = presenter.runTest();
 
@@ -134,25 +134,27 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
     });
 
     it("composes the result from the rules of the request and the resolved names", async () => {
-        const { presenter, source } = openWithRequester();
+        const { presenter, editor } = openWithRequester();
 
         await presenter.runTest();
 
         const result = presenter.vm.testRouting?.result;
-        expect(source.resolveInspectionNames).toHaveBeenCalledWith(matchedInspection());
+        expect(editor.resolveInspectionNames).toHaveBeenCalledWith(matchedInspection());
         expect(result?.reason).toBe("Assigned by rule 1");
         expect(result?.trace.map(row => row.tag)).toEqual(["Matched", "Skipped"]);
         expect(result?.trace[0].label.startsWith("Rule 1: ")).toBe(true);
     });
 
     it("names the team of a one-team step when no rule matched", async () => {
-        const { presenter, source } = createDrawerSetup([createTwoRulesStep()], configured => {
-            configured.references = createRuleReferences({
-                teams: [{ id: "team-1", label: "Editors", state: "found" }]
-            });
+        const { presenter, editor } = createDrawerSetup([createTwoRulesStep()], configured => {
+            configured.referenceOptions.setReferences(
+                createRuleReferences({
+                    teams: [{ id: "team-1", label: "Editors", state: "found" }]
+                })
+            );
         });
-        source.inspectRouting.mockResolvedValue(Result.ok(createTestInspection()));
-        presenter.open(source, "step-1");
+        editor.inspectRouting.mockResolvedValue(Result.ok(createTestInspection()));
+        presenter.open("step-1");
         presenter.setTestRequester("user-1");
 
         await presenter.runTest();
@@ -163,8 +165,8 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
     });
 
     it("uses the resolved names in the strategy line", async () => {
-        const { presenter, source } = openWithRequester();
-        source.inspectRouting.mockResolvedValue(
+        const { presenter, editor } = openWithRequester();
+        editor.inspectRouting.mockResolvedValue(
             Result.ok(
                 createTestInspection({
                     owner: { id: "user-2", displayName: "Grace Hopper" },
@@ -175,7 +177,7 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
                 })
             )
         );
-        source.resolveInspectionNames.mockResolvedValue({
+        editor.resolveInspectionNames.mockResolvedValue({
             users: new Map([
                 ["user-2", "Grace Hopper"],
                 ["user-3", "Alan Turing"]
@@ -189,9 +191,9 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
     });
 
     it("sends the step config Save would send, with the form values applied", async () => {
-        const { presenter, source } = createDrawerSetup([createTwoRulesStep()]);
-        source.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
-        presenter.open(source, "step-1");
+        const { presenter, editor } = createDrawerSetup([createTwoRulesStep()]);
+        editor.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
+        presenter.open("step-1");
         presenter.setTestRequester("user-1");
         presenter.setTestFolder("f-1");
         editAssignment(presenter, { strategy: "roundRobin", allowManualPick: true });
@@ -211,8 +213,8 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
 
         await presenter.runTest();
 
-        expect(source.inspectRouting).toHaveBeenCalledTimes(1);
-        const request = source.inspectRouting.mock.calls[0][0];
+        expect(editor.inspectRouting).toHaveBeenCalledTimes(1);
+        const request = editor.inspectRouting.mock.calls[0][0];
         expect(request.stepConfig).toStrictEqual({
             teams: ["team-1", "team-2"],
             assignment: {
@@ -230,17 +232,17 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
     });
 
     it("sends a null folder for the root", async () => {
-        const { presenter, source } = openWithRequester();
+        const { presenter, editor } = openWithRequester();
 
         await presenter.runTest();
 
-        expect(source.inspectRouting.mock.calls[0][0].folderId).toBeNull();
+        expect(editor.inspectRouting.mock.calls[0][0].folderId).toBeNull();
     });
 
     it("ignores a second runTest while one is running", async () => {
-        const { presenter, source } = openWithRequester();
+        const { presenter, editor } = openWithRequester();
         const slow = createResultDeferred<RoutingInspection>();
-        source.inspectRouting.mockReturnValue(slow.promise);
+        editor.inspectRouting.mockReturnValue(slow.promise);
 
         const first = presenter.runTest();
         const second = presenter.runTest();
@@ -248,7 +250,7 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
         await first;
         await second;
 
-        expect(source.inspectRouting).toHaveBeenCalledTimes(1);
+        expect(editor.inspectRouting).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -265,7 +267,7 @@ describe("StepDrawerPresenter: a result that is out of date (R300, Review Focus 
     it.each(edits)(
         "is stale after a change of the %s, and is not run again",
         async (_name, edit) => {
-            const { presenter, source } = openWithRequester();
+            const { presenter, editor } = openWithRequester();
             await presenter.runTest();
             expect(presenter.vm.testRouting?.stale).toBe(false);
 
@@ -273,7 +275,7 @@ describe("StepDrawerPresenter: a result that is out of date (R300, Review Focus 
 
             expect(presenter.vm.testRouting?.stale).toBe(true);
             expect(presenter.vm.testRouting?.result).not.toBeNull();
-            expect(source.inspectRouting).toHaveBeenCalledTimes(1);
+            expect(editor.inspectRouting).toHaveBeenCalledTimes(1);
         }
     );
 
@@ -300,9 +302,9 @@ describe("StepDrawerPresenter: a result that is out of date (R300, Review Focus 
     });
 
     it("lets an edit made while running make the result arrive stale", async () => {
-        const { presenter, source } = openWithRequester();
+        const { presenter, editor } = openWithRequester();
         const slow = createResultDeferred<RoutingInspection>();
-        source.inspectRouting.mockReturnValue(slow.promise);
+        editor.inspectRouting.mockReturnValue(slow.promise);
 
         const run = presenter.runTest();
         editRules(presenter, rules => rules.slice(0, 1));
@@ -313,23 +315,23 @@ describe("StepDrawerPresenter: a result that is out of date (R300, Review Focus 
     });
 
     it("can be run again after it went stale, and the new result is current", async () => {
-        const { presenter, source } = openWithRequester();
+        const { presenter, editor } = openWithRequester();
         await presenter.runTest();
         presenter.setTestFolder("f-9");
         expect(presenter.vm.testRouting?.stale).toBe(true);
 
         await presenter.runTest();
 
-        expect(source.inspectRouting).toHaveBeenCalledTimes(2);
+        expect(editor.inspectRouting).toHaveBeenCalledTimes(2);
         expect(presenter.vm.testRouting?.stale).toBe(false);
     });
 });
 
 describe("StepDrawerPresenter: a failed test (R300, Q59.3, R306)", () => {
     it("shows the server message of a Validation error, clears the result and runs again on Try again", async () => {
-        const { presenter, source } = openWithRequester();
+        const { presenter, editor } = openWithRequester();
         await presenter.runTest();
-        source.inspectRouting.mockResolvedValue(
+        editor.inspectRouting.mockResolvedValue(
             Result.fail(
                 new DomainError({
                     code: "Workflows/Workflow/Validation",
@@ -350,7 +352,7 @@ describe("StepDrawerPresenter: a failed test (R300, Q59.3, R306)", () => {
             canRun: true
         });
 
-        source.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
+        editor.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
         await presenter.runTest();
 
         expect(presenter.vm.testRouting).toMatchObject({ status: "done", errorMessage: null });
@@ -358,9 +360,9 @@ describe("StepDrawerPresenter: a failed test (R300, Q59.3, R306)", () => {
 
     it("shows the transport text for a transport failure and for a server error that is not a validation error", async () => {
         const first = openWithRequester();
-        first.source.inspectRouting.mockResolvedValue(Result.fail(transportFailure()));
+        first.editor.inspectRouting.mockResolvedValue(Result.fail(transportFailure()));
         const second = openWithRequester();
-        second.source.inspectRouting.mockResolvedValue(
+        second.editor.inspectRouting.mockResolvedValue(
             Result.fail(
                 new DomainError({
                     code: "Workflows/Workflow/NotAuthorized",
@@ -384,14 +386,14 @@ describe("StepDrawerPresenter: a failed test (R300, Q59.3, R306)", () => {
 
 describe("StepDrawerPresenter: a builder that throws while running a test (final wave 5)", () => {
     it("ends in the failed state and does not reject", async () => {
-        const { presenter, source } = openWithRequester();
+        const { presenter, editor } = openWithRequester();
         const form = presenter.vm.form;
         // A form value no step input can be built from.
         form?.setData({ ...form.getData(), assignment: { rules: "oops" } });
 
         await expect(presenter.runTest()).resolves.toBeUndefined();
 
-        expect(source.inspectRouting).not.toHaveBeenCalled();
+        expect(editor.inspectRouting).not.toHaveBeenCalled();
         expect(presenter.vm.testRouting?.status).toBe("failed");
     });
 });
@@ -407,13 +409,13 @@ describe("StepDrawerPresenter: Test routing state per open step (R300, Review Fo
     };
 
     it("clears the state when another step opens", async () => {
-        const { presenter, source } = createDrawerSetup(twoPeopleSteps());
-        source.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
-        presenter.open(source, "step-1");
+        const { presenter, editor } = createDrawerSetup(twoPeopleSteps());
+        editor.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
+        presenter.open("step-1");
         presenter.setTestRequester("user-1");
         await presenter.runTest();
 
-        presenter.open(source, "step-2");
+        presenter.open("step-2");
 
         expect(presenter.vm.testRouting).toMatchObject({
             requesterId: null,
@@ -424,14 +426,14 @@ describe("StepDrawerPresenter: Test routing state per open step (R300, Review Fo
     });
 
     it("clears the state when the drawer is closed and reopened for the same step", async () => {
-        const { presenter, source } = createDrawerSetup(twoPeopleSteps());
-        source.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
-        presenter.open(source, "step-1");
+        const { presenter, editor } = createDrawerSetup(twoPeopleSteps());
+        editor.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
+        presenter.open("step-1");
         presenter.setTestRequester("user-1");
         await presenter.runTest();
 
         presenter.close();
-        presenter.open(source, "step-1");
+        presenter.open("step-1");
 
         expect(presenter.vm.testRouting).toMatchObject({
             requesterId: null,
@@ -441,31 +443,31 @@ describe("StepDrawerPresenter: Test routing state per open step (R300, Review Fo
     });
 
     it("drops the response of a run when another step was opened meanwhile", async () => {
-        const { presenter, source } = createDrawerSetup(twoPeopleSteps());
+        const { presenter, editor } = createDrawerSetup(twoPeopleSteps());
         const slow = createResultDeferred<RoutingInspection>();
-        source.inspectRouting.mockReturnValue(slow.promise);
-        presenter.open(source, "step-1");
+        editor.inspectRouting.mockReturnValue(slow.promise);
+        presenter.open("step-1");
         presenter.setTestRequester("user-1");
 
         const run = presenter.runTest();
-        presenter.open(source, "step-2");
+        presenter.open("step-2");
         slow.resolve(matchedInspection());
         await run;
 
         expect(presenter.vm.testRouting).toMatchObject({ status: "idle", result: null });
-        expect(source.resolveInspectionNames).not.toHaveBeenCalled();
+        expect(editor.resolveInspectionNames).not.toHaveBeenCalled();
     });
 
     it("drops the response of a run when the drawer was closed and reopened meanwhile", async () => {
-        const { presenter, source } = createDrawerSetup(twoPeopleSteps());
+        const { presenter, editor } = createDrawerSetup(twoPeopleSteps());
         const slow = createResultDeferred<RoutingInspection>();
-        source.inspectRouting.mockReturnValue(slow.promise);
-        presenter.open(source, "step-1");
+        editor.inspectRouting.mockReturnValue(slow.promise);
+        presenter.open("step-1");
         presenter.setTestRequester("user-1");
 
         const run = presenter.runTest();
         presenter.close();
-        presenter.open(source, "step-1");
+        presenter.open("step-1");
         slow.resolve(matchedInspection());
         await run;
 
@@ -473,16 +475,16 @@ describe("StepDrawerPresenter: Test routing state per open step (R300, Review Fo
     });
 
     it("drops the response of an older run after the state was reset and run again", async () => {
-        const { presenter, source } = createDrawerSetup(twoPeopleSteps());
+        const { presenter, editor } = createDrawerSetup(twoPeopleSteps());
         const slow = createResultDeferred<RoutingInspection>();
-        source.inspectRouting.mockReturnValueOnce(slow.promise);
-        presenter.open(source, "step-1");
+        editor.inspectRouting.mockReturnValueOnce(slow.promise);
+        presenter.open("step-1");
         presenter.setTestRequester("user-1");
         const older = presenter.runTest();
 
-        presenter.open(source, "step-1");
+        presenter.open("step-1");
         presenter.setTestRequester("user-2");
-        source.inspectRouting.mockResolvedValueOnce(
+        editor.inspectRouting.mockResolvedValueOnce(
             Result.ok(
                 createTestInspection({ owner: { id: "user-2", displayName: "Grace Hopper" } })
             )

@@ -14,7 +14,8 @@ import { createEditorWorkflow } from "~/admin/editor/testing/editorFixtures.js";
 import { createWorkflowModelPage } from "~/admin/editor/testing/editorFixtures.js";
 import { createWorkflowModelRow } from "~/admin/editor/testing/editorFixtures.js";
 import { createAiTool } from "~/admin/editor/testing/editorFixtures.js";
-import { createDrawerSetup } from "~/admin/editor/testing/drawerPresenterKit.js";
+import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import { findFormFieldVm } from "~/admin/editor/testing/findFormFieldVm.js";
 
 const ids = vi.hoisted(() => {
@@ -603,8 +604,10 @@ describe("WorkflowEditorPresenter: edits not yet applied from the open drawer (l
         const setup = createEditorPresenterSetup();
         await setup.presenter.init(setup.params);
         setup.presenter.openStep("step-1");
-        const drawer = createDrawerSetup([]).presenter;
-        drawer.open(setup.presenter, "step-1");
+        FormModelFeature.register(setup.container);
+        StepDrawerPresenterFeature.register(setup.container);
+        const drawer = StepDrawerPresenterFeature.resolve(setup.container).presenter;
+        drawer.open("step-1");
         return { presenter: setup.presenter, drawer };
     };
 

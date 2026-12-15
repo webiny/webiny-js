@@ -8,7 +8,9 @@ import { Text } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { STEP_FORM_MESSAGES } from "../stepFormMessages.js";
-import { useStepFormOptions } from "../useStepFormOptions.js";
+import { useFeature } from "@webiny/app";
+import { EditorOptionsPresenterFeature } from "~/admin/editor/presentation/editorOptions/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import { WRAPPING_LABEL_CLASS_NAME } from "./wrappingLabelClassName.js";
 import "../stepFormRendererNames.js";
 
@@ -21,9 +23,11 @@ const SECTION_CLASS_NAME = "w-full flex flex-col gap-md";
  */
 export const TransportCheckboxesRenderer = createFieldRenderer<"workflowTransports">(
     ({ field }) => {
-        const { transports } = useStepFormOptions();
+        const { presenter: editorOptions } = useFeature(EditorOptionsPresenterFeature);
+        const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+        const transports = editorOptions.vm.transports;
         const stored: string[] = Array.isArray(field.value) ? field.value : [];
-        const knownIds = transports.options.map(option => option.id);
+        const knownIds = transports.items.map(option => option.id);
         const known = new Set(knownIds);
         const kept = stored.filter(id => !known.has(id));
         const ticked = stored.filter(id => known.has(id));
@@ -35,7 +39,7 @@ export const TransportCheckboxesRenderer = createFieldRenderer<"workflowTranspor
             </>
         );
 
-        if (transports.failed) {
+        if (transports.status === "failed") {
             return (
                 <div className={SECTION_CLASS_NAME}>
                     <Separator />
@@ -46,7 +50,9 @@ export const TransportCheckboxesRenderer = createFieldRenderer<"workflowTranspor
                         actions={
                             <Alert.Action
                                 text={STEP_FORM_MESSAGES.tryAgain}
-                                onClick={transports.retry}
+                                onClick={() => {
+                                    void drawer.retryOptions();
+                                }}
                             />
                         }
                     >
@@ -56,7 +62,7 @@ export const TransportCheckboxesRenderer = createFieldRenderer<"workflowTranspor
             );
         }
 
-        if (transports.loading) {
+        if (transports.status === "loading") {
             return (
                 <div className={SECTION_CLASS_NAME}>
                     <Separator />
@@ -65,7 +71,7 @@ export const TransportCheckboxesRenderer = createFieldRenderer<"workflowTranspor
             );
         }
 
-        if (transports.options.length === 0) {
+        if (transports.items.length === 0) {
             return (
                 <div className={SECTION_CLASS_NAME}>
                     <Separator />
@@ -75,7 +81,7 @@ export const TransportCheckboxesRenderer = createFieldRenderer<"workflowTranspor
             );
         }
 
-        const items = transports.options.map(option => {
+        const items = transports.items.map(option => {
             const label = (
                 <span className={cn("flex flex-col gap-xs", WRAPPING_LABEL_CLASS_NAME)}>
                     <span className={cn(WRAPPING_LABEL_CLASS_NAME, "break-words")}>

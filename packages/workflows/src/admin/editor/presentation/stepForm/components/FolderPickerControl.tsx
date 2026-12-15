@@ -1,15 +1,16 @@
 import React from "react";
 import { useState } from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useFeature } from "@webiny/app";
 import { Button } from "@webiny/admin-ui";
 import { FormComponentNote } from "@webiny/admin-ui";
 import type { PickerSize } from "~/admin/components/picker/PickerSize.js";
 import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
+import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../assignmentFormMessages.js";
 import { filterPickerOptions } from "../filterPickerOptions.js";
 import { getReferenceSelection } from "../getReferenceSelection.js";
 import { isRestrictedFolder } from "../isRestrictedFolder.js";
-import type { StepFormFoldersOptions } from "../StepFormOptions.js";
-import type { StepFormReferencesOptions } from "../StepFormOptions.js";
 import { toFolderPickerOption } from "../toFolderPickerOption.js";
 import { PickerLoadFailed } from "./PickerLoadFailed.js";
 
@@ -21,8 +22,6 @@ export interface FolderPickerControlProps {
     anyLabel: string | null;
     // The saved folder id.
     value: string | null;
-    folders: StepFormFoldersOptions;
-    references: StepFormReferencesOptions;
     disabled: boolean;
     error: string | null;
     // The restricted folder's `Remove` (QBZ-15); null when the control has no such button.
@@ -42,8 +41,12 @@ export interface FolderPickerControlProps {
  * folder the admin cannot see, as the disabled `Restricted folder` with a `Remove` button and the
  * hint (QBZ-15). The search text is the only state, and it is visual.
  */
-export const FolderPickerControl = (props: FolderPickerControlProps) => {
-    const { folders, references, value, onRemove } = props;
+export const FolderPickerControl = createReactiveComponent(function FolderPickerControl(
+    props: FolderPickerControlProps
+) {
+    const { presenter } = useFeature(ReferenceOptionsPresenterFeature);
+    const { folders, references, referencesStatus } = presenter.vm;
+    const { value, onRemove } = props;
     const [query, setQuery] = useState("");
 
     if (folders.failed) {
@@ -52,7 +55,7 @@ export const FolderPickerControl = (props: FolderPickerControlProps) => {
                 label={props.label}
                 disabled={props.disabled}
                 error={props.error}
-                onRetry={folders.retry}
+                onRetry={() => presenter.retryReferences()}
             />
         );
     }
@@ -63,7 +66,8 @@ export const FolderPickerControl = (props: FolderPickerControlProps) => {
         id: value,
         kind: "folder",
         known: options,
-        references
+        references,
+        referencesStatus
     });
     const restricted = isRestrictedFolder(value, folders, references);
 
@@ -109,4 +113,4 @@ export const FolderPickerControl = (props: FolderPickerControlProps) => {
             <FormComponentNote text={ASSIGNMENT_FORM_MESSAGES.restrictedFolderHint} />
         </div>
     );
-};
+});

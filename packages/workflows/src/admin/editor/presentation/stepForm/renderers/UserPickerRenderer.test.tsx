@@ -11,12 +11,13 @@ import { screen } from "@testing-library/react";
 import type { JsonSchema } from "@webiny/app-admin/features/formModel/jsonSchema/JsonSchema.js";
 import { createWebhookAutomation } from "~/admin/editor/testing/draftFixtures.js";
 import { createWorkflowUserSummary } from "~/admin/editor/testing/editorFixtures.js";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
+import { createUserOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
+import type { UserOptionsState } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
-import { createReferencesSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createUsersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
+import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
 import { buildAutomationStepForm } from "../buildAutomationStepForm.js";
 import { STEP_FORM_RENDERER } from "../stepFormRendererNames.js";
 import { UserPickerRenderer } from "./UserPickerRenderer.js";
@@ -41,13 +42,14 @@ const createForm = (owner: string | null) => {
     return form;
 };
 
-const renderOwner = (form: ReturnType<typeof createForm>, users = createUsersSlice()) => {
-    renderStepFormField({
-        form,
-        name: "settings.owner",
-        Renderer: UserPickerRenderer,
-        options: createStepFormOptions({ users })
-    });
+const createKit = (users: UserOptionsState = createUserOptions()): StepFormKit => {
+    const kit = new StepFormKit();
+    kit.referenceOptions.setUsers(users);
+    return kit;
+};
+
+const renderOwner = (form: ReturnType<typeof createForm>, kit: StepFormKit = createKit()) => {
+    renderStepFormField({ form, name: "settings.owner", Renderer: UserPickerRenderer, kit });
 };
 
 describe("UserPickerRenderer (R271, R285, R307)", () => {
@@ -63,7 +65,7 @@ describe("UserPickerRenderer (R271, R285, R307)", () => {
 
     it("passes the label, the saved value, the users and the Search users placeholder to the picker", () => {
         const form = createForm("user-1");
-        renderOwner(form, createUsersSlice({ items: [IVAN, ANA] }));
+        renderOwner(form, createKit(createUserOptions({ items: [IVAN, ANA] })));
 
         const picker = screen.getByTestId("picker-Owner");
         expect(picker.getAttribute("data-label")).toBe("Owner");
@@ -76,7 +78,7 @@ describe("UserPickerRenderer (R271, R285, R307)", () => {
 
     it("writes the picked user id to the setting and null when cleared", () => {
         const form = createForm("user-1");
-        renderOwner(form, createUsersSlice({ items: [IVAN, ANA] }));
+        renderOwner(form, createKit(createUserOptions({ items: [IVAN, ANA] })));
 
         fireEvent.click(screen.getByRole("button", { name: "Owner: choose Ana Kovač" }));
 
@@ -89,15 +91,12 @@ describe("UserPickerRenderer (R271, R285, R307)", () => {
 
     it("shows a saved user that left the system as muted Deleted user", () => {
         const form = createForm("user-9");
-        const references = createReferencesSlice({
+        const references = createRuleReferences({
             users: [createReferenceLabel({ id: "user-9", label: "Deleted user", state: "deleted" })]
         });
-        renderStepFormField({
-            form,
-            name: "settings.owner",
-            Renderer: UserPickerRenderer,
-            options: createStepFormOptions({ users: createUsersSlice(), references })
-        });
+        const kit = createKit();
+        kit.referenceOptions.setReferences(references);
+        renderOwner(form, kit);
 
         const picker = screen.getByTestId("picker-Owner");
         expect(picker.getAttribute("data-selected")).toBe("Deleted user");
@@ -110,7 +109,7 @@ describe("UserPickerRenderer (R271, R285, R307)", () => {
             isValid: false,
             message: "The user was deleted."
         });
-        renderOwner(form, createUsersSlice({ items: [IVAN] }));
+        renderOwner(form, createKit(createUserOptions({ items: [IVAN] })));
 
         expect(screen.getByTestId("picker-Owner").getAttribute("data-error")).toBe(
             "The user was deleted."
@@ -118,14 +117,14 @@ describe("UserPickerRenderer (R271, R285, R307)", () => {
     });
 
     it("shows the options failure with Try again", () => {
-        const retry = vi.fn();
         const form = createForm(null);
-        renderOwner(form, createUsersSlice({ failed: true, retry }));
+        const kit = createKit(createUserOptions({ failed: true }));
+        renderOwner(form, kit);
 
         expect(screen.getByText("Could not load the step options.")).toBeDefined();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(kit.referenceOptions.retryUsers).toHaveBeenCalledTimes(1);
     });
 });

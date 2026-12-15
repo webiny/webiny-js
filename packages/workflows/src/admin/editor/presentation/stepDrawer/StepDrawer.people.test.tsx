@@ -9,14 +9,8 @@ import { vi } from "vitest";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
-import { Container } from "@webiny/di";
-import { AdminUiProvider } from "@webiny/admin-ui";
-import { DiContainerProvider } from "@webiny/app";
-import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
-import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import type { RoutingInspection } from "~/admin/editor/domain/types.js";
 import type { RuleTargetValue } from "~/admin/editor/model/assignment/RuleTargetValue.js";
@@ -24,11 +18,10 @@ import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { AppFolder } from "~/admin/editor/domain/types.js";
 import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
-import { FakeStepDrawerSource } from "~/admin/editor/testing/fakeStepDrawerSource.js";
+import { createDrawerSetup } from "~/admin/editor/testing/drawerPresenterKit.js";
+import { renderStepDrawer } from "~/admin/editor/testing/renderStepDrawer.js";
 import { PEOPLE_DRAWER_RENDERERS } from "~/admin/editor/testing/peopleDrawerRenderers.js";
 import type { PeopleDrawerRenderers } from "~/admin/editor/testing/peopleDrawerRenderers.js";
-import { StepDrawerPresenterFeature } from "./feature.js";
-import { StepDrawer } from "./StepDrawer.js";
 
 interface RenderersHolder {
     renderers: PeopleDrawerRenderers;
@@ -139,42 +132,38 @@ const IVAN: WorkflowUserSummary = {
 const PARTNERS: AppFolder = { id: "f2", path: "/Partners" };
 
 const createSetup = () => {
-    const container = new Container();
-    IdentityContextFeature.register(container);
-    FormModelFeature.register(container);
-    StepDrawerPresenterFeature.register(container);
-    const source = new FakeStepDrawerSource([createPeopleStep()]);
-    source.registerIn(container);
-    const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
-    source.errors = [
-        {
-            field: "config.assignment.rules.target",
-            message: "The target team is not one of the step's reviewing teams.",
-            ruleId: RULE_ID
-        }
-    ];
-    source.setReferences(REFERENCES);
-    source.setUsers({ items: [IVAN], selected: [], loading: false, failed: false });
-    source.setMembers({ items: [IVAN], selected: [], loading: false, failed: false });
-    source.setFolders({ items: [PARTNERS], loading: false, failed: false });
-    source.folderType = "cms:article";
-    source.modelId = "article";
-    source.inspectRouting.mockResolvedValue(Result.ok(INSPECTION));
-
-    const wrap = (stepId: string | null) => {
-        return (
-            <AdminUiProvider>
-                <DiContainerProvider container={container}>
-                    <StepDrawer source={source} stepId={stepId} />
-                </DiContainerProvider>
-            </AdminUiProvider>
-        );
-    };
-    const view = render(wrap(null));
-    const open = (stepId: string | null) => {
-        view.rerender(wrap(stepId));
-    };
-    return { presenter, source, open };
+    const setup = createDrawerSetup([createPeopleStep()], configured => {
+        configured.editor.errors = [
+            {
+                field: "config.assignment.rules.target",
+                message: "The target team is not one of the step's reviewing teams.",
+                ruleId: RULE_ID
+            }
+        ];
+        configured.editor.modelId = "article";
+        configured.editor.inspectRouting.mockResolvedValue(Result.ok(INSPECTION));
+        configured.referenceOptions.setReferences(REFERENCES);
+        configured.referenceOptions.setUsers({
+            items: [IVAN],
+            selected: [],
+            loading: false,
+            failed: false
+        });
+        configured.referenceOptions.setMembers({
+            items: [IVAN],
+            selected: [],
+            loading: false,
+            failed: false
+        });
+        configured.referenceOptions.setFolders({
+            items: [PARTNERS],
+            loading: false,
+            failed: false
+        });
+        configured.referenceOptions.setFolderType("cms:article");
+    });
+    const open = renderStepDrawer(setup);
+    return { ...setup, open };
 };
 
 const activateTab = (name: RegExp) => {
@@ -220,8 +209,8 @@ describe("StepDrawer with the real People form (R234, R293, R300)", () => {
     });
 
     it("ends the Assignment tab with the step's own warnings as warning alerts, not on General", () => {
-        const { open, source } = createSetup();
-        source.setWarnings([
+        const { open, editor } = createSetup();
+        editor.setWarnings([
             { text: "Editors has no members.", severity: "warning" },
             { text: "Rule 1: An error line.", severity: "error", ruleId: RULE_ID }
         ]);
@@ -241,9 +230,9 @@ describe("StepDrawer with the real People form (R234, R293, R300)", () => {
     });
 
     it("keeps a rule's target error when its folder is edited and clears it when the target is", () => {
-        const { open, source } = createSetup();
+        const { open, editor } = createSetup();
         // The rule targets a user, so picking the first target option (the team) edits the target.
-        source.setSteps([createPeopleStep({ type: "user", id: "user-1" })]);
+        editor.setSteps([createPeopleStep({ type: "user", id: "user-1" })]);
         act(() => {
             open("step-1");
         });
@@ -280,7 +269,7 @@ describe("StepDrawer with the real People form (R234, R293, R300)", () => {
     });
 
     it("runs a test from the Test routing tab and shows the server's answer", async () => {
-        const { open, source } = createSetup();
+        const { open, editor } = createSetup();
         act(() => {
             open("step-1");
         });
@@ -289,7 +278,7 @@ describe("StepDrawer with the real People form (R234, R293, R300)", () => {
         const button = screen.getByRole("button", { name: "Test routing" }) as HTMLButtonElement;
         expect(button.disabled).toBe(false);
         fireEvent.click(button);
-        expect(source.inspectRouting).not.toHaveBeenCalled();
+        expect(editor.inspectRouting).not.toHaveBeenCalled();
 
         act(() => {
             fireEvent.click(screen.getByRole("button", { name: "pick first Requester" }));
@@ -304,8 +293,8 @@ describe("StepDrawer with the real People form (R234, R293, R300)", () => {
             fireEvent.click(screen.getByRole("button", { name: "Test routing" }));
         });
 
-        expect(source.inspectRouting).toHaveBeenCalledTimes(1);
-        const params = source.inspectRouting.mock.calls[0][0];
+        expect(editor.inspectRouting).toHaveBeenCalledTimes(1);
+        const params = editor.inspectRouting.mock.calls[0][0];
         expect(params.requesterId).toBe("user-1");
         expect(params.folderId).toBeNull();
         expect(await screen.findByText("Assigned by rule 1")).toBeTruthy();

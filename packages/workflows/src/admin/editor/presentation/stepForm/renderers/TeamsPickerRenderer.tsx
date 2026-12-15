@@ -5,7 +5,9 @@ import { createFieldRenderer } from "@webiny/app-admin/features/formModel/create
 import { WorkflowMultiPicker } from "~/admin/components/picker/WorkflowMultiPicker.js";
 import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
 import { STEP_FORM_MESSAGES } from "../stepFormMessages.js";
-import { useStepFormOptions } from "../useStepFormOptions.js";
+import { useFeature } from "@webiny/app";
+import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import "../stepFormRendererNames.js";
 
 /*
@@ -14,7 +16,10 @@ import "../stepFormRendererNames.js";
  * list the drawer provides; the pickers draw the label, the description and the required marker.
  */
 export const TeamsPickerRenderer = createFieldRenderer<"workflowTeamsPicker">(({ field }) => {
-    const { teams } = useStepFormOptions();
+    const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
+    const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+    const teams = referenceOptions.vm.teams;
+    const selectedTeams = drawer.vm.selectedTeams;
     const invalid = field.validation.isValid === false;
     const error = invalid ? (field.validation.message ?? null) : null;
     const label = field.label ?? "";
@@ -32,7 +37,12 @@ export const TeamsPickerRenderer = createFieldRenderer<"workflowTeamsPicker">(({
                     type={"danger"}
                     variant={"subtle"}
                     actions={
-                        <Alert.Action text={STEP_FORM_MESSAGES.tryAgain} onClick={teams.retry} />
+                        <Alert.Action
+                            text={STEP_FORM_MESSAGES.tryAgain}
+                            onClick={() => {
+                                void referenceOptions.retryTeams();
+                            }}
+                        />
                     }
                 >
                     {STEP_FORM_MESSAGES.optionsFailed}
@@ -49,9 +59,9 @@ export const TeamsPickerRenderer = createFieldRenderer<"workflowTeamsPicker">(({
                 description={field.description}
                 required={field.required}
                 values={values}
-                selected={teams.selected}
+                selected={selectedTeams}
                 options={teams.options}
-                onSearch={teams.search}
+                onSearch={query => referenceOptions.searchTeams(query)}
                 onChange={ids => field.onChange(ids)}
                 placeholder={STEP_FORM_MESSAGES.teamsPlaceholder}
                 disabled={field.disabled}
@@ -62,7 +72,7 @@ export const TeamsPickerRenderer = createFieldRenderer<"workflowTeamsPicker">(({
 
     const value = typeof field.value === "string" ? field.value : null;
     const selected =
-        teams.selected.find(option => option.id === value) ??
+        selectedTeams.find(option => option.id === value) ??
         teams.options.find(option => option.id === value) ??
         null;
 
@@ -74,7 +84,7 @@ export const TeamsPickerRenderer = createFieldRenderer<"workflowTeamsPicker">(({
             value={value}
             selected={selected}
             options={teams.options}
-            onSearch={teams.search}
+            onSearch={query => referenceOptions.searchTeams(query)}
             onChange={id => field.onChange(id)}
             placeholder={STEP_FORM_MESSAGES.teamsPlaceholder}
             disabled={field.disabled}

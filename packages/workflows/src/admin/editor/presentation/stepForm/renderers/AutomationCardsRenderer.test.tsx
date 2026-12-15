@@ -4,7 +4,6 @@ import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -12,20 +11,27 @@ import { waitFor } from "@testing-library/react";
 import { createAutomationStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createDrawerSetup } from "~/admin/editor/testing/drawerPresenterKit.js";
 import { createWebhookAutomation } from "~/admin/editor/testing/draftFixtures.js";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
+import { createEditorOptions } from "~/admin/editor/testing/createEditorOptions.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
+import type { AutomationCardVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
-import type { StepFormAutomationsOptions } from "../StepFormOptions.js";
 import { buildAutomationStepForm } from "../buildAutomationStepForm.js";
 import { AutomationCardsRenderer } from "./AutomationCardsRenderer.js";
 
-const automations = (
-    overrides: Partial<StepFormAutomationsOptions> = {}
-): StepFormAutomationsOptions => {
+interface AutomationsSetup {
+    loading: boolean;
+    failed: boolean;
+    options: AutomationCardVm[];
+    emptyText: string;
+    warning: string | null;
+    settingsWarning: string | null;
+}
+
+const automations = (overrides: Partial<AutomationsSetup> = {}): AutomationsSetup => {
     return {
         loading: false,
         failed: false,
-        retry: vi.fn(),
         options: [
             { id: "send-webhook", name: "Send webhook", description: "Sends the review to a URL." },
             { id: "post-to-slack", name: "Post to Slack", description: null }
@@ -33,23 +39,40 @@ const automations = (
         emptyText: "No automations are available for this model.",
         warning: null,
         settingsWarning: null,
-        select: vi.fn(),
         ...overrides
     };
 };
 
-const renderCards = (automationId: string | null, options: StepFormAutomationsOptions) => {
+// The list state comes from the options presenter, the cards and warnings from the drawer.
+const createKit = (setup: AutomationsSetup): StepFormKit => {
+    const kit = new StepFormKit();
+    let status: "loading" | "ready" | "failed" = "ready";
+    if (setup.loading) {
+        status = "loading";
+    }
+    if (setup.failed) {
+        status = "failed";
+    }
+    kit.editorOptions.setVm(createEditorOptions({ automations: { status, items: [] } }));
+    kit.drawer.setVm({
+        automations: {
+            cards: setup.options,
+            emptyText: setup.emptyText,
+            warning: setup.warning,
+            settingsWarning: setup.settingsWarning
+        }
+    });
+    return kit;
+};
+
+const renderCards = (automationId: string | null, setup: AutomationsSetup) => {
     const form = createTestFormModelFactory().create(
         buildAutomationStepForm({ definition: createWebhookAutomation() })
     );
     form.setData({ automationId }, { dirty: false });
-    renderStepFormField({
-        form,
-        name: "automationId",
-        Renderer: AutomationCardsRenderer,
-        options: createStepFormOptions({ automations: options })
-    });
-    return form;
+    const kit = createKit(setup);
+    renderStepFormField({ form, name: "automationId", Renderer: AutomationCardsRenderer, kit });
+    return { form, kit };
 };
 
 describe("AutomationCardsRenderer (R274)", () => {
@@ -75,18 +98,16 @@ describe("AutomationCardsRenderer (R274)", () => {
     });
 
     it("asks the options to select instead of changing the field (the presenter decides, QBZ-14)", () => {
-        const select = vi.fn();
-        const form = renderCards("send-webhook", automations({ select }));
+        const { form, kit } = renderCards("send-webhook", automations());
 
         fireEvent.click(screen.getByRole("radio", { name: /Post to Slack/ }));
 
-        expect(select).toHaveBeenCalledWith("post-to-slack");
+        expect(kit.drawer.selectAutomation).toHaveBeenCalledWith("post-to-slack");
         expect(form.field("automationId").getValue()).toBe("send-webhook");
     });
 
     it("moves the focus with the arrow keys without selecting (manual activation)", async () => {
-        const select = vi.fn();
-        renderCards("send-webhook", automations({ select }));
+        const { kit } = renderCards("send-webhook", automations());
         const webhook = screen.getByRole("radio", { name: /Send webhook/ });
         const slack = screen.getByRole("radio", { name: /Post to Slack/ });
         webhook.focus();
@@ -97,7 +118,7 @@ describe("AutomationCardsRenderer (R274)", () => {
         });
         fireEvent.keyUp(slack, { key: "ArrowDown" });
 
-        expect(select).not.toHaveBeenCalled();
+        expect(kit.drawer.selectAutomation).not.toHaveBeenCalled();
     });
 
     it("selects the focused card on Enter and the presenter asks before switching away from settings", async () => {
@@ -105,12 +126,18 @@ describe("AutomationCardsRenderer (R274)", () => {
             id: "step-1",
             config: { automationId: "send-webhook", settings: { url: "https://x.test" } }
         });
-        const { presenter, source } = createDrawerSetup([step]);
-        presenter.open(source, "step-1");
-        renderCards(
-            "send-webhook",
-            automations({ select: id => presenter.formOptions.automations.select(id) })
+        const { presenter, container } = createDrawerSetup([step]);
+        presenter.open("step-1");
+        const form = createTestFormModelFactory().create(
+            buildAutomationStepForm({ definition: createWebhookAutomation() })
         );
+        form.setData({ automationId: "send-webhook" }, { dirty: false });
+        renderStepFormField({
+            form,
+            name: "automationId",
+            Renderer: AutomationCardsRenderer,
+            container
+        });
         const webhook = screen.getByRole("radio", { name: /Send webhook/ });
         const slack = screen.getByRole("radio", { name: /Post to Slack/ });
         webhook.focus();
@@ -157,14 +184,13 @@ describe("AutomationCardsRenderer (R274)", () => {
     });
 
     it("shows the options failure with Try again", () => {
-        const retry = vi.fn();
-        renderCards(null, automations({ options: [], failed: true, retry }));
+        const { kit } = renderCards(null, automations({ options: [], failed: true }));
 
         expect(screen.getByText("Could not load the step options.")).toBeDefined();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(kit.drawer.retryOptions).toHaveBeenCalledTimes(1);
     });
 
     it("shows a server error on the automation field", () => {
@@ -179,7 +205,7 @@ describe("AutomationCardsRenderer (R274)", () => {
             form,
             name: "automationId",
             Renderer: AutomationCardsRenderer,
-            options: createStepFormOptions({ automations: automations() })
+            kit: createKit(automations())
         });
 
         expect(screen.getByText("The automation is not available for this model.")).toBeDefined();

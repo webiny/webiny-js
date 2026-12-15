@@ -33,7 +33,6 @@ import { buildAutomationStepForm } from "~/admin/editor/presentation/stepForm/bu
 import { buildPeopleStepForm } from "~/admin/editor/presentation/stepForm/buildPeopleStepForm.js";
 import { buildSwitchConfirmation } from "~/admin/editor/presentation/stepForm/buildSwitchConfirmation.js";
 import type { SwitchAutomationConfirmationVm } from "~/admin/editor/presentation/stepForm/buildSwitchConfirmation.js";
-import { createEmptyStepFormOptions } from "~/admin/editor/presentation/stepForm/createEmptyStepFormOptions.js";
 import { getAiFormData } from "~/admin/editor/presentation/stepForm/getAiFormData.js";
 import { getAiModelOptions } from "~/admin/editor/presentation/stepForm/getAiModelOptions.js";
 import { getAiStepPatch } from "~/admin/editor/presentation/stepForm/getAiStepPatch.js";
@@ -52,12 +51,14 @@ import type { AiFormValues } from "~/admin/editor/presentation/stepForm/StepForm
 import type { AutomationFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
 import type { CommonFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
 import type { PeopleFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
-import type { StepFormOptions } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";
+import { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
+import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import { EditorOptionsPresenter } from "~/admin/editor/presentation/editorOptions/abstractions.js";
 import { ReferenceOptionsPresenter } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { StepDrawerPresenter as Abstraction } from "./abstractions.js";
-import type { StepDrawerSource } from "./abstractions.js";
 import type { StepKind } from "~/admin/domain/workflow/StepType.js";
+import type { StepAiModelsVm } from "./abstractions.js";
+import type { StepAutomationsVm } from "./abstractions.js";
 import type { TestRoutingVm } from "./abstractions.js";
 import { buildTestRoutingVm } from "./buildTestRoutingVm.js";
 import { getTestRoutingFailureMessage } from "./getTestRoutingFailureMessage.js";
@@ -93,7 +94,6 @@ interface MarkedRule {
 }
 
 class StepDrawerPresenterImpl implements Abstraction.Interface {
-    private source: StepDrawerSource | null = null;
     private stepId = "";
     private step: EditorStep | null = null;
     private kind: StepKind = "unknown";
@@ -116,15 +116,16 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
     constructor(
         private formModelFactory: FormModelFactory.Interface,
+        private editor: WorkflowEditorPresenter.Interface,
         private options: EditorOptionsPresenter.Interface,
         private referenceOptions: ReferenceOptionsPresenter.Interface
     ) {
         makeAutoObservable<
             StepDrawerPresenterImpl,
             | "formModelFactory"
+            | "editor"
             | "options"
             | "referenceOptions"
-            | "source"
             | "step"
             | "form"
             | "storedSettings"
@@ -137,9 +138,9 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             | "testToken"
         >(this, {
             formModelFactory: false,
+            editor: false,
             options: false,
             referenceOptions: false,
-            source: observableRef,
             step: observableRef,
             form: observableRef,
             storedSettings: observableRef,
@@ -154,9 +155,8 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
     }
 
     get vm(): Abstraction.ViewModel {
-        const source = this.source;
         const step = this.step;
-        const open = source !== null && step !== null;
+        const open = step !== null;
 
         let title = step ? step.title : "";
         const formTitle = this.getFieldText("title");
@@ -168,7 +168,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
 
         let typeLabel = "";
-        if (source !== null && step !== null) {
+        if (step !== null) {
             typeLabel = StepType.from(step.type, this.options.vm.stepTypes.items).label;
         }
 
@@ -214,161 +214,33 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             warnings: this.getWarnings(ruleIssues, ruleErrors, notice),
             ruleErrors,
             ruleIssues,
-            testRouting: this.getTestRoutingVm()
+            testRouting: this.getTestRoutingVm(),
+            assignment: { stepTeamIds: this.getSelectedTeamIds(), strategy: this.getStrategy() },
+            selectedTeams: this.getSelectedTeams(),
+            automations: this.getAutomationsVm(),
+            aiModels: this.getAiModelsVm()
         };
     }
 
-    get formOptions(): StepFormOptions {
-        const source = this.source;
-        if (source === null) {
-            return createEmptyStepFormOptions();
-        }
-
-        const options = this.options.vm;
-        const teamOptions = this.referenceOptions.vm.teams;
-        const namespace = source.getNamespace();
-        const automationId = this.getFieldString("automationId");
-        const readOnly = this.isReadOnly();
-
-        let warnings: AutomationWarnings = { warning: null, settingsWarning: null };
-        if (options.automations.status === "ready") {
-            warnings = getAutomationWarnings({
-                definitions: options.automations.items,
-                selectedId: automationId,
-                storedSettings: this.storedSettings,
-                settingsPristine: this.getSettingsJson() === this.settingsBaseline
-            });
-        }
-
-        const models = getAiModelOptions({
-            models: options.aiModels.items,
-            loaded: options.aiModels.status === "ready" && !readOnly,
-            query: this.aiQuery,
-            selectedId: this.getFieldString("model")
-        });
-
-        // Every known team a team field holds: the People list, or a `ui: "team"` setting (R284).
-        const heldIds = [...this.getSelectedTeamIds(), ...this.getSettingTeamIds()];
-        const selectedTeams = teamOptions.known.filter(team => heldIds.includes(team.id));
-        const stepTeamIds = this.getSelectedTeamIds();
-        const userOptions = this.referenceOptions.vm.users;
-        const memberOptions = this.referenceOptions.getTargetMembers(stepTeamIds);
-        const folderOptions = this.referenceOptions.vm.folders;
-        const references = this.referenceOptions.vm.references;
-        const referencesStatus = this.referenceOptions.vm.referencesStatus;
-
-        return {
-            ...createEmptyStepFormOptions(),
-            teams: {
-                loading: teamOptions.loading,
-                failed: teamOptions.failed,
-                retry: () => {
-                    void this.referenceOptions.retryTeams();
-                },
-                options: teamOptions.results.map(toTeamPickerOption),
-                selected: selectedTeams.map(toTeamPickerOption),
-                search: query => this.referenceOptions.searchTeams(query)
-            },
-            transports: {
-                loading: options.transports.status === "loading",
-                failed: options.transports.status === "failed",
-                retry: () => {
-                    void source.retryOptions();
-                },
-                options: options.transports.items.map(transport => {
-                    return {
-                        id: transport.id,
-                        title: transport.title,
-                        description: transport.description
-                    };
-                })
-            },
-            automations: {
-                loading: options.automations.status === "loading",
-                failed: options.automations.status === "failed",
-                retry: () => {
-                    void source.retryOptions();
-                },
-                options: getAutomationCards({
-                    definitions: options.automations.items,
-                    namespace,
-                    selectedId: automationId
-                }),
-                emptyText: getAutomationEmptyText(namespace),
-                warning: warnings.warning,
-                settingsWarning: warnings.settingsWarning,
-                select: id => this.requestAutomation(id)
-            },
-            aiModels: {
-                loading: options.aiModels.status === "loading",
-                failed: options.aiModels.status === "failed",
-                retry: () => {
-                    void source.retryOptions();
-                },
-                options: models.options,
-                selected: models.selected,
-                empty: models.empty,
-                search: query => this.searchAiModels(query)
-            },
-            aiTools: {
-                loading: options.aiTools.status === "loading",
-                failed: options.aiTools.status === "failed",
-                retry: () => {
-                    void source.retryOptions();
-                },
-                options: options.aiTools.items.map(tool => {
-                    return {
-                        name: tool.name,
-                        label: tool.label,
-                        summary: tool.summary,
-                        changesContent: tool.changesContent
-                    };
-                })
-            },
-            assignment: { stepTeamIds, strategy: this.getStrategy() },
-            users: {
-                loading: userOptions.loading,
-                failed: userOptions.failed,
-                retry: () => this.referenceOptions.retryUsers(),
-                items: userOptions.items,
-                selected: userOptions.selected,
-                searchUsers: query => this.referenceOptions.searchUsers(query)
-            },
-            targetMembers: {
-                loading: memberOptions.loading,
-                failed: memberOptions.failed,
-                retry: () => this.referenceOptions.retryTargetMembers(stepTeamIds),
-                items: memberOptions.items,
-                selected: memberOptions.selected,
-                searchTargetMembers: (teamIds, search) => {
-                    this.referenceOptions.searchTargetMembers(teamIds, search);
-                }
-            },
-            folders: {
-                loading: folderOptions.loading,
-                failed: folderOptions.failed,
-                // `retryReferences` loads a failed folder list again and resolves what is left.
-                retry: () => this.referenceOptions.retryReferences(),
-                items: folderOptions.items,
-                folderType: this.referenceOptions.vm.folderType
-            },
-            references: {
-                references,
-                loading: referencesStatus.loading,
-                failed: referencesStatus.failed,
-                retry: () => this.referenceOptions.retryReferences()
-            }
-        };
+    retryOptions(): Promise<void> {
+        return this.editor.retryOptions();
     }
 
-    open(source: StepDrawerSource, stepId: string): void {
+    selectAutomation(id: string): void {
+        this.requestAutomation(id);
+    }
+
+    searchAiModels(query: string): void {
+        this.aiQuery = query;
+    }
+
+    open(stepId: string): void {
         this.reset();
-        const step = source.getStep(stepId);
+        const step = this.editor.getStep(stepId);
         if (step === null) {
             return;
         }
 
-        this.source = source;
         this.stepId = stepId;
         this.step = toJS(step);
         this.kind = StepType.from(step.type).kind;
@@ -378,14 +250,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
 
         this.buildForm();
-        this.applyStepErrors(source.getStepFieldErrors(stepId));
+        this.applyStepErrors(this.editor.getStepFieldErrors(stepId));
         this.watch();
     }
 
     async done(): Promise<void> {
-        const source = this.source;
+        const step = this.step;
         const form = this.form;
-        if (source === null) {
+        if (step === null) {
             return;
         }
         if (form === null || this.isReadOnly()) {
@@ -396,12 +268,11 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         // An unfinished hex stays in the field and never reaches the draft (R273): keep the drawer
         // open. The loaded colour is not checked: a value stored through the API (e.g. `#fff`) is
         // kept as it is, as Save keeps it.
-        const step = this.step;
-        const colourUnchanged = step !== null && this.getFieldText("color") === step.color;
+        const colourUnchanged = this.getFieldText("color") === step.color;
         const colourValid = colourUnchanged
             ? true
             : await form.field("color").validate({ force: true });
-        if (this.source !== source) {
+        if (this.step === null) {
             return;
         }
         if (!colourValid) {
@@ -468,10 +339,9 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
     }
 
     async runTest(): Promise<void> {
-        const source = this.source;
         const step = this.step;
         const form = this.form;
-        if (source === null || step === null || form === null) {
+        if (step === null || form === null) {
             return;
         }
         if (this.kind !== "review" || this.isReadOnly()) {
@@ -502,7 +372,11 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             };
 
             this.startTest(getTestRoutingSignature(input));
-            const inspected = await source.inspectRouting({ stepConfig, requesterId, folderId });
+            const inspected = await this.editor.inspectRouting({
+                stepConfig,
+                requesterId,
+                folderId
+            });
             if (token !== this.testToken) {
                 return;
             }
@@ -511,7 +385,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 return;
             }
             const inspection = inspected.value;
-            const names = await source.resolveInspectionNames(inspection);
+            const names = await this.editor.resolveInspectionNames(inspection);
             if (token !== this.testToken) {
                 return;
             }
@@ -538,25 +412,24 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
     // Writes the edited form to the editor; nothing when it was not edited or the step is read-only.
     private apply(): void {
-        const source = this.source;
         const step = this.step;
         const form = this.form;
-        if (source === null || step === null || form === null || this.isReadOnly()) {
+        if (step === null || form === null || this.isReadOnly()) {
             return;
         }
         if (!form.isDirty) {
             return;
         }
         const patch = this.getPatch(step, form);
-        source.updateStep(this.stepId, patch);
+        this.editor.updateStep(this.stepId, patch);
     }
 
     // Closes and tells the editor, so `vm.openStepId` becomes null (R284).
     private finish(): void {
-        const source = this.source;
+        const wasOpen = this.step !== null;
         this.reset();
-        if (source !== null) {
-            source.closeStep();
+        if (wasOpen) {
+            this.editor.closeStep();
         }
     }
 
@@ -566,15 +439,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
         this.stopWatching = [];
         // The edits of the step that closes no longer count as unsaved (applied or dropped).
-        if (this.source !== null) {
-            this.source.setOpenStepEdited(false);
+        if (this.step !== null) {
+            this.editor.setOpenStepEdited(false);
         }
         this.markedFields = [];
         this.markedRules = [];
         this.unplacedErrors = [];
         this.testToken += 1;
         this.testRouting = createTestRoutingState();
-        this.source = null;
         this.stepId = "";
         this.step = null;
         this.kind = "unknown";
@@ -589,26 +461,21 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
     // Read-only by the step's type or licence (R270, R275, R309).
     private isTypeReadOnly(): boolean {
-        if (this.source === null || this.step === null) {
+        if (this.step === null) {
             return false;
         }
-        return this.source.isStepReadOnly(this.stepId);
+        return this.editor.isStepReadOnly(this.stepId);
     }
 
     // The step's type, or a save in flight: the editor ignores edits then, so the fields are disabled.
     private isReadOnly(): boolean {
-        if (this.source === null || this.step === null) {
+        if (this.step === null) {
             return false;
         }
-        return this.isTypeReadOnly() || this.source.isSaving();
+        return this.isTypeReadOnly() || this.editor.isSaving();
     }
 
     private watch(): void {
-        const source = this.source;
-        if (source === null) {
-            return;
-        }
-
         // The first edit clears the message at the top (QBZ-11).
         const stopDirty = reaction(
             () => (this.form ? this.form.isDirty : false),
@@ -621,7 +488,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         // The editor counts edits not yet applied as unsaved, so its leave guard covers them.
         const stopEdited = reaction(
             () => (this.form ? this.form.isDirty : false),
-            edited => source.setOpenStepEdited(edited)
+            edited => this.editor.setOpenStepEdited(edited)
         );
         // Definitions that arrive after the drawer opened: rebuild the automation form with its settings.
         // A list that reloads is empty until it is ready again: a rebuild then would drop the settings.
@@ -657,7 +524,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
         // The step is gone (deleted, workflow replaced): close and tell the editor.
         const stopStep = reaction(
-            () => source.getStep(this.stepId) === null,
+            () => this.editor.getStep(this.stepId) === null,
             gone => {
                 if (gone) {
                     this.finish();
@@ -705,7 +572,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
     /*
      * A rebuilt form keeps the marks still live and places the errors whose field the old form
-     * lacked. The source's errors are not read again: a mark the admin cleared by editing stays
+     * lacked. The editor's errors are not read again: a mark the admin cleared by editing stays
      * cleared. A mark whose field the new form lacks waits to be placed again.
      */
     private restoreMarks(): void {
@@ -868,8 +735,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
     // Errors and warnings of the rules as the form has them now (R299); none for a read-only step.
     private getLiveIssues(): RuleIssue[] {
-        const source = this.source;
-        if (source === null || this.kind !== "review" || this.isReadOnly()) {
+        if (this.step === null || this.kind !== "review" || this.isReadOnly()) {
             return [];
         }
         const rules = this.getFormRules();
@@ -878,17 +744,16 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return getRuleIssues(rules, { stepTeamIds, references });
     }
 
-    // The live rule lines (by rule position, errors first), then the source's lines minus its rule lines (they carry a `ruleId` and are rebuilt live).
+    // The live rule lines (by rule position, errors first), then the editor's lines minus its rule lines (they carry a `ruleId` and are rebuilt live).
     private getWarnings(
         issues: RuleIssue[],
         errors: RuleErrorVm[],
         notice: string | null
     ): StepWarningLine[] {
-        const source = this.source;
-        if (source === null || this.step === null || notice !== null) {
+        if (this.step === null || notice !== null) {
             return [];
         }
-        const sourceLines = source.getStepWarnings(this.stepId);
+        const sourceLines = this.editor.getStepWarnings(this.stepId);
         const base = sourceLines.filter(line => line.ruleId === undefined);
         const ruleIds = this.getFormRules().map(rule => rule.id);
         const ruleLines = getRuleLines({ ruleIds, issues, errors });
@@ -985,8 +850,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
     // The read-only state changed: rebuild the form and keep what was typed, its dirty state and the live marks.
     private rebuildKeepingEdits(): void {
-        const source = this.source;
-        if (source === null) {
+        if (this.step === null) {
             return;
         }
         if (this.kind === "automation") {
@@ -1087,14 +951,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         if (
             definition !== null &&
             hasTeamSetting(definition.settingsSchema) &&
-            this.source !== null
+            this.step !== null
         ) {
             this.referenceOptions.searchTeams("");
         }
         if (
             definition !== null &&
             hasUserSetting(definition.settingsSchema) &&
-            this.source !== null
+            this.step !== null
         ) {
             this.referenceOptions.searchUsers("");
         }
@@ -1124,7 +988,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
     }
 
     private findDefinition(id: string | null): AutomationDefinition | null {
-        if (id === null || this.source === null) {
+        if (id === null || this.step === null) {
             return null;
         }
         const definitions = this.options.vm.automations.items;
@@ -1258,12 +1122,61 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.pendingAutomationId = id;
     }
 
-    private searchAiModels(query: string): void {
-        this.aiQuery = query;
+    // Every known team a team field holds: the People list, or a `ui: "team"` setting (R284).
+    private getSelectedTeams(): PickerOption[] {
+        const heldIds = [...this.getSelectedTeamIds(), ...this.getSettingTeamIds()];
+        const known = this.referenceOptions.vm.teams.known;
+        return known.filter(team => heldIds.includes(team.id)).map(toTeamPickerOption);
+    }
+
+    private getAutomationsVm(): StepAutomationsVm {
+        if (this.step === null) {
+            return {
+                cards: [],
+                emptyText: getAutomationEmptyText(null),
+                warning: null,
+                settingsWarning: null
+            };
+        }
+        const options = this.options.vm.automations;
+        const namespace = this.editor.getNamespace();
+        const selectedId = this.getFieldString("automationId");
+
+        let warnings: AutomationWarnings = { warning: null, settingsWarning: null };
+        if (options.status === "ready") {
+            warnings = getAutomationWarnings({
+                definitions: options.items,
+                selectedId,
+                storedSettings: this.storedSettings,
+                settingsPristine: this.getSettingsJson() === this.settingsBaseline
+            });
+        }
+
+        return {
+            cards: getAutomationCards({ definitions: options.items, namespace, selectedId }),
+            emptyText: getAutomationEmptyText(namespace),
+            warning: warnings.warning,
+            settingsWarning: warnings.settingsWarning
+        };
+    }
+
+    private getAiModelsVm(): StepAiModelsVm {
+        const options = this.options.vm.aiModels;
+        return getAiModelOptions({
+            models: options.items,
+            loaded: options.status === "ready" && !this.isReadOnly(),
+            query: this.aiQuery,
+            selectedId: this.getFieldString("model")
+        });
     }
 }
 
 export const StepDrawerPresenter = Abstraction.createImplementation({
     implementation: StepDrawerPresenterImpl,
-    dependencies: [FormModelFactory, EditorOptionsPresenter, ReferenceOptionsPresenter]
+    dependencies: [
+        FormModelFactory,
+        WorkflowEditorPresenter,
+        EditorOptionsPresenter,
+        ReferenceOptionsPresenter
+    ]
 });

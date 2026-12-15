@@ -21,7 +21,6 @@ import { createFakeSortable } from "~/admin/editor/testing/fakeSortablePresenter
 import { WorkflowEditorView } from "./WorkflowEditorView.js";
 
 interface StepDrawerStubProps {
-    source: unknown;
     stepId: string | null;
 }
 
@@ -132,8 +131,8 @@ describe("WorkflowEditorView", () => {
         expect(screen.getByTestId("icon-article")).toBeTruthy();
     });
 
-    it("renders the step drawer with the presenter as its source and the open step id", () => {
-        const { container, presenter } = createSetup("ready", "step-1");
+    it("renders the step drawer with the open step id", () => {
+        const { container } = createSetup("ready", "step-1");
         drawerProps.calls.length = 0;
 
         renderWithContainer(
@@ -143,7 +142,6 @@ describe("WorkflowEditorView", () => {
 
         expect(screen.getByTestId("step-drawer")).toBeTruthy();
         const last = drawerProps.calls[drawerProps.calls.length - 1];
-        expect(last.source).toBe(presenter);
         expect(last.stepId).toBe("step-1");
     });
 

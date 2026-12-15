@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useFeature } from "@webiny/app";
 import { Button } from "@webiny/admin-ui";
 import { Skeleton } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
@@ -10,7 +12,9 @@ import { TestRoutingStale } from "./testRouting/TestRoutingStale.js";
 import { TEST_ROUTING_TAB_MESSAGES } from "./testRouting/testRoutingMessages.js";
 import { useTestRoutingInputs } from "./testRouting/useTestRoutingInputs.js";
 import { TEST_ROUTING_MESSAGES } from "~/admin/editor/presentation/stepDrawer/testRoutingMessages.js";
-import { useStepFormOptions } from "../useStepFormOptions.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
+import { buildTestRoutingVm } from "~/admin/editor/presentation/stepDrawer/buildTestRoutingVm.js";
+import { createTestRoutingState } from "~/admin/editor/presentation/stepDrawer/TestRoutingState.js";
 import "../stepFormRendererNames.js";
 
 export interface TestRoutingRendererProps {
@@ -24,10 +28,17 @@ export interface TestRoutingRendererProps {
  * the composed result sentences live in the presenter and the model (R234). It never runs a test by
  * itself: the admin presses `Test routing`, `Test again` or `Try again`.
  */
-export const TestRoutingRenderer = (_props: TestRoutingRendererProps) => {
-    const { testRouting } = useStepFormOptions();
+export const TestRoutingRenderer = createReactiveComponent(function TestRoutingRenderer(
+    _props: TestRoutingRendererProps
+) {
+    const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
     const inputs = useTestRoutingInputs();
-    const vm = testRouting.vm;
+    // A read-only step has no Test routing state: the tab shows the idle one.
+    const idle = createTestRoutingState();
+    const vm = drawer.vm.testRouting ?? buildTestRoutingVm({ state: idle, currentSignature: "" });
+    const runTest = () => {
+        void drawer.runTest();
+    };
     const running = vm.status === "running";
     // A run attempted without a requester shows the requester's validation error and does not run.
     const [attempted, setAttempted] = useState(false);
@@ -42,7 +53,7 @@ export const TestRoutingRenderer = (_props: TestRoutingRendererProps) => {
             setAttempted(true);
             return;
         }
-        testRouting.runTest();
+        runTest();
     };
 
     let outcome: React.ReactNode = null;
@@ -61,17 +72,13 @@ export const TestRoutingRenderer = (_props: TestRoutingRendererProps) => {
     }
     if (vm.status === "failed" && vm.errorMessage !== null) {
         outcome = (
-            <TestRoutingFailure
-                message={vm.errorMessage}
-                canRun={vm.canRun}
-                onRetry={testRouting.runTest}
-            />
+            <TestRoutingFailure message={vm.errorMessage} canRun={vm.canRun} onRetry={runTest} />
         );
     }
     if (vm.status === "done" && vm.result !== null) {
         let staleNotice: React.ReactNode = null;
         if (vm.stale) {
-            staleNotice = <TestRoutingStale canRun={vm.canRun} onRetest={testRouting.runTest} />;
+            staleNotice = <TestRoutingStale canRun={vm.canRun} onRetest={runTest} />;
         }
         outcome = (
             <div className={"flex flex-col gap-sm"}>
@@ -102,4 +109,4 @@ export const TestRoutingRenderer = (_props: TestRoutingRendererProps) => {
             {outcome}
         </div>
     );
-};
+});

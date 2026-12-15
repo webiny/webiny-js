@@ -8,23 +8,17 @@ import { vi } from "vitest";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import { Container } from "@webiny/di";
-import { AdminUiProvider } from "@webiny/admin-ui";
-import { DiContainerProvider } from "@webiny/app";
-import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
-import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import { createAutomationStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
-import { FakeStepDrawerSource } from "~/admin/editor/testing/fakeStepDrawerSource.js";
+import type { DrawerSetup } from "~/admin/editor/testing/drawerPresenterKit.js";
+import { createDrawerSetup } from "~/admin/editor/testing/drawerPresenterKit.js";
+import { renderStepDrawer } from "~/admin/editor/testing/renderStepDrawer.js";
 import { PEOPLE_DRAWER_RENDERERS } from "~/admin/editor/testing/peopleDrawerRenderers.js";
 import type { PeopleDrawerRenderers } from "~/admin/editor/testing/peopleDrawerRenderers.js";
-import { StepDrawerPresenterFeature } from "./feature.js";
-import { StepDrawer } from "./StepDrawer.js";
 
 interface RenderersHolder {
     renderers: PeopleDrawerRenderers;
@@ -98,30 +92,10 @@ const createTwoUntargetedRulesStep = (): EditorStep => {
     });
 };
 
-const createSetup = (step: EditorStep, configure?: (source: FakeStepDrawerSource) => void) => {
-    const container = new Container();
-    IdentityContextFeature.register(container);
-    FormModelFeature.register(container);
-    StepDrawerPresenterFeature.register(container);
-    const source = new FakeStepDrawerSource([step]);
-    source.registerIn(container);
-    if (configure) {
-        configure(source);
-    }
-    const wrap = (stepId: string | null) => {
-        return (
-            <AdminUiProvider>
-                <DiContainerProvider container={container}>
-                    <StepDrawer source={source} stepId={stepId} />
-                </DiContainerProvider>
-            </AdminUiProvider>
-        );
-    };
-    const view = render(wrap(null));
-    const open = (stepId: string | null) => {
-        view.rerender(wrap(stepId));
-    };
-    return { source, open };
+const createSetup = (step: EditorStep, configure?: (setup: DrawerSetup) => void) => {
+    const setup = createDrawerSetup([step], configure);
+    const open = renderStepDrawer(setup);
+    return { ...setup, open };
 };
 
 const tabOf = (name: RegExp): HTMLElement => {
@@ -183,8 +157,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("opens on the Assignment tab for a rule error, with no banner", () => {
-        const { open } = createSetup(createPeopleStep(), source => {
-            source.errors = [RULE_ERROR];
+        const { open } = createSetup(createPeopleStep(), setup => {
+            setup.editor.errors = [RULE_ERROR];
         });
 
         act(() => {
@@ -196,8 +170,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("shows the banner on another tab and Show brings the error tab back", () => {
-        const { open } = createSetup(createPeopleStep(), source => {
-            source.errors = [RULE_ERROR];
+        const { open } = createSetup(createPeopleStep(), setup => {
+            setup.editor.errors = [RULE_ERROR];
         });
         act(() => {
             open("step-1");
@@ -217,8 +191,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("opens on General for a General error and names it when another tab is open", () => {
-        const { open } = createSetup(createPeopleStep(), source => {
-            source.errors = [TITLE_ERROR];
+        const { open } = createSetup(createPeopleStep(), setup => {
+            setup.editor.errors = [TITLE_ERROR];
         });
         act(() => {
             open("step-1");
@@ -232,8 +206,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("shows the banner on the Test routing tab too", () => {
-        const { open } = createSetup(createPeopleStep(), source => {
-            source.errors = [RULE_ERROR];
+        const { open } = createSetup(createPeopleStep(), setup => {
+            setup.editor.errors = [RULE_ERROR];
         });
         act(() => {
             open("step-1");
@@ -245,8 +219,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("has no Check this step block, with or without tabs (B23)", () => {
-        const people = createSetup(createPeopleStep(), source => {
-            source.setWarnings([LEGAL_LINE]);
+        const people = createSetup(createPeopleStep(), setup => {
+            setup.editor.setWarnings([LEGAL_LINE]);
         });
         act(() => {
             people.open("step-1");
@@ -255,8 +229,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
         expect(screen.queryByText("Legal has no members.")).toBeNull();
 
         cleanup();
-        const automation = createSetup(createAutomationStep({ id: "step-1" }), source => {
-            source.setWarnings([WEBHOOK_LINE]);
+        const automation = createSetup(createAutomationStep({ id: "step-1" }), setup => {
+            setup.editor.setWarnings([WEBHOOK_LINE]);
         });
         act(() => {
             automation.open("step-1");
@@ -265,8 +239,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("counts the field errors on the tab that holds them (B23)", () => {
-        const { open } = createSetup(createPeopleStep(), source => {
-            source.errors = [RULE_ERROR];
+        const { open } = createSetup(createPeopleStep(), setup => {
+            setup.editor.errors = [RULE_ERROR];
         });
         act(() => {
             open("step-1");
@@ -291,8 +265,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("counts a server error that replaces the live error of its rule and field once", () => {
-        const { open } = createSetup(createTwoUntargetedRulesStep(), source => {
-            source.errors = [{ ...RULE_ERROR, ruleId: "r1", message: "Server says no." }];
+        const { open } = createSetup(createTwoUntargetedRulesStep(), setup => {
+            setup.editor.errors = [{ ...RULE_ERROR, ruleId: "r1", message: "Server says no." }];
         });
         act(() => {
             open("step-1");
@@ -302,8 +276,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("counts every field error of a tab (B23)", () => {
-        const { open } = createSetup(createPeopleStep(), source => {
-            source.errors = [TITLE_ERROR, { ...TITLE_ERROR, field: "config.teams" }];
+        const { open } = createSetup(createPeopleStep(), setup => {
+            setup.editor.errors = [TITLE_ERROR, { ...TITLE_ERROR, field: "config.teams" }];
         });
         act(() => {
             open("step-1");
@@ -314,8 +288,8 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("shows the teams-off notice and no tabs for a read-only People step", () => {
-        const { open } = createSetup(createPeopleStep(), source => {
-            source.readOnly = true;
+        const { open } = createSetup(createPeopleStep(), setup => {
+            setup.editor.readOnly = true;
         });
 
         act(() => {
@@ -329,7 +303,7 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
     });
 
     it("keeps the 560px drawer and Done applying and closing", async () => {
-        const { open, source } = createSetup(createPeopleStep());
+        const { open, editor } = createSetup(createPeopleStep());
         act(() => {
             open("step-1");
         });
@@ -343,9 +317,9 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
             fireEvent.click(screen.getByRole("button", { name: "Done" }));
         });
 
-        expect(source.updateStep).toHaveBeenCalledTimes(1);
-        expect(source.updateStep.mock.calls[0][1]).toMatchObject({ notificationIds: [] });
-        expect(source.closeStep).toHaveBeenCalledTimes(1);
+        expect(editor.updateStep).toHaveBeenCalledTimes(1);
+        expect(editor.updateStep.mock.calls[0][1]).toMatchObject({ notificationIds: [] });
+        expect(editor.closeStep).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 });

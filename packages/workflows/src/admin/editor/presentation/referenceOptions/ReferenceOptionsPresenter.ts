@@ -23,6 +23,7 @@ import { TEAM_SEARCH_LIMIT } from "~/admin/editor/presentation/editor/constants.
 import { USER_IDS_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import { USER_SEARCH_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import { EditorOptionsPresenter } from "~/admin/editor/presentation/editorOptions/abstractions.js";
+import { toTeamPickerOption } from "~/admin/editor/presentation/stepForm/toTeamPickerOption.js";
 import { ReferenceOptionsPresenter as Abstraction } from "./abstractions.js";
 import type { IReferenceOptionsViewModel } from "./abstractions.js";
 import type { ReferenceOptionsContext } from "./abstractions.js";
@@ -143,6 +144,7 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         return {
             teams: {
                 results: this.teamResults,
+                options: this.teamResults.map(toTeamPickerOption),
                 known: this.teamsKnown,
                 loading: this.teamsLoading,
                 failed: this.teamSearchFailed

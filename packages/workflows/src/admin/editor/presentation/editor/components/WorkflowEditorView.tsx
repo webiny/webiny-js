@@ -65,7 +65,7 @@ export const WorkflowEditorView = createReactiveComponent(function WorkflowEdito
             <WorkflowEditorLayout
                 presenter={presenter}
                 app={app}
-                drawer={<StepDrawer source={presenter} stepId={vm.openStepId} />}
+                drawer={<StepDrawer stepId={vm.openStepId} />}
             />
         </>
     );

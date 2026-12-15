@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import type { AppFolder } from "~/admin/editor/domain/types.js";
 import type { RoutingInspection } from "~/admin/editor/domain/types.js";
 import type { WorkflowTeamSummary } from "~/admin/editor/domain/types.js";
@@ -17,6 +18,8 @@ export interface ReferencesStatus {
 export interface WorkflowTeamOptions {
     // The last search's results.
     results: WorkflowTeamSummary[];
+    // The results as picker options, already limited by the picker (R282).
+    options: PickerOption[];
     // Every team seen by id: resolved at load and from every search.
     known: WorkflowTeamSummary[];
     loading: boolean;

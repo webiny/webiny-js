@@ -2,7 +2,6 @@ import React from "react";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../assignmentFormMessages.js";
 import { FolderPickerControl } from "../components/FolderPickerControl.js";
-import { useStepFormOptions } from "../useStepFormOptions.js";
 import "../stepFormRendererNames.js";
 
 /*
@@ -11,7 +10,6 @@ import "../stepFormRendererNames.js";
  * it: the rule card and Test routing compose `FolderPickerControl` or a plain picker themselves.
  */
 export const FolderPickerRenderer = createFieldRenderer<"workflowFolderPicker">(({ field }) => {
-    const { folders, references } = useStepFormOptions();
     const invalid = field.validation.isValid === false;
     const error = invalid ? (field.validation.message ?? null) : null;
     const value = typeof field.value === "string" && field.value !== "" ? field.value : null;
@@ -23,8 +21,6 @@ export const FolderPickerRenderer = createFieldRenderer<"workflowFolderPicker">(
             placeholder={ASSIGNMENT_FORM_MESSAGES.searchFoldersPlaceholder}
             anyLabel={ASSIGNMENT_FORM_MESSAGES.anyFolder}
             value={value}
-            folders={folders}
-            references={references}
             disabled={field.disabled}
             error={error}
             onRemove={() => field.onChange(null)}

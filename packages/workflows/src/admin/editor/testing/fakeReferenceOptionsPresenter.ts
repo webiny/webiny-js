@@ -8,11 +8,20 @@ import type { InspectionNames } from "~/admin/editor/model/testRouting/TestRouti
 import type { IReferenceOptionsViewModel } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import type { ReferenceOptionsContext } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import type { ReferenceOptionsPresenter } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import type { FolderOptionsState } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import type { ReferencesStatus } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import type { UserOptionsState } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import type { WorkflowTeamOptions } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { createTeamOptions } from "./createTeamOptions.js";
 
-const createUserOptions = (): UserOptionsState => {
-    return { items: [], selected: [], loading: false, failed: false };
+export const createUserOptions = (overrides: Partial<UserOptionsState> = {}): UserOptionsState => {
+    return { items: [], selected: [], loading: false, failed: false, ...overrides };
+};
+
+export const createFolderOptions = (
+    overrides: Partial<FolderOptionsState> = {}
+): FolderOptionsState => {
+    return { items: [], loading: false, failed: false, ...overrides };
 };
 
 export const createReferenceOptionsVm = (
@@ -21,7 +30,7 @@ export const createReferenceOptionsVm = (
     return {
         teams: createTeamOptions(),
         users: createUserOptions(),
-        folders: { items: [], loading: false, failed: false },
+        folders: createFolderOptions(),
         folderType: "cms:article",
         references: RuleReferences.empty(),
         referencesStatus: { loading: false, failed: false },
@@ -80,5 +89,33 @@ export class FakeReferenceOptionsPresenter implements ReferenceOptionsPresenter.
 
     setVm(vm: IReferenceOptionsViewModel): void {
         this.vm = vm;
+    }
+
+    setTeams(teams: WorkflowTeamOptions): void {
+        this.vm = { ...this.vm, teams };
+    }
+
+    setReferences(references: RuleReferences): void {
+        this.vm = { ...this.vm, references };
+    }
+
+    setReferencesStatus(referencesStatus: ReferencesStatus): void {
+        this.vm = { ...this.vm, referencesStatus };
+    }
+
+    setUsers(users: UserOptionsState): void {
+        this.vm = { ...this.vm, users };
+    }
+
+    setFolders(folders: FolderOptionsState): void {
+        this.vm = { ...this.vm, folders };
+    }
+
+    setFolderType(folderType: string): void {
+        this.vm = { ...this.vm, folderType };
+    }
+
+    setMembers(members: UserOptionsState): void {
+        this.members = members;
     }
 }

@@ -4,14 +4,14 @@ import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import { createStepFormOptions } from "~/admin/editor/testing/createStepFormOptions.js";
+import { createEditorOptions } from "~/admin/editor/testing/createEditorOptions.js";
+import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
+import type { NotificationTransport } from "~/admin/editor/domain/types.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
-import type { StepFormTransportsOptions } from "../StepFormOptions.js";
 import { buildPeopleStepForm } from "../buildPeopleStepForm.js";
 import { TransportCheckboxesRenderer } from "./TransportCheckboxesRenderer.js";
 
@@ -24,13 +24,16 @@ const createForm = (notifications: string[]) => {
     return form;
 };
 
-const transports = (
-    overrides: Partial<StepFormTransportsOptions> = {}
-): StepFormTransportsOptions => {
+interface TransportsSetup {
+    loading: boolean;
+    failed: boolean;
+    options: NotificationTransport[];
+}
+
+const transports = (overrides: Partial<TransportsSetup> = {}): TransportsSetup => {
     return {
         loading: false,
         failed: false,
-        retry: vi.fn(),
         options: [
             { id: "e-mail", title: "E-mail", description: "Sends an e-mail" },
             { id: "slack", title: "Slack", description: null }
@@ -39,16 +42,23 @@ const transports = (
     };
 };
 
-const renderTransports = (
-    form: ReturnType<typeof createForm>,
-    options: StepFormTransportsOptions
-) => {
-    return renderStepFormField({
+const renderTransports = (form: ReturnType<typeof createForm>, setup: TransportsSetup) => {
+    const kit = new StepFormKit();
+    let status: "loading" | "ready" | "failed" = "ready";
+    if (setup.loading) {
+        status = "loading";
+    }
+    if (setup.failed) {
+        status = "failed";
+    }
+    kit.editorOptions.setVm(createEditorOptions({ transports: { status, items: setup.options } }));
+    const view = renderStepFormField({
         form,
         name: "notifications",
         Renderer: TransportCheckboxesRenderer,
-        options: createStepFormOptions({ transports: options })
+        kit
     });
+    return { ...view, kit };
 };
 
 describe("TransportCheckboxesRenderer (R272, D151)", () => {
@@ -115,14 +125,13 @@ describe("TransportCheckboxesRenderer (R272, D151)", () => {
     });
 
     it("shows the options failure with Try again", () => {
-        const retry = vi.fn();
-        renderTransports(createForm([]), transports({ options: [], failed: true, retry }));
+        const { kit } = renderTransports(createForm([]), transports({ options: [], failed: true }));
 
         expect(screen.getByText("Could not load the step options.")).toBeDefined();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(kit.drawer.retryOptions).toHaveBeenCalledTimes(1);
     });
 
     it("wraps a long transport title and description inside the drawer", () => {

@@ -1,10 +1,11 @@
 import React from "react";
 import { Tabs } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
+import { useFeature } from "@webiny/app";
 import { LayoutNodeRenderer } from "@webiny/app-admin";
 import type { TabsNodeRendererProps } from "@webiny/app-admin";
 import { PEOPLE_TAB } from "~/admin/editor/presentation/stepForm/peopleTabs.js";
-import { useStepFormOptions } from "~/admin/editor/presentation/stepForm/useStepFormOptions.js";
+import { StepDrawerPresenterFeature } from "./feature.js";
 import { countRuleErrors } from "./countRuleErrors.js";
 import { countLayoutErrors } from "./countLayoutErrors.js";
 import { StepDrawerTabLabel } from "./StepDrawerTabLabel.js";
@@ -16,9 +17,10 @@ import { StepDrawerTabLabel } from "./StepDrawerTabLabel.js";
 export const StepDrawerTabsRenderer = createReactiveComponent(function StepDrawerTabsRenderer({
     node
 }: TabsNodeRendererProps) {
-    const options = useStepFormOptions();
+    const { presenter } = useFeature(StepDrawerPresenterFeature);
+    const { ruleErrors, ruleIssues } = presenter.vm;
     // The rule cards' live and server errors count on the Assignment tab, shown without a Save.
-    const ruleErrorCount = countRuleErrors(options.ruleErrors.items, options.ruleIssues.items);
+    const ruleErrorCount = countRuleErrors(ruleErrors, ruleIssues);
     const countTabErrors = (tab: TabsNodeRendererProps["node"]["tabs"][number]): number => {
         let count = countLayoutErrors(tab.layout);
         if (tab.id === PEOPLE_TAB.assignment) {

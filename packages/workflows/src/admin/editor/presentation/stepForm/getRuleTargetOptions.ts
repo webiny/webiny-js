@@ -4,8 +4,9 @@ import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import type { RuleTargetValue } from "~/admin/editor/model/assignment/RuleTargetValue.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "./assignmentFormMessages.js";
 import { getUnresolvedReferenceOption } from "./getUnresolvedReferenceOption.js";
-import type { StepFormReferencesOptions } from "./StepFormOptions.js";
-import type { StepFormTargetMembersOptions } from "./StepFormOptions.js";
+import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import type { ReferencesStatus } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import type { UserOptionsState } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { toReferencePickerOption } from "./toReferencePickerOption.js";
 import { toRuleTargetOptionId } from "./toRuleTargetOptionId.js";
 import { toUserPickerOption } from "./toUserPickerOption.js";
@@ -14,9 +15,10 @@ export interface RuleTargetOptionsParams {
     // The ids of the reviewing teams as the form holds them now.
     stepTeamIds: string[];
     teamNames: ReadonlyMap<string, string>;
-    members: StepFormTargetMembersOptions;
+    members: UserOptionsState;
     target: RuleTargetValue | null;
-    references: StepFormReferencesOptions;
+    references: RuleReferences;
+    referencesStatus: ReferencesStatus;
 }
 
 export interface RuleTargetOptions {
@@ -63,9 +65,9 @@ function getSelectedTeamTarget(
     params: RuleTargetOptionsParams,
     target: RuleTargetValue
 ): PickerOption | null {
-    const { stepTeamIds, teamNames, references } = params;
+    const { stepTeamIds, teamNames, references, referencesStatus } = params;
     const optionId = toRuleTargetOptionId(target);
-    const label = references.references.teams.get(target.id);
+    const label = references.teams.get(target.id);
     // A deleted team is shown as deleted even while its id is still in the step's teams (Q59.1).
     if (label !== undefined && label.state === "deleted") {
         return { ...toReferencePickerOption(label, "team"), id: optionId };
@@ -74,7 +76,7 @@ function getSelectedTeamTarget(
         return toPoolOption(target.id, teamNames);
     }
     if (label === undefined) {
-        return getUnresolvedReferenceOption(optionId, references);
+        return getUnresolvedReferenceOption(optionId, referencesStatus);
     }
 
     const option = { ...toReferencePickerOption(label, "team"), id: optionId };
@@ -88,7 +90,7 @@ function getSelectedUserTarget(
     params: RuleTargetOptionsParams,
     target: RuleTargetValue
 ): PickerOption | null {
-    const { stepTeamIds, teamNames, members, references } = params;
+    const { stepTeamIds, teamNames, members, references, referencesStatus } = params;
     const optionId = toRuleTargetOptionId(target);
 
     const known = [...members.selected, ...members.items].find(user => user.id === target.id);
@@ -100,9 +102,9 @@ function getSelectedUserTarget(
         return toStaleOption(option);
     }
 
-    const label = references.references.users.get(target.id);
+    const label = references.users.get(target.id);
     if (label === undefined) {
-        return getUnresolvedReferenceOption(optionId, references);
+        return getUnresolvedReferenceOption(optionId, referencesStatus);
     }
 
     const option = { ...toReferencePickerOption(label, "user"), id: optionId };
@@ -111,7 +113,7 @@ function getSelectedUserTarget(
     }
 
     // A user whose teams are unknown (the lookup failed) is not flagged.
-    const teamIds = references.references.userTeamIds.get(target.id);
+    const teamIds = references.userTeamIds.get(target.id);
     if (teamIds === undefined || isInSomeTeam(teamIds, stepTeamIds)) {
         return option;
     }
@@ -132,7 +134,7 @@ export const getRuleTargetOptions = (params: RuleTargetOptionsParams): RuleTarge
     const options: PickerOption[] = [];
     for (const teamId of stepTeamIds) {
         // A deleted team cannot be chosen: its saved target shows as Deleted team.
-        if (params.references.references.teams.get(teamId)?.state === "deleted") {
+        if (params.references.teams.get(teamId)?.state === "deleted") {
             continue;
         }
         const pool = toPoolOption(teamId, teamNames);

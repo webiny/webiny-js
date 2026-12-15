@@ -6,32 +6,45 @@ import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import type { StepDrawerPresenter } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import type { AssignmentFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
-import { FakeStepDrawerSource } from "~/admin/editor/testing/fakeStepDrawerSource.js";
+import { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
+import { EditorOptionsPresenter } from "~/admin/editor/presentation/editorOptions/abstractions.js";
+import { ReferenceOptionsPresenter } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import { FakeEditorOptionsPresenter } from "./fakeEditorOptionsPresenter.js";
+import { FakeEditorPresenter } from "./fakeEditorPresenter.js";
+import { FakeReferenceOptionsPresenter } from "./fakeReferenceOptionsPresenter.js";
 import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
 import { createRoutingStep } from "~/admin/editor/testing/routingStepFixtures.js";
 import { createStoredRule } from "~/admin/editor/testing/routingStepFixtures.js";
 
 export interface DrawerSetup {
     presenter: StepDrawerPresenter.Interface;
-    source: FakeStepDrawerSource;
+    editor: FakeEditorPresenter;
+    editorOptions: FakeEditorOptionsPresenter;
+    referenceOptions: FakeReferenceOptionsPresenter;
+    container: Container;
 }
 
-// The real drawer presenter over a fake source holding these steps; `configure` adjusts the source.
+// The real drawer presenter over fake editor, options and reference presenters; `configure` adjusts them.
 export const createDrawerSetup = (
     steps: EditorStep[],
-    configure?: (source: FakeStepDrawerSource) => void
+    configure?: (setup: DrawerSetup) => void
 ): DrawerSetup => {
     const container = new Container();
     IdentityContextFeature.register(container);
     FormModelFeature.register(container);
     StepDrawerPresenterFeature.register(container);
-    const source = new FakeStepDrawerSource(steps);
-    source.registerIn(container);
+    const editor = new FakeEditorPresenter(steps);
+    const editorOptions = new FakeEditorOptionsPresenter();
+    const referenceOptions = new FakeReferenceOptionsPresenter();
+    container.registerInstance(WorkflowEditorPresenter, editor);
+    container.registerInstance(EditorOptionsPresenter, editorOptions);
+    container.registerInstance(ReferenceOptionsPresenter, referenceOptions);
     const presenter = StepDrawerPresenterFeature.resolve(container).presenter;
+    const setup: DrawerSetup = { presenter, editor, editorOptions, referenceOptions, container };
     if (configure) {
-        configure(source);
+        configure(setup);
     }
-    return { presenter, source };
+    return setup;
 };
 
 // A People step `step-1` with two rules that target the users `user-1` and `user-2`.

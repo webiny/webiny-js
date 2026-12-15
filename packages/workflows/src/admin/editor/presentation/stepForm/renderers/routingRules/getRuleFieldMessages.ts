@@ -1,11 +1,11 @@
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
-import type { StepFormRuleError } from "../../StepFormOptions.js";
+import type { RuleErrorVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import type { RuleFieldMessages } from "./RuleFieldMessages.js";
 
 function getFieldMessage(
     field: RuleIssue["field"],
     issues: RuleIssue[],
-    errors: StepFormRuleError[]
+    errors: RuleErrorVm[]
 ): string | null {
     const serverError = errors.find(error => error.field === field);
     if (serverError !== undefined) {
@@ -25,7 +25,7 @@ function getFieldMessage(
  */
 export const getRuleFieldMessages = (
     issues: RuleIssue[],
-    errors: StepFormRuleError[]
+    errors: RuleErrorVm[]
 ): RuleFieldMessages => {
     const target = getFieldMessage("target", issues, errors);
     const requesterUser = getFieldMessage("requesterUser", issues, errors);

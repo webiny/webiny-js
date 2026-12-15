@@ -9,12 +9,9 @@ import { useLayoutRenderers } from "@webiny/app-admin";
 import type { LayoutRenderers } from "@webiny/app-admin";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
-import { StepFormOptionsContext } from "~/admin/editor/presentation/stepForm/StepFormOptionsContext.js";
 import { SwitchAutomationDialog } from "~/admin/editor/presentation/stepForm/components/SwitchAutomationDialog.js";
 import { PEOPLE_TAB } from "~/admin/editor/presentation/stepForm/peopleTabs.js";
 import { STEP_FORM_RENDERER } from "~/admin/editor/presentation/stepForm/stepFormRendererNames.js";
-import { buildStepFormOptions } from "./buildStepFormOptions.js";
-import type { StepDrawerSource } from "./abstractions.js";
 import { StepDrawerPresenterFeature } from "./feature.js";
 import { getActiveTabId } from "./getActiveTabId.js";
 import { getStepLevelWarnings } from "./getStepLevelWarnings.js";
@@ -23,8 +20,6 @@ import { StepDrawerTabsRenderer } from "./StepDrawerTabsRenderer.js";
 import { StepDrawerWarnings } from "./StepDrawerWarnings.js";
 
 export interface StepDrawerProps {
-    // The editor presenter (R284).
-    source: StepDrawerSource;
     // `vm.openStepId` of the editor: the drawer opens for it and closes when it is null.
     stepId: string | null;
 }
@@ -32,11 +27,11 @@ export interface StepDrawerProps {
 /*
  * The step drawer (design README 4, R284): 560px, over the editor. An effect opens it for the
  * editor's `openStepId` and closes it when that is null. Closing it itself (Done, the X, Escape, the
- * scrim) applies the edits to the unsaved workflow and tells the editor through `source.closeStep()`;
+ * scrim) applies the edits to the unsaved workflow and tells the editor through its `closeStep()`;
  * only the page-level Save persists anything (D92).
  */
 export const StepDrawer = createReactiveComponent(function StepDrawer(props: StepDrawerProps) {
-    const { source, stepId } = props;
+    const { stepId } = props;
     const { presenter } = useFeature(StepDrawerPresenterFeature);
     const defaultLayoutRenderers = useLayoutRenderers();
     // The form's tabs show their field error counts (B23); every other layout keeps its renderer.
@@ -49,8 +44,8 @@ export const StepDrawer = createReactiveComponent(function StepDrawer(props: Ste
             presenter.close();
             return;
         }
-        presenter.open(source, stepId);
-    }, [presenter, source, stepId]);
+        presenter.open(stepId);
+    }, [presenter, stepId]);
 
     useEffect(() => {
         return () => {
@@ -64,7 +59,6 @@ export const StepDrawer = createReactiveComponent(function StepDrawer(props: Ste
         return null;
     }
 
-    const formOptions = buildStepFormOptions(vm, presenter);
     const activeTabId = getActiveTabId(vm.form);
 
     // The step's own warnings (team warnings) end the Assignment tab, after its last field.
@@ -74,56 +68,54 @@ export const StepDrawer = createReactiveComponent(function StepDrawer(props: Ste
     }
 
     return (
-        <StepFormOptionsContext.Provider value={formOptions}>
-            <Drawer
-                open
-                modal
-                width={"560px"}
-                title={vm.title}
-                description={vm.subtitle}
-                bodyPadding
-                headerSeparator
-                footerSeparator
-                onClose={() => presenter.dismiss()}
-                info={<Text size={"sm"}>{vm.footerText}</Text>}
-                actions={
-                    <Drawer.ConfirmButton
-                        text={vm.doneLabel}
-                        onClick={() => {
-                            void presenter.done();
-                        }}
-                    />
-                }
+        <Drawer
+            open
+            modal
+            width={"560px"}
+            title={vm.title}
+            description={vm.subtitle}
+            bodyPadding
+            headerSeparator
+            footerSeparator
+            onClose={() => presenter.dismiss()}
+            info={<Text size={"sm"}>{vm.footerText}</Text>}
+            actions={
+                <Drawer.ConfirmButton
+                    text={vm.doneLabel}
+                    onClick={() => {
+                        void presenter.done();
+                    }}
+                />
+            }
+        >
+            <div
+                data-testid={"step-drawer-body"}
+                className={cn("flex flex-col gap-md", activeTabId === null && "pt-md")}
             >
-                <div
-                    data-testid={"step-drawer-body"}
-                    className={cn("flex flex-col gap-md", activeTabId === null && "pt-md")}
-                >
-                    <StepDrawerBanners
-                        licenceAlert={vm.licenceAlert}
-                        notice={vm.notice}
-                        topError={vm.topError}
-                        errorTab={vm.errorTab}
-                        activeTabId={activeTabId}
-                        onShowErrorTab={() => presenter.showErrorTab()}
-                    />
-                    {vm.form && (
-                        <FormView
-                            name={"Workflow step"}
-                            form={vm.form}
-                            layoutRenderers={layoutRenderers}
-                        />
-                    )}
-                    {tabWarnings}
-                </div>
-                {vm.switchConfirmation && (
-                    <SwitchAutomationDialog
-                        confirmation={vm.switchConfirmation}
-                        onConfirm={() => presenter.confirmSwitch()}
-                        onCancel={() => presenter.cancelSwitch()}
+                <StepDrawerBanners
+                    licenceAlert={vm.licenceAlert}
+                    notice={vm.notice}
+                    topError={vm.topError}
+                    errorTab={vm.errorTab}
+                    activeTabId={activeTabId}
+                    onShowErrorTab={() => presenter.showErrorTab()}
+                />
+                {vm.form && (
+                    <FormView
+                        name={"Workflow step"}
+                        form={vm.form}
+                        layoutRenderers={layoutRenderers}
                     />
                 )}
-            </Drawer>
-        </StepFormOptionsContext.Provider>
+                {tabWarnings}
+            </div>
+            {vm.switchConfirmation && (
+                <SwitchAutomationDialog
+                    confirmation={vm.switchConfirmation}
+                    onConfirm={() => presenter.confirmSwitch()}
+                    onCancel={() => presenter.cancelSwitch()}
+                />
+            )}
+        </Drawer>
     );
 });

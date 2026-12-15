@@ -11,10 +11,15 @@ import { screen } from "@testing-library/react";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import { createWorkflowUserSummary } from "~/admin/editor/testing/editorFixtures.js";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
-import { createReferencesSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
-import { createUsersSlice } from "~/admin/editor/testing/stepFormOptionsFixtures.js";
+import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
+import { createReferenceOptionsVm } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { createUserOptions } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
+import { FakeReferenceOptionsPresenter } from "~/admin/editor/testing/fakeReferenceOptionsPresenter.js";
 import { WORKFLOW_PICKER_STUB_SEARCH } from "~/admin/editor/testing/workflowPickerStub.js";
-import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
+import { renderWithContainer } from "~/admin/review/testing/renderWithContainer.js";
+import { Container } from "@webiny/di";
+import type { IReferenceOptionsViewModel } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
+import { ReferenceOptionsPresenter } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { UserPickerControl } from "./UserPickerControl.js";
 import type { UserPickerControlProps } from "./UserPickerControl.js";
 
@@ -44,14 +49,26 @@ const createProps = (overrides: Partial<UserPickerControlProps> = {}): UserPicke
         placeholder: "Search users",
         anyLabel: "Anyone",
         value: null,
-        users: createUsersSlice({ items: [IVAN, ANA] }),
-        references: createReferencesSlice(),
         teamNames: TEAM_NAMES,
         disabled: false,
         error: null,
         onChange: vi.fn(),
         ...overrides
     };
+};
+
+// Renders the control over a fake reference presenter that lists IVAN and ANA, adjusted by `vm`.
+const renderControl = (
+    props: Partial<UserPickerControlProps> = {},
+    vm: Partial<IReferenceOptionsViewModel> = {}
+): FakeReferenceOptionsPresenter => {
+    const referenceOptions = new FakeReferenceOptionsPresenter();
+    const users = createUserOptions({ items: [IVAN, ANA] });
+    referenceOptions.setVm(createReferenceOptionsVm({ users, ...vm }));
+    const container = new Container();
+    container.registerInstance(ReferenceOptionsPresenter, referenceOptions);
+    renderWithContainer(<UserPickerControl {...createProps(props)} />, container);
+    return referenceOptions;
 };
 
 const getPicker = () => {
@@ -68,16 +85,12 @@ describe("UserPickerControl (R307, R315)", () => {
     });
 
     it("passes the label, description, placeholder, clear row, required marker, disabled flag and error to the picker", () => {
-        renderWithAdminUi(
-            <UserPickerControl
-                {...createProps({
-                    description: "Who asks.",
-                    required: true,
-                    disabled: true,
-                    error: "Pick someone."
-                })}
-            />
-        );
+        renderControl({
+            description: "Who asks.",
+            required: true,
+            disabled: true,
+            error: "Pick someone."
+        });
 
         const picker = getPicker();
         expect(picker.getAttribute("data-label")).toBe("Requester is");
@@ -90,7 +103,7 @@ describe("UserPickerControl (R307, R315)", () => {
     });
 
     it("lists the users without an icon and with their team names as the sub line", () => {
-        renderWithAdminUi(<UserPickerControl {...createProps()} />);
+        renderControl();
 
         const details = getOptionDetails();
 
@@ -100,33 +113,33 @@ describe("UserPickerControl (R307, R315)", () => {
     });
 
     it("shows a saved user the search results contain", () => {
-        renderWithAdminUi(<UserPickerControl {...createProps({ value: "user-2" })} />);
+        renderControl({ value: "user-2" });
 
         expect(getPicker().getAttribute("data-value")).toBe("user-2");
         expect(getPicker().getAttribute("data-selected")).toBe("Ana Kovač");
     });
 
     it("shows a saved user beyond the first results through the known users", () => {
-        const users = createUsersSlice({ items: [IVAN], selected: [ANA] });
-        renderWithAdminUi(<UserPickerControl {...createProps({ users, value: "user-2" })} />);
+        const users = createUserOptions({ items: [IVAN], selected: [ANA] });
+        renderControl({ value: "user-2" }, { users });
 
         expect(getPicker().getAttribute("data-selected")).toBe("Ana Kovač");
     });
 
     it("shows a saved user resolved by id from the references", () => {
-        const references = createReferencesSlice({
+        const references = createRuleReferences({
             users: [createReferenceLabel({ id: "user-7", label: "Maja Kos" })]
         });
-        renderWithAdminUi(<UserPickerControl {...createProps({ references, value: "user-7" })} />);
+        renderControl({ value: "user-7" }, { references });
 
         expect(getPicker().getAttribute("data-selected")).toBe("Maja Kos");
     });
 
     it("shows a deleted user as muted Deleted user with the person_off icon", () => {
-        const references = createReferencesSlice({
+        const references = createRuleReferences({
             users: [createReferenceLabel({ id: "user-9", label: "Deleted user", state: "deleted" })]
         });
-        renderWithAdminUi(<UserPickerControl {...createProps({ references, value: "user-9" })} />);
+        renderControl({ value: "user-9" }, { references });
 
         const picker = getPicker();
         expect(picker.getAttribute("data-selected")).toBe("Deleted user");
@@ -135,34 +148,26 @@ describe("UserPickerControl (R307, R315)", () => {
     });
 
     it("shows the neutral Searching label for an unresolved id while resolving or after a failure", () => {
-        const loading = createReferencesSlice({}, { loading: true });
-        renderWithAdminUi(
-            <UserPickerControl {...createProps({ references: loading, value: "user-8" })} />
-        );
+        renderControl({ value: "user-8" }, { referencesStatus: { loading: true, failed: false } });
 
         expect(getPicker().getAttribute("data-selected")).toBe("Searching…");
         expect(getPicker().getAttribute("data-selected-muted")).toBe("true");
 
         cleanup();
-        const failed = createReferencesSlice({}, { failed: true });
-        renderWithAdminUi(
-            <UserPickerControl {...createProps({ references: failed, value: "user-8" })} />
-        );
+        renderControl({ value: "user-8" }, { referencesStatus: { loading: false, failed: true } });
 
         expect(getPicker().getAttribute("data-selected")).toBe("Searching…");
     });
 
     it("hands an id nobody knows to the picker with no selected option (it shows Unknown item)", () => {
-        renderWithAdminUi(<UserPickerControl {...createProps({ value: "user-8" })} />);
+        renderControl({ value: "user-8" });
 
         expect(getPicker().getAttribute("data-value")).toBe("user-8");
         expect(getPicker().getAttribute("data-selected")).toBe("");
     });
 
-    it("forwards a search to the users slice", () => {
-        const searchUsers = vi.fn();
-        const users = createUsersSlice({ items: [IVAN], searchUsers });
-        renderWithAdminUi(<UserPickerControl {...createProps({ users })} />);
+    it("forwards a search to the reference presenter", () => {
+        const { searchUsers } = renderControl({}, { users: createUserOptions({ items: [IVAN] }) });
 
         fireEvent.click(screen.getByRole("button", { name: "Requester is: search" }));
 
@@ -171,7 +176,7 @@ describe("UserPickerControl (R307, R315)", () => {
 
     it("reports the picked id and null for the clear row", () => {
         const onChange = vi.fn();
-        renderWithAdminUi(<UserPickerControl {...createProps({ onChange })} />);
+        renderControl({ onChange });
 
         fireEvent.click(screen.getByRole("button", { name: "Requester is: choose Ana Kovač" }));
         fireEvent.click(screen.getByRole("button", { name: "Requester is: clear" }));
@@ -181,23 +186,19 @@ describe("UserPickerControl (R307, R315)", () => {
     });
 
     it("shows the options failure with Try again in place of the picker", () => {
-        const retry = vi.fn();
-        const users = createUsersSlice({ failed: true, retry });
-        renderWithAdminUi(<UserPickerControl {...createProps({ users })} />);
+        const { retryUsers } = renderControl({}, { users: createUserOptions({ failed: true }) });
 
         expect(screen.queryByTestId("picker-Requester is")).toBeNull();
         expect(screen.getByText("Could not load the step options.")).toBeDefined();
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-        expect(retry).toHaveBeenCalledTimes(1);
+        expect(retryUsers).toHaveBeenCalledTimes(1);
     });
 
     it("keeps the field error under the options failure", () => {
-        const users = createUsersSlice({ failed: true });
-        renderWithAdminUi(
-            <UserPickerControl {...createProps({ users, error: "Pick someone." })} />
-        );
+        const users = createUserOptions({ failed: true });
+        renderControl({ error: "Pick someone." }, { users });
 
         expect(screen.getByText("Could not load the step options.")).toBeDefined();
         expect(screen.getByText("Pick someone.")).toBeDefined();
