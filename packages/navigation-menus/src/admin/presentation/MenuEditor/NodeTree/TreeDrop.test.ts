@@ -1,16 +1,11 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { vi } from "vitest";
 import type { NodeDto } from "@webiny/admin-ui";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import { canDropOnRow } from "./treeDrop.js";
-import { dropIndex } from "./treeDrop.js";
-import { handleTreeDrop } from "./treeDrop.js";
-import { TreeDropRejected } from "./treeDrop.js";
+import { TreeDrop } from "./TreeDrop.js";
 
 type Row = NodeDto<EditorTreeRowData>;
 
@@ -50,20 +45,17 @@ const createDroppedTree = (): Row[] => [
     nodeRow("c", "0")
 ];
 
-const createPresenter = (applied: boolean): MenuEditorPresenter.Interface =>
-    ({ moveNodeTo: vi.fn(() => applied) }) as unknown as MenuEditorPresenter.Interface;
-
-describe("dropIndex", () => {
+describe("TreeDrop.index", () => {
     it("counts only hand-made siblings before the dropped node", () => {
-        expect(dropIndex(createDroppedTree(), "x", "0")).toBe(2);
+        expect(TreeDrop.index(createDroppedTree(), "x", "0")).toBe(2);
     });
 
     it("does not count the dragged node or rows of other parents", () => {
         const tree = [nodeRow("x", "a"), nodeRow("a", "0"), nodeRow("b", "a")];
-        expect(dropIndex(tree, "x", "a")).toBe(0);
-        expect(dropIndex([nodeRow("a", "0"), nodeRow("b", "a"), nodeRow("x", "a")], "x", "a")).toBe(
-            1
-        );
+        expect(TreeDrop.index(tree, "x", "a")).toBe(0);
+        expect(
+            TreeDrop.index([nodeRow("a", "0"), nodeRow("b", "a"), nodeRow("x", "a")], "x", "a")
+        ).toBe(1);
     });
 
     it("does not count generated children of the parent", () => {
@@ -73,35 +65,7 @@ describe("dropIndex", () => {
             showAllRow("a", "a"),
             nodeRow("x", "a")
         ];
-        expect(dropIndex(tree, "x", "a")).toBe(0);
-    });
-});
-
-describe("handleTreeDrop", () => {
-    it("moves the node to the translated top level position", () => {
-        const presenter = createPresenter(true);
-
-        handleTreeDrop(createDroppedTree(), { dragSourceId: "x", dropTargetId: "0" }, presenter);
-
-        expect(presenter.moveNodeTo).toHaveBeenCalledWith("x", { parentId: null, index: 2 });
-    });
-
-    it("moves the node into a parent row", () => {
-        const presenter = createPresenter(true);
-        const tree = [nodeRow("a", "0"), nodeRow("b", "a"), nodeRow("x", "a")];
-
-        handleTreeDrop(tree, { dragSourceId: "x", dropTargetId: "a" }, presenter);
-
-        expect(presenter.moveNodeTo).toHaveBeenCalledWith("x", { parentId: "a", index: 1 });
-    });
-
-    it("throws TreeDropRejected when the presenter does not apply the move", () => {
-        const presenter = createPresenter(false);
-
-        expect(() =>
-            handleTreeDrop(createDroppedTree(), { dragSourceId: "x", dropTargetId: "0" }, presenter)
-        ).toThrow(TreeDropRejected);
-        expect(presenter.moveNodeTo).toHaveBeenCalledTimes(1);
+        expect(TreeDrop.index(tree, "x", "a")).toBe(0);
     });
 });
 
@@ -126,10 +90,10 @@ const KINDS: NodeKindResolver = {
     expands: type => type === "testList"
 };
 
-describe("canDropOnRow", () => {
+describe("TreeDrop.allowed", () => {
     it("allows a drop on the tree root (the top level)", () => {
         expect(
-            canDropOnRow(createEditorTree(), KINDS, {
+            TreeDrop.allowed(createEditorTree(), KINDS, {
                 dragSourceId: "b",
                 dropTargetId: "0",
                 dropTargetKind: null
@@ -139,7 +103,7 @@ describe("canDropOnRow", () => {
 
     it("allows a drop into a hand-made row that holds children", () => {
         expect(
-            canDropOnRow(createEditorTree(), KINDS, {
+            TreeDrop.allowed(createEditorTree(), KINDS, {
                 dragSourceId: "x",
                 dropTargetId: "a",
                 dropTargetKind: "node"
@@ -150,14 +114,14 @@ describe("canDropOnRow", () => {
     it("refuses a drop onto a generated row or a show-all row", () => {
         const tree = createEditorTree();
         expect(
-            canDropOnRow(tree, KINDS, {
+            TreeDrop.allowed(tree, KINDS, {
                 dragSourceId: "x",
                 dropTargetId: "gen:news:one",
                 dropTargetKind: "generated"
             })
         ).toBe(false);
         expect(
-            canDropOnRow(tree, KINDS, {
+            TreeDrop.allowed(tree, KINDS, {
                 dragSourceId: "x",
                 dropTargetId: "all:news",
                 dropTargetKind: "showAll"
@@ -168,21 +132,21 @@ describe("canDropOnRow", () => {
     it("refuses what canMoveTo refuses: into a list node, into itself, no drag source", () => {
         const tree = createEditorTree();
         expect(
-            canDropOnRow(tree, KINDS, {
+            TreeDrop.allowed(tree, KINDS, {
                 dragSourceId: "x",
                 dropTargetId: "news",
                 dropTargetKind: "node"
             })
         ).toBe(false);
         expect(
-            canDropOnRow(tree, KINDS, {
+            TreeDrop.allowed(tree, KINDS, {
                 dragSourceId: "a",
                 dropTargetId: "a",
                 dropTargetKind: "node"
             })
         ).toBe(false);
         expect(
-            canDropOnRow(tree, KINDS, {
+            TreeDrop.allowed(tree, KINDS, {
                 dragSourceId: undefined,
                 dropTargetId: "a",
                 dropTargetKind: "node"

@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import { Link } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
@@ -59,12 +60,12 @@ export const NodeTreeRow = createReactiveComponent(({ presenter, row, node }: No
     if (row.kind === "generated") {
         return (
             <>
-                <Text className={`${MUTED} min-w-0 truncate`}>{row.label}</Text>
+                <Text className={cn(MUTED, "min-w-0 truncate")}>{row.label}</Text>
                 <span className={"shrink-0"}>
                     <Tag content={PREVIEW_TAG.text} variant={PREVIEW_TAG.variant} />
                 </span>
                 {row.url ? (
-                    <Text size={"sm"} className={`${MUTED} min-w-0 truncate`}>
+                    <Text size={"sm"} className={cn(MUTED, "min-w-0 truncate")}>
                         {row.url}
                     </Text>
                 ) : null}
