@@ -1,3 +1,4 @@
+import { ListTitleRequirement } from "@webiny/navigation-menus/shared/ListTitleRequirement.js";
 import { ListQueryErrorKey } from "@webiny/navigation-menus/api/contracts/index.js";
 import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationNodeExpansion } from "@webiny/navigation-menus/api/contracts/index.js";
@@ -27,7 +28,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
     ) {}
 
     public titleRequired(node: NavigationNodeType.Node): boolean {
-        return node.expandPlacement !== "inline";
+        return ListTitleRequirement.for(node);
     }
 
     public allowsChildren(): boolean {
