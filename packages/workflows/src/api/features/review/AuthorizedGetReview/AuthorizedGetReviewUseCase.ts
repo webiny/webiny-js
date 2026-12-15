@@ -25,10 +25,10 @@ class AuthorizedGetReviewUseCaseImpl implements UseCase.Interface {
         if (records.isFail()) {
             return Result.fail(records.error);
         }
-        const visible = AssignmentRecords.redact(records.value, viewer.permissions);
+        const visible = AssignmentRecords.from(records.value).visibleTo(viewer.permissions);
 
         return Result.ok({
-            review: AssignmentRecords.attach(review, visible),
+            review: visible.attachTo(review),
             flags: ReviewViewerPolicy.for(viewer).flagsFor(review, viewer.teamIds)
         });
     }

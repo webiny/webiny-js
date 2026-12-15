@@ -78,7 +78,8 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
             }
 
             const fields = new Map<string, ReviewTargetEditorField>();
-            for (const field of WbPageEditorFields.from(target.page).list()) {
+            const editorFields = WbPageEditorFields.from(target.page);
+            for (const field of editorFields.list()) {
                 fields.set(field.path, field);
             }
             const problems: string[] = [];
@@ -98,7 +99,7 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                 return Result.fail(new ReviewTargetEditorError(problems.join(" ")));
             }
 
-            properties = WbPageEditorFields.toProperties(target.page.properties, params.values);
+            properties = editorFields.toProperties(params.values);
         } catch (error) {
             this.logger.error(
                 { err: error, model: params.model, targetId: params.targetId },

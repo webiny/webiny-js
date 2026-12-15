@@ -114,46 +114,4 @@ export class RoutingCandidates {
         }
         return null;
     }
-
-    static orderLeastLoaded(
-        candidates: RoutingUser[],
-        loads: ReadonlyMap<string, number>,
-        lastAssignedOn: ReadonlyMap<string, string>
-    ): RoutingUser[] {
-        return [...candidates].sort((a, b) => {
-            const load = (loads.get(a.id) ?? 0) - (loads.get(b.id) ?? 0);
-            if (load !== 0) {
-                return load;
-            }
-            const aOn = lastAssignedOn.get(a.id);
-            const bOn = lastAssignedOn.get(b.id);
-            if (aOn !== bOn) {
-                if (!aOn) {
-                    return -1;
-                }
-                if (!bOn) {
-                    return 1;
-                }
-                const time = Date.parse(aOn) - Date.parse(bOn);
-                if (time !== 0) {
-                    return time;
-                }
-            }
-            return RoutingCandidates.compareIds(a.id, b.id);
-        });
-    }
-
-    static orderRoundRobin(
-        candidates: RoutingUser[],
-        lastAssigneeId: string | null
-    ): RoutingUser[] {
-        if (!lastAssigneeId) {
-            return [...candidates];
-        }
-        const index = candidates.findIndex(candidate => candidate.id > lastAssigneeId);
-        if (index === -1) {
-            return [...candidates];
-        }
-        return [...candidates.slice(index), ...candidates.slice(0, index)];
-    }
 }

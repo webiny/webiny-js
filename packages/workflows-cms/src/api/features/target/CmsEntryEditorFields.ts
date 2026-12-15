@@ -64,17 +64,14 @@ export class CmsEntryEditorFields {
         }
     }
 
-    static toValuesPatch(
-        current: CmsEntryValues,
-        updates: Record<string, unknown>
-    ): Record<string, unknown> {
+    patch(updates: Record<string, unknown>): Record<string, unknown> {
         const patch: Record<string, unknown> = {};
         const copies = new Set<Record<string, unknown>>();
         for (const [path, value] of Object.entries(updates)) {
             const segments = path.split(".");
             const leaf = segments[segments.length - 1];
             let target = patch;
-            let source: Record<string, unknown> = current;
+            let source: Record<string, unknown> = this.values;
             for (const segment of segments.slice(0, -1)) {
                 const existing = target[segment];
                 const original = source[segment];

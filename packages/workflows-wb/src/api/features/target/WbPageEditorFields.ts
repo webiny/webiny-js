@@ -134,10 +134,8 @@ export class WbPageEditorFields {
         }
     }
 
-    static toProperties(
-        current: Record<string, unknown>,
-        updates: Record<string, unknown>
-    ): Record<string, unknown> {
+    toProperties(updates: Record<string, unknown>): Record<string, unknown> {
+        const current: Record<string, unknown> = this.page.properties;
         const merged: Record<string, unknown> = { ...current };
         let seo: Record<string, unknown> | null = null;
         for (const [path, value] of Object.entries(updates)) {

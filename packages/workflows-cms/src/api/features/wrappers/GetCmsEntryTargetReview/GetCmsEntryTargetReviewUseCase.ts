@@ -70,9 +70,9 @@ class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
         if (records.isFail()) {
             return Result.fail(records.error);
         }
-        const visible = AssignmentRecords.redact(records.value, viewer.value.permissions);
+        const visible = AssignmentRecords.from(records.value).visibleTo(viewer.value.permissions);
         return Result.ok({
-            review: AssignmentRecords.attach(review.value, visible),
+            review: visible.attachTo(review.value),
             flags: ReviewViewerPolicy.for(viewer.value).flagsFor(review.value, viewer.value.teamIds)
         });
     }

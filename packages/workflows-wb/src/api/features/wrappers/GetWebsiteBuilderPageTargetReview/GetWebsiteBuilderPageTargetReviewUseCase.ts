@@ -61,9 +61,11 @@ class GetWebsiteBuilderPageTargetReviewUseCaseImpl implements UseCase.Interface 
             return Result.fail(assignments.error);
         }
 
-        const visible = AssignmentRecords.redact(assignments.value, viewer.value.permissions);
+        const visible = AssignmentRecords.from(assignments.value).visibleTo(
+            viewer.value.permissions
+        );
         return Result.ok({
-            review: AssignmentRecords.attach(review.value, visible),
+            review: visible.attachTo(review.value),
             flags: ReviewViewerPolicy.for(viewer.value).flagsFor(review.value, viewer.value.teamIds)
         });
     }

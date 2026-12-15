@@ -263,7 +263,7 @@ describe("WbPageEditorFields.isValue and describe", () => {
     });
 });
 
-describe("WbPageEditorFields.toProperties", () => {
+describe("WbPageEditorFields#toProperties", () => {
     const current = () => ({
         title: "Home",
         path: "/home",
@@ -278,18 +278,28 @@ describe("WbPageEditorFields.toProperties", () => {
         }
     });
 
+    const fieldsOf = (properties: Record<string, unknown>): WbPageEditorFields => {
+        return WbPageEditorFields.from({
+            properties: properties as WbPageEditorSource["properties"],
+            location: { folderId: "root" },
+            status: "draft",
+            metadata: {},
+            bindings: {},
+            elements: {},
+            extensions: undefined
+        });
+    };
+
     describe("properties", () => {
         it("sets the title and returns every other key unchanged (the FULL properties)", () => {
-            expect(
-                WbPageEditorFields.toProperties(current(), { "properties.title": "New" })
-            ).toEqual({
+            expect(fieldsOf(current()).toProperties({ "properties.title": "New" })).toEqual({
                 ...current(),
                 title: "New"
             });
         });
 
         it("sets SEO scalars and keeps the other SEO keys, path, language and social", () => {
-            const merged = WbPageEditorFields.toProperties(current(), {
+            const merged = fieldsOf(current()).toProperties({
                 "properties.seo.title": "New S",
                 "properties.seo.noIndex": true,
                 "properties.seo.canonicalUrl": "/new"
@@ -310,7 +320,7 @@ describe("WbPageEditorFields.toProperties", () => {
         });
 
         it("writes the title and SEO keys together", () => {
-            const merged = WbPageEditorFields.toProperties(current(), {
+            const merged = fieldsOf(current()).toProperties({
                 "properties.title": "New",
                 "properties.seo.description": "New D"
             });
@@ -322,7 +332,7 @@ describe("WbPageEditorFields.toProperties", () => {
         });
 
         it("removes an SEO key written as null and leaves the rest", () => {
-            const merged = WbPageEditorFields.toProperties(current(), {
+            const merged = fieldsOf(current()).toProperties({
                 "properties.seo.description": null
             });
 
@@ -335,32 +345,30 @@ describe("WbPageEditorFields.toProperties", () => {
 
         it("creates seo when it is missing or not an object", () => {
             expect(
-                WbPageEditorFields.toProperties(
-                    { title: "Home", path: "/home" },
-                    { "properties.seo.title": "S" }
-                )
+                fieldsOf({ title: "Home", path: "/home" }).toProperties({
+                    "properties.seo.title": "S"
+                })
             ).toEqual({ title: "Home", path: "/home", seo: { title: "S" } });
             expect(
-                WbPageEditorFields.toProperties(
-                    { title: "Home", seo: "broken" },
-                    { "properties.seo.noFollow": true }
-                )
+                fieldsOf({ title: "Home", seo: "broken" }).toProperties({
+                    "properties.seo.noFollow": true
+                })
             ).toEqual({ title: "Home", seo: { noFollow: true } });
         });
 
         it("does not add seo when no SEO key is written", () => {
-            expect(
-                WbPageEditorFields.toProperties({ title: "Home" }, { "properties.title": "New" })
-            ).toEqual({
-                title: "New"
-            });
+            expect(fieldsOf({ title: "Home" }).toProperties({ "properties.title": "New" })).toEqual(
+                {
+                    title: "New"
+                }
+            );
         });
 
         it("never mutates the current properties and copies the seo object it changes", () => {
             const values = current();
             const snapshot = JSON.parse(JSON.stringify(values));
 
-            const merged = WbPageEditorFields.toProperties(values, {
+            const merged = fieldsOf(values).toProperties({
                 "properties.title": "New",
                 "properties.seo.title": "New S"
             });
@@ -378,7 +386,7 @@ describe("WbPageEditorFields.toProperties", () => {
                 '{ "__proto__": { "polluted": true }, "properties.seo.title": "S" }'
             );
 
-            const merged = WbPageEditorFields.toProperties(values, updates);
+            const merged = fieldsOf(values).toProperties(updates);
             const seo = merged.seo as Record<string, unknown>;
 
             expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);

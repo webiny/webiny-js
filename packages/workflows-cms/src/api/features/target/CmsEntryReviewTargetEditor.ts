@@ -71,10 +71,8 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
             target = read;
 
             const fields = new Map<string, ReviewTargetEditorField>();
-            for (const field of CmsEntryEditorFields.from(
-                target.model,
-                target.entry.values
-            ).list()) {
+            const editorFields = CmsEntryEditorFields.from(target.model, target.entry.values);
+            for (const field of editorFields.list()) {
                 fields.set(field.path, field);
             }
             const problems: string[] = [];
@@ -94,7 +92,7 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                 return Result.fail(new ReviewTargetEditorError(problems.join(" ")));
             }
 
-            patch = CmsEntryEditorFields.toValuesPatch(target.entry.values, params.values);
+            patch = editorFields.patch(params.values);
         } catch (error) {
             this.logger.error(
                 { err: error, model: params.model, targetId: params.targetId },

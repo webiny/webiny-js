@@ -31,7 +31,7 @@ const record = (id: string, reviewId: string, stepId: string, hour: string): Ass
     };
 };
 
-describe("AssignmentRecords.attach", () => {
+describe("AssignmentRecords#attachTo", () => {
     it("puts each record on its step, keeping the given order", () => {
         const review = toSaveData(createRequestedReview());
         const records = [
@@ -40,7 +40,7 @@ describe("AssignmentRecords.attach", () => {
             record("a", "review-1", "legal", "10")
         ];
 
-        const result = AssignmentRecords.attach(review, records);
+        const result = AssignmentRecords.from(records).attachTo(review);
 
         expect(result.steps.map(step => step.id)).toEqual(["legal", "editorial"]);
         expect(result.steps[0].assignments.map(item => item.id)).toEqual(["c", "a"]);
@@ -52,10 +52,10 @@ describe("AssignmentRecords.attach", () => {
     it("gives every step an empty list without records and ignores other reviews and steps", () => {
         const review = toSaveData(createRequestedReview());
 
-        const result = AssignmentRecords.attach(review, [
+        const result = AssignmentRecords.from([
             record("x", "review-other", "legal", "10"),
             record("y", "review-1", "missing-step", "10")
-        ]);
+        ]).attachTo(review);
 
         expect(result.steps.map(step => step.assignments)).toEqual([[], []]);
     });
@@ -64,19 +64,20 @@ describe("AssignmentRecords.attach", () => {
         const review = toSaveData(createRequestedReview());
         const before = structuredClone(review);
 
-        AssignmentRecords.attach(review, [record("a", "review-1", "legal", "10")]);
+        AssignmentRecords.from([record("a", "review-1", "legal", "10")]).attachTo(review);
 
         expect(review).toEqual(before);
     });
 });
 
-const redactRecord = (id: string, kind: AssignmentRecord["kind"]): AssignmentRecord => {
+const redactRecord = (id: string, kind: AssignmentRecord["kind"]): AssignmentEntry => {
     return {
         id,
         reviewId: "review-1",
         workflowId: "workflow-1",
         stepId: "legal",
         userId: kind === "skip" ? "user-skipped" : "user-owner",
+        userDisplayName: null,
         assignedOn: "2026-10-09T10:00:00.000Z",
         source: kind === "skip" ? "rule" : "roundRobin",
         ruleId: kind === "skip" ? "rule-1" : null,
@@ -94,16 +95,18 @@ const RECORDS = [
 
 const NONE: WorkflowsPermissionSet = { fullAccess: false, editor: false, reassign: false };
 
-describe("AssignmentRecords.redact", () => {
+describe("AssignmentRecords#visibleTo", () => {
+    const visibleTo = (permissions: WorkflowsPermissionSet): AssignmentEntry[] => {
+        const review = toSaveData(createRequestedReview());
+        const attached = AssignmentRecords.from(RECORDS).visibleTo(permissions).attachTo(review);
+        return attached.steps.find(step => step.id === "legal")!.assignments;
+    };
+
     it("keeps skip entries for editor and reassign and drops them for everyone else", () => {
-        const asEditor = AssignmentRecords.redact(RECORDS, { ...NONE, editor: true });
-        const asReassigner = AssignmentRecords.redact(RECORDS, { ...NONE, reassign: true });
-        const asFullAccess = AssignmentRecords.redact(RECORDS, {
-            fullAccess: true,
-            editor: true,
-            reassign: true
-        });
-        const asReviewer = AssignmentRecords.redact(RECORDS, NONE);
+        const asEditor = visibleTo({ ...NONE, editor: true });
+        const asReassigner = visibleTo({ ...NONE, reassign: true });
+        const asFullAccess = visibleTo({ fullAccess: true, editor: true, reassign: true });
+        const asReviewer = visibleTo(NONE);
 
         expect(asEditor).toEqual(RECORDS);
         expect(asReassigner).toEqual(RECORDS);
@@ -114,9 +117,8 @@ describe("AssignmentRecords.redact", () => {
     it("does not change the input", () => {
         const input = [...RECORDS];
 
-        const output = AssignmentRecords.redact(input, NONE);
+        const output = AssignmentRecords.from(input).visibleTo(NONE);
 
-        expect(output).toHaveLength(2);
         expect(output).not.toBe(input);
         expect(input).toHaveLength(RECORDS.length);
         input.forEach((item, index) => expect(item).toBe(RECORDS[index]));

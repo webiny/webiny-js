@@ -1,4 +1,4 @@
-import { RoutingCandidates } from "~/api/domain/routing/RoutingCandidates.js";
+import { RoutingCandidateOrder } from "~/api/domain/routing/RoutingCandidateOrder.js";
 import { Result } from "@webiny/feature/api";
 import { AssignmentRepository } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
@@ -43,7 +43,9 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
                 }
                 lastAssigneeId = latest.value.items[0]?.userId ?? null;
             }
-            return Result.ok(RoutingCandidates.orderRoundRobin(params.candidates, lastAssigneeId));
+            return Result.ok(
+                RoutingCandidateOrder.of(params.candidates).roundRobin(lastAssigneeId)
+            );
         }
 
         const app = this.modelParser.parse(params.model)?.app ?? null;
@@ -125,9 +127,8 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
             }
         }
 
-        return Result.ok(
-            RoutingCandidates.orderLeastLoaded(params.candidates, loads, lastAssignedOn)
-        );
+        const order = RoutingCandidateOrder.of(params.candidates);
+        return Result.ok(order.leastLoaded(loads, lastAssignedOn));
     }
 }
 

@@ -280,7 +280,7 @@ describe("CmsEntryEditorFields.isValue and describe", () => {
     });
 });
 
-describe("CmsEntryEditorFields.toValuesPatch", () => {
+describe("CmsEntryEditorFields#patch", () => {
     const current = () => ({
         name: "Ann",
         age: 30,
@@ -290,14 +290,18 @@ describe("CmsEntryEditorFields.toValuesPatch", () => {
 
     describe("patch", () => {
         it("patches a top-level key and leaves the others out", () => {
-            expect(CmsEntryEditorFields.toValuesPatch(current(), { name: "Bob" })).toEqual({
+            expect(
+                CmsEntryEditorFields.from({ fields: [] }, current()).patch({ name: "Bob" })
+            ).toEqual({
                 name: "Bob"
             });
         });
 
         it("keeps the siblings of a nested key", () => {
             expect(
-                CmsEntryEditorFields.toValuesPatch(current(), { "address.street": "Elm" })
+                CmsEntryEditorFields.from({ fields: [] }, current()).patch({
+                    "address.street": "Elm"
+                })
             ).toEqual({
                 address: { street: "Elm", zip: 1000, location: { label: "Home", floor: 2 } }
             });
@@ -305,14 +309,16 @@ describe("CmsEntryEditorFields.toValuesPatch", () => {
 
         it("keeps the siblings of a deeply nested key at every level", () => {
             expect(
-                CmsEntryEditorFields.toValuesPatch(current(), { "address.location.label": "Work" })
+                CmsEntryEditorFields.from({ fields: [] }, current()).patch({
+                    "address.location.label": "Work"
+                })
             ).toEqual({
                 address: { street: "Main", zip: 1000, location: { label: "Work", floor: 2 } }
             });
         });
 
         it("merges several paths of the same object into one object", () => {
-            const patch = CmsEntryEditorFields.toValuesPatch(current(), {
+            const patch = CmsEntryEditorFields.from({ fields: [] }, current()).patch({
                 "address.street": "Elm",
                 "address.location.label": "Work",
                 "address.zip": 2000,
@@ -327,12 +333,16 @@ describe("CmsEntryEditorFields.toValuesPatch", () => {
 
         it("creates an object that is null or missing", () => {
             expect(
-                CmsEntryEditorFields.toValuesPatch({ address: null }, { "address.street": "Elm" })
+                CmsEntryEditorFields.from({ fields: [] }, { address: null }).patch({
+                    "address.street": "Elm"
+                })
             ).toEqual({
                 address: { street: "Elm" }
             });
             expect(
-                CmsEntryEditorFields.toValuesPatch({}, { "address.location.label": "Work" })
+                CmsEntryEditorFields.from({ fields: [] }, {}).patch({
+                    "address.location.label": "Work"
+                })
             ).toEqual({
                 address: { location: { label: "Work" } }
             });
@@ -340,7 +350,7 @@ describe("CmsEntryEditorFields.toValuesPatch", () => {
 
         it("writes null as a value", () => {
             expect(
-                CmsEntryEditorFields.toValuesPatch(current(), { "address.zip": null })
+                CmsEntryEditorFields.from({ fields: [] }, current()).patch({ "address.zip": null })
             ).toMatchObject({
                 address: { zip: null, street: "Main" }
             });
@@ -350,7 +360,7 @@ describe("CmsEntryEditorFields.toValuesPatch", () => {
             const values = current();
             const snapshot = JSON.parse(JSON.stringify(values));
 
-            const patch = CmsEntryEditorFields.toValuesPatch(values, {
+            const patch = CmsEntryEditorFields.from({ fields: [] }, values).patch({
                 "address.location.label": "Work"
             });
 
@@ -363,7 +373,7 @@ describe("CmsEntryEditorFields.toValuesPatch", () => {
         });
 
         it("does not touch the prototype", () => {
-            const patch = CmsEntryEditorFields.toValuesPatch({}, { name: "Ann" });
+            const patch = CmsEntryEditorFields.from({ fields: [] }, {}).patch({ name: "Ann" });
 
             expect(Object.getPrototypeOf(patch)).toBe(Object.prototype);
             expect(({} as Record<string, unknown>).polluted).toBeUndefined();
