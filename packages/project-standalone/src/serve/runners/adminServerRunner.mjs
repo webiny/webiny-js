@@ -34,37 +34,23 @@ const MIME = {
 };
 
 /*
-  The admin loads `/config.json` before it starts: the API URL and the other values that differ per
-  environment. The build wrote one from its own env. Admin env vars set when the server starts
-  (`REACT_APP_*`, `WEBINY_ADMIN_*`) replace its values, so one build can serve any environment.
+  The admin loads `/config.json` before it starts. It is served as it is in the build, like any
+  static host would: to point a build at another environment, replace the file.
   Sent with `no-cache` and an ETag: the browser keeps its copy and gets an empty 304 until the
-  values change.
+  file changes.
 */
 const RUNTIME_CONFIG_PATH = "/config.json";
-/*
-  Same rule as `isAdminEnvVar` in @webiny/build-tools' `getRuntimeConfig.js`. This file is copied
-  into the workspace and can't import it, so change both together.
-*/
-const isAdminEnvVar = key => /^REACT_APP_/i.test(key) || /^WEBINY_ADMIN_/i.test(key);
 
 function sendRuntimeConfig(req, res) {
-  let config = {};
+  const filePath = path.join(root, RUNTIME_CONFIG_PATH);
+  let body;
   try {
-    const filePath = path.join(root, RUNTIME_CONFIG_PATH);
-    const json = fs.readFileSync(filePath, "utf8");
-    config = JSON.parse(json);
+    body = fs.readFileSync(filePath);
   } catch {
-    // An admin built before `config.json` existed: the env below is all there is.
+    res.writeHead(404).end("Not found");
+    return;
   }
 
-  for (const key of Object.keys(process.env)) {
-    // WEBINY_ADMIN_PORT is this server's own port, not something the admin reads.
-    if (isAdminEnvVar(key) && key !== "WEBINY_ADMIN_PORT") {
-      config[key] = process.env[key];
-    }
-  }
-
-  const body = JSON.stringify(config);
   const hash = crypto.createHash("sha1").update(body).digest("hex");
   const etag = `"${hash}"`;
   const headers = { "Cache-Control": "no-cache", ETag: etag };

@@ -5,10 +5,6 @@
 */
 export const RUNTIME_CONFIG_PATH = "/config.json";
 
-/*
-    Same rule as `isAdminEnvVar` in project-standalone's `adminServerRunner.mjs`, which is copied
-    into the workspace and can't import this file. Change both together.
-*/
 const isAdminEnvVar = key => /^REACT_APP_/i.test(key) || /^WEBINY_ADMIN_/i.test(key);
 
 /**
