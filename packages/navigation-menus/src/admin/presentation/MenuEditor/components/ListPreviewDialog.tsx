@@ -2,9 +2,9 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Dialog } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
-import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
-import type { ListPreviewVm } from "../ListPreview/abstractions.js";
-import { ListPreviewDialogTitle } from "../ListPreview/ListPreviewDialogTitle.js";
+import type { ListPreviewPresenter } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
+import type { ListPreviewVm } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
+import { ListPreviewDialogTitle } from "~/admin/presentation/MenuEditor/ListPreview/ListPreviewDialogTitle.js";
 import { ListPreviewRowItem } from "./ListPreviewRowItem.js";
 
 export interface ListPreviewDialogProps {

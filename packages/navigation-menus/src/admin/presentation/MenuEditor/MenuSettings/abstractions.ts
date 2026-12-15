@@ -8,10 +8,10 @@ import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntr
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
-import type { IdentifierFeedbackVm } from "../../IdentifierCheck/IdentifierFeedback.js";
-import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
-import type { SettingsSectionVm } from "../../Settings/SettingsSectionVm.js";
-import type { EditorHost } from "../EditorHost.js";
+import type { IdentifierFeedbackVm } from "~/admin/presentation/IdentifierCheck/IdentifierFeedback.js";
+import type { IdentifierState } from "~/admin/presentation/IdentifierCheck/IdentifierState.js";
+import type { SettingsSectionVm } from "~/admin/presentation/Settings/SettingsSectionVm.js";
+import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
 import type { OverrideLabelParts } from "./OverrideLabelParts.js";
 
 export type MenuSettingsTab = "general" | "urls";

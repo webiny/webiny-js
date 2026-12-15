@@ -1,6 +1,6 @@
 import React from "react";
 import { Input } from "@webiny/admin-ui";
-import type { IdentifierFeedbackVm } from "../IdentifierFeedback.js";
+import type { IdentifierFeedbackVm } from "~/admin/presentation/IdentifierCheck/IdentifierFeedback.js";
 
 export interface IdentifierFieldProps {
     label: string;

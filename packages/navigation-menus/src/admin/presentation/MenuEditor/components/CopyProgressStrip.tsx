@@ -5,8 +5,8 @@ import { Kbd } from "@webiny/admin-ui";
 import { ProgressBar } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
+import { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
 
 const NEXT_FLAGGED_TEXT = "Next flagged";
 

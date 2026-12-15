@@ -1,6 +1,6 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import type { NodeTreePresenter } from "../NodeTree/abstractions.js";
+import type { NodeTreePresenter } from "~/admin/presentation/MenuEditor/NodeTree/abstractions.js";
 
 export interface NodeTreeFocusAreaProps {
     presenter: NodeTreePresenter.Interface;

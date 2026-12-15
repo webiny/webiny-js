@@ -1,4 +1,4 @@
-import type { SegmentFilter } from "../SegmentFilter.js";
+import type { SegmentFilter } from "~/admin/presentation/Settings/SegmentFilter.js";
 
 /** What the list view of a section's segment items needs; its presence turns the list on. */
 export interface SegmentListProps {

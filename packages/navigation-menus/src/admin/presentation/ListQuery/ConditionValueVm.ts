@@ -3,7 +3,7 @@ import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
 import type { ValueInputKind } from "~/admin/domain/listQuery/ValueInputKind.js";
 import { ConditionInput } from "~/admin/domain/listQuery/ConditionInput.js";
-import type { FieldValidation } from "../FieldValidation.js";
+import type { FieldValidation } from "~/admin/presentation/FieldValidation.js";
 import type { ConditionOption } from "./ConditionOption.js";
 import { NotAvailableOption } from "./NotAvailableOption.js";
 

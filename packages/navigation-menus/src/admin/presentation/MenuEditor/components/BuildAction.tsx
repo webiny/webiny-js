@@ -1,5 +1,5 @@
 import React from "react";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 
 export interface BuildActionProps {
     enabled: boolean;

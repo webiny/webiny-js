@@ -2,8 +2,8 @@ import React from "react";
 import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
-import { CURRENT_REVISION_VARIANT } from "../../statusTag.js";
-import { RevisionText } from "../Revisions/RevisionText.js";
+import { CURRENT_REVISION_VARIANT } from "~/admin/presentation/statusTag.js";
+import { RevisionText } from "~/admin/presentation/MenuEditor/Revisions/RevisionText.js";
 import { RevisionActions } from "./RevisionActions.js";
 import type { RevisionActionsProps } from "./RevisionActions.js";
 

@@ -7,8 +7,8 @@ import { ReactComponent as VisibilityIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ListPreviewDialog } from "./ListPreviewDialog.js";
 import { PreviewBody } from "./PreviewBody.js";
-import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
-import { PreviewRowCount } from "../ListPreview/PreviewRowCount.js";
+import type { ListPreviewPresenter } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
+import { PreviewRowCount } from "~/admin/presentation/MenuEditor/ListPreview/PreviewRowCount.js";
 
 const TITLE = "Preview";
 const ICON_LABEL = "Preview icon";

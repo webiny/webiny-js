@@ -5,8 +5,8 @@ import { IconButton } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as PreviousIcon } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as NextIcon } from "@webiny/icons/arrow_downward.svg";
-import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
-import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
+import type { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
+import type { NodeCopyVm } from "~/admin/presentation/MenuEditor/NodeForm/NodeCopyVm.js";
 import { MarkButton } from "./MarkButton.js";
 
 const MARK_TRANSLATED_TEXT = "Mark as translated";

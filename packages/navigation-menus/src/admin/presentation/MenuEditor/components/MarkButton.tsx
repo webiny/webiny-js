@@ -1,6 +1,6 @@
 import React from "react";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
+import type { NodeCopyVm } from "~/admin/presentation/MenuEditor/NodeForm/NodeCopyVm.js";
 
 export interface MarkButtonProps {
     copy: NodeCopyVm;

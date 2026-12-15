@@ -1,7 +1,7 @@
 import React from "react";
 import { Text } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
-import type { BuildLanguageLine } from "../BuildStatus/abstractions.js";
+import type { BuildLanguageLine } from "~/admin/presentation/MenuEditor/BuildStatus/abstractions.js";
 
 interface LanguageLineTextProps {
     line: BuildLanguageLine;

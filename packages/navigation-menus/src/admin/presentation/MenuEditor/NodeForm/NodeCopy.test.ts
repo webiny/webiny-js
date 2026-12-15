@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
+import { OriginalTitles } from "~/admin/presentation/MenuEditor/CopyEditor/OriginalTitles.js";
 import { NodeCopy } from "./NodeCopy.js";
 import type { NodeCopyInput } from "./NodeCopyVm.js";
 

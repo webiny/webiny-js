@@ -6,8 +6,8 @@ import { Input } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Separator } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
-import type { AddNodeDialogState } from "../abstractions.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { AddNodeDialogState } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { NodeTypeItem } from "./NodeTypeItem.js";
 
 const TITLE = "Add node";

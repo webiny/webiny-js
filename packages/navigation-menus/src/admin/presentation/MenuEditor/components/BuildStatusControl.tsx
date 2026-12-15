@@ -6,8 +6,8 @@ import { Tag } from "@webiny/admin-ui";
 import { Tooltip } from "@webiny/admin-ui";
 import type { ButtonProps } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { BuildStatusKind } from "~/admin/presentation/MenuEditor/BuildStatus/abstractions.js";
 import { BuildAction } from "./BuildAction.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
 

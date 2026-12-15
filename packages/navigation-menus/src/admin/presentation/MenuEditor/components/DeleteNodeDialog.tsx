@@ -3,9 +3,9 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { DeleteNodeDialogState } from "../abstractions.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import { DeleteNodeDialogText } from "../DeleteNodeDialogText.js";
+import type { DeleteNodeDialogState } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import { DeleteNodeDialogText } from "~/admin/presentation/MenuEditor/DeleteNodeDialogText.js";
 
 const DELETE_TEXT = "Delete";
 

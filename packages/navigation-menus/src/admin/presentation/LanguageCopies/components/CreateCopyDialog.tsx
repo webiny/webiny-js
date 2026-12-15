@@ -8,7 +8,7 @@ import { Select } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { useToast } from "@webiny/admin-ui";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import type { LanguageCopiesPresenter } from "../abstractions.js";
+import type { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/abstractions.js";
 
 const NO_LANGUAGES = "There are no other languages to copy into.";
 

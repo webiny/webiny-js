@@ -1,6 +1,6 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
+import type { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
 import { DeleteMenuDialog } from "./DeleteMenuDialog.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
 

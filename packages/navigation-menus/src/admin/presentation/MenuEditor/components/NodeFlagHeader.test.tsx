@@ -10,8 +10,8 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
-import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
+import type { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
+import type { NodeCopyVm } from "~/admin/presentation/MenuEditor/NodeForm/NodeCopyVm.js";
 import { NodeFlagHeader } from "./NodeFlagHeader.js";
 
 vi.mock("@webiny/icons/arrow_upward.svg", () => ({

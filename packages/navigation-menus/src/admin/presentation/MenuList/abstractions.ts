@@ -5,10 +5,10 @@ import type { MenuStatusKind } from "~/admin/domain/MenuStatusState.js";
 import type { MenuBuildStateValue } from "~/admin/domain/MenuBuildState.js";
 import type { MenuGroupBuildFailures } from "~/admin/domain/MenuBuildState.js";
 import type { MenuTranslationStateValue } from "~/admin/domain/MenuTranslationState.js";
-import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
-import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
-import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
-import type { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
+import type { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/abstractions.js";
+import type { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/abstractions.js";
+import type { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/abstractions.js";
+import type { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
 
 export type MenuStatusFilter = "all" | "draft" | "published" | "changesPending" | "needsAttention";
 

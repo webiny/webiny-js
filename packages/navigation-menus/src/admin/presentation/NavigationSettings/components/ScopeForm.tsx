@@ -9,8 +9,8 @@ import { SimpleFormContent } from "@webiny/app-admin/components/SimpleForm/index
 import { SimpleFormFooter } from "@webiny/app-admin/components/SimpleForm/index.js";
 import { SimpleFormHeader } from "@webiny/app-admin/components/SimpleForm/index.js";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
-import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
-import type { NavigationSettingsPresenter } from "../abstractions.js";
+import { SettingsSectionsView } from "~/admin/presentation/Settings/components/SettingsSectionsView.js";
+import type { NavigationSettingsPresenter } from "~/admin/presentation/NavigationSettings/abstractions.js";
 import { ScreenAlerts } from "./ScreenAlerts.js";
 
 const FORM_DESCRIPTION =

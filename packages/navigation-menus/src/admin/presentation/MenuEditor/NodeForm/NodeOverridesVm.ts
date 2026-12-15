@@ -1,4 +1,4 @@
-import type { SettingRowVm } from "../../Settings/SettingRowVm.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
 import type { MissingSetting } from "./MissingSetting.js";
 
 export interface NodeOverridesVm {

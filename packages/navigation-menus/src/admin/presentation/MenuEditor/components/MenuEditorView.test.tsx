@@ -63,11 +63,11 @@ import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelF
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
 import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import { MenuEditorPresenterFeature } from "../feature.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import { MenuEditorPresenterFeature } from "~/admin/presentation/MenuEditor/feature.js";
 import { MenuEditorView } from "./MenuEditorView.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
-import { PendingRevisionIssuesFeature } from "../PendingRevisionIssues/feature.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 // No SVG transform in the test runner.
 vi.mock("@webiny/icons/arrow_back.svg", () => ({ ReactComponent: () => null }));

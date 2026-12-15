@@ -1,5 +1,5 @@
 import type { SelectOptionDto } from "@webiny/admin-ui";
-import { EditorNodeTypeGroups } from "../EditorNodeTypeGroups.js";
+import { EditorNodeTypeGroups } from "~/admin/presentation/MenuEditor/EditorNodeTypeGroups.js";
 import type { NodeTypeOption } from "./abstractions.js";
 
 /** The node type options of the node form's type select. */

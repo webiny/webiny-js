@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { Button } from "@webiny/admin-ui";
 import { Toast } from "@webiny/admin-ui";
 import { useToast } from "@webiny/admin-ui";
-import type { EditorNotifier } from "../EditorNotifier.js";
+import type { EditorNotifier } from "~/admin/presentation/MenuEditor/EditorNotifier.js";
 
 /** The editor's toasts and clipboard (the presenter holds no browser globals). */
 export const useEditorNotifier = (): EditorNotifier => {

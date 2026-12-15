@@ -8,8 +8,8 @@ import { ReactComponent as DetachIcon } from "@webiny/icons/link_off.svg";
 import { ReactComponent as DuplicateIcon } from "@webiny/icons/content_copy.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { Routes } from "~/admin/routes.js";
-import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import { OptionalDisabledReason } from "~/admin/presentation/components/OptionalDisabledReason.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 
 const COPY_ACTIONS_LABEL = "Copy actions";
 const MENU_ACTIONS_LABEL = "Menu actions";

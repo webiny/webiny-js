@@ -2,8 +2,8 @@ import type { TagProps } from "@webiny/admin-ui";
 import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { STATUS_LIGHT } from "../statusTag.js";
-import { STATUS_STRONG } from "../statusTag.js";
+import { STATUS_LIGHT } from "~/admin/presentation/statusTag.js";
+import { STATUS_STRONG } from "~/admin/presentation/statusTag.js";
 
 /** A status word on a tree row; existing admin-ui `Tag` variants only. */
 export interface RowTag {

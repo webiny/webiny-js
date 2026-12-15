@@ -1,5 +1,5 @@
 import { useToast } from "@webiny/admin-ui";
-import type { MenuListPresenter } from "../abstractions.js";
+import type { MenuListPresenter } from "~/admin/presentation/MenuList/abstractions.js";
 
 export const useRetryDuplicate = (presenter: MenuListPresenter.Interface) => {
     const toast = useToast();

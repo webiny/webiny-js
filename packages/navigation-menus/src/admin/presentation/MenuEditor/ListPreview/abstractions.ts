@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
-import type { EditorHost } from "../EditorHost.js";
+import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
 
 export type ListPreviewNotReady = "title" | "data" | "both";
 

@@ -1,5 +1,5 @@
 import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
-import { ValidationIssues } from "../ValidationIssues.js";
+import { ValidationIssues } from "~/admin/presentation/MenuEditor/ValidationIssues.js";
 
 /**
  * The node's preview issues through the save issue rule (`ValidationIssues.map`):

@@ -4,7 +4,7 @@ import { Select } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as LanguageIcon } from "@webiny/icons/language.svg";
 import { Routes } from "~/admin/routes.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 
 export interface LanguageSwitcherProps {
     presenter: MenuEditorPresenter.Interface;

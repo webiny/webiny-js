@@ -10,12 +10,12 @@ import { runInAction } from "mobx";
 import type { NodeDto } from "@webiny/admin-ui";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
-import type { CopyFilterResult } from "../CopyEditor/CopyTreeReview.js";
-import type { CopyTreeFilter } from "../CopyEditor/CopyTreeReview.js";
-import type { GeneratedRowsVm } from "../GeneratedRows/abstractions.js";
-import type { EditorDialog } from "../abstractions.js";
-import type { EditorNodeType } from "../abstractions.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { CopyFilterResult } from "~/admin/presentation/MenuEditor/CopyEditor/CopyTreeReview.js";
+import type { CopyTreeFilter } from "~/admin/presentation/MenuEditor/CopyEditor/CopyTreeReview.js";
+import type { GeneratedRowsVm } from "~/admin/presentation/MenuEditor/GeneratedRows/abstractions.js";
+import type { EditorDialog } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { EditorNodeType } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { NodeTreePresenter } from "./NodeTreePresenter.js";
 import { TreeDropRejected } from "./TreeDropRejected.js";
 

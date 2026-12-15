@@ -1,4 +1,4 @@
-import type { FlaggedDirection } from "../CopyEditor/abstractions.js";
+import type { FlaggedDirection } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
 
 // Typing, and the popups that own their keys (a dialog, a drawer, an open menu).
 const KEY_OWNERS =

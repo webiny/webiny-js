@@ -1,7 +1,7 @@
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
-import { STATUS_LIGHT } from "../../statusTag.js";
-import { STATUS_TAGS } from "../../statusTag.js";
-import type { StatusTag } from "../../statusTag.js";
+import { STATUS_LIGHT } from "~/admin/presentation/statusTag.js";
+import { STATUS_TAGS } from "~/admin/presentation/statusTag.js";
+import type { StatusTag } from "~/admin/presentation/statusTag.js";
 import type { RevisionPublishAction } from "./abstractions.js";
 
 export interface RevisionRowFlags {

@@ -13,9 +13,9 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
-import type { ListPreviewRow } from "../ListPreview/abstractions.js";
-import type { ListPreviewVm } from "../ListPreview/abstractions.js";
+import type { ListPreviewPresenter } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
+import type { ListPreviewRow } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
+import type { ListPreviewVm } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
 import { ListPreviewWidget } from "./ListPreviewWidget.js";
 
 vi.mock("@webiny/icons/visibility.svg", () => ({ ReactComponent: () => null }));

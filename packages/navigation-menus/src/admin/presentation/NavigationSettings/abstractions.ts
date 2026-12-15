@@ -3,8 +3,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
-import type { SegmentFilter } from "../Settings/SegmentFilter.js";
-import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
+import type { SegmentFilter } from "~/admin/presentation/Settings/SegmentFilter.js";
+import type { SettingsSectionVm } from "~/admin/presentation/Settings/SettingsSectionVm.js";
 import type { CodeChangedVm } from "./CodeChangedVm.js";
 
 /** One entry of the scope list: site-wide or a language. */

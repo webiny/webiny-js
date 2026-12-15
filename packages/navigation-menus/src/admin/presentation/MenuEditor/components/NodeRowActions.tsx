@@ -4,7 +4,7 @@ import { ButtonGroup } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
 
 const ROW_ACTIONS_LABEL = "Row actions";

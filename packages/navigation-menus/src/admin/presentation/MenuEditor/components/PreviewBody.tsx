@@ -7,9 +7,9 @@ import { List } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ListPreviewRowItem } from "./ListPreviewRowItem.js";
-import type { ListPreviewNotReady } from "../ListPreview/abstractions.js";
-import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
-import type { ListPreviewVm } from "../ListPreview/abstractions.js";
+import type { ListPreviewNotReady } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
+import type { ListPreviewPresenter } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
+import type { ListPreviewVm } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
 
 const MUTED = "text-neutral-strong";
 const LOADING_LABEL = "Loading the preview";

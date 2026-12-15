@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { EditorHotkey } from "./EditorHotkey.js";
 
 export interface EditorHotkeysInput {

@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import type { SyncModeSelectOptionVm } from "../../LanguageCopies/abstractions.js";
-import type { CopyEditorHost } from "../CopyEditorHost.js";
+import type { SyncModeSelectOptionVm } from "~/admin/presentation/LanguageCopies/abstractions.js";
+import type { CopyEditorHost } from "~/admin/presentation/MenuEditor/CopyEditorHost.js";
 import type { CopyFilterResult } from "./CopyTreeReview.js";
 import type { CopyFlagCount } from "./CopyTreeReview.js";
 import type { CopyProgress } from "./CopyTreeReview.js";

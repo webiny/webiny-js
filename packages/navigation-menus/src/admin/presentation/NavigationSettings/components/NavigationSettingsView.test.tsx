@@ -30,8 +30,8 @@ import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermis
 import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions/index.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions/index.js";
-import type { NavigationSettingsPresenter } from "../abstractions.js";
-import { NavigationSettingsPresenterFeature } from "../feature.js";
+import type { NavigationSettingsPresenter } from "~/admin/presentation/NavigationSettings/abstractions.js";
+import { NavigationSettingsPresenterFeature } from "~/admin/presentation/NavigationSettings/feature.js";
 import { NavigationSettingsView } from "./NavigationSettingsView.js";
 
 const leaveGuard = vi.hoisted(() => vi.fn());

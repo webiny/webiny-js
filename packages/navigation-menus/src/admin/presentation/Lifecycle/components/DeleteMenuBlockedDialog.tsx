@@ -4,10 +4,10 @@ import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
-import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";
-import type { MenuDeleteDialogTextsVm } from "../DeleteMenu/abstractions.js";
-import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
+import type { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
+import type { MenuDeleteBlockedState } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
+import type { MenuDeleteDialogTextsVm } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
+import { OptionalDisabledReason } from "~/admin/presentation/components/OptionalDisabledReason.js";
 
 export interface DeleteMenuBlockedDialogProps {
     presenter: DeleteMenuPresenter.Interface;
