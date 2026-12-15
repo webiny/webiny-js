@@ -1,7 +1,7 @@
 import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
 import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
 import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 import { cmsEntryNodeDataSchema } from "~/api/domain/CmsEntryNodeData.js";

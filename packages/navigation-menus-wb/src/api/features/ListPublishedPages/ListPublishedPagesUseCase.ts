@@ -2,8 +2,8 @@ import type { Result } from "@webiny/feature/api";
 import type { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { ListPublishedPagesRepository } from "./abstractions.js";
 import { ListPublishedPagesUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { type ListPublishedPagesInput } from "./abstractions.js";
-import { type ListPublishedPagesOutput } from "./abstractions.js";
+import type { ListPublishedPagesInput } from "./abstractions.js";
+import type { ListPublishedPagesOutput } from "./abstractions.js";
 
 class ListPublishedPagesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ListPublishedPagesRepository.Interface) {}

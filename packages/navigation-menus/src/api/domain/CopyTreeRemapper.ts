@@ -4,7 +4,7 @@ import type { MappedNodeData } from "./MappedNodeData.js";
 import { MenuTree } from "./MenuTree.js";
 import { MenuValue } from "./MenuValue.js";
 
-export interface RemapCopyTreeInput {
+export interface CopyTreeRemapperInput {
     copyTree: NavigationMenuNode[];
     /** Through `MenuTree.toSourceTree` here. */
     sourceTree: NavigationMenuNode[];
@@ -15,7 +15,7 @@ export interface RemapCopyTreeInput {
 /** Re-targets copy nodes with a missing translation or a dead target from their source nodes. */
 export class CopyTreeRemapper {
     /** Source nodes to map: linked to a candidate copy node whose source node still exists. */
-    static candidates(input: RemapCopyTreeInput): NavigationMenuNode[] {
+    static candidates(input: CopyTreeRemapperInput): NavigationMenuNode[] {
         const dead = new Set(input.deadNodeIds);
         const sourceNodes = CopyTreeRemapper.liveSourceNodes(input);
         const live = new Set(sourceNodes.map(node => node.id));
@@ -29,7 +29,7 @@ export class CopyTreeRemapper {
     }
 
     /** Re-targets candidate copy nodes from `mapped` (source node id → data); `null` or absent keeps a node. */
-    static remap(input: RemapCopyTreeInput, mapped: MappedNodeData): CopyTreeChange {
+    static remap(input: CopyTreeRemapperInput, mapped: MappedNodeData): CopyTreeChange {
         const dead = new Set(input.deadNodeIds);
         const sourceNodes = CopyTreeRemapper.liveSourceNodes(input);
         const live = new Set(sourceNodes.map(node => node.id));
@@ -71,7 +71,7 @@ export class CopyTreeRemapper {
         );
     }
 
-    private static liveSourceNodes(input: RemapCopyTreeInput): NavigationMenuNode[] {
+    private static liveSourceNodes(input: CopyTreeRemapperInput): NavigationMenuNode[] {
         const sourceTree = MenuTree.toSourceTree(input.sourceTree);
         return MenuTree.flatten(sourceTree);
     }

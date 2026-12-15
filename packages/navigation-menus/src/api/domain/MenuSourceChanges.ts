@@ -16,7 +16,7 @@ export interface MenuSourceChange {
     title?: string;
 }
 
-export interface DiffSourceChangesInput {
+export interface MenuSourceChangesInput {
     /** Through `MenuTree.toSourceTree`. */
     sourceTree: NavigationMenuNode[];
     copyTree: NavigationMenuNode[];
@@ -35,7 +35,7 @@ export class MenuSourceChanges {
      * order (depth-first) for added, moved, renamed and relinked, then removed in copy tree order.
      * Linked copy nodes whose source lies inside a tombstoned subtree are neither moved nor removed.
      */
-    static diff(input: DiffSourceChangesInput): MenuSourceChange[] {
+    static diff(input: MenuSourceChangesInput): MenuSourceChange[] {
         const { sourceTree, copyTree, mapped, translatableFieldIds } = input;
         const tombstones: NavigationMenuNode[] = [];
         MenuTree.walk(copyTree, node => {

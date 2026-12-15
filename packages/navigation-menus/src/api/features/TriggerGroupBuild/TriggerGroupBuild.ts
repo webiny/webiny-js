@@ -172,6 +172,7 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
         }
         return Result.ok();
     }
+
     /** Whether every menu of the patch is in the stored request (sync times: stored is not older). */
     private static holdsPatch(
         request: NavigationMenuGroupRequest | null,

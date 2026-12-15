@@ -6,7 +6,7 @@ import { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/websit
 import { NavigationPageView } from "~/api/domain/NavigationPageView.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { GetNavigationPagesByEntryIdsRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type GetNavigationPagesByEntryIdsQuery } from "./abstractions.js";
+import type { GetNavigationPagesByEntryIdsQuery } from "./abstractions.js";
 
 class GetNavigationPagesByEntryIdsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

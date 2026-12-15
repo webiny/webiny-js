@@ -218,6 +218,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         const output = SyncGroupCopiesImpl.output(finalStatus, progress);
         return Result.ok(output);
     }
+
     /** Node ids of a build with a `notLive` issue. */
     private static notLiveNodeIds(build: NavigationMenuBuild | undefined): string[] {
         if (!build) {

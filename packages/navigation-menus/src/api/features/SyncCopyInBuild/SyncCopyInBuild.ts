@@ -375,6 +375,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         turn.owner = ownerResult.value;
         return null;
     }
+
     private static systemWrite(input: ISystemWriteInput): ISystemWrite {
         const { latest, stamp, tree } = input;
         const write: WriteMenuBySystemUseCase.Input = { menuId: latest.menuId, systemStamp: stamp };

@@ -29,7 +29,7 @@ export interface ListPreviewState {
     readLabel: string | null;
 }
 
-export interface ToTreeNodesInput {
+export interface EditorTreeRowsInput {
     tree: EditorNode[];
     kinds: NodeKindResolver;
     selectedId: string | null;
@@ -53,7 +53,7 @@ export class EditorTreeRows {
     private static readonly ROOT_ID = "0";
     private static readonly PREVIEW_FAILED_TEXT = "Couldn't load the preview.";
 
-    static from(input: ToTreeNodesInput): NodeDto<EditorTreeRowData>[] {
+    static from(input: EditorTreeRowsInput): NodeDto<EditorTreeRowData>[] {
         const { tree, kinds, selectedId, generated, expandedIds, previewStates, previewsEnabled } =
             input;
         const { filterIds } = input;

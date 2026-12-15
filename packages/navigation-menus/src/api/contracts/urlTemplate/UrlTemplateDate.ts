@@ -3,7 +3,7 @@ import type { UrlTemplateValue } from "./types.js";
 /** A date a URL template placeholder renders, formatted in UTC. */
 export class UrlTemplateDate {
     /** The tokens a date format is made of. */
-    static readonly TOKENS = ["YYYY", "MM", "DD", "HH"];
+    static readonly TOKENS: readonly string[] = ["YYYY", "MM", "DD", "HH"];
 
     private static readonly ISO_DATE =
         /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?)?$/;

@@ -132,8 +132,12 @@ export class IdentifierCheck {
     }
 
     private async runCheck(slug: string, sequence: number): Promise<void> {
-        const args: [string, string?] = this.groupId ? [slug, this.groupId] : [slug];
-        const result = await this.checkMenuSlug.execute(...args);
+        let result: Awaited<CheckMenuSlugUseCase.Return>;
+        if (this.groupId) {
+            result = await this.checkMenuSlug.execute(slug, this.groupId);
+        } else {
+            result = await this.checkMenuSlug.execute(slug);
+        }
         let next: CheckState;
         if (result.isFail()) {
             next = { kind: "error", message: result.error.message };

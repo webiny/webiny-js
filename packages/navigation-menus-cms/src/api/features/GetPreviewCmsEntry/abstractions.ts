@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import { type Result } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import type { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
