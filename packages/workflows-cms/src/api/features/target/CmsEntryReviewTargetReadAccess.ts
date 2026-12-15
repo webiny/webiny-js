@@ -76,20 +76,11 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
             folderRule = this.folderRules.create({ folderId, users: params.users });
         }
 
-        const readable: string[] = [];
-        // One user at a time, as that user: the check reads nothing, but each user's own
-        // permissions load once (cached per identity), so a limited call stops early.
-        for (const user of params.users) {
-            if (params.limit !== undefined && readable.length >= params.limit) {
-                break;
-            }
-            // oxlint-disable-next-line no-await-in-loop -- one user at a time, as that user; a limited call stops early.
-            const canRead = await this.candidates.canUserRead(user, () => check(folderRule));
-            if (canRead) {
-                readable.push(user.id);
-            }
-        }
-        return readable;
+        return this.candidates.filterReadable({
+            users: params.users,
+            check: () => check(folderRule),
+            limit: params.limit
+        });
     }
 
     /**

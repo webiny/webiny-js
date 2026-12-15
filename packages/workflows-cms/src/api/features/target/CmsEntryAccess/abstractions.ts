@@ -42,7 +42,7 @@ export interface ICmsEntryAccess {
 /**
  * The CMS's own entry access logic for the current identity (R47, R72): group read, model read
  * and entry permissions (incl. own-only) through `AccessControl`, plus folder-level permissions on
- * the entry's folder. Evaluated as another user inside `CandidateReadAccess` for `canUserRead`
+ * the entry's folder. Evaluated as another user inside `CandidateReadAccess.filterReadable`
  * (R48).
  */
 export const CmsEntryAccess = createAbstraction<ICmsEntryAccess>("CmsEntryAccess");

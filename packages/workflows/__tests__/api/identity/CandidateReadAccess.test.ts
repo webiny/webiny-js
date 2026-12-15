@@ -49,19 +49,25 @@ describe("CandidateReadAccess", () => {
         const { candidates, permissions, identityContext } = await createCandidateContext();
         let inside: Identity | null = null;
 
-        const canReassign = await candidates.canUserRead(REASSIGNER, async () => {
-            inside = identityContext.getIdentity();
-            return permissions.canReassign();
+        const readable = await candidates.filterReadable({
+            users: [REASSIGNER],
+            check: async () => {
+                inside = identityContext.getIdentity();
+                return permissions.canReassign();
+            }
         });
 
-        expect(canReassign).toBe(true);
+        expect(readable).toEqual([REASSIGNER.id]);
         expect(inside).toMatchObject({ id: "user-reassigner", type: "admin" });
     });
 
     it("restores the request identity and its permissions afterwards", async () => {
         const { candidates, permissions, identityContext } = await createCandidateContext();
 
-        await candidates.canUserRead(REASSIGNER, () => permissions.canReassign());
+        await candidates.filterReadable({
+            users: [REASSIGNER],
+            check: () => permissions.canReassign()
+        });
 
         expect(identityContext.getIdentity().id).toBe(DEFAULT_USER_ID);
         expect(await permissions.canEdit()).toBe(true);
@@ -71,16 +77,22 @@ describe("CandidateReadAccess", () => {
     it("grants nothing to an admin user without permissions (R70)", async () => {
         const { candidates, permissions } = await createCandidateContext();
 
-        const canEdit = await candidates.canUserRead(PLAIN, () => permissions.canEdit());
+        const readable = await candidates.filterReadable({
+            users: [PLAIN],
+            check: () => permissions.canEdit()
+        });
 
-        expect(canEdit).toBe(false);
+        expect(readable).toEqual([]);
     });
 
     it("reads no user: the caller passes the user it listed (R68)", async () => {
         const { candidates, permissions, getUser } = await createCandidateContext();
 
-        await candidates.canUserRead(REASSIGNER, () => permissions.canReassign());
-        await candidates.canUserRead(PLAIN, () => permissions.canEdit());
+        await candidates.filterReadable({
+            users: [REASSIGNER],
+            check: () => permissions.canReassign()
+        });
+        await candidates.filterReadable({ users: [PLAIN], check: () => permissions.canEdit() });
 
         expect(getUser.calls).toBe(0);
     });
@@ -89,20 +101,26 @@ describe("CandidateReadAccess", () => {
         const { candidates, permissions, identityContext } = await createCandidateContext();
 
         const result = await identityContext.withoutAuthorization(() => {
-            return candidates.canUserRead(PLAIN, () => permissions.canEdit());
+            return candidates.filterReadable({
+                users: [PLAIN],
+                check: () => permissions.canEdit()
+            });
         });
 
-        expect(result).toBe(false);
+        expect(result).toEqual([]);
     });
 
     it("fails closed when the check throws", async () => {
         const { candidates } = await createCandidateContext();
 
-        const result = await candidates.canUserRead(REASSIGNER, async () => {
-            throw new Error("Storage is down.");
+        const result = await candidates.filterReadable({
+            users: [REASSIGNER],
+            check: async () => {
+                throw new Error("Storage is down.");
+            }
         });
 
-        expect(result).toBe(false);
+        expect(result).toEqual([]);
     });
 
     it("reuses one identity per user within the request (R69)", async () => {
@@ -110,12 +128,57 @@ describe("CandidateReadAccess", () => {
         const seen: Identity[] = [];
 
         for (let i = 0; i < 2; i++) {
-            await candidates.canUserRead(REASSIGNER, async () => {
-                seen.push(identityContext.getIdentity());
-                return true;
+            await candidates.filterReadable({
+                users: [REASSIGNER],
+                check: async () => {
+                    seen.push(identityContext.getIdentity());
+                    return true;
+                }
             });
         }
 
         expect(seen[0]).toBe(seen[1]);
+    });
+
+    it("checks in batches of ten, keeps the user order and never has more than ten in flight", async () => {
+        const { candidates, identityContext } = await createCandidateContext();
+        const users = Array.from({ length: 25 }, (_, index) => {
+            return { id: `user-${index}`, displayName: `User ${index}` };
+        });
+        let inFlight = 0;
+        let maxInFlight = 0;
+
+        const readable = await candidates.filterReadable({
+            users,
+            check: async () => {
+                inFlight++;
+                maxInFlight = Math.max(maxInFlight, inFlight);
+                await new Promise(resolve => setTimeout(resolve, 5));
+                const index = Number(identityContext.getIdentity().id.replace("user-", ""));
+                inFlight--;
+                return index % 2 === 0;
+            }
+        });
+
+        expect(readable).toEqual(users.filter((_, index) => index % 2 === 0).map(user => user.id));
+        expect(maxInFlight).toBeLessThanOrEqual(10);
+        expect(maxInFlight).toBeGreaterThan(1);
+    });
+
+    it("runs one check when the first user is readable and the limit is one", async () => {
+        const { candidates } = await createCandidateContext();
+        let calls = 0;
+
+        const readable = await candidates.filterReadable({
+            users: [REASSIGNER, PLAIN],
+            limit: 1,
+            check: async () => {
+                calls++;
+                return true;
+            }
+        });
+
+        expect(readable).toEqual([REASSIGNER.id]);
+        expect(calls).toBe(1);
     });
 });

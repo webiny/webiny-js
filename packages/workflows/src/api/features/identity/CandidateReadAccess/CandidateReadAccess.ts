@@ -20,6 +20,8 @@ import { CandidateReadAccess as Abstraction } from "./abstractions.js";
  * One identity object per tenant and user is kept for the request, so api-core's permission cache
  * (keyed by identity object and tenant, R69) loads each candidate once.
  */
+const READ_CHECK_BATCH_SIZE = 10;
+
 class CandidateReadAccessImpl implements Abstraction.Interface {
     private readonly identities = new Map<string, Identity>();
 
@@ -28,10 +30,27 @@ class CandidateReadAccessImpl implements Abstraction.Interface {
         private tenantContext: TenantContext.Interface
     ) {}
 
-    public async canUserRead(
-        user: Abstraction.User,
-        check: () => Promise<boolean>
-    ): Promise<boolean> {
+    public async filterReadable(params: Abstraction.ReadParams): Promise<string[]> {
+        const limit = params.limit;
+        const batchSize = Math.min(READ_CHECK_BATCH_SIZE, limit ?? READ_CHECK_BATCH_SIZE);
+        const readable: string[] = [];
+        for (let start = 0; start < params.users.length; start += batchSize) {
+            const batch = params.users.slice(start, start + batchSize);
+            // oxlint-disable-next-line no-await-in-loop -- one parallel batch of read checks at a time; a limited call stops early.
+            const answers = await Promise.all(batch.map(user => this.checkAs(user, params.check)));
+            batch.forEach((user, index) => {
+                if (answers[index]) {
+                    readable.push(user.id);
+                }
+            });
+            if (limit !== undefined && readable.length >= limit) {
+                break;
+            }
+        }
+        return limit === undefined ? readable : readable.slice(0, limit);
+    }
+
+    private async checkAs(user: Abstraction.User, check: () => Promise<boolean>): Promise<boolean> {
         try {
             const key = `${this.tenantContext.getTenant().id}:${user.id}`;
             let identity = this.identities.get(key);
