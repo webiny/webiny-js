@@ -14,6 +14,13 @@ import type { NavigationNodeIssue } from "~/api/domain/resolvedMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import { MenuBuilder as BuilderAbstraction } from "./abstractions.js";
 
+/** A kept node with its registered type and its kept children. */
+interface CollectedNode {
+    node: NavigationMenuNode;
+    nodeType: INavigationNodeType;
+    children: CollectedNode[];
+}
+
 interface BuildState {
     resolutions: Map<string, NavigationNodeResolution>;
     expansions: Map<string, NavigationNodeExpansion>;
@@ -34,8 +41,8 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         const nodeIssues = new Map<string, NavigationNodeIssue[]>();
 
         const groups = NodeTypeGroups.create();
-        const collect = (nodes: NavigationMenuNode[]): NavigationMenuNode[] => {
-            const kept: NavigationMenuNode[] = [];
+        const collect = (nodes: NavigationMenuNode[]): CollectedNode[] => {
+            const kept: CollectedNode[] = [];
             for (const node of nodes) {
                 if (node.hidden || node.excludedFromSync) {
                     continue;
@@ -46,7 +53,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
                     continue;
                 }
                 groups.add(nodeType, node);
-                kept.push({ ...node, children: collect(node.children) });
+                kept.push({ node, nodeType, children: collect(node.children) });
             }
             return kept;
         };
@@ -81,19 +88,19 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         };
     }
 
-    private buildNodes(nodes: NavigationMenuNode[], state: BuildState): ResolvedNavigationNode[] {
-        return nodes.flatMap(node => this.buildNode(node, state));
+    private buildNodes(nodes: CollectedNode[], state: BuildState): ResolvedNavigationNode[] {
+        return nodes.flatMap(collected => this.buildNode(collected, state));
     }
 
-    private buildNode(node: NavigationMenuNode, state: BuildState): ResolvedNavigationNode[] {
+    private buildNode(collected: CollectedNode, state: BuildState): ResolvedNavigationNode[] {
+        const { node, nodeType } = collected;
         const resolution = state.resolutions.get(node.id);
         if (!resolution?.live) {
             MenuBuilderImpl.addIssue(state.nodeIssues, node.id, { code: "notLive" });
             return [];
         }
-        const nodeType = this.nodeTypes.get(node.type) as INavigationNodeType;
         const settings = state.nodeSettings.get(node.id);
-        const children = this.buildNodes(node.children, state);
+        const children = this.buildNodes(collected.children, state);
 
         if (nodeType.expands) {
             const generated = this.buildGenerated(node, settings, state);

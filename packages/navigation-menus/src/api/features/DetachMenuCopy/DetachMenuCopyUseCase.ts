@@ -143,17 +143,16 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             }
         }
 
-        for (const groupKey of [previousGroupId, menuId]) {
-            const triggered = await this.triggerGroupBuild.execute({
-                groupKeys: [groupKey],
-                touchedMenuIds: [menuId]
-            });
-            if (triggered.isFail()) {
-                this.logger.error(
-                    { error: triggered.error, menuId, groupId: groupKey },
-                    "Could not trigger a build after a menu copy was detached."
-                );
-            }
+        const groupKeys = [previousGroupId, menuId];
+        const triggered = await this.triggerGroupBuild.execute({
+            groupKeys,
+            touchedMenuIds: [menuId]
+        });
+        if (triggered.isFail()) {
+            this.logger.error(
+                { error: triggered.error, menuId, groupKeys },
+                "Could not trigger a build after a menu copy was detached."
+            );
         }
 
         return Result.ok(group);

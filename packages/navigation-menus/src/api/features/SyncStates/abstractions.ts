@@ -18,6 +18,11 @@ export interface ISyncStateRepository {
         menuId: string,
         patch: NavigationMenuSyncStatePatch
     ): Promise<Result<NavigationMenuSyncState, NavigationMenuPersistenceError>>;
+    /** `update` for many menus with one batched read; the first failed write is returned. */
+    updateMany(
+        menuIds: string[],
+        patch: NavigationMenuSyncStatePatch
+    ): Promise<Result<void, NavigationMenuPersistenceError>>;
     deleteMany(menuIds: string[]): Promise<Result<void, NavigationMenuPersistenceError>>;
 }
 

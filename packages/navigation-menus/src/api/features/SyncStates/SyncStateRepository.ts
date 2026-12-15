@@ -1,4 +1,5 @@
 import { Result } from "@webiny/feature/api";
+import { forEachWithConcurrency } from "@webiny/utils";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
@@ -20,8 +21,12 @@ import { SyncStatePatchMerger } from "~/api/domain/SyncStatePatchMerger.js";
 import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 
 const PAGE_SIZE = 1000;
+
+const WRITE_CONCURRENCY = 10;
 
 class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -145,46 +150,65 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(entryResult.error));
             }
 
-            let stored: NavigationMenuSyncState | undefined;
+            let stored: CmsEntry<NavigationMenuSyncStateValues> | undefined;
             if (entryResult.isOk()) {
-                stored = this.transformer.fromStorage(entryResult.value);
+                stored = entryResult.value;
             }
 
-            const merged = SyncStatePatchMerger.merge(menuId, stored, patch);
-            const values = this.transformer.toStorage(merged);
+            return await this.write(modelResult.value, menuId, stored, patch);
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
 
-            if (!entryResult.isOk()) {
-                const { entry } =
-                    await this.createEntryDataFactory.create<NavigationMenuSyncStateValues>(
-                        modelResult.value,
-                        { id, values }
-                    );
-                const createResult = await this.createEntryRepository.execute(
-                    modelResult.value,
-                    entry
+    async updateMany(
+        menuIds: string[],
+        patch: NavigationMenuSyncStatePatch
+    ): Promise<Result<void, NavigationMenuPersistenceError>> {
+        try {
+            if (menuIds.length === 0) {
+                return Result.ok();
+            }
+
+            const modelResult = await this.getModelRepository.execute(
+                NAVIGATION_MENU_SYNC_STATE_MODEL_ID
+            );
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+            const model = modelResult.value;
+
+            const uniqueMenuIds = Array.from(new Set(menuIds));
+            const recordIds = uniqueMenuIds.map(menuId =>
+                SyncStateRecordId.from(menuId).toString()
+            );
+            const entriesResult =
+                await this.getLatestEntriesByIdsRepository.execute<NavigationMenuSyncStateValues>(
+                    model,
+                    recordIds
                 );
-                if (createResult.isFail()) {
-                    return Result.fail(NavigationMenuPersistenceError.from(createResult.error));
+            if (entriesResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(entriesResult.error));
+            }
+            const entriesByMenuId = new Map<string, CmsEntry<NavigationMenuSyncStateValues>>();
+            for (const entry of entriesResult.value) {
+                const state = this.transformer.fromStorage(entry);
+                entriesByMenuId.set(state.menuId, entry);
+            }
+
+            let failure: NavigationMenuPersistenceError | null = null;
+            await forEachWithConcurrency(uniqueMenuIds, WRITE_CONCURRENCY, async menuId => {
+                const stored = entriesByMenuId.get(menuId);
+                const written = await this.write(model, menuId, stored, patch);
+                if (written.isFail()) {
+                    failure ??= written.error;
                 }
-                return Result.ok(this.transformer.fromStorage(entry));
+            });
+            if (failure) {
+                return Result.fail(failure);
             }
 
-            const dataResult =
-                await this.updateEntryDataFactory.create<NavigationMenuSyncStateValues>(
-                    modelResult.value,
-                    { values },
-                    entryResult.value
-                );
-            if (dataResult.isFail()) {
-                return Result.fail(NavigationMenuPersistenceError.from(dataResult.error));
-            }
-            const { entry } = dataResult.value;
-            const updateResult = await this.updateEntryRepository.execute(modelResult.value, entry);
-            if (updateResult.isFail()) {
-                return Result.fail(NavigationMenuPersistenceError.from(updateResult.error));
-            }
-
-            return Result.ok(this.transformer.fromStorage(entry));
+            return Result.ok();
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }
@@ -216,6 +240,52 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }
+    }
+
+    /** Merges the patch into the stored entry and writes it; creates the entry when missing. */
+    private async write(
+        model: CmsModel,
+        menuId: string,
+        stored: CmsEntry<NavigationMenuSyncStateValues> | undefined,
+        patch: NavigationMenuSyncStatePatch
+    ): Promise<Result<NavigationMenuSyncState, NavigationMenuPersistenceError>> {
+        let storedState: NavigationMenuSyncState | undefined;
+        if (stored) {
+            storedState = this.transformer.fromStorage(stored);
+        }
+
+        const merged = SyncStatePatchMerger.merge(menuId, storedState, patch);
+        const values = this.transformer.toStorage(merged);
+
+        if (!stored) {
+            const id = SyncStateRecordId.from(menuId).toString();
+            const { entry } =
+                await this.createEntryDataFactory.create<NavigationMenuSyncStateValues>(model, {
+                    id,
+                    values
+                });
+            const createResult = await this.createEntryRepository.execute(model, entry);
+            if (createResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(createResult.error));
+            }
+            return Result.ok(this.transformer.fromStorage(entry));
+        }
+
+        const dataResult = await this.updateEntryDataFactory.create<NavigationMenuSyncStateValues>(
+            model,
+            { values },
+            stored
+        );
+        if (dataResult.isFail()) {
+            return Result.fail(NavigationMenuPersistenceError.from(dataResult.error));
+        }
+        const { entry } = dataResult.value;
+        const updateResult = await this.updateEntryRepository.execute(model, entry);
+        if (updateResult.isFail()) {
+            return Result.fail(NavigationMenuPersistenceError.from(updateResult.error));
+        }
+
+        return Result.ok(this.transformer.fromStorage(entry));
     }
 }
 

@@ -21,6 +21,10 @@ import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
 import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
+import { PendingDeletions } from "~/api/domain/PendingDeletions.js";
+import { BuildErrorMessage } from "~/api/domain/BuildErrorMessage.js";
+import { StaleOwnerErrors } from "~/api/domain/StaleOwnerErrors.js";
+import { BuildKeyWinners } from "~/api/domain/BuildKeyWinners.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
@@ -93,29 +97,6 @@ interface IRemoveGroupParams extends IPassParams {
 
 const SAME_LANGUAGE_MESSAGE = "Another menu of this group has the same language.";
 
-const now = (): string => new Date().toISOString();
-
-const unique = (values: string[]): string[] => Array.from(new Set(values));
-
-const errorMessage = (error: unknown): string => {
-    return error instanceof Error ? error.message : String(error);
-};
-
-/** Deletion requests of the group that the owner has not handled yet, menu id to deletion time. */
-const pendingDeletions = (
-    request: NavigationMenuGroupRequest | null,
-    owner: NavigationMenuGroupOwner
-): Record<string, string> => {
-    const deleted = request?.deletedMenuIds ?? {};
-    const pending: Record<string, string> = {};
-    for (const menuId of Object.keys(deleted)) {
-        if (!Object.hasOwn(owner.deletionsHandledAt, menuId)) {
-            pending[menuId] = deleted[menuId];
-        }
-    }
-    return pending;
-};
-
 class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
     BuildGroupTaskInput,
     BuildGroupTaskOutput
@@ -164,7 +145,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
 
             const ownerResult = await this.owners.update(
                 groupKey,
-                { heartbeatAt: now() },
+                { heartbeatAt: new Date().toISOString() },
                 ownerToken
             );
             if (ownerResult.isFail()) {
@@ -375,7 +356,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const records = membersResult.value.filter(
             record => !Object.hasOwn(deleted, record.menuId)
         );
-        const menuIds = unique(records.map(record => record.menuId));
+        const recordMenuIds = records.map(record => record.menuId);
+        const menuIds = Array.from(new Set(recordMenuIds));
 
         const publishedResult = await this.publishedMenus.execute(menuIds);
         if (publishedResult.isFail()) {
@@ -418,9 +400,9 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
         const groupBuilds = Array.from(groupBuildsById.values());
 
-        const statesResult = await this.syncStates.getMany(
-            unique([...menuIds, ...groupBuilds.map(build => build.menuId)])
-        );
+        const groupBuildMenuIds = groupBuilds.map(build => build.menuId);
+        const stateMenuIds = Array.from(new Set([...menuIds, ...groupBuildMenuIds]));
+        const statesResult = await this.syncStates.getMany(stateMenuIds);
         if (statesResult.isFail()) {
             return { status: "failed", error: statesResult.error };
         }
@@ -456,31 +438,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "continue" };
         }
 
-        // One menu is built per key: the root wins, else the earlier creation, else the lower id.
-        const candidates = [...sync.published].sort((a, b) => a.menuId.localeCompare(b.menuId));
-        const rank = (menu: NavigationMenu): number => (menu.menuId === group.rootMenuId ? 0 : 1);
-        const ranked = [...candidates].sort(
-            (a, b) =>
-                rank(a) - rank(b) ||
-                a.createdOn.localeCompare(b.createdOn) ||
-                a.menuId.localeCompare(b.menuId)
-        );
-        const winnerIds = new Set<string>();
-        const losers: NavigationMenu[] = [];
-        const winnersByKey = new Set<string>();
-        for (const menu of ranked) {
-            const keyId = BuildRecordId.from({
-                slug: group.slug,
-                language: menu.language
-            }).toString();
-            if (winnersByKey.has(keyId)) {
-                losers.push(menu);
-            } else {
-                winnersByKey.add(keyId);
-                winnerIds.add(menu.menuId);
-            }
-        }
-        const published = candidates.filter(menu => winnerIds.has(menu.menuId));
+        const { winners: published, losers } = BuildKeyWinners.select(sync.published, group);
         const statesById = new Map<string, NavigationMenuSyncState>();
         for (const state of sync.states) {
             statesById.set(state.menuId, state);
@@ -503,7 +461,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (conflict || params.owner.slugConflict) {
             const conflictResult = await this.owners.update(
                 groupKey,
-                { slugConflict: conflict, heartbeatAt: now() },
+                { slugConflict: conflict, heartbeatAt: new Date().toISOString() },
                 params.ownerToken
             );
             if (conflictResult.isFail()) {
@@ -521,11 +479,14 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (losers.length > 0) {
             const loserErrors: Record<string, NavigationMenuBuildError> = {};
             for (const menu of losers) {
-                loserErrors[menu.menuId] = { message: SAME_LANGUAGE_MESSAGE, at: now() };
+                loserErrors[menu.menuId] = {
+                    message: SAME_LANGUAGE_MESSAGE,
+                    at: new Date().toISOString()
+                };
             }
             const loserResult = await this.owners.update(
                 groupKey,
-                { buildErrors: loserErrors, heartbeatAt: now() },
+                { buildErrors: loserErrors, heartbeatAt: new Date().toISOString() },
                 params.ownerToken
             );
             if (loserResult.isFail()) {
@@ -585,7 +546,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     fingerprint,
                     resolvedTree: output.nodes,
                     nodeIssues: output.nodeIssues,
-                    builtAt: now()
+                    builtAt: new Date().toISOString()
                 });
                 if (savedResult.isFail()) {
                     failure = savedResult.error.message;
@@ -605,15 +566,16 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                         );
                         watchIds.push(...copyWatchIds);
                     }
+                    const systemWatchIds = Array.from(new Set(watchIds));
                     const stateResult = await this.syncStates.update(menu.menuId, {
-                        systemWatchIds: unique(watchIds)
+                        systemWatchIds
                     });
                     if (stateResult.isFail()) {
                         failure = stateResult.error.message;
                     }
                 }
             } catch (error) {
-                failure = errorMessage(error);
+                failure = BuildErrorMessage.from(error);
             }
 
             let ownerPatch: NavigationMenuGroupOwnerPatch;
@@ -621,12 +583,13 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 ownerPatch = {
                     buildErrors: { [menu.menuId]: null },
                     everBuilt: true,
-                    heartbeatAt: now()
+                    heartbeatAt: new Date().toISOString()
                 };
             } else {
+                const at = new Date().toISOString();
                 ownerPatch = {
-                    buildErrors: { [menu.menuId]: { message: failure, at: now() } },
-                    heartbeatAt: now()
+                    buildErrors: { [menu.menuId]: { message: failure, at } },
+                    heartbeatAt: at
                 };
             }
             const ownerResult = await this.owners.update(groupKey, ownerPatch, ownerToken);
@@ -655,7 +618,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             const buildRecordId = BuildRecordId.from(build).toString();
             return !passKeys.has(buildRecordId);
         });
-        const pending = pendingDeletions(request, owner);
+        const pending = PendingDeletions.of(request, owner);
 
         // A deleted menu loses its sync state before its builds.
         const deletedStatesResult = await this.syncStates.deleteMany(Object.keys(pending));
@@ -678,22 +641,23 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const publishedMenuIds = params.published.map(menu => menu.menuId);
         const publishedIds = new Set(publishedMenuIds);
         const existingIds = new Set(params.menuIds);
-        const staleMenuIds = unique(staleBuilds.map(build => build.menuId));
+        const staleBuildMenuIds = staleBuilds.map(build => build.menuId);
+        const staleMenuIds = Array.from(new Set(staleBuildMenuIds));
         const unbuiltIds = staleMenuIds.filter(
             menuId =>
                 existingIds.has(menuId) &&
                 !publishedIds.has(menuId) &&
                 !Object.hasOwn(deleted, menuId)
         );
-        for (const menuId of unbuiltIds) {
+        const watchingIds = unbuiltIds.filter(menuId => {
             const state = statesById.get(menuId);
-            if (!state || state.systemWatchIds.length === 0) {
-                continue;
-            }
-            const stateResult = await this.syncStates.update(menuId, { systemWatchIds: [] });
-            if (stateResult.isFail()) {
-                return { status: "failed", error: stateResult.error };
-            }
+            return !!state && state.systemWatchIds.length > 0;
+        });
+        const clearedResult = await this.syncStates.updateMany(watchingIds, {
+            systemWatchIds: []
+        });
+        if (clearedResult.isFail()) {
+            return { status: "failed", error: clearedResult.error };
         }
 
         /*
@@ -701,22 +665,15 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
          * moved or detached) go with them; a member's entry stays while its error lasts.
          */
         const memberIds = new Set(params.menuIds);
-        const staleErrors = (errors: Record<string, NavigationMenuBuildError>) => {
-            const removals: Record<string, null> = {};
-            for (const menuId of Object.keys(errors)) {
-                if (!memberIds.has(menuId)) {
-                    removals[menuId] = null;
-                }
-            }
-            return removals;
-        };
-        const buildErrors = staleErrors(owner.buildErrors);
-        const syncErrors = staleErrors(owner.syncErrors);
+        const buildErrors = StaleOwnerErrors.removals(owner.buildErrors, memberIds);
+        const syncErrors = StaleOwnerErrors.removals(owner.syncErrors, memberIds);
         const hasStaleErrors =
             Object.keys(buildErrors).length > 0 || Object.keys(syncErrors).length > 0;
 
         if (Object.keys(pending).length > 0 || hasStaleErrors) {
-            const handledPatch: NavigationMenuGroupOwnerPatch = { heartbeatAt: now() };
+            const handledPatch: NavigationMenuGroupOwnerPatch = {
+                heartbeatAt: new Date().toISOString()
+            };
             if (Object.keys(pending).length > 0) {
                 handledPatch.deletionsHandledAt = pending;
             }
@@ -740,7 +697,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
     private async removeDeletedMenus(params: IRemoveGroupParams): Promise<IPassOutcome> {
         const { groupKey, ownerToken, request, owner, groupBuilds } = params;
 
-        const pending = pendingDeletions(request, owner);
+        const pending = PendingDeletions.of(request, owner);
         if (Object.keys(pending).length === 0) {
             return { status: "finished" };
         }
@@ -762,7 +719,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
 
         const handledResult = await this.owners.update(
             groupKey,
-            { deletionsHandledAt: pending, heartbeatAt: now() },
+            { deletionsHandledAt: pending, heartbeatAt: new Date().toISOString() },
             ownerToken
         );
         if (handledResult.isFail()) {
@@ -778,10 +735,9 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
     private async removeGroup(params: IRemoveGroupParams): Promise<IPassOutcome> {
         const { groupKey, ownerToken, request, owner, groupBuilds } = params;
 
-        const menuIds = unique([
-            ...groupBuilds.map(build => build.menuId),
-            ...Object.keys(request?.deletedMenuIds ?? {})
-        ]);
+        const groupBuildMenuIds = groupBuilds.map(build => build.menuId);
+        const deletedMenuIds = Object.keys(request?.deletedMenuIds ?? {});
+        const menuIds = Array.from(new Set([...groupBuildMenuIds, ...deletedMenuIds]));
 
         const deletedStatesResult = await this.syncStates.deleteMany(menuIds);
         if (deletedStatesResult.isFail()) {
@@ -797,11 +753,11 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "failed", error: deletedBuildsResult.error };
         }
 
-        const pending = pendingDeletions(request, owner);
+        const pending = PendingDeletions.of(request, owner);
         if (Object.keys(pending).length > 0) {
             const handledResult = await this.owners.update(
                 groupKey,
-                { deletionsHandledAt: pending, heartbeatAt: now() },
+                { deletionsHandledAt: pending, heartbeatAt: new Date().toISOString() },
                 ownerToken
             );
             if (handledResult.isFail()) {
