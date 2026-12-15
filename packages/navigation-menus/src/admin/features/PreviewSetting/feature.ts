@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { PreviewSettingUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PreviewSettingUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { PreviewSettingUseCase } from "./PreviewSettingUseCase.js";
 import { PreviewSettingRepository } from "./PreviewSettingRepository.js";
 import { PreviewSettingGateway } from "./PreviewSettingGateway.js";

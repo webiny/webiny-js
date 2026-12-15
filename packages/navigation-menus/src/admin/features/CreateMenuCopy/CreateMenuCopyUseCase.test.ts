@@ -7,7 +7,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { CreateMenuCopyFeature } from "./feature.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
-import type { CreateMenuCopyInput } from "./abstractions.js";
+import type { CreateMenuCopyInput } from "./abstractions/index.js";
 
 const withResponse = (respond: () => unknown): Container => {
     const container = new Container();

@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { ChangeMenuSlugGateway } from "./abstractions.js";
-import { ChangeMenuSlugRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ChangeMenuSlugGateway } from "./abstractions/index.js";
+import { ChangeMenuSlugRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class ChangeMenuSlugRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: ChangeMenuSlugGateway.Interface) {}

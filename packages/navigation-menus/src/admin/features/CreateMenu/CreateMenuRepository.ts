@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { CreateMenuGateway } from "./abstractions.js";
-import { CreateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { CreateMenuInput } from "./abstractions.js";
+import { CreateMenuGateway } from "./abstractions/index.js";
+import { CreateMenuRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { CreateMenuInput } from "./abstractions/index.js";
 
 class CreateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: CreateMenuGateway.Interface) {}

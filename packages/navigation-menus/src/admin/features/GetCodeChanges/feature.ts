@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { GetCodeChangesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetCodeChangesUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { GetCodeChangesUseCase } from "./GetCodeChangesUseCase.js";
 import { GetCodeChangesRepository } from "./GetCodeChangesRepository.js";
 import { GetCodeChangesGateway } from "./GetCodeChangesGateway.js";

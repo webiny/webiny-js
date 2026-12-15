@@ -12,14 +12,14 @@ import { NavigationMenusWithConfig } from "@webiny/navigation-menus/admin/config
 import { useNavigationMenusConfig } from "@webiny/navigation-menus/admin/config/useNavigationMenusConfig.js";
 import type { NavigationMenusConfigData } from "@webiny/navigation-menus/admin/config/types.js";
 import type { NavigationMenuNode } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
 import { NavigationMenusCmsAdmin } from "./NavigationMenusCmsAdmin.js";
 import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClient/index.js";
 import { ModelOptionsPresenterFeature } from "./presentation/ModelOptions/feature.js";
 import { CmsEntryFormPresenterFeature } from "./presentation/CmsEntryForm/feature.js";
 import { CmsEntryListFormPresenterFeature } from "./presentation/CmsEntryListForm/feature.js";
 import { SettingKeySegments } from "@webiny/navigation-menus/admin/features/SettingKeySegments/abstractions.js";
-import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
+import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions/index.js";
 import { CmsEntryListLeadForm } from "./nodeTypes/CmsEntryListLeadForm.js";
 
 interface ProbeProps {

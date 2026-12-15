@@ -7,9 +7,9 @@ import { DomainError } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/admin/domain/FolderDto.js";
 import { MenuEditorPresenterFeature } from "~/admin/presentation/MenuEditor/feature.js";
-import { ListFolderOptionsGateway } from "./abstractions.js";
-import { ListFolderOptionsRepository as RepositoryAbstraction } from "./abstractions.js";
-import { ListFolderOptionsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFolderOptionsGateway } from "./abstractions/index.js";
+import { ListFolderOptionsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import { ListFolderOptionsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { ListFolderOptionsRepository } from "./ListFolderOptionsRepository.js";
 import { ListFolderOptionsUseCase } from "./ListFolderOptionsUseCase.js";
 

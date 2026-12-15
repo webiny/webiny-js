@@ -24,10 +24,10 @@ import { DiContainerProvider } from "@webiny/app";
  */
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
-import { SearchEntriesUseCase } from "~/admin/features/SearchEntries/abstractions.js";
-import { GetEntriesByIdsUseCase } from "~/admin/features/GetEntriesByIds/abstractions.js";
+import { SearchEntriesUseCase } from "~/admin/features/SearchEntries/abstractions/index.js";
+import { GetEntriesByIdsUseCase } from "~/admin/features/GetEntriesByIds/abstractions/index.js";
 import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/feature.js";
 import { CmsEntryFormPresenterFeature } from "~/admin/presentation/CmsEntryForm/feature.js";
 import { CmsEntryForm } from "./CmsEntryForm.js";

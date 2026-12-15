@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { SyncMenuCopyGateway } from "./abstractions.js";
-import { SyncMenuCopyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { SyncMenuCopyGateway } from "./abstractions/index.js";
+import { SyncMenuCopyRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class SyncMenuCopyRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: SyncMenuCopyGateway.Interface) {}

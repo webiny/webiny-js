@@ -2,8 +2,8 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { CreateMenuGateway as GatewayAbstraction } from "./abstractions.js";
-import type { CreateMenuInput } from "./abstractions.js";
+import { CreateMenuGateway as GatewayAbstraction } from "./abstractions/index.js";
+import type { CreateMenuInput } from "./abstractions/index.js";
 
 const CREATE_MENU = /* GraphQL */ `
     mutation CreateMenu($input: NavigationMenuCreateInput!) {

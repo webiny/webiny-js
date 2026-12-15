@@ -7,7 +7,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { MenuSummaryList } from "~/admin/domain/MenuSummary.js";
-import { ListMenuSummariesGateway as GatewayAbstraction } from "./abstractions.js";
+import { ListMenuSummariesGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { ListMenuSummariesGateway } from "./ListMenuSummariesGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

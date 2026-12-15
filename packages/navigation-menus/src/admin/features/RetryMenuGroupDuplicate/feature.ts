@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { RetryMenuGroupDuplicateUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { RetryMenuGroupDuplicateUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { RetryMenuGroupDuplicateUseCase } from "./RetryMenuGroupDuplicateUseCase.js";
 import { RetryMenuGroupDuplicateRepository } from "./RetryMenuGroupDuplicateRepository.js";
 import { RetryMenuGroupDuplicateGateway } from "./RetryMenuGroupDuplicateGateway.js";

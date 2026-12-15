@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CodeChanges } from "~/admin/domain/settings/CodeChanges.js";
-import { GetCodeChangesGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetCodeChangesGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const GET_CODE_CHANGES = /* GraphQL */ `
     query GetCodeChanges {

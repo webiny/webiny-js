@@ -2,8 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
-import { ListMenuRevisionsGateway } from "./abstractions.js";
-import { ListMenuRevisionsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListMenuRevisionsGateway } from "./abstractions/index.js";
+import { ListMenuRevisionsRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class ListMenuRevisionsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: ListMenuRevisionsGateway.Interface) {}

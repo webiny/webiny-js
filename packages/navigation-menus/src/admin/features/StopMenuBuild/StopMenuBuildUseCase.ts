@@ -1,5 +1,5 @@
-import { StopMenuBuildRepository } from "./abstractions.js";
-import { StopMenuBuildUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { StopMenuBuildRepository } from "./abstractions/index.js";
+import { StopMenuBuildUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class StopMenuBuildUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: StopMenuBuildRepository.Interface) {}

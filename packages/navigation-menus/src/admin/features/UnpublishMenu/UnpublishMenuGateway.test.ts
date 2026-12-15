@@ -7,7 +7,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
-import { UnpublishMenuGateway as GatewayAbstraction } from "./abstractions.js";
+import { UnpublishMenuGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { UnpublishMenuGateway } from "./UnpublishMenuGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

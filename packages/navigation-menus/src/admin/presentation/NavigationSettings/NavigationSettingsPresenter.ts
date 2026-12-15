@@ -13,12 +13,12 @@ import type { NavigationSettingsState } from "~/admin/domain/settings/Navigation
 import type { UpdateNavigationSettingsResult } from "~/admin/domain/settings/UpdateNavigationSettingsResult.js";
 import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
-import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
-import { LoadNavigationSettingsUseCase } from "~/admin/features/LoadNavigationSettings/abstractions.js";
+import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions/index.js";
+import { LoadNavigationSettingsUseCase } from "~/admin/features/LoadNavigationSettings/abstractions/index.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
-import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions.js";
+import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions/index.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
-import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
+import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions/index.js";
 import { SegmentItemList } from "../Settings/SegmentItemList.js";
 import type { SegmentFilter } from "../Settings/SegmentFilter.js";
 import { SettingSegmentsLoader } from "../Settings/SettingSegmentsLoader.js";

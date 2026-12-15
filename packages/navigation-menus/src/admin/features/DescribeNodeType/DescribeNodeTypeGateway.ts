@@ -1,7 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
-import { DescribeNodeTypeGateway as GatewayAbstraction } from "./abstractions.js";
+import { DescribeNodeTypeGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const DESCRIBE_NODE_TYPE = /* GraphQL */ `
     query DescribeNodeType($type: String!, $input: JSON) {

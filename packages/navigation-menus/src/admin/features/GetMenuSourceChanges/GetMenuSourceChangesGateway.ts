@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
-import { GetMenuSourceChangesGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetMenuSourceChangesGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const GET_MENU_SOURCE_CHANGES = /* GraphQL */ `
     query GetMenuSourceChanges($menuId: ID!) {

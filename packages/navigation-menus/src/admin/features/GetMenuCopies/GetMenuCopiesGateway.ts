@@ -2,7 +2,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
-import { GetMenuCopiesGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetMenuCopiesGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { GET_MENU_COPIES_SELECTION } from "./getMenuCopiesSelection.js";
 
 const GET_MENU_COPIES = /* GraphQL */ `

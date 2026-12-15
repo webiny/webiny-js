@@ -6,7 +6,7 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
-import { ListNodeTypesGateway as GatewayAbstraction } from "./abstractions.js";
+import { ListNodeTypesGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { ListNodeTypesGateway } from "./ListNodeTypesGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

@@ -4,7 +4,7 @@ import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlC
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { MENU_GROUP_SELECTION } from "~/admin/features/GetMenu/menuGroupSelection.js";
-import { DetachMenuCopyGateway as GatewayAbstraction } from "./abstractions.js";
+import { DetachMenuCopyGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const DETACH_MENU_COPY = /* GraphQL */ `
     mutation DetachMenuCopy($menuId: ID!, $slug: String!) {

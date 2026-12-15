@@ -1,3 +1,3 @@
-export { LoadMenuEditorUseCase } from "./abstractions.js";
-export type { ILoadMenuEditorErrors } from "./abstractions.js";
+export { LoadMenuEditorUseCase } from "./abstractions/index.js";
+export type { ILoadMenuEditorErrors } from "./abstractions/index.js";
 export { LoadMenuEditorFeature } from "./feature.js";

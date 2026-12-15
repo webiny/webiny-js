@@ -5,10 +5,10 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { CreateMenuCopyGateway as GatewayAbstraction } from "./abstractions.js";
+import { CreateMenuCopyGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { CreateMenuCopyGateway } from "./CreateMenuCopyGateway.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
-import type { CreateMenuCopyInput } from "./abstractions.js";
+import type { CreateMenuCopyInput } from "./abstractions/index.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {
     execute: ReturnType<typeof vi.fn> & MainGraphQLClient.Interface["execute"];

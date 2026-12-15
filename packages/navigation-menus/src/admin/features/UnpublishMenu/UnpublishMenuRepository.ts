@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
-import { UnpublishMenuGateway } from "./abstractions.js";
-import { UnpublishMenuRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UnpublishMenuGateway } from "./abstractions/index.js";
+import { UnpublishMenuRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class UnpublishMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: UnpublishMenuGateway.Interface) {}

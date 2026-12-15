@@ -7,7 +7,7 @@ import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import { GET_MENU_SELECTION } from "~/admin/features/GetMenu/getMenuSelection.js";
 import { GET_MENU_COPIES_SELECTION } from "~/admin/features/GetMenuCopies/getMenuCopiesSelection.js";
 import { GET_MENU_BUILD_STATUS_SELECTION } from "~/admin/features/GetMenuBuildStatus/getMenuBuildStatusSelection.js";
-import { LoadMenuEditorGateway as GatewayAbstraction } from "./abstractions.js";
+import { LoadMenuEditorGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const LOAD_MENU_EDITOR = /* GraphQL */ `
     query LoadMenuEditor($menuId: ID!, $revision: String) {

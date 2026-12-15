@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { StopMenuBuildUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { StopMenuBuildUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { StopMenuBuildUseCase } from "./StopMenuBuildUseCase.js";
 import { StopMenuBuildRepository } from "./StopMenuBuildRepository.js";
 import { StopMenuBuildGateway } from "./StopMenuBuildGateway.js";

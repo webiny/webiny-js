@@ -3,8 +3,8 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { UpdateNavigationSettingsResult } from "~/admin/domain/settings/UpdateNavigationSettingsResult.js";
-import type { UpdateNavigationSettingsInput } from "./abstractions.js";
-import { UpdateNavigationSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import type { UpdateNavigationSettingsInput } from "./abstractions/index.js";
+import { UpdateNavigationSettingsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const UPDATE_NAVIGATION_SETTINGS = /* GraphQL */ `
     mutation UpdateNavigationSettings($input: NavigationSettingsUpdateInput!) {

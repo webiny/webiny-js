@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { DuplicateMenuGroupUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DuplicateMenuGroupUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { DuplicateMenuGroupUseCase } from "./DuplicateMenuGroupUseCase.js";
 import { DuplicateMenuGroupRepository } from "./DuplicateMenuGroupRepository.js";
 import { DuplicateMenuGroupGateway } from "./DuplicateMenuGroupGateway.js";

@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/admin/domain/FolderDto.js";
-import { ListFolderOptionsGateway as GatewayAbstraction } from "./abstractions.js";
+import { ListFolderOptionsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const LIST_FOLDERS = /* GraphQL */ `
     query NavigationMenusListFolders($type: String!, $limit: Int!) {

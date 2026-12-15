@@ -6,7 +6,7 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CodeChanges } from "~/admin/domain/settings/CodeChanges.js";
-import { GetCodeChangesGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetCodeChangesGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { GetCodeChangesGateway } from "./GetCodeChangesGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

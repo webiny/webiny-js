@@ -1,3 +1,3 @@
-export { GetMenuCopiesUseCase } from "./abstractions.js";
-export type { IGetMenuCopiesErrors } from "./abstractions.js";
+export { GetMenuCopiesUseCase } from "./abstractions/index.js";
+export type { IGetMenuCopiesErrors } from "./abstractions/index.js";
 export { GetMenuCopiesFeature } from "./feature.js";

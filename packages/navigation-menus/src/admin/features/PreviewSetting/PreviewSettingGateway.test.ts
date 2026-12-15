@@ -6,7 +6,7 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
-import { PreviewSettingGateway as GatewayAbstraction } from "./abstractions.js";
+import { PreviewSettingGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { PreviewSettingGateway } from "./PreviewSettingGateway.js";
 
 const createGateway = (execute: ReturnType<typeof vi.fn>): GatewayAbstraction.Interface => {

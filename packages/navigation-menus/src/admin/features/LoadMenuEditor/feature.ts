@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { LoadMenuEditorUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { LoadMenuEditorUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { LoadMenuEditorUseCase } from "./LoadMenuEditorUseCase.js";
 import { LoadMenuEditorRepository } from "./LoadMenuEditorRepository.js";
 import { LoadMenuEditorGateway } from "./LoadMenuEditorGateway.js";

@@ -1,5 +1,5 @@
 import { runInAction } from "mobx";
-import type { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
+import type { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions/index.js";
 import type { QuietReloadHost } from "./QuietReloadHost.js";
 
 /**

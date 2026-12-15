@@ -1,8 +1,8 @@
 import { makeAutoObservable } from "mobx";
 import { computed } from "mobx";
 import { runInAction } from "mobx";
-import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions/index.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { DetachCopyPresenter as Abstraction } from "./abstractions.js";

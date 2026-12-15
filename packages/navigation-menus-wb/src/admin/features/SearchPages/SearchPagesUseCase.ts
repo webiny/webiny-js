@@ -1,5 +1,5 @@
-import { SearchPagesRepository } from "./abstractions.js";
-import { SearchPagesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { SearchPagesRepository } from "./abstractions/index.js";
+import { SearchPagesUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class SearchPagesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: SearchPagesRepository.Interface) {}

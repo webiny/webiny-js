@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { StopMenuBuildGateway } from "./abstractions.js";
-import { StopMenuBuildRepository as RepositoryAbstraction } from "./abstractions.js";
+import { StopMenuBuildGateway } from "./abstractions/index.js";
+import { StopMenuBuildRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class StopMenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: StopMenuBuildGateway.Interface) {}

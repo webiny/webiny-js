@@ -7,7 +7,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
-import { PreviewListNodesGateway as GatewayAbstraction } from "./abstractions.js";
+import { PreviewListNodesGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { PreviewListNodesGateway } from "./PreviewListNodesGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

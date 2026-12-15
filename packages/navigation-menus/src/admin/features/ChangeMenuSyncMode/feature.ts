@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { ChangeMenuSyncModeUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ChangeMenuSyncModeUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { ChangeMenuSyncModeUseCase } from "./ChangeMenuSyncModeUseCase.js";
 import { ChangeMenuSyncModeRepository } from "./ChangeMenuSyncModeRepository.js";
 import { ChangeMenuSyncModeGateway } from "./ChangeMenuSyncModeGateway.js";

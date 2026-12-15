@@ -17,7 +17,7 @@ import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
 import { EditorTreeEdits } from "~/admin/domain/menuTree/EditorTreeEdits.js";
-import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions/index.js";
 import type { EditorNodeType } from "../abstractions.js";
 import type { MenuEditorVm } from "../abstractions.js";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";

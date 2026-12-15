@@ -2,7 +2,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
-import { ListMenuRevisionsGateway as GatewayAbstraction } from "./abstractions.js";
+import { ListMenuRevisionsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const LIST_MENU_REVISIONS = /* GraphQL */ `
     query ListMenuRevisions($menuId: ID!) {

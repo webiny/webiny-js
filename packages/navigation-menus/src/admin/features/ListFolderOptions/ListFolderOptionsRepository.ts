@@ -2,8 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { FolderOption } from "~/admin/domain/FolderOption.js";
 import { FolderPaths } from "~/admin/domain/FolderPaths.js";
-import { ListFolderOptionsGateway } from "./abstractions.js";
-import { ListFolderOptionsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListFolderOptionsGateway } from "./abstractions/index.js";
+import { ListFolderOptionsRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 /**
  * Registered in the editor's child container (`MenuEditorPresenterFeature`), so the folders of a

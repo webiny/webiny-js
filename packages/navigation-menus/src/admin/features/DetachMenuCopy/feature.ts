@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { DetachMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DetachMenuCopyUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { DetachMenuCopyUseCase } from "./DetachMenuCopyUseCase.js";
 import { DetachMenuCopyRepository } from "./DetachMenuCopyRepository.js";
 import { DetachMenuCopyGateway } from "./DetachMenuCopyGateway.js";

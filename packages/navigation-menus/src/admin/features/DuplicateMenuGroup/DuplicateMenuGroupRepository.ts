@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import type { DuplicateMenuGroupInput } from "./abstractions.js";
-import { DuplicateMenuGroupGateway } from "./abstractions.js";
-import { DuplicateMenuGroupRepository as RepositoryAbstraction } from "./abstractions.js";
+import type { DuplicateMenuGroupInput } from "./abstractions/index.js";
+import { DuplicateMenuGroupGateway } from "./abstractions/index.js";
+import { DuplicateMenuGroupRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class DuplicateMenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: DuplicateMenuGroupGateway.Interface) {}

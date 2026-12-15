@@ -1,6 +1,6 @@
-import { UpdateNavigationSettingsRepository } from "./abstractions.js";
-import { UpdateNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { UpdateNavigationSettingsInput } from "./abstractions.js";
+import { UpdateNavigationSettingsRepository } from "./abstractions/index.js";
+import { UpdateNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import type { UpdateNavigationSettingsInput } from "./abstractions/index.js";
 
 class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: UpdateNavigationSettingsRepository.Interface) {}

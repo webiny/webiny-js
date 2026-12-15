@@ -5,7 +5,7 @@ import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlC
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
-import { UnpublishMenuGateway as GatewayAbstraction } from "./abstractions.js";
+import { UnpublishMenuGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const UNPUBLISH_MENU = /* GraphQL */ `
     mutation UnpublishMenu($menuId: ID!, $token: NavigationMenuEditTokenInput!) {
