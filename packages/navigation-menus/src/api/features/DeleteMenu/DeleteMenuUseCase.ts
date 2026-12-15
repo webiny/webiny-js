@@ -1,13 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { DeleteMenuRepository } from "./abstractions.js";
-import { DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteMenuRepository } from "./abstractions/index.js";
+import { DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { NavigationMenuAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
-import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { NavigationMenuHasCopiesError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 

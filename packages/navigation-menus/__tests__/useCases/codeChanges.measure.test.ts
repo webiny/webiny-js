@@ -7,7 +7,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { publishLatest } from "~tests/helpers/menus.js";
-import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { GetCodeChangesUseCase } from "~/api/features/GetCodeChanges/abstractions.js";
 import { MAX_CODE_CHANGE_SCAN } from "~/api/domain/constants.js";

@@ -18,9 +18,9 @@ import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 import { CmsUrlTemplatePicker } from "~/api/domain/CmsUrlTemplatePicker.js";
 import { CmsModelFingerprint } from "~/api/domain/CmsModelFingerprint.js";
-import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions.js";
-import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
-import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
+import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions/index.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
+import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions/index.js";
 
 const CONCURRENCY = 5;
 

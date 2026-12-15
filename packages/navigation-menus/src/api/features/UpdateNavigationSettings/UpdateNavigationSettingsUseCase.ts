@@ -1,12 +1,12 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { UpdateNavigationSettingsRepository } from "./abstractions.js";
-import { UpdateNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateNavigationSettingsRepository } from "./abstractions/index.js";
+import { UpdateNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { MAX_SETTINGS_LANGUAGES } from "./schema.js";
 import { UpdateNavigationSettingsInputSchema } from "./schema.js";
 import { NavigationSettingsAfterUpdateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
+import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions/index.js";
 import { SettingsValidator } from "~/api/features/SettingsValidator/abstractions.js";
 import type { SettingsValidatorMap } from "~/api/features/SettingsValidator/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";

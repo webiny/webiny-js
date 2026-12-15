@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import { NodeFieldBuilder } from "~/api/features/NodeFields/NodeFieldBuilder.js";
 import { NavigationMenuNodeExtension } from "~/exports/api/navigation-menus.js";
 import type { Container } from "@webiny/di";

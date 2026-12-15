@@ -10,10 +10,10 @@ import { TestEntryTemplateSettingsField } from "~tests/helpers/settings.js";
 import { TestOverrideNodeType } from "~tests/helpers/settings.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
 import { templateValidateCalls } from "~tests/helpers/settings.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
-import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 
 const NODE_ID = "node-aaaaaa";

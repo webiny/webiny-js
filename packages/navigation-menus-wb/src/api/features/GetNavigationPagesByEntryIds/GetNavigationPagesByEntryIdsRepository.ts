@@ -5,8 +5,8 @@ import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstr
 import { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { NavigationPageView } from "~/api/domain/NavigationPageView.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
-import { GetNavigationPagesByEntryIdsRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { GetNavigationPagesByEntryIdsQuery } from "./abstractions.js";
+import { GetNavigationPagesByEntryIdsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { GetNavigationPagesByEntryIdsQuery } from "./abstractions/index.js";
 
 class GetNavigationPagesByEntryIdsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { GetNavigationSettingsBySystemUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
+import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions/index.js";
 
 class GetNavigationSettingsBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: GetNavigationSettingsRepository.Interface) {}

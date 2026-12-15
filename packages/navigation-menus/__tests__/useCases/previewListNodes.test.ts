@@ -17,8 +17,8 @@ import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import type { TestListItem } from "~tests/helpers/buildNodeTypes.js";
 import { tokenOf } from "~tests/helpers/menus.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { PreviewListNodesUseCase } from "~/api/features/PreviewListNodes/abstractions.js";
 import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 

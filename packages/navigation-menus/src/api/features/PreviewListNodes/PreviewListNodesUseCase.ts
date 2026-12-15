@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/api";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { GetNavigationSettingsBySystemUseCase } from "~/api/features/GetNavigationSettingsBySystem/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";

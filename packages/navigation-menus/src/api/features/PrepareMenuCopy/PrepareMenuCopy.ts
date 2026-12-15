@@ -1,13 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import { PrepareMenuCopy as Abstraction } from "./abstractions.js";
 import type { PreparedMenuCopy } from "./abstractions.js";
-import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuLanguageMapper } from "~/api/features/MenuLanguageMapper/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";

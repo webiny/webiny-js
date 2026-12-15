@@ -3,7 +3,7 @@ import { ListMenuSummariesUseCase as UseCaseAbstraction } from "./abstractions.j
 import type { MenuSummaryBuild } from "./abstractions.js";
 import type { NavigationMenuSummary } from "./abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { ListMenusRepository } from "~/api/features/ListMenus/abstractions.js";
+import { ListMenusRepository } from "~/api/features/ListMenus/abstractions/index.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";

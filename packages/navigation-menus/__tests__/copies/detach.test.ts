@@ -18,10 +18,10 @@ import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
-import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
-import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";

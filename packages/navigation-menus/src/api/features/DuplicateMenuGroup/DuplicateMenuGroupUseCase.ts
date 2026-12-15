@@ -8,7 +8,7 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
-import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import type { DuplicateGroupTaskInput } from "~/api/features/DuplicateGroupTask/types.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";

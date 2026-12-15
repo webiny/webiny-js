@@ -9,8 +9,8 @@ import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { NavigationPageMapper } from "~/api/domain/NavigationPageMapper.js";
 import { PageListSortMapper } from "~/api/domain/PageListSortMapper.js";
-import { ListPageTranslationsRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { ListPageTranslationsInput } from "./abstractions.js";
+import { ListPageTranslationsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { ListPageTranslationsInput } from "./abstractions/index.js";
 
 const TRANSLATIONS_PER_ROOT = 100;
 const MAX_TRANSLATIONS = 1000;

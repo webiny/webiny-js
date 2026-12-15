@@ -2,9 +2,9 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
-import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
+import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions/index.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { DuplicateMenuId } from "~/api/domain/DuplicateMenuId.js";
 

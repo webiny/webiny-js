@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
-import { ListMenuRevisionsRepository } from "./abstractions.js";
-import { ListMenuRevisionsUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { NavigationMenuRevisionItem } from "./abstractions.js";
+import { ListMenuRevisionsRepository } from "./abstractions/index.js";
+import { ListMenuRevisionsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import type { NavigationMenuRevisionItem } from "./abstractions/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";

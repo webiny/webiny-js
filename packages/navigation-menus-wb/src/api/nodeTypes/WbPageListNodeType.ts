@@ -8,7 +8,7 @@ import { forEachWithConcurrency } from "@webiny/utils";
 import { PageListQuerySchema } from "~/api/domain/PageListQuerySchema.js";
 import { PageListWherePaths } from "~/api/domain/PageListWherePaths.js";
 import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";
-import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abstractions.js";
+import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abstractions/index.js";
 
 const EXPAND_CONCURRENCY = 5;
 

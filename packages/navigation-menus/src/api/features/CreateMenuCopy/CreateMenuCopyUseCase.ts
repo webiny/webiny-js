@@ -3,7 +3,7 @@ import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.j
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { CreateMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { CreateMenuCopyInputSchema } from "./schema.js";
-import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
 import { NavigationMenuAfterCreateEvent } from "~/api/features/CreateMenu/events.js";
 import { PrepareMenuCopy } from "~/api/features/PrepareMenuCopy/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";

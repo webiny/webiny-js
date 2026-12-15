@@ -6,8 +6,8 @@ import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
 import { NavigationModel } from "~/api/domain/NavigationModel.js";
 import { NavigationCmsEntryMapper } from "~/api/domain/NavigationCmsEntryMapper.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
-import { ListPublishedCmsEntriesByIdsRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { CmsEntriesByIdsRequest } from "./abstractions.js";
+import { ListPublishedCmsEntriesByIdsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { CmsEntriesByIdsRequest } from "./abstractions/index.js";
 
 const READ_CONCURRENCY = 5;
 

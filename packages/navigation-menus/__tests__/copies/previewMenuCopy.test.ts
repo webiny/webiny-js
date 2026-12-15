@@ -8,10 +8,10 @@ import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { PreviewMenuCopyUseCase } from "~/api/features/PreviewMenuCopy/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
+import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions/index.js";
 
 const tree: NavigationMenuNode[] = [
     {

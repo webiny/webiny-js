@@ -6,8 +6,8 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
-import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NavigationMenuDuplicatingError } from "~/api/domain/errors.js";
 import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";

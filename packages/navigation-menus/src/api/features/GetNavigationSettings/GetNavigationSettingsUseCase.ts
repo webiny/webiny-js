@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { GetNavigationSettingsRepository } from "./abstractions.js";
-import { GetNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetNavigationSettingsRepository } from "./abstractions/index.js";
+import { GetNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationSettingsHash } from "~/api/domain/NavigationSettingsHash.js";

@@ -10,7 +10,7 @@ import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentMode
 import { ModelPersistenceError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { NavigationModel } from "~/api/domain/NavigationModel.js";
-import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
 import { createModels } from "./helpers/createModels.js";
 import { publishSingletonEntry } from "./helpers/createEntry.js";
 import { useHandler } from "./helpers/useHandler.js";

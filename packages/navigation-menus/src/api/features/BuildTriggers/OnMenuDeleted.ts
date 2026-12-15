@@ -1,5 +1,5 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { NavigationMenuAfterDeleteEventHandler } from "~/api/features/DeleteMenu/abstractions.js";
+import { NavigationMenuAfterDeleteEventHandler } from "~/api/features/DeleteMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 
 class OnMenuDeletedImpl implements NavigationMenuAfterDeleteEventHandler.Interface {

@@ -10,10 +10,10 @@ import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { publishLatest } from "~tests/helpers/menus.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
-import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
-import { ListMenuRevisionsUseCase } from "~/api/features/ListMenuRevisions/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
+import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions/index.js";
+import { ListMenuRevisionsUseCase } from "~/api/features/ListMenuRevisions/abstractions/index.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 

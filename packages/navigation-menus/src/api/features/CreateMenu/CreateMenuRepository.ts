@@ -3,7 +3,7 @@ import { GetModelRepository } from "@webiny/api-headless-cms/features/contentMod
 import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { CreateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
-import { CreateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreateMenuRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";

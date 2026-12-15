@@ -4,7 +4,7 @@ import { ListEntriesRepository } from "@webiny/api-headless-cms/features/content
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
-import { ListMenusRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListMenusRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";

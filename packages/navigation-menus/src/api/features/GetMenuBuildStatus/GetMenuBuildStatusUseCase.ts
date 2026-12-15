@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { GetMenuBuildStatusUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { GetMenuBuildStatusBySystemUseCase } from "~/api/features/GetMenuBuildStatusBySystem/abstractions.js";
 
 class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {

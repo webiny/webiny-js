@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import { DeleteMenuRevisionRepository } from "./abstractions.js";
-import { DeleteMenuRevisionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteMenuRevisionRepository } from "./abstractions/index.js";
+import { DeleteMenuRevisionUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { NavigationMenuRevisionAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";

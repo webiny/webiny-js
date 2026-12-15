@@ -3,8 +3,8 @@ import type { NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import { wbPageNodeDataSchema } from "~/api/domain/WbPageNodeData.js";
 import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";
-import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions.js";
-import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions.js";
+import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions/index.js";
+import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions/index.js";
 
 class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "wbPage";

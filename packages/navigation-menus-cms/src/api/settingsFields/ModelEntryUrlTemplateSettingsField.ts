@@ -7,9 +7,9 @@ import { CmsUrlTemplateKeys } from "~/api/domain/CmsUrlTemplateKeys.js";
 import { CmsUrlTemplateValues } from "~/api/domain/CmsUrlTemplateValues.js";
 import { ContextString } from "~/api/domain/ContextString.js";
 import { CmsUrlTemplatePreview } from "~/api/domain/CmsUrlTemplatePreview.js";
-import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions.js";
-import { GetPreviewCmsEntryUseCase } from "~/api/features/GetPreviewCmsEntry/abstractions.js";
-import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
+import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions/index.js";
+import { GetPreviewCmsEntryUseCase } from "~/api/features/GetPreviewCmsEntry/abstractions/index.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
 
 const MODEL_ID_SEGMENT = 2;
 

@@ -13,7 +13,7 @@ import type { NavigationSettingsLevel } from "@webiny/navigation-menus/api/contr
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { MoveEntryToBinUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { UnpublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/index.js";
-import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";

@@ -3,7 +3,7 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { Response } from "@webiny/api-graphql";
 import { ErrorResponse } from "@webiny/api-graphql";
 import { GetWebsiteMenuUseCase } from "~/api/features/GetWebsiteMenu/abstractions.js";
-import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import type { NodeFieldType } from "~/api/features/NodeFields/types.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 

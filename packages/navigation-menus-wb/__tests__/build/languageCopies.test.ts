@@ -9,9 +9,9 @@ import type { NavigationMenuNode } from "@webiny/navigation-menus/api/contracts/
 import { CreatePageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { PublishPageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { TranslatePageUseCase } from "@webiny/api-website-builder/features/pages/TranslatePage/index.js";
-import { CreateMenuUseCase } from "@webiny/navigation-menus/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "@webiny/navigation-menus/api/features/CreateMenu/abstractions/index.js";
 import { CreateMenuCopyUseCase } from "@webiny/navigation-menus/api/features/CreateMenuCopy/abstractions.js";
-import { PublishMenuUseCase } from "@webiny/navigation-menus/api/features/PublishMenu/abstractions.js";
+import { PublishMenuUseCase } from "@webiny/navigation-menus/api/features/PublishMenu/abstractions/index.js";
 import { GetWebsiteMenuUseCase } from "@webiny/navigation-menus/api/features/GetWebsiteMenu/abstractions.js";
 import { ListLatestMenusRepository } from "@webiny/navigation-menus/api/features/ListLatestMenus/abstractions.js";
 import { TriggerGroupBuild } from "@webiny/navigation-menus/api/features/TriggerGroupBuild/abstractions.js";

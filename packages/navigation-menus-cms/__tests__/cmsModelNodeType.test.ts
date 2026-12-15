@@ -10,7 +10,7 @@ import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index
 import type { NavigationResolvedSettings } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationSettingsLevel } from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
-import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
 import { createModels } from "./helpers/createModels.js";
 import { PRIVATE_TEST_MODEL_ID } from "./helpers/PrivateTestModel.js";
 import { useHandler } from "./helpers/useHandler.js";

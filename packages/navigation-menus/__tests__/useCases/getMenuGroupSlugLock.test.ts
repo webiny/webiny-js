@@ -10,8 +10,8 @@ import { tokenOf } from "~tests/helpers/menus.js";
 import { runBuildTask } from "~/testing/index.js";
 import { NoopTaskService } from "~/testing/index.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { GetMenuGroupSlugLockUseCase } from "~/api/features/GetMenuGroupSlugLock/abstractions.js";
 

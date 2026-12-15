@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/api";
-import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { GetNavigationSettingsBySystemUseCase } from "~/api/features/GetNavigationSettingsBySystem/abstractions.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 import { GetMenuEffectiveSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";

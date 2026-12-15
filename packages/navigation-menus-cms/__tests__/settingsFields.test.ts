@@ -7,10 +7,10 @@ import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationMenuNode } from "@webiny/navigation-menus/api/contracts/index.js";
-import { GetNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/GetNavigationSettings/abstractions.js";
-import { UpdateNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/UpdateNavigationSettings/abstractions.js";
+import { GetNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/GetNavigationSettings/abstractions/index.js";
+import { UpdateNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/UpdateNavigationSettings/abstractions/index.js";
 import { NavigationMenuValidationError } from "@webiny/navigation-menus/api/domain/errors.js";
-import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
 import { createModels } from "./helpers/createModels.js";
 import { useHandler } from "./helpers/useHandler.js";
 

@@ -8,9 +8,9 @@ import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { NavigationPageMapper } from "~/api/domain/NavigationPageMapper.js";
 import { PageListSortMapper } from "~/api/domain/PageListSortMapper.js";
 import { PageListWhereMapper } from "~/api/domain/PageListWhereMapper.js";
-import { ListPublishedPagesRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { ListPublishedPagesInput } from "./abstractions.js";
-import type { ListPublishedPagesOutput } from "./abstractions.js";
+import { ListPublishedPagesRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { ListPublishedPagesInput } from "./abstractions/index.js";
+import type { ListPublishedPagesOutput } from "./abstractions/index.js";
 
 class ListPublishedPagesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

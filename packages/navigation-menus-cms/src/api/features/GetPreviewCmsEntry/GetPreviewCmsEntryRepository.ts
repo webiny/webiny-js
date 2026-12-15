@@ -5,8 +5,8 @@ import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
 import { NavigationCmsEntryMapper } from "~/api/domain/NavigationCmsEntryMapper.js";
 import { CMS_ENTRY_NOT_AUTHORIZED } from "~/api/domain/cmsErrorCodes.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
-import { GetPreviewCmsEntryRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { GetPreviewCmsEntryParams } from "./abstractions.js";
+import { GetPreviewCmsEntryRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { GetPreviewCmsEntryParams } from "./abstractions/index.js";
 
 class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
