@@ -7,11 +7,12 @@ export class StoredModelId {
         return new StoredModelId(modelId);
     }
 
+    /** The stored id, or "" when none is stored; for comparisons and string-typed view-model fields. */
     toString(): string {
         return this.modelId;
     }
 
-    /** `null` when no model is stored. */
+    /** The stored id, or `null` when none is stored; for callers that branch on a missing model. */
     toValue(): string | null {
         return this.modelId || null;
     }

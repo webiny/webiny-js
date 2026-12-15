@@ -11,14 +11,13 @@ import { GetPagesByEntryIdsFeature } from "./features/GetPagesByEntryIds/index.j
 import { WbPageFormPresenterFeature } from "./presentation/WbPageForm/feature.js";
 import { WbPageListFormPresenterFeature } from "./presentation/WbPageListForm/feature.js";
 import { WbPageTitleDescription } from "./domain/WbPageTitleDescription.js";
+import { ListTitleRequirement } from "@webiny/navigation-menus/shared/ListTitleRequirement.js";
 import { WbPageListTitleDescription } from "./domain/WbPageListTitleDescription.js";
 
 const pageTitleRequired = () => false;
 
 const pageTitleDescription = (node: NavigationMenuNode) =>
     WbPageTitleDescription.from(node).toText();
-
-const pageListTitleRequired = (node: NavigationMenuNode) => node.expandPlacement !== "inline";
 
 const pageListTitleDescription = (node: NavigationMenuNode) =>
     WbPageListTitleDescription.from(node).toText();
@@ -53,7 +52,7 @@ export const NavigationMenusWbAdmin = () => {
                     icon={<PageListIcon />}
                     description={"Pages by rule: a folder, conditions, order and limit."}
                     form={WbPageListForm}
-                    titleRequired={pageListTitleRequired}
+                    titleRequired={ListTitleRequirement.for}
                     titleDescription={pageListTitleDescription}
                     defaultData={createPageListData}
                     placementLabel={"Show pages"}

@@ -15,6 +15,7 @@ import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { DetachCopyDialog } from "~/admin/presentation/Lifecycle/components/DetachCopyDialog.js";
 import { DuplicateMenuDialog } from "~/admin/presentation/Lifecycle/components/DuplicateMenuDialog.js";
 import { LanguageCopiesDrawer } from "~/admin/presentation/LanguageCopies/components/LanguageCopiesDrawer.js";
+import { DuplicatingMenuText } from "~/admin/presentation/MenuEditor/DuplicatingMenuText.js";
 import { MenuListFilters } from "./MenuListFilters.js";
 import { MenuListTable } from "./MenuListTable.js";
 import { CodeChangedLine } from "./CodeChangedLine.js";
@@ -34,10 +35,9 @@ export const MenuListViewInner = createReactiveComponent(() => {
     const toast = useToast();
     const onNewMenu = () => newMenu.open();
 
-    const onDuplicated = (_group: MenuGroupData, title: string) => {
-        toast.showSuccessToast({
-            title: `${title} is being duplicated. It opens from the menu list once it's ready.`
-        });
+    const onDuplicated = (_group: MenuGroupData, menuTitle: string) => {
+        const title = DuplicatingMenuText.of(menuTitle);
+        toast.showSuccessToast({ title });
         void presenter.refresh();
     };
 
