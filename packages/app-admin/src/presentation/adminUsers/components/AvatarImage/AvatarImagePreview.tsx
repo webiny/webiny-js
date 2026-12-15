@@ -5,6 +5,23 @@ import { ReactComponent as UploadIcon } from "@webiny/icons/upload.svg";
 
 import { Icon, IconButton, Tooltip, cn, type FileItemFormatted } from "@webiny/admin-ui";
 
+/*
+ * The file picker asks for every preview at 128 pixels wide. A wide image then comes back too short
+ * for the square, and `object-cover` scales it up. 256 covers the crop and a 2x screen.
+ */
+const PREVIEW_WIDTH = "256";
+
+class AvatarPreviewUrl {
+    static from(url: string): string {
+        if (!url.includes("width=")) {
+            return url;
+        }
+        const parsed = new URL(url, window.location.origin);
+        parsed.searchParams.set("width", PREVIEW_WIDTH);
+        return parsed.toString();
+    }
+}
+
 interface AvatarImagePreviewProps {
     value: FileItemFormatted;
     onReplaceItem: any;
@@ -21,11 +38,12 @@ const AvatarImagePreview = ({
     onUpload,
     disabled
 }: AvatarImagePreviewProps) => {
+    const src = AvatarPreviewUrl.from(value.url);
     return (
         <div className={"w-full flex-1"}>
             <div className={cn("size-[128px] mx-auto relative overflow-hidden")}>
                 <div className={"size-full"}>
-                    <img src={value.url} alt={value.name} className={"object-cover size-full"} />
+                    <img src={src} alt={value.name} className={"object-cover size-full"} />
                 </div>
                 <div
                     className={cn([
