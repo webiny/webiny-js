@@ -9,8 +9,6 @@ import type { ListQueryState } from "./ListQueryState.js";
 /** The data key a list form reports while a condition row waits for its value. */
 const UNFINISHED_KEYS = ["where"];
 
-const noKeep = (): void => undefined;
-
 interface KeptRowsSnapshot {
     unfinished: string[];
     pendingRows: PendingRow[];
@@ -22,7 +20,8 @@ interface KeptRowsSnapshot {
  * Stopping keeps the last report.
  */
 export class KeptRowsReport {
-    private onKeep: (state: KeptFormState | null) => void = noKeep;
+    /** Null until the first `start`. */
+    private onKeep: ((state: KeptFormState | null) => void) | null = null;
     /** The editor's save count last seen: a new one reveals the unfinished rows. */
     private saveAttempt = 0;
     /** Set by the first report: from then on every change reports, settled or not. */
@@ -94,10 +93,10 @@ export class KeptRowsReport {
         }
         this.open = true;
         if (snapshot.unfinished.length === 0 && snapshot.pendingRows.length === 0) {
-            this.onKeep(null);
+            this.onKeep?.(null);
             return;
         }
         const unfinished = snapshot.unfinished.length > 0 ? [...UNFINISHED_KEYS] : [];
-        this.onKeep({ unfinished, state: snapshot.pendingRows });
+        this.onKeep?.({ unfinished, state: snapshot.pendingRows });
     }
 }

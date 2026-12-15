@@ -24,6 +24,7 @@ const createVm = (overrides: Partial<BuildStatusVm> = {}): BuildStatusVm => ({
     building: false,
     languages: [],
     failedLabels: [],
+    failedExplanation: null,
     liveCount: 0,
     totalCount: 0,
     detailsOpen: true,
@@ -110,5 +111,16 @@ describe("BuildDetailsDialog", () => {
         expect(within(screen.getByRole("dialog")).getAllByText("Not built").length).toBeGreaterThan(
             0
         );
+    });
+
+    it("shows the rebuild explanation only while languages fail", () => {
+        const explanation =
+            "Rebuild runs the whole menu: it retries Deutsch and rebuilds the live languages.";
+        renderDialog(createVm({ failedLabels: ["Deutsch"], failedExplanation: explanation }));
+        expect(within(screen.getByRole("dialog")).getByText(explanation)).toBeTruthy();
+
+        cleanup();
+        renderDialog(createVm());
+        expect(screen.queryByText(/Rebuild runs the whole menu/)).toBeNull();
     });
 });

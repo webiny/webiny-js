@@ -1,8 +1,7 @@
 import React from "react";
 import { Input } from "@webiny/admin-ui";
+import { IdentifierFeedback } from "../IdentifierFeedback.js";
 import type { IdentifierState } from "../IdentifierState.js";
-
-const INVALID_IDENTIFIER = "Use lowercase letters, numbers and hyphens.";
 
 export interface IdentifierFieldProps {
     label: string;
@@ -17,31 +16,6 @@ export interface IdentifierFieldProps {
     checkFailedNote?: string;
 }
 
-interface IdentifierFeedback {
-    note?: string;
-    message?: string;
-}
-
-const identifierFeedback = (
-    state: IdentifierState,
-    checkFailedNote: string | undefined
-): IdentifierFeedback => {
-    switch (state.kind) {
-        case "checking":
-            return { note: "Checking…" };
-        case "available":
-            return { note: "Available" };
-        case "taken":
-            return { message: `${state.takenByTitle} already uses this identifier.` };
-        case "invalid":
-            return { message: INVALID_IDENTIFIER };
-        case "error":
-            return { note: checkFailedNote };
-        default:
-            return {};
-    }
-};
-
 /** An identifier input with the live availability note or message. */
 export const IdentifierField = ({
     label,
@@ -53,8 +27,7 @@ export const IdentifierField = ({
     onEnter,
     checkFailedNote
 }: IdentifierFieldProps) => {
-    const feedback = identifierFeedback(state, checkFailedNote);
-    const validation = feedback.message ? { isValid: false, message: feedback.message } : undefined;
+    const feedback = IdentifierFeedback.from(state, checkFailedNote);
     return (
         <Input
             label={label}
@@ -65,7 +38,7 @@ export const IdentifierField = ({
             onChange={onChange}
             onEnter={onEnter}
             note={feedback.note}
-            validation={validation}
+            validation={feedback.validation}
         />
     );
 };

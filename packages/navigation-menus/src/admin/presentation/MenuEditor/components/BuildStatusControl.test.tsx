@@ -21,6 +21,7 @@ const createVm = (overrides: Partial<BuildStatusVm> = {}): BuildStatusVm => ({
     building: false,
     languages: [],
     failedLabels: [],
+    failedExplanation: null,
     liveCount: 0,
     totalCount: 0,
     detailsOpen: false,

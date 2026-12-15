@@ -103,6 +103,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
                 building: false,
                 languages: [],
                 failedLabels: [],
+                failedExplanation: null,
                 liveCount: 0,
                 totalCount: 0,
                 detailsOpen: this.detailsOpen,
@@ -124,6 +125,11 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         const failedLabels = languages
             .filter(line => line.state === "failed")
             .map(line => line.label);
+        let failedExplanation: string | null = null;
+        if (failedLabels.length > 0) {
+            const labels = failedLabels.join(LABEL_SEPARATOR);
+            failedExplanation = `Rebuild runs the whole menu: it retries ${labels} and rebuilds the live languages.`;
+        }
         const totalCount = status.languages.filter(
             language => language.builtAt !== null || language.error !== null
         ).length;
@@ -138,6 +144,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
             building: status.building,
             languages,
             failedLabels,
+            failedExplanation,
             liveCount,
             totalCount,
             detailsOpen: this.detailsOpen,
