@@ -1,9 +1,9 @@
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
-import { MenuActionState } from "../../MenuActionState.js";
-import type { MenuActionPermissions } from "../../MenuActionState.js";
-import type { MenuActionSubject } from "../../MenuActionState.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
+import { MenuActionState } from "~/admin/domain/MenuActionState.js";
+import type { MenuActionPermissions } from "~/admin/domain/MenuActionState.js";
+import type { MenuActionSubject } from "~/admin/domain/MenuActionState.js";
 import type { MenuDeleteBlockedCopy } from "./abstractions.js";
 
 /** What the host knows beside the copy: its language label and the user's permissions. */

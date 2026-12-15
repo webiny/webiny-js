@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { autorun } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -795,6 +796,35 @@ describe("LanguageCopiesPresenter", () => {
             expect(presenter.vm.create?.canSubmit).toBe(false);
         });
 
+        it("gives the language select its options and the created toast text", async () => {
+            const { presenter } = await openCreate();
+
+            expect(presenter.vm.create?.languageSelectOptions).toEqual([
+                { label: "Italian (it)", value: "it" }
+            ]);
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            expect(presenter.vm.create?.createdText).toBe("Italian copy created.");
+        });
+
+        it("updates the alert after the first read: the error first, else the language error", async () => {
+            const { presenter } = await openCreate({
+                preview: vi.fn(async () => Result.ok({ ...PREVIEW, languageTaken: true }))
+            });
+            const alerts: Array<string | null | undefined> = [];
+            const stop = autorun(() => {
+                alerts.push(presenter.vm.create?.alert);
+            });
+
+            presenter.setCreateLanguage("it");
+            await settle();
+            stop();
+
+            expect(alerts[0]).toBeNull();
+            expect(alerts[alerts.length - 1]).toBe("Italian already has a copy.");
+        });
+
         it("has no languages without the languages use case", async () => {
             const { presenter } = await openCreate({ languages: null });
 
@@ -940,6 +970,7 @@ describe("LanguageCopiesPresenter", () => {
             await presenter.createCopy();
 
             expect(presenter.vm.create?.error).toBe("Being duplicated.");
+            expect(presenter.vm.create?.alert).toBe("Being duplicated.");
         });
 
         it("is disabled with a reason without canCreate", async () => {

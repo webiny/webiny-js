@@ -5,15 +5,8 @@ import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
-import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { NewMenuPresenter } from "../abstractions.js";
-
-const ANY_LANGUAGE = "Any language";
-const CHECK_FAILED_NOTE =
-    "Couldn't check this identifier. You can still create the menu; it's checked again when you do.";
-/** Radix Select has no empty item value, so "Any language" travels as this marker. */
-const ANY_LANGUAGE_VALUE = "__any__";
 
 export interface NewMenuDialogProps {
     presenter: NewMenuPresenter.Interface;
@@ -70,25 +63,16 @@ export const NewMenuDialog = createReactiveComponent(
                 <IdentifierField
                     label={"Identifier"}
                     value={vm.identifier}
-                    state={vm.identifierState}
+                    feedback={vm.identifierFeedback}
                     disabled={false}
                     onChange={value => presenter.setIdentifier(value)}
                     onEnter={() => void submit()}
-                    checkFailedNote={CHECK_FAILED_NOTE}
                 />
                 <Select
                     label={"Language"}
-                    value={vm.language ?? ANY_LANGUAGE_VALUE}
-                    onChange={value =>
-                        presenter.setLanguage(value === ANY_LANGUAGE_VALUE ? null : value)
-                    }
-                    options={[
-                        { label: ANY_LANGUAGE, value: ANY_LANGUAGE_VALUE },
-                        ...vm.languageOptions.map(option => ({
-                            label: LanguageOptionText.from(option.code, option.label).toString(),
-                            value: option.code
-                        }))
-                    ]}
+                    value={vm.languageSelectValue}
+                    onChange={value => presenter.selectLanguage(value)}
+                    options={vm.languageSelectOptions}
                     note={"Pick a language if you'll make language copies later."}
                 />
             </Dialog>

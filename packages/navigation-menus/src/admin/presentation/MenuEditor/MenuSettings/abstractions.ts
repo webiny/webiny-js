@@ -8,6 +8,7 @@ import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntr
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
+import type { IdentifierFeedbackVm } from "../../IdentifierCheck/IdentifierFeedback.js";
 import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 import type { SettingsSectionVm } from "../../Settings/SettingsSectionVm.js";
 import type { EditorHost } from "../EditorHost.js";
@@ -22,12 +23,15 @@ export interface IdentifierFieldVm {
     value: string;
     mode: IdentifierFieldMode;
     state: IdentifierState;
+    feedback: IdentifierFeedbackVm;
     /** Not editable: a locked or copy identifier, or a read-only editor. */
     readOnly: boolean;
     /** A `changeMenuSlug` write is running. */
     changing: boolean;
     /** The last change's failure, other than `SlugTaken` and `SlugLocked`. */
     error: string | null;
+    /** The danger alert: the error, else the failed identifier check's message. */
+    alert: string | null;
     /** "Change identifier" is enabled: the value is `available`. */
     canChange: boolean;
     /** Why the locked identifier's "Duplicate as new menu" is disabled; null when enabled. */

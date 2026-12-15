@@ -1,4 +1,4 @@
-import type { MenuSummaryDuplicate } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummaryDuplicate } from "./MenuSummary.js";
 import { SHARED_REASONS } from "./sharedReasons.js";
 
 const RETRY_OR_DELETE_FIRST = "Retry or delete this duplicate first.";

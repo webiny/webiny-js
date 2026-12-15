@@ -12,10 +12,6 @@ export interface DetachCopyDialogProps {
 
 export const DetachCopyDialog = createReactiveComponent(({ presenter }: DetachCopyDialogProps) => {
     const { vm } = presenter;
-    let alert = vm.error;
-    if (alert === null && vm.identifierState.kind === "error") {
-        alert = vm.identifierState.message;
-    }
 
     return (
         <Dialog
@@ -44,14 +40,14 @@ export const DetachCopyDialog = createReactiveComponent(({ presenter }: DetachCo
             <IdentifierField
                 label={"New identifier"}
                 value={vm.identifier}
-                state={vm.identifierState}
+                feedback={vm.identifierFeedback}
                 disabled={vm.detaching}
                 onChange={value => presenter.setIdentifier(value)}
                 onEnter={() => void presenter.submit()}
             />
-            {alert ? (
+            {vm.alert ? (
                 <Alert type={"danger"} variant={"subtle"}>
-                    {alert}
+                    {vm.alert}
                 </Alert>
             ) : null}
         </Dialog>

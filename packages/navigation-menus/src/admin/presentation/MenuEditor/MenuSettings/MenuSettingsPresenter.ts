@@ -27,12 +27,14 @@ import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstr
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { SettingsKey } from "~/shared/SettingsKey.js";
+import { IdentifierAlert } from "../../IdentifierCheck/IdentifierAlert.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
+import { IdentifierFeedback } from "../../IdentifierCheck/IdentifierFeedback.js";
 import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 import { SettingSegmentsLoader } from "../../Settings/SettingSegmentsLoader.js";
 import { SettingsLevelText } from "../../Settings/SettingsLevelText.js";
 import { SettingsSections } from "../../Settings/SettingsSections.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import type { SettingSegmentList } from "../../Settings/SettingsSectionsInput.js";
 import type { SettingsScope } from "../../Settings/SettingsScope.js";
 import type { SettingsSectionVm } from "../../Settings/SettingsSectionVm.js";
@@ -468,13 +470,18 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         const editable = mode === "editable";
         const readOnly = !editable || this.readOnly();
         const check = this.identifierCheck;
+        const state = editable ? check.state : CURRENT_IDENTIFIER;
+        const feedback = IdentifierFeedback.from(state, undefined);
+        const alert = IdentifierAlert.from(this.identifierError, state);
         return {
             value: editable ? check.value : (this.host?.vm.identifier ?? ""),
             mode,
-            state: editable ? check.state : CURRENT_IDENTIFIER,
+            state,
+            feedback: feedback.toVm(),
             readOnly,
             changing: this.changing,
             error: this.identifierError,
+            alert: alert.message,
             canChange: !readOnly && !this.changing && check.available,
             duplicateDisabledReason: mode === "locked" ? this.duplicateDisabledReason() : null
         };

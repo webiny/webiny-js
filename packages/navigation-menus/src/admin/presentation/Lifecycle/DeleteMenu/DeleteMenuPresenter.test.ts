@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { autorun } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -386,5 +387,49 @@ describe("DeleteMenuPresenter", () => {
         presenter.dispose();
 
         expect(presenter.vm.dialog).toBeNull();
+    });
+
+    describe("dialog texts", () => {
+        it("titles the confirm with the copy's language", () => {
+            const { presenter, open } = setup();
+            open({ menuId: "main-de", title: "Hauptmenü", languageLabel: "German" });
+
+            expect(presenter.vm.dialogTexts).toEqual({
+                title: "Delete Hauptmenü (German)?",
+                text: null,
+                hint: null
+            });
+        });
+
+        it("updates the blocked texts as copies leave, after the first read", () => {
+            const { presenter, open } = setup();
+            const titles: Array<string | null> = [];
+            const stop = autorun(() => {
+                titles.push(presenter.vm.dialogTexts?.title ?? null);
+            });
+            open({ copies: [FRENCH, GERMAN] });
+            expect(presenter.vm.dialogTexts?.hint).toBe(
+                "Delete stays off until no copies are left."
+            );
+
+            presenter.copyDetached("main-de");
+            presenter.copyDetached("main-fr");
+            stop();
+
+            expect(titles[0]).toBeNull();
+            expect(titles[titles.length - 1]).toBe("Main menu has no copies left");
+            expect(presenter.vm.dialogTexts?.hint).toBeNull();
+        });
+
+        it("clears the texts on close and dispose", () => {
+            const { presenter, open } = setup();
+            open();
+            presenter.closeDeleteDialog();
+            expect(presenter.vm.dialogTexts).toBeNull();
+
+            open({ copies: [FRENCH] });
+            presenter.dispose();
+            expect(presenter.vm.dialogTexts).toBeNull();
+        });
     });
 });

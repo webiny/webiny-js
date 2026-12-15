@@ -3,7 +3,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import type { MenuListPresenter } from "../abstractions.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
 export interface NewMenuButtonProps {

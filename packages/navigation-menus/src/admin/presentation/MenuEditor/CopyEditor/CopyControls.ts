@@ -1,7 +1,7 @@
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import type { CopySyncModeVm } from "./abstractions.js";
 
 export interface CopyControlsInput {

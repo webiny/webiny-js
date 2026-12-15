@@ -3,8 +3,10 @@ import { computed } from "mobx";
 import { runInAction } from "mobx";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions/index.js";
+import { IdentifierAlert } from "../../IdentifierCheck/IdentifierAlert.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
+import { IdentifierFeedback } from "../../IdentifierCheck/IdentifierFeedback.js";
+import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { DetachCopyPresenter as Abstraction } from "./abstractions.js";
 import type { DetachCopyOpenInput } from "./abstractions.js";
 import type { DetachCopyVm } from "./abstractions.js";
@@ -40,14 +42,19 @@ class DetachCopyPresenterImpl implements Abstraction.Interface {
 
     get vm(): DetachCopyVm {
         const label = this.languageLabel;
+        const state = this.identifierCheck.state;
+        const feedback = IdentifierFeedback.from(state, undefined);
+        const alert = IdentifierAlert.from(this.error, state);
         return {
             open: this.isOpen,
             title: `Detach ${label} copy?`,
             body: `${this.menuTitle} (${label}) becomes its own menu under the identifier below. It stops syncing with the original. This can't be undone.`,
             identifier: this.identifierCheck.value,
-            identifierState: this.identifierCheck.state,
+            identifierState: state,
+            identifierFeedback: feedback.toVm(),
             detaching: this.detaching,
             error: this.error,
+            alert: alert.message,
             canSubmit: this.identifierCheck.available && !this.detaching
         };
     }
