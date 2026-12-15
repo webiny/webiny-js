@@ -6,7 +6,7 @@ import { DomainError } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { NavigationSettingsStaleError } from "~/admin/domain/errors.js";
-import type { UpdateNavigationSettingsInput } from "./abstractions.js";
+import type { UpdateNavigationSettingsInput } from "./abstractions/index.js";
 import { UpdateNavigationSettingsFeature } from "./feature.js";
 
 const input: UpdateNavigationSettingsInput = { hash: "h1", global: { baseUrl: "x" } };

@@ -1,3 +1,3 @@
-export { StopMenuBuildUseCase } from "./abstractions.js";
-export type { IStopMenuBuildErrors } from "./abstractions.js";
+export { StopMenuBuildUseCase } from "./abstractions/index.js";
+export type { IStopMenuBuildErrors } from "./abstractions/index.js";
 export { StopMenuBuildFeature } from "./feature.js";

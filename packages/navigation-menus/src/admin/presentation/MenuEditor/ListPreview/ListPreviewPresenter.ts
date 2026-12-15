@@ -10,7 +10,7 @@ import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
 import type { ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
-import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions/index.js";
 import type { EditorHost } from "../EditorHost.js";
 import { PREVIEW_ROWS } from "../GeneratedRows/abstractions.js";
 import { mapValidationIssues } from "../mapValidationIssues.js";

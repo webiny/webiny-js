@@ -4,7 +4,7 @@ import { MAX_SLUG_LENGTH } from "~/shared/menuSlug.js";
 import { MIN_SLUG_LENGTH } from "~/shared/menuSlug.js";
 import { SLUG_PATTERN } from "~/shared/menuSlug.js";
 import { MenuSlug } from "~/admin/domain/MenuSlug.js";
-import type { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import type { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import type { IdentifierState } from "./IdentifierState.js";
 
 const CHECK_DEBOUNCE_MS = 300;

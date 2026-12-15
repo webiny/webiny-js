@@ -6,12 +6,12 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
-import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
-import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
-import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
-import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
-import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions/index.js";
+import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions/index.js";
+import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions/index.js";
+import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions/index.js";
+import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions/index.js";
+import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions/index.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";

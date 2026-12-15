@@ -24,12 +24,12 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import { NavigationMenusConfig } from "~/admin/config/NavigationMenusConfig.js";
 import { NavigationSettingsStaleError } from "~/admin/domain/errors.js";
 import type { NavigationSettingsState } from "~/admin/domain/settings/NavigationSettingsState.js";
-import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
-import { LoadNavigationSettingsUseCase } from "~/admin/features/LoadNavigationSettings/abstractions.js";
+import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions/index.js";
+import { LoadNavigationSettingsUseCase } from "~/admin/features/LoadNavigationSettings/abstractions/index.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
-import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions.js";
+import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions/index.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
-import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
+import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions/index.js";
 import type { NavigationSettingsPresenter } from "../abstractions.js";
 import { NavigationSettingsPresenterFeature } from "../feature.js";
 import { NavigationSettingsView } from "./NavigationSettingsView.js";

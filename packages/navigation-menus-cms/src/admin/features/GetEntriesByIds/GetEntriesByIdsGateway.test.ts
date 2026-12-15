@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { GetEntriesByIdsGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetEntriesByIdsGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { GetEntriesByIdsGateway } from "./GetEntriesByIdsGateway.js";
 
 interface IFakeClient extends CmsGraphQLClient.Interface {

@@ -1,14 +1,14 @@
 import type { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
-import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
-import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
-import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
-import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
-import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
-import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
+import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions/index.js";
+import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions/index.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions/index.js";
+import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions/index.js";
+import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions/index.js";
+import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions/index.js";
 import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/DetachCopyPresenter.js";
-import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions/index.js";
 import { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
 
 const NOT_EXPECTED = "Not expected in this test.";

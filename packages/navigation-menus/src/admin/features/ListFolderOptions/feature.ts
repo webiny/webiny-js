@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { ListFolderOptionsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFolderOptionsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { ListFolderOptionsUseCase } from "./ListFolderOptionsUseCase.js";
 import { ListFolderOptionsGateway } from "./ListFolderOptionsGateway.js";
 

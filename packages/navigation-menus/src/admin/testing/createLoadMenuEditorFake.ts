@@ -1,9 +1,9 @@
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
-import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
-import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
-import type { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
+import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions/index.js";
+import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions/index.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions/index.js";
+import type { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions/index.js";
 
 /**
  * A `LoadMenuEditorUseCase` that answers from the `GetMenu`, `GetMenuCopies` and

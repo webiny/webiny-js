@@ -1,7 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
-import { RebuildAllMenusGateway as GatewayAbstraction } from "./abstractions.js";
+import { RebuildAllMenusGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const REBUILD_ALL_MENUS = /* GraphQL */ `
     mutation RebuildAllMenus {

@@ -22,8 +22,8 @@ import { DiContainerProvider } from "@webiny/app";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
-import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions.js";
-import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions.js";
+import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions/index.js";
+import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions/index.js";
 import { WbPageFormPresenterFeature } from "~/admin/presentation/WbPageForm/feature.js";
 import { WbPageForm } from "./WbPageForm.js";
 

@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { GetEntriesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetEntriesByIdsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { GetEntriesByIdsUseCase } from "./GetEntriesByIdsUseCase.js";
 import { GetEntriesByIdsRepository } from "./GetEntriesByIdsRepository.js";
 import { GetEntriesByIdsGateway } from "./GetEntriesByIdsGateway.js";

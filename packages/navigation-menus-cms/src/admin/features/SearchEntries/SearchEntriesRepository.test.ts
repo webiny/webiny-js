@@ -7,8 +7,8 @@ import { DomainError } from "@webiny/feature/admin";
 import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
-import { SearchEntriesGateway } from "./abstractions.js";
-import { SearchEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { SearchEntriesGateway } from "./abstractions/index.js";
+import { SearchEntriesRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { SearchEntriesRepository } from "./SearchEntriesRepository.js";
 import { SearchEntriesFeature } from "./feature.js";
 

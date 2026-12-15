@@ -9,8 +9,8 @@ import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
-import { SearchEntriesUseCase } from "~/admin/features/SearchEntries/abstractions.js";
-import { GetEntriesByIdsUseCase } from "~/admin/features/GetEntriesByIds/abstractions.js";
+import { SearchEntriesUseCase } from "~/admin/features/SearchEntries/abstractions/index.js";
+import { GetEntriesByIdsUseCase } from "~/admin/features/GetEntriesByIds/abstractions/index.js";
 import { CmsEntryFormPresenterFeature } from "./feature.js";
 import type { CmsEntryFormPresenter } from "./abstractions.js";
 

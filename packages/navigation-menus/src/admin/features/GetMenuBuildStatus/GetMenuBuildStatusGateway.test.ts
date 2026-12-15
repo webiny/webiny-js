@@ -6,7 +6,7 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
-import { GetMenuBuildStatusGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetMenuBuildStatusGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { GetMenuBuildStatusGateway } from "./GetMenuBuildStatusGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

@@ -19,7 +19,7 @@ import { DiContainerProvider } from "@webiny/app";
 import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
 import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractions.js";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
-import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
+import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions/index.js";
 import { Routes } from "~/admin/routes.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MenuEditorVm } from "../abstractions.js";

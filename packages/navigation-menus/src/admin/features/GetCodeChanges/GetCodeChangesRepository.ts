@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { GetCodeChangesGateway } from "./abstractions.js";
-import { GetCodeChangesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetCodeChangesGateway } from "./abstractions/index.js";
+import { GetCodeChangesRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class GetCodeChangesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: GetCodeChangesGateway.Interface) {}

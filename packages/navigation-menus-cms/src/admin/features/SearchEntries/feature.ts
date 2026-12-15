@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { SearchEntriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { SearchEntriesUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { SearchEntriesUseCase } from "./SearchEntriesUseCase.js";
 import { SearchEntriesRepository } from "./SearchEntriesRepository.js";
 import { SearchEntriesGateway } from "./SearchEntriesGateway.js";

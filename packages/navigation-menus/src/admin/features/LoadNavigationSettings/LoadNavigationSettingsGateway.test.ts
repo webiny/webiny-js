@@ -6,7 +6,7 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { NavigationSettingsState } from "~/admin/domain/settings/NavigationSettingsState.js";
-import { LoadNavigationSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import { LoadNavigationSettingsGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { LoadNavigationSettingsGateway } from "./LoadNavigationSettingsGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

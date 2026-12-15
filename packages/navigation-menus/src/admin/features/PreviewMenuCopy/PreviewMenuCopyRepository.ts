@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { PreviewMenuCopyGateway } from "./abstractions.js";
-import { PreviewMenuCopyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { PreviewMenuCopyGateway } from "./abstractions/index.js";
+import { PreviewMenuCopyRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class PreviewMenuCopyRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: PreviewMenuCopyGateway.Interface) {}

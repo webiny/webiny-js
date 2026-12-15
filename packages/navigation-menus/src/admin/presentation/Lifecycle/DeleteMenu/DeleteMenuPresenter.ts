@@ -1,7 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { computed } from "mobx";
 import { runInAction } from "mobx";
-import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions/index.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { DeleteMenuPresenter as Abstraction } from "./abstractions.js";
 import type { DeleteMenuOpenInput } from "./abstractions.js";

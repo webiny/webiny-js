@@ -9,8 +9,8 @@ import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
-import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions.js";
-import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions.js";
+import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions/index.js";
+import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions/index.js";
 import { WbPageFormPresenterFeature } from "./feature.js";
 import type { WbPageFormPresenter } from "./abstractions.js";
 

@@ -20,8 +20,8 @@ import { DiContainerProvider } from "@webiny/app";
 // Keep after `@webiny/app` (see WbPageForm.test.tsx).
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
-import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
+import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions/index.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import { WbPageListFormPresenterFeature } from "~/admin/presentation/WbPageListForm/feature.js";
 import { WbPageListForm } from "./WbPageListForm.js";

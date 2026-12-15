@@ -10,9 +10,9 @@ import { Result } from "@webiny/feature/admin";
 import { NavigationMenuDuplicatingError } from "~/admin/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/admin/domain/errors.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
-import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions/index.js";
 import { DuplicateMenuPresenter as Abstraction } from "./abstractions.js";
 import { DuplicateMenuPresenter } from "./DuplicateMenuPresenter.js";
 

@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { WbPageSelection } from "~/admin/features/WbPageSelection.js";
 import type { WbGetPagesByEntryIdsResponse } from "~/admin/features/WbPageSelection.js";
-import { GetPagesByEntryIdsGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetPagesByEntryIdsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const GET_PAGES = /* GraphQL */ `
     query NavigationMenusWbGetPagesByEntryIds($entryIds: [String!]!, $language: String) {

@@ -1,9 +1,9 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
-import { LoadMenuEditorGateway } from "./abstractions.js";
-import { LoadMenuEditorRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { LoadMenuEditorDto } from "./abstractions.js";
+import { LoadMenuEditorGateway } from "./abstractions/index.js";
+import { LoadMenuEditorRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { LoadMenuEditorDto } from "./abstractions/index.js";
 
 class LoadMenuEditorRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: LoadMenuEditorGateway.Interface) {}

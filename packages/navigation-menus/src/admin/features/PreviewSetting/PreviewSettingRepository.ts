@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { PreviewSettingGateway } from "./abstractions.js";
-import { PreviewSettingRepository as RepositoryAbstraction } from "./abstractions.js";
+import { PreviewSettingGateway } from "./abstractions/index.js";
+import { PreviewSettingRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class PreviewSettingRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: PreviewSettingGateway.Interface) {}

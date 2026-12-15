@@ -6,9 +6,9 @@ import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { MenuEditorPresenterFeature } from "~/admin/presentation/MenuEditor/feature.js";
-import { DescribeNodeTypeGateway } from "./abstractions.js";
-import { DescribeNodeTypeRepository as RepositoryAbstraction } from "./abstractions.js";
-import { DescribeNodeTypeUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DescribeNodeTypeGateway } from "./abstractions/index.js";
+import { DescribeNodeTypeRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import { DescribeNodeTypeUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { DescribeNodeTypeRepository } from "./DescribeNodeTypeRepository.js";
 import { DescribeNodeTypeUseCase } from "./DescribeNodeTypeUseCase.js";
 

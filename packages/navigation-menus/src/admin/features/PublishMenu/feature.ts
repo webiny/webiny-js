@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { PublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PublishMenuUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { PublishMenuUseCase } from "./PublishMenuUseCase.js";
 import { PublishMenuRepository } from "./PublishMenuRepository.js";
 import { PublishMenuGateway } from "./PublishMenuGateway.js";

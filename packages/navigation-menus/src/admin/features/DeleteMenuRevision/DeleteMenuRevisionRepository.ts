@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { DeleteMenuRevisionGateway } from "./abstractions.js";
-import { DeleteMenuRevisionRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteMenuRevisionGateway } from "./abstractions/index.js";
+import { DeleteMenuRevisionRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class DeleteMenuRevisionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: DeleteMenuRevisionGateway.Interface) {}

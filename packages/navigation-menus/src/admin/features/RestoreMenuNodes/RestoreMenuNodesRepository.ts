@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { RestoreMenuNodesGateway } from "./abstractions.js";
-import { RestoreMenuNodesRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { RestoreMenuNodesInput } from "./abstractions.js";
+import { RestoreMenuNodesGateway } from "./abstractions/index.js";
+import { RestoreMenuNodesRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import type { RestoreMenuNodesInput } from "./abstractions/index.js";
 
 class RestoreMenuNodesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: RestoreMenuNodesGateway.Interface) {}

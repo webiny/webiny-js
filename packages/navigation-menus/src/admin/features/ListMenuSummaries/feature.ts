@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { ListMenuSummariesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListMenuSummariesUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { ListMenuSummariesUseCase } from "./ListMenuSummariesUseCase.js";
 import { ListMenuSummariesRepository } from "./ListMenuSummariesRepository.js";
 import { ListMenuSummariesGateway } from "./ListMenuSummariesGateway.js";
