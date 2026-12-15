@@ -216,33 +216,6 @@ describe("isRestrictedFolder", () => {
     });
 });
 
-describe("filterPickerOptions", () => {
-    const options = [
-        createPickerOption({ id: "f1", label: "/Campaigns" }),
-        createPickerOption({ id: "f2", label: "/Partners" }),
-        createPickerOption({ id: "f3", label: "/Campaigns/Spring" })
-    ];
-
-    it("returns every option for an empty or blank search", () => {
-        expect(StepFormPickerOption.filter(options, "")).toEqual(options);
-        expect(StepFormPickerOption.filter(options, "   ")).toEqual(options);
-    });
-
-    it("matches the label case-insensitively and keeps the order", () => {
-        expect(StepFormPickerOption.filter(options, "CAMP").map(option => option.id)).toEqual([
-            "f1",
-            "f3"
-        ]);
-        expect(StepFormPickerOption.filter(options, " part ").map(option => option.id)).toEqual([
-            "f2"
-        ]);
-    });
-
-    it("returns nothing when nothing matches", () => {
-        expect(StepFormPickerOption.filter(options, "zzz")).toEqual([]);
-    });
-});
-
 const TEAM_NAMES = new Map([
     ["team-1", "Legal"],
     ["team-2", "Marketing"]

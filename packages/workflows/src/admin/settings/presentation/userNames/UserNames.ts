@@ -3,8 +3,6 @@ import type { PickerOptionIcon } from "~/admin/components/picker/PickerOptionIco
 import type { ListWorkflowUsersUseCase } from "~/admin/config/useCases/listWorkflowUsers/abstractions.js";
 import type { WorkflowUserList } from "~/admin/editor/domain/types.js";
 import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
-import { IdChunks } from "~/admin/editor/presentation/editor/IdChunks.js";
-import { USER_IDS_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import type { SettingsUserName } from "./SettingsUserName.js";
 import type { SettingsUserVm } from "./SettingsUserVm.js";
 import { SettingsSaveError } from "./SettingsSaveError.js";
@@ -18,16 +16,27 @@ export interface UserListEntry {
 export type UserNamesAnswer = Awaited<ListWorkflowUsersUseCase.Return>;
 
 export interface AppliedNameAnswers {
-    names: Map<string, SettingsUserName>;
+    names: UserNames;
     failed: boolean;
     noAccess: boolean;
 }
 
 export class UserNames {
-    static lookupIds(
-        list: UserListEntry[],
-        known: ReadonlyMap<string, SettingsUserName>
-    ): string[] {
+    private constructor(private readonly known: ReadonlyMap<string, SettingsUserName>) {}
+
+    static empty(): UserNames {
+        return new UserNames(new Map());
+    }
+
+    static from(known: ReadonlyMap<string, SettingsUserName>): UserNames {
+        return new UserNames(new Map(known));
+    }
+
+    get(userId: string): SettingsUserName | undefined {
+        return this.known.get(userId);
+    }
+
+    missingIds(list: UserListEntry[]): string[] {
         const ids: string[] = [];
         const seen = new Set<string>();
         for (const exclusion of list) {
@@ -36,7 +45,7 @@ export class UserNames {
                 continue;
             }
             seen.add(userId);
-            const name = known.get(userId);
+            const name = this.known.get(userId);
             if (name !== undefined && name.state !== "unknown") {
                 continue;
             }
@@ -45,34 +54,10 @@ export class UserNames {
         return ids;
     }
 
-    static lookup(
-        listWorkflowUsers: ListWorkflowUsersUseCase.Interface,
-        ids: string[]
-    ): Promise<UserNamesAnswer[]> {
-        const chunks = IdChunks.of(ids, USER_IDS_LIMIT);
-        const calls = chunks.map(chunk => {
-            return listWorkflowUsers.execute({
-                search: null,
-                ids: chunk,
-                teamIds: null,
-                limit: null
-            });
-        });
-        return Promise.all(calls);
-    }
-
-    static merge(
-        known: ReadonlyMap<string, SettingsUserName>,
-        result: WorkflowUserList
-    ): Map<string, SettingsUserName> {
-        const names = new Map(known);
+    withList(result: WorkflowUserList): UserNames {
+        const names = new Map(this.known);
         for (const user of result.users) {
-            names.set(user.id, {
-                userId: user.id,
-                label: user.displayName,
-                state: "found",
-                teamNames: user.teams.map(team => team.name)
-            });
+            names.set(user.id, UserNames.foundName(user));
         }
         for (const userId of result.missingIds) {
             names.set(userId, {
@@ -82,18 +67,21 @@ export class UserNames {
                 teamNames: []
             });
         }
-        return names;
+        return new UserNames(names);
     }
 
-    static applyAnswers(
-        known: ReadonlyMap<string, SettingsUserName>,
-        answers: UserNamesAnswer[]
-    ): AppliedNameAnswers {
-        let names = new Map(known);
+    withFound(user: WorkflowUserSummary): UserNames {
+        const names = new Map(this.known);
+        names.set(user.id, UserNames.foundName(user));
+        return new UserNames(names);
+    }
+
+    withAnswers(answers: UserNamesAnswer[]): AppliedNameAnswers {
+        let names = new UserNames(this.known);
         let failed = false;
         for (const answer of answers) {
             if (answer.isOk()) {
-                names = UserNames.merge(names, answer.value);
+                names = names.withList(answer.value);
                 continue;
             }
             if (SettingsSaveError.isNotAuthorized(answer.error)) {
@@ -102,6 +90,15 @@ export class UserNames {
             failed = true;
         }
         return { names, failed, noAccess: false };
+    }
+
+    private static foundName(user: WorkflowUserSummary): SettingsUserName {
+        return {
+            userId: user.id,
+            label: user.displayName,
+            state: "found",
+            teamNames: user.teams.map(team => team.name)
+        };
     }
 
     static unknown(userId: string): SettingsUserName {

@@ -1,3 +1,4 @@
+import { toJS } from "mobx";
 import type { WorkflowExclusion } from "~/admin/settings/domain/types.js";
 import { REASON_MAX_LENGTH } from "~/admin/settings/model/constants.js";
 import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
@@ -21,17 +22,23 @@ export class ExclusionList {
         showClearSearch: false
     };
 
-    static filter(list: WorkflowExclusion[], params: FilterExclusionsParams): WorkflowExclusion[] {
-        const { tab, now } = params;
+    private constructor(private readonly list: WorkflowExclusion[]) {}
 
-        return list.filter(exclusion => ExclusionList.matchesTab(exclusion, tab, now));
+    static from(list: WorkflowExclusion[]): ExclusionList {
+        return new ExclusionList([...toJS(list)]);
     }
 
-    static sort(
-        list: WorkflowExclusion[],
-        labels: ReadonlyMap<string, string>
-    ): WorkflowExclusion[] {
-        const sorted = [...list];
+    filter(params: FilterExclusionsParams): ExclusionList {
+        const { tab, now } = params;
+
+        const matching = this.list.filter(exclusion => {
+            return ExclusionList.matchesTab(exclusion, tab, now);
+        });
+        return new ExclusionList(matching);
+    }
+
+    sort(labels: ReadonlyMap<string, string>): ExclusionList {
+        const sorted = [...this.list];
 
         sorted.sort((first, second) => {
             const firstLabel = labels.get(first.userId) ?? first.userId;
@@ -45,36 +52,38 @@ export class ExclusionList {
             return ExclusionList.compareIds(first.userId, second.userId);
         });
 
-        return sorted;
+        return new ExclusionList(sorted);
     }
 
-    static search(
-        list: WorkflowExclusion[],
-        labels: Map<string, string>,
-        search: string
-    ): WorkflowExclusion[] {
+    search(labels: ReadonlyMap<string, string>, search: string): ExclusionList {
         const needle = search.trim().toLowerCase();
         if (needle === "") {
-            return list;
+            return this;
         }
-        return list.filter(exclusion => {
+        const matching = this.list.filter(exclusion => {
             const label = labels.get(exclusion.userId) ?? "";
             return label.toLowerCase().includes(needle);
         });
+        return new ExclusionList(matching);
     }
 
-    static upsert(list: WorkflowExclusion[], entry: WorkflowExclusion): WorkflowExclusion[] {
-        const index = list.findIndex(exclusion => exclusion.userId === entry.userId);
+    upsert(entry: WorkflowExclusion): ExclusionList {
+        const index = this.list.findIndex(exclusion => exclusion.userId === entry.userId);
         if (index === -1) {
-            return [...list, entry];
+            return new ExclusionList([...this.list, entry]);
         }
-        const next = [...list];
+        const next = [...this.list];
         next[index] = entry;
-        return next;
+        return new ExclusionList(next);
     }
 
-    static remove(list: WorkflowExclusion[], userId: string): WorkflowExclusion[] {
-        return list.filter(exclusion => exclusion.userId !== userId);
+    remove(userId: string): ExclusionList {
+        const kept = this.list.filter(exclusion => exclusion.userId !== userId);
+        return new ExclusionList(kept);
+    }
+
+    toArray(): WorkflowExclusion[] {
+        return [...this.list];
     }
 
     static normaliseReason(reason: string): string | null {

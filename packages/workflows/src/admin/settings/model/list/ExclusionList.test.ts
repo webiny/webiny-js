@@ -14,21 +14,21 @@ const endsNow = createExclusion({ userId: "user-4", endsOn: "2026-10-20T12:00:00
 
 const LIST = [untilRemoved, future, past, endsNow];
 
-describe("ExclusionList.filter", () => {
+describe("ExclusionList#filter", () => {
     it("keeps the active entries on the Active tab, in order", () => {
-        const result = ExclusionList.filter(LIST, { tab: "active", now: NOW });
+        const result = ExclusionList.from(LIST).filter({ tab: "active", now: NOW }).toArray();
 
         expect(result).toEqual([untilRemoved, future]);
     });
 
     it("keeps the expired entries on the Expired tab, an end at now included", () => {
-        const result = ExclusionList.filter(LIST, { tab: "expired", now: NOW });
+        const result = ExclusionList.from(LIST).filter({ tab: "expired", now: NOW }).toArray();
 
         expect(result).toEqual([past, endsNow]);
     });
 
     it("keeps every entry on the All tab", () => {
-        const result = ExclusionList.filter(LIST, { tab: "all", now: NOW });
+        const result = ExclusionList.from(LIST).filter({ tab: "all", now: NOW }).toArray();
 
         expect(result).toEqual(LIST);
     });
@@ -48,7 +48,7 @@ const NO_EXPIRED_EXCLUSIONS = {
     showClearSearch: false
 };
 
-describe("ExclusionList.emptyState", () => {
+describe("ExclusionList#emptyState", () => {
     it("says No exclusions with Add on an empty Active or All tab, whatever the list holds", () => {
         expect(ExclusionList.emptyState({ total: 0, tab: "active", search: "" })).toEqual(
             NO_EXCLUSIONS
@@ -97,7 +97,7 @@ describe("ExclusionList.emptyState", () => {
     });
 });
 
-describe("ExclusionList.normaliseReason", () => {
+describe("ExclusionList#normaliseReason", () => {
     it("trims the reason and keeps the whitespace inside it", () => {
         expect(ExclusionList.normaliseReason("  On  leave \n")).toBe("On  leave");
     });
@@ -128,9 +128,9 @@ const first = createExclusion({ userId: "user-1", reason: "On leave" });
 const second = createExclusion({ userId: "user-2", endsOn: "2020-01-01T00:00:00.000Z" });
 const third = createExclusion({ userId: "user-3" });
 
-describe("ExclusionList.remove", () => {
+describe("ExclusionList#remove", () => {
     it("drops only the user's entry and keeps every other entry and its order", () => {
-        const result = ExclusionList.remove([first, second, third], "user-2");
+        const result = ExclusionList.from([first, second, third]).remove("user-2").toArray();
 
         expect(result).toEqual([first, third]);
         expect(result[0]).toBe(first);
@@ -138,7 +138,7 @@ describe("ExclusionList.remove", () => {
     });
 
     it("keeps an expired entry of another user", () => {
-        const result = ExclusionList.remove([first, second], "user-1");
+        const result = ExclusionList.from([first, second]).remove("user-1").toArray();
 
         expect(result).toEqual([second]);
         expect(result[0]).toBe(second);
@@ -147,7 +147,7 @@ describe("ExclusionList.remove", () => {
     it("returns an equal new list for a user who is not in it", () => {
         const list = [first, second];
 
-        const result = ExclusionList.remove(list, "user-9");
+        const result = ExclusionList.from(list).remove("user-9").toArray();
 
         expect(result).toEqual(list);
         expect(result).not.toBe(list);
@@ -156,13 +156,13 @@ describe("ExclusionList.remove", () => {
     it("does not change the given list", () => {
         const list = [first, second];
 
-        ExclusionList.remove(list, "user-1");
+        ExclusionList.from(list).remove("user-1").toArray();
 
         expect(list).toEqual([first, second]);
     });
 });
 
-describe("ExclusionList.search", () => {
+describe("ExclusionList#search", () => {
     const ana = createExclusion({ userId: "user-1" });
     const ben = createExclusion({ userId: "user-2" });
     const LIST = [ana, ben];
@@ -172,21 +172,21 @@ describe("ExclusionList.search", () => {
     ]);
 
     it("keeps every row for a blank search", () => {
-        expect(ExclusionList.search(LIST, LABELS, "")).toEqual(LIST);
-        expect(ExclusionList.search(LIST, LABELS, "   ")).toEqual(LIST);
+        expect(ExclusionList.from(LIST).search(LABELS, "").toArray()).toEqual(LIST);
+        expect(ExclusionList.from(LIST).search(LABELS, "   ").toArray()).toEqual(LIST);
     });
 
     it("matches the display name, ignoring case", () => {
-        expect(ExclusionList.search(LIST, LABELS, "BEN")).toEqual([ben]);
-        expect(ExclusionList.search(LIST, LABELS, " kov ")).toEqual([ana]);
+        expect(ExclusionList.from(LIST).search(LABELS, "BEN").toArray()).toEqual([ben]);
+        expect(ExclusionList.from(LIST).search(LABELS, " kov ").toArray()).toEqual([ana]);
     });
 
     it("returns nothing when no name matches", () => {
-        expect(ExclusionList.search(LIST, LABELS, "zed")).toEqual([]);
+        expect(ExclusionList.from(LIST).search(LABELS, "zed").toArray()).toEqual([]);
     });
 });
 
-describe("ExclusionList.sort", () => {
+describe("ExclusionList#sort", () => {
     it("sorts by the name label, ignoring case", () => {
         const list = [
             createExclusion({ userId: "user-c" }),
@@ -199,7 +199,7 @@ describe("ExclusionList.sort", () => {
             ["user-c", "Ana Kovač"]
         ]);
 
-        const result = ExclusionList.sort(list, labels);
+        const result = ExclusionList.from(list).sort(labels).toArray();
 
         const ids = result.map(exclusion => exclusion.userId);
         expect(ids).toEqual(["user-c", "user-a", "user-b"]);
@@ -217,7 +217,7 @@ describe("ExclusionList.sort", () => {
             ["user-x", "deleted user"]
         ]);
 
-        const result = ExclusionList.sort(list, labels);
+        const result = ExclusionList.from(list).sort(labels).toArray();
 
         const ids = result.map(exclusion => exclusion.userId);
         expect(ids).toEqual(["user-x", "user-y", "user-z"]);
@@ -230,7 +230,7 @@ describe("ExclusionList.sort", () => {
         ];
         const labels = new Map([["user-1", "Ana"]]);
 
-        const result = ExclusionList.sort(list, labels);
+        const result = ExclusionList.from(list).sort(labels).toArray();
 
         const ids = result.map(exclusion => exclusion.userId);
         expect(ids).toEqual(["user-1", "b-raw-id"]);
@@ -245,7 +245,7 @@ describe("ExclusionList.sort", () => {
             ["user-b", "Bea"]
         ]);
 
-        const result = ExclusionList.sort(list, labels);
+        const result = ExclusionList.from(list).sort(labels).toArray();
 
         expect(result).not.toBe(list);
         expect(result[0]).toBe(second);
@@ -253,7 +253,7 @@ describe("ExclusionList.sort", () => {
     });
 });
 
-describe("ExclusionList.upsert", () => {
+describe("ExclusionList#upsert", () => {
     const first = createExclusion({ userId: "user-1", reason: "On leave" });
     const second = createExclusion({ userId: "user-2", endsOn: "2020-01-01T00:00:00.000Z" });
     const third = createExclusion({ userId: "user-3" });
@@ -262,7 +262,7 @@ describe("ExclusionList.upsert", () => {
         const list = [first, second];
         const added = createExclusion({ userId: "user-9", reason: "Busy" });
 
-        const result = ExclusionList.upsert(list, added);
+        const result = ExclusionList.from(list).upsert(added).toArray();
 
         expect(result).toEqual([first, second, added]);
         expect(result[0]).toBe(first);
@@ -274,7 +274,7 @@ describe("ExclusionList.upsert", () => {
         const list = [first, second, third];
         const edited = createExclusion({ userId: "user-2", reason: "Back on Monday" });
 
-        const result = ExclusionList.upsert(list, edited);
+        const result = ExclusionList.from(list).upsert(edited).toArray();
 
         expect(result).toEqual([first, edited, third]);
         expect(result[0]).toBe(first);
@@ -286,7 +286,7 @@ describe("ExclusionList.upsert", () => {
         const list = [first, second];
         const edited = createExclusion({ userId: "user-1", reason: "Changed" });
 
-        const result = ExclusionList.upsert(list, edited);
+        const result = ExclusionList.from(list).upsert(edited).toArray();
 
         expect(result).not.toBe(list);
         expect(list).toEqual([first, second]);
@@ -294,6 +294,6 @@ describe("ExclusionList.upsert", () => {
     });
 
     it("adds to an empty list", () => {
-        expect(ExclusionList.upsert([], first)).toEqual([first]);
+        expect(ExclusionList.from([]).upsert(first).toArray()).toEqual([first]);
     });
 });

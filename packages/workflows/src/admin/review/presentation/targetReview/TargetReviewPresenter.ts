@@ -201,7 +201,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
                 changed = await params.contentReloader.reload();
             } catch {}
             if (changed && generation === this.generation) {
-                const notice = TargetReviewStep.contentNotice(finished);
+                const notice = TargetReviewStep.of(finished).contentNotice();
                 this.setContentNotice(notice);
             }
         }

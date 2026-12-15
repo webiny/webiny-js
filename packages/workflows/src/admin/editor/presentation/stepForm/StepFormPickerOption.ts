@@ -116,14 +116,6 @@ export class StepFormPickerOption {
         return { ...base, muted: false, disabled: false, icon: null };
     }
 
-    public static filter(options: PickerOption[], query: string): PickerOption[] {
-        const needle = query.trim().toLowerCase();
-        if (needle === "") {
-            return options;
-        }
-        return options.filter(option => option.label.toLowerCase().includes(needle));
-    }
-
     public static selection(params: ReferenceSelectionParams): PickerOption | null {
         const { id, kind, known, references, referencesStatus } = params;
         if (id === null) {

@@ -1,4 +1,5 @@
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
+import type { TargetReviewKind } from "./abstractions.js";
 import type { TargetReviewFailureKind } from "./abstractions.js";
 import type { ReviewContentNoticeVm } from "./abstractions.js";
 import type { TargetReviewOpenAction } from "./abstractions.js";
@@ -37,9 +38,10 @@ export class TargetReviewViewModel {
         const withFlags = input.status === "active" ? input.review : null;
         const review = withFlags ? withFlags.review : null;
         const flags = withFlags ? withFlags.flags : null;
-        const display = review ? TargetReviewFacts.displayStep(review) : null;
+        const facts = review ? TargetReviewFacts.of(review) : null;
+        const display = facts ? facts.displayStep() : null;
 
-        const reviewKind = TargetReviewFacts.kind(input.status, review);
+        const reviewKind: TargetReviewKind = facts ? facts.kind(input.status) : "none";
         const rules = TargetReviewEditorRules.of({
             status: input.status,
             reviewKind,
@@ -89,12 +91,13 @@ export class TargetReviewViewModel {
         let stepStateTag: TargetReviewTag | null = null;
         let stepStateTooltip: string | null = null;
         if (display && review && review.state === ReviewState.InProgress) {
-            const running = TargetReviewStep.isRunning(display.step);
+            const displayStep = TargetReviewStep.of(display.step);
+            const running = displayStep.isRunning();
             stepMeta = `Step ${display.index + 1} of ${display.total}: ${display.step.title}`;
-            ownerName = TargetReviewStep.ownerLabel(display.step);
+            ownerName = displayStep.ownerLabel();
             stepColor = display.step.color;
             stepStateTag = ReviewStateTag.forStep(display.step.state, running);
-            stepStateTooltip = TargetReviewStep.tagTooltip(display.step);
+            stepStateTooltip = displayStep.tagTooltip();
         }
 
         return {
@@ -112,7 +115,7 @@ export class TargetReviewViewModel {
             stepMeta,
             stepColor,
             ownerName,
-            progress: review ? TargetReviewFacts.progress(review) : null,
+            progress: facts ? facts.progress() : null,
             actions,
             allowsEditing: rules.allowsEditing,
             allowsPublishing: rules.allowsPublishing,
@@ -142,7 +145,7 @@ export class TargetReviewViewModel {
             return "cancel";
         }
 
-        const display = TargetReviewFacts.displayStep(review);
+        const display = TargetReviewFacts.of(review).displayStep();
         if (display && display.step.state === StepState.Awaiting) {
             return "hourglass_empty";
         }

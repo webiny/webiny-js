@@ -191,7 +191,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         const reason = ExclusionList.normaliseReason(this.reason);
         const entry: WorkflowExclusion = { userId, reason, endsOn };
         const list = source.getExclusions();
-        const exclusions = ExclusionList.upsert(list, entry);
+        const exclusions = ExclusionList.from(list).upsert(entry).toArray();
         const change = this.mode;
         const user = this.pickedUser;
         const toast = change === "add" ? ADDED_TOAST : UPDATED_TOAST;

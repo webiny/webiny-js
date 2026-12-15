@@ -61,7 +61,7 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
         }
         this.alert = null;
         const list = source.getExclusions();
-        const exclusions = ExclusionList.remove(list, userId);
+        const exclusions = ExclusionList.from(list).remove(userId).toArray();
         const token = this.runToken;
         this.removing = true;
 

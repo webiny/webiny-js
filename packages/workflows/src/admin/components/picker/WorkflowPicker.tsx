@@ -42,9 +42,10 @@ export const WorkflowPicker = (props: WorkflowPickerProps) => {
     const anyAsValue = props.anyAsValue ?? false;
     const [query, setQuery] = useState("");
 
-    const limited = PickerOptions.limit(options);
+    const pickerOptions = PickerOptions.from(options);
+    const limited = pickerOptions.limit();
     const ids = value === null ? [] : [value];
-    const chosen = PickerOptions.resolveSelection(ids, selected ? [selected] : [], options);
+    const chosen = pickerOptions.resolve(ids, selected ? [selected] : []);
     const commandOptions = PickerOptions.commandOptions(
         chosen,
         limited.options,

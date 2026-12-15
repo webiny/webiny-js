@@ -1,5 +1,4 @@
 import type { ReviewListRow } from "~/admin/review/domain/types.js";
-import type { ReviewActor } from "~/admin/review/domain/types.js";
 import type { TargetReviewActionVm } from "~/admin/review/presentation/targetReview/abstractions.js";
 import { TargetReviewActions } from "~/admin/review/presentation/targetReview/TargetReviewActions.js";
 import type React from "react";
@@ -26,7 +25,14 @@ export class ReviewListRowView {
         [ReviewState.Overridden]: "Force published"
     };
 
-    static actions(row: ReviewListRow): TargetReviewActionVm[] {
+    private constructor(private readonly row: ReviewListRow) {}
+
+    static of(row: ReviewListRow): ReviewListRowView {
+        return new ReviewListRowView(row);
+    }
+
+    actions(): TargetReviewActionVm[] {
+        const row = this.row;
         const actions = TargetReviewActions.of({
             flags: row.flags,
             stepId: row.stepId,
@@ -45,7 +51,8 @@ export class ReviewListRowView {
         });
     }
 
-    static binding(provider: IReviewRowProvider | null, row: ReviewListRow): ResolvedRowBinding {
+    binding(provider: IReviewRowProvider | null): ResolvedRowBinding {
+        const row = this.row;
         const binding = provider ? provider.getBinding(row.namespace) : null;
         if (!binding) {
             return {
@@ -78,11 +85,10 @@ export class ReviewListRowView {
         };
     }
 
-    static ownerLabel(
-        owner: ReviewActor | null,
-        stepTitle: string | null,
-        stepState: StepState | null
-    ): string | null {
+    ownerLabel(): string | null {
+        const owner = this.row.owner;
+        const stepTitle = this.row.stepTitle;
+        const stepState = this.row.stepState;
         if (!owner) {
             if (stepState === StepState.Awaiting) {
                 return "Team pool";
@@ -99,7 +105,8 @@ export class ReviewListRowView {
         return ReviewListRowView.LABELS[state];
     }
 
-    static hasChanged(previous: ReviewListRow, next: ReviewListRow): boolean {
+    hasChangedFrom(previous: ReviewListRow): boolean {
+        const next = this.row;
         const previousOwner = previous.owner ? previous.owner.id : null;
         const nextOwner = next.owner ? next.owner.id : null;
 
@@ -112,11 +119,8 @@ export class ReviewListRowView {
         );
     }
 
-    static isBeyondRefetchWindow(
-        row: ReviewListRow,
-        lastReturned: ReviewListRow | null,
-        sort: ReviewListSort
-    ): boolean {
+    isBeyondRefetchWindow(lastReturned: ReviewListRow | null, sort: ReviewListSort): boolean {
+        const row = this.row;
         if (!lastReturned) {
             return true;
         }

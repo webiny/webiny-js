@@ -310,7 +310,7 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        this._sort = ReviewListSorting.toggle(this._sort, field);
+        this._sort = ReviewListSorting.from(this._sort).toggle(field).toValue();
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
@@ -633,14 +633,14 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             known.add(entry.row.reviewId);
             const updated = incomingById.get(entry.row.reviewId);
             if (updated) {
-                const highlighted = ReviewListRowView.hasChanged(entry.row, updated);
+                const highlighted = ReviewListRowView.of(updated).hasChangedFrom(entry.row);
                 entries.push({ row: updated, highlighted });
                 return;
             }
 
             const outsideWindow =
                 listed.meta.hasMoreItems &&
-                ReviewListRowView.isBeyondRefetchWindow(entry.row, lastReturned, this._sort);
+                ReviewListRowView.of(entry.row).isBeyondRefetchWindow(lastReturned, this._sort);
             if (outsideWindow) {
                 keptBeyondWindow = true;
                 entries.push({ row: entry.row, highlighted: false });
@@ -684,11 +684,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
     private toRowVm(entry: ReviewListEntry, now: Date): ReviewListRowVm {
         const row = entry.row;
-        const resolved = ReviewListRowView.binding(this.rowProvider, row);
+        const view = ReviewListRowView.of(row);
+        const resolved = view.binding(this.rowProvider);
 
         let actions: TargetReviewActionVm[] = [];
         if (resolved.binding) {
-            actions = ReviewListRowView.actions(row);
+            actions = view.actions();
         }
 
         const stepStateTag = ReviewStateTag.forRow(row);
@@ -702,9 +703,9 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             stepColor: row.stepColor,
             stepStateLabel: stepStateTag.label,
             stepStateVariant: stepStateTag.variant,
-            ownerLabel: ReviewListRowView.ownerLabel(row.owner, row.stepTitle, row.stepState),
+            ownerLabel: view.ownerLabel(),
             requesterName: row.requester.displayName,
-            lastChange: ReviewTime.lastChange(row.lastChangedOn, now),
+            lastChange: ReviewTime.parse(row.lastChangedOn).lastChange(now),
             contentTypeLabel: resolved.contentTypeLabel,
             contentTypeIcon: resolved.contentTypeIcon,
             contentUrl: resolved.contentUrl,

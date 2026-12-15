@@ -14,7 +14,7 @@ describe("TargetReviewStep.isRunning", () => {
             owner: createActor({ type: "ai" })
         });
 
-        expect(TargetReviewStep.isRunning(step)).toBe(true);
+        expect(TargetReviewStep.of(step).isRunning()).toBe(true);
     });
 
     it("is true for an in-review step owned by an automation", () => {
@@ -23,7 +23,7 @@ describe("TargetReviewStep.isRunning", () => {
             owner: createActor({ type: "automation" })
         });
 
-        expect(TargetReviewStep.isRunning(step)).toBe(true);
+        expect(TargetReviewStep.of(step).isRunning()).toBe(true);
     });
 
     it("is false for an in-review step owned by a person", () => {
@@ -32,13 +32,13 @@ describe("TargetReviewStep.isRunning", () => {
             owner: createActor({ type: "user" })
         });
 
-        expect(TargetReviewStep.isRunning(step)).toBe(false);
+        expect(TargetReviewStep.of(step).isRunning()).toBe(false);
     });
 
     it("is false for an in-review step without an owner", () => {
         const step = createStep({ state: StepState.InReview, owner: null });
 
-        expect(TargetReviewStep.isRunning(step)).toBe(false);
+        expect(TargetReviewStep.of(step).isRunning()).toBe(false);
     });
 
     it.each([
@@ -50,6 +50,6 @@ describe("TargetReviewStep.isRunning", () => {
     ])("is false for a %s step even with an AI owner", state => {
         const step = createStep({ state, owner: createActor({ type: "ai" }) });
 
-        expect(TargetReviewStep.isRunning(step)).toBe(false);
+        expect(TargetReviewStep.of(step).isRunning()).toBe(false);
     });
 });

@@ -13,15 +13,15 @@ const createOptions = (count: number): PickerOption[] => {
     });
 };
 
-describe("PickerOptions.limit", () => {
+describe("PickerOptions#limit", () => {
     it("returns an empty list as it is", () => {
-        expect(PickerOptions.limit([])).toEqual({ options: [], hasMore: false });
+        expect(PickerOptions.from([]).limit()).toEqual({ options: [], hasMore: false });
     });
 
     it("returns 50 options or fewer as they are", () => {
         const options = createOptions(50);
 
-        const limited = PickerOptions.limit(options);
+        const limited = PickerOptions.from(options).limit();
 
         expect(limited.options).toHaveLength(50);
         expect(limited.hasMore).toBe(false);
@@ -30,7 +30,7 @@ describe("PickerOptions.limit", () => {
     it("cuts more than 50 options to the first 50 and says there are more", () => {
         const options = createOptions(51);
 
-        const limited = PickerOptions.limit(options);
+        const limited = PickerOptions.from(options).limit();
 
         expect(limited.options).toHaveLength(50);
         expect(limited.options[0].id).toBe("id-0");
@@ -168,7 +168,7 @@ describe("PickerOptions.emptyMessage", () => {
     });
 });
 
-describe("PickerOptions.resolveSelection", () => {
+describe("PickerOptions#resolve", () => {
     const legal = createPickerOption({ id: "t1", label: "Legal" });
     const press = createPickerOption({
         id: "t2",
@@ -178,23 +178,23 @@ describe("PickerOptions.resolveSelection", () => {
     });
 
     it("returns nothing for no ids", () => {
-        expect(PickerOptions.resolveSelection([], [legal], [press])).toEqual([]);
+        expect(PickerOptions.from([press]).resolve([], [legal])).toEqual([]);
     });
 
     it("prefers the selected item over the search result with the same id", () => {
         const renamed: PickerOption = { ...legal, label: "Legal team" };
 
-        const chosen = PickerOptions.resolveSelection(["t1"], [legal], [renamed]);
+        const chosen = PickerOptions.from([renamed]).resolve(["t1"], [legal]);
 
         expect(chosen).toEqual([legal]);
     });
 
     it("falls back to the search result", () => {
-        expect(PickerOptions.resolveSelection(["t2"], [legal], [press])).toEqual([press]);
+        expect(PickerOptions.from([press]).resolve(["t2"], [legal])).toEqual([press]);
     });
 
     it("returns an unknown item for an id nobody knows", () => {
-        expect(PickerOptions.resolveSelection(["t9"], [legal], [press])).toEqual([
+        expect(PickerOptions.from([press]).resolve(["t9"], [legal])).toEqual([
             createPickerOption({
                 id: "t9",
                 label: "Unknown item",
@@ -204,8 +204,33 @@ describe("PickerOptions.resolveSelection", () => {
     });
 
     it("keeps the order of the ids", () => {
-        const chosen = PickerOptions.resolveSelection(["t2", "t9", "t1"], [legal], [press]);
+        const chosen = PickerOptions.from([press]).resolve(["t2", "t9", "t1"], [legal]);
 
         expect(chosen.map(option => option.id)).toEqual(["t2", "t9", "t1"]);
+    });
+});
+
+describe("PickerOptions#filter", () => {
+    const options = [
+        createPickerOption({ id: "f1", label: "/Campaigns" }),
+        createPickerOption({ id: "f2", label: "/Partners" }),
+        createPickerOption({ id: "f3", label: "/Campaigns/Spring" })
+    ];
+
+    it("returns every option for an empty or blank search", () => {
+        expect(PickerOptions.from(options).filter("").toArray()).toEqual(options);
+        expect(PickerOptions.from(options).filter("   ").toArray()).toEqual(options);
+    });
+
+    it("matches the label case-insensitively and keeps the order", () => {
+        const campaigns = PickerOptions.from(options).filter("CAMP").toArray();
+        const partners = PickerOptions.from(options).filter(" part ").toArray();
+
+        expect(campaigns.map(option => option.id)).toEqual(["f1", "f3"]);
+        expect(partners.map(option => option.id)).toEqual(["f2"]);
+    });
+
+    it("returns nothing when nothing matches", () => {
+        expect(PickerOptions.from(options).filter("zzz").toArray()).toEqual([]);
     });
 });

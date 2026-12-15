@@ -31,23 +31,24 @@ export class ReviewTime {
         timeZoneName: "short"
     });
 
-    static timeOfDay(date: Date): string {
-        const hours = ReviewTime.pad(date.getHours());
-        const minutes = ReviewTime.pad(date.getMinutes());
+    private constructor(private readonly date: Date) {}
+
+    static parse(iso: string): ReviewTime {
+        return new ReviewTime(new Date(iso));
+    }
+
+    static fromDate(date: Date): ReviewTime {
+        return new ReviewTime(date);
+    }
+
+    timeOfDay(): string {
+        const hours = ReviewTime.pad(this.date.getHours());
+        const minutes = ReviewTime.pad(this.date.getMinutes());
         return `${hours}:${minutes}`;
     }
 
-    static startOfDay(date: Date): number {
-        const year = date.getFullYear();
-        const month = date.getMonth();
-        const day = date.getDate();
-        const midnight = new Date(year, month, day);
-        return midnight.getTime();
-    }
-
-    static lastChange(isoDate: string, now: Date): string {
-        const changed = new Date(isoDate);
-        const elapsed = now.getTime() - changed.getTime();
+    lastChange(now: Date): string {
+        const elapsed = now.getTime() - this.date.getTime();
 
         if (Number.isNaN(elapsed)) {
             return "";
@@ -62,24 +63,19 @@ export class ReviewTime {
             return `${Math.floor(elapsed / ReviewTime.HOUR)} h ago`;
         }
 
-        const startOfNow = ReviewTime.startOfDay(now);
-        const startOfChanged = ReviewTime.startOfDay(changed);
-        const days = Math.round((startOfNow - startOfChanged) / ReviewTime.DAY);
+        const days = this.daysBefore(now);
         if (days <= 1) {
             return "Yesterday";
         }
         return `${days} days ago`;
     }
 
-    static formatted(iso: string, now: Date): string {
-        const date = new Date(iso);
-        if (Number.isNaN(date.getTime())) {
+    formatted(now: Date): string {
+        if (Number.isNaN(this.date.getTime())) {
             return "";
         }
-        const time = ReviewTime.timeOfDay(date);
-        const startOfNow = ReviewTime.startOfDay(now);
-        const startOfDate = ReviewTime.startOfDay(date);
-        const days = Math.round((startOfNow - startOfDate) / ReviewTime.DAY);
+        const time = this.timeOfDay();
+        const days = this.daysBefore(now);
 
         if (days === 0) {
             return time;
@@ -88,20 +84,33 @@ export class ReviewTime {
             return `Yesterday ${time}`;
         }
 
-        const day = `${date.getDate()} ${ReviewTime.MONTHS[date.getMonth()]}`;
-        if (date.getFullYear() === now.getFullYear()) {
+        const day = `${this.date.getDate()} ${ReviewTime.MONTHS[this.date.getMonth()]}`;
+        if (this.date.getFullYear() === now.getFullYear()) {
             return `${day}, ${time}`;
         }
-        return `${day} ${date.getFullYear()}, ${time}`;
+        return `${day} ${this.date.getFullYear()}, ${time}`;
     }
 
-    static full(iso: string): string {
-        const date = new Date(iso);
-        if (Number.isNaN(date.getTime())) {
+    full(): string {
+        if (Number.isNaN(this.date.getTime())) {
             return "";
         }
-        const formatted = ReviewTime.FULL_FORMAT.format(date);
+        const formatted = ReviewTime.FULL_FORMAT.format(this.date);
         return formatted.replace(",", "");
+    }
+
+    private daysBefore(now: Date): number {
+        const startOfNow = ReviewTime.fromDate(now).startOfDay();
+        const startOfThis = this.startOfDay();
+        return Math.round((startOfNow - startOfThis) / ReviewTime.DAY);
+    }
+
+    private startOfDay(): number {
+        const year = this.date.getFullYear();
+        const month = this.date.getMonth();
+        const day = this.date.getDate();
+        const midnight = new Date(year, month, day);
+        return midnight.getTime();
     }
 
     private static pad(value: number): string {

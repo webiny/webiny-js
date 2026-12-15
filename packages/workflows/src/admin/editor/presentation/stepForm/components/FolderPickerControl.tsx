@@ -6,6 +6,7 @@ import { Button } from "@webiny/admin-ui";
 import { FormComponentNote } from "@webiny/admin-ui";
 import type { PickerSize } from "~/admin/components/picker/PickerSize.js";
 import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
+import { PickerOptions } from "~/admin/components/picker/PickerOptions.js";
 import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../assignmentFormMessages.js";
 import { StepFormPickerOption } from "../StepFormPickerOption.js";
@@ -46,7 +47,7 @@ export const FolderPickerControl = createReactiveComponent(function FolderPicker
     }
 
     const options = folders.items.map(StepFormPickerOption.forFolder);
-    const shown = StepFormPickerOption.filter(options, query);
+    const shown = PickerOptions.from(options).filter(query).toArray();
     const selected = StepFormPickerOption.selection({
         id: value,
         kind: "folder",

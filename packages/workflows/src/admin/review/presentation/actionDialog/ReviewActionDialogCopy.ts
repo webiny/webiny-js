@@ -81,7 +81,7 @@ export class ReviewActionDialogCopy {
         }
 
         if (kind === "takeOver") {
-            const owner = step ? TargetReviewStep.ownerLabel(step) : "";
+            const owner = step ? TargetReviewStep.of(step).ownerLabel() : "";
             const firstName = owner.split(" ")[0];
             const ownerIsPerson =
                 step !== undefined && step.owner !== null && step.owner.type === "user";
@@ -164,7 +164,7 @@ export class ReviewActionDialogCopy {
     static cancelBody(review: Review): string {
         const body = `Review progress on “${review.title}” is lost and editing is unlocked for the requester.`;
         const current = review.steps.find(step => step.id === review.currentStepId);
-        if (current && TargetReviewStep.isRunning(current)) {
+        if (current && TargetReviewStep.of(current).isRunning()) {
             return `${body} ${current.title} is running and will be stopped.`;
         }
         return body;
@@ -182,7 +182,7 @@ export class ReviewActionDialogCopy {
         if (step && step.finishedOn !== null) {
             const finishedOn = new Date(step.finishedOn);
             if (!Number.isNaN(finishedOn.getTime())) {
-                failedAt = ReviewTime.timeOfDay(finishedOn);
+                failedAt = ReviewTime.fromDate(finishedOn).timeOfDay();
             }
         }
 

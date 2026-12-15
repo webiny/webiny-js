@@ -66,7 +66,7 @@ export class ReviewActionConflict {
             };
         }
 
-        const time = ReviewTime.formatted(review.lastChangedOn, now);
+        const time = ReviewTime.parse(review.lastChangedOn).formatted(now);
 
         if (review.state === ReviewState.Cancelled || !review.isActive) {
             return {
@@ -83,9 +83,9 @@ export class ReviewActionConflict {
             };
         }
 
-        const name = TargetReviewStep.ownerLabel(step);
+        const name = TargetReviewStep.of(step).ownerLabel();
 
-        if (kind === "restart" && TargetReviewStep.isRunning(step)) {
+        if (kind === "restart" && TargetReviewStep.of(step).isRunning()) {
             return {
                 title: ReviewActionConflict.TITLE,
                 message: `Someone restarted “${step.title}” at ${time}. It is running again, so your ${noun} was not saved.`

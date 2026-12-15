@@ -13,8 +13,15 @@ export interface DisplayStep {
 }
 
 export class TargetReviewFacts {
-    static kind(status: TargetReviewStatus, review: Review | null): TargetReviewKind {
-        if (status !== "active" || review === null) {
+    private constructor(private readonly review: Review) {}
+
+    static of(review: Review): TargetReviewFacts {
+        return new TargetReviewFacts(review);
+    }
+
+    kind(status: TargetReviewStatus): TargetReviewKind {
+        const review = this.review;
+        if (status !== "active") {
             return "none";
         }
         if (review.state === ReviewState.Approved) {
@@ -32,13 +39,15 @@ export class TargetReviewFacts {
         return "none";
     }
 
-    static progress(review: Review): TargetReviewProgressVm {
+    progress(): TargetReviewProgressVm {
+        const review = this.review;
         const approved = review.steps.filter(step => step.state === StepState.Approved).length;
 
         return { approved, total: review.steps.length };
     }
 
-    static displayStep(review: Review): DisplayStep | null {
+    displayStep(): DisplayStep | null {
+        const review = this.review;
         const steps = review.steps;
         if (steps.length === 0) {
             return null;

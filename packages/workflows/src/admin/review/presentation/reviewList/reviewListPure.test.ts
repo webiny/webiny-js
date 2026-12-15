@@ -25,25 +25,33 @@ const row = (overrides: ReviewListItemOverrides = {}) => {
 
 describe("review list pure functions", () => {
     it("flips the active sort and starts another field ascending", () => {
-        expect(ReviewListSorting.toggle("lastChangedOn_ASC", "lastChangedOn")).toBe(
+        expect(ReviewListSorting.from("lastChangedOn_ASC").toggle("lastChangedOn").toValue()).toBe(
             "lastChangedOn_DESC"
         );
-        expect(ReviewListSorting.toggle("lastChangedOn_DESC", "lastChangedOn")).toBe(
+        expect(ReviewListSorting.from("lastChangedOn_DESC").toggle("lastChangedOn").toValue()).toBe(
             "lastChangedOn_ASC"
         );
-        expect(ReviewListSorting.toggle("lastChangedOn_DESC", "title")).toBe("title_ASC");
-        expect(ReviewListSorting.toggle("title_ASC", "title")).toBe("title_DESC");
-        expect(ReviewListSorting.toggle("title_DESC", "title")).toBe("title_ASC");
-        expect(ReviewListSorting.toggle("title_DESC", "lastChangedOn")).toBe("lastChangedOn_ASC");
+        expect(ReviewListSorting.from("lastChangedOn_DESC").toggle("title").toValue()).toBe(
+            "title_ASC"
+        );
+        expect(ReviewListSorting.from("title_ASC").toggle("title").toValue()).toBe("title_DESC");
+        expect(ReviewListSorting.from("title_DESC").toggle("title").toValue()).toBe("title_ASC");
+        expect(ReviewListSorting.from("title_DESC").toggle("lastChangedOn").toValue()).toBe(
+            "lastChangedOn_ASC"
+        );
     });
 
     it("gives the table exactly one sorted column for the list's sort", () => {
-        expect(ReviewListSorting.tableSorting("title_ASC")).toEqual([{ id: "title", desc: false }]);
-        expect(ReviewListSorting.tableSorting("title_DESC")).toEqual([{ id: "title", desc: true }]);
-        expect(ReviewListSorting.tableSorting("lastChangedOn_ASC")).toEqual([
+        expect(ReviewListSorting.from("title_ASC").toTable()).toEqual([
+            { id: "title", desc: false }
+        ]);
+        expect(ReviewListSorting.from("title_DESC").toTable()).toEqual([
+            { id: "title", desc: true }
+        ]);
+        expect(ReviewListSorting.from("lastChangedOn_ASC").toTable()).toEqual([
             { id: "lastChange", desc: false }
         ]);
-        expect(ReviewListSorting.tableSorting("lastChangedOn_DESC")).toEqual([
+        expect(ReviewListSorting.from("lastChangedOn_DESC").toTable()).toEqual([
             { id: "lastChange", desc: true }
         ]);
     });
@@ -128,54 +136,95 @@ describe("review list pure functions", () => {
             type: "automation"
         });
 
-        expect(ReviewListRowView.ownerLabel(user, "Editorial check", StepState.InReview)).toBe(
-            "Marko Babić"
-        );
-        expect(ReviewListRowView.ownerLabel(ai, "AI review", StepState.InReview)).toBe("AI review");
         expect(
-            ReviewListRowView.ownerLabel(automation, "Notify web team", StepState.InReview)
+            ReviewListRowView.of({
+                ...row(),
+                owner: user,
+                stepTitle: "Editorial check",
+                stepState: StepState.InReview
+            }).ownerLabel()
+        ).toBe("Marko Babić");
+        expect(
+            ReviewListRowView.of({
+                ...row(),
+                owner: ai,
+                stepTitle: "AI review",
+                stepState: StepState.InReview
+            }).ownerLabel()
+        ).toBe("AI review");
+        expect(
+            ReviewListRowView.of({
+                ...row(),
+                owner: automation,
+                stepTitle: "Notify web team",
+                stepState: StepState.InReview
+            }).ownerLabel()
         ).toBe("Notify web team");
-        expect(ReviewListRowView.ownerLabel(automation, null, StepState.InReview)).toBe(
-            "Send webhook"
-        );
+        expect(
+            ReviewListRowView.of({
+                ...row(),
+                owner: automation,
+                stepTitle: null,
+                stepState: StepState.InReview
+            }).ownerLabel()
+        ).toBe("Send webhook");
     });
 
     it("shows Team pool for an awaiting step without an owner, nothing otherwise (README 8)", () => {
-        expect(ReviewListRowView.ownerLabel(null, "Legal sign-off", StepState.Awaiting)).toBe(
-            "Team pool"
-        );
-        expect(ReviewListRowView.ownerLabel(null, "Legal sign-off", StepState.Pending)).toBeNull();
-        expect(ReviewListRowView.ownerLabel(null, null, null)).toBeNull();
+        expect(
+            ReviewListRowView.of({
+                ...row(),
+                owner: null,
+                stepTitle: "Legal sign-off",
+                stepState: StepState.Awaiting
+            }).ownerLabel()
+        ).toBe("Team pool");
+        expect(
+            ReviewListRowView.of({
+                ...row(),
+                owner: null,
+                stepTitle: "Legal sign-off",
+                stepState: StepState.Pending
+            }).ownerLabel()
+        ).toBeNull();
+        expect(
+            ReviewListRowView.of({
+                ...row(),
+                owner: null,
+                stepTitle: null,
+                stepState: null
+            }).ownerLabel()
+        ).toBeNull();
     });
 
     it("formats the last change (README 8)", () => {
         const now = new Date(2026, 9, 16, 12, 0, 0);
 
-        expect(ReviewTime.lastChange(new Date(2026, 9, 16, 11, 59, 40).toISOString(), now)).toBe(
-            "Just now"
-        );
-        expect(ReviewTime.lastChange(new Date(2026, 9, 16, 11, 48).toISOString(), now)).toBe(
+        expect(
+            ReviewTime.parse(new Date(2026, 9, 16, 11, 59, 40).toISOString()).lastChange(now)
+        ).toBe("Just now");
+        expect(ReviewTime.parse(new Date(2026, 9, 16, 11, 48).toISOString()).lastChange(now)).toBe(
             "12 min ago"
         );
-        expect(ReviewTime.lastChange(new Date(2026, 9, 16, 9, 0).toISOString(), now)).toBe(
+        expect(ReviewTime.parse(new Date(2026, 9, 16, 9, 0).toISOString()).lastChange(now)).toBe(
             "3 h ago"
         );
-        expect(ReviewTime.lastChange(new Date(2026, 9, 15, 9, 0).toISOString(), now)).toBe(
+        expect(ReviewTime.parse(new Date(2026, 9, 15, 9, 0).toISOString()).lastChange(now)).toBe(
             "Yesterday"
         );
-        expect(ReviewTime.lastChange(new Date(2026, 9, 13, 9, 0).toISOString(), now)).toBe(
+        expect(ReviewTime.parse(new Date(2026, 9, 13, 9, 0).toISOString()).lastChange(now)).toBe(
             "3 days ago"
         );
-        expect(ReviewTime.lastChange(new Date(2026, 9, 17, 9, 0).toISOString(), now)).toBe(
+        expect(ReviewTime.parse(new Date(2026, 9, 17, 9, 0).toISOString()).lastChange(now)).toBe(
             "Just now"
         );
-        expect(ReviewTime.lastChange("not a date", now)).toBe("");
+        expect(ReviewTime.parse("not a date").lastChange(now)).toBe("");
     });
 
     it("builds the list actions from the flags only, through TargetReviewActions.of", () => {
-        expect(ReviewListRowView.actions(row())).toEqual([]);
+        expect(ReviewListRowView.of(row()).actions()).toEqual([]);
 
-        const actions = ReviewListRowView.actions(
+        const actions = ReviewListRowView.of(
             row({
                 stepId: "step-9",
                 flags: {
@@ -187,7 +236,7 @@ describe("review list pure functions", () => {
                     canReject: true
                 }
             })
-        );
+        ).actions();
 
         expect(actions.map(action => action.kind).sort()).toEqual([
             "cancel",
@@ -202,18 +251,18 @@ describe("review list pure functions", () => {
 
     it("offers Restart on a failed step only with canRestart", () => {
         expect(
-            ReviewListRowView.actions(
-                row({ stepState: StepState.Failed, flags: { canCancel: true } })
-            ).map(action => action.kind)
+            ReviewListRowView.of(row({ stepState: StepState.Failed, flags: { canCancel: true } }))
+                .actions()
+                .map(action => action.kind)
         ).toEqual(["cancel"]);
 
-        const actions = ReviewListRowView.actions(
+        const actions = ReviewListRowView.of(
             row({
                 stepId: "step-4",
                 stepState: StepState.Failed,
                 flags: { canRestart: true, canCancel: true }
             })
-        );
+        ).actions();
 
         expect(actions.map(action => action.kind)).toEqual(["cancel", "restart"]);
         expect(actions.find(action => action.kind === "restart")).toEqual({
@@ -355,25 +404,29 @@ describe("review list pure functions", () => {
     it("detects a changed row by step, state, owner, review state and last change", () => {
         const base = row({ id: "r1" });
 
-        expect(ReviewListRowView.hasChanged(base, row({ id: "r1" }))).toBe(false);
-        expect(ReviewListRowView.hasChanged(base, row({ id: "r1", stepId: "step-2" }))).toBe(true);
+        expect(ReviewListRowView.of(row({ id: "r1" })).hasChangedFrom(base)).toBe(false);
+        expect(ReviewListRowView.of(row({ id: "r1", stepId: "step-2" })).hasChangedFrom(base)).toBe(
+            true
+        );
         expect(
-            ReviewListRowView.hasChanged(base, row({ id: "r1", stepState: StepState.InReview }))
+            ReviewListRowView.of(row({ id: "r1", stepState: StepState.InReview })).hasChangedFrom(
+                base
+            )
         ).toBe(true);
         expect(
-            ReviewListRowView.hasChanged(
-                base,
+            ReviewListRowView.of(
                 row({ id: "r1", owner: createActor({ id: "u9", displayName: "X" }) })
+            ).hasChangedFrom(base)
+        ).toBe(true);
+        expect(
+            ReviewListRowView.of(row({ id: "r1", state: ReviewState.Approved })).hasChangedFrom(
+                base
             )
         ).toBe(true);
         expect(
-            ReviewListRowView.hasChanged(base, row({ id: "r1", state: ReviewState.Approved }))
-        ).toBe(true);
-        expect(
-            ReviewListRowView.hasChanged(
-                base,
+            ReviewListRowView.of(
                 row({ id: "r1", lastChangedOn: "2026-10-17T10:00:00.000Z" })
-            )
+            ).hasChangedFrom(base)
         ).toBe(true);
     });
 
@@ -381,29 +434,30 @@ describe("review list pure functions", () => {
         const early = row({ id: "early", lastChangedOn: "2026-10-16T08:00:00.000Z" });
         const late = row({ id: "late", lastChangedOn: "2026-10-16T09:00:00.000Z" });
 
-        expect(ReviewListRowView.isBeyondRefetchWindow(late, early, "lastChangedOn_ASC")).toBe(
+        expect(ReviewListRowView.of(late).isBeyondRefetchWindow(early, "lastChangedOn_ASC")).toBe(
             true
         );
-        expect(ReviewListRowView.isBeyondRefetchWindow(early, late, "lastChangedOn_ASC")).toBe(
+        expect(ReviewListRowView.of(early).isBeyondRefetchWindow(late, "lastChangedOn_ASC")).toBe(
             false
         );
-        expect(ReviewListRowView.isBeyondRefetchWindow(early, late, "lastChangedOn_DESC")).toBe(
+        expect(ReviewListRowView.of(early).isBeyondRefetchWindow(late, "lastChangedOn_DESC")).toBe(
             true
         );
-        expect(ReviewListRowView.isBeyondRefetchWindow(late, early, "lastChangedOn_DESC")).toBe(
+        expect(ReviewListRowView.of(late).isBeyondRefetchWindow(early, "lastChangedOn_DESC")).toBe(
             false
         );
-        expect(ReviewListRowView.isBeyondRefetchWindow(late, null, "lastChangedOn_ASC")).toBe(true);
+        expect(ReviewListRowView.of(late).isBeyondRefetchWindow(null, "lastChangedOn_ASC")).toBe(
+            true
+        );
 
         const alpha = row({ id: "alpha", title: "  alpha" });
         const beta = row({ id: "beta", title: "Beta" });
-        expect(ReviewListRowView.isBeyondRefetchWindow(beta, alpha, "title_ASC")).toBe(true);
-        expect(ReviewListRowView.isBeyondRefetchWindow(alpha, beta, "title_ASC")).toBe(false);
-        expect(ReviewListRowView.isBeyondRefetchWindow(alpha, beta, "title_DESC")).toBe(true);
-        expect(ReviewListRowView.isBeyondRefetchWindow(beta, alpha, "title_DESC")).toBe(false);
+        expect(ReviewListRowView.of(beta).isBeyondRefetchWindow(alpha, "title_ASC")).toBe(true);
+        expect(ReviewListRowView.of(alpha).isBeyondRefetchWindow(beta, "title_ASC")).toBe(false);
+        expect(ReviewListRowView.of(alpha).isBeyondRefetchWindow(beta, "title_DESC")).toBe(true);
+        expect(ReviewListRowView.of(beta).isBeyondRefetchWindow(alpha, "title_DESC")).toBe(false);
         expect(
-            ReviewListRowView.isBeyondRefetchWindow(
-                alpha,
+            ReviewListRowView.of(alpha).isBeyondRefetchWindow(
                 row({ id: "a2", title: "ALPHA" }),
                 "title_ASC"
             )
@@ -420,15 +474,14 @@ describe("review list pure functions", () => {
             getBinding: (namespace: string) => (namespace === "cms.article" ? binding : null)
         };
 
-        const bound = ReviewListRowView.binding(
-            provider,
+        const bound = ReviewListRowView.of(
             row({ targetRevisionId: "e1#1", modelId: "article" })
-        );
+        ).binding(provider);
         expect(bound.binding).toBe(binding);
         expect(bound.contentUrl).toBe("/c/article?id=e1#1");
         expect(bound.contentTypeLabel).toBe("Type article");
 
-        const unbound = ReviewListRowView.binding(provider, row({ namespace: "other.app" }));
+        const unbound = ReviewListRowView.of(row({ namespace: "other.app" })).binding(provider);
         expect(unbound).toEqual({
             binding: null,
             contentUrl: null,
@@ -436,7 +489,7 @@ describe("review list pure functions", () => {
             contentTypeIcon: null
         });
 
-        expect(ReviewListRowView.binding(null, row())).toEqual({
+        expect(ReviewListRowView.of(row()).binding(null)).toEqual({
             binding: null,
             contentUrl: null,
             contentTypeLabel: null,

@@ -86,7 +86,7 @@ export const ReviewListTable = createReactiveComponent((props: ReviewListTablePr
         return data.filter(row => row.highlighted);
     }, [data]);
 
-    const sorting = useMemo(() => ReviewListSorting.tableSorting(vm.sort), [vm.sort]);
+    const sorting = useMemo(() => ReviewListSorting.from(vm.sort).toTable(), [vm.sort]);
 
     const onSortingChange: OnDataTableSortingChange = updater => {
         const next = typeof updater === "function" ? updater(sorting) : updater;

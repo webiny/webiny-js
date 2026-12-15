@@ -15,6 +15,7 @@ import { REVIEW_LIST_STATES } from "~/admin/review/presentation/reviewList/revie
 import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewListRoute.js";
 import { ReviewListRowView } from "~/admin/review/presentation/reviewList/ReviewListRowView.js";
 import { ReviewDetailsViewModel } from "~/admin/review/presentation/reviewDetails/ReviewDetailsViewModel.js";
+import { ReviewDetailsStep } from "~/admin/review/presentation/reviewDetails/ReviewDetailsStep.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createReviewWithFlags } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
@@ -69,7 +70,7 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
     },
     {
         site: "TargetReviewFacts.kind",
-        actual: () => TargetReviewFacts.kind("active", review),
+        actual: () => TargetReviewFacts.of(review).kind("active"),
         expected: "overridden"
     },
     {
@@ -111,8 +112,8 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: true
     },
     {
-        site: "ReviewDetailsViewModel.attempts",
-        actual: () => ReviewDetailsViewModel.attempts(review.steps[0], false)[0].outcome,
+        site: "ReviewDetailsStep#attempts",
+        actual: () => ReviewDetailsStep.of(review.steps[0]).attempts(false)[0].outcome,
         expected: LABEL
     },
     {
@@ -184,7 +185,7 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
     },
     {
         site: "TargetReviewFacts.displayStep",
-        actual: () => TargetReviewFacts.displayStep(review)?.step.id,
+        actual: () => TargetReviewFacts.of(review).displayStep()?.step.id,
         expected: "legal"
     },
     {

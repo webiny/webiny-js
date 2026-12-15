@@ -120,11 +120,11 @@ export class TargetReviewMessage {
         }
 
         if (review.state === ReviewState.Rejected) {
-            const display = TargetReviewFacts.displayStep(review);
+            const display = TargetReviewFacts.of(review).displayStep();
             if (!display) {
                 return { message: "Rejected", lockText: TargetReviewMessage.LOCK_REJECTED };
             }
-            const rejection = TargetReviewStep.rejectionText(display.step);
+            const rejection = TargetReviewStep.of(display.step).rejectionText();
             return { message: rejection, lockText: TargetReviewMessage.LOCK_REJECTED };
         }
 
@@ -141,7 +141,7 @@ export class TargetReviewMessage {
         if (own.length > 0) {
             return own.map(team => team.name).join(" and ");
         }
-        return TargetReviewStep.teamNames(step);
+        return TargetReviewStep.of(step).teamNames();
     }
 
     private static getInProgressMessage(
@@ -154,7 +154,7 @@ export class TargetReviewMessage {
         if (isForcePublish) {
             lockInReview = TargetReviewMessage.LOCK_IN_REVIEW_FORCE_PUBLISH;
         }
-        const display = TargetReviewFacts.displayStep(review);
+        const display = TargetReviewFacts.of(review).displayStep();
         if (!display) {
             return { message: "Review in progress", lockText: lockInReview };
         }
@@ -168,7 +168,7 @@ export class TargetReviewMessage {
             return { message: `Waiting in the ${names} team pool.`, lockText: lockInReview };
         }
 
-        const runMessage = TargetReviewStep.runMessage(step);
+        const runMessage = TargetReviewStep.of(step).runMessage();
         if (runMessage !== null) {
             return { message: runMessage, lockText: lockInReview };
         }
@@ -181,7 +181,7 @@ export class TargetReviewMessage {
             return { message: "You are reviewing this step.", lockText: lockInReview };
         }
 
-        const ownerLabel = TargetReviewStep.ownerLabel(step);
+        const ownerLabel = TargetReviewStep.of(step).ownerLabel();
         return { message: `${ownerLabel} is reviewing this step.`, lockText: lockInReview };
     }
 }

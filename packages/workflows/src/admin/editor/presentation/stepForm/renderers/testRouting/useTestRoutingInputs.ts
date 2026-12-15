@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useFeature } from "@webiny/app";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
+import { PickerOptions } from "~/admin/components/picker/PickerOptions.js";
 import { StepFormPickerOption } from "../../StepFormPickerOption.js";
 import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
@@ -27,7 +28,7 @@ export const useTestRoutingInputs = (): TestRoutingInputsProps => {
     }
 
     const allFolders = folders.items.map(folder => StepFormPickerOption.forFolder(folder));
-    const folderOptions = StepFormPickerOption.filter(allFolders, folderQuery);
+    const folderOptions = PickerOptions.from(allFolders).filter(folderQuery).toArray();
     const folderId = testRouting === null ? null : testRouting.folderId;
     let folderSelected: PickerOption | null = null;
     if (folderId !== null) {

@@ -1,3 +1,4 @@
+import { toJS } from "mobx";
 import type { PickerOption } from "./PickerOption.js";
 import { PICKER_ANY_VALUE } from "./pickerTexts.js";
 import { PICKER_MORE_MATCHES_TEXT } from "./pickerTexts.js";
@@ -21,11 +22,53 @@ export class PickerOptions {
 
     private static readonly MORE_MATCHES_VALUE_PREFIX = "picker-more-matches:";
 
-    static limit(options: PickerOption[]): LimitedPickerOptions {
-        if (options.length <= PickerOptions.LIMIT) {
-            return { options, hasMore: false };
+    private constructor(private readonly options: PickerOption[]) {}
+
+    static from(options: PickerOption[]): PickerOptions {
+        return new PickerOptions([...toJS(options)]);
+    }
+
+    limit(): LimitedPickerOptions {
+        if (this.options.length <= PickerOptions.LIMIT) {
+            return { options: this.toArray(), hasMore: false };
         }
-        return { options: options.slice(0, PickerOptions.LIMIT), hasMore: true };
+        return { options: this.options.slice(0, PickerOptions.LIMIT), hasMore: true };
+    }
+
+    filter(query: string): PickerOptions {
+        const needle = query.trim().toLowerCase();
+        if (needle === "") {
+            return this;
+        }
+        const matching = this.options.filter(option => option.label.toLowerCase().includes(needle));
+        return new PickerOptions(matching);
+    }
+
+    resolve(ids: string[], selected: PickerOption[]): PickerOption[] {
+        return ids.map(id => {
+            const known = selected.find(option => option.id === id);
+            if (known) {
+                return known;
+            }
+            const found = this.options.find(option => option.id === id);
+            if (found) {
+                return found;
+            }
+            return {
+                id,
+                label: PICKER_UNKNOWN_ITEM_LABEL,
+                description: null,
+                warning: PICKER_UNKNOWN_ITEM_WARNING,
+                muted: false,
+                disabled: false,
+                icon: null,
+                note: null
+            };
+        });
+    }
+
+    toArray(): PickerOption[] {
+        return [...this.options];
     }
 
     static commandOptions(
@@ -63,33 +106,6 @@ export class PickerOptions {
             return "No results.";
         }
         return `Nothing matches “${query}”.`;
-    }
-
-    static resolveSelection(
-        ids: string[],
-        selected: PickerOption[],
-        options: PickerOption[]
-    ): PickerOption[] {
-        return ids.map(id => {
-            const known = selected.find(option => option.id === id);
-            if (known) {
-                return known;
-            }
-            const found = options.find(option => option.id === id);
-            if (found) {
-                return found;
-            }
-            return {
-                id,
-                label: PICKER_UNKNOWN_ITEM_LABEL,
-                description: null,
-                warning: PICKER_UNKNOWN_ITEM_WARNING,
-                muted: false,
-                disabled: false,
-                icon: null,
-                note: null
-            };
-        });
     }
 
     private static commandOption(option: PickerOption): PickerCommandOption {

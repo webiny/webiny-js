@@ -72,7 +72,7 @@ describe("TargetReviewStep.finishedAutomated", () => {
 
 describe("TargetReviewStep.contentNotice", () => {
     it("names the step and uses auto_awesome for an AI step", () => {
-        expect(TargetReviewStep.contentNotice(createRunningAiStep())).toEqual({
+        expect(TargetReviewStep.of(createRunningAiStep()).contentNotice()).toEqual({
             text: "Content updated by AI tone check. The editor loaded the latest version.",
             icon: "auto_awesome"
         });
@@ -81,7 +81,7 @@ describe("TargetReviewStep.contentNotice", () => {
     it("uses bolt for an automation step", () => {
         const step = createRunningAutomationStep();
 
-        expect(TargetReviewStep.contentNotice(step)).toEqual({
+        expect(TargetReviewStep.of(step).contentNotice()).toEqual({
             text: "Content updated by Notify web team. The editor loaded the latest version.",
             icon: "bolt"
         });

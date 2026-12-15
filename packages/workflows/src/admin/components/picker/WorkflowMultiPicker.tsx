@@ -27,8 +27,9 @@ export const WorkflowMultiPicker = (props: WorkflowMultiPickerProps) => {
     const { values, selected, options, onSearch, onChange, placeholder, disabled, error } = props;
     const [query, setQuery] = useState("");
 
-    const limited = PickerOptions.limit(options);
-    const chosen = PickerOptions.resolveSelection(values, selected, options);
+    const pickerOptions = PickerOptions.from(options);
+    const limited = pickerOptions.limit();
+    const chosen = pickerOptions.resolve(values, selected);
     const remountKey = usePickerRemountKey(chosen);
     const focusRestore = usePickerFocusRestore(remountKey);
     usePickerSearchReset(remountKey, query, () => {

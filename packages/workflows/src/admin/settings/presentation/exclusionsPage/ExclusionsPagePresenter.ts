@@ -17,6 +17,8 @@ import type { ExclusionsSortDirection } from "./abstractions.js";
 import type { ApplySavedParams } from "./ExclusionsSource.js";
 import type { SettingsUserName } from "~/admin/settings/presentation/userNames/SettingsUserName.js";
 import { ExclusionRow } from "~/admin/settings/presentation/exclusionsPage/ExclusionRow.js";
+import { IdChunks } from "~/admin/editor/presentation/editor/IdChunks.js";
+import { USER_IDS_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import { UserNames } from "~/admin/settings/presentation/userNames/UserNames.js";
 import { SettingsSaveError } from "~/admin/settings/presentation/userNames/SettingsSaveError.js";
 import type { UserNamesAnswer } from "~/admin/settings/presentation/userNames/UserNames.js";
@@ -32,7 +34,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     private timeZone = "UTC";
     private status: ExclusionsPageStatus = "loading";
     private exclusions: WorkflowExclusion[] = [];
-    private names = new Map<string, SettingsUserName>();
+    private names = UserNames.empty();
     private namesFailed = false;
     private tab: ExclusionTab = "active";
     private search = "";
@@ -121,14 +123,14 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         if (this.status !== "ready") {
             return;
         }
-        const ids = UserNames.lookupIds(this.exclusions, this.names);
+        const ids = this.names.missingIds(this.exclusions);
         this.namesToken += 1;
         const token = this.namesToken;
         if (ids.length === 0) {
             this.namesFailed = false;
             return;
         }
-        const answers = await UserNames.lookup(this.listWorkflowUsersUseCase, ids);
+        const answers = await this.lookupNames(ids);
         if (token !== this.namesToken) {
             return;
         }
@@ -192,14 +194,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         this.exclusions = params.settings.exclusions;
         const user = params.user;
         if (user !== null) {
-            const names = new Map(this.names);
-            names.set(user.id, {
-                userId: user.id,
-                label: user.displayName,
-                state: "found",
-                teamNames: user.teams.map(team => team.name)
-            });
-            this.names = names;
+            this.names = this.names.withFound(user);
         }
         if (params.change === "add") {
             this.tab = "active";
@@ -214,15 +209,28 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         this.timeZone = "UTC";
         this.status = "loading";
         this.exclusions = [];
-        this.names = new Map();
+        this.names = UserNames.empty();
         this.namesFailed = false;
         this.tab = "active";
         this.search = "";
         this.dialog = null;
     }
 
+    private lookupNames(ids: string[]): Promise<UserNamesAnswer[]> {
+        const chunks = IdChunks.of(ids, USER_IDS_LIMIT);
+        const calls = chunks.map(chunk => {
+            return this.listWorkflowUsersUseCase.execute({
+                search: null,
+                ids: chunk,
+                teamIds: null,
+                limit: null
+            });
+        });
+        return Promise.all(calls);
+    }
+
     private applyNameAnswers(answers: UserNamesAnswer[]): void {
-        const applied = UserNames.applyAnswers(this.names, answers);
+        const applied = this.names.withAnswers(answers);
         if (applied.noAccess) {
             this.status = "noAccess";
             this.dialog = null;
@@ -266,10 +274,10 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         if (this.status !== "ready") {
             return [];
         }
-        const tabbed = ExclusionList.filter(this.exclusions, { tab: this.tab, now });
-        const labels = this.buildLabels(tabbed);
-        const searched = ExclusionList.search(tabbed, labels, this.search);
-        const sorted = ExclusionList.sort(searched, labels);
+        const tabbed = ExclusionList.from(this.exclusions).filter({ tab: this.tab, now });
+        const labels = this.buildLabels(tabbed.toArray());
+        const searched = tabbed.search(labels, this.search);
+        const sorted = searched.sort(labels).toArray();
         if (this.sortDirection === "desc") {
             sorted.reverse();
         }

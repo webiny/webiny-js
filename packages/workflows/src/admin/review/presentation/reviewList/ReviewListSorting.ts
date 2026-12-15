@@ -16,8 +16,14 @@ export class ReviewListSorting {
         lastChangedOn: "lastChangedOn_DESC"
     };
 
-    static tableSorting(sort: ReviewListSort): DataTableSorting {
-        const [field, direction] = sort.split("_") as [ReviewListSortField, string];
+    private constructor(private readonly sort: ReviewListSort) {}
+
+    static from(sort: ReviewListSort): ReviewListSorting {
+        return new ReviewListSorting(sort);
+    }
+
+    toTable(): DataTableSorting {
+        const [field, direction] = this.sort.split("_") as [ReviewListSortField, string];
         return [{ id: REVIEW_LIST_SORT_COLUMNS[field], desc: direction === "DESC" }];
     }
 
@@ -35,10 +41,14 @@ export class ReviewListSorting {
         );
     }
 
-    static toggle(sort: ReviewListSort, field: ReviewListSortField): ReviewListSort {
-        if (sort === ReviewListSorting.ASCENDING[field]) {
-            return ReviewListSorting.DESCENDING[field];
+    toggle(field: ReviewListSortField): ReviewListSorting {
+        if (this.sort === ReviewListSorting.ASCENDING[field]) {
+            return new ReviewListSorting(ReviewListSorting.DESCENDING[field]);
         }
-        return ReviewListSorting.ASCENDING[field];
+        return new ReviewListSorting(ReviewListSorting.ASCENDING[field]);
+    }
+
+    toValue(): ReviewListSort {
+        return this.sort;
     }
 }

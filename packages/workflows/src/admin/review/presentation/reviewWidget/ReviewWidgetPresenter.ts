@@ -266,7 +266,7 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
     }
 
     private toRowVm(row: ReviewListRow, now: Date): ReviewWidgetRowVm {
-        const resolved = ReviewListRowView.binding(this.rowProvider, row);
+        const resolved = ReviewListRowView.of(row).binding(this.rowProvider);
 
         let contentType = row.contentTypeName;
         if (!contentType) {
@@ -291,7 +291,7 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             app,
             stateLabel,
             stateVariant: stateTag.variant,
-            lastChange: ReviewTime.lastChange(row.lastChangedOn, now),
+            lastChange: ReviewTime.parse(row.lastChangedOn).lastChange(now),
             contentUrl: resolved.contentUrl
         };
     }

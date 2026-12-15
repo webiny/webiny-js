@@ -16,60 +16,64 @@ const LUKA = createActor({ id: "user-2", displayName: "Luka Perić" });
 
 describe("TargetReviewStep.startedAt", () => {
     it("formats the start of the attempt as hh:mm", () => {
-        expect(TargetReviewStep.startedAt(createRunningAiStep())).toBe("14:20");
+        expect(TargetReviewStep.of(createRunningAiStep()).startedAt()).toBe("14:20");
     });
 
     it("is null without a start time", () => {
-        expect(TargetReviewStep.startedAt(createRunningAiStep({ startedOn: null }))).toBeNull();
+        expect(
+            TargetReviewStep.of(createRunningAiStep({ startedOn: null })).startedAt()
+        ).toBeNull();
     });
 
     it("is null for an unparsable start time", () => {
         expect(
-            TargetReviewStep.startedAt(createRunningAiStep({ startedOn: "not a date" }))
+            TargetReviewStep.of(createRunningAiStep({ startedOn: "not a date" })).startedAt()
         ).toBeNull();
     });
 });
 
 describe("TargetReviewStep.runMessage", () => {
     it("reads '{Step} is running.' for a running AI step", () => {
-        expect(TargetReviewStep.runMessage(createRunningAiStep())).toBe(
+        expect(TargetReviewStep.of(createRunningAiStep()).runMessage()).toBe(
             "AI tone check is running."
         );
     });
 
     it("reads the same for a running automation step", () => {
         const step = createRunningAutomationStep();
-        expect(TargetReviewStep.runMessage(step)).toBe("Notify web team is running.");
+        expect(TargetReviewStep.of(step).runMessage()).toBe("Notify web team is running.");
     });
 
     it("is null for a running step without a usable start time", () => {
-        expect(TargetReviewStep.runMessage(createRunningAiStep({ startedOn: null }))).toBeNull();
         expect(
-            TargetReviewStep.runMessage(createRunningAiStep({ startedOn: "not a date" }))
+            TargetReviewStep.of(createRunningAiStep({ startedOn: null })).runMessage()
+        ).toBeNull();
+        expect(
+            TargetReviewStep.of(createRunningAiStep({ startedOn: "not a date" })).runMessage()
         ).toBeNull();
     });
 
     it("reads '{Step} failed: {reason}' for a failed step", () => {
-        expect(TargetReviewStep.runMessage(createFailedAutomationStep())).toBe(
+        expect(TargetReviewStep.of(createFailedAutomationStep()).runMessage()).toBe(
             "Notify web team failed: Webhook returned 503 Service Unavailable"
         );
     });
 
     it("trims the reason", () => {
         expect(
-            TargetReviewStep.runMessage(
+            TargetReviewStep.of(
                 createFailedAutomationStep({ comment: "  Provider unavailable.  " })
-            )
+            ).runMessage()
         ).toBe("Notify web team failed: Provider unavailable.");
     });
 
     it("reads '{Step} failed.' for a failed step without a reason", () => {
-        expect(TargetReviewStep.runMessage(createFailedAutomationStep({ comment: null }))).toBe(
-            "Notify web team failed."
-        );
-        expect(TargetReviewStep.runMessage(createFailedAutomationStep({ comment: "   " }))).toBe(
-            "Notify web team failed."
-        );
+        expect(
+            TargetReviewStep.of(createFailedAutomationStep({ comment: null })).runMessage()
+        ).toBe("Notify web team failed.");
+        expect(
+            TargetReviewStep.of(createFailedAutomationStep({ comment: "   " })).runMessage()
+        ).toBe("Notify web team failed.");
     });
 
     it("is null for a step a person reviews, and for steps that are neither running nor failed", () => {
@@ -78,40 +82,40 @@ describe("TargetReviewStep.runMessage", () => {
             owner: LUKA,
             startedOn: at(14, 20)
         });
-        expect(TargetReviewStep.runMessage(person)).toBeNull();
+        expect(TargetReviewStep.of(person).runMessage()).toBeNull();
         expect(
-            TargetReviewStep.runMessage(createRunningAiStep({ state: StepState.Approved }))
+            TargetReviewStep.of(createRunningAiStep({ state: StepState.Approved })).runMessage()
         ).toBeNull();
         expect(
-            TargetReviewStep.runMessage(
+            TargetReviewStep.of(
                 createRunningAiStep({ state: StepState.Awaiting, owner: null })
-            )
+            ).runMessage()
         ).toBeNull();
         expect(
-            TargetReviewStep.runMessage(
+            TargetReviewStep.of(
                 createRunningAiStep({ state: StepState.Pending, owner: null })
-            )
+            ).runMessage()
         ).toBeNull();
     });
 });
 
 describe("TargetReviewStep.tagTooltip", () => {
     it("explains a running step", () => {
-        expect(TargetReviewStep.tagTooltip(createRunningAiStep())).toBe(
+        expect(TargetReviewStep.of(createRunningAiStep()).tagTooltip()).toBe(
             "AI tone check is running since 14:20."
         );
     });
 
     it("explains a failed step", () => {
-        expect(TargetReviewStep.tagTooltip(createFailedAutomationStep())).toBe(
+        expect(TargetReviewStep.of(createFailedAutomationStep()).tagTooltip()).toBe(
             "Notify web team failed. The requester or an operator can restart it."
         );
     });
 
     it("explains a failed step without a reason the same way", () => {
-        expect(TargetReviewStep.tagTooltip(createFailedAutomationStep({ comment: null }))).toBe(
-            "Notify web team failed. The requester or an operator can restart it."
-        );
+        expect(
+            TargetReviewStep.of(createFailedAutomationStep({ comment: null })).tagTooltip()
+        ).toBe("Notify web team failed. The requester or an operator can restart it.");
     });
 
     it("is null for every other step and for a running step without a start time", () => {
@@ -120,11 +124,13 @@ describe("TargetReviewStep.tagTooltip", () => {
             owner: LUKA,
             startedOn: at(14, 20)
         });
-        expect(TargetReviewStep.tagTooltip(person)).toBeNull();
+        expect(TargetReviewStep.of(person).tagTooltip()).toBeNull();
         expect(
-            TargetReviewStep.tagTooltip(createRunningAiStep({ state: StepState.Approved }))
+            TargetReviewStep.of(createRunningAiStep({ state: StepState.Approved })).tagTooltip()
         ).toBeNull();
-        expect(TargetReviewStep.tagTooltip(createRunningAiStep({ startedOn: null }))).toBeNull();
+        expect(
+            TargetReviewStep.of(createRunningAiStep({ startedOn: null })).tagTooltip()
+        ).toBeNull();
     });
 });
 

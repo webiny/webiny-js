@@ -5,13 +5,21 @@ import { ReviewTime } from "~/admin/review/presentation/time/ReviewTime.js";
 import type { ReviewContentNoticeVm } from "./abstractions.js";
 
 export class TargetReviewStep {
-    static isRunning(step: ReviewStep): boolean {
+    private constructor(private readonly step: ReviewStep) {}
+
+    static of(step: ReviewStep): TargetReviewStep {
+        return new TargetReviewStep(step);
+    }
+
+    isRunning(): boolean {
+        const step = this.step;
         return (
             step.state === StepState.InReview && step.owner !== null && step.owner.type !== "user"
         );
     }
 
-    static startedAt(step: ReviewStep): string | null {
+    startedAt(): string | null {
+        const step = this.step;
         if (step.startedOn === null) {
             return null;
         }
@@ -19,10 +27,11 @@ export class TargetReviewStep {
         if (Number.isNaN(started.getTime())) {
             return null;
         }
-        return ReviewTime.timeOfDay(started);
+        return ReviewTime.fromDate(started).timeOfDay();
     }
 
-    static runMessage(step: ReviewStep): string | null {
+    runMessage(): string | null {
+        const step = this.step;
         if (step.state === StepState.Failed) {
             const reason = step.comment ? step.comment.trim() : "";
             if (reason === "") {
@@ -31,32 +40,34 @@ export class TargetReviewStep {
             return `${step.title} failed: ${reason}`;
         }
 
-        if (!TargetReviewStep.isRunning(step)) {
+        if (!this.isRunning()) {
             return null;
         }
-        const startedAt = TargetReviewStep.startedAt(step);
+        const startedAt = this.startedAt();
         if (startedAt === null) {
             return null;
         }
         return `${step.title} is running.`;
     }
 
-    static tagTooltip(step: ReviewStep): string | null {
+    tagTooltip(): string | null {
+        const step = this.step;
         if (step.state === StepState.Failed) {
             return `${step.title} failed. The requester or an operator can restart it.`;
         }
 
-        if (!TargetReviewStep.isRunning(step)) {
+        if (!this.isRunning()) {
             return null;
         }
-        const startedAt = TargetReviewStep.startedAt(step);
+        const startedAt = this.startedAt();
         if (startedAt === null) {
             return null;
         }
         return `${step.title} is running since ${startedAt}.`;
     }
 
-    static rejectionText(step: ReviewStep): string {
+    rejectionText(): string {
+        const step = this.step;
         const comment = step.comment ? step.comment.trim() : "";
         if (comment === "") {
             return `Rejected at ${step.title}.`;
@@ -65,7 +76,8 @@ export class TargetReviewStep {
         return `Rejected at ${step.title}: “${comment}”`;
     }
 
-    static ownerLabel(step: ReviewStep): string {
+    ownerLabel(): string {
+        const step = this.step;
         const owner = step.owner;
         if (owner) {
             if (owner.type !== "user") {
@@ -82,18 +94,20 @@ export class TargetReviewStep {
             return "Not reached yet";
         }
 
-        const names = TargetReviewStep.teamNames(step);
+        const names = this.teamNames();
         if (names === "") {
             return "Team pool";
         }
         return `Team pool (${names})`;
     }
 
-    static teamNames(step: ReviewStep): string {
+    teamNames(): string {
+        const step = this.step;
         return step.candidateTeams.map(team => team.name).join(", ");
     }
 
-    static contentNotice(step: ReviewStep): ReviewContentNoticeVm {
+    contentNotice(): ReviewContentNoticeVm {
+        const step = this.step;
         const text = `Content updated by ${step.title}. The editor loaded the latest version.`;
         if (step.owner !== null && step.owner.type === "ai") {
             return { text, icon: "auto_awesome" };
@@ -107,7 +121,7 @@ export class TargetReviewStep {
         }
 
         for (const step of previous.steps) {
-            if (!TargetReviewStep.isRunning(step)) {
+            if (!TargetReviewStep.of(step).isRunning()) {
                 continue;
             }
             const current = next.steps.find(candidate => candidate.id === step.id);
