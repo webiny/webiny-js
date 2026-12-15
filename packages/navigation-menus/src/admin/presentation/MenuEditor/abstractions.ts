@@ -19,6 +19,7 @@ import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstract
 import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
+import type { NodeTreePresenter } from "./NodeTree/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { RevisionOpener } from "./RevisionOpener.js";
@@ -240,6 +241,7 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly detach: DetachCopyPresenter.Interface;
     readonly delete: DeleteMenuPresenter.Interface;
     readonly copyEditor: CopyEditorPresenter.Interface;
+    readonly nodeTree: NodeTreePresenter.Interface;
     /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void;
     /**

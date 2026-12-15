@@ -8,27 +8,12 @@ import { Text } from "@webiny/admin-ui";
 import { Tree } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
-import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
-import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
-import { rowFlags } from "../rowFlags.js";
 import { NodeRowActions } from "./NodeRowActions.js";
 
 const MUTED = "text-neutral-strong";
 const MARK_REVIEWED_TEXT = "Mark as reviewed";
-
-/** All descendants. */
-const hiddenText = (descendants: number): string => {
-    if (descendants === 0) {
-        return "Hidden on the website.";
-    }
-    if (descendants === 1) {
-        return "Hidden on the website with its 1 child node.";
-    }
-    return `Hidden on the website with its ${descendants} child nodes.`;
-};
 
 interface HandMadeRowProps {
     presenter: MenuEditorPresenter.Interface;
@@ -36,38 +21,9 @@ interface HandMadeRowProps {
 }
 
 export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMadeRowProps) => {
-    const { vm, generated, build, copyEditor } = presenter;
+    const { vm, copyEditor, nodeTree } = presenter;
     const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
-    const expanded = vm.expandedIds.includes(node.id);
-    const { lastCounts } = generated.vm;
-    let collapsedGenerated: number | null = null;
-    if (nodeType?.expands && !expanded && Object.hasOwn(lastCounts, node.id)) {
-        collapsedGenerated = lastCounts[node.id];
-    }
-    let queryError: ListNodeQueryError | null = null;
-    if (Object.hasOwn(generated.vm.queryErrors, node.id)) {
-        queryError = generated.vm.queryErrors[node.id];
-    }
-    // An unknown type names its descendants in its text, not in a count.
-    let collapsedDescendants: number | null = null;
-    if (nodeType !== null && !expanded && node.children.length > 0) {
-        collapsedDescendants = EditorTree.countDescendants(node);
-    }
-    const tags = rowFlags({
-        node,
-        known: nodeType !== null,
-        expands: nodeType?.expands ?? false,
-        issues: Object.hasOwn(build.vm.nodeIssues, node.id) ? build.vm.nodeIssues[node.id] : [],
-        queryError,
-        hasValidationIssues: presenter.hasFixErrors(node.id),
-        incomplete: presenter.isIncomplete(node.id),
-        collapsedDescendants,
-        collapsedGenerated,
-        previewLoaded:
-            expanded && listPreviewStates(generated.vm, iso => iso)[node.id]?.status === "loaded",
-        isCopy: vm.isCopy,
-        dismissible: copyEditor.vm.editable
-    });
+    const rowVm = nodeTree.row(node);
     const typeLabel = nodeType?.label ?? node.type;
     const selected = vm.selectedId === node.id && !vm.readOnly;
     const titleRef = useRef<HTMLSpanElement>(null);
@@ -115,7 +71,7 @@ export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMad
                     <Text className={MUTED}>{typeLabel}</Text>
                 )}
             </span>
-            {tags.map(tag => (
+            {rowVm.tags.map(tag => (
                 <Tag
                     key={tag.text}
                     content={tag.text}
@@ -124,9 +80,7 @@ export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMad
                     dismissIconLabel={tag.dismiss ? MARK_REVIEWED_TEXT : undefined}
                 />
             ))}
-            {nodeType === null ? (
-                <Text size={"sm"}>{hiddenText(EditorTree.countDescendants(node))}</Text>
-            ) : null}
+            {rowVm.hiddenText === null ? null : <Text size={"sm"}>{rowVm.hiddenText}</Text>}
             {selected ? (
                 <NodeRowActions
                     presenter={presenter}
