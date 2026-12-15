@@ -33,9 +33,7 @@ for failed automated steps (none on dev), so it is UI-untested.
 Contract changes for the PR body: review actions on the `workflows` GraphQL root (O1); persistence/validation error
 codes end in `Error` (O8); notification handlers implement `ReviewNotificationHandler` (P5).
 
-Open (owner): push and update the PR body; the Cognito first-login "Set new password" screen got stuck in the
-automated browser (worked around by setting the reviewer's password in Cognito) — try it manually;
-`yarn check:test:types` is red repo-wide (no baseline compared).
+Pushed; PR body updated. Reviewer login confirmed by the owner. Test-type check ignored (owner).
 
 ## Owner decisions (2026-12-14)
 
