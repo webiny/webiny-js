@@ -167,3 +167,7 @@ the `api-core-ddb` KV implementation.
 ## Owner decision (2026-12-14)
 
 (b): document only. No pointer, no backfill. Document that workflows on DynamoDB-only slow down as reviews accumulate and recommend ddb-os for workflow-heavy tenants.
+
+## Owner decision (2026-12-15)
+
+Dropped: no documentation note either.

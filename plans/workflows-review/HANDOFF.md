@@ -26,8 +26,10 @@ Contract changes to mention in the PR: review actions moved to the `workflows` G
 validation error codes end in `Error` (O8); notification handlers implement `ReviewNotificationHandler`, not
 `Review*EventHandler` (P5).
 
-1. **P3:** documentation only. Owner to decide where the DynamoDB-only note goes (new `packages/workflows/README.md`,
-   `ai-context/core-features-reference.md`, or a docs.webiny.com page).
+1. Owner decisions (2026-12-15 evening): P3 dropped entirely; convert O2's static-only classes that have a subject
+   into instance objects (plan O9, reviewed, then built; pure DTO mappers stay static); deep test pass (ddb, sql, pg)
+   after O9; create a reviewer test user on dev (Content Team) for UI checks; do NOT redact private task input in
+   background-tasks; fix the workflows picker typing (select text on focus) in the workflows pickers only.
 2. Open for the owner: convert O2's static-only classes (e.g. `RoutingRuleList`, `EditorStepDraft`) into instance
    objects? Deep test pass (ddb/sql/pg/os). A second reviewer user on dev to UI-test approve/reject/restart and
    notification delivery. Background-tasks `getTask`/`listTasks` could redact private tasks' input (P5 follow-up).
