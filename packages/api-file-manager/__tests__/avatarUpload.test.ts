@@ -60,8 +60,9 @@ const createSetup = (params: { deleteFails?: boolean; actingAs?: string } = {}) 
     const storage = {
         async deletePrefix(prefix: FolderPrefix) {
             if (params.deleteFails) {
-                const error = new Error("S3 is down");
-                return Result.fail(new FilePersistenceError(error));
+                const cause = new Error("S3 is down");
+                const error = new FilePersistenceError(cause);
+                return Result.fail(error);
             }
             deleted.push(prefix.toString());
             return Result.ok();

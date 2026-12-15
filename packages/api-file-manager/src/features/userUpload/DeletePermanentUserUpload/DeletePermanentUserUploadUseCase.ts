@@ -15,7 +15,8 @@ class DeletePermanentUserUploadUseCaseImpl implements Abstraction.Interface {
         const folder = UserUploadFolder.permanentFileFolder(key);
         const fileId = UserUploadFolder.permanentFileId(key);
         if (!folder || !fileId) {
-            return Result.fail(new UserUploadNotFoundError(key));
+            const error = new UserUploadNotFoundError(key);
+            return Result.fail(error);
         }
 
         const stored = await this.deliveryMetadata.isStoredFor(key);
@@ -23,7 +24,8 @@ class DeletePermanentUserUploadUseCaseImpl implements Abstraction.Interface {
             return Result.fail(stored.error);
         }
         if (!stored.value) {
-            return Result.fail(new UserUploadNotFoundError(key));
+            const error = new UserUploadNotFoundError(key);
+            return Result.fail(error);
         }
 
         const deleted = await this.storage.deletePrefix(folder);

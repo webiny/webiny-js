@@ -21,8 +21,9 @@ class UserUploadDeliveryMetadataImpl implements Abstraction.Interface {
         // The store is global and keyed only by file id. Never overwrite another tenant's record.
         const existing = await this.keyValueStore.get<FileDeliveryMetadataDto>(metadata.storeKey);
         if (existing.isOk() && existing.value?.tenant && existing.value.tenant !== tenant.id) {
-            const error = new Error(`File "${file.id}" belongs to another tenant.`);
-            return Result.fail(new FilePersistenceError(error));
+            const cause = new Error(`File "${file.id}" belongs to another tenant.`);
+            const error = new FilePersistenceError(cause);
+            return Result.fail(error);
         }
 
         const stored = metadata.toStored();
