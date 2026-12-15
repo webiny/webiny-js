@@ -7,8 +7,8 @@ import { DomainError } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
-import { SearchPagesGateway } from "./abstractions.js";
-import { SearchPagesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { SearchPagesGateway } from "./abstractions/index.js";
+import { SearchPagesRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { SearchPagesRepository } from "./SearchPagesRepository.js";
 import { SearchPagesFeature } from "./feature.js";
 

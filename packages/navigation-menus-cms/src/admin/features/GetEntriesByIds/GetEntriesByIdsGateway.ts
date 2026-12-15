@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { CmsEntrySelection } from "~/admin/features/CmsEntrySelection.js";
 import type { CmsEntriesEnvelope } from "~/admin/features/CmsEntrySelection.js";
-import { GetEntriesByIdsGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetEntriesByIdsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const GET_ENTRIES = /* GraphQL */ `
     query NavigationMenusCmsGetEntriesByIds($entries: [CmsModelEntryInput!]!) {

@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { ListNodeFieldsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListNodeFieldsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { ListNodeFieldsUseCase } from "./ListNodeFieldsUseCase.js";
 import { ListNodeFieldsRepository } from "./ListNodeFieldsRepository.js";
 import { ListNodeFieldsGateway } from "./ListNodeFieldsGateway.js";

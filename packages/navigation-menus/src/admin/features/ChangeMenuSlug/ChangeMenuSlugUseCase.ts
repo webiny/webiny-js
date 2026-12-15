@@ -1,5 +1,5 @@
-import { ChangeMenuSlugRepository } from "./abstractions.js";
-import { ChangeMenuSlugUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ChangeMenuSlugRepository } from "./abstractions/index.js";
+import { ChangeMenuSlugUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class ChangeMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ChangeMenuSlugRepository.Interface) {}

@@ -8,7 +8,7 @@ import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
-import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
+import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions/index.js";
 import type { MenuEditorVm } from "../abstractions.js";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";

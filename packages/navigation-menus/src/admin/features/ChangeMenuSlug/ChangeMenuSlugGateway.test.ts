@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { ChangeMenuSlugGateway as GatewayAbstraction } from "./abstractions.js";
+import { ChangeMenuSlugGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { ChangeMenuSlugGateway } from "./ChangeMenuSlugGateway.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 

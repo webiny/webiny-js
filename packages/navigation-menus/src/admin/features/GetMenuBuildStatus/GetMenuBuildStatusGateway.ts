@@ -2,7 +2,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
-import { GetMenuBuildStatusGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetMenuBuildStatusGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { GET_MENU_BUILD_STATUS_SELECTION } from "./getMenuBuildStatusSelection.js";
 
 const GET_MENU_BUILD_STATUS = /* GraphQL */ `

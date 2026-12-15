@@ -21,9 +21,9 @@ import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.j
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsLevelName } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
-import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions.js";
-import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
+import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions/index.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions/index.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { SettingsKey } from "~/shared/SettingsKey.js";

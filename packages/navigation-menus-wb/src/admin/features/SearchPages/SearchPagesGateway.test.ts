@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { SearchPagesGateway as GatewayAbstraction } from "./abstractions.js";
+import { SearchPagesGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { SearchPagesGateway } from "./SearchPagesGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

@@ -1,5 +1,5 @@
-import { LoadMenuEditorRepository } from "./abstractions.js";
-import { LoadMenuEditorUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { LoadMenuEditorRepository } from "./abstractions/index.js";
+import { LoadMenuEditorUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class LoadMenuEditorUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: LoadMenuEditorRepository.Interface) {}

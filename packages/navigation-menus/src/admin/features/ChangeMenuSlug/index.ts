@@ -1,3 +1,3 @@
-export { ChangeMenuSlugUseCase } from "./abstractions.js";
-export type { IChangeMenuSlugErrors } from "./abstractions.js";
+export { ChangeMenuSlugUseCase } from "./abstractions/index.js";
+export type { IChangeMenuSlugErrors } from "./abstractions/index.js";
 export { ChangeMenuSlugFeature } from "./feature.js";

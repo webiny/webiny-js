@@ -7,7 +7,7 @@ import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
-import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions/index.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import type { DeletedMenu } from "./DeletedMenu.js";
 import { DeleteMenuPresenter as Abstraction } from "./abstractions.js";

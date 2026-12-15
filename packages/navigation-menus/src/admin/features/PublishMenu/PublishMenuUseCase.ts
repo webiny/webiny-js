@@ -1,6 +1,6 @@
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
-import { PublishMenuRepository } from "./abstractions.js";
-import { PublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PublishMenuRepository } from "./abstractions/index.js";
+import { PublishMenuUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: PublishMenuRepository.Interface) {}

@@ -4,8 +4,8 @@ import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlC
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { MENU_GROUP_SELECTION } from "~/admin/features/GetMenu/menuGroupSelection.js";
-import type { DuplicateMenuGroupInput } from "./abstractions.js";
-import { DuplicateMenuGroupGateway as GatewayAbstraction } from "./abstractions.js";
+import type { DuplicateMenuGroupInput } from "./abstractions/index.js";
+import { DuplicateMenuGroupGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const DUPLICATE_MENU_GROUP = /* GraphQL */ `
     mutation DuplicateMenuGroup($menuId: ID!, $slug: String!, $title: String!) {

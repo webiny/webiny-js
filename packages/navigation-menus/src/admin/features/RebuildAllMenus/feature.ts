@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { RebuildAllMenusUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { RebuildAllMenusUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { RebuildAllMenusUseCase } from "./RebuildAllMenusUseCase.js";
 import { RebuildAllMenusRepository } from "./RebuildAllMenusRepository.js";
 import { RebuildAllMenusGateway } from "./RebuildAllMenusGateway.js";

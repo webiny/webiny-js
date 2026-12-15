@@ -9,7 +9,7 @@ import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresen
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
-import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
+import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions/index.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import { NO_LANGUAGE_FILTER } from "./abstractions.js";

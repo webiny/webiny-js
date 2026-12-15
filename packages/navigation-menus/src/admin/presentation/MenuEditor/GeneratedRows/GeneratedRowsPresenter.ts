@@ -6,7 +6,7 @@ import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/EditorTreeRows.js";
-import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions/index.js";
 import { sameListPreviewInput } from "../sameListPreviewInput.js";
 import { GeneratedRowsPresenter as Abstraction } from "./abstractions.js";
 import { PREVIEW_ROWS } from "./abstractions.js";

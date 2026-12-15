@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
-import { ListNodeFieldsGateway as GatewayAbstraction } from "./abstractions.js";
+import { ListNodeFieldsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const LIST_NODE_FIELDS = /* GraphQL */ `
     query ListNodeFields {

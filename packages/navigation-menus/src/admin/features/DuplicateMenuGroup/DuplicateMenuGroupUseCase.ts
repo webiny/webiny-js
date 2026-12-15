@@ -1,6 +1,6 @@
-import type { DuplicateMenuGroupInput } from "./abstractions.js";
-import { DuplicateMenuGroupRepository } from "./abstractions.js";
-import { DuplicateMenuGroupUseCase as UseCaseAbstraction } from "./abstractions.js";
+import type { DuplicateMenuGroupInput } from "./abstractions/index.js";
+import { DuplicateMenuGroupRepository } from "./abstractions/index.js";
+import { DuplicateMenuGroupUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: DuplicateMenuGroupRepository.Interface) {}

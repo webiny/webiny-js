@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { RestoreMenuNodesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { RestoreMenuNodesUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { RestoreMenuNodesUseCase } from "./RestoreMenuNodesUseCase.js";
 import { RestoreMenuNodesRepository } from "./RestoreMenuNodesRepository.js";
 import { RestoreMenuNodesGateway } from "./RestoreMenuNodesGateway.js";

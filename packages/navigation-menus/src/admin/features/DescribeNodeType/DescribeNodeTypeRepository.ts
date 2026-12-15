@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { DescribeNodeTypeGateway } from "./abstractions.js";
-import { DescribeNodeTypeRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DescribeNodeTypeGateway } from "./abstractions/index.js";
+import { DescribeNodeTypeRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 /**
  * Registered in the editor's child container (`MenuEditorPresenterFeature`), so a description is

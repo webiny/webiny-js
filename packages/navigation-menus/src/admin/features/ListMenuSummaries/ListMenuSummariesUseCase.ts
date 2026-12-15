@@ -1,5 +1,5 @@
-import { ListMenuSummariesRepository } from "./abstractions.js";
-import { ListMenuSummariesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListMenuSummariesRepository } from "./abstractions/index.js";
+import { ListMenuSummariesUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ListMenuSummariesRepository.Interface) {}

@@ -16,8 +16,8 @@ import type { NavigationMenuNode } from "@webiny/navigation-menus/exports/admin/
 import { NavigationMenusWbAdmin } from "./NavigationMenusWbAdmin.js";
 import { WbPageFormPresenterFeature } from "./presentation/WbPageForm/feature.js";
 import { WbPageListFormPresenterFeature } from "./presentation/WbPageListForm/feature.js";
-import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
-import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
+import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions/index.js";
 
 interface ProbeProps {
     onConfig: (config: NavigationMenusConfigData) => void;

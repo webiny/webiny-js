@@ -1,5 +1,5 @@
-import { ListFolderOptionsRepository } from "./abstractions.js";
-import { ListFolderOptionsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFolderOptionsRepository } from "./abstractions/index.js";
+import { ListFolderOptionsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class ListFolderOptionsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ListFolderOptionsRepository.Interface) {}

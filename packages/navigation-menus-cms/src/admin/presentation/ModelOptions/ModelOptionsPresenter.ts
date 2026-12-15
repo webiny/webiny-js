@@ -2,7 +2,7 @@ import { makeAutoObservable } from "mobx";
 import { computed } from "mobx";
 import { observableRef } from "mobx";
 import { runInAction } from "mobx";
-import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
 import type { ModelOption } from "~/admin/domain/ModelOption.js";
 import { ModelListDescription } from "~/admin/domain/ModelListDescription.js";
 import { ModelOptionsPresenter as Abstraction } from "./abstractions.js";

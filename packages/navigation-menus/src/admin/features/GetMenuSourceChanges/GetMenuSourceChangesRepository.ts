@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { GetMenuSourceChangesGateway } from "./abstractions.js";
-import { GetMenuSourceChangesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetMenuSourceChangesGateway } from "./abstractions/index.js";
+import { GetMenuSourceChangesRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class GetMenuSourceChangesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: GetMenuSourceChangesGateway.Interface) {}

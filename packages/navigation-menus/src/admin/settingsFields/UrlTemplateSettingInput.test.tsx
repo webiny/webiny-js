@@ -17,8 +17,8 @@ import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
-import { ListSettingPlaceholdersUseCase } from "~/admin/features/ListSettingPlaceholders/abstractions.js";
-import { PreviewSettingUseCase } from "~/admin/features/PreviewSetting/abstractions.js";
+import { ListSettingPlaceholdersUseCase } from "~/admin/features/ListSettingPlaceholders/abstractions/index.js";
+import { PreviewSettingUseCase } from "~/admin/features/PreviewSetting/abstractions/index.js";
 import { UrlTemplateInputPresenterFeature } from "~/admin/presentation/UrlTemplateInput/feature.js";
 import { UrlTemplateSettingInput } from "./UrlTemplateSettingInput.js";
 

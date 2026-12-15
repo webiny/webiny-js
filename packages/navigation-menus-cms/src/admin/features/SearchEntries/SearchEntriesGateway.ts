@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { CmsEntrySelection } from "~/admin/features/CmsEntrySelection.js";
 import type { CmsEntriesEnvelope } from "~/admin/features/CmsEntrySelection.js";
-import { SearchEntriesGateway as GatewayAbstraction } from "./abstractions.js";
+import { SearchEntriesGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const SEARCH_ENTRIES = /* GraphQL */ `
     query NavigationMenusCmsSearchEntries($modelIds: [ID!]!, $query: String, $limit: Int) {

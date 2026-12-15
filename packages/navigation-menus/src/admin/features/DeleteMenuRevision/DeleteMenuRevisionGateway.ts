@@ -2,7 +2,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { DeleteMenuRevisionGateway as GatewayAbstraction } from "./abstractions.js";
+import { DeleteMenuRevisionGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const DELETE_MENU_REVISION = /* GraphQL */ `
     mutation DeleteMenuRevision($revisionId: ID!) {

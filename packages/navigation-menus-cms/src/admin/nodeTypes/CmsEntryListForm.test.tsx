@@ -21,8 +21,8 @@ import { DiContainerProvider } from "@webiny/app";
 // Keep after `@webiny/app` (see CmsModelForm.test.tsx).
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
-import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
+import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions/index.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/feature.js";
 import { CmsEntryListFormPresenterFeature } from "~/admin/presentation/CmsEntryListForm/feature.js";

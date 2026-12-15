@@ -4,7 +4,7 @@ import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlC
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import { ChangeMenuSyncModeGateway as GatewayAbstraction } from "./abstractions.js";
+import { ChangeMenuSyncModeGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const CHANGE_MENU_SYNC_MODE = /* GraphQL */ `
     mutation ChangeMenuSyncMode($menuId: ID!, $syncMode: String!) {

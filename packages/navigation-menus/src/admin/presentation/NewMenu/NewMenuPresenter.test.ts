@@ -11,9 +11,9 @@ import { Result } from "@webiny/feature/admin";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { NavigationMenuSlugTakenError } from "~/admin/domain/errors.js";
-import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions/index.js";
 import { NewMenuPresenter as Abstraction } from "./abstractions.js";
 import { NewMenuPresenter } from "./NewMenuPresenter.js";
 

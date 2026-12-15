@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { WbPageSelection } from "~/admin/features/WbPageSelection.js";
 import type { WbSearchPagesResponse } from "~/admin/features/WbPageSelection.js";
-import { SearchPagesGateway as GatewayAbstraction } from "./abstractions.js";
+import { SearchPagesGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const SEARCH_PAGES = /* GraphQL */ `
     query NavigationMenusWbSearchPages($search: String, $language: String, $limit: Int) {

@@ -1,9 +1,9 @@
 import type { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
-import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions.js";
-import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
+import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions/index.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions/index.js";
 
 const NOT_EXPECTED = "Not expected in this test.";
 

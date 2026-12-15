@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import { ChangeMenuSyncModeGateway } from "./abstractions.js";
-import { ChangeMenuSyncModeRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ChangeMenuSyncModeGateway } from "./abstractions/index.js";
+import { ChangeMenuSyncModeRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class ChangeMenuSyncModeRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: ChangeMenuSyncModeGateway.Interface) {}

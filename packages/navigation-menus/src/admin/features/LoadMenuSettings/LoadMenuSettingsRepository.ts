@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { LoadMenuSettingsGateway } from "./abstractions.js";
-import { LoadMenuSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { LoadMenuSettingsGateway } from "./abstractions/index.js";
+import { LoadMenuSettingsRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class LoadMenuSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: LoadMenuSettingsGateway.Interface) {}

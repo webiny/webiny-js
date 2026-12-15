@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { LoadMenuSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import { LoadMenuSettingsGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { LoadMenuSettingsGateway } from "./LoadMenuSettingsGateway.js";
 
 const createGateway = (execute: ReturnType<typeof vi.fn>): GatewayAbstraction.Interface => {

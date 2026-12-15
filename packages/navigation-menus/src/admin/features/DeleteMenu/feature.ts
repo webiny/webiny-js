@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { DeleteMenuUseCase } from "./DeleteMenuUseCase.js";
 import { DeleteMenuRepository } from "./DeleteMenuRepository.js";
 import { DeleteMenuGateway } from "./DeleteMenuGateway.js";

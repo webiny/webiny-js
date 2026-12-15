@@ -5,8 +5,8 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
-import { ListSettingPlaceholdersGateway } from "./abstractions.js";
-import { ListSettingPlaceholdersRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListSettingPlaceholdersGateway } from "./abstractions/index.js";
+import { ListSettingPlaceholdersRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { ListSettingPlaceholdersRepository } from "./ListSettingPlaceholdersRepository.js";
 
 const placeholders: SettingPlaceholder[] = [

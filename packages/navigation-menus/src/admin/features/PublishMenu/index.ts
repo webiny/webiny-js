@@ -1,3 +1,3 @@
-export { PublishMenuUseCase } from "./abstractions.js";
-export type { IPublishMenuErrors } from "./abstractions.js";
+export { PublishMenuUseCase } from "./abstractions/index.js";
+export type { IPublishMenuErrors } from "./abstractions/index.js";
 export { PublishMenuFeature } from "./feature.js";

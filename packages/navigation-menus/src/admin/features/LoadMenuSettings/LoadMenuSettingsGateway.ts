@@ -6,7 +6,7 @@ import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsCo
 import type { MenuSettingsLevel } from "~/admin/domain/settings/MenuSettingsContext.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import { SETTINGS_FIELDS_SELECTION } from "~/admin/features/settingsFieldsSelection.js";
-import { LoadMenuSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import { LoadMenuSettingsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const LOAD_MENU_SETTINGS = /* GraphQL */ `
     query LoadMenuSettings($menuId: ID!) {

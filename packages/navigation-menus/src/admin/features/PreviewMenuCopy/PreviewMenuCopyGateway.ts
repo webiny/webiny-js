@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuCopyPreview } from "~/admin/domain/MenuCopyPreview.js";
-import { PreviewMenuCopyGateway as GatewayAbstraction } from "./abstractions.js";
+import { PreviewMenuCopyGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const PREVIEW_MENU_COPY = /* GraphQL */ `
     query PreviewMenuCopy($menuId: ID!, $language: String!) {

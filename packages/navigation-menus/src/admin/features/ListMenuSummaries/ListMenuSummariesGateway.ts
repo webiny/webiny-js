@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuSummaryList } from "~/admin/domain/MenuSummary.js";
-import { ListMenuSummariesGateway as GatewayAbstraction } from "./abstractions.js";
+import { ListMenuSummariesGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const LIST_MENU_SUMMARIES = /* GraphQL */ `
     query ListMenuSummaries {

@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { CheckMenuSlugUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CheckMenuSlugUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { CheckMenuSlugUseCase } from "./CheckMenuSlugUseCase.js";
 import { CheckMenuSlugRepository } from "./CheckMenuSlugRepository.js";
 import { CheckMenuSlugGateway } from "./CheckMenuSlugGateway.js";

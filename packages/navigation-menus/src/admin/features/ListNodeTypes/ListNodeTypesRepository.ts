@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
-import { ListNodeTypesGateway } from "./abstractions.js";
-import { ListNodeTypesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListNodeTypesGateway } from "./abstractions/index.js";
+import { ListNodeTypesRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 /**
  * The list is registered on the API and does not change while the admin runs: the first

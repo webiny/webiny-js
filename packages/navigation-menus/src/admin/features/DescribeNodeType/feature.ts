@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { DescribeNodeTypeUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DescribeNodeTypeUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { DescribeNodeTypeUseCase } from "./DescribeNodeTypeUseCase.js";
 import { DescribeNodeTypeGateway } from "./DescribeNodeTypeGateway.js";
 

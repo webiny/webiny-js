@@ -1,5 +1,5 @@
-import { DetachMenuCopyRepository } from "./abstractions.js";
-import { DetachMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DetachMenuCopyRepository } from "./abstractions/index.js";
+import { DetachMenuCopyUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: DetachMenuCopyRepository.Interface) {}

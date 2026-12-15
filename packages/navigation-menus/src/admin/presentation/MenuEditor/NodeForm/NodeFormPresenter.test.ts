@@ -44,7 +44,7 @@ import { MenuDraft } from "../MenuDraft.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsContext.js";
 import type { MenuSettingsLevel } from "~/admin/domain/settings/MenuSettingsContext.js";
-import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
+import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions/index.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";

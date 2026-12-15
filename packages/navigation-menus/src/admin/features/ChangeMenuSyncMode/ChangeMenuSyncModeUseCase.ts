@@ -1,6 +1,6 @@
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import { ChangeMenuSyncModeRepository } from "./abstractions.js";
-import { ChangeMenuSyncModeUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ChangeMenuSyncModeRepository } from "./abstractions/index.js";
+import { ChangeMenuSyncModeUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class ChangeMenuSyncModeUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ChangeMenuSyncModeRepository.Interface) {}

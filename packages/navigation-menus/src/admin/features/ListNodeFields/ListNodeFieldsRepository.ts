@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
-import { ListNodeFieldsGateway } from "./abstractions.js";
-import { ListNodeFieldsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListNodeFieldsGateway } from "./abstractions/index.js";
+import { ListNodeFieldsRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 /**
  * The list is registered on the API and does not change while the admin runs: the first

@@ -4,8 +4,8 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
-import { CreateMenuCopyGateway as GatewayAbstraction } from "./abstractions.js";
-import type { CreateMenuCopyInput } from "./abstractions.js";
+import { CreateMenuCopyGateway as GatewayAbstraction } from "./abstractions/index.js";
+import type { CreateMenuCopyInput } from "./abstractions/index.js";
 
 const CREATE_MENU_COPY = /* GraphQL */ `
     mutation CreateMenuCopy($input: NavigationMenuCopyInput!) {

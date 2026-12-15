@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { ListSettingPlaceholdersUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListSettingPlaceholdersUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { ListSettingPlaceholdersUseCase } from "./ListSettingPlaceholdersUseCase.js";
 import { ListSettingPlaceholdersGateway } from "./ListSettingPlaceholdersGateway.js";
 

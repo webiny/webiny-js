@@ -3,7 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
-import { PreviewSettingGateway as GatewayAbstraction } from "./abstractions.js";
+import { PreviewSettingGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const PREVIEW_SETTING = /* GraphQL */ `
     query PreviewSetting($key: String!, $value: String!, $context: JSON) {

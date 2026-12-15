@@ -1,3 +1,3 @@
-export { SearchPagesUseCase } from "./abstractions.js";
-export type { ISearchPagesErrors } from "./abstractions.js";
+export { SearchPagesUseCase } from "./abstractions/index.js";
+export type { ISearchPagesErrors } from "./abstractions/index.js";
 export { SearchPagesFeature } from "./feature.js";

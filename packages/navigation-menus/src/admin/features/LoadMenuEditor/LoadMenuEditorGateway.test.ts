@@ -8,7 +8,7 @@ import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
-import { LoadMenuEditorGateway as GatewayAbstraction } from "./abstractions.js";
+import { LoadMenuEditorGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { LoadMenuEditorGateway } from "./LoadMenuEditorGateway.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {

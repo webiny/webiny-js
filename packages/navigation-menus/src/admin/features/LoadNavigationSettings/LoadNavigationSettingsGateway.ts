@@ -5,7 +5,7 @@ import { GatewayError } from "@webiny/app/errors/index.js";
 import type { NavigationSettingsData } from "~/admin/domain/settings/NavigationSettingsData.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import { SETTINGS_FIELDS_SELECTION } from "~/admin/features/settingsFieldsSelection.js";
-import { LoadNavigationSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import { LoadNavigationSettingsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const LOAD_NAVIGATION_SETTINGS = /* GraphQL */ `
     query LoadNavigationSettings {

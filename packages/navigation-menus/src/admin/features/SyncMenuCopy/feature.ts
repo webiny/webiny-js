@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { SyncMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { SyncMenuCopyUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { SyncMenuCopyUseCase } from "./SyncMenuCopyUseCase.js";
 import { SyncMenuCopyRepository } from "./SyncMenuCopyRepository.js";
 import { SyncMenuCopyGateway } from "./SyncMenuCopyGateway.js";

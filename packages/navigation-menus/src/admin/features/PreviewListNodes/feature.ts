@@ -1,5 +1,5 @@
 import { createFeature } from "@webiny/feature/admin";
-import { PreviewListNodesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PreviewListNodesUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { PreviewListNodesUseCase } from "./PreviewListNodesUseCase.js";
 import { PreviewListNodesRepository } from "./PreviewListNodesRepository.js";
 import { PreviewListNodesGateway } from "./PreviewListNodesGateway.js";

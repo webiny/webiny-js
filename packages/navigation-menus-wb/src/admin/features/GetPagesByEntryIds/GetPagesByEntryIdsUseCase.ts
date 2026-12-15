@@ -1,5 +1,5 @@
-import { GetPagesByEntryIdsRepository } from "./abstractions.js";
-import { GetPagesByEntryIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetPagesByEntryIdsRepository } from "./abstractions/index.js";
+import { GetPagesByEntryIdsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class GetPagesByEntryIdsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: GetPagesByEntryIdsRepository.Interface) {}

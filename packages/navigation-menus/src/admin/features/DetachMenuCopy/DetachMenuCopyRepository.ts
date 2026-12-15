@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { DetachMenuCopyGateway } from "./abstractions.js";
-import { DetachMenuCopyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DetachMenuCopyGateway } from "./abstractions/index.js";
+import { DetachMenuCopyRepository as RepositoryAbstraction } from "./abstractions/index.js";
 
 class DetachMenuCopyRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: DetachMenuCopyGateway.Interface) {}

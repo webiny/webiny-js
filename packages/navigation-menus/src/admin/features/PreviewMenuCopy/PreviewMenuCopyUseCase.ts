@@ -1,5 +1,5 @@
-import { PreviewMenuCopyRepository } from "./abstractions.js";
-import { PreviewMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PreviewMenuCopyRepository } from "./abstractions/index.js";
+import { PreviewMenuCopyUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class PreviewMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: PreviewMenuCopyRepository.Interface) {}

@@ -11,7 +11,7 @@ import { Result } from "@webiny/feature/admin";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions/index.js";
 import { GeneratedRowsPresenter as Abstraction } from "./abstractions.js";
 import { PREVIEW_ROWS } from "./abstractions.js";
 import type { GeneratedRowsLoadInput } from "./abstractions.js";

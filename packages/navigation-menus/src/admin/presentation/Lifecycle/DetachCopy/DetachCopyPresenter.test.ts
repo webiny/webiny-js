@@ -11,9 +11,9 @@ import { NavigationMenuDuplicatingError } from "~/admin/domain/errors.js";
 import { NavigationMenuNotACopyError } from "~/admin/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/admin/domain/errors.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
-import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
-import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions/index.js";
 import { DetachCopyPresenter as Abstraction } from "./abstractions.js";
 import { DetachCopyPresenter } from "./DetachCopyPresenter.js";
 

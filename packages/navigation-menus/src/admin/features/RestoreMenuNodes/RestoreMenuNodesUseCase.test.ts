@@ -6,7 +6,7 @@ import { DomainError } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
-import type { RestoreMenuNodesInput } from "./abstractions.js";
+import type { RestoreMenuNodesInput } from "./abstractions/index.js";
 import { RestoreMenuNodesFeature } from "./feature.js";
 
 const token: MenuEditToken = {
