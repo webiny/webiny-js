@@ -1,5 +1,6 @@
 import type { Result } from "@webiny/feature/api";
 import { Review } from "~/api/domain/review/Review.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
 import type {
     Actor,
     AiIssue,
@@ -195,5 +196,16 @@ export const createAiIssue = (overrides: Partial<AiIssue> = {}): AiIssue => {
         message: "The title is longer than 60 characters.",
         suggestion: "Shorten the title to 60 characters.",
         ...overrides
+    };
+};
+
+/** A fact no notification handler handles: an override. */
+export const createUnhandledFact = (): ReviewFact => {
+    return {
+        type: "overridden",
+        occurredOn: NOW,
+        actor: requester,
+        stepId: "editorial",
+        fromStepState: "inReview"
     };
 };

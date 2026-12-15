@@ -71,6 +71,7 @@ import { WorkflowBypassService } from "~/api/features/bypass/WorkflowBypassServi
 import { ReviewTaskAbortService } from "~/api/features/stepRun/ReviewTaskAbortService/index.js";
 import { StepRunReachService } from "~/api/features/stepRun/StepRunReachService/index.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { REVIEW_NOTIFICATIONS_TASK_DEFINITION_ID } from "~/api/features/notifications/shared/constants.js";
 import { STEP_RUN_TASK_DEFINITION_ID } from "~/api/features/stepRun/constants.js";
 import {
     AutomationDefinition,
@@ -217,6 +218,11 @@ describe("WorkflowsFeature registration", () => {
             container
                 .resolveAll(TaskDefinition)
                 .filter(item => item.id === STEP_RUN_TASK_DEFINITION_ID)
+        ).toHaveLength(1);
+        expect(
+            container
+                .resolveAll(TaskDefinition)
+                .filter(item => item.id === REVIEW_NOTIFICATIONS_TASK_DEFINITION_ID)
         ).toHaveLength(1);
     });
 

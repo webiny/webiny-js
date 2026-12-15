@@ -2,7 +2,8 @@ import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFiel
 import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
 import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewCancelledEventHandler } from "~/api/features/review/CancelReview/index.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
 /**
@@ -11,14 +12,20 @@ import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifi
  * clear `step.owner`, so the owner is read from the step, never from `review.currentOwnerId`.
  * Catches everything (R182, R87).
  */
-class ReviewCancelledNotificationsImpl implements ReviewCancelledEventHandler.Interface {
+class ReviewCancelledNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,
         private logger: Logger.Interface
     ) {}
 
-    public async handle(event: ReviewCancelledEventHandler.Event): Promise<void> {
-        const { review, fact } = event.payload;
+    public canHandle(fact: ReviewFact): boolean {
+        return fact.type === "cancelled";
+    }
+
+    public async handle({ review, fact }: ReviewNotificationHandler.Params): Promise<void> {
+        if (fact.type !== "cancelled") {
+            return;
+        }
         try {
             if (fact.stepId === null || fact.stepState !== "inReview") {
                 return;
@@ -67,7 +74,7 @@ class ReviewCancelledNotificationsImpl implements ReviewCancelledEventHandler.In
     }
 }
 
-export const ReviewCancelledNotifications = ReviewCancelledEventHandler.createImplementation({
+export const ReviewCancelledNotifications = ReviewNotificationHandler.createImplementation({
     implementation: ReviewCancelledNotificationsImpl,
     dependencies: [ReviewNotifierService, Logger]
 });

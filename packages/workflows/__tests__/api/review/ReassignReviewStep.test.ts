@@ -133,7 +133,8 @@ describe("ReassignReviewStepUseCase (spec 5.1, R112, R119)", () => {
             folderId: null,
             authorizationEnabled: true
         };
-        expect(readChecks).toEqual([annaCheck, annaCheck]);
+        // The notification runs in the review notifications task, under `withoutAuthorization`.
+        expect(readChecks).toEqual([annaCheck, { ...annaCheck, authorizationEnabled: false }]);
         expect(workflowEventTypes()).toEqual(["Workflows/Review/StepReassigned"]);
         const event = recordedEvents.find(
             item => item.eventType === "Workflows/Review/StepReassigned"

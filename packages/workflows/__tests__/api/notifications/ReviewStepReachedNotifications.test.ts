@@ -12,13 +12,11 @@ import {
     EDITORIAL_CHANNEL,
     LEGAL_CHANNEL
 } from "~tests/api/__helpers/notificationReviews.js";
-import { NOW, requester } from "~tests/api/__helpers/fixtures.js";
+import { createUnhandledFact, NOW, requester } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepReachedFact } from "~/api/domain/review/facts.js";
 import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import {
-    ReviewStepReachedEvent,
-    type ReviewStepReachedEventHandler
-} from "~/api/features/review/ReviewStepReacher/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
 import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/index.js";
 import { ReviewStepReachedNotifications } from "~/api/features/notifications/handlers/ReviewStepReachedNotifications.js";
@@ -102,14 +100,15 @@ const setup = async () => {
     });
     const handler = context.container.resolveImplementation(
         ReviewStepReachedNotifications
-    ) as ReviewStepReachedEventHandler.Interface;
+    ) as ReviewNotificationHandler.Interface;
 
     return {
         notifier,
         recipients,
         teams,
+        canHandle: (fact: ReviewFact): boolean => handler.canHandle(fact),
         handle: (review: ReviewData, fact: ReviewStepReachedFact): Promise<void> => {
-            return handler.handle(new ReviewStepReachedEvent({ review, fact }));
+            return handler.handle({ review, fact });
         }
     };
 };
@@ -538,5 +537,15 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
                 fields: { errorName: "Error", reviewId: "review-1", event: "stepReached" }
             }
         ]);
+    });
+
+    it("handles only stepReached facts", async () => {
+        const { canHandle, handle, notifier } = await setup();
+        const other = createUnhandledFact();
+
+        expect(canHandle(other)).toBe(false);
+        await handle(createNotificationReview(), other as never);
+
+        expect(notifier.calls).toEqual([]);
     });
 });

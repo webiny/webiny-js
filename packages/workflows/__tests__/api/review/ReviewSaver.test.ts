@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import {
     ARTICLE_MODEL,
@@ -27,10 +28,15 @@ import {
     TARGET_SYNC_THROW
 } from "~tests/api/__helpers/ThrowingReviewTargetSync.js";
 import { createScopedReviewTargetSync } from "~tests/api/__helpers/ScopedReviewTargetSync.js";
+import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { fakeTaskFaults, resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { RecordingReviewNotificationTaskTrigger } from "~tests/api/__helpers/RecordingReviewNotificationTaskTrigger.js";
 import { callLog } from "~tests/api/__helpers/callLog.js";
 import { Review } from "~/api/domain/review/Review.js";
 import type { ReviewTargetSyncError } from "~/api/domain/review/errors.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
+import { ReviewNotificationTaskTrigger } from "~/api/features/notifications/ReviewNotificationTaskTrigger/index.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
 import { ReviewTargetSync } from "~/api/features/review/ReviewTargetSync/index.js";
 import { ReviewTargetLoader } from "~/api/features/review/ReviewTargetLoader/index.js";
@@ -270,4 +276,100 @@ describe("Review lifecycle defaults", () => {
             ]
         });
     });
+});
+
+describe("ReviewSaver hands the notifications to the queue", () => {
+    beforeEach(() => {
+        callLog.length = 0;
+        recordedEvents.length = 0;
+        recordedSyncs.length = 0;
+        loggedErrors.length = 0;
+        reviewSaveFaults.failNext = false;
+        resetFakeTasks();
+    });
+
+    const createTriggerContext = async (register?: (container: Container) => void) => {
+        const trigger = new RecordingReviewNotificationTaskTrigger();
+        const { context } = await createContextHandler({
+            setup: container => {
+                captureLoggedErrors(container);
+                container.registerInstance(ReviewNotificationTaskTrigger, trigger);
+                container.registerDecorator(RecordingEventPublisher);
+                container.registerDecorator(FailingReviewSave);
+                register?.(container);
+            }
+        });
+        return { context, trigger };
+    };
+
+    it("triggers once per save with the review and its facts, after the sync and before the first event", async () => {
+        const { context, trigger } = await createTriggerContext(container => {
+            container.register(RecordingReviewTargetSync);
+        });
+
+        const saved = expectOk(
+            await context.container.resolve(ReviewSaver).save(createRequestedReview())
+        );
+
+        expect(trigger.calls).toHaveLength(1);
+        expect(trigger.calls[0].items).toHaveLength(1);
+        expect(trigger.calls[0].items[0].review).toEqual(saved);
+        expect(trigger.calls[0].items[0].facts.map(fact => fact.type)).toEqual([
+            "requested",
+            "stepReached"
+        ]);
+        const ownCalls = callLog.filter(
+            call => call === "sync" || call === "notify" || call.startsWith("event:Workflows/")
+        );
+        expect(ownCalls).toEqual([
+            "sync",
+            "notify",
+            "event:Workflows/Review/Requested",
+            "event:Workflows/Review/StepReached"
+        ]);
+    });
+
+    it("does not trigger when the save fails", async () => {
+        const { context, trigger } = await createTriggerContext();
+        reviewSaveFaults.failNext = true;
+
+        const result = await context.container.resolve(ReviewSaver).save(createRequestedReview());
+
+        expect(result.isFail()).toBe(true);
+        expect(trigger.calls).toEqual([]);
+    });
+
+    it("still triggers when the target sync fails", async () => {
+        const { context, trigger } = await createTriggerContext(container => {
+            container.register(FailingReviewTargetSync);
+        });
+
+        const result = await context.container.resolve(ReviewSaver).save(createRequestedReview());
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Review/TargetSync");
+        expect(trigger.calls).toHaveLength(1);
+    });
+
+    it.each(["fail", "throw"] as const)(
+        "keeps the save successful and logs it when starting the task %ss",
+        async fault => {
+            const { context } = await createContextHandler({
+                notificationTasks: "queued",
+                setup: container => {
+                    captureLoggedErrors(container);
+                }
+            });
+            fakeTaskFaults.trigger = fault;
+
+            const result = await context.container
+                .resolve(ReviewSaver)
+                .save(createRequestedReview());
+
+            expect(result.isOk()).toBe(true);
+            expect(loggedErrors.map(entry => entry.message)).toEqual([
+                "Could not start the review notifications task."
+            ]);
+        }
+    );
 });

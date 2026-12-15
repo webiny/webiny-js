@@ -3,13 +3,11 @@ import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewChangeNotifier } from "~tests/api/__helpers/RecordingReviewChangeNotifier.js";
 import { createChangeReview } from "~tests/api/__helpers/changeNotificationReviews.js";
-import { NOW, requester } from "~tests/api/__helpers/fixtures.js";
+import { createUnhandledFact, NOW, requester } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepRestartedFact } from "~/api/domain/review/facts.js";
 import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import {
-    ReviewStepRestartedEvent,
-    type ReviewStepRestartedEventHandler
-} from "~/api/features/review/RestartReviewStep/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/index.js";
 import { ReviewStepRestartedChangeNotifications } from "~/api/features/notifications/handlers/ReviewStepRestartedChangeNotifications.js";
 
@@ -38,12 +36,13 @@ const setup = async () => {
     });
     const handler = context.container.resolveImplementation(
         ReviewStepRestartedChangeNotifications
-    ) as ReviewStepRestartedEventHandler.Interface;
+    ) as ReviewNotificationHandler.Interface;
 
     return {
         notifier,
+        canHandle: (fact: ReviewFact): boolean => handler.canHandle(fact),
         handle: (review: ReviewData, fact: ReviewStepRestartedFact): Promise<void> => {
-            return handler.handle(new ReviewStepRestartedEvent({ review, fact }));
+            return handler.handle({ review, fact });
         }
     };
 };
@@ -107,5 +106,15 @@ describe("ReviewStepRestartedChangeNotifications (R253, R254)", () => {
                 fields: { errorName: "Error", reviewId: "review-1", event: "stepRestarted" }
             }
         ]);
+    });
+
+    it("handles only stepRestarted facts", async () => {
+        const { canHandle, handle, notifier } = await setup();
+        const other = createUnhandledFact();
+
+        expect(canHandle(other)).toBe(false);
+        await handle(createChangeReview(), other as never);
+
+        expect(notifier.calls).toEqual([]);
     });
 });

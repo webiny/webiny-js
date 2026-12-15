@@ -1,7 +1,8 @@
 import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 import { NotificationRecipients } from "~/api/domain/notifications/NotificationRecipients.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewStepRestartedEventHandler } from "~/api/features/review/RestartReviewStep/index.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/abstractions.js";
 
 /**
@@ -9,16 +10,20 @@ import { ReviewChangeNotifierService } from "~/api/features/notifications/Review
  * and the current owner, minus the actor when the actor is a user. Catches everything (R182,
  * R87).
  */
-class ReviewStepRestartedChangeNotificationsImpl
-    implements ReviewStepRestartedEventHandler.Interface
-{
+class ReviewStepRestartedChangeNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private changeNotifier: ReviewChangeNotifierService.Interface,
         private logger: Logger.Interface
     ) {}
 
-    public async handle(event: ReviewStepRestartedEventHandler.Event): Promise<void> {
-        const { review, fact } = event.payload;
+    public canHandle(fact: ReviewFact): boolean {
+        return fact.type === "stepRestarted";
+    }
+
+    public async handle({ review, fact }: ReviewNotificationHandler.Params): Promise<void> {
+        if (fact.type !== "stepRestarted") {
+            return;
+        }
         try {
             const recipientIds = NotificationRecipients.forReviewChange(review, fact.actor);
             await this.changeNotifier.notify({
@@ -37,7 +42,7 @@ class ReviewStepRestartedChangeNotificationsImpl
 }
 
 export const ReviewStepRestartedChangeNotifications =
-    ReviewStepRestartedEventHandler.createImplementation({
+    ReviewNotificationHandler.createImplementation({
         implementation: ReviewStepRestartedChangeNotificationsImpl,
         dependencies: [ReviewChangeNotifierService, Logger]
     });

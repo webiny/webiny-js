@@ -6,13 +6,11 @@ import {
     createNotificationReview,
     EDITORIAL_CHANNEL
 } from "~tests/api/__helpers/notificationReviews.js";
-import { NOW, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { createUnhandledFact, NOW, reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepTakenOverFact } from "~/api/domain/review/facts.js";
 import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import {
-    ReviewStepTakenOverEvent,
-    type ReviewStepTakenOverEventHandler
-} from "~/api/features/review/TakeOverReviewStep/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
 import { ReviewStepTakenOverNotifications } from "~/api/features/notifications/handlers/ReviewStepTakenOverNotifications.js";
 
@@ -43,12 +41,13 @@ const setup = async () => {
     });
     const handler = context.container.resolveImplementation(
         ReviewStepTakenOverNotifications
-    ) as ReviewStepTakenOverEventHandler.Interface;
+    ) as ReviewNotificationHandler.Interface;
 
     return {
         notifier,
+        canHandle: (fact: ReviewFact): boolean => handler.canHandle(fact),
         handle: (review: ReviewData, fact: ReviewStepTakenOverFact): Promise<void> => {
-            return handler.handle(new ReviewStepTakenOverEvent({ review, fact }));
+            return handler.handle({ review, fact });
         }
     };
 };
@@ -174,5 +173,15 @@ describe("ReviewStepTakenOverNotifications (R181, R183, R185, D111)", () => {
                 fields: { errorName: "Error", reviewId: "review-1", event: "stepTakenOver" }
             }
         ]);
+    });
+
+    it("handles only stepTakenOver facts", async () => {
+        const { canHandle, handle, notifier } = await setup();
+        const other = createUnhandledFact();
+
+        expect(canHandle(other)).toBe(false);
+        await handle(createNotificationReview(), other as never);
+
+        expect(notifier.calls).toEqual([]);
     });
 });

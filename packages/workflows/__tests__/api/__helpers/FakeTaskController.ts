@@ -1,6 +1,7 @@
 import "@webiny/background-tasks/api/features/TaskController/augmentation.js";
 import {
     type IResponseError,
+    type ITaskInput,
     type ITaskOutput,
     TaskResultStatus
 } from "@webiny/api-core/features/task/TaskDefinition/index.js";
@@ -22,19 +23,23 @@ const toStoredError = (error: IResponseError | Error): IResponseError => {
     return stored as unknown as IResponseError;
 };
 
-export interface FakeTaskControllerParams {
+export interface FakeTaskControllerParams<I extends ITaskInput = StepRunTaskInput> {
     taskId?: string;
     /** Defaults to the requester: the trigger runs as the requester (R149). */
     createdById?: string;
     /** `iterations` of the task; 1 on the first run. */
     iterations?: number;
-    input?: StepRunTaskInput;
+    input?: I;
+    /** The definition id and name of the task; the step run task's when omitted. */
+    definitionId?: string;
     /** What the previous iteration wrote with `updateOutput`. */
     output?: ITaskOutput;
     /** Makes `updateOutput` throw, as a storage failure would. */
     outputUpdateError?: Error;
     /** What `controller.runtime.getRemainingMilliseconds()` answers; 900000 when omitted (R175). */
     remainingMilliseconds?: number;
+    /** What `controller.runtime.isCloseToTimeout(seconds)` answers; `false` when omitted. */
+    isCloseToTimeout?: (seconds?: number) => boolean;
 }
 
 /**
@@ -42,13 +47,15 @@ export interface FakeTaskControllerParams {
  * result objects as the runner's (`continue` ignores a wait below one second, like the real one),
  * `state` is backed by plain variables and `outputUpdates` records every `updateOutput` call.
  */
-export const createFakeTaskController = (params: FakeTaskControllerParams = {}) => {
-    const task: TaskService.Task<StepRunTaskInput> = {
+export const createFakeTaskController = <I extends ITaskInput = StepRunTaskInput>(
+    params: FakeTaskControllerParams<I> = {}
+) => {
+    const task: TaskService.Task<I> = {
         id: params.taskId ?? "task-1",
         name: "Workflow step: Check links",
-        definitionId: "workflowsStepRun",
+        definitionId: params.definitionId ?? "workflowsStepRun",
         executionName: "",
-        input: params.input ?? { reviewId: "review-1", stepId: "automation" },
+        input: params.input ?? ({ reviewId: "review-1", stepId: "automation" } as unknown as I),
         iterations: params.iterations ?? 1,
         taskStatus: TaskDataStatus.RUNNING,
         eventResponse: undefined,
@@ -70,7 +77,7 @@ export const createFakeTaskController = (params: FakeTaskControllerParams = {}) 
                 message,
                 output: doneOutput
             }),
-            continue: (input: StepRunTaskInput, options?: { seconds: number }) => ({
+            continue: (input: I, options?: { seconds: number }) => ({
                 status: TaskResultStatus.CONTINUE,
                 input,
                 wait: options && options.seconds >= 1 ? options.seconds : undefined
@@ -108,7 +115,7 @@ export const createFakeTaskController = (params: FakeTaskControllerParams = {}) 
             listChildren: async () => []
         },
         runtime: {
-            isCloseToTimeout: () => false,
+            isCloseToTimeout: (seconds?: number) => params.isCloseToTimeout?.(seconds) ?? false,
             isAborted: () => false,
             getRemainingSeconds: () => Math.floor((params.remainingMilliseconds ?? 900000) / 1000),
             getRemainingMilliseconds: () => params.remainingMilliseconds ?? 900000
@@ -116,7 +123,7 @@ export const createFakeTaskController = (params: FakeTaskControllerParams = {}) 
     };
 
     return {
-        controller: controller as unknown as TaskController.Interface<StepRunTaskInput>,
+        controller: controller as unknown as TaskController.Interface<I>,
         task,
         outputUpdates
     };

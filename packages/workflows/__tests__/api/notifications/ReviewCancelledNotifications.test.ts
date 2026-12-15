@@ -8,13 +8,17 @@ import {
     EDITORIAL_CHANNEL,
     LEGAL_CHANNEL
 } from "~tests/api/__helpers/notificationReviews.js";
-import { NOW, otherReviewer, requester, reviewer } from "~tests/api/__helpers/fixtures.js";
+import {
+    createUnhandledFact,
+    NOW,
+    otherReviewer,
+    requester,
+    reviewer
+} from "~tests/api/__helpers/fixtures.js";
 import type { ReviewCancelledFact } from "~/api/domain/review/facts.js";
 import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import {
-    ReviewCancelledEvent,
-    type ReviewCancelledEventHandler
-} from "~/api/features/review/CancelReview/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
 import { ReviewCancelledNotifications } from "~/api/features/notifications/handlers/ReviewCancelledNotifications.js";
 
@@ -44,12 +48,13 @@ const setup = async () => {
     });
     const handler = context.container.resolveImplementation(
         ReviewCancelledNotifications
-    ) as ReviewCancelledEventHandler.Interface;
+    ) as ReviewNotificationHandler.Interface;
 
     return {
         notifier,
+        canHandle: (fact: ReviewFact): boolean => handler.canHandle(fact),
         handle: (review: ReviewData, fact: ReviewCancelledFact): Promise<void> => {
-            return handler.handle(new ReviewCancelledEvent({ review, fact }));
+            return handler.handle({ review, fact });
         }
     };
 };
@@ -248,5 +253,15 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
                 fields: { errorName: "Error", reviewId: "review-1", event: "cancelled" }
             }
         ]);
+    });
+
+    it("handles only cancelled facts", async () => {
+        const { canHandle, handle, notifier } = await setup();
+        const other = createUnhandledFact();
+
+        expect(canHandle(other)).toBe(false);
+        await handle(createNotificationReview(), other as never);
+
+        expect(notifier.calls).toEqual([]);
     });
 });

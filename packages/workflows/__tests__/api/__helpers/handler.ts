@@ -4,7 +4,11 @@ import type { Container } from "@webiny/feature/api";
 import { WorkflowsFeature } from "~/api/WorkflowsFeature.js";
 import { GetTaskUseCase } from "@webiny/background-tasks/api/features/GetTask/index.js";
 import { CleanupTaskSubtreeUseCase } from "@webiny/background-tasks/api/features/CleanupTaskSubtree/index.js";
+import { DeleteTaskUseCase } from "@webiny/background-tasks/api/features/DeleteTask/index.js";
+import { ReviewNotificationTaskTrigger } from "~/api/features/notifications/ReviewNotificationTaskTrigger/index.js";
 import { FakeTaskService } from "./FakeTaskService.js";
+import { InlineReviewNotificationTaskTrigger } from "./InlineReviewNotificationTaskTrigger.js";
+import { recordingDeleteTask } from "./RecordingDeleteTask.js";
 import { fakeGetTask } from "./FakeGetTask.js";
 import { recordingCleanup } from "./RecordingCleanupTaskSubtree.js";
 import { MailerService } from "@webiny/api-mailer";
@@ -29,9 +33,19 @@ export interface WorkflowsTestContext {
  * register fakes and decorators on top of the workflows abstractions. The same handler also serves
  * GraphQL on `/graphql`: `invoke`, `createQuery`, `createMutation` and `introspect`.
  */
-export const createContextHandler = async (params: CmsTestHandlerParams = {}) => {
+export interface WorkflowsContextHandlerParams extends CmsTestHandlerParams {
+    /**
+     * `"inline"` (default) runs the review notifications task inside the saving call, so a test
+     * sees the notifications right after the save. `"queued"` keeps the real trigger: the task is
+     * handed to the fake `TaskService` and nothing runs.
+     */
+    notificationTasks?: "inline" | "queued";
+}
+
+export const createContextHandler = async (params: WorkflowsContextHandlerParams = {}) => {
+    const { notificationTasks = "inline", ...handlerParams } = params;
     const handler = createCmsTestHandler({
-        ...params,
+        ...handlerParams,
         setup: async container => {
             WorkflowsFeature.register(container);
             // The app adapters register the model parsers; the engine tests stand in for them.
@@ -48,6 +62,14 @@ export const createContextHandler = async (params: CmsTestHandlerParams = {}) =>
             container.registerInstance(GetTaskUseCase, fakeGetTask);
             // Deleting a review cleans up the tasks of its step attempts (R256); recorded here.
             container.registerInstance(CleanupTaskSubtreeUseCase, recordingCleanup);
+            // The review notifications task deletes its own record when it ends.
+            container.registerInstance(DeleteTaskUseCase, recordingDeleteTask);
+            if (notificationTasks === "inline") {
+                container.registerInstance(
+                    ReviewNotificationTaskTrigger,
+                    new InlineReviewNotificationTaskTrigger(container)
+                );
+            }
             // The review notification handlers (R182) depend on the mailer and the websocket use
             // cases, which the test context does not provide. Inert instances, so no test sends a
             // mail or a frame; a test's own `registerInstance` in `params.setup` wins.

@@ -16,7 +16,8 @@ export interface IReviewSaver {
 /**
  * The single save path for reviews (R10, D19, D52): prepare the review-level fields, persist
  * (create a new review, update an existing one; a deleted one is not re-created), write the facts' assignment records (R117; a failed write is only logged),
- * sync `system.workflow`, then publish one event per recorded fact. A failed sync keeps the save
+ * sync `system.workflow`, hand the review and its facts to the `ReviewNotificationQueue` (the
+ * notifications run in a background task), then publish one event per recorded fact. A failed sync keeps the save
  * and the events and returns `ReviewTargetSyncError` (R16). A failed persist aborts the step run
  * tasks started by the recorded reaches (R143) before returning the persistence error.
  */

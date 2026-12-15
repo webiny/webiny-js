@@ -1,7 +1,8 @@
 import { ErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/ErrorLogFields.js";
 import { NotificationMessages } from "@webiny/workflows/api/domain/notifications/NotificationMessages.js";
 import { ReviewActor } from "@webiny/workflows/api/domain/review/ReviewActor.js";
-import { ReviewStepRejectedEventHandler } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
+import type { ReviewFact } from "@webiny/workflows/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "@webiny/workflows/api/features/notifications/ReviewNotificationHandler/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifications/ReviewRecipientReadFilter/index.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
@@ -13,7 +14,7 @@ import { toNotificationActor } from "./toNotificationActor.js";
 const CREATE_TEXT = "Could not store a workflow rejection notification in the inbox.";
 
 // Tells the requester in the inbox that a step of their review was rejected.
-class WorkflowRejectedNotificationHandlerImpl implements ReviewStepRejectedEventHandler.Interface {
+class WorkflowRejectedNotificationHandlerImpl implements ReviewNotificationHandler.Interface {
     constructor(
         private createNotification: CreateNotificationUseCase.Interface,
         private modelParser: WorkflowModelParserService.Interface,
@@ -21,13 +22,19 @@ class WorkflowRejectedNotificationHandlerImpl implements ReviewStepRejectedEvent
         private logger: Logger.Interface
     ) {}
 
-    async handle(event: ReviewStepRejectedEventHandler.Event) {
-        const review = event.payload.review;
+    canHandle(fact: ReviewFact) {
+        return fact.type === "stepRejected";
+    }
+
+    async handle({ review, fact }: ReviewNotificationHandler.Params) {
+        if (fact.type !== "stepRejected") {
+            return;
+        }
         const recipientId = review.createdBy?.id;
         // Who decided comes from the fact, not the current identity: an AI or automation step
         // decides while running as the requester (R149), and must still notify them. Only a
         // requester deciding their own step is not told.
-        const actor = event.payload.fact.actor;
+        const actor = fact.actor;
         if (!recipientId || (actor.type === "user" && actor.id === recipientId)) {
             return;
         }
@@ -44,14 +51,14 @@ class WorkflowRejectedNotificationHandlerImpl implements ReviewStepRejectedEvent
             if (readers.length === 0) {
                 return;
             }
-            const step = review.steps.find(item => item.id === event.payload.fact.change.stepId);
+            const step = review.steps.find(item => item.id === fact.change.stepId);
             const stepTitle = step?.title ?? "";
             // The design's in-app body: who rejected it and why (D107, D126).
             const message = NotificationMessages.rejected({
                 contentTitle: review.title,
                 stepTitle,
                 decider: ReviewActor.from(actor).nameIn(stepTitle),
-                comment: event.payload.fact.comment
+                comment: fact.comment
             });
             const parsedModel = this.modelParser.parse(review.model);
             const link = getReviewNotificationLink(parsedModel, review.targetId);
@@ -76,13 +83,12 @@ class WorkflowRejectedNotificationHandlerImpl implements ReviewStepRejectedEvent
     }
 }
 
-export const WorkflowRejectedNotificationHandler =
-    ReviewStepRejectedEventHandler.createImplementation({
-        implementation: WorkflowRejectedNotificationHandlerImpl,
-        dependencies: [
-            CreateNotificationUseCase,
-            WorkflowModelParserService,
-            ReviewRecipientReadFilter,
-            Logger
-        ]
-    });
+export const WorkflowRejectedNotificationHandler = ReviewNotificationHandler.createImplementation({
+    implementation: WorkflowRejectedNotificationHandlerImpl,
+    dependencies: [
+        CreateNotificationUseCase,
+        WorkflowModelParserService,
+        ReviewRecipientReadFilter,
+        Logger
+    ]
+});

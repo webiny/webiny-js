@@ -6,13 +6,11 @@ import {
     createNotificationReview,
     EDITORIAL_CHANNEL
 } from "~tests/api/__helpers/notificationReviews.js";
-import { NOW, requester, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { createUnhandledFact, NOW, requester, reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewApprovedFact } from "~/api/domain/review/facts.js";
 import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import {
-    ReviewApprovedEvent,
-    type ReviewApprovedEventHandler
-} from "~/api/features/review/ApproveReviewStep/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
 import { ReviewApprovedNotifications } from "~/api/features/notifications/handlers/ReviewApprovedNotifications.js";
 
@@ -34,12 +32,13 @@ const setup = async () => {
     });
     const handler = context.container.resolveImplementation(
         ReviewApprovedNotifications
-    ) as ReviewApprovedEventHandler.Interface;
+    ) as ReviewNotificationHandler.Interface;
 
     return {
         notifier,
+        canHandle: (fact: ReviewFact): boolean => handler.canHandle(fact),
         handle: (review: ReviewData, fact: ReviewApprovedFact): Promise<void> => {
-            return handler.handle(new ReviewApprovedEvent({ review, fact }));
+            return handler.handle({ review, fact });
         }
     };
 };
@@ -122,5 +121,15 @@ describe("ReviewApprovedNotifications (R181, R183, R184, R189)", () => {
                 fields: { errorName: "Error", reviewId: "review-1", event: "approved" }
             }
         ]);
+    });
+
+    it("handles only approved facts", async () => {
+        const { canHandle, handle, notifier } = await setup();
+        const other = createUnhandledFact();
+
+        expect(canHandle(other)).toBe(false);
+        await handle(createNotificationReview(), other as never);
+
+        expect(notifier.calls).toEqual([]);
     });
 });

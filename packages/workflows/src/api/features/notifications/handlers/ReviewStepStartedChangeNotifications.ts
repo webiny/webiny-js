@@ -1,7 +1,8 @@
 import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 import { NotificationRecipients } from "~/api/domain/notifications/NotificationRecipients.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewStepStartedEventHandler } from "~/api/features/review/StartReviewStep/index.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/abstractions.js";
 
 /**
@@ -9,14 +10,20 @@ import { ReviewChangeNotifierService } from "~/api/features/notifications/Review
  * the current owner, minus the actor when the actor is a user. The starter becomes the owner, so
  * the requester is usually the only recipient. Catches everything (R182, R87).
  */
-class ReviewStepStartedChangeNotificationsImpl implements ReviewStepStartedEventHandler.Interface {
+class ReviewStepStartedChangeNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private changeNotifier: ReviewChangeNotifierService.Interface,
         private logger: Logger.Interface
     ) {}
 
-    public async handle(event: ReviewStepStartedEventHandler.Event): Promise<void> {
-        const { review, fact } = event.payload;
+    public canHandle(fact: ReviewFact): boolean {
+        return fact.type === "stepStarted";
+    }
+
+    public async handle({ review, fact }: ReviewNotificationHandler.Params): Promise<void> {
+        if (fact.type !== "stepStarted") {
+            return;
+        }
         try {
             const recipientIds = NotificationRecipients.forReviewChange(review, fact.actor);
             await this.changeNotifier.notify({
@@ -34,8 +41,7 @@ class ReviewStepStartedChangeNotificationsImpl implements ReviewStepStartedEvent
     }
 }
 
-export const ReviewStepStartedChangeNotifications =
-    ReviewStepStartedEventHandler.createImplementation({
-        implementation: ReviewStepStartedChangeNotificationsImpl,
-        dependencies: [ReviewChangeNotifierService, Logger]
-    });
+export const ReviewStepStartedChangeNotifications = ReviewNotificationHandler.createImplementation({
+    implementation: ReviewStepStartedChangeNotificationsImpl,
+    dependencies: [ReviewChangeNotifierService, Logger]
+});

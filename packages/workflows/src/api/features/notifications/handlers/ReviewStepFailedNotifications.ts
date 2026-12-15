@@ -1,7 +1,8 @@
 import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewStepFailedEventHandler } from "~/api/features/review/shared/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
 /**
@@ -9,14 +10,20 @@ import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifi
  * a failure can be the requester as a user (R140), who must still hear about it. The message
  * holds `fact.reason` only, a fixed text (R146 mirror). Catches everything (R182, R87).
  */
-class ReviewStepFailedNotificationsImpl implements ReviewStepFailedEventHandler.Interface {
+class ReviewStepFailedNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,
         private logger: Logger.Interface
     ) {}
 
-    public async handle(event: ReviewStepFailedEventHandler.Event): Promise<void> {
-        const { review, fact } = event.payload;
+    public canHandle(fact: ReviewFact): boolean {
+        return fact.type === "stepFailed";
+    }
+
+    public async handle({ review, fact }: ReviewNotificationHandler.Params): Promise<void> {
+        if (fact.type !== "stepFailed") {
+            return;
+        }
         try {
             const step = review.steps.find(item => item.id === fact.change.stepId);
             if (!step) {
@@ -53,7 +60,7 @@ class ReviewStepFailedNotificationsImpl implements ReviewStepFailedEventHandler.
     }
 }
 
-export const ReviewStepFailedNotifications = ReviewStepFailedEventHandler.createImplementation({
+export const ReviewStepFailedNotifications = ReviewNotificationHandler.createImplementation({
     implementation: ReviewStepFailedNotificationsImpl,
     dependencies: [ReviewNotifierService, Logger]
 });

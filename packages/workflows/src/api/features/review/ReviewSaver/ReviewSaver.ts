@@ -10,6 +10,7 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { ReviewTargetSyncError } from "~/api/domain/review/errors.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
+import { ReviewNotificationQueue } from "~/api/features/notifications/ReviewNotificationQueue/index.js";
 import { ReviewTargetSync } from "../ReviewTargetSync/abstractions.js";
 import { ReviewTaskAbortService } from "~/api/features/stepRun/ReviewTaskAbortService/index.js";
 import { ReviewApprovedEvent, ReviewStepApprovedEvent } from "../ApproveReviewStep/events.js";
@@ -36,7 +37,8 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
         private eventPublisher: EventPublisher.Interface,
         private assignments: AssignmentRepository.Interface,
         private logger: Logger.Interface,
-        private taskAbort: ReviewTaskAbortService.Interface
+        private taskAbort: ReviewTaskAbortService.Interface,
+        private notifications: ReviewNotificationQueue.Interface
     ) {}
 
     async save(review: Review): ReviewSaverAbstraction.Return {
@@ -125,6 +127,11 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
             }
         }
 
+        // The notifications go to a background task, handed over after the sync (the task's read
+        // checks see the synced target) and before the events, so a project handler that throws
+        // cannot cancel them. Also when the sync failed (R16). The queue never rejects.
+        await this.notifications.enqueue({ review: saved, facts });
+
         // The review is saved, so its facts happened: publish them even when the sync failed
         // (R16). Handler exceptions propagate, as everywhere else in the repo. One at a time, in
         // fact order: handlers see the facts in the order they happened (a step is reached
@@ -179,6 +186,7 @@ export const ReviewSaver = ReviewSaverAbstraction.createImplementation({
         EventPublisher,
         AssignmentRepository,
         Logger,
-        ReviewTaskAbortService
+        ReviewTaskAbortService,
+        ReviewNotificationQueue
     ]
 });

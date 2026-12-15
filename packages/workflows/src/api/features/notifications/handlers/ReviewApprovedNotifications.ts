@@ -2,21 +2,28 @@ import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFiel
 import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
 import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewApprovedEventHandler } from "~/api/features/review/ApproveReviewStep/index.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
 /**
  * Tells the requester every step approved the revision (R181, R183). The channels are the last
  * step's: it is the step that approved. Catches everything (R182, R87).
  */
-class ReviewApprovedNotificationsImpl implements ReviewApprovedEventHandler.Interface {
+class ReviewApprovedNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,
         private logger: Logger.Interface
     ) {}
 
-    public async handle(event: ReviewApprovedEventHandler.Event): Promise<void> {
-        const { review, fact } = event.payload;
+    public canHandle(fact: ReviewFact): boolean {
+        return fact.type === "approved";
+    }
+
+    public async handle({ review, fact }: ReviewNotificationHandler.Params): Promise<void> {
+        if (fact.type !== "approved") {
+            return;
+        }
         try {
             const step = review.steps[review.steps.length - 1];
             if (!step) {
@@ -53,7 +60,7 @@ class ReviewApprovedNotificationsImpl implements ReviewApprovedEventHandler.Inte
     }
 }
 
-export const ReviewApprovedNotifications = ReviewApprovedEventHandler.createImplementation({
+export const ReviewApprovedNotifications = ReviewNotificationHandler.createImplementation({
     implementation: ReviewApprovedNotificationsImpl,
     dependencies: [ReviewNotifierService, Logger]
 });

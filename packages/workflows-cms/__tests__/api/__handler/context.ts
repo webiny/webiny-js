@@ -14,6 +14,8 @@ import { CleanupTaskSubtreeUseCase } from "@webiny/background-tasks/api/features
 import { NoopGetTask } from "../__helpers/NoopGetTask.js";
 import { NoopCleanupTaskSubtree } from "../__helpers/NoopCleanupTaskSubtree.js";
 import { FakeTaskService } from "../__helpers/FakeTaskService.js";
+import { ReviewNotificationTaskTrigger } from "@webiny/workflows/api/features/notifications/ReviewNotificationTaskTrigger/index.js";
+import { NoopReviewNotificationTaskTrigger } from "../__helpers/NoopReviewNotificationTaskTrigger.js";
 import { MailerService } from "@webiny/api-mailer";
 import { SendMailFeature } from "@webiny/api-mailer/features/SendMail/feature.js";
 import {
@@ -62,6 +64,11 @@ export const createContextHandler = (
             );
             // The saver aborts tasks through `TaskService`; this context has no background tasks.
             container.register(FakeTaskService);
+            // The saver hands its notifications to a trigger; no task runs here.
+            container.registerInstance(
+                ReviewNotificationTaskTrigger,
+                new NoopReviewNotificationTaskTrigger()
+            );
             // Single reads resolve the task read for stuck detection; no background tasks here.
             container.registerInstance(GetTaskUseCase, NoopGetTask);
             // Deleting a review cleans up its step tasks (R256); no background tasks here.

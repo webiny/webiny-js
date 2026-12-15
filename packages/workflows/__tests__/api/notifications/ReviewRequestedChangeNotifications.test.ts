@@ -3,13 +3,16 @@ import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewChangeNotifier } from "~tests/api/__helpers/RecordingReviewChangeNotifier.js";
 import { createChangeReview } from "~tests/api/__helpers/changeNotificationReviews.js";
-import { NOW, otherReviewer, requester } from "~tests/api/__helpers/fixtures.js";
+import {
+    createUnhandledFact,
+    NOW,
+    otherReviewer,
+    requester
+} from "~tests/api/__helpers/fixtures.js";
 import type { ReviewRequestedFact } from "~/api/domain/review/facts.js";
 import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import {
-    ReviewRequestedEvent,
-    type ReviewRequestedEventHandler
-} from "~/api/features/review/RequestReview/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/index.js";
 import { ReviewRequestedChangeNotifications } from "~/api/features/notifications/handlers/ReviewRequestedChangeNotifications.js";
 
@@ -30,12 +33,13 @@ const setup = async () => {
     });
     const handler = context.container.resolveImplementation(
         ReviewRequestedChangeNotifications
-    ) as ReviewRequestedEventHandler.Interface;
+    ) as ReviewNotificationHandler.Interface;
 
     return {
         notifier,
+        canHandle: (fact: ReviewFact): boolean => handler.canHandle(fact),
         handle: (review: ReviewData, fact: ReviewRequestedFact): Promise<void> => {
-            return handler.handle(new ReviewRequestedEvent({ review, fact }));
+            return handler.handle({ review, fact });
         }
     };
 };
@@ -106,5 +110,15 @@ describe("ReviewRequestedChangeNotifications (R253, R254)", () => {
                 fields: { errorName: "Error", reviewId: "review-1", event: "requested" }
             }
         ]);
+    });
+
+    it("handles only requested facts", async () => {
+        const { canHandle, handle, notifier } = await setup();
+        const other = createUnhandledFact();
+
+        expect(canHandle(other)).toBe(false);
+        await handle(createChangeReview(), other as never);
+
+        expect(notifier.calls).toEqual([]);
     });
 });

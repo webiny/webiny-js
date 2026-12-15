@@ -1,6 +1,7 @@
 import { ErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/ErrorLogFields.js";
 import { NotificationMessages } from "@webiny/workflows/api/domain/notifications/NotificationMessages.js";
-import { ReviewApprovedEventHandler } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
+import type { ReviewFact } from "@webiny/workflows/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "@webiny/workflows/api/features/notifications/ReviewNotificationHandler/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifications/ReviewRecipientReadFilter/index.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
@@ -13,7 +14,7 @@ const CREATE_TEXT = "Could not store a workflow approval notification in the inb
 
 // Tells the requester in the inbox that every step of their review approved it. Single steps are
 // not announced: the design has no per-step approval notice.
-class WorkflowApprovedNotificationHandlerImpl implements ReviewApprovedEventHandler.Interface {
+class WorkflowApprovedNotificationHandlerImpl implements ReviewNotificationHandler.Interface {
     constructor(
         private createNotification: CreateNotificationUseCase.Interface,
         private modelParser: WorkflowModelParserService.Interface,
@@ -21,13 +22,19 @@ class WorkflowApprovedNotificationHandlerImpl implements ReviewApprovedEventHand
         private logger: Logger.Interface
     ) {}
 
-    async handle(event: ReviewApprovedEventHandler.Event) {
-        const review = event.payload.review;
+    canHandle(fact: ReviewFact) {
+        return fact.type === "approved";
+    }
+
+    async handle({ review, fact }: ReviewNotificationHandler.Params) {
+        if (fact.type !== "approved") {
+            return;
+        }
         const recipientId = review.createdBy?.id;
         // Who decided comes from the fact, not the current identity: an AI or automation step
         // decides while running as the requester (R149), and must still notify them. Only a
         // requester deciding the last step themselves is not told.
-        const actor = event.payload.fact.actor;
+        const actor = fact.actor;
         if (!recipientId || (actor.type === "user" && actor.id === recipientId)) {
             return;
         }
@@ -70,7 +77,7 @@ class WorkflowApprovedNotificationHandlerImpl implements ReviewApprovedEventHand
     }
 }
 
-export const WorkflowApprovedNotificationHandler = ReviewApprovedEventHandler.createImplementation({
+export const WorkflowApprovedNotificationHandler = ReviewNotificationHandler.createImplementation({
     implementation: WorkflowApprovedNotificationHandlerImpl,
     dependencies: [
         CreateNotificationUseCase,

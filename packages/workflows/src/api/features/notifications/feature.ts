@@ -4,6 +4,9 @@ import { ReviewTargetLinkServiceFeature } from "./ReviewTargetLinkService/featur
 import { ReviewRecipientReadFilterFeature } from "./ReviewRecipientReadFilter/feature.js";
 import { ReviewNotifierServiceFeature } from "./ReviewNotifierService/feature.js";
 import { ReviewWebsocketSenderFeature } from "./ReviewWebsocketSender/feature.js";
+import { ReviewNotificationsTaskFeature } from "./ReviewNotificationsTask/feature.js";
+import { ReviewNotificationTaskTriggerFeature } from "./ReviewNotificationTaskTrigger/feature.js";
+import { ReviewNotificationQueueFeature } from "./ReviewNotificationQueue/feature.js";
 import { ReviewChangeNotifierServiceFeature } from "./ReviewChangeNotifierService/feature.js";
 import { ReviewStepReachedNotifications } from "./handlers/ReviewStepReachedNotifications.js";
 import { ReviewStepReassignedNotifications } from "./handlers/ReviewStepReassignedNotifications.js";
@@ -18,8 +21,10 @@ import { ReviewStepApprovedChangeNotifications } from "./handlers/ReviewStepAppr
 import { ReviewStepRestartedChangeNotifications } from "./handlers/ReviewStepRestartedChangeNotifications.js";
 
 /**
- * The review notifications (R182, R199): the notifier and the services it uses, and one handler
- * per notifying event. `requested`, `stepStarted`, `stepApproved` and `stepRestarted` have no
+ * The review notifications (R182, R199): the notifier and the services it uses, and one
+ * `ReviewNotificationHandler` per notifying fact. The handlers do not run in the saving request:
+ * `ReviewSaver` hands the saved review to the `ReviewNotificationQueue`, which starts the private
+ * review notifications task that calls them. `requested`, `stepStarted`, `stepApproved` and `stepRestarted` have no
  * notification handler (R181). Since 8b those four events each have one more
  * handler, which sends the silent `workflows.reviewChanged` message to the requester and the
  * current owner (R253, R254). The CMS and Website Builder `ReviewTargetLink` adapters register
@@ -48,5 +53,9 @@ export const ReviewNotificationsFeature = createFeature({
         container.register(ReviewStepStartedChangeNotifications);
         container.register(ReviewStepApprovedChangeNotifications);
         container.register(ReviewStepRestartedChangeNotifications);
+
+        ReviewNotificationTaskTriggerFeature.register(container);
+        ReviewNotificationQueueFeature.register(container);
+        ReviewNotificationsTaskFeature.register(container);
     }
 });

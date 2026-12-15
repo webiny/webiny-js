@@ -2,6 +2,8 @@ import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TaskDataStatus, TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
+import { ReviewNotificationTaskTrigger } from "@webiny/workflows/api/features/notifications/ReviewNotificationTaskTrigger/index.js";
+import { NoopReviewNotificationTaskTrigger } from "./NoopReviewNotificationTaskTrigger.js";
 
 export interface TriggeredTask {
     id: string;
@@ -95,6 +97,11 @@ class FakeTaskServiceDecorator implements TaskService.Interface {
  * a mock task service instance that wins over a plain registration, so the fake decorates it.
  */
 export const registerFakeTaskService = (container: Container) => {
+    // The review notifications task is not under test here, so its trigger records no extra task.
+    container.registerInstance(
+        ReviewNotificationTaskTrigger,
+        new NoopReviewNotificationTaskTrigger()
+    );
     container.registerDecorator(
         TaskService.createDecorator({
             decorator: FakeTaskServiceDecorator,

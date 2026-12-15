@@ -7,13 +7,11 @@ import {
     EDITORIAL_CHANNEL,
     LEGAL_CHANNEL
 } from "~tests/api/__helpers/notificationReviews.js";
-import { NOW, requester } from "~tests/api/__helpers/fixtures.js";
+import { createUnhandledFact, NOW, requester } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepFailedFact } from "~/api/domain/review/facts.js";
 import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import {
-    ReviewStepFailedEvent,
-    type ReviewStepFailedEventHandler
-} from "~/api/features/review/shared/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
 import { ReviewStepFailedNotifications } from "~/api/features/notifications/handlers/ReviewStepFailedNotifications.js";
 
@@ -47,12 +45,13 @@ const setup = async () => {
     });
     const handler = context.container.resolveImplementation(
         ReviewStepFailedNotifications
-    ) as ReviewStepFailedEventHandler.Interface;
+    ) as ReviewNotificationHandler.Interface;
 
     return {
         notifier,
+        canHandle: (fact: ReviewFact): boolean => handler.canHandle(fact),
         handle: (review: ReviewData, fact: ReviewStepFailedFact): Promise<void> => {
-            return handler.handle(new ReviewStepFailedEvent({ review, fact }));
+            return handler.handle({ review, fact });
         }
     };
 };
@@ -164,5 +163,15 @@ describe("ReviewStepFailedNotifications (R181, R183, R184, R189, R146)", () => {
                 fields: { errorName: "Error", reviewId: "review-1", event: "stepFailed" }
             }
         ]);
+    });
+
+    it("handles only stepFailed facts", async () => {
+        const { canHandle, handle, notifier } = await setup();
+        const other = createUnhandledFact();
+
+        expect(canHandle(other)).toBe(false);
+        await handle(createNotificationReview(), other as never);
+
+        expect(notifier.calls).toEqual([]);
     });
 });

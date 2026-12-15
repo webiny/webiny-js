@@ -13,6 +13,8 @@ import {
     recordedEvents
 } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
+import { RecordingReviewNotificationTaskTrigger } from "~tests/api/__helpers/RecordingReviewNotificationTaskTrigger.js";
+import { ReviewNotificationTaskTrigger } from "~/api/features/notifications/ReviewNotificationTaskTrigger/index.js";
 import { CancelTargetReviewsUseCase } from "~/api/features/review/CancelTargetReviews/index.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
@@ -23,9 +25,11 @@ const LATER = "2026-10-09T11:00:00.000Z";
  */
 const createTargetReviews = async () => {
     recordedEvents.length = 0;
+    const trigger = new RecordingReviewNotificationTaskTrigger();
     const { context } = await createContextHandler({
         setup: container => {
             container.registerDecorator(RecordingEventPublisher);
+            container.registerInstance(ReviewNotificationTaskTrigger, trigger);
         }
     });
     const repository = context.container.resolve(ReviewRepository);
@@ -52,6 +56,7 @@ const createTargetReviews = async () => {
 
     return {
         repository,
+        trigger,
         cancelTargetReviews: context.container.resolve(CancelTargetReviewsUseCase)
     };
 };
@@ -86,6 +91,28 @@ describe("CancelTargetReviewsUseCase", () => {
             .map(event => event.payload.fact);
         expect(facts).toHaveLength(2);
         expect(facts[0]).toMatchObject({ actor: otherReviewer, reason: "content trashed" });
+    });
+
+    it("starts one notification task for all the cancelled reviews", async () => {
+        const { repository, trigger, cancelTargetReviews } = await createTargetReviews();
+        const listed = expectOk(
+            await repository.listByTarget({ model: ARTICLE_MODEL, targetId: "article-1" })
+        );
+
+        expectOk(
+            await cancelTargetReviews.execute({
+                reviews: listed,
+                actor: otherReviewer,
+                reason: "content trashed"
+            })
+        );
+
+        expect(trigger.calls).toHaveLength(1);
+        expect(trigger.calls[0].items.map(item => item.review.id).sort()).toEqual([
+            "review-1",
+            "review-2"
+        ]);
+        expect(trigger.calls[0].items.every(item => item.facts[0].type === "cancelled")).toBe(true);
     });
 
     it("cancels only the reviews it is given", async () => {

@@ -1,7 +1,8 @@
 import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 import { NotificationRecipients } from "~/api/domain/notifications/NotificationRecipients.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewStepApprovedEventHandler } from "~/api/features/review/ApproveReviewStep/index.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/abstractions.js";
 
 /**
@@ -10,16 +11,20 @@ import { ReviewChangeNotifierService } from "~/api/features/notifications/Review
  * is not `inProgress` this was the final approval, which already sends the `approved`
  * notification, so nothing is sent. Catches everything (R182, R87).
  */
-class ReviewStepApprovedChangeNotificationsImpl
-    implements ReviewStepApprovedEventHandler.Interface
-{
+class ReviewStepApprovedChangeNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private changeNotifier: ReviewChangeNotifierService.Interface,
         private logger: Logger.Interface
     ) {}
 
-    public async handle(event: ReviewStepApprovedEventHandler.Event): Promise<void> {
-        const { review, fact } = event.payload;
+    public canHandle(fact: ReviewFact): boolean {
+        return fact.type === "stepApproved";
+    }
+
+    public async handle({ review, fact }: ReviewNotificationHandler.Params): Promise<void> {
+        if (fact.type !== "stepApproved") {
+            return;
+        }
         try {
             if (review.state !== "inProgress") {
                 return;
@@ -41,8 +46,9 @@ class ReviewStepApprovedChangeNotificationsImpl
     }
 }
 
-export const ReviewStepApprovedChangeNotifications =
-    ReviewStepApprovedEventHandler.createImplementation({
+export const ReviewStepApprovedChangeNotifications = ReviewNotificationHandler.createImplementation(
+    {
         implementation: ReviewStepApprovedChangeNotificationsImpl,
         dependencies: [ReviewChangeNotifierService, Logger]
-    });
+    }
+);

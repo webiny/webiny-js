@@ -3,7 +3,8 @@ import { NotificationRecipients } from "~/api/domain/notifications/NotificationR
 import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
 import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewStepReachedEventHandler } from "~/api/features/review/ReviewStepReacher/events.js";
+import type { ReviewFact } from "~/api/domain/review/facts.js";
+import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/abstractions.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 import { ListReviewCandidateTeamsUseCase } from "~/api/features/review/ListReviewCandidateTeams/index.js";
@@ -12,7 +13,7 @@ import { ListReviewCandidateTeamsUseCase } from "~/api/features/review/ListRevie
  * Tells the owner of a reached step that it is theirs, or the pool that a step is waiting (R181,
  * R183). AI and automation owners are never told (D58). Catches everything (R182, R87).
  */
-class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandler.Interface {
+class ReviewStepReachedNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,
         private recipients: NotificationRecipientService.Interface,
@@ -20,8 +21,14 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
         private logger: Logger.Interface
     ) {}
 
-    public async handle(event: ReviewStepReachedEventHandler.Event): Promise<void> {
-        const { review, fact } = event.payload;
+    public canHandle(fact: ReviewFact): boolean {
+        return fact.type === "stepReached";
+    }
+
+    public async handle({ review, fact }: ReviewNotificationHandler.Params): Promise<void> {
+        if (fact.type !== "stepReached") {
+            return;
+        }
         try {
             if (fact.owner && fact.owner.type !== "user") {
                 return;
@@ -150,7 +157,7 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
     }
 }
 
-export const ReviewStepReachedNotifications = ReviewStepReachedEventHandler.createImplementation({
+export const ReviewStepReachedNotifications = ReviewNotificationHandler.createImplementation({
     implementation: ReviewStepReachedNotificationsImpl,
     dependencies: [
         ReviewNotifierService,
