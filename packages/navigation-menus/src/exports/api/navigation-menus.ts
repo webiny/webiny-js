@@ -9,7 +9,7 @@ export { NavigationMenuGroupAfterSlugChangeEventHandler } from "~/api/features/C
 export { NavigationSettingsAfterUpdateEventHandler } from "~/api/features/UpdateNavigationSettings/abstractions.js";
 export {
     NavigationNodeType,
-    isSafeMenuUrl,
+    MenuUrlSafety,
     NavigationSettingsField,
     UrlTemplate,
     NavigationMenuWatchTrigger

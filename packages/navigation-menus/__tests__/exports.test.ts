@@ -9,7 +9,7 @@ describe("navigation-menus public exports", () => {
             [
                 "NavigationMenuNodeExtension",
                 "NavigationNodeType",
-                "isSafeMenuUrl",
+                "MenuUrlSafety",
                 "NavigationMenuAfterCreateEventHandler",
                 "NavigationMenuAfterUpdateEventHandler",
                 "NavigationMenuAfterPublishEventHandler",

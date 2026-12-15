@@ -17,10 +17,6 @@ interface NodeMapRef {
     overrideKeys: Map<string, string>;
 }
 
-const ownOverrides = (node: NavigationMenuNode): NavigationSettingsValues | undefined => {
-    return Object.hasOwn(node, "overrides") ? node.overrides : undefined;
-};
-
 class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
     public constructor(
         private readonly settingsValidator: SettingsValidator.Interface,
@@ -55,12 +51,13 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
 
             for (const node of MenuTree.flatten(tree)) {
                 const nodeType = this.nodeTypes.get(node.type);
-                const overrides = ownOverrides(node);
+                const overrides = MenuSettingsValidatorImpl.ownOverrides(node);
                 if (!nodeType || !overrides) {
                     continue;
                 }
                 const previousNode = previousNodes.get(node.id);
-                const previousOverrides = (previousNode && ownOverrides(previousNode)) ?? {};
+                const previousOverrides =
+                    (previousNode && MenuSettingsValidatorImpl.ownOverrides(previousNode)) ?? {};
                 const recheck = changedIds.has(node.id);
                 const listed = nodeType.overridableSettings ?? [];
                 const values: NavigationSettingsValues = {};
@@ -149,7 +146,7 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
     private cleanTree(nodes: NavigationMenuNode[]): NavigationMenuNode[] {
         return nodes.map(node => {
             const children = this.cleanTree(node.children);
-            const overrides = ownOverrides(node);
+            const overrides = MenuSettingsValidatorImpl.ownOverrides(node);
             if (!overrides || !this.nodeTypes.get(node.type)) {
                 return { ...node, children };
             }
@@ -160,6 +157,9 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
             }
             return { ...rest, overrides: cleaned, children };
         });
+    }
+    private static ownOverrides(node: NavigationMenuNode): NavigationSettingsValues | undefined {
+        return Object.hasOwn(node, "overrides") ? node.overrides : undefined;
     }
 }
 

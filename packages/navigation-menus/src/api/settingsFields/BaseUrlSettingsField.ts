@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { NavigationSettingsField, isSafeMenuUrl } from "~/api/contracts/index.js";
+import { NavigationSettingsField } from "~/api/contracts/index.js";
+import { MenuUrlSafety } from "~/api/contracts/index.js";
 
 const isAbsoluteHttpUrl = (value: string): boolean => {
-    if (!/^https?:\/\//i.test(value) || !isSafeMenuUrl(value)) {
+    if (!/^https?:\/\//i.test(value) || !MenuUrlSafety.isSafe(value)) {
         return false;
     }
     if (value.includes("?") || value.includes("#")) {
