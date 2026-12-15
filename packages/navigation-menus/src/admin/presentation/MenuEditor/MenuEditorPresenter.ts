@@ -98,6 +98,7 @@ import { MenuDraft } from "./MenuDraft.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { NotBuiltMembers } from "./NotBuiltMembers.js";
+import { NodeTreePresenter } from "./NodeTree/NodeTreePresenter.js";
 import type { NotBuiltMembersHost } from "./NotBuiltMembersHost.js";
 import { QuietReload } from "./QuietReload.js";
 import type { QuietReloadHost } from "./QuietReloadHost.js";
@@ -205,6 +206,7 @@ class MenuEditorPresenterImpl
     readonly notBuiltMembers = new NotBuiltMembers(this);
     private readonly revisionWrites: RevisionWrites;
     private readonly editorCopies: EditorCopies;
+    readonly nodeTree: NodeTreePresenter;
     /** `delete` is a reserved word: no parameter property. */
     readonly delete: DeleteMenuPresenter.Interface;
 
@@ -244,6 +246,7 @@ class MenuEditorPresenterImpl
             pendingIssues
         );
         this.editorCopies = new EditorCopies(this);
+        this.nodeTree = new NodeTreePresenter(this);
         makeAutoObservable<
             MenuEditorPresenterImpl,
             | "configs"
@@ -309,6 +312,7 @@ class MenuEditorPresenterImpl
             notBuiltMembers: false,
             revisionWrites: false,
             editorCopies: false,
+            nodeTree: false,
             build: false,
             revisions: false,
             generated: false,
