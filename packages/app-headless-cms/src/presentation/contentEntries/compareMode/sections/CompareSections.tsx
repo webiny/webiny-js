@@ -388,6 +388,7 @@ const CardPair = observer(
         const active = changes.some(change => change.id === presenter.vm.activeChangeId);
         const open = active || (toggled ?? !viewed);
         const shown = open ? rows : [];
+        const changeIds = changes.map(change => change.id).join(" ");
 
         const controls = (
             <CardControls
@@ -438,7 +439,11 @@ const CardPair = observer(
                 />
             );
             return (
-                <div className={"grid grid-cols-2 gap-x-md"} data-compare-section={id}>
+                <div
+                    className={"grid grid-cols-2 gap-x-md"}
+                    data-compare-section={id}
+                    data-compare-change-ids={changeIds || undefined}
+                >
                     {missing === "baseline" ? [hatch, card] : [card, hatch]}
                 </div>
             );
@@ -483,7 +488,11 @@ const CardPair = observer(
         };
 
         return (
-            <div className={"grid grid-cols-2 gap-x-md"} data-compare-section={id}>
+            <div
+                className={"grid grid-cols-2 gap-x-md"}
+                data-compare-section={id}
+                data-compare-change-ids={changeIds || undefined}
+            >
                 {header("baseline")}
                 {header("current")}
                 {shown.flatMap((row, index) => [

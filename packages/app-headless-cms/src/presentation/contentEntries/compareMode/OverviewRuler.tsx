@@ -1,0 +1,159 @@
+import React from "react";
+import { useEffect } from "react";
+import { useState } from "react";
+import { useFeature } from "@webiny/app";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { cn } from "@webiny/admin-ui";
+import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
+import { CompareModeFeature } from "./feature.js";
+import { CHANGE_KIND_LABELS } from "./changes/ChangeKindTag.js";
+
+const TICK_CLASSES: Record<EntryDiffKind, string> = {
+    changed: "bg-warning",
+    added: "bg-success",
+    removed: "bg-destructive",
+    moved: "bg-neutral-strong"
+};
+
+/** Where a change is in the scrolling content, from 0 (the top) to 1 (the bottom). */
+interface ITick {
+    id: string;
+    top: number;
+}
+
+interface IView {
+    ticks: ITick[];
+    /** The part of the content in view, from 0 to 1. */
+    viewTop: number;
+    viewHeight: number;
+}
+
+/**
+ * The element a change is shown at, inside the scrolling content: its field, or the card it is in
+ * when the card is closed. A card lists all of its changes, so the last match is the deepest.
+ */
+export const changeElement = (scroller: HTMLElement, changeId: string): HTMLElement | null => {
+    const elements = scroller.querySelectorAll<HTMLElement>(
+        `[data-compare-change-ids~="${CSS.escape(changeId)}"]`
+    );
+    return elements.length > 0 ? elements[elements.length - 1] : null;
+};
+
+/** Measures where each change is, and follows the scroll position and size of the content. */
+const useView = (scroller: HTMLElement | null, changeIds: string[]): IView => {
+    const [view, setView] = useState<IView>({ ticks: [], viewTop: 0, viewHeight: 1 });
+    const key = changeIds.join(" ");
+
+    useEffect(() => {
+        if (!scroller) {
+            return;
+        }
+        let frame = 0;
+        const measure = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                const height = scroller.scrollHeight || 1;
+                const base = scroller.getBoundingClientRect().top - scroller.scrollTop;
+                const ticks: ITick[] = [];
+                for (const id of changeIds) {
+                    const element = changeElement(scroller, id);
+                    if (element) {
+                        const top = element.getBoundingClientRect().top - base;
+                        ticks.push({ id, top: top / height });
+                    }
+                }
+                setView({
+                    ticks,
+                    viewTop: scroller.scrollTop / height,
+                    viewHeight: scroller.clientHeight / height
+                });
+            });
+        };
+        measure();
+        scroller.addEventListener("scroll", measure, { passive: true });
+        const resize = new ResizeObserver(measure);
+        resize.observe(scroller);
+        if (scroller.firstElementChild) {
+            resize.observe(scroller.firstElementChild);
+        }
+        return () => {
+            cancelAnimationFrame(frame);
+            scroller.removeEventListener("scroll", measure);
+            resize.disconnect();
+        };
+    }, [scroller, key]);
+
+    return view;
+};
+
+/**
+ * A strip beside the compare view with a tick for every change, in the colour of its kind, and
+ * a box around the part in view. A click on a tick goes to the change. A click anywhere else in
+ * the strip scrolls there.
+ */
+export const OverviewRuler = createReactiveComponent(
+    ({ scroller }: { scroller: HTMLElement | null }) => {
+        const { presenter } = useFeature(CompareModeFeature);
+        const { vm } = presenter;
+        const view = useView(
+            scroller,
+            vm.changes.map(change => change.id)
+        );
+        const changes = new Map(vm.changes.map(change => [change.id, change]));
+
+        const scrollTo = (event: React.MouseEvent<HTMLDivElement>) => {
+            if (!scroller) {
+                return;
+            }
+            const rect = event.currentTarget.getBoundingClientRect();
+            const at = (event.clientY - rect.top) / rect.height;
+            scroller.scrollTop = at * scroller.scrollHeight - scroller.clientHeight / 2;
+        };
+
+        return (
+            <div
+                className={
+                    "relative w-[16px] shrink-0 cursor-pointer border-l-sm border-neutral-dimmed bg-neutral-base"
+                }
+                onClick={scrollTo}
+                data-testid={"cms.compare.ruler"}
+            >
+                <div
+                    aria-hidden={true}
+                    className={
+                        "absolute inset-x-[2px] rounded-xs border-sm border-neutral-strong bg-neutral-dark-a5"
+                    }
+                    style={{
+                        top: `${view.viewTop * 100}%`,
+                        height: `${Math.min(view.viewHeight, 1) * 100}%`
+                    }}
+                />
+                {view.ticks.map(tick => {
+                    const change = changes.get(tick.id);
+                    if (!change) {
+                        return null;
+                    }
+                    const viewed = presenter.isViewed(change);
+                    const label = `${CHANGE_KIND_LABELS[change.kind]}: ${[...change.trail, change.label].join(" / ")}`;
+                    return (
+                        <button
+                            key={tick.id}
+                            type={"button"}
+                            title={label}
+                            aria-label={label}
+                            className={cn(
+                                "absolute left-[4px] h-[3px] w-[8px] rounded-full",
+                                viewed ? "bg-neutral-muted" : TICK_CLASSES[change.kind]
+                            )}
+                            style={{ top: `${tick.top * 100}%` }}
+                            onClick={event => {
+                                event.stopPropagation();
+                                presenter.goTo(tick.id);
+                            }}
+                        />
+                    );
+                })}
+            </div>
+        );
+    }
+);

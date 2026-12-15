@@ -1,6 +1,7 @@
 import React from "react";
 import { useEffect } from "react";
 import { useRef } from "react";
+import { useState } from "react";
 import { reaction } from "mobx";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
@@ -20,6 +21,7 @@ import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form
 import { CompareModeFeature } from "./feature.js";
 import { CompareModePanelActions } from "./CompareModePanelActions.js";
 import { CompareSections } from "./sections/CompareSections.js";
+import { OverviewRuler } from "./OverviewRuler.js";
 import type { CompareModePresenter } from "./abstractions.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
 import { baselineLabel, revisionLabel } from "./revisionLabel.js";
@@ -250,6 +252,7 @@ const RevisionsHeader = createReactiveComponent(() => {
 /** Both revisions as cards, or why there is nothing to compare yet. */
 const CompareBody = createReactiveComponent(() => {
     const { presenter } = useFeature(CompareModeFeature);
+    const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
     const formPresenter = useContentEntryFormPresenter();
     const { vm } = presenter;
     const currentForm = formPresenter.vm.form;
@@ -290,11 +293,15 @@ const CompareBody = createReactiveComponent(() => {
     }
 
     return (
-        <div
-            className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}
-            data-testid={"cms.compare.body"}
-        >
-            <div className={"p-md"}>{content}</div>
+        <div className={"flex min-h-0 flex-1"}>
+            <div
+                ref={setScroller}
+                className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}
+                data-testid={"cms.compare.body"}
+            >
+                <div className={"p-md"}>{content}</div>
+            </div>
+            {vm.diff?.hasChanges ? <OverviewRuler scroller={scroller} /> : null}
         </div>
     );
 });
