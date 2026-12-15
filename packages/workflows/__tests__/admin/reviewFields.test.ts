@@ -34,7 +34,7 @@ const words = (selection: string): string[] => {
 };
 
 describe("reviewFields", () => {
-    it("pins the system workflow selection (R213)", () => {
+    it("pins the system workflow selection", () => {
         expect(REVIEW_SYSTEM_WORKFLOW_SELECTION).toBe(
             "workflowId reviewState stepId stepName stepState"
         );
@@ -58,12 +58,12 @@ describe("reviewFields", () => {
         }
     });
 
-    it("selects the team names with the team ids (Q7)", () => {
+    it("selects the team names with the team ids", () => {
         expect(REVIEW_FIELDS).toContain("candidateTeamIds");
         expect(REVIEW_FIELDS).toMatch(/candidateTeams\s*\{\s*id\s+name\s*\}/);
     });
 
-    it("selects who cancelled the review and the skipped person's name (R251, R252)", () => {
+    it("selects who cancelled the review and the skipped person's name", () => {
         expect(REVIEW_FIELDS).toMatch(/cancelledBy\s*\{[^}]*\bid\b[^}]*\bdisplayName\b[^}]*\}/);
         expect(words(REVIEW_ASSIGNMENT_FIELDS)).toContain("userDisplayName");
         expect(REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS).toContain("userDisplayName");
@@ -121,7 +121,7 @@ describe("reviewFields", () => {
         expect(words(ERROR_FIELDS)).toEqual(["code", "message", "data"]);
     });
 
-    it("selects exactly the seven fields of the step run info and nothing raw (R146, R257)", () => {
+    it("selects exactly the seven fields of the step run info and nothing raw", () => {
         expect(words(STEP_RUN_INFO_FIELDS)).toEqual([
             "taskId",
             "status",
@@ -133,7 +133,7 @@ describe("reviewFields", () => {
         ]);
     });
 
-    it("selects the eight fields of a blocking review (R265)", () => {
+    it("selects the eight fields of a blocking review", () => {
         expect(words(BLOCKING_REVIEW_FIELDS)).toEqual([
             "reviewId",
             "model",

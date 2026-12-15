@@ -1,12 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
-import {
-    WorkflowValidator,
-    type WorkflowStepValidator
-} from "~/api/domain/workflow/WorkflowValidator.js";
-import type { WorkflowStep, WorkflowValues } from "~/api/domain/workflow/types.js";
-import { createReviewStep, createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { WorkflowValidator } from "~/api/domain/workflow/WorkflowValidator.js";
+import { type WorkflowStepValidator } from "~/api/domain/workflow/WorkflowValidator.js";
+import type { WorkflowStep } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
 
 const acceptStep: WorkflowStepValidator = step => {
     return Result.ok(step);
@@ -26,7 +28,7 @@ const validationMessage = (
     if (result.isOk()) {
         throw new Error("Expected the workflow to be invalid.");
     }
-    expect(result.error.code).toBe("Workflows/Workflow/Validation");
+    expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
     return result.error.message;
 };
 

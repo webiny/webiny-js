@@ -58,7 +58,7 @@ const CUSTOM_BOTH = new WorkflowsAccess({
 });
 
 describe("WorkflowsAccess", () => {
-    describe("fromPermissions (R333, Q60, Q68.5)", () => {
+    describe("fromPermissions", () => {
         it("reads an empty list as No access", () => {
             const access = WorkflowsAccess.fromPermissions([]);
 
@@ -233,7 +233,7 @@ describe("WorkflowsAccess", () => {
             });
         });
 
-        it("reads a workflows entry with nothing set as Custom with nothing ticked (QBZ-77)", () => {
+        it("reads a workflows entry with nothing set as Custom with nothing ticked", () => {
             const access = WorkflowsAccess.fromPermissions([{ name: "workflows" }]);
 
             expect(access).toEqual({
@@ -313,7 +313,7 @@ describe("WorkflowsAccess", () => {
             });
         });
 
-        it("reads an unrecognised workflows entry by its flags (Q68.5)", () => {
+        it("reads an unrecognised workflows entry by its flags", () => {
             const access = WorkflowsAccess.fromPermissions([
                 { name: "workflows", editor: true, accessLevel: "full", teams: ["t1"] }
             ]);
@@ -356,7 +356,7 @@ describe("WorkflowsAccess", () => {
         });
     });
 
-    describe("withLevel (R333)", () => {
+    describe("withLevel", () => {
         it("starts Custom from No access with only Manage workflows ticked", () => {
             const access = NONE.withLevel("custom");
 
@@ -436,7 +436,7 @@ describe("WorkflowsAccess", () => {
         });
     });
 
-    describe("writeTo (R333, Q60)", () => {
+    describe("writeTo", () => {
         it("writes exactly { name: workflows.* } for Full, appended after the other entries", () => {
             const cms: Permission = { name: "cms.*" };
 
@@ -507,7 +507,7 @@ describe("WorkflowsAccess", () => {
             expect(Object.keys(entry)).toEqual(["name"]);
         });
 
-        it("reads an empty Custom back as Custom with nothing ticked (QBZ-77)", () => {
+        it("reads an empty Custom back as Custom with nothing ticked", () => {
             const written = CUSTOM_NONE.writeTo([]);
 
             const access = WorkflowsAccess.fromPermissions(written);
@@ -652,7 +652,7 @@ describe("WorkflowsAccess", () => {
         });
     };
 
-    describe("note (R333, QBZ-77)", () => {
+    describe("note", () => {
         it("explains No access", () => {
             const access = createAccess({ level: "none" });
 
@@ -697,7 +697,7 @@ describe("WorkflowsAccess", () => {
             expect(reassign.note).toBeNull();
         });
 
-        it("keeps the group copy verbatim (R333, Copy gap 1)", () => {
+        it("keeps the group copy verbatim", () => {
             expect(WORKFLOWS_ACCESS_COPY).toEqual({
                 title: "Workflows",
                 description: "Publishing workflows for CMS and Website Builder",

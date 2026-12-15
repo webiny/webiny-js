@@ -1,18 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { MailerService } from "@webiny/api-mailer";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
-import {
-    WebsocketsListConnectionsUseCase,
-    WebsocketsSendToConnectionsUseCase
-} from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    registerFaultyTenantContext,
-    tenantFault
-} from "~tests/api/__helpers/FaultyTenantContext.js";
-import { FakeListUsers, type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { registerFaultyTenantContext } from "~tests/api/__helpers/FaultyTenantContext.js";
+import { tenantFault } from "~tests/api/__helpers/FaultyTenantContext.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
 import { SECRET } from "~tests/api/__helpers/secret.js";
 import { RecordingSink } from "~tests/api/__helpers/RecordingSink.js";
 import { ThrowingReadFilter } from "~tests/api/__helpers/ThrowingReadFilter.js";
@@ -28,15 +30,11 @@ import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.j
 import { readAccessCalls } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
 import { readChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
 import { throwingReadChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
-import {
-    createReviewStep,
-    createStartedReview,
-    createWorkflow
-} from "~tests/api/__helpers/fixtures.js";
-import type {
-    NotificationMessage,
-    WorkflowNotificationWebsocketData
-} from "~/api/domain/notifications/types.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import type { NotificationMessage } from "~/api/domain/notifications/types.js";
+import type { WorkflowNotificationWebsocketData } from "~/api/domain/notifications/types.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { NotificationTransport } from "~/api/features/notifications/NotificationTransport/index.js";
 import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/index.js";
@@ -240,7 +238,7 @@ const setup = async (params: SetupParams = {}) => {
     };
 };
 
-describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
+describe("ReviewNotifierService", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
         tenantFault.mode = "none";
@@ -258,8 +256,8 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
         tenantFault.mode = "none";
     });
 
-    describe("websocket (R187, R188)", () => {
-        it("sends one frame with exactly the R187 data, to the recipient's current-tenant connection", async () => {
+    describe("websocket", () => {
+        it("sends one frame with exactly the notification data, to the recipient's current-tenant connection", async () => {
             const { notify, connections, sends, tenantId } = await setup();
             connections.connect("user-anna", tenantId, "conn-anna");
             const review = createReview();
@@ -364,7 +362,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
             expect(users.calls).toEqual([]);
         });
 
-        it("makes no list call for a recipient with an empty or missing id (R188)", async () => {
+        it("makes no list call for a recipient with an empty or missing id", async () => {
             const { notify, connections, sends, tenantId } = await setup();
             connections.connect("user-anna", tenantId, "conn-anna");
 
@@ -391,7 +389,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
             expect(sends.sent).toHaveLength(1);
         });
 
-        it("sends to the connection of the current tenant only, not to the same user in another tenant (R188, A63)", async () => {
+        it("sends to the connection of the current tenant only, not to the same user in another tenant", async () => {
             const { notify, connections, sends, tenantId } = await setup();
             connections
                 .connect("user-anna", "another-tenant", "conn-other-tenant")
@@ -461,8 +459,8 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
         });
     });
 
-    describe("the websocket frame goes through the sender (R255)", () => {
-        it("hands the sender the unique recipient ids, the event, the notification action and the R187 data, once", async () => {
+    describe("the websocket frame goes through the sender", () => {
+        it("hands the sender the unique recipient ids, the event, the notification action and the notification data, once", async () => {
             const sender = new RecordingReviewWebsocketSender();
             const { notify } = await setup({ sender });
 
@@ -532,7 +530,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
         });
     });
 
-    describe("transports (R186, R192, R194, R195)", () => {
+    describe("transports", () => {
         it("makes one lookup (for the read check) and no link call when the step has no transport", async () => {
             const { notify, users, adminUrl, link, tenantId, connections } = await setup();
             connections.connect("user-anna", tenantId, "conn-anna");
@@ -554,7 +552,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
             expect(adminUrl.calls).toBe(0);
         });
 
-        it("uses the channels of the step it is given (Review Focus 8)", async () => {
+        it("uses the channels of the step it is given", async () => {
             const { notify, chat, chatB } = await setup();
 
             await notify({ stepId: "editorial" });
@@ -579,7 +577,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
             ]);
         });
 
-        it("sends the message shape of R190 to every transport, with the looked-up users and the link", async () => {
+        it("sends the message shape to every transport, with the looked-up users and the link", async () => {
             const { notify, chat, users, tenantId } = await setup();
 
             await notify({ stepId: "legal" });
@@ -791,7 +789,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
         });
     });
 
-    describe("sinks (D6)", () => {
+    describe("sinks", () => {
         it("gives every sink the deduplicated deliveries, without empty ones", async () => {
             const first = new RecordingSink();
             const second = new RecordingSink();
@@ -863,7 +861,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
         });
     });
 
-    describe("failures never fail the action (R87, R196, Review Focus 1)", () => {
+    describe("failures never fail the action", () => {
         it("a throwing connection list for one recipient is logged once and the others still get their frame", async () => {
             const { notify, connections, sends, tenantId } = await setup();
             connections
@@ -977,7 +975,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
                 {
                     message: LOOKUP_TEXT,
                     fields: {
-                        errorCode: "Workflows/Workflow/Persistence",
+                        errorCode: "Workflows/Workflow/PersistenceError",
                         errorName: "Error",
                         reviewId: "review-1"
                     }
@@ -1115,7 +1113,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
         });
     });
 
-    describe("raw error text never reaches a message (R146 mirror, Review Focus 4)", () => {
+    describe("raw error text never reaches a message", () => {
         it("a failing mailer, websocket, lookup and transport leave the secret in no sent message", async () => {
             const { notify, connections, tenantId, sends, chat, chatB, mailer, users } =
                 await setup();
@@ -1150,7 +1148,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
             ]);
         });
 
-        it("the websocket error message is in the log, the lookup and transport messages are not (R196)", async () => {
+        it("the websocket error message is in the log, the lookup and transport messages are not", async () => {
             const { notify, connections, tenantId, sends, chat } = await setup();
             connections.connect("user-anna", tenantId, "conn-anna");
             sends.mode = "throw";
@@ -1331,7 +1329,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
         });
     });
 
-    describe("fan-out (R197, A65, Review Focus 9)", () => {
+    describe("fan-out", () => {
         it("sends 25 frames with at most 10 connection lists and 10 sends in flight", async () => {
             const recipients: NotificationRecipientService.Recipient[] = Array.from(
                 { length: 25 },

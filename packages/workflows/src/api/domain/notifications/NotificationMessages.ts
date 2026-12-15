@@ -3,18 +3,16 @@ import { ReviewActiveOnTrashError } from "~/api/domain/review/errors.js";
 import type { AssignmentSource } from "~/api/domain/assignment/types.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { NOTIFICATION_COMMENT_MAX_LENGTH } from "./constants.js";
-import type {
-    ApprovedMessageParams,
-    AssignedMessageParams,
-    CancelledMessageParams,
-    FailedMessageParams,
-    NotificationDetails,
-    NotificationMessage,
-    PoolReachedMessageParams,
-    ReassignedMessageParams,
-    RejectedMessageParams,
-    TakenOverMessageParams
-} from "./types.js";
+import type { ApprovedMessageParams } from "./types.js";
+import type { AssignedMessageParams } from "./types.js";
+import type { CancelledMessageParams } from "./types.js";
+import type { FailedMessageParams } from "./types.js";
+import type { NotificationDetails } from "./types.js";
+import type { NotificationMessage } from "./types.js";
+import type { PoolReachedMessageParams } from "./types.js";
+import type { ReassignedMessageParams } from "./types.js";
+import type { RejectedMessageParams } from "./types.js";
+import type { TakenOverMessageParams } from "./types.js";
 
 export class NotificationMessages {
     private static readonly STEP_REVIEWER_FOOTER =

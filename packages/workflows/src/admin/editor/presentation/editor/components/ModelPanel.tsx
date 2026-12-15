@@ -2,35 +2,20 @@ import React from "react";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
-import { DropdownMenu } from "@webiny/admin-ui";
-import { IconButton } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Icon } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
 import { Skeleton } from "@webiny/admin-ui";
-import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
-import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
-import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
-import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
-import { ReactComponent as AccountTreeIcon } from "@webiny/icons/account_tree.svg";
 import type { ModelWorkflowFilter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
-import type { ModelRowVm } from "~/admin/editor/presentation/modelPanel/abstractions.js";
+import { ModelRow } from "~/admin/editor/presentation/editor/components/ModelRow.js";
 import { ModelPanelPresenterFeature } from "~/admin/editor/presentation/modelPanel/feature.js";
 
 export interface ModelPanelProps {
     renderIcon(modelId: string): React.ReactNode;
-    onSelect(modelId: string): void;
-    onCreateWorkflow(modelId: string): void;
-    onDeleteWorkflow(modelId: string): void;
-}
-
-interface ModelRowProps {
-    row: ModelRowVm;
-    icon: React.ReactNode;
     onSelect(modelId: string): void;
     onCreateWorkflow(modelId: string): void;
     onDeleteWorkflow(modelId: string): void;
@@ -43,88 +28,6 @@ const FILTER_ITEMS = [
 ];
 
 const SKELETON_ROWS = [0, 1, 2, 3];
-
-const ModelRow = ({ row, icon, onSelect, onCreateWorkflow, onDeleteWorkflow }: ModelRowProps) => {
-    let ariaCurrent: "true" | undefined = undefined;
-    if (row.active) {
-        ariaCurrent = "true";
-    }
-
-    const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (event.target !== event.currentTarget) {
-            return;
-        }
-        if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onSelect(row.modelId);
-        }
-    };
-
-    let boundIndicator: React.ReactNode = null;
-    if (row.bound) {
-        boundIndicator = <Icon icon={<AccountTreeIcon />} label="Has a workflow" size="sm" />;
-    }
-
-    let unsavedTag: React.ReactNode = null;
-    if (row.unsaved) {
-        unsavedTag = <Tag variant="warning" content="Unsaved" aria-label="Unsaved changes" />;
-    }
-
-    let menuItem: React.ReactNode = (
-        <DropdownMenu.Item
-            icon={<AddIcon />}
-            text="Create workflow"
-            onClick={() => onCreateWorkflow(row.modelId)}
-        />
-    );
-    if (row.bound) {
-        menuItem = (
-            <DropdownMenu.Item
-                icon={<DeleteIcon />}
-                text="Delete workflow"
-                onClick={() => onDeleteWorkflow(row.modelId)}
-            />
-        );
-    }
-
-    const actions = (
-        <>
-            {boundIndicator}
-            {unsavedTag}
-            <DropdownMenu
-                align="end"
-                side="bottom"
-                trigger={
-                    <IconButton
-                        variant="ghost"
-                        disabled={row.actionsDisabled}
-                        aria-label={`Actions for ${row.name}`}
-                        title={`Actions for ${row.name}`}
-                        icon={<MoreVerticalIcon />}
-                    />
-                }
-            >
-                {menuItem}
-            </DropdownMenu>
-        </>
-    );
-
-    return (
-        <List.Item
-            role="button"
-            data-testid={`model-row-${row.modelId}`}
-            aria-current={ariaCurrent}
-            selected={row.active}
-            sidePadding="lg"
-            icon={icon}
-            title={row.name}
-            description={row.subLine}
-            actions={actions}
-            onClick={() => onSelect(row.modelId)}
-            onKeyDown={handleKeyDown}
-        />
-    );
-};
 
 export const ModelPanel = createReactiveComponent(function ModelPanel(props: ModelPanelProps) {
     const { presenter } = useFeature(ModelPanelPresenterFeature);

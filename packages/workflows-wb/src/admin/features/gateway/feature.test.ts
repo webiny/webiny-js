@@ -27,7 +27,7 @@ describe("WbReviewFeature", () => {
         WbReviewFeature.register(container);
     });
 
-    it("resolves the content adapter and the row provider and nothing else (R354)", () => {
+    it("resolves the content adapter and the row provider and nothing else", () => {
         const resolved = WbReviewFeature.resolve(container);
         const keys = Object.keys(resolved).sort();
 
@@ -36,7 +36,7 @@ describe("WbReviewFeature", () => {
         expect(resolved.rowProvider).toBe(container.resolve(WbReviewRowProvider));
     });
 
-    it("binds WbReviewGateway itself to the shared review app token, once (R347, R358)", () => {
+    it("binds WbReviewGateway itself to the shared review app token, once", () => {
         const gateways = container.resolveAll(ReviewAppGateway);
 
         expect(gateways).toHaveLength(1);
@@ -68,7 +68,7 @@ describe("WbReviewFeature", () => {
         expect(gateway.canHandle("cms.article")).toBe(false);
     });
 
-    it("keeps both apps' gateways under the shared token in one container (A83, A114)", () => {
+    it("keeps both apps' gateways under the shared token in one container", () => {
         container.registerInstance(
             ReviewAppGateway,
             createFakeReviewAppGateway("cms", ["cms.article"])
@@ -81,7 +81,7 @@ describe("WbReviewFeature", () => {
         expect(gateways[0]).not.toBe(gateways[1]);
     });
 
-    it("sends the WB document and resolves with the envelope (R204)", async () => {
+    it("sends the WB document and resolves with the envelope", async () => {
         client.execute.mockResolvedValue({
             websiteBuilder: { getWebsiteBuilderPageTargetReview: { data: null, error: null } }
         });
@@ -97,7 +97,7 @@ describe("WbReviewFeature", () => {
         expect(client.execute.mock.calls[0][0].variables).toEqual({ revisionId: "page-1#0001" });
     });
 
-    it("registers the Website Builder widget source: its row provider (D1)", () => {
+    it("registers the Website Builder widget source: its row provider", () => {
         const sources = container.resolveAll(ReviewWidgetSource);
 
         expect(sources).toHaveLength(1);

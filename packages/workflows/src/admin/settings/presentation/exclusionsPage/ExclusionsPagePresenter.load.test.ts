@@ -17,7 +17,7 @@ import { createExclusionsPageSetup } from "~/admin/settings/testing/exclusionsPa
 
 const MANAGE = { canManage: true, timeZone: ZAGREB };
 
-describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
+describe("ExclusionsPagePresenter: load and gate", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.setSystemTime(EXCLUSIONS_NOW);
@@ -72,7 +72,7 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
         expect(presenter.vm.rows.map(row => row.userId)).toEqual(["user-ana"]);
     });
 
-    it("asks the use case once, which always includes expired entries (Task 3)", async () => {
+    it("asks the use case once, which always includes expired entries", async () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
 
         await presenter.init(MANAGE);
@@ -107,7 +107,7 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
         const error = new DomainError({
             message: "Could not read the settings.",
-            code: "Workflows/Settings/Persistence"
+            code: "Workflows/Settings/PersistenceError"
         });
         getWorkflowSettings.execute.mockResolvedValueOnce(Result.fail(error));
 
@@ -116,7 +116,7 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
         expect(presenter.vm.status).toBe("failed");
     });
 
-    it("shows no access when the server answers NotAuthorized (Q68.4)", async () => {
+    it("shows no access when the server answers NotAuthorized", async () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
         const error = new DomainError({
             message: "Not authorized.",

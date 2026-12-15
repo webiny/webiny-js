@@ -76,7 +76,7 @@ describe("StoreWorkflowUseCase", () => {
         useCase = container.resolve(UseCaseAbstraction);
     });
 
-    it("sends the data and the loaded savedOn string unchanged with the app (D131)", async () => {
+    it("sends the data and the loaded savedOn string unchanged with the app", async () => {
         const dto = createEditorWorkflowDto();
         editorGateway.storeWorkflow.mockResolvedValue(dto);
 
@@ -108,7 +108,7 @@ describe("StoreWorkflowUseCase", () => {
         expect(workflow).toEqual(createEditorWorkflow({ savedOn: "2026-10-18T11:30:00.456Z" }));
     });
 
-    it("clears the app's workflow list after a successful store, and only that app's (R350)", async () => {
+    it("clears the app's workflow list after a successful store, and only that app's", async () => {
         const dto = createEditorWorkflowDto();
         editorGateway.storeWorkflow.mockResolvedValue(dto);
         await primeBothLists();
@@ -132,7 +132,7 @@ describe("StoreWorkflowUseCase", () => {
         expect(listLoadsOf("wb")).toBe(2);
     });
 
-    it("clears the app's list when the server says the workflow is gone, and rethrows (R350)", async () => {
+    it("clears the app's list when the server says the workflow is gone, and rethrows", async () => {
         const gone = failure("Workflows/Workflow/NotFound", { id: "workflow-1" });
         editorGateway.storeWorkflow.mockRejectedValue(gone);
         await primeBothLists();
@@ -150,7 +150,7 @@ describe("StoreWorkflowUseCase", () => {
         const conflict = failure("Workflows/Workflow/Conflict", {
             savedOn: "2026-10-18T10:00:00.000Z"
         });
-        const validation = failure("Workflows/Workflow/Validation", {
+        const validation = failure("Workflows/Workflow/ValidationError", {
             stepId: "step-1",
             field: "config.teams",
             workflowId: null

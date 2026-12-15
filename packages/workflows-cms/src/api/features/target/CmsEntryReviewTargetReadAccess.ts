@@ -1,4 +1,5 @@
-import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsGroup } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { ModelAccessGuard } from "@webiny/api-headless-cms/features/contentModel/ModelAccessGuard/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";

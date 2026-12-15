@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { AssignmentEntry } from "~/api/domain/assignment/types.js";
 import type { AssignmentPersistenceError } from "~/api/domain/assignment/errors.js";
 

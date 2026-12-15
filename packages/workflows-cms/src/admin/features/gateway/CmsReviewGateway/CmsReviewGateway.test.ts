@@ -28,11 +28,11 @@ describe("CmsReviewGateway", () => {
         gateway = container.resolve(GatewayAbstraction);
     });
 
-    it("serves the cms app (R347)", () => {
+    it("serves the cms app", () => {
         expect(gateway.app).toBe("cms");
     });
 
-    it("claims every CMS model namespace and nothing else (R347)", () => {
+    it("claims every CMS model namespace and nothing else", () => {
         expect(gateway.canHandle("cms.article")).toBe(true);
         expect(gateway.canHandle("cms.author")).toBe(true);
         expect(gateway.canHandle("wb.page")).toBe(false);
@@ -243,7 +243,7 @@ describe("CmsReviewGateway", () => {
         });
     });
 
-    it("lists the blocking reviews of entries by the model id of the namespace (R265)", async () => {
+    it("lists the blocking reviews of entries by the model id of the namespace", async () => {
         const envelope = { data: [{ reviewId: "review-1" }], error: null };
         client.execute.mockResolvedValue({ cms: { listCmsEntryBlockingReviews: envelope } });
 

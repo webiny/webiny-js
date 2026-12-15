@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { TEST_WB_PAGE_MODEL_ID } from "~tests/api/__helpers/TestWorkflowModelParser.js";
 import { WorkflowModelParser } from "~/api/features/model/WorkflowModelParser/index.js";

@@ -1,27 +1,26 @@
 import { ReviewActiveOnTrashError } from "~/api/domain/review/errors.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { MailerService } from "@webiny/api-mailer";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
-import {
-    WebsocketsListConnectionsUseCase,
-    WebsocketsSendToConnectionsUseCase
-} from "@webiny/api-websockets/exports/api.js";
-import {
-    createRoutingContext,
-    resetRoutingFakes,
-    ROUTING_USERS
-} from "~tests/api/__helpers/routingContext.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import { FakeListUsers, type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
+import { ROUTING_USERS } from "~tests/api/__helpers/routingContext.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
 import { FakeReviewTargetLoader } from "~tests/api/__helpers/FakeReviewTargetLoader.js";
 import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { RecordingMailer } from "~tests/api/__helpers/RecordingMailer.js";
 import { FakeWebsocketConnections } from "~tests/api/__helpers/FakeWebsocketConnections.js";
 import { SplitWebsocketsSend } from "~tests/api/__helpers/SplitWebsocketsSend.js";
@@ -30,25 +29,23 @@ import { FakePublicUrls } from "~tests/api/__helpers/FakePublicUrls.js";
 import { FakeReviewTargetLink } from "~tests/api/__helpers/FakeReviewTargetLink.js";
 import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
 import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
-import {
-    AUTOMATION_STEP_ID,
-    createFailedAutomationReview,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { createFailedAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
 import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
-import {
-    ARTICLE_MODEL,
-    createReviewStep,
-    createWorkflowValues,
-    editor,
-    expectOk,
-    requester,
-    REVIEW_TEAM_ID,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
-import type { Actor, ReviewData, ReviewPick } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewPick } from "~/api/domain/review/types.js";
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
@@ -300,7 +297,7 @@ const FAILURE_CASES: FailureCase[] = [
     }
 ];
 
-describe("review notifications through the real saver (R181-R197)", () => {
+describe("review notifications through the real saver", () => {
     beforeEach(() => {
         resetRoutingFakes();
         resetFakeTasks();
@@ -592,7 +589,7 @@ describe("review notifications through the real saver (R181-R197)", () => {
         );
     });
 
-    describe("bulk cancel when content is trashed or deleted (D134, A65)", () => {
+    describe("bulk cancel when content is trashed or deleted", () => {
         it("tells the owner of the owned review only, not the pool of the other review", async () => {
             const {
                 request,
@@ -686,7 +683,7 @@ describe("review notifications through the real saver (R181-R197)", () => {
             { name: "the flag is left at its default", input: {}, notified: true },
             { name: "the flag is true", input: { notifyPreviousOwner: true }, notified: true },
             { name: "the flag is false", input: { notifyPreviousOwner: false }, notified: false }
-        ])("tells the previous owner, or not, when $name (D111)", async ({ input, notified }) => {
+        ])("tells the previous owner, or not, when $name", async ({ input, notified }) => {
             const { request, start, takeOver, connectAll, clear, sends, mailer, frameUsers } =
                 await setup();
             allowReaders();
@@ -961,7 +958,7 @@ describe("review notifications through the real saver (R181-R197)", () => {
         });
     });
 
-    describe("live change messages (R253, R254)", () => {
+    describe("live change messages", () => {
         const CHANGE_KEYS = [
             "kind",
             "namespace",
@@ -1163,7 +1160,7 @@ describe("review notifications through the real saver (R181-R197)", () => {
         });
     });
 
-    describe("a failing mailer or websocket never fails the review action (R87, R196)", () => {
+    describe("a failing mailer or websocket never fails the review action", () => {
         it.each(FAILURE_CASES)(
             "returns the rejected review and still sends the other channel when $name",
             async testCase => {

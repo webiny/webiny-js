@@ -1,5 +1,6 @@
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
-import type { AssignmentDecision, AssignmentSource } from "~/api/domain/assignment/types.js";
+import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
+import type { AssignmentSource } from "~/api/domain/assignment/types.js";
 import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 import type { ActorType } from "~/shared/review/ActorType.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";

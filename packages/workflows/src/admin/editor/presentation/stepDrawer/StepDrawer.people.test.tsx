@@ -167,7 +167,7 @@ const activateTab = (name: RegExp) => {
     });
 };
 
-describe("StepDrawer with the real People form (R234, R293, R300)", () => {
+describe("StepDrawer with the real People form", () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();

@@ -1,30 +1,35 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import { requestPageReview, STEP_ID, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
-import { FAILED_REASON, seedFailedAutomationStep } from "~tests/api/__helpers/seeds.js";
+import { FAILED_REASON } from "~tests/api/__helpers/seeds.js";
+import { seedFailedAutomationStep } from "~tests/api/__helpers/seeds.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import {
-    EDITOR,
-    REQUESTER,
-    WB_READER,
-    WB_WRITER,
-    WORKFLOWS_EDITOR
-} from "~tests/api/__helpers/identities.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
-import {
-    putScriptedTask,
-    registerScriptedGetTask,
-    resetScriptedTasks,
-    scriptedTaskReads
-} from "~tests/api/__helpers/ScriptedGetTask.js";
+import { putScriptedTask } from "~tests/api/__helpers/ScriptedGetTask.js";
+import { registerScriptedGetTask } from "~tests/api/__helpers/ScriptedGetTask.js";
+import { resetScriptedTasks } from "~tests/api/__helpers/ScriptedGetTask.js";
+import { scriptedTaskReads } from "~tests/api/__helpers/ScriptedGetTask.js";
 
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REQUESTER.id]: WB_WRITER
@@ -85,7 +90,7 @@ const createScenario = async () => {
     return { review };
 };
 
-describe("WB step run GraphQL (R257, R258)", () => {
+describe("WB step run GraphQL", () => {
     beforeEach(() => {
         engineCalls.length = 0;
         resetScriptedTasks();
@@ -95,7 +100,7 @@ describe("WB step run GraphQL (R257, R258)", () => {
         folderLevels.clear();
     });
 
-    it("returns every field of the step run, and nothing of the raw task (R146)", async () => {
+    it("returns every field of the step run, and nothing of the raw task", async () => {
         const { review } = await createScenario();
         putScriptedTask(TASK_ID, {
             status: TaskDataStatus.FAILED,
@@ -124,7 +129,7 @@ describe("WB step run GraphQL (R257, R258)", () => {
         expect(JSON.stringify(result)).not.toContain("SECRET");
     });
 
-    it("returns the refusal with code, message and data for a viewer without editor or reassign (R258)", async () => {
+    it("returns the refusal with code, message and data for a viewer without editor or reassign", async () => {
         const { review } = await createScenario();
         putScriptedTask(TASK_ID);
         const requester = graphQLUserFor(REQUESTER, WB_WRITER);
@@ -175,7 +180,7 @@ describe("WB step run GraphQL (R257, R258)", () => {
         expect(scriptedTaskReads.ids).toEqual([]);
     });
 
-    it("reports a Headless CMS review as not found (R46)", async () => {
+    it("reports a Headless CMS review as not found", async () => {
         const cmsReview = await createCmsReview(await createUserContext());
         const editor = graphQLUserFor(EDITOR, EDITOR_PERMISSIONS);
 

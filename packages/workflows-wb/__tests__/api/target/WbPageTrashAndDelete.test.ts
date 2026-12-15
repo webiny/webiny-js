@@ -1,29 +1,28 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
-import {
-    DeletePageUseCase,
-    PageBeforeDeleteEventHandler
-} from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
+import { DeletePageUseCase } from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
+import { PageBeforeDeleteEventHandler } from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
 import { PageBeforeDeleteEvent } from "@webiny/api-website-builder/features/pages/DeletePage/events.js";
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    failDeleteTargetReviews,
-    throwDeleteTargetReviews
-} from "~tests/api/__helpers/FailingDeleteTargetReviews.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { failDeleteTargetReviews } from "~tests/api/__helpers/FailingDeleteTargetReviews.js";
+import { throwDeleteTargetReviews } from "~tests/api/__helpers/FailingDeleteTargetReviews.js";
 import { failGetBoundWorkflow } from "~tests/api/__helpers/FailingGetBoundWorkflow.js";
 import { failListTargetReviews } from "~tests/api/__helpers/FailingListTargetReviews.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    approvePageReview,
-    cancelPageReview,
-    requestPageReview,
-    storeWbWorkflow
-} from "~tests/api/__helpers/engine.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { approvePageReview } from "~tests/api/__helpers/engine.js";
+import { cancelPageReview } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 
-describe("WB trash and delete with a review in progress (D134)", () => {
+describe("WB trash and delete with a review in progress", () => {
     it("refuses to trash a page with a review in progress, and trashes it after cancel", async () => {
         const context = await createUserContext();
         await storeWbWorkflow(context);
@@ -54,7 +53,7 @@ describe("WB trash and delete with a review in progress (D134)", () => {
 
         await expect(
             context.container.resolve(TrashPageUseCase).execute({ id: page.id })
-        ).rejects.toMatchObject({ code: "Workflows/Review/Persistence" });
+        ).rejects.toMatchObject({ code: "Workflows/Review/PersistenceError" });
     });
 
     it("refuses a page delete while a review is in progress (handler, races only)", async () => {
@@ -93,10 +92,10 @@ describe("WB trash and delete with a review in progress (D134)", () => {
 
         await expect(
             context.container.resolve(TrashPageUseCase).execute({ id: page.id })
-        ).rejects.toMatchObject({ code: "Workflows/Workflow/Persistence" });
+        ).rejects.toMatchObject({ code: "Workflows/Workflow/PersistenceError" });
     });
 
-    it("refuses to trash a newer revision while an older one is in review (A24)", async () => {
+    it("refuses to trash a newer revision while an older one is in review", async () => {
         const context = await createUserContext();
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A" });
@@ -129,7 +128,7 @@ describe("WB trash and delete with a review in progress (D134)", () => {
     });
 });
 
-describe("WB review cleanup after a page delete (R56, R81)", () => {
+describe("WB review cleanup after a page delete", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -150,7 +149,7 @@ describe("WB review cleanup after a page delete (R56, R81)", () => {
         expect(afterDelete.error.code).toBe("Workflows/Review/NotFound");
     });
 
-    it("keeps the delete when the review cleanup fails (logged, R81)", async () => {
+    it("keeps the delete when the review cleanup fails (logged)", async () => {
         const context = await createUserContext({
             legacyPlugins: [captureLoggedErrors, failDeleteTargetReviews]
         });
@@ -172,7 +171,7 @@ describe("WB review cleanup after a page delete (R56, R81)", () => {
         expect(orphan.isOk()).toBe(true);
     });
 
-    it("keeps the delete when the review cleanup throws and logs it (R81)", async () => {
+    it("keeps the delete when the review cleanup throws and logs it", async () => {
         const context = await createUserContext({
             legacyPlugins: [captureLoggedErrors, throwDeleteTargetReviews]
         });

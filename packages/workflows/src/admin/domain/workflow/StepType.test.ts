@@ -17,13 +17,14 @@ const withoutAiEditor = () => {
 
 const withoutReview = () => {
     return createStepTypes().map(item => {
-        return item.type === "review"
-            ? { ...item, available: false, unavailableReason: "Teams are not enabled." }
-            : item;
+        if (item.type === "review") {
+            return { ...item, available: false, unavailableReason: "Teams are not enabled." };
+        }
+        return item;
     });
 };
 
-describe("StepType.label (D98)", () => {
+describe("StepType.label", () => {
     it("uses the UI names for the three known types", () => {
         const types = createStepTypes();
 
@@ -67,7 +68,7 @@ describe("StepType.iconName", () => {
     });
 });
 
-describe("StepType.kind (R270)", () => {
+describe("StepType.kind", () => {
     it("maps the three built-in types and treats anything else as unknown", () => {
         expect(StepType.from("review").kind).toBe("review");
         expect(StepType.from("automation").kind).toBe("automation");
@@ -76,7 +77,7 @@ describe("StepType.kind (R270)", () => {
     });
 });
 
-describe("StepType.isEditable (R275)", () => {
+describe("StepType.isEditable", () => {
     it("needs the ai row to be available and to have a config schema", () => {
         expect(StepType.from("ai", createStepTypes()).isEditable()).toBe(true);
         expect(StepType.from("ai", withoutAiEditor()).isEditable()).toBe(false);
@@ -88,7 +89,7 @@ describe("StepType.isEditable (R275)", () => {
     });
 });
 
-describe("StepType.isAvailable (R290)", () => {
+describe("StepType.isAvailable", () => {
     it("is true when the review row is available", () => {
         const types = [createEditorStepType({ type: "review" })];
 
@@ -115,7 +116,7 @@ describe("StepType.isAvailable (R290)", () => {
     });
 });
 
-describe("StepType.isReadOnly (R270, R275, QBZ-47)", () => {
+describe("StepType.isReadOnly", () => {
     it("is false for People and Automation steps", () => {
         const types = createStepTypes();
 
@@ -135,11 +136,11 @@ describe("StepType.isReadOnly (R270, R275, QBZ-47)", () => {
         expect(StepType.from("custom", createStepTypes()).isReadOnly()).toBe(true);
     });
 
-    it("is true for a People step while the review row is unavailable (R309)", () => {
+    it("is true for a People step while the review row is unavailable", () => {
         expect(StepType.from("review", withoutReview()).isReadOnly()).toBe(true);
     });
 
-    it("keeps Automation and AI steps editable while teams are off (R309)", () => {
+    it("keeps Automation and AI steps editable while teams are off", () => {
         expect(StepType.from("automation", withoutReview()).isReadOnly()).toBe(false);
         expect(StepType.from("ai", withoutReview()).isReadOnly()).toBe(false);
     });

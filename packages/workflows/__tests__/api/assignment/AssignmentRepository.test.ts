@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { expectOk, otherReviewer, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { AssignmentModelProvider } from "~/api/domain/assignment/abstractions/AssignmentModelProvider.js";
@@ -226,7 +230,7 @@ describe("AssignmentRepository", () => {
         expect(listed.items).toEqual([]);
     });
 
-    it("stores the kind and the rule id and reads a record stored without them as an outcome without a rule (R96, R109)", async () => {
+    it("stores the kind and the rule id and reads a record stored without them as an outcome without a rule", async () => {
         const { context } = await createContextHandler();
         const repository = context.container.resolve(AssignmentRepository);
         expectOk(
@@ -266,7 +270,7 @@ describe("AssignmentRepository", () => {
         ]);
     });
 
-    it("filters by kind and by a set of workflows (R115)", async () => {
+    it("filters by kind and by a set of workflows", async () => {
         const repository = await createRepository();
         expectOk(
             await repository.create(

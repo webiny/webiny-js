@@ -1,6 +1,8 @@
 import type { ReviewData } from "~/api/domain/review/types.js";
 import type { AssignmentRecordValues } from "~/api/domain/assignment/types.js";
-import { createStartedReview, reviewer, toSaveData } from "./fixtures.js";
+import { createStartedReview } from "./fixtures.js";
+import { reviewer } from "./fixtures.js";
+import { toSaveData } from "./fixtures.js";
 
 export const inReviewData = (id: string, ownerId: string, model: string): ReviewData => {
     const data = toSaveData(createStartedReview({ id, targetRevisionId: `${id}#0001` }));

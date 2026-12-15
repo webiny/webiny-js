@@ -4,7 +4,8 @@ import { ReviewTargetRemovalGuard as ReviewTargetRemovalGuardAbstraction } from 
 import { GetBoundWorkflowUseCase } from "~/api/features/workflow/GetBoundWorkflow/index.js";
 import { ListReviewsByTargetsUseCase } from "~/api/features/review/ListReviewsByTargets/index.js";
 import { ListTargetReviewsUseCase } from "~/api/features/review/ListTargetReviews/index.js";
-import { ReviewActiveOnTrashError, ReviewTargetLockedError } from "~/api/domain/review/errors.js";
+import { ReviewActiveOnTrashError } from "~/api/domain/review/errors.js";
+import { ReviewTargetLockedError } from "~/api/domain/review/errors.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 
 class ReviewTargetRemovalGuardImpl implements ReviewTargetRemovalGuardAbstraction.Interface {

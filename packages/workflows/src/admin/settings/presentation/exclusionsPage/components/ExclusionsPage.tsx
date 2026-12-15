@@ -12,16 +12,14 @@ import { SettingsNamesBanner } from "~/admin/settings/presentation/components/Se
 import { SettingsNoAccess } from "~/admin/settings/presentation/components/SettingsNoAccess.js";
 import { SettingsPageHeader } from "~/admin/settings/presentation/components/SettingsPageHeader.js";
 import { ExclusionsPagePresenterFeature } from "../feature.js";
-import {
-    EXCLUSIONS_LOAD_ERROR_TEXT,
-    EXCLUSIONS_LOAD_ERROR_TITLE,
-    EXCLUSIONS_NAMES_FAILED,
-    EXCLUSIONS_NO_ACCESS_TEXT,
-    EXCLUSIONS_NO_ACCESS_TITLE,
-    EXCLUSIONS_PAGE_SUB,
-    EXCLUSIONS_PAGE_TITLE,
-    EXCLUSIONS_TRY_AGAIN
-} from "../exclusionsCopy.js";
+import { EXCLUSIONS_LOAD_ERROR_TEXT } from "../exclusionsCopy.js";
+import { EXCLUSIONS_LOAD_ERROR_TITLE } from "../exclusionsCopy.js";
+import { EXCLUSIONS_NAMES_FAILED } from "../exclusionsCopy.js";
+import { EXCLUSIONS_NO_ACCESS_TEXT } from "../exclusionsCopy.js";
+import { EXCLUSIONS_NO_ACCESS_TITLE } from "../exclusionsCopy.js";
+import { EXCLUSIONS_PAGE_SUB } from "../exclusionsCopy.js";
+import { EXCLUSIONS_PAGE_TITLE } from "../exclusionsCopy.js";
+import { EXCLUSIONS_TRY_AGAIN } from "../exclusionsCopy.js";
 import { ExclusionsEmpty } from "./ExclusionsEmpty.js";
 import { ExclusionsTable } from "./ExclusionsTable.js";
 import { ExclusionsToolbar } from "./ExclusionsToolbar.js";

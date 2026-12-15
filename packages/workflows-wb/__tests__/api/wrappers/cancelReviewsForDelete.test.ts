@@ -1,4 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
@@ -6,12 +10,11 @@ import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
 import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    approvePageReview,
-    requestPageReview,
-    storeWbWorkflow
-} from "~tests/api/__helpers/engine.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { approvePageReview } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
 import { REQUESTER } from "~tests/api/__helpers/identities.js";
 import { toActor } from "~tests/api/__helpers/identities.js";
@@ -20,22 +23,16 @@ import { WB_WRITER } from "~tests/api/__helpers/identities.js";
 import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/identities.js";
 import { WRITER } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    mismatchedTargetRevisions,
-    nullTargetRevisions,
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingWbPageAccess.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import { PAGE_MODEL_ID } from "@webiny/api-website-builder/domain/page/page.model.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { mismatchedTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { nullTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { CancelWebsiteBuilderPageReviewsForDeleteUseCase } from "~/api/features/wrappers/CancelWebsiteBuilderPageReviewsForDelete/index.js";
 
@@ -75,7 +72,7 @@ const cancelForDelete = (
         .execute(input);
 };
 
-describe("WB cancel-for-delete wrapper (D134)", () => {
+describe("WB cancel-for-delete wrapper", () => {
     beforeEach(() => {
         engineCalls.length = 0;
     });
@@ -137,7 +134,7 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
         expect(stored.state).toBe("inProgress");
     });
 
-    it("answers a user without page delete permission the same for a page with and without a review (R86)", async () => {
+    it("answers a user without page delete permission the same for a page with and without a review", async () => {
         const { admin, page } = await createScenario();
         const idle = await createPage(admin, { title: "Page B" });
         const writer = await createUserContext({
@@ -167,7 +164,7 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("cancels nothing for a user who cannot delete this page, the same as for a page without a review (R86)", async () => {
+    it("cancels nothing for a user who cannot delete this page, the same as for a page without a review", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);
         const page = await createPage(admin, { title: "Locked", folderId: "folder-locked" });
@@ -260,7 +257,7 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
 
         const result = await cancelForDelete(deleter, { targetId: page.entryId, action: "trash" });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["ListTargetReviews"]);
         const stored = expectOk(
             await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
@@ -268,14 +265,14 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
         expect(stored.state).toBe("inProgress");
     });
 
-    it("fails with a persistence error when the entity-level delete check throws (R87)", async () => {
+    it("fails with a persistence error when the entity-level delete check throws", async () => {
         const { admin, page, review } = await createScenario();
         const deleter = await createDeleterContext();
         throwingAccessChecks.add("canDeleteAnyPage");
 
         const result = await cancelForDelete(deleter, { targetId: page.entryId, action: "trash" });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
         const stored = expectOk(
             await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
@@ -283,14 +280,14 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
         expect(stored.state).toBe("inProgress");
     });
 
-    it("fails with a persistence error when the page delete check throws (R87)", async () => {
+    it("fails with a persistence error when the page delete check throws", async () => {
         const { admin, page, review } = await createScenario();
         const deleter = await createDeleterContext();
         throwingAccessChecks.add("canDelete");
 
         const result = await cancelForDelete(deleter, { targetId: page.entryId, action: "trash" });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["ListTargetReviews"]);
         const stored = expectOk(
             await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
@@ -314,7 +311,7 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
         expect(stored.state).toBe("inProgress");
     });
 
-    describe("one revision (R235)", () => {
+    describe("one revision", () => {
         const createTwoReviewScenario = async () => {
             const { admin, page, review } = await createScenario();
             const second = expectOk(

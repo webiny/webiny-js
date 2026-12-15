@@ -1,34 +1,38 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import {
-    AUTHOR_NAMESPACE,
-    createAuthorEntry,
-    expectOk,
-    getAuthorModel
-} from "~tests/api/__helpers/entries.js";
-import { requestEntryReview, STEP_ID } from "~tests/api/__helpers/engine.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
-import { EDITOR, NOBODY, REASSIGNER, REVIEWER } from "~tests/api/__helpers/identities.js";
-import {
-    CMS_READER,
-    WORKFLOWS_EDITOR,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/permissions.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { getAuthorModel } from "~tests/api/__helpers/entries.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/permissions.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { failListReviewAssignments } from "~tests/api/__helpers/FailingListReviewAssignments.js";
-import { SKIP_RECORD_REASON, seedAssignmentRecords } from "~tests/api/__helpers/seeds.js";
+import { SKIP_RECORD_REASON } from "~tests/api/__helpers/seeds.js";
+import { seedAssignmentRecords } from "~tests/api/__helpers/seeds.js";
 import { GetCmsEntryTargetReviewUseCase } from "~/api/features/wrappers/GetCmsEntryTargetReview/index.js";
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
@@ -132,7 +136,7 @@ describe("CMS target review wrapper and assignment entries", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("refuses a revision the viewer cannot read, that does not exist or is trashed, before the engine (R108)", async () => {
+    it("refuses a revision the viewer cannot read, that does not exist or is trashed, before the engine", async () => {
         const { admin, entry, unreviewedEntry } = await createScenario();
         expectOk(await trash(admin, unreviewedEntry));
         const nobody = await createCountingContext({ identity: NOBODY, permissions: [] });
@@ -154,7 +158,7 @@ describe("CMS target review wrapper and assignment entries", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("reports another app's namespace as not found (R46, R108)", async () => {
+    it("reports another app's namespace as not found", async () => {
         const { entry } = await createScenario();
         const reviewer = await createCountingContext({
             identity: REVIEWER,
@@ -178,7 +182,7 @@ describe("CMS target review wrapper and assignment entries", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails with a persistence error when the viewer's permissions fail to load (R87)", async () => {
+    it("fails with a persistence error when the viewer's permissions fail to load", async () => {
         const { entry } = await createScenario();
         const reviewer = await createCountingContext({
             identity: REVIEWER,
@@ -188,11 +192,11 @@ describe("CMS target review wrapper and assignment entries", () => {
 
         const result = await getTargetReview(reviewer, entry);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails with a persistence error when the target read or the read check throws (R87)", async () => {
+    it("fails with a persistence error when the target read or the read check throws", async () => {
         const { entry } = await createScenario();
         const reviewer = await createCountingContext({
             identity: REVIEWER,
@@ -205,8 +209,8 @@ describe("CMS target review wrapper and assignment entries", () => {
         throwingAccessChecks.add("canRead");
         const checkThrows = await getTargetReview(reviewer, entry);
 
-        expect(readThrows.error.code).toBe("Workflows/Review/Persistence");
-        expect(checkThrows.error.code).toBe("Workflows/Review/Persistence");
+        expect(readThrows.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(checkThrows.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
@@ -256,7 +260,7 @@ describe("CMS target review wrapper and assignment entries", () => {
         ]);
     });
 
-    it("fails the review read when the assignment log cannot be read (R96, R87)", async () => {
+    it("fails the review read when the assignment log cannot be read", async () => {
         const { entry, review } = await createScenario();
         const reviewer = await createUserContext({
             identity: REVIEWER,
@@ -267,7 +271,7 @@ describe("CMS target review wrapper and assignment entries", () => {
         const byId = await getReview(reviewer, review.id);
         const byRevision = await getTargetReview(reviewer, entry);
 
-        expect(byId.error.code).toBe("Workflows/Assignment/Persistence");
-        expect(byRevision.error.code).toBe("Workflows/Assignment/Persistence");
+        expect(byId.error.code).toBe("Workflows/Assignment/PersistenceError");
+        expect(byRevision.error.code).toBe("Workflows/Assignment/PersistenceError");
     });
 });

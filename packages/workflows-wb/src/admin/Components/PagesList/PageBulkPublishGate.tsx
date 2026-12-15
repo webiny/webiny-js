@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React from "react";
+import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { usePageListPresenter } from "@webiny/app-website-builder/presentation/pages/PageList/PageListPresenterProvider.js";

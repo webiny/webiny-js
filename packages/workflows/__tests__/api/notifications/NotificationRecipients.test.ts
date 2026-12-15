@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { requester, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import { createChangeReview } from "~tests/api/__helpers/changeNotificationReviews.js";
 import { NotificationRecipients } from "~/api/domain/notifications/NotificationRecipients.js";
 import type { Actor } from "~/api/domain/review/types.js";
@@ -8,7 +11,7 @@ const OTHER: Actor = { type: "user", id: "user-other", displayName: "Olga Other"
 const AI: Actor = { type: "ai", id: requester.id, displayName: "AI check" };
 const AUTOMATION: Actor = { type: "automation", id: requester.id, displayName: "Link checker" };
 
-describe("NotificationRecipients.forReviewChange (R254)", () => {
+describe("NotificationRecipients.forReviewChange", () => {
     it("returns the requester and the current owner, requester first", () => {
         expect(NotificationRecipients.forReviewChange(createChangeReview(), OTHER)).toEqual([
             "user-requester",
@@ -50,7 +53,7 @@ describe("NotificationRecipients.forReviewChange (R254)", () => {
         { name: "an AI", actor: AI },
         { name: "an automation", actor: AUTOMATION }
     ])(
-        "keeps the requester when $name acts, because it carries the requester's id (D58)",
+        "keeps the requester when $name acts, because it carries the requester's id",
         ({ actor }) => {
             expect(NotificationRecipients.forReviewChange(createChangeReview(), actor)).toEqual([
                 "user-requester",

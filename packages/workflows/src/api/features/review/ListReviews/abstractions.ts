@@ -1,11 +1,11 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    ReviewData,
-    ReviewListReadFilter,
-    ReviewListMeta,
-    ReviewListWhere
-} from "~/api/domain/review/types.js";
-import type { ReviewPersistenceError, ReviewValidationError } from "~/api/domain/review/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewListReadFilter } from "~/api/domain/review/types.js";
+import type { ReviewListMeta } from "~/api/domain/review/types.js";
+import type { ReviewListWhere } from "~/api/domain/review/types.js";
+import type { ReviewPersistenceError } from "~/api/domain/review/errors.js";
+import type { ReviewValidationError } from "~/api/domain/review/errors.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 

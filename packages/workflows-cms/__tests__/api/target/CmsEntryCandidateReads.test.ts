@@ -1,4 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
@@ -8,20 +12,19 @@ import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { RoutingEvaluatorService } from "@webiny/workflows/api/features/routing/RoutingEvaluatorService/index.js";
 import type { ReviewStepConfig } from "@webiny/workflows/api/domain/workflow/types.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
 import { ADMIN } from "~tests/api/__helpers/identities.js";
 import { CMS_READER } from "~tests/api/__helpers/permissions.js";
-import {
-    FakeFolderLevelPermissions,
-    folderLevels
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { FakeGetFlp, folderRecordReads } from "~tests/api/__helpers/FakeGetFlp.js";
-import { FakeListUsers, type TestUser } from "~tests/api/__helpers/FakeListUsers.js";
-import {
-    cmsEntryReads,
-    countCmsEntryReads,
-    resetCmsEntryReads
-} from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { FakeFolderLevelPermissions } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { FakeGetFlp } from "~tests/api/__helpers/FakeGetFlp.js";
+import { folderRecordReads } from "~tests/api/__helpers/FakeGetFlp.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type TestUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { cmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { countCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { resetCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
 
 const TEAM = "team-candidates";
 
@@ -81,7 +84,7 @@ const createAdminContext = async () => {
     return context();
 };
 
-describe("CMS candidate read checks (Q79)", () => {
+describe("CMS candidate read checks", () => {
     beforeEach(() => {
         userReads.count = 0;
         folderRecordReads.count = 0;
@@ -155,7 +158,7 @@ describe("CMS candidate read checks (Q79)", () => {
         expect(userReads.count).toBe(0);
     });
 
-    it("checks every rule's user target with one target read and keeps the skips (Q79)", async () => {
+    it("checks every rule's user target with one target read and keeps the skips", async () => {
         const context = await createAdminContext();
         const entry = await createAuthorEntry(context, { name: "Ann", folderId: "folder-1" });
         folderLevels.set(

@@ -1,5 +1,6 @@
 import React from "react";
-import { Alert, Heading } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
 
 export interface EditorBannerProps {
     title: string | null;

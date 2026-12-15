@@ -5,11 +5,11 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { SettingsSaveError } from "./SettingsSaveError.js";
 
-describe("SettingsSaveError.message (R325, Q68.2)", () => {
+describe("SettingsSaveError.message", () => {
     it("shows the server's message for a server error", () => {
         const error = new DomainError({
             message: "This user is already in the list. Edit it instead.",
-            code: "Workflows/Settings/Validation"
+            code: "Workflows/Settings/ValidationError"
         });
 
         expect(SettingsSaveError.message(error)).toBe(

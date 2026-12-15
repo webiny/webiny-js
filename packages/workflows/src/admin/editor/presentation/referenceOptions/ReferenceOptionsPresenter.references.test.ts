@@ -74,7 +74,7 @@ const fullRules = () => {
     ];
 };
 
-describe("ReferenceOptionsPresenter: saved references (R298, D117, Review Focus 4)", () => {
+describe("ReferenceOptionsPresenter: saved references", () => {
     it("resolves users, rule teams and folders by id after the workflow loads", async () => {
         const setup = withWorkflow([createRoutingStep(fullRules())]);
         answerUsers(setup, [
@@ -591,15 +591,20 @@ describe("ReferenceOptionsPresenter: saved references (R298, D117, Review Focus 
     });
 });
 
-describe("ReferenceOptionsPresenter: teams off (R290, R309, Review Focus 5)", () => {
+describe("ReferenceOptionsPresenter: teams off", () => {
     const withTeamsOff = (steps: EditorStep[]): EditorPresenterSetup => {
         const setup = withWorkflow(steps);
         setup.listStepTypes.execute.mockResolvedValue(
             Result.ok(
                 createStepTypes().map(item => {
-                    return item.type === "review"
-                        ? { ...item, available: false, unavailableReason: "Teams are not enabled." }
-                        : item;
+                    if (item.type === "review") {
+                        return {
+                            ...item,
+                            available: false,
+                            unavailableReason: "Teams are not enabled."
+                        };
+                    }
+                    return item;
                 })
             )
         );

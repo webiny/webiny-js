@@ -15,7 +15,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe("ReferenceOptionsPresenter: team names on the cards (R268)", () => {
+describe("ReferenceOptionsPresenter: team names on the cards", () => {
     it("shows the resolved names of every People step", async () => {
         const { presenter, params, getWorkflow, listWorkflowTeams, referenceOptions } =
             createEditorPresenterSetup();
@@ -99,7 +99,7 @@ describe("ReferenceOptionsPresenter: team names on the cards (R268)", () => {
     });
 });
 
-describe("ReferenceOptionsPresenter: team search (R268, R282)", () => {
+describe("ReferenceOptionsPresenter: team search", () => {
     it("runs an empty search at once with the default limit", async () => {
         const { presenter, params, listWorkflowTeams, referenceOptions } =
             createEditorPresenterSetup();
@@ -196,7 +196,7 @@ describe("ReferenceOptionsPresenter: team search (R268, R282)", () => {
     });
 });
 
-describe("ReferenceOptionsPresenter: Try again clears a failed team search (R284)", () => {
+describe("ReferenceOptionsPresenter: Try again clears a failed team search", () => {
     it("repeats the search when the banner's Try again runs", async () => {
         const { presenter, params, listWorkflowTeams, referenceOptions } =
             createEditorPresenterSetup();

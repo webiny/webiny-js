@@ -61,7 +61,7 @@ describe("ReviewerPickerPresenter", () => {
         expect(presenter.vm.error).toBeNull();
     });
 
-    it("lists excluded people as disabled 'Unavailable', with the reason only when sent (D97)", async () => {
+    it("lists excluded people as disabled 'Unavailable', with the reason only when sent", async () => {
         await presenter.init(params());
 
         expect(presenter.vm.options).toEqual([
@@ -97,7 +97,7 @@ describe("ReviewerPickerPresenter", () => {
         expect(presenter.vm.eligibleCount).toBe(2);
     });
 
-    it("lists the current owner as disabled 'Current owner' (R209)", async () => {
+    it("lists the current owner as disabled 'Current owner'", async () => {
         await presenter.init(params({ currentOwnerId: "u2" }));
 
         expect(presenter.vm.options[1]).toEqual({

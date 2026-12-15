@@ -27,7 +27,7 @@ const automationStep = (settings: unknown = { url: "https://x.test", timeout: 30
     });
 };
 
-describe("buildAutomationStepForm (R270, R274)", () => {
+describe("buildAutomationStepForm", () => {
     it("has the common fields, the automation cards, the settings and Notify via, in order", () => {
         const form = createForm();
         const names = form.vm.layout.flatMap(node => {
@@ -92,7 +92,7 @@ describe("buildAutomationStepForm (R270, R274)", () => {
         expect(await automation.validate({ force: true })).toBe(true);
     });
 
-    it("requires a setting with the design message {Label} is required. (R276)", async () => {
+    it("requires a setting with the design message {Label} is required.", async () => {
         const form = createForm();
         const url = form.field("settings.url");
 
@@ -104,7 +104,7 @@ describe("buildAutomationStepForm (R270, R274)", () => {
         expect(await url.validate({ force: true })).toBe(true);
     });
 
-    it("validates a setting after each edit (QBZ-13)", async () => {
+    it("validates a setting after each edit", async () => {
         const form = createForm();
 
         form.field("settings.url").vm.onChange("https://x.test");
@@ -149,7 +149,7 @@ describe("getAutomationFormData", () => {
     });
 });
 
-describe("getAutomationStepPatch (R270, Review Focus 3)", () => {
+describe("getAutomationStepPatch", () => {
     it("writes exactly the Automation config keys: automationId and settings", () => {
         const step = createAutomationStep({
             id: "step-1",
@@ -201,7 +201,7 @@ describe("getAutomationStepPatch (R270, Review Focus 3)", () => {
         });
     });
 
-    it("starts a switched step with empty settings (QBZ-14)", () => {
+    it("starts a switched step with empty settings", () => {
         const slack = createAutomationDefinition({ id: "post-to-slack", settingsSchema: null });
         const step = automationStep({ url: "https://x.test" });
 
@@ -254,7 +254,7 @@ const PAGES_ONLY = createAutomationDefinition({
     settingsSchema: null
 });
 
-describe("getSchemaDescription (R274)", () => {
+describe("getSchemaDescription", () => {
     it("reads the top-level description", () => {
         expect(AutomationStepForm.schemaDescription(WEBHOOK.settingsSchema)).toBe(
             "Sends the review and content to a URL when this step is reached."
@@ -270,7 +270,7 @@ describe("getSchemaDescription (R274)", () => {
     });
 });
 
-describe("hasTeamSetting (R271, R284)", () => {
+describe("hasTeamSetting", () => {
     it("is true when a top-level setting carries the team ui hint", () => {
         const schema: JsonSchema = {
             type: "object",
@@ -289,7 +289,7 @@ describe("hasTeamSetting (R271, R284)", () => {
     });
 });
 
-describe("getAutomationCards (D35, R274)", () => {
+describe("getAutomationCards", () => {
     it("lists the definitions covering the model, with the schema description", () => {
         const cards = AutomationStepForm.cards({
             definitions: [WEBHOOK, SLACK, PAGES_ONLY],
@@ -328,7 +328,7 @@ describe("getAutomationCards (D35, R274)", () => {
     });
 });
 
-describe("a null namespace (R284)", () => {
+describe("a null namespace", () => {
     it("covers nothing, except the stored definition, and words the empty text for the model", () => {
         const cards = AutomationStepForm.cards({
             definitions: [WEBHOOK, SLACK],
@@ -343,7 +343,7 @@ describe("a null namespace (R284)", () => {
     });
 });
 
-describe("getAutomationEmptyText (R269)", () => {
+describe("getAutomationEmptyText", () => {
     it("names the model in the CMS and pages in the Website Builder", () => {
         expect(AutomationStepForm.emptyText("cms.article")).toBe(
             "No automations are available for this model."
@@ -354,7 +354,7 @@ describe("getAutomationEmptyText (R269)", () => {
     });
 });
 
-describe("buildSwitchConfirmation (QBZ-14)", () => {
+describe("buildSwitchConfirmation", () => {
     it("builds the design texts", () => {
         expect(
             AutomationStepForm.switchConfirmation({
@@ -370,7 +370,7 @@ describe("buildSwitchConfirmation (QBZ-14)", () => {
     });
 });
 
-describe("hasUserSetting (R285)", () => {
+describe("hasUserSetting", () => {
     it("is true when a top-level setting carries the user ui hint", () => {
         const schema: JsonSchema = {
             type: "object",

@@ -49,7 +49,7 @@ describe("WbWorkflowEditorAppAdapter", () => {
         expect(node.props.label).toBe("Pages");
     });
 
-    describe("folders (R292)", () => {
+    describe("folders", () => {
         it("names the page folder type wb:page whatever the model id", () => {
             const adapter = createAdapter();
 

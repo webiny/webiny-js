@@ -58,7 +58,7 @@ const setupWithThreeModels = () => {
     return setup;
 };
 
-describe("WorkflowEditorPresenter: open a model (R279)", () => {
+describe("WorkflowEditorPresenter: open a model", () => {
     it("loads the bound workflow of another model when the draft is clean", async () => {
         const { presenter, params, getWorkflow, panel } = setupWithThreeModels();
         await presenter.init(params);
@@ -95,7 +95,7 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
         expect(getWorkflow.execute).not.toHaveBeenCalled();
     });
 
-    it("asks before leaving a dirty draft and keeps editing on cancel (QBZ-17)", async () => {
+    it("asks before leaving a dirty draft and keeps editing on cancel", async () => {
         const { presenter, params, getWorkflow } = setupWithThreeModels();
         await presenter.init(params);
         presenter.setName("Changed");

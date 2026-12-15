@@ -1,7 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { asGraphQLUser, LIST_WORKFLOWS } from "~tests/api/__helpers/graphql.js";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
+import { LIST_WORKFLOWS } from "~tests/api/__helpers/graphql.js";
 import { failListWorkflows } from "~tests/api/__helpers/FailingListWorkflows.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 
 const RAW = "Storage is down.";
 
@@ -18,7 +23,7 @@ describe("WB workflows GraphQL storage failures", () => {
 
         expect(envelope.data).toBeNull();
         expect(envelope.error).toEqual({
-            code: "Workflows/Workflow/Persistence",
+            code: "Workflows/Workflow/PersistenceError",
             message: "The workflow could not be read or saved.",
             data: { cause: {} }
         });

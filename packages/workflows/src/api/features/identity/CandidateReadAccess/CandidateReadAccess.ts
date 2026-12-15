@@ -1,9 +1,7 @@
-import {
-    AuthenticatedIdentity,
-    IdentityContext,
-    TeamIdentity,
-    type Identity
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { TeamIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { type Identity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { RawAssumePermissions } from "@webiny/api-core/features/requestContext/index.js";

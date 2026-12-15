@@ -121,7 +121,7 @@ const assertWorkflowsEntryKept = async (
     expect(isChecked(after)).toBe(true);
 };
 
-describe("WorkflowsRolePermissions next to another permission group (A109, R341)", () => {
+describe("WorkflowsRolePermissions next to another permission group", () => {
     it("keeps { name: workflows, reassign: true } unchanged when another group changes its level", async () => {
         await assertWorkflowsEntryKept({ name: "workflows", reassign: true }, "Custom");
 

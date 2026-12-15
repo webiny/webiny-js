@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createPage } from "~tests/api/__helpers/pages.js";
-import { requestPageReview, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { WB_PUBLISHER_WITHOUT_FORCE_PUBLISH } from "~tests/api/__helpers/identities.js";
 import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
 
@@ -23,7 +26,7 @@ const PUBLISH_PAGE = `
     }
 `;
 
-describe("publishPage on /graphql with a pages workflow (A26, R103)", () => {
+describe("publishPage on /graphql with a pages workflow", () => {
     it("returns the publish-blocked code and data from publishPage", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);

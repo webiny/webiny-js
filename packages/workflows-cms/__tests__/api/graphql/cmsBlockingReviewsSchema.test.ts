@@ -1,15 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import { createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
 import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { READER } from "~tests/api/__helpers/identities.js";
 import { CMS_READER } from "~tests/api/__helpers/permissions.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { createGraphQLClient, type GraphQLClient } from "~tests/api/__helpers/graphql.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
+import { type GraphQLClient } from "~tests/api/__helpers/graphql.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
 import { BLOCKING_REVIEWS_MAX_IDS } from "~/api/features/wrappers/ListCmsEntryBlockingReviews/index.js";
 
@@ -51,7 +58,7 @@ const run = async (client: GraphQLClient, query: string, variables?: Record<stri
     return body.data.cms;
 };
 
-describe("CMS blocking reviews GraphQL (R265)", () => {
+describe("CMS blocking reviews GraphQL", () => {
     beforeEach(() => {
         engineCalls.length = 0;
     });
@@ -108,7 +115,7 @@ describe("CMS blocking reviews GraphQL (R265)", () => {
 
         expect(result.listCmsEntryBlockingReviews.data).toBeNull();
         expect(result.listCmsEntryBlockingReviews.error).toMatchObject({
-            code: "Workflows/Review/Validation",
+            code: "Workflows/Review/ValidationError",
             message: "At most 200 entries can be checked at once."
         });
         expect(engineCalls).toEqual([]);

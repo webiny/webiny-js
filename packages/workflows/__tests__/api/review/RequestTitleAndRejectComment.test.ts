@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { createRequestInput, createReviewContext } from "~tests/api/__helpers/reviewContext.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
+import { createReviewContext } from "~tests/api/__helpers/reviewContext.js";
 import { recordedSyncs } from "~tests/api/__helpers/RecordingReviewTargetSync.js";
-import {
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
 import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
 import { reviewer } from "~tests/api/__helpers/fixtures.js";
@@ -13,7 +14,7 @@ import { StartReviewStepUseCase } from "~/api/features/review/StartReviewStep/in
 import { RejectReviewStepUseCase } from "~/api/features/review/RejectReviewStep/index.js";
 import { GetReviewUseCase } from "~/api/features/review/GetReview/index.js";
 
-describe("RequestReviewUseCase title (D3)", () => {
+describe("RequestReviewUseCase title", () => {
     it("titles the review with the target's title", async () => {
         const { context } = await createReviewContext();
 
@@ -25,7 +26,7 @@ describe("RequestReviewUseCase title (D3)", () => {
     });
 });
 
-describe("RejectReviewStepUseCase comment (D100, R90)", () => {
+describe("RejectReviewStepUseCase comment", () => {
     const setup = async () => {
         const { context } = await createReviewContext();
         const requested = expectOk(
@@ -54,7 +55,7 @@ describe("RejectReviewStepUseCase comment (D100, R90)", () => {
         const result = await reject.execute({ ...actorInput, comment: "Too short" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(result.error.message).toBe("A rejection needs a comment of at least 10 characters.");
         const read = expectOk(
             await context.container.resolve(GetReviewUseCase).execute({ id: reviewId })

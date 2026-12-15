@@ -62,7 +62,7 @@ const openedSetup = async (): Promise<EditorPresenterSetup> => {
     return setup;
 };
 
-describe("WorkflowEditorPresenter: inspection names (R301, Review Focus 7)", () => {
+describe("WorkflowEditorPresenter: inspection names", () => {
     it("takes names from the maps first and asks nothing when every id is known", async () => {
         const setup = await openedSetup();
 

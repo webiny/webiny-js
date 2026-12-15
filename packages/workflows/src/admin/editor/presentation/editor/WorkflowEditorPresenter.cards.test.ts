@@ -53,7 +53,7 @@ const cardOf = (presenter: WorkflowEditorPresenter.Interface) => {
     return presenter.vm.flow.steps[0];
 };
 
-describe("WorkflowEditorPresenter: People step card lines (R299, R303, R308, R309)", () => {
+describe("WorkflowEditorPresenter: People step card lines", () => {
     it("summarises the teams, the strategy, the rule count and the requester pick", async () => {
         const { presenter } = await openWith([RULE_PLAIN, RULE_DELETED_FOLDER]);
 

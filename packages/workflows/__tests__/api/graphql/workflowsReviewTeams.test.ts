@@ -155,7 +155,7 @@ const createApi = async (params: SetupParams = {}) => {
     };
 };
 
-describe("WorkflowsReviewStep.candidateTeams (R208, A68, A69)", () => {
+describe("WorkflowsReviewStep.candidateTeams", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });

@@ -128,7 +128,7 @@ describe("CmsEntryReviewBlockedActions", () => {
             MODEL
         ],
         [
-            "an unpublished revision may be published again (Q19)",
+            "an unpublished revision may be published again",
             { canSave: true, canPublish: true },
             BOUND_UNPUBLISHED,
             MODEL

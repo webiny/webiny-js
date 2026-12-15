@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { ReviewData } from "~/api/domain/review/types.js";
-import type {
-    NotificationMessage,
-    WorkflowNotificationEvent
-} from "~/api/domain/notifications/types.js";
+import type { NotificationMessage } from "~/api/domain/notifications/types.js";
+import type { WorkflowNotificationEvent } from "~/api/domain/notifications/types.js";
 import type { NotificationRecipient } from "~/api/features/notifications/NotificationRecipientService/abstractions.js";
 
 export interface NotificationDelivery {

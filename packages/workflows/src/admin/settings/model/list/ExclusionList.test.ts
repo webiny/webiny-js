@@ -14,7 +14,7 @@ const endsNow = createExclusion({ userId: "user-4", endsOn: "2026-10-20T12:00:00
 
 const LIST = [untilRemoved, future, past, endsNow];
 
-describe("ExclusionList.filter (R322)", () => {
+describe("ExclusionList.filter", () => {
     it("keeps the active entries on the Active tab, in order", () => {
         const result = ExclusionList.filter(LIST, { tab: "active", now: NOW });
 
@@ -48,7 +48,7 @@ const NO_EXPIRED_EXCLUSIONS = {
     showClearSearch: false
 };
 
-describe("ExclusionList.emptyState (R322, design DS:241, B27)", () => {
+describe("ExclusionList.emptyState", () => {
     it("says No exclusions with Add on an empty Active or All tab, whatever the list holds", () => {
         expect(ExclusionList.emptyState({ total: 0, tab: "active", search: "" })).toEqual(
             NO_EXCLUSIONS
@@ -97,7 +97,7 @@ describe("ExclusionList.emptyState (R322, design DS:241, B27)", () => {
     });
 });
 
-describe("ExclusionList.normaliseReason (R328, Q65)", () => {
+describe("ExclusionList.normaliseReason", () => {
     it("trims the reason and keeps the whitespace inside it", () => {
         expect(ExclusionList.normaliseReason("  On  leave \n")).toBe("On  leave");
     });
@@ -128,7 +128,7 @@ const first = createExclusion({ userId: "user-1", reason: "On leave" });
 const second = createExclusion({ userId: "user-2", endsOn: "2020-01-01T00:00:00.000Z" });
 const third = createExclusion({ userId: "user-3" });
 
-describe("ExclusionList.remove (R318)", () => {
+describe("ExclusionList.remove", () => {
     it("drops only the user's entry and keeps every other entry and its order", () => {
         const result = ExclusionList.remove([first, second, third], "user-2");
 
@@ -186,7 +186,7 @@ describe("ExclusionList.search", () => {
     });
 });
 
-describe("ExclusionList.sort (R322, Q66)", () => {
+describe("ExclusionList.sort", () => {
     it("sorts by the name label, ignoring case", () => {
         const list = [
             createExclusion({ userId: "user-c" }),
@@ -253,7 +253,7 @@ describe("ExclusionList.sort (R322, Q66)", () => {
     });
 });
 
-describe("ExclusionList.upsert (R318)", () => {
+describe("ExclusionList.upsert", () => {
     const first = createExclusion({ userId: "user-1", reason: "On leave" });
     const second = createExclusion({ userId: "user-2", endsOn: "2020-01-01T00:00:00.000Z" });
     const third = createExclusion({ userId: "user-3" });

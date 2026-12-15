@@ -44,13 +44,14 @@ export class FakeListUsers implements ListUsersUseCase.Interface {
     ): Promise<Result<AdminUser[], ListUsersUseCase.Error>> {
         const currentTenant = this.tenantContext?.getTenant().id;
         const tenant = currentTenant ?? ROOT_TENANT_ID;
-        this.calls.push({
+        const call: ListUsersCall = {
             input: structuredClone(input),
-            authorizationEnabled: this.identityContext
-                ? this.identityContext.isAuthorizationEnabled()
-                : null,
-            ...(currentTenant === undefined ? {} : { tenant: currentTenant })
-        });
+            authorizationEnabled: this.identityContext?.isAuthorizationEnabled() ?? null
+        };
+        if (currentTenant !== undefined) {
+            call.tenant = currentTenant;
+        }
+        this.calls.push(call);
         if (this.throwsLeft > 0) {
             this.throwsLeft -= 1;
             throw new Error(this.throwMessage);

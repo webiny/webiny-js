@@ -1,18 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import {
-    AnonymousIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { setTeamsFlag, type TeamsFlagValue } from "~tests/api/__helpers/teamsFlag.js";
+import { setTeamsFlag } from "~tests/api/__helpers/teamsFlag.js";
+import { type TeamsFlagValue } from "~tests/api/__helpers/teamsFlag.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
-import { FakeListTeams, type FakeTeam } from "~tests/api/__helpers/FakeListTeams.js";
-import { FakeListUsers, type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { FakeListTeams } from "~tests/api/__helpers/FakeListTeams.js";
+import { type FakeTeam } from "~tests/api/__helpers/FakeListTeams.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
 import { WorkflowsPermissions } from "~/api/features/permissions/WorkflowsPermissions/index.js";
 import { ListWorkflowTeamsUseCase } from "~/api/features/config/ListWorkflowTeams/index.js";
 
@@ -78,7 +81,7 @@ const createTeamsContext = async (params: TeamsContextParams = {}) => {
     };
 };
 
-describe("ListWorkflowTeamsUseCase with teams off (Q58, R290)", () => {
+describe("ListWorkflowTeamsUseCase with teams off", () => {
     it("answers an empty list without querying teams or users", async () => {
         const { listTeams, teams, users } = await createTeamsContext({
             permissions: EDITOR,
@@ -105,7 +108,7 @@ describe("ListWorkflowTeamsUseCase with teams off (Q58, R290)", () => {
 
         const result = await listTeams.execute({ ids });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe("Too many team ids.");
         expect(teams.calls).toEqual([]);
     });
@@ -123,7 +126,7 @@ describe("ListWorkflowTeamsUseCase with teams off (Q58, R290)", () => {
         expect(teams.calls).toEqual([]);
     });
 
-    it("reads the switch on every request, not at registration (R287)", async () => {
+    it("reads the switch on every request, not at registration", async () => {
         let teamsOn = true;
         const { listTeams } = await createTeamsContext({
             permissions: EDITOR,
@@ -142,7 +145,7 @@ describe("ListWorkflowTeamsUseCase with teams off (Q58, R290)", () => {
     });
 });
 
-describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
+describe("ListWorkflowTeamsUseCase", () => {
     it("lists every team as id, name and member count, sorted by name, without authorization", async () => {
         const { listTeams, teams, users } = await createTeamsContext({ permissions: EDITOR });
 
@@ -215,7 +218,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         expect(users.calls).toEqual([]);
     });
 
-    it("returns 50 teams by default, at most 200 and at least 1 (R268)", async () => {
+    it("returns 50 teams by default, at most 200 and at least 1", async () => {
         const many = Array.from({ length: 205 }, (_, index): FakeTeam => {
             const number = String(index).padStart(3, "0");
             return { id: `team-${number}`, name: `Team ${number}` };
@@ -288,7 +291,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         const result = await listTeams.execute({ ids });
         const deduplicated = await listTeams.execute({ ids: [...ids.slice(0, 200), "team-0"] });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe("Too many team ids.");
         expect(deduplicated.isOk()).toBe(true);
         expect(teams.calls).toHaveLength(1);
@@ -339,7 +342,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         expect(users.calls).toEqual([]);
     });
 
-    it("returns the persistence error when the team lookup fails (R87)", async () => {
+    it("returns the persistence error when the team lookup fails", async () => {
         const { listTeams, teams, users } = await createTeamsContext({ permissions: EDITOR });
         teams.failuresLeft = 1;
 
@@ -352,7 +355,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         expect(users.calls).toEqual([]);
     });
 
-    it("returns the persistence error when the team lookup throws (R87)", async () => {
+    it("returns the persistence error when the team lookup throws", async () => {
         const { listTeams } = await createTeamsContext({
             permissions: EDITOR,
             listTeams: new ThrowingListTeams()
@@ -366,7 +369,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         );
     });
 
-    it("returns the persistence error, not a list of zeros, when the member scan fails (R87)", async () => {
+    it("returns the persistence error, not a list of zeros, when the member scan fails", async () => {
         const { listTeams, users } = await createTeamsContext({ permissions: EDITOR });
         users.failuresLeft = 1;
 
@@ -379,7 +382,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         );
     });
 
-    it("returns the persistence error when the member scan throws (R87)", async () => {
+    it("returns the persistence error when the member scan throws", async () => {
         const { listTeams } = await createTeamsContext({
             permissions: EDITOR,
             listUsers: new ThrowingListUsers()
@@ -393,7 +396,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         );
     });
 
-    it("returns the persistence error when the permission check throws (R87)", async () => {
+    it("returns the persistence error when the permission check throws", async () => {
         const { listTeams, teams } = await createTeamsContext({
             setup: container => {
                 container.registerInstance(WorkflowsPermissions, {

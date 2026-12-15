@@ -65,7 +65,7 @@ const createScenario = async () => {
     return { entry, review };
 };
 
-describe("CMS review cancelledBy (R252, Q23)", () => {
+describe("CMS review cancelledBy", () => {
     it("reads null while the review is in progress", async () => {
         const { review } = await createScenario();
         const reviewer = createGraphQLClient({ identity: REVIEWER, permissions: CMS_READER });

@@ -1,17 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import { FailingReviewGet, reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
-import {
-    FakeReviewTargetEditor,
-    fakeEditor,
-    resetFakeEditor
-} from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { FailingReviewGet } from "~tests/api/__helpers/FailingReviewGet.js";
+import { reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
+import { FakeReviewTargetEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { fakeEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { resetFakeEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
 import { createAiToolContext } from "~tests/api/__helpers/aiToolContext.js";
-import {
-    AI_STEP_MAX_INPUT_CHARACTERS,
-    READ_TARGET_TOOL_NAME
-} from "~/api/features/aiTools/constants.js";
+import { AI_STEP_MAX_INPUT_CHARACTERS } from "~/api/features/aiTools/constants.js";
+import { READ_TARGET_TOOL_NAME } from "~/api/features/aiTools/constants.js";
 import { WorkflowAiToolRegistryService } from "~/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
 import type { ReviewTargetEditor } from "~/api/features/review/ReviewTargetEditor/index.js";
 
@@ -44,7 +45,7 @@ const createContentOfLength = (length: number): ReviewTargetEditor.Content => {
     };
 };
 
-describe("readTarget tool (R172, R173, R175)", () => {
+describe("readTarget tool", () => {
     beforeEach(() => {
         resetFakeEditor();
         reviewGetFaults.mode = null;
@@ -126,7 +127,7 @@ describe("readTarget tool (R172, R173, R175)", () => {
         expect(result).toEqual({ ok: true, data: fakeEditor.content });
     });
 
-    it("answers a content one character over the cap with the too-large text and no data (R175)", async () => {
+    it("answers a content one character over the cap with the too-large text and no data", async () => {
         const { tool, toolContext } = await setup();
         fakeEditor.content = createContentOfLength(AI_STEP_MAX_INPUT_CHARACTERS + 1);
 
@@ -150,7 +151,7 @@ describe("readTarget tool (R172, R173, R175)", () => {
         expect(loggedErrors).toEqual([]);
     });
 
-    it("answers a fixed text and logs the real error when the editor throws (R87)", async () => {
+    it("answers a fixed text and logs the real error when the editor throws", async () => {
         const { tool, toolContext } = await setup();
         fakeEditor.readFault = "throw";
 

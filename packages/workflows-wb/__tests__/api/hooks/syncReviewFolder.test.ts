@@ -161,7 +161,7 @@ describe("Website Builder review folder sync", () => {
         expect(assignedAfter).toEqual([]);
     });
 
-    it("keeps the move when the folder sync fails and logs it (R81)", async () => {
+    it("keeps the move when the folder sync fails and logs it", async () => {
         const { admin, page, folders } = await createScenario([
             captureLoggedErrors,
             failSyncTargetFolder
@@ -179,7 +179,7 @@ describe("Website Builder review folder sync", () => {
         ]);
     });
 
-    it("keeps the move and the update when the folder sync throws and logs it (R81)", async () => {
+    it("keeps the move and the update when the folder sync throws and logs it", async () => {
         const { admin, page, folders } = await createScenario([
             captureLoggedErrors,
             throwSyncTargetFolder

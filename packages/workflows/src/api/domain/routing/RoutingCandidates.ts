@@ -1,7 +1,9 @@
 import type { RoutingRule } from "~/api/domain/workflow/types.js";
 import type { WorkflowExclusion } from "~/api/domain/settings/types.js";
-import { ROUTING_SKIP_REASONS, type RoutingSkipReason } from "./reasons.js";
-import type { RoutingDirectoryUser, RoutingUser } from "./types.js";
+import { ROUTING_SKIP_REASONS } from "./reasons.js";
+import { type RoutingSkipReason } from "./reasons.js";
+import type { RoutingDirectoryUser } from "./types.js";
+import type { RoutingUser } from "./types.js";
 
 export interface RoutingCandidatesInput {
     members: RoutingDirectoryUser[];
@@ -36,6 +38,13 @@ export class RoutingCandidates {
         return new RoutingCandidates(input);
     }
 
+    static compareIds(a: string, b: string): number {
+        if (a < b) {
+            return -1;
+        }
+        return a > b ? 1 : 0;
+    }
+
     list(): RoutingUser[] {
         const input = this.input;
         return input.members
@@ -47,7 +56,7 @@ export class RoutingCandidates {
                 );
             })
             .map(member => ({ id: member.id, displayName: member.displayName }))
-            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+            .sort((a, b) => RoutingCandidates.compareIds(a.id, b.id));
     }
 
     skips(params: StrategySkipsParams): StrategySkip[] {
@@ -82,7 +91,7 @@ export class RoutingCandidates {
                 });
             }
         }
-        return skips.sort((a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0));
+        return skips.sort((a, b) => RoutingCandidates.compareIds(a.userId, b.userId));
     }
 
     static skipReason(params: RoutingUserEligibilityParams): RoutingSkipReason | null {
@@ -130,7 +139,7 @@ export class RoutingCandidates {
                     return time;
                 }
             }
-            return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+            return RoutingCandidates.compareIds(a.id, b.id);
         });
     }
 

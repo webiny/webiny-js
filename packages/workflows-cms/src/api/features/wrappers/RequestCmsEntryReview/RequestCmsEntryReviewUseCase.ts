@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { RequestReviewUseCase } from "@webiny/workflows/api/features/review/RequestReview/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
-import {
-    ReviewPersistenceError,
-    ReviewTargetNotFoundError
-} from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewTargetNotFoundError } from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";

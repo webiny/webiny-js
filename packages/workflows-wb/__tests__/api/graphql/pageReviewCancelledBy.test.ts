@@ -60,7 +60,7 @@ const createScenario = async () => {
     return { page, review };
 };
 
-describe("WB review cancelledBy (R252, Q23)", () => {
+describe("WB review cancelledBy", () => {
     it("reads null while the review is in progress", async () => {
         const { review } = await createScenario();
         const reviewer = asGraphQLUser({ identity: REVIEWER, permissions: WB_READER });

@@ -82,7 +82,7 @@ describe("EditorReviewSession", () => {
         expect(() => container.resolve(EditorReviewSession as never)).toThrow();
     });
 
-    it("gives two apps two sessions with two presenters over the injected use cases (R347, Review Focus 1)", async () => {
+    it("gives two apps two sessions with two presenters over the injected use cases", async () => {
         const { container, getBoundWorkflow } = createContainer();
 
         const cms = container.resolve(CmsEntryReview);

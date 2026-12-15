@@ -104,7 +104,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                     description: step.description,
                     allowManualPick: step.allowManualPick,
                     mode: this.modes[step.id] ?? "automatic",
-                    hasPicker: picker !== undefined,
                     noCandidates,
                     noCandidatesNote: RequestReviewNotes.nobodyEligible(step.candidateTeamNames)
                 });

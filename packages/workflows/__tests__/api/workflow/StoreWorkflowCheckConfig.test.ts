@@ -1,15 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
-import type { WorkflowStep, WorkflowValues } from "~/api/domain/workflow/types.js";
+import type { WorkflowStep } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { GetWorkflowUseCase } from "~/api/features/workflow/GetWorkflow/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { createTestStepType } from "~tests/api/__helpers/TestStepType.js";
 import type { TestStepTypeOptions } from "~tests/api/__helpers/TestStepType.js";
 import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { createReviewStep, createWorkflowValues, editor } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
 
 const customStep = (id: string, config: unknown, title = `Custom ${id}`): WorkflowStep => {
     return { id, title, color: "", type: "custom", notifications: [], config };
@@ -65,7 +70,7 @@ const checkedStepIds = (calls: { step: WorkflowStep }[]): string[] => {
     return calls.map(call => call.step.id);
 };
 
-describe("StoreWorkflowUseCase: checkConfig for new or changed steps (R165)", () => {
+describe("StoreWorkflowUseCase: checkConfig for new or changed steps", () => {
     it("checks every step that defines it on create, in workflow order", async () => {
         const { store, calls } = await setup();
 
@@ -92,7 +97,7 @@ describe("StoreWorkflowUseCase: checkConfig for new or changed steps (R165)", ()
             createWorkflowValues({ steps: [customStep("one", { model: "gone" }, "AI check")] })
         );
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe('Step "AI check" is not ok.');
         const read = await getWorkflow.execute({ id: "workflow-1" });
         expect(read.error.code).toBe("Workflows/Workflow/NotFound");
@@ -169,7 +174,7 @@ describe("StoreWorkflowUseCase: checkConfig for new or changed steps (R165)", ()
             created.value?.savedOn
         );
 
-        expect(updated.error.code).toBe("Workflows/Workflow/Validation");
+        expect(updated.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(updated.error.message).toBe('Step "AI check" is not ok.');
         const read = await getWorkflow.execute({ id: "workflow-1" });
         expect(read.value?.steps[0].config).toEqual({ model: "a" });
@@ -253,7 +258,7 @@ describe("StoreWorkflowUseCase: checkConfig for new or changed steps (R165)", ()
             })
         );
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe('Step "Strict" is invalid.');
         expect(calls).toHaveLength(0);
     });
@@ -363,7 +368,7 @@ describe("StoreWorkflowUseCase: checkConfig for new or changed steps (R165)", ()
             createWorkflowValues({ steps: [customStep("one", { model: "a" })] })
         );
 
-        expect(result.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error.code).toBe("Workflows/Workflow/PersistenceError");
         const read = await getWorkflow.execute({ id: "workflow-1" });
         expect(read.error.code).toBe("Workflows/Workflow/NotFound");
     });

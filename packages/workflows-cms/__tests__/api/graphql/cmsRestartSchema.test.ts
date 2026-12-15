@@ -1,18 +1,29 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import { createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
-import { requestEntryReview, STEP_ID } from "~tests/api/__helpers/engine.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { FAILED_REASON, seedFailedAutomationStep } from "~tests/api/__helpers/seeds.js";
+import { FAILED_REASON } from "~tests/api/__helpers/seeds.js";
+import { seedFailedAutomationStep } from "~tests/api/__helpers/seeds.js";
 import { createWbReview } from "~tests/api/__helpers/wbReview.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { REQUESTER, REVIEWER } from "~tests/api/__helpers/identities.js";
-import { CMS_READER, CMS_WRITER } from "~tests/api/__helpers/permissions.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { createGraphQLClient, type GraphQLClient } from "~tests/api/__helpers/graphql.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
+import { type GraphQLClient } from "~tests/api/__helpers/graphql.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
 import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
 import { registerFakeGetTask } from "~tests/api/__helpers/FakeGetTask.js";
@@ -101,7 +112,7 @@ describe("CMS restart GraphQL", () => {
         folderLevels.clear();
     });
 
-    it("restarts a failed step and returns the new run data (R158)", async () => {
+    it("restarts a failed step and returns the new run data", async () => {
         const { review } = await createScenario();
         const requester = clientFor(REQUESTER, CMS_WRITER);
 
@@ -125,7 +136,7 @@ describe("CMS restart GraphQL", () => {
         expect(after.getReview.data.flags.canRestart).toBe(false);
     });
 
-    it("returns the refusal with code and data for a viewer without reassign (R125)", async () => {
+    it("returns the refusal with code and data for a viewer without reassign", async () => {
         const { review } = await createScenario();
         const reviewer = clientFor(REVIEWER, CMS_READER);
 
@@ -158,7 +169,7 @@ describe("CMS restart GraphQL", () => {
         });
     });
 
-    it("reports a Website Builder review as not found and leaves it unchanged (R46)", async () => {
+    it("reports a Website Builder review as not found and leaves it unchanged", async () => {
         const wbReview = await createWbReview();
         const requester = clientFor(REQUESTER, CMS_WRITER);
 

@@ -86,10 +86,12 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
                     const hasTeamGrants = stored.some(permission => {
                         return permission.target.startsWith(TEAM_TARGET_PREFIX);
                     });
-                    const teamIds =
-                        identity instanceof TeamIdentity
-                            ? [identity.teamId]
-                            : (usersById.get(identity.id)?.teams ?? []);
+                    let teamIds: string[];
+                    if (identity instanceof TeamIdentity) {
+                        teamIds = [identity.teamId];
+                    } else {
+                        teamIds = usersById.get(identity.id)?.teams ?? [];
+                    }
                     if (hasTeamGrants && teamIds.length > 0) {
                         const slugs = await loadTeamSlugs();
                         for (const teamId of teamIds) {

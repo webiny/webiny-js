@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { ModelDeleteCopy } from "./ModelDeleteCopy.js";
 
-describe("ModelDeleteCopy.of (UI-18, QBZ-38)", () => {
+describe("ModelDeleteCopy.of", () => {
     it("tells someone with Manage workflows to delete the workflow, in one sentence with the link", () => {
         expect(
             ModelDeleteCopy.of({

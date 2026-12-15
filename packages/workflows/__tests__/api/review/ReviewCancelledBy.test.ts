@@ -30,7 +30,7 @@ interface ObjectFieldSettings {
     fields: ObjectFieldChild[];
 }
 
-describe("Review.cancel stores who cancelled (R252)", () => {
+describe("Review.cancel stores who cancelled", () => {
     it("sets cancelledBy to a copy of the cancelling actor", () => {
         const review = createStartedReview();
 
@@ -71,7 +71,7 @@ describe("Review.cancel stores who cancelled (R252)", () => {
         expect(rejected.toData().cancelledBy).toBeNull();
     });
 
-    it("keeps the first actor when a second cancel is refused (a cancelled review is terminal, D75)", () => {
+    it("keeps the first actor when a second cancel is refused (a cancelled review is terminal)", () => {
         const review = createStartedReview();
         expectOk(review.cancel({ actor: requester, now: LATER }));
 
@@ -82,7 +82,7 @@ describe("Review.cancel stores who cancelled (R252)", () => {
     });
 });
 
-describe("the review model and cancelledBy (A91)", () => {
+describe("the review model and cancelledBy", () => {
     it("has an optional object field written like the requester object", async () => {
         const { context } = await createContextHandler();
         const model = await context.container.resolve(ReviewModelProvider).get();
@@ -106,7 +106,7 @@ describe("the review model and cancelledBy (A91)", () => {
     });
 });
 
-describe("cancelledBy through the use cases and the storage (R252, A91)", () => {
+describe("cancelledBy through the use cases and the storage", () => {
     const setup = async () => {
         const { context } = await createContextHandler();
         const repository = context.container.resolve(ReviewRepository);

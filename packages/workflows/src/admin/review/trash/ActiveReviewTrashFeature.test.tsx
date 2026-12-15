@@ -295,7 +295,7 @@ describe("A71: the named-dialog host", () => {
         await waitFor(() => expect(screen.queryByText("Review in progress")).toBeNull());
     });
 
-    it("shows a failed cancel in the open warning, and a retried Confirm then finishes (D1)", async () => {
+    it("shows a failed cancel in the open warning, and a retried Confirm then finishes", async () => {
         const { useCases, action, results } = renderHost();
         useCases.cancelReviewsForDelete.execute.mockResolvedValueOnce(
             Result.fail(new DomainError({ message: "Network." }))

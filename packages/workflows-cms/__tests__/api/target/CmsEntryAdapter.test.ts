@@ -1,35 +1,36 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
 import { ReviewTargetSync } from "@webiny/workflows/api/features/review/ReviewTargetSync/index.js";
 import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { StartReviewStepUseCase } from "@webiny/workflows/api/features/review/StartReviewStep/index.js";
-import type { CmsContext, CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/index.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
-import {
-    cancelEntryReview,
-    readEntry,
-    requestEntryReview,
-    STEP_ID
-} from "~tests/api/__helpers/engine.js";
-import {
-    ADMIN,
-    NOBODY,
-    READER,
-    REVIEW_TEAM,
-    REVIEWER,
-    toActor,
-    WRITER
-} from "~tests/api/__helpers/identities.js";
-import { CMS_ENTRY_READER_WITHOUT_MODEL, CMS_READER } from "~tests/api/__helpers/permissions.js";
-import {
-    FakeFolderLevelPermissions,
-    folderLevels
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { cancelEntryReview } from "~tests/api/__helpers/engine.js";
+import { readEntry } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { ADMIN } from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REVIEW_TEAM } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { toActor } from "~tests/api/__helpers/identities.js";
+import { WRITER } from "~tests/api/__helpers/identities.js";
+import { CMS_ENTRY_READER_WITHOUT_MODEL } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { FakeFolderLevelPermissions } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { canUserRead } from "~tests/api/__helpers/userReadChecks.js";
 import { FakeGetFlp } from "~tests/api/__helpers/FakeGetFlp.js";
@@ -194,7 +195,7 @@ describe("CMS target adapter", () => {
         expect(synced.error.message).toBe("Storage is down.");
     });
 
-    it("syncs a transition made by a reviewer who can only read the entry (R63)", async () => {
+    it("syncs a transition made by a reviewer who can only read the entry", async () => {
         const admin = await createAdminContext();
         expectOk(await storeWorkflow(admin));
         const entry = await createAuthorEntry(admin, { name: "Ann" });
@@ -213,7 +214,7 @@ describe("CMS target adapter", () => {
         expect((await readEntry(admin, entry.id)).system?.workflow?.stepState).toBe("inReview");
     });
 
-    it("answers read access for another user with that user's permissions (R48)", async () => {
+    it("answers read access for another user with that user's permissions", async () => {
         const context = await createAdminContext();
         const entry = await createAuthorEntry(context, { name: "Ann", folderId: "folder-1" });
         const access = getReadAccess(context);
@@ -235,7 +236,7 @@ describe("CMS target adapter", () => {
         expect(await createAuthorEntry(context, { name: "Still admin" })).toBeTruthy();
     });
 
-    it("denies another user with entry permission but without model read (R72)", async () => {
+    it("denies another user with entry permission but without model read", async () => {
         const context = await createAdminContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
@@ -249,7 +250,7 @@ describe("CMS target adapter", () => {
         expect(canRead).toBe(false);
     });
 
-    it("answers with the user's permissions, not a less privileged caller's (R48, R67)", async () => {
+    it("answers with the user's permissions, not a less privileged caller's", async () => {
         const admin = await createAdminContext();
         const entry = await createAuthorEntry(admin, { name: "Ann" });
         const params = {
@@ -273,7 +274,7 @@ describe("CMS target adapter", () => {
         expect(readerContext.container.resolve(IdentityContext).getIdentity().id).toBe(READER.id);
     });
 
-    it("denies read access when reading the target throws (R50)", async () => {
+    it("denies read access when reading the target throws", async () => {
         const { context } = createContextHandler({
             legacyPlugins: [
                 registerFakes,

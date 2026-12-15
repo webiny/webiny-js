@@ -44,7 +44,7 @@ const createForm = (folder: string | null) => {
     return form;
 };
 
-describe("FolderPickerRenderer (R292, R307)", () => {
+describe("FolderPickerRenderer", () => {
     afterEach(() => {
         cleanup();
     });

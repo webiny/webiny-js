@@ -28,17 +28,19 @@ class ListWorkflowStepTypesUseCaseImpl implements UseCase.Interface {
             for (const stepType of this.stepTypes.list()) {
                 // oxlint-disable-next-line no-await-in-loop -- in memory: each step type answers from its registry or the feature flags.
                 const availability = await stepType.describeAvailability();
+                let configSchema: WorkflowStepTypeInfo["configSchema"] = null;
+                if (stepType.configSchema) {
+                    configSchema = zod.toJSONSchema(stepType.configSchema, {
+                        io: "input",
+                        unrepresentable: "any"
+                    });
+                }
                 rowsByType.set(stepType.type, {
                     type: stepType.type,
                     title: stepType.title,
                     available: availability.available,
                     unavailableReason: availability.unavailableReason,
-                    configSchema: stepType.configSchema
-                        ? zod.toJSONSchema(stepType.configSchema, {
-                              io: "input",
-                              unrepresentable: "any"
-                          })
-                        : null
+                    configSchema
                 });
             }
         } catch (error) {

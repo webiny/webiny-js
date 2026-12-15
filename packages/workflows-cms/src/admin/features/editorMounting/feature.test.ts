@@ -29,7 +29,7 @@ const createContainer = () => {
 };
 
 describe("CmsWorkflowEditorMountingFeature", () => {
-    it("resolves only the app adapter for the view: no use case in the plugin pass (R349, R354)", () => {
+    it("resolves only the app adapter for the view: no use case in the plugin pass", () => {
         const { container } = createContainer();
 
         const resolved = CmsWorkflowEditorMountingFeature.resolve(container);

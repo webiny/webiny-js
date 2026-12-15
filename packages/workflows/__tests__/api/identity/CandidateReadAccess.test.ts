@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import {
-    IdentityContext,
-    TeamIdentity
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { TeamIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { RawAssumePermissions } from "@webiny/api-core/features/requestContext/index.js";
 import type { Identity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Result } from "@webiny/feature/api";
@@ -78,7 +78,7 @@ describe("CandidateReadAccess", () => {
         expect(await permissions.canReassign()).toBe(false);
     });
 
-    it("grants nothing to an admin user without permissions (R70)", async () => {
+    it("grants nothing to an admin user without permissions", async () => {
         const { candidates, permissions } = await createCandidateContext();
 
         const readable = await candidates.filterReadable({
@@ -89,7 +89,7 @@ describe("CandidateReadAccess", () => {
         expect(readable).toEqual([]);
     });
 
-    it("reads no user: the caller passes the user it listed (R68)", async () => {
+    it("reads no user: the caller passes the user it listed", async () => {
         const { candidates, permissions, getUser } = await createCandidateContext();
 
         await candidates.filterReadable({
@@ -101,7 +101,7 @@ describe("CandidateReadAccess", () => {
         expect(getUser.calls).toBe(0);
     });
 
-    it("checks the user's real permissions inside withoutAuthorization (R67)", async () => {
+    it("checks the user's real permissions inside withoutAuthorization", async () => {
         const { candidates, permissions, identityContext } = await createCandidateContext();
 
         const result = await identityContext.withoutAuthorization(() => {
@@ -127,7 +127,7 @@ describe("CandidateReadAccess", () => {
         expect(result).toEqual([]);
     });
 
-    it("reuses one identity per user within the request (R69)", async () => {
+    it("reuses one identity per user within the request", async () => {
         const { candidates, identityContext } = await createCandidateContext();
         const seen: Identity[] = [];
 

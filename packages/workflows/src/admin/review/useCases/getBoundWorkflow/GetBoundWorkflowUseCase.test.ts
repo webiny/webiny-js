@@ -30,7 +30,7 @@ describe("GetBoundWorkflowUseCase", () => {
         useCase = container.resolve(UseCaseAbstraction);
     });
 
-    it("returns the mapped workflow that binds the namespace (R351)", async () => {
+    it("returns the mapped workflow that binds the namespace", async () => {
         const article = createWorkflowDto("workflow-1", ["cms.article"]);
         const author = createWorkflowDto("workflow-2", ["cms.author"]);
         gateway.listWorkflows.mockResolvedValue([article, author]);

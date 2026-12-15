@@ -77,7 +77,7 @@ describe("WorkflowEditorServicesFeature", () => {
         );
     });
 
-    it("resolves only the toasts (R364)", () => {
+    it("resolves only the toasts", () => {
         const container = createContainer();
 
         const services = WorkflowEditorServicesFeature.resolve(container);
@@ -87,7 +87,7 @@ describe("WorkflowEditorServicesFeature", () => {
         expect(services.toasts).toBe(container.resolve(WorkflowEditorToasts));
     });
 
-    it("registers no configuration service: those are WorkflowConfigServicesFeature's (D187)", () => {
+    it("registers no configuration service: those are WorkflowConfigServicesFeature's", () => {
         const container = createContainer();
 
         expect(() => container.resolve(WorkflowConfigGateway)).toThrow("No registration found");

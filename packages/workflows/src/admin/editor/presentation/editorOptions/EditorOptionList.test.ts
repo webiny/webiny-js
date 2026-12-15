@@ -6,7 +6,7 @@ import { it } from "vitest";
 import { EditorOptionList } from "./EditorOptionList.js";
 import { Result } from "@webiny/feature/admin";
 
-describe("optionLists (R284)", () => {
+describe("optionLists", () => {
     it("creates an empty list in a state", () => {
         expect(EditorOptionList.create("loading")).toEqual({ status: "loading", items: [] });
         expect(EditorOptionList.create("ready")).toEqual({ status: "ready", items: [] });

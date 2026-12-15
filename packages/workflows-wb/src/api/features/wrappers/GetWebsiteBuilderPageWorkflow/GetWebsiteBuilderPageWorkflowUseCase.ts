@@ -8,10 +8,8 @@ import { WbWorkflowReadCheck } from "../shared/WbWorkflowReadCheck.js";
 import { WorkflowReaderView } from "@webiny/workflows/api/domain/workflow/WorkflowReaderView.js";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
-import {
-    WorkflowNotFoundError,
-    WorkflowPersistenceError
-} from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowNotFoundError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { GetWebsiteBuilderPageWorkflowUseCase as UseCase } from "./abstractions.js";
 
 class GetWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {

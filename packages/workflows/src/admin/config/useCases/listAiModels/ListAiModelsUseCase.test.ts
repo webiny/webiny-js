@@ -27,7 +27,7 @@ describe("ListAiModelsUseCase", () => {
         useCase = container.resolve(UseCaseAbstraction);
     });
 
-    it("asks the gateway for the AI models once and returns them as they are (R275)", async () => {
+    it("asks the gateway for the AI models once and returns them as they are", async () => {
         gateway.listAiModels.mockResolvedValue([createAiModel()]);
 
         const models = (await useCase.execute()).value;

@@ -23,7 +23,7 @@ const renderDialog = (vm: RemoveExclusionDialogVm) => {
     return presenter;
 };
 
-describe("SettingsRemoveDialog (R326)", () => {
+describe("SettingsRemoveDialog", () => {
     it("shows the title, the body and Cancel and Remove", () => {
         renderDialog(createRemoveExclusionDialogViewModel());
 
@@ -79,7 +79,7 @@ describe("SettingsRemoveDialog (R326)", () => {
         expect(presenter.cancel).not.toHaveBeenCalled();
     });
 
-    it("shows the alert with the error icon (QBZ-74)", () => {
+    it("shows the alert with the error icon", () => {
         renderDialog(
             createRemoveExclusionDialogViewModel({
                 alert: "The server did not respond, so nothing was changed. Try again."

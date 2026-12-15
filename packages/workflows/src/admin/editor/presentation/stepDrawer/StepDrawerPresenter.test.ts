@@ -54,7 +54,7 @@ const aiStep = (
     });
 };
 
-describe("StepDrawerPresenter: opening (R270)", () => {
+describe("StepDrawerPresenter: opening", () => {
     it("is closed until a step is opened", () => {
         const { presenter } = createSetup(peopleStep());
 
@@ -79,7 +79,7 @@ describe("StepDrawerPresenter: opening (R270)", () => {
         });
     });
 
-    it("names the step type and says it cannot be changed (D91)", () => {
+    it("names the step type and says it cannot be changed", () => {
         const { presenter } = createSetup(peopleStep());
 
         presenter.open("step-1");
@@ -171,7 +171,7 @@ describe("StepDrawerPresenter: opening (R270)", () => {
 });
 
 describe("StepDrawerPresenter: People step", () => {
-    it("maps the chosen teams from the known teams (R282)", () => {
+    it("maps the chosen teams from the known teams", () => {
         const { presenter } = createSetup(
             peopleStep({ config: { teams: ["team-1", "team-2", "team-9"] } })
         );
@@ -205,7 +205,7 @@ describe("StepDrawerPresenter: People step", () => {
         ]);
     });
 
-    it("retries every option list through the editor (R281, R284)", async () => {
+    it("retries every option list through the editor", async () => {
         const { presenter, editor } = createSetup(peopleStep());
         presenter.open("step-1");
 
@@ -214,7 +214,7 @@ describe("StepDrawerPresenter: People step", () => {
         expect(editor.retryOptions).toHaveBeenCalledTimes(1);
     });
 
-    it("Done writes the edited step to the editor with the People config keys and closes (R270)", async () => {
+    it("Done writes the edited step to the editor with the People config keys and closes", async () => {
         const { presenter, editor } = createSetup(peopleStep());
         presenter.open("step-1");
 
@@ -248,7 +248,7 @@ describe("StepDrawerPresenter: People step", () => {
         expect(editor.closeStep).toHaveBeenCalledTimes(1);
     });
 
-    it("an unfinished hex blocks Done and shows the colour error; clearing it lets Done through (R273)", async () => {
+    it("an unfinished hex blocks Done and shows the colour error; clearing it lets Done through", async () => {
         const { presenter, editor } = createSetup(peopleStep());
         presenter.open("step-1");
 
@@ -373,7 +373,7 @@ describe("StepDrawerPresenter: People step", () => {
     });
 });
 
-describe("StepDrawerPresenter: Automation step (R274, QBZ-13, QBZ-14)", () => {
+describe("StepDrawerPresenter: Automation step", () => {
     it("builds the settings form from the definition and lists the cards", () => {
         const { presenter } = createSetup(automationStep());
 
@@ -392,7 +392,7 @@ describe("StepDrawerPresenter: Automation step (R274, QBZ-13, QBZ-14)", () => {
         );
     });
 
-    it("lists only the automations covering the workflow's model, and words the empty text for pages (D35, R269)", () => {
+    it("lists only the automations covering the workflow's model, and words the empty text for pages", () => {
         const { presenter } = createSetup(automationStep(), configured => {
             configured.editor.namespace = "wb.page";
         });
@@ -420,7 +420,7 @@ describe("StepDrawerPresenter: Automation step (R274, QBZ-13, QBZ-14)", () => {
         expect(findFormFieldVm(presenter.vm.form, "settings")).toBeNull();
     });
 
-    it("warns that saved settings no longer validate, only until they are edited (QBZ-13)", () => {
+    it("warns that saved settings no longer validate, only until they are edited", () => {
         const { presenter } = createSetup(automationStep({ timeout: 500 }));
         presenter.open("step-1");
 
@@ -475,7 +475,7 @@ describe("StepDrawerPresenter: Automation step (R274, QBZ-13, QBZ-14)", () => {
         expect(findFormFieldVm(presenter.vm.form, "settings")).toBeNull();
     });
 
-    it("asks before switching away from entered settings (QBZ-14)", () => {
+    it("asks before switching away from entered settings", () => {
         const { presenter } = createSetup(automationStep());
         presenter.open("step-1");
 
@@ -560,7 +560,7 @@ describe("StepDrawerPresenter: Automation step (R274, QBZ-13, QBZ-14)", () => {
     });
 });
 
-describe("StepDrawerPresenter: namespace and team settings (R284)", () => {
+describe("StepDrawerPresenter: namespace and team settings", () => {
     it("lists no automation but the stored one when no model is open, and words the empty text for the model", () => {
         const { presenter } = createSetup(automationStep(), configured => {
             configured.editor.namespace = null;
@@ -616,7 +616,7 @@ describe("StepDrawerPresenter: namespace and team settings (R284)", () => {
     });
 });
 
-describe("StepDrawerPresenter: AI step (R275, QBZ-8, QBZ-47, QBZ-89)", () => {
+describe("StepDrawerPresenter: AI step", () => {
     it("provides the models and tools the editor loaded, with the stored model selected", () => {
         const { presenter } = createSetup(aiStep());
 
@@ -641,7 +641,7 @@ describe("StepDrawerPresenter: AI step (R275, QBZ-8, QBZ-47, QBZ-89)", () => {
         expect(presenter.vm.aiModels.options.map(option => option.id)).toEqual(["openai/gpt-fast"]);
     });
 
-    it("shows a model the list no longer offers as retired, not as an error (QBZ-8)", () => {
+    it("shows a model the list no longer offers as retired, not as an error", () => {
         const { presenter } = createSetup(
             aiStep({ instructions: "x", model: "anthropic/gone", tools: [] })
         );
@@ -652,7 +652,7 @@ describe("StepDrawerPresenter: AI step (R275, QBZ-8, QBZ-47, QBZ-89)", () => {
         expect(presenter.vm.aiModels.selected?.warning).toContain("is no longer offered");
     });
 
-    it("shows an empty model list (QBZ-89)", () => {
+    it("shows an empty model list", () => {
         const { presenter } = createSetup(aiStep({ instructions: "", tools: [] }), configured => {
             configured.editorOptions.setVm(
                 createEditorOptions({
@@ -666,7 +666,7 @@ describe("StepDrawerPresenter: AI step (R275, QBZ-8, QBZ-47, QBZ-89)", () => {
         expect(presenter.vm.aiModels.empty).toBe(true);
     });
 
-    it("shows a failed model list with the stored model (QBZ-89)", () => {
+    it("shows a failed model list with the stored model", () => {
         const { presenter } = createSetup(aiStep(), configured => {
             configured.editorOptions.setVm(
                 createEditorOptions({
@@ -685,7 +685,7 @@ describe("StepDrawerPresenter: AI step (R275, QBZ-8, QBZ-47, QBZ-89)", () => {
         );
     });
 
-    it("is read-only without the licence: the alert shows, the fields are disabled (QBZ-47)", () => {
+    it("is read-only without the licence: the alert shows, the fields are disabled", () => {
         const { presenter } = createSetup(aiStep(), configured => {
             configured.editor.readOnly = true;
             configured.editorOptions.setVm(
@@ -762,7 +762,7 @@ describe("StepDrawerPresenter: AI step (R275, QBZ-8, QBZ-47, QBZ-89)", () => {
     });
 });
 
-describe("StepDrawerPresenter: unknown step type (R269, R270)", () => {
+describe("StepDrawerPresenter: unknown step type", () => {
     const customStep = () => {
         return createReviewStep({ type: "custom-check", config: { anything: 1 } });
     };
@@ -809,7 +809,7 @@ describe("StepDrawerPresenter: unknown step type (R269, R270)", () => {
     });
 });
 
-describe("StepDrawerPresenter: step errors and edits (Q41, QBZ-11, QBZ-13)", () => {
+describe("StepDrawerPresenter: step errors and edits", () => {
     it("marks and focuses the form field the error names", () => {
         const { presenter } = createSetup(peopleStep(), configured => {
             configured.editor.errors = [
@@ -915,7 +915,7 @@ describe("StepDrawerPresenter: step errors and edits (Q41, QBZ-11, QBZ-13)", () 
         expect(presenter.vm.topError).toBe("Rule 1 is wrong.");
     });
 
-    it("marks the teams field for a zod path under config.teams (R267)", () => {
+    it("marks the teams field for a zod path under config.teams", () => {
         const { presenter } = createSetup(peopleStep(), configured => {
             configured.editor.errors = [
                 { field: "config.teams.0", message: "Team is not valid.", ruleId: null }
@@ -929,7 +929,7 @@ describe("StepDrawerPresenter: step errors and edits (Q41, QBZ-11, QBZ-13)", () 
         );
     });
 
-    it("shows no error on open when the step has none (QBZ-13)", () => {
+    it("shows no error on open when the step has none", () => {
         const { presenter } = createSetup(peopleStep({ title: "", config: { teams: [] } }));
 
         presenter.open("step-1");
@@ -966,7 +966,7 @@ describe("StepDrawerPresenter: step errors and edits (Q41, QBZ-11, QBZ-13)", () 
         });
     });
 
-    it("editing the AI tools clears a server error on config.tools (R276)", () => {
+    it("editing the AI tools clears a server error on config.tools", () => {
         const { presenter } = createSetup(aiStep(), configured => {
             configured.editor.errors = [
                 { field: "config.tools", message: "Unknown tool.", ruleId: null }
@@ -983,7 +983,7 @@ describe("StepDrawerPresenter: step errors and edits (Q41, QBZ-11, QBZ-13)", () 
         expect(findFormFieldVm(presenter.vm.form, "tools")?.validation.message).toBeUndefined();
     });
 
-    it("editing Notify via clears a server error on notifications (R276)", () => {
+    it("editing Notify via clears a server error on notifications", () => {
         const { presenter } = createSetup(peopleStep(), configured => {
             configured.editor.errors = [
                 { field: "notifications", message: "Unknown transport.", ruleId: null }

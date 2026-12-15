@@ -1,10 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createPage } from "~tests/api/__helpers/pages.js";
-import { requestPageReview, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
-import { REQUESTER, REVIEWER, WB_READER, WB_WRITER } from "~tests/api/__helpers/identities.js";
-import { asGraphQLUser, LIST_REVIEWS } from "~tests/api/__helpers/graphql.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
+import { LIST_REVIEWS } from "~tests/api/__helpers/graphql.js";
 
 interface ListedRow {
     review: { id: string };
@@ -27,7 +34,7 @@ const ids = (rows: ListedRow[]): string[] => {
 };
 
 describe("WB review lists through GraphQL", () => {
-    it("lists only page reviews, with flags and meta (R46, D133)", async () => {
+    it("lists only page reviews, with flags and meta", async () => {
         const { review, otherReview, cmsReview } = await createScenario();
         const reviewer = asGraphQLUser({ identity: REVIEWER, permissions: WB_READER });
 
@@ -90,7 +97,7 @@ describe("WB review lists through GraphQL", () => {
         ]);
     });
 
-    it("lists the all scope for a viewer without reassign: the reviews that involve them (B7)", async () => {
+    it("lists the all scope for a viewer without reassign: the reviews that involve them", async () => {
         const { review, otherReview, cmsReview } = await createScenario();
         const reviewer = asGraphQLUser({ identity: REVIEWER, permissions: WB_READER });
 
@@ -113,6 +120,6 @@ describe("WB review lists through GraphQL", () => {
 
         const cursorResult = badCursor.data.websiteBuilder.listWebsiteBuilderPageReviews;
         expect(cursorResult.meta).toBeNull();
-        expect(cursorResult.error.code).toBe("Workflows/Review/Validation");
+        expect(cursorResult.error.code).toBe("Workflows/Review/ValidationError");
     });
 });

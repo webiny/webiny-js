@@ -1,20 +1,23 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    abortedTasks,
-    fakeTaskFaults,
-    resetFakeTasks
-} from "~tests/api/__helpers/FakeTaskService.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { abortedTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { fakeTaskFaults } from "~tests/api/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { FailingReviewTargetSync } from "~tests/api/__helpers/FailingReviewTargetSync.js";
 import { recordedSyncs } from "~tests/api/__helpers/RecordingReviewTargetSync.js";
-import { expectOk, NOW, requester } from "~tests/api/__helpers/fixtures.js";
-import {
-    automationActor,
-    createPendingAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
+import { createPendingAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
 import type { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
@@ -38,7 +41,7 @@ const createSaverContext = async (withFailingSync = false) => {
     return context;
 };
 
-describe("ReviewSaver aborts the triggered task when the save fails (D57, R143)", () => {
+describe("ReviewSaver aborts the triggered task when the save fails", () => {
     beforeEach(() => {
         resetFakeTasks();
         recordedSyncs.length = 0;
@@ -67,7 +70,7 @@ describe("ReviewSaver aborts the triggered task when the save fails (D57, R143)"
             .save(createAutomationReview("task-1"));
         const stored = await context.container.resolve(ReviewRepository).get("review-1");
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Storage is down."
         );
@@ -89,8 +92,8 @@ describe("ReviewSaver aborts the triggered task when the save fails (D57, R143)"
             .resolve(ReviewSaver)
             .save(createAutomationReview("task-2"));
 
-        expect(failed.error.code).toBe("Workflows/Review/Persistence");
-        expect(thrown.error.code).toBe("Workflows/Review/Persistence");
+        expect(failed.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(thrown.error.code).toBe("Workflows/Review/PersistenceError");
         expect(abortedTasks.map(task => task.id)).toEqual(["task-1", "task-2"]);
         expect(loggedErrors.map(logged => logged.message)).toEqual([
             "Could not abort a workflow step run task.",

@@ -1,45 +1,43 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    requestPageReview,
-    startPageReview,
-    STEP_ID,
-    storeWbWorkflow
-} from "~tests/api/__helpers/engine.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { startPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
 import { seedAssignments } from "~tests/api/__helpers/assignments.js";
-import {
-    NOBODY,
-    OTHER_REVIEWER,
-    READER,
-    REQUESTER,
-    REVIEWER,
-    WB_DELETER,
-    WB_READER,
-    WB_WRITER
-} from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { OTHER_REVIEWER } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_DELETER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    APPROVE_STEP,
-    asGraphQLUser,
-    CANCEL_REVIEW,
-    CANCEL_REVIEWS_FOR_DELETE,
-    GET_REVIEW,
-    GET_TARGET_REVIEW,
-    REJECT_STEP,
-    REQUEST_REVIEW,
-    START_STEP,
-    TAKE_OVER_STEP
-} from "~tests/api/__helpers/graphql.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { APPROVE_STEP } from "~tests/api/__helpers/graphql.js";
+import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
+import { CANCEL_REVIEW } from "~tests/api/__helpers/graphql.js";
+import { CANCEL_REVIEWS_FOR_DELETE } from "~tests/api/__helpers/graphql.js";
+import { GET_REVIEW } from "~tests/api/__helpers/graphql.js";
+import { GET_TARGET_REVIEW } from "~tests/api/__helpers/graphql.js";
+import { REJECT_STEP } from "~tests/api/__helpers/graphql.js";
+import { REQUEST_REVIEW } from "~tests/api/__helpers/graphql.js";
+import { START_STEP } from "~tests/api/__helpers/graphql.js";
+import { TAKE_OVER_STEP } from "~tests/api/__helpers/graphql.js";
 
 const createScenario = async () => {
     const admin = await createUserContext();
@@ -52,7 +50,7 @@ const createScenario = async () => {
 };
 
 const REVISION_ID_ERROR = {
-    code: "Workflows/Review/Validation",
+    code: "Workflows/Review/ValidationError",
     message: "The revision id is not valid.",
     data: null
 };
@@ -100,7 +98,7 @@ describe("WB review operations through GraphQL", () => {
         expect(refusedResult.error.data).toEqual({ action: "request a review" });
     });
 
-    it("returns the revision id validation error for a malformed revision id (R107)", async () => {
+    it("returns the revision id validation error for a malformed revision id", async () => {
         await createScenario();
         const requester = asGraphQLUser({ identity: REQUESTER, permissions: WB_WRITER });
 
@@ -115,7 +113,7 @@ describe("WB review operations through GraphQL", () => {
         }
     });
 
-    it("returns the revision id validation error from the target review read (R107)", async () => {
+    it("returns the revision id validation error from the target review read", async () => {
         await createScenario();
         const reviewer = asGraphQLUser({
             identity: REVIEWER,
@@ -159,7 +157,7 @@ describe("WB review operations through GraphQL", () => {
         expect(byRevisionResult.data).toEqual(byIdResult.data);
     });
 
-    it("reports a Headless CMS review as not found for a step action, without changing it (R46)", async () => {
+    it("reports a Headless CMS review as not found for a step action, without changing it", async () => {
         const { admin } = await createScenario();
         const cmsReview = await createCmsReview(admin);
         const reviewer = asGraphQLUser({
@@ -179,7 +177,7 @@ describe("WB review operations through GraphQL", () => {
         expect(engineCalls).not.toContain("StartReviewStep");
     });
 
-    it("gets a review with flags and redacted assignment entries, and not a Headless CMS review (R46)", async () => {
+    it("gets a review with flags and redacted assignment entries, and not a Headless CMS review", async () => {
         const { admin, review } = await createScenario();
         const { outcome } = await seedAssignments(admin, review);
         const cmsReview = await createCmsReview(admin);
@@ -263,7 +261,7 @@ describe("WB review operations through GraphQL", () => {
         expect(approveResult.data.steps[0].comment).toBe("Looks good.");
     });
 
-    describe("take over notifyPreviousOwner (D111)", () => {
+    describe("take over notifyPreviousOwner", () => {
         const recorder = (container: Container) => {
             container.registerDecorator(RecordingEventPublisher);
         };
@@ -334,7 +332,7 @@ describe("WB review operations through GraphQL", () => {
         expect(result.error.data).toEqual({ reviewId: review.id, stepId: STEP_ID });
     });
 
-    it("rejects a step only with a comment of at least 10 characters (D100)", async () => {
+    it("rejects a step only with a comment of at least 10 characters", async () => {
         const { admin, review } = await createScenario();
         await startPageReview(admin, review);
         const reviewer = asGraphQLUser({ identity: REVIEWER, permissions: WB_READER });
@@ -351,7 +349,7 @@ describe("WB review operations through GraphQL", () => {
         });
 
         const shortResult = short.data.workflows.rejectReviewStep;
-        expect(shortResult.error.code).toBe("Workflows/Review/Validation");
+        expect(shortResult.error.code).toBe("Workflows/Review/ValidationError");
         expect(shortResult.error.message).toBe(
             "A rejection needs a comment of at least 10 characters."
         );
@@ -378,7 +376,7 @@ describe("WB review operations through GraphQL", () => {
         expect(cancelResult.data).toMatchObject({ state: "cancelled", isActive: false });
     });
 
-    it("cancels a page's reviews before a trash, by page id, only with delete access (D134)", async () => {
+    it("cancels a page's reviews before a trash, by page id, only with delete access", async () => {
         const { page, review } = await createScenario();
         const reader = asGraphQLUser({ identity: READER, permissions: WB_READER });
         const deleter = asGraphQLUser({ identity: REQUESTER, permissions: WB_DELETER });
@@ -403,7 +401,7 @@ describe("WB review operations through GraphQL", () => {
         expect(cancelResult.data[0]).toMatchObject({ id: review.id, state: "cancelled" });
     });
 
-    it("cancels only the given revision's review when revisionId is given (R235)", async () => {
+    it("cancels only the given revision's review when revisionId is given", async () => {
         const { admin, page, review } = await createScenario();
         const second = expectOk(
             await admin.container.resolve(CreatePageRevisionFromUseCase).execute({ id: page.id })
@@ -447,7 +445,7 @@ describe("WB review operations through GraphQL", () => {
         );
     });
 
-    it("returns the revision id validation error for a malformed revisionId (R107)", async () => {
+    it("returns the revision id validation error for a malformed revisionId", async () => {
         const { page } = await createScenario();
         const deleter = asGraphQLUser({ identity: REQUESTER, permissions: WB_DELETER });
 

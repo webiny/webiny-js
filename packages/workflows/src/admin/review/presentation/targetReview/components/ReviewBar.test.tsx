@@ -69,7 +69,7 @@ describe("ReviewBar", () => {
         expect(screen.queryByText("Loading review status…")).toBeNull();
     });
 
-    it("renders the skeleton with the loading text and no actions (QBZ-1)", () => {
+    it("renders the skeleton with the loading text and no actions", () => {
         renderBar(
             createTargetReviewViewModel({
                 status: "loading",
@@ -104,7 +104,7 @@ describe("ReviewBar", () => {
         expect(presenter.refresh).toHaveBeenCalledTimes(1);
     });
 
-    it("renders the failed status inside the bar card with a cloud_off tile and a refresh Try again (QBZ-1)", () => {
+    it("renders the failed status inside the bar card with a cloud_off tile and a refresh Try again", () => {
         const { container } = renderBar(
             createTargetReviewViewModel({
                 status: "failed",
@@ -128,7 +128,7 @@ describe("ReviewBar", () => {
         expect(retry.querySelector("svg")).not.toBeNull();
     });
 
-    it("renders a read without access as an EmptyState with a title and body, without Try again (R225)", () => {
+    it("renders a read without access as an EmptyState with a title and body, without Try again", () => {
         const { container } = renderBar(
             createTargetReviewViewModel({
                 status: "failed",
@@ -281,7 +281,7 @@ describe("ReviewBar", () => {
         expect(presenter.openAction).toHaveBeenCalledWith("takeOver", "step-2");
     });
 
-    it("renders Restart from the actions of the view model and opens it for the failed step (R266)", () => {
+    it("renders Restart from the actions of the view model and opens it for the failed step", () => {
         const { presenter } = renderBar(
             createTargetReviewViewModel({
                 actions: [
@@ -603,7 +603,7 @@ describe("ReviewBar after a conflict (F1)", () => {
     });
 });
 
-describe("ReviewBar, an action dialog across a refresh (R2)", () => {
+describe("ReviewBar, an action dialog across a refresh", () => {
     it("keeps the conflict when the refresh after it leaves the bar without a review", async () => {
         const container = new Container();
         const fakes = createReviewUseCaseFakes();
@@ -666,7 +666,7 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
     });
 });
 
-describe("ReviewBar, running and failed steps (R263, R264)", () => {
+describe("ReviewBar, running and failed steps", () => {
     const runningTag = {
         label: "Running",
         variant: "accent-light" as const,
@@ -716,7 +716,7 @@ describe("ReviewBar, running and failed steps (R263, R264)", () => {
     });
 });
 
-describe("ReviewBar, content notice (R262)", () => {
+describe("ReviewBar, content notice", () => {
     const AI_TEXT = "Content updated by AI tone check. The editor loaded the latest version.";
     const AUTOMATION_TEXT =
         "Content updated by Notify web team. The editor loaded the latest version.";

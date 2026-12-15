@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { CreateTenantUseCase } from "@webiny/api-core/features/tenancy/CreateTenant/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
@@ -10,12 +13,12 @@ import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/Re
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
 import { CMS_READER } from "~tests/api/__helpers/permissions.js";
-import {
-    FakeFolderLevelPermissions,
-    folderLevels
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { FakeFolderLevelPermissions } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { FakeGetFlp } from "~tests/api/__helpers/FakeGetFlp.js";
 
 const IN_ROOT = "user-stored-in-root";
@@ -56,12 +59,12 @@ const storeUser = async (context: CmsContext, id: string, tenant?: Tenant) => {
     });
 };
 
-describe("CMS target adapter, tenant membership of stored admin users (R68)", () => {
+describe("CMS target adapter, tenant membership of stored admin users", () => {
     afterEach(() => {
         folderLevels.clear();
     });
 
-    it("checks the users routing lists, and routing lists only the current tenant's (R68)", async () => {
+    it("checks the users routing lists, and routing lists only the current tenant's", async () => {
         const { context: getContext } = createContextHandler({
             legacyPlugins: [registerFakes],
             permissionsByIdentity: { [IN_ROOT]: CMS_READER, [IN_CHILD]: CMS_READER }

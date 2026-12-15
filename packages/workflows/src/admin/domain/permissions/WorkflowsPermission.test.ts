@@ -10,7 +10,7 @@ const createIdentity = (permissions: Identity.Permission[]): Identity => {
     return createWorkflowsIdentityContext({ permissions }).getIdentity();
 };
 
-describe("WorkflowsPermission (R259)", () => {
+describe("WorkflowsPermission", () => {
     it("grants nothing without permissions", () => {
         expect(WorkflowsPermission.fromIdentity(createIdentity([])).toSet()).toEqual({
             fullAccess: false,

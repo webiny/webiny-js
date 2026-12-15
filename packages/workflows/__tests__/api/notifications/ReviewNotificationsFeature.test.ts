@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    ReviewApprovedEventHandler,
-    ReviewStepApprovedEventHandler
-} from "~/api/features/review/ApproveReviewStep/events.js";
+import { ReviewApprovedEventHandler } from "~/api/features/review/ApproveReviewStep/events.js";
+import { ReviewStepApprovedEventHandler } from "~/api/features/review/ApproveReviewStep/events.js";
 import { ReviewCancelledEventHandler } from "~/api/features/review/CancelReview/events.js";
 import { ReviewRequestedEventHandler } from "~/api/features/review/RequestReview/events.js";
 import { ReviewStepFailedEventHandler } from "~/api/features/review/shared/events.js";
@@ -64,7 +64,7 @@ const REVIEW_EVENT_HANDLERS = [
     ReviewCancelledEventHandler
 ];
 
-describe("ReviewNotificationsFeature registration (R182, R199, R253)", () => {
+describe("ReviewNotificationsFeature registration", () => {
     it("registers the notifier, the sender, the change notifier, the recipient and link services once", async () => {
         const { context } = await createContextHandler();
         const { container } = context;

@@ -5,7 +5,7 @@ import { ReviewErrorCode } from "~/shared/review/errors.js";
 import type { ActiveReviewWarningDialogParams } from "./ActiveReviewGuard/abstractions.js";
 import type { ActiveReviewWarningInitParams } from "./ActiveReviewWarningPresenter/abstractions.js";
 
-export const ACTIVE_REVIEW_WARNING_TITLE = "Review in progress";
+const ACTIVE_REVIEW_WARNING_TITLE = "Review in progress";
 
 export const ACTIVE_REVIEW_WARNING_BUSY_LABEL = "Processing...";
 

@@ -75,7 +75,7 @@ describe("getActiveTabId", () => {
     });
 });
 
-describe("getFormFieldPath (R267, R276)", () => {
+describe("getFormFieldPath", () => {
     it("maps the step fields and the config fields of the three forms", () => {
         expect(StepDrawerLayout.formFieldPath("title")).toBe("title");
         expect(StepDrawerLayout.formFieldPath("color")).toBe("color");
@@ -108,7 +108,7 @@ describe("getFormFieldPath (R267, R276)", () => {
         expect(StepDrawerLayout.formFieldPath("config.somethingElse")).toBeNull();
     });
 
-    it("maps the assignment fields (R303)", () => {
+    it("maps the assignment fields", () => {
         expect(StepDrawerLayout.formFieldPath("config.assignment.strategy")).toBe(
             "assignment.strategy"
         );

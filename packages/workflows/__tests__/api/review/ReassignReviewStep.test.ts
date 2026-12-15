@@ -1,31 +1,26 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
-import {
-    createRoutingContext,
-    LEGAL_TEAM_ID,
-    resetRoutingFakes
-} from "~tests/api/__helpers/routingContext.js";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { LEGAL_TEAM_ID } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
 import { FakeReviewTargetLoader } from "~tests/api/__helpers/FakeReviewTargetLoader.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    readableUsers,
-    readChecks,
-    throwingReadChecks
-} from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
 import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
-import {
-    createReviewStep,
-    createWorkflowValues,
-    editor,
-    expectOk,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { Actor } from "~/api/domain/review/types.js";
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import type { ReviewStepReassignedEvent } from "~/api/features/review/ReassignReviewStep/events.js";
@@ -83,7 +78,7 @@ const setup = async () => {
     };
 };
 
-describe("ReassignReviewStepUseCase (spec 5.1, R112, R119)", () => {
+describe("ReassignReviewStepUseCase", () => {
     beforeEach(() => {
         resetRoutingFakes();
     });
@@ -192,7 +187,7 @@ describe("ReassignReviewStepUseCase (spec 5.1, R112, R119)", () => {
         });
     });
 
-    it("refuses an invalid user with the fixed reason and saves nothing (R112)", async () => {
+    it("refuses an invalid user with the fixed reason and saves nothing", async () => {
         const { context, reassign, review, settings } = await setup();
         readableUsers.add("user-anna");
         readableUsers.add("user-cara");
@@ -246,7 +241,7 @@ describe("ReassignReviewStepUseCase (spec 5.1, R112, R119)", () => {
         expect(again.error.code).toBe("Workflows/Review/AlreadyOwner");
     });
 
-    it("refuses the current owner before any lookup, even when they can no longer review (R126)", async () => {
+    it("refuses the current owner before any lookup, even when they can no longer review", async () => {
         const { reassign, review, settings, users } = await setup();
         readableUsers.add("user-anna");
         const input = { reviewId: review.id, stepId: "legal", userId: "user-anna", actor: manager };

@@ -1,34 +1,33 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    readPage,
-    requestPageReview,
-    STEP_ID,
-    storeWbWorkflow
-} from "~tests/api/__helpers/engine.js";
-import {
-    NOBODY,
-    READER,
-    REQUESTER,
-    REVIEWER,
-    toActor,
-    WB_READER,
-    WB_WRITER
-} from "~tests/api/__helpers/identities.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { readPage } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { toActor } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    mismatchedTargetRevisions,
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { mismatchedTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
 import { RequestWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
@@ -80,7 +79,7 @@ describe("WB request and get review wrappers", () => {
         expect((await readPage(admin, page.id)).system?.workflow?.reviewState).toBe("inProgress");
     });
 
-    it("refuses a request without write access (D77)", async () => {
+    it("refuses a request without write access", async () => {
         const { page } = await createScenario();
         const reader = await createCountingContext({ identity: READER, permissions: WB_READER });
 
@@ -106,7 +105,7 @@ describe("WB request and get review wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("refuses a user without page permissions before loading the page (R75)", async () => {
+    it("refuses a user without page permissions before loading the page", async () => {
         const { page } = await createScenario();
         const nobody = await createCountingContext({ identity: NOBODY, permissions: [] });
         const requestReview = nobody.container.resolve(RequestWebsiteBuilderPageReviewUseCase);
@@ -140,7 +139,7 @@ describe("WB request and get review wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("rejects a pick on a step without manual picks (R61)", async () => {
+    it("rejects a pick on a step without manual picks", async () => {
         const { page } = await createScenario();
         const requester = await createUserContext({ identity: REQUESTER, permissions: WB_WRITER });
 
@@ -152,10 +151,10 @@ describe("WB request and get review wrappers", () => {
                 picks: [{ stepId: STEP_ID, userId: REVIEWER.id }]
             });
 
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
     });
 
-    it("returns the review with the viewer's flags (spec 5.3)", async () => {
+    it("returns the review with the viewer's flags", async () => {
         const { admin, page } = await createScenario();
         const review = await requestPageReview(admin, page);
         const reviewer = await createUserContext({ identity: REVIEWER, permissions: WB_READER });
@@ -219,7 +218,7 @@ describe("WB request and get review wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("refuses get review when the revision is another page's (D2)", async () => {
+    it("refuses get review when the revision is another page's", async () => {
         const { admin, page } = await createScenario();
         const review = await requestPageReview(admin, page);
         const reviewer = await createCountingContext({
@@ -246,12 +245,12 @@ describe("WB request and get review wrappers", () => {
         const requested = await request(requester, page);
         const viewed = await getReview(requester, review.id);
 
-        expect(requested.error.code).toBe("Workflows/Review/Persistence");
-        expect(viewed.error.code).toBe("Workflows/Review/Persistence");
+        expect(requested.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(viewed.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["GetReview"]);
     });
 
-    it("fails a request with a persistence error when the entity write check throws (R87)", async () => {
+    it("fails a request with a persistence error when the entity write check throws", async () => {
         const { page } = await createScenario();
         const requester = await createCountingContext({
             identity: REQUESTER,
@@ -261,11 +260,11 @@ describe("WB request and get review wrappers", () => {
 
         const result = await request(requester, page);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails a request with a persistence error when the write check throws (R87)", async () => {
+    it("fails a request with a persistence error when the write check throws", async () => {
         const { page } = await createScenario();
         const requester = await createCountingContext({
             identity: REQUESTER,
@@ -275,11 +274,11 @@ describe("WB request and get review wrappers", () => {
 
         const result = await request(requester, page);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails get review with a persistence error when the read check throws (R87)", async () => {
+    it("fails get review with a persistence error when the read check throws", async () => {
         const { admin, page } = await createScenario();
         const review = await requestPageReview(admin, page);
         const reviewer = await createCountingContext({
@@ -290,7 +289,7 @@ describe("WB request and get review wrappers", () => {
 
         const result = await getReview(reviewer, review.id);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["GetReview"]);
     });
 });

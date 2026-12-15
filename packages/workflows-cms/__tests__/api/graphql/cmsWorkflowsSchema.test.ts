@@ -1,33 +1,39 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
-import {
-    createWorkflowValues,
-    createWorkflowValuesWithAssignment,
-    storeWorkflow
-} from "~tests/api/__workflows/workflow.js";
-import { createAuthorEntry, createModelEntry, expectOk } from "~tests/api/__helpers/entries.js";
-import { requestEntryReview, STEP_ID } from "~tests/api/__helpers/engine.js";
+import { createWorkflowValues } from "~tests/api/__workflows/workflow.js";
+import { createWorkflowValuesWithAssignment } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { createModelEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createWbReview } from "~tests/api/__helpers/wbReview.js";
-import { SKIP_RECORD_REASON, seedAssignmentRecords } from "~tests/api/__helpers/seeds.js";
+import { SKIP_RECORD_REASON } from "~tests/api/__helpers/seeds.js";
+import { seedAssignmentRecords } from "~tests/api/__helpers/seeds.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import {
-    EDITOR,
-    OTHER_REVIEWER,
-    READER,
-    REQUESTER,
-    REVIEW_TEAM,
-    REVIEWER
-} from "~tests/api/__helpers/identities.js";
-import { CMS_READER, CMS_WRITER, WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { OTHER_REVIEWER } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEW_TEAM } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { createGraphQLClient, type GraphQLClient } from "~tests/api/__helpers/graphql.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
+import { type GraphQLClient } from "~tests/api/__helpers/graphql.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
 
 const ERROR = "error { code message data }";
@@ -408,7 +414,7 @@ describe("CMS workflows GraphQL", () => {
         );
     });
 
-    it("requests a review from the model id and the revision id, titled with the entry title (R88, R89)", async () => {
+    it("requests a review from the model id and the revision id, titled with the entry title", async () => {
         const { unreviewedEntry } = await createScenario();
         const requester = createGraphQLClient({ identity: REQUESTER, permissions: CMS_WRITER });
 
@@ -508,7 +514,7 @@ describe("CMS workflows GraphQL", () => {
         });
     });
 
-    it("returns NotAuthorized for a revision that does not exist (R108)", async () => {
+    it("returns NotAuthorized for a revision that does not exist", async () => {
         await createScenario();
         const reviewer = createGraphQLClient({ identity: REVIEWER, permissions: CMS_READER });
 
@@ -527,7 +533,7 @@ describe("CMS workflows GraphQL", () => {
         });
     });
 
-    it("returns the revision id validation error for a malformed revision id (R107)", async () => {
+    it("returns the revision id validation error for a malformed revision id", async () => {
         await createScenario();
         const requester = createGraphQLClient({ identity: REQUESTER, permissions: CMS_WRITER });
 
@@ -537,7 +543,7 @@ describe("CMS workflows GraphQL", () => {
             expect(result.requestCmsEntryReview).toEqual({
                 data: null,
                 error: {
-                    code: "Workflows/Review/Validation",
+                    code: "Workflows/Review/ValidationError",
                     message: "The revision id is not valid.",
                     data: null
                 }
@@ -545,11 +551,11 @@ describe("CMS workflows GraphQL", () => {
         }
     });
 
-    it("returns the revision id validation error from the target review read and the cancel for delete (R107)", async () => {
+    it("returns the revision id validation error from the target review read and the cancel for delete", async () => {
         const { entry } = await createScenario();
         const admin = createGraphQLClient();
         const validation = {
-            code: "Workflows/Review/Validation",
+            code: "Workflows/Review/ValidationError",
             message: "The revision id is not valid.",
             data: null
         };
@@ -571,7 +577,7 @@ describe("CMS workflows GraphQL", () => {
         }
     });
 
-    it("reports a review of another app as not found (R46)", async () => {
+    it("reports a review of another app as not found", async () => {
         await createScenario();
         const wbReview = await createWbReview();
         const reviewer = createGraphQLClient({ identity: REVIEWER, permissions: CMS_READER });
@@ -585,7 +591,7 @@ describe("CMS workflows GraphQL", () => {
         });
     });
 
-    it("reports a workflow of another app as not found through get and delete (R46)", async () => {
+    it("reports a workflow of another app as not found through get and delete", async () => {
         await createWbReview();
         const editor = createGraphQLClient({ identity: EDITOR, permissions: EDITOR_PERMISSIONS });
 
@@ -606,7 +612,7 @@ describe("CMS workflows GraphQL", () => {
         expect(stillThere.models).toEqual(["wb.page"]);
     });
 
-    it("reports a review of another app as not found for a step action, without changing it (R46)", async () => {
+    it("reports a review of another app as not found for a step action, without changing it", async () => {
         const wbReview = await createWbReview();
         const reviewer = createGraphQLClient({
             identity: REVIEWER,
@@ -627,7 +633,7 @@ describe("CMS workflows GraphQL", () => {
         expect(engineCalls).not.toContain("StartReviewStep");
     });
 
-    it("drops skip entries from the review read for a plain reviewer through GraphQL (R96)", async () => {
+    it("drops skip entries from the review read for a plain reviewer through GraphQL", async () => {
         const { admin, review } = await createScenario();
         await seedAssignmentRecords(admin, review);
         const reviewer = createGraphQLClient({ identity: REVIEWER, permissions: CMS_READER });
@@ -736,7 +742,7 @@ describe("CMS workflows GraphQL", () => {
         ).toEqual([review.id, lockedReview.id].sort());
     });
 
-    it("lists the all scope for a viewer without reassign: the reviews that involve them (B7)", async () => {
+    it("lists the all scope for a viewer without reassign: the reviews that involve them", async () => {
         const { review, lockedReview } = await createScenario();
         const reviewer = createGraphQLClient({ identity: REVIEWER, permissions: CMS_READER });
 
@@ -771,7 +777,7 @@ describe("CMS workflows GraphQL", () => {
         expect(approved.approveReviewStep.data.state).toBe("approved");
     });
 
-    describe("take over notifyPreviousOwner (D111)", () => {
+    describe("take over notifyPreviousOwner", () => {
         const recorder = (container: Container) => {
             container.registerDecorator(RecordingEventPublisher);
         };
@@ -829,7 +835,7 @@ describe("CMS workflows GraphQL", () => {
         });
     });
 
-    it("rejects a step only with a comment of at least 10 characters (R90)", async () => {
+    it("rejects a step only with a comment of at least 10 characters", async () => {
         const { review } = await createScenario();
         const reviewer = createGraphQLClient({ identity: REVIEWER, permissions: CMS_READER });
         const step = { reviewId: review.id, stepId: STEP_ID };
@@ -842,7 +848,7 @@ describe("CMS workflows GraphQL", () => {
         });
 
         expect(tooShort.rejectReviewStep.error).toMatchObject({
-            code: "Workflows/Review/Validation",
+            code: "Workflows/Review/ValidationError",
             message: "A rejection needs a comment of at least 10 characters."
         });
         expect(rejected.rejectReviewStep.data.state).toBe("rejected");
@@ -867,7 +873,7 @@ describe("CMS workflows GraphQL", () => {
         expect(cancelled.cancelReview.data.state).toBe("cancelled");
     });
 
-    it("cancels the reviews of an entry before it is trashed (D134)", async () => {
+    it("cancels the reviews of an entry before it is trashed", async () => {
         const { entry, review } = await createScenario();
         const admin = createGraphQLClient();
 
@@ -883,7 +889,7 @@ describe("CMS workflows GraphQL", () => {
         ]);
     });
 
-    it("lists the bindable models for an editor and refuses everyone else (D116)", async () => {
+    it("lists the bindable models for an editor and refuses everyone else", async () => {
         await createScenario();
         const editor = createGraphQLClient({ identity: EDITOR, permissions: EDITOR_PERMISSIONS });
         const reader = createGraphQLClient({ identity: READER, permissions: CMS_READER });

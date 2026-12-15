@@ -1,28 +1,35 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewTargetEditor } from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
 import { WorkflowBypassService } from "@webiny/workflows/api/features/bypass/WorkflowBypassService/index.js";
 import { ReviewTargetLockedError } from "@webiny/workflows/api/domain/review/errors.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    mismatchedTargetRevisions,
-    nullTargetRevisions,
-    scriptTargetReads,
-    targetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { mismatchedTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { nullTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { targetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
 import { malformedWbPageTargetReader } from "~tests/api/__helpers/MalformedWbPageTargetReader.js";
-import { failUpdatePage, updatePageFaults } from "~tests/api/__helpers/FailingUpdatePage.js";
-import { createRichPage, RICH_PROPERTIES } from "~tests/api/__helpers/richPages.js";
+import { failUpdatePage } from "~tests/api/__helpers/FailingUpdatePage.js";
+import { updatePageFaults } from "~tests/api/__helpers/FailingUpdatePage.js";
+import { createRichPage } from "~tests/api/__helpers/richPages.js";
+import { RICH_PROPERTIES } from "~tests/api/__helpers/richPages.js";
 import { createPage } from "~tests/api/__helpers/pages.js";
-import { readPage, requestPageReview, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
-import { NOBODY, READER, WB_READER } from "~tests/api/__helpers/identities.js";
+import { readPage } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
 
 const createEditorContext = (legacyPlugins: unknown[] = []) => {
     return createUserContext({ legacyPlugins: [captureLoggedErrors, ...legacyPlugins] });
@@ -226,7 +233,7 @@ describe("WbPageReviewTargetEditor.update", () => {
         expect(await readProperties(context, page)).toEqual(before);
     });
 
-    it("rejects every path outside the allowlist as read-only and writes nothing (R172)", async () => {
+    it("rejects every path outside the allowlist as read-only and writes nothing", async () => {
         const context = await createEditorContext();
         const page = await createRichPage(context);
         const before = await readPage(context, page.id);
@@ -344,7 +351,7 @@ describe("WbPageReviewTargetEditor.update", () => {
         expect(await readProperties(context, page)).toEqual(before);
     });
 
-    it("logs a throwing reader and fails with a generic text instead of rejecting (R87)", async () => {
+    it("logs a throwing reader and fails with a generic text instead of rejecting", async () => {
         const context = await createEditorContext([scriptTargetReads]);
         const page = await createRichPage(context);
         throwingTargetRevisions.add(page.id);
@@ -359,7 +366,7 @@ describe("WbPageReviewTargetEditor.update", () => {
         expect((await readProperties(context, page)).title).toBe("Home");
     });
 
-    it("logs a throwing read access check and fails with a generic text, writing nothing (R87)", async () => {
+    it("logs a throwing read access check and fails with a generic text, writing nothing", async () => {
         const context = await createEditorContext([throwOnAccessChecks]);
         const page = await createRichPage(context);
         const before = await readProperties(context, page);
@@ -375,7 +382,7 @@ describe("WbPageReviewTargetEditor.update", () => {
         expect(await readProperties(context, page)).toEqual(before);
     });
 
-    it("fails with a generic text and one log for a malformed page instead of rejecting (R87)", async () => {
+    it("fails with a generic text and one log for a malformed page instead of rejecting", async () => {
         const context = await createEditorContext([malformedWbPageTargetReader]);
         const page = await createRichPage(context);
 
@@ -388,7 +395,7 @@ describe("WbPageReviewTargetEditor.update", () => {
         expect((await readProperties(context, page)).title).toBe("Home");
     });
 
-    it("logs a throwing update and fails with a generic text instead of rejecting (R87)", async () => {
+    it("logs a throwing update and fails with a generic text instead of rejecting", async () => {
         const context = await createEditorContext([failUpdatePage]);
         const page = await createRichPage(context);
         updatePageFaults.throwing = true;
@@ -404,7 +411,7 @@ describe("WbPageReviewTargetEditor.update", () => {
         expect((await readProperties(context, page)).title).toBe("Home");
     });
 
-    it("hides the text of a failed Result behind a generic text and logs the raw error (R87)", async () => {
+    it("hides the text of a failed Result behind a generic text and logs the raw error", async () => {
         const context = await createEditorContext([failUpdatePage]);
         const page = await createRichPage(context);
         updatePageFaults.validation = true;
@@ -458,7 +465,7 @@ describe("WbPageReviewTargetEditor.update", () => {
         expect((await readProperties(admin, page)).title).toBe("Home");
     });
 
-    it("is blocked by the save block of a revision under review unless the bypass is active (R173)", async () => {
+    it("is blocked by the save block of a revision under review unless the bypass is active", async () => {
         const context = await createEditorContext();
         await storeWbWorkflow(context);
         const page = await createRichPage(context);

@@ -6,7 +6,7 @@ import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingR
 
 export const ReviewErrorCode = {
     NotFound: "Workflows/Review/NotFound",
-    Validation: "Workflows/Review/Validation",
+    Validation: "Workflows/Review/ValidationError",
     InvalidState: "Workflows/Review/InvalidState",
     StepNotCurrent: "Workflows/Review/StepNotCurrent",
     StepRunNotFound: "Workflows/Review/StepRunNotFound",

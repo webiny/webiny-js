@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@webiny/admin-ui";
 import type { SortablePresenter } from "@webiny/app-admin/presentation/sortable/index.js";
 
 export interface StepDropIndicatorProps {
@@ -15,7 +16,7 @@ export const StepDropIndicator = (props: StepDropIndicatorProps) => {
             data-role="drop-indicator"
             data-edge={props.edge}
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-x-0 z-10 ${position}`}
+            className={cn("pointer-events-none absolute inset-x-0 z-10", position)}
         >
             <div className="h-[2px] w-full rounded-full bg-primary" />
         </div>

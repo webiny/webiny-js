@@ -165,7 +165,7 @@ describe("Website Builder page list glue from the composition root", () => {
         expect(cleared?.system?.workflow).toBeNull();
     });
 
-    it("flag on: the shared handler hands each namespace to the writer that handles it (R237)", async () => {
+    it("flag on: the shared handler hands each namespace to the writer that handles it", async () => {
         const { container, listCache } = mountRoot(true);
         const otherWrite = vi.fn();
         const otherWriter: IReviewCacheWriter = {

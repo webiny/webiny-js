@@ -1,25 +1,27 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { DeleteWorkflowUseCase } from "@webiny/workflows/api/features/workflow/DeleteWorkflow/index.js";
 import { WorkflowBypassService } from "@webiny/workflows/api/features/bypass/WorkflowBypassService/index.js";
-import {
-    ADMIN_ACTOR,
-    createWorkflowValues,
-    storeWorkflow
-} from "~tests/api/__workflows/workflow.js";
-import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/api/__helpers/entries.js";
+import { ADMIN_ACTOR } from "~tests/api/__workflows/workflow.js";
+import { createWorkflowValues } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { getAuthorModel } from "~tests/api/__helpers/entries.js";
 import { createTestContext } from "~tests/api/__helpers/testContext.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { failGetActiveTargetReview } from "~tests/api/__helpers/FailingGetActiveTargetReview.js";
 import { failGetBoundWorkflow } from "~tests/api/__helpers/FailingGetBoundWorkflow.js";
-import {
-    approveEntryReview,
-    cancelEntryReview,
-    readEntry,
-    rejectEntryReview,
-    requestEntryReview
-} from "~tests/api/__helpers/engine.js";
+import { approveEntryReview } from "~tests/api/__helpers/engine.js";
+import { cancelEntryReview } from "~tests/api/__helpers/engine.js";
+import { readEntry } from "~tests/api/__helpers/engine.js";
+import { rejectEntryReview } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 
 const createWorkflowContext = async (legacyPlugins: unknown[] = []) => {
@@ -44,7 +46,7 @@ beforeEach(() => {
 });
 
 describe("Revision create and save block", () => {
-    it("starts a new revision without system.workflow (D59)", async () => {
+    it("starts a new revision without system.workflow", async () => {
         const { context } = await createWorkflowContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
         const review = await requestEntryReview(context, entry);
@@ -62,7 +64,7 @@ describe("Revision create and save block", () => {
         expect((await readEntry(context, entry.id)).system?.workflow?.reviewState).toBe("approved");
     });
 
-    it("blocks updating a revision under review and allows it after cancel (D62)", async () => {
+    it("blocks updating a revision under review and allows it after cancel", async () => {
         const { context } = await createWorkflowContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
         const review = await requestEntryReview(context, entry);
@@ -83,7 +85,7 @@ describe("Revision create and save block", () => {
         expect(allowed.isOk()).toBe(true);
     });
 
-    it("lets the save through while the bypass is active, and only then (D36, D62, R150)", async () => {
+    it("lets the save through while the bypass is active, and only then", async () => {
         const { context } = await createWorkflowContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
         const review = await requestEntryReview(context, entry);
@@ -135,7 +137,7 @@ describe("Revision create and save block", () => {
         );
     });
 
-    it("keeps approved and rejected revisions locked (D80, D23)", async () => {
+    it("keeps approved and rejected revisions locked", async () => {
         const { context } = await createWorkflowContext();
         const approvedEntry = await createAuthorEntry(context, { name: "Approved" });
         const rejectedEntry = await createAuthorEntry(context, { name: "Rejected" });
@@ -151,7 +153,7 @@ describe("Revision create and save block", () => {
         expect(rejected.error.data).toMatchObject({ reviewState: "rejected" });
     });
 
-    it("does not block saving workflows and reviews (R51)", async () => {
+    it("does not block saving workflows and reviews", async () => {
         const { context, workflow } = await createWorkflowContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
         const review = await requestEntryReview(context, entry);
@@ -176,7 +178,7 @@ describe("Revision create and save block", () => {
         expect(updated.isOk()).toBe(true);
     });
 
-    it("updates entries of an unbound model even when the review lookup fails (D134)", async () => {
+    it("updates entries of an unbound model even when the review lookup fails", async () => {
         const context = await createUnboundContext([failGetActiveTargetReview]);
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
@@ -185,7 +187,7 @@ describe("Revision create and save block", () => {
         expect(updated.isOk()).toBe(true);
     });
 
-    it("stops locking an approved revision once its workflow is deleted (D134)", async () => {
+    it("stops locking an approved revision once its workflow is deleted", async () => {
         const { context, workflow } = await createWorkflowContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await approveEntryReview(context, await requestEntryReview(context, entry));
@@ -200,14 +202,14 @@ describe("Revision create and save block", () => {
         expect(updated.isOk()).toBe(true);
     });
 
-    it("blocks updates when the review lookup fails (fail closed, R54)", async () => {
+    it("blocks updates when the review lookup fails (fail closed)", async () => {
         const { context } = await createWorkflowContext([failGetActiveTargetReview]);
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
         const blocked = await updateName(context, entry.id, "Changed");
 
         expect(blocked.isFail()).toBe(true);
-        expect(blocked.error.code).toBe("Workflows/Review/Persistence");
+        expect(blocked.error.code).toBe("Workflows/Review/PersistenceError");
     });
 
     it("blocks updates when the workflow lookup fails (fail closed, A38)", async () => {
@@ -217,10 +219,10 @@ describe("Revision create and save block", () => {
         const blocked = await updateName(context, entry.id, "Changed");
 
         expect(blocked.isFail()).toBe(true);
-        expect(blocked.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(blocked.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
-    it("updates a private model's entry without looking up its binding (R52)", async () => {
+    it("updates a private model's entry without looking up its binding", async () => {
         const context = await createTestContext({
             privateModel: true,
             withWorkflow: false,
@@ -234,7 +236,7 @@ describe("Revision create and save block", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("creates a revision of a private model's entry without a review state (D59)", async () => {
+    it("creates a revision of a private model's entry without a review state", async () => {
         const context = await createTestContext({ privateModel: true, withWorkflow: false });
         const entry = await createAuthorEntry(context, { name: "Ann" });
         const model = await getAuthorModel(context);

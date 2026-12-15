@@ -1,57 +1,54 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
-import {
-    ARTICLE_MODEL,
-    createReviewStep,
-    createWorkflow,
-    createWorkflowValues,
-    editor,
-    expectOk,
-    NOW,
-    poolOutcomeRecord,
-    requester,
-    REVIEW_TEAM_ID,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
-import {
-    createRoutingContext,
-    LEGAL_TEAM_ID,
-    resetRoutingFakes
-} from "~tests/api/__helpers/routingContext.js";
-import {
-    readableUsers,
-    throwingReadChecks
-} from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { poolOutcomeRecord } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { LEGAL_TEAM_ID } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
+import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
 import { folderChainFaults } from "~tests/api/__helpers/FakeReviewTargetFolderChain.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { FakeReviewTargetLoader } from "~tests/api/__helpers/FakeReviewTargetLoader.js";
 import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
 import { Review } from "~/api/domain/review/Review.js";
-import type { Actor, ReviewData, ReviewPick } from "~/api/domain/review/types.js";
-import type {
-    ReviewStepAssignmentConfig,
-    Workflow,
-    WorkflowStep,
-    WorkflowValues
-} from "~/api/domain/workflow/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewPick } from "~/api/domain/review/types.js";
+import type { ReviewStepAssignmentConfig } from "~/api/domain/workflow/types.js";
+import type { Workflow } from "~/api/domain/workflow/types.js";
+import type { WorkflowStep } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
 import { AssignmentRepository } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { AssignmentPersistenceError } from "~/api/domain/assignment/errors.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
 import { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
-import { ROUTING_FAILED_REASON, ROUTING_SKIP_REASONS } from "~/api/domain/routing/reasons.js";
+import { ROUTING_FAILED_REASON } from "~/api/domain/routing/reasons.js";
+import { ROUTING_SKIP_REASONS } from "~/api/domain/routing/reasons.js";
 import { StepAssignmentResolver } from "~/api/features/review/StepAssignmentResolver/index.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { RequestReviewUseCase } from "~/api/features/review/RequestReview/index.js";
 import { ApproveReviewStepUseCase } from "~/api/features/review/ApproveReviewStep/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { ROUTING_NO_CANDIDATE_REASON } from "~/api/domain/routing/reasons.js";
 
 interface ReadFaults {
@@ -265,7 +262,7 @@ describe("RoutingStepAssignmentResolver", () => {
         readFaults.workflowList = false;
     });
 
-    it("follows the order pick, rule, strategy, pool (R110)", async () => {
+    it("follows the order pick, rule, strategy, pool", async () => {
         const { resolver } = await createResolverContext();
         readableUsers.add("user-anna");
         readableUsers.add(BOB.id);
@@ -309,7 +306,7 @@ describe("RoutingStepAssignmentResolver", () => {
         expect(loggedErrors).toEqual([]);
     });
 
-    it("runs the strategy over a team target and keeps the rule id (R109)", async () => {
+    it("runs the strategy over a team target and keeps the rule id", async () => {
         const { resolver } = await createResolverContext();
         readableUsers.add("user-anna");
         readableUsers.add(CARA.id);
@@ -452,7 +449,7 @@ describe("RoutingStepAssignmentResolver", () => {
         ]);
     });
 
-    it("leaves the step awaiting in the pool when the requester is the only member (spec 6)", async () => {
+    it("leaves the step awaiting in the pool when the requester is the only member", async () => {
         const { context } = await createResolverContext();
         context.container.registerInstance(
             ListUsersUseCase,
@@ -510,7 +507,7 @@ describe("RoutingStepAssignmentResolver", () => {
         ["the least-loaded reviews cannot be read", "leastLoaded", breakReviewOwners, true],
         ["the least-loaded workflows cannot be read", "leastLoaded", breakWorkflowList, true]
     ] as const)(
-        "falls through to the pool when %s (R116)",
+        "falls through to the pool when %s",
         async (_label, strategy, breakIt, keepsRequesterSkip) => {
             const { resolver, users } = await createResolverContext();
             readableUsers.add(BOB.id);
@@ -528,23 +525,24 @@ describe("RoutingStepAssignmentResolver", () => {
                 reachParams(createWorkflow({ steps: [step] }))
             );
 
+            const requesterSkips = [];
+            if (keepsRequesterSkip) {
+                requesterSkips.push({
+                    kind: "skip",
+                    userId: requester.id,
+                    source: strategy,
+                    ruleId: null,
+                    by: null,
+                    reason: ROUTING_SKIP_REASONS.requester
+                });
+            }
+
             expect(resolution).toEqual({
                 owner: null,
                 candidateTeamIds: [REVIEW_TEAM_ID],
                 assignment: { source: "pool", reason: ROUTING_FAILED_REASON },
                 records: [
-                    ...(keepsRequesterSkip
-                        ? [
-                              {
-                                  kind: "skip",
-                                  userId: requester.id,
-                                  source: strategy,
-                                  ruleId: null,
-                                  by: null,
-                                  reason: ROUTING_SKIP_REASONS.requester
-                              }
-                          ]
-                        : []),
+                    ...requesterSkips,
                     {
                         kind: "outcome",
                         userId: null,
@@ -564,7 +562,7 @@ describe("RoutingStepAssignmentResolver", () => {
         }
     );
 
-    it("falls through to the pool when reading settings fails (R116)", async () => {
+    it("falls through to the pool when reading settings fails", async () => {
         const { resolver, settings } = await createResolverContext();
         settings.failuresLeft = 1;
 
@@ -576,7 +574,7 @@ describe("RoutingStepAssignmentResolver", () => {
         expect(loggedErrors.map(item => item.message)).toEqual([ROUTING_FAILED_REASON]);
     });
 
-    it("keeps a team target's narrowing and rule when the strategy fails (R116)", async () => {
+    it("keeps a team target's narrowing and rule when the strategy fails", async () => {
         const { resolver } = await createResolverContext();
         readableUsers.add(CARA.id);
         readFaults.reviewOwners = true;
@@ -620,7 +618,7 @@ describe("RoutingStepAssignmentResolver", () => {
         expect(loggedErrors.map(item => item.message)).toEqual([ROUTING_FAILED_REASON]);
     });
 
-    it("keeps an invalid pick's skip when the folder port then fails (R116)", async () => {
+    it("keeps an invalid pick's skip when the folder port then fails", async () => {
         const { resolver } = await createResolverContext();
         folderChainFaults.throwNext = true;
         const step = legalStep({

@@ -11,7 +11,7 @@ const entry = (userId: string) => {
     return createExclusion({ userId, reason: null, endsOn: null });
 };
 
-describe("UserNames.lookupIds (R321)", () => {
+describe("UserNames.lookupIds", () => {
     it("returns every id of the list in order when nothing is known", () => {
         const list = [entry("user-b"), entry("user-a")];
 
@@ -55,7 +55,7 @@ describe("UserNames.initials", () => {
     });
 });
 
-describe("UserNames.merge (R321, D117)", () => {
+describe("UserNames.merge", () => {
     it("names found users and marks missing ids as Deleted user", () => {
         const ana = createWorkflowUserSummary({ id: "user-a", displayName: "Ana Kovač" });
 
@@ -111,7 +111,7 @@ describe("UserNames.merge (R321, D117)", () => {
     });
 });
 
-describe("UserNames.searchOption (R324, Q64)", () => {
+describe("UserNames.searchOption", () => {
     const ivan = createWorkflowUserSummary({ id: "user-ivan", displayName: "Ivan Horvat" });
 
     it("lists a user who is not in the list as a pickable person", () => {

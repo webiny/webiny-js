@@ -1,5 +1,6 @@
 import React from "react";
-import { RegisterFeature, useFeatureFlags } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
+import { useFeatureFlags } from "@webiny/app-admin";
 import { CmsWorkflowEditor } from "~/admin/Routes/index.js";
 import { CmsEntryReviewBar } from "~/admin/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewBlockedActions } from "~/admin/Components/ContentEntryForm/index.js";

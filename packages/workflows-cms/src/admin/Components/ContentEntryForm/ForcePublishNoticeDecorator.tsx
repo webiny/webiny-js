@@ -1,5 +1,6 @@
 import React from "react";
-import { createReactiveComponent, useNamedConfirmationDialog } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useNamedConfirmationDialog } from "@webiny/app-admin";
 import { PublishEntryConfirmDialog } from "@webiny/app-headless-cms/exports/admin/cms.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import { FORCE_PUBLISH_ACTIVE_REVIEW_TEXT } from "@webiny/workflows/admin/review/publishingOverrides/forcePublishCopy.js";
@@ -15,10 +16,10 @@ const ForcePublishNotice = createReactiveComponent(() => {
         return null;
     }
 
-    const text =
-        review.reviewKind === "none"
-            ? FORCE_PUBLISH_NO_REVIEW_TEXT
-            : FORCE_PUBLISH_ACTIVE_REVIEW_TEXT;
+    let text = FORCE_PUBLISH_ACTIVE_REVIEW_TEXT;
+    if (review.reviewKind === "none") {
+        text = FORCE_PUBLISH_NO_REVIEW_TEXT;
+    }
 
     return <ForcePublishNoticeAlert text={text} />;
 });

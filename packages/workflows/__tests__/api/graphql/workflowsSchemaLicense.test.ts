@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
@@ -25,7 +27,7 @@ interface IntrospectionBody {
 }
 
 describe("workflows GraphQL without the license", () => {
-    it("adds no workflows type or root field without advancedPublishingWorkflow (R100)", async () => {
+    it("adds no workflows type or root field without advancedPublishingWorkflow", async () => {
         const license = createTestWcpLicense();
         license.package.features[PROJECT_PACKAGE_FEATURE_NAME.APW] = { enabled: false };
         const { introspect } = await createContextHandler({ testProjectLicense: license });

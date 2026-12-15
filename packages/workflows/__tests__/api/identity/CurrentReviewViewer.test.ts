@@ -1,19 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { ListUserTeamsUseCase } from "@webiny/api-core/features/users/ListUserTeams/index.js";
-import {
-    AnonymousIdentity,
-    AuthenticatedIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { createTeam, FakeListUserTeams } from "~tests/api/__helpers/FakeListUserTeams.js";
-import {
-    createRequestedReview,
-    expectOk,
-    REVIEW_TEAM_ID,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { createTeam } from "~tests/api/__helpers/FakeListUserTeams.js";
+import { FakeListUserTeams } from "~tests/api/__helpers/FakeListUserTeams.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import { CurrentReviewViewer } from "~/api/features/identity/CurrentReviewViewer/index.js";
 import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 
@@ -87,7 +86,7 @@ describe("CurrentReviewViewer", () => {
         expect(actor.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
-    it("lets an API key act as a user actor without teams (D133)", async () => {
+    it("lets an API key act as a user actor without teams", async () => {
         const { container, viewer } = await createViewerContext([{ name: "workflows" }]);
         const identityContext = container.resolve(IdentityContext);
 

@@ -98,7 +98,7 @@ const createScenario = async () => {
     return { review };
 };
 
-describe("CMS skipped-entry display names (R251, Q21)", () => {
+describe("CMS skipped-entry display names", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });

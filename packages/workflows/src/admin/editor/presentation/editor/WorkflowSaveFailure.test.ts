@@ -23,10 +23,10 @@ const operationError = (
     return new DomainError({ message, code, data });
 };
 
-describe("mapSaveError (R267, R276)", () => {
+describe("mapSaveError", () => {
     it("reads the validation data", () => {
         const error = operationError(
-            "Workflows/Workflow/Validation",
+            "Workflows/Workflow/ValidationError",
             { stepId: "step-1", field: "config.teams", workflowId: null },
             "Step needs a team."
         );
@@ -42,7 +42,7 @@ describe("mapSaveError (R267, R276)", () => {
     });
 
     it("reads the other workflow's id of a duplicate-model error", () => {
-        const error = operationError("Workflows/Workflow/Validation", {
+        const error = operationError("Workflows/Workflow/ValidationError", {
             stepId: null,
             field: "models",
             workflowId: "workflow-9"
@@ -58,14 +58,14 @@ describe("mapSaveError (R267, R276)", () => {
 
     it("treats missing or malformed validation data as nulls", () => {
         expect(
-            WorkflowSaveFailure.map(operationError("Workflows/Workflow/Validation"))
+            WorkflowSaveFailure.map(operationError("Workflows/Workflow/ValidationError"))
         ).toMatchObject({
             kind: "validation",
             stepId: null,
             field: null,
             workflowId: null
         });
-        const malformed = operationError("Workflows/Workflow/Validation", {
+        const malformed = operationError("Workflows/Workflow/ValidationError", {
             stepId: 5,
             field: {},
             workflowId: ""
@@ -77,7 +77,7 @@ describe("mapSaveError (R267, R276)", () => {
         });
     });
 
-    it("names who saved the newer version of a conflict, else Someone (Q43)", () => {
+    it("names who saved the newer version of a conflict, else Someone", () => {
         const named = operationError("Workflows/Workflow/Conflict", {
             savedOn: "2026-10-18T10:00:00.000Z",
             savedBy: { id: "user-2", displayName: "Grace Hopper" }
@@ -110,7 +110,11 @@ describe("mapSaveError (R267, R276)", () => {
     });
 
     it("maps every other server error to its message", () => {
-        const persistence = operationError("Workflows/Workflow/Persistence", null, "Disk full.");
+        const persistence = operationError(
+            "Workflows/Workflow/PersistenceError",
+            null,
+            "Disk full."
+        );
         const unknown = operationError("Something/Else", null, "Odd.");
 
         expect(WorkflowSaveFailure.map(persistence)).toEqual({
@@ -127,10 +131,10 @@ describe("mapSaveError (R267, R276)", () => {
         expect(WorkflowSaveFailure.map(DomainError.from("boom"))).toEqual({ kind: "transport" });
     });
 
-    it("reads the rule id of a validation error, null when the server sends none (R288)", () => {
+    it("reads the rule id of a validation error, null when the server sends none", () => {
         const withRule = WorkflowSaveFailure.map(
             operationError(
-                "Workflows/Workflow/Validation",
+                "Workflows/Workflow/ValidationError",
                 {
                     stepId: "step-1",
                     field: "config.assignment.rules.target",
@@ -142,7 +146,7 @@ describe("mapSaveError (R267, R276)", () => {
         );
         const withoutRule = WorkflowSaveFailure.map(
             operationError(
-                "Workflows/Workflow/Validation",
+                "Workflows/Workflow/ValidationError",
                 { stepId: "step-1", field: "title", workflowId: null },
                 "Step needs a title."
             )
@@ -166,7 +170,7 @@ const review = (id: string) => {
     };
 };
 
-describe("readBlockedDeleteData (R278)", () => {
+describe("readBlockedDeleteData", () => {
     it("reads the count and the reviews", () => {
         const result = WorkflowSaveFailure.blockedDelete({
             count: 7,
@@ -201,7 +205,7 @@ const error = (text: string): StepWarningLine => {
     return { text, severity: "error" };
 };
 
-describe("omitShownError (R299, R303)", () => {
+describe("omitShownError", () => {
     it("keeps every line when no error is shown", () => {
         const lines = [
             warning("Legal has no members."),
@@ -266,7 +270,7 @@ describe("omitShownError (R299, R303)", () => {
     });
 });
 
-describe("duplicateBannerMessage (QBZ-44)", () => {
+describe("duplicateBannerMessage", () => {
     it("words the CMS banner with the model and the other workflow", () => {
         expect(
             WorkflowSaveFailure.duplicateMessage({
@@ -312,7 +316,7 @@ const failure = (overrides: Partial<ValidationFailure>): ValidationFailure => {
     };
 };
 
-describe("getRuleErrorsFromSave (R303)", () => {
+describe("getRuleErrorsFromSave", () => {
     it("keeps the rule id and the field of a rule-level failure", () => {
         const errors = WorkflowSaveFailure.ruleErrors(
             failure({
@@ -425,7 +429,7 @@ describe("getRuleErrorsFromSave (R303)", () => {
     });
 });
 
-describe("getStepErrorTab (R302)", () => {
+describe("getStepErrorTab", () => {
     const error = (field: string) => {
         return { field, message: "Wrong.", ruleId: null };
     };
@@ -476,7 +480,7 @@ describe("getStepErrorTab (R302)", () => {
     });
 });
 
-describe("getRuleErrorField (R303)", () => {
+describe("getRuleErrorField", () => {
     it("names the rule field of a normalised path", () => {
         expect(RuleIssues.errorField("config.assignment.rules.target")).toBe("target");
         expect(RuleIssues.errorField("config.assignment.rules.target.id")).toBe("target");

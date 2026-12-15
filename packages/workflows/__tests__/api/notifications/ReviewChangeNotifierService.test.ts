@@ -1,15 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import {
-    WebsocketsListConnectionsUseCase,
-    WebsocketsSendToConnectionsUseCase
-} from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    registerFaultyTenantContext,
-    tenantFault
-} from "~tests/api/__helpers/FaultyTenantContext.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { registerFaultyTenantContext } from "~tests/api/__helpers/FaultyTenantContext.js";
+import { tenantFault } from "~tests/api/__helpers/FaultyTenantContext.js";
 import { FakeWebsocketConnections } from "~tests/api/__helpers/FakeWebsocketConnections.js";
 import { RecordingWebsocketsSend } from "~tests/api/__helpers/RecordingWebsocketsSend.js";
 import { RecordingReviewWebsocketSender } from "~tests/api/__helpers/RecordingReviewWebsocketSender.js";
@@ -72,7 +73,7 @@ const setup = async (params: SetupParams = {}) => {
     };
 };
 
-describe("ReviewChangeNotifierService (R253, R254, D149)", () => {
+describe("ReviewChangeNotifierService", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
         tenantFault.mode = "none";
@@ -82,7 +83,7 @@ describe("ReviewChangeNotifierService (R253, R254, D149)", () => {
         tenantFault.mode = "none";
     });
 
-    describe("the frame (R253)", () => {
+    describe("the frame", () => {
         it("sends one frame with the change action and exactly the six ids-and-namespace fields", async () => {
             const { notify, connections, sends, tenantId } = await setup();
             connections.connect(ANNA, tenantId, "conn-anna");
@@ -115,7 +116,7 @@ describe("ReviewChangeNotifierService (R253, R254, D149)", () => {
             ]);
         });
 
-        it("carries no title, no body and no event: ids and namespace only (R200)", async () => {
+        it("carries no title, no body and no event: ids and namespace only", async () => {
             const { notify, connections, sends, tenantId } = await setup();
             connections.connect(ANNA, tenantId, "conn-anna");
 
@@ -146,7 +147,7 @@ describe("ReviewChangeNotifierService (R253, R254, D149)", () => {
         });
     });
 
-    describe("what it hands the sender (R255)", () => {
+    describe("what it hands the sender", () => {
         it("calls the sender once with the kind as the event, the recipient ids, the change action and the frame data", async () => {
             const sender = new RecordingReviewWebsocketSender();
             const { notify } = await setup({ sender });
@@ -181,7 +182,7 @@ describe("ReviewChangeNotifierService (R253, R254, D149)", () => {
         });
     });
 
-    describe("recipients and tenant (R254, D149)", () => {
+    describe("recipients and tenant", () => {
         it("sends only to the recipients, one frame each", async () => {
             const { notify, connections, sends, tenantId } = await setup();
             connections
@@ -237,7 +238,7 @@ describe("ReviewChangeNotifierService (R253, R254, D149)", () => {
         });
     });
 
-    describe("failures never reject (R87, R196)", () => {
+    describe("failures never reject", () => {
         it("a throwing connection list is logged once and the other recipient still gets the frame", async () => {
             const { notify, connections, sends, tenantId } = await setup();
             connections.connect(ANNA, tenantId, "conn-anna").connect(BOB, tenantId, "conn-bob");

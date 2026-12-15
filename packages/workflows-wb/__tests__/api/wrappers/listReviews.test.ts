@@ -1,40 +1,39 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { ReviewWithViewerFlags } from "@webiny/workflows/api/domain/review/types.js";
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    requestPageReview,
-    startPageReview,
-    storeWbWorkflow
-} from "~tests/api/__helpers/engine.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { startPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
-import {
-    OTHER_REVIEWER,
-    READER,
-    REASSIGNER,
-    REQUESTER,
-    REVIEWER,
-    WB_OWN_WRITER,
-    WB_READER,
-    WB_WRITER,
-    WORKFLOWS_REASSIGN,
-    WRITER
-} from "~tests/api/__helpers/identities.js";
-import {
-    folderLevels,
-    folderPermissionLists
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import { scriptTargetReads, targetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    cmsEntryReads,
-    countCmsEntryReads,
-    resetCmsEntryReads
-} from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { OTHER_REVIEWER } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_OWN_WRITER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/identities.js";
+import { WRITER } from "~tests/api/__helpers/identities.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderPermissionLists } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { targetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { cmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { countCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { resetCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { ListWebsiteBuilderPageReviewsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
 import type { ListWebsiteBuilderPageReviewsInput } from "~/api/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
@@ -83,7 +82,7 @@ describe("WB review list wrapper", () => {
         folderPermissionLists.count = 0;
     });
 
-    it("lists the pool of page reviews with the viewer's flags, never a Headless CMS review (R46)", async () => {
+    it("lists the pool of page reviews with the viewer's flags, never a Headless CMS review", async () => {
         const { review, lockedReview, cmsReview } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER);
 
@@ -104,7 +103,7 @@ describe("WB review list wrapper", () => {
         expect(engineCalls).toEqual(["ListReviews"]);
     });
 
-    it("does not list a review of a page in a folder the viewer cannot read (D76)", async () => {
+    it("does not list a review of a page in a folder the viewer cannot read", async () => {
         const { review } = await createScenario();
         folderLevels.set("folder-locked", new Map([[REVIEWER.id, "no-access"]]));
         const reviewer = await asUser(REVIEWER, WB_READER);
@@ -144,7 +143,7 @@ describe("WB review list wrapper", () => {
         expect(reviewIds(all.items).sort()).toEqual([ownReview.id, othersReview.id].sort());
     });
 
-    it("lists with a fixed number of storage reads and no page read, whatever the number of rows (Q78)", async () => {
+    it("lists with a fixed number of storage reads and no page read, whatever the number of rows", async () => {
         const { admin } = await createScenario();
         folderLevels.set("folder-locked", new Map([[REVIEWER.id, "no-access"]]));
         const reviewer = await asUser(REVIEWER, WB_READER);
@@ -187,7 +186,7 @@ describe("WB review list wrapper", () => {
         expect(folderPermissionLists.count).toBe(0);
     });
 
-    it("lists my requests newest first (D119)", async () => {
+    it("lists my requests newest first", async () => {
         const { review, lockedReview } = await createScenario();
         const requester = await asUser(REQUESTER, WB_WRITER);
 
@@ -249,7 +248,7 @@ describe("WB review list wrapper", () => {
         expect(reviewIds(result.items)).toEqual([lockedReview.id]);
     });
 
-    it("pages with the engine's cursor without losing or repeating a row (R92)", async () => {
+    it("pages with the engine's cursor without losing or repeating a row", async () => {
         const { review, lockedReview } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER);
 
@@ -265,7 +264,7 @@ describe("WB review list wrapper", () => {
         expect(second.meta.hasMoreItems).toBe(false);
     });
 
-    it("lists in all only the reviews that involve a viewer without reassign (B7)", async () => {
+    it("lists in all only the reviews that involve a viewer without reassign", async () => {
         const { review, lockedReview } = await createScenario();
         const both = [review.id, lockedReview.id].sort();
         const listAll = async (identity: IdentityData) => {
@@ -279,7 +278,7 @@ describe("WB review list wrapper", () => {
         expect(await listAll(READER)).toEqual([]);
     });
 
-    it("lists a failed AI step for a viewer with reassign (D112)", async () => {
+    it("lists a failed AI step for a viewer with reassign", async () => {
         const { admin, review } = await createScenario();
         expectOk(
             await admin.container.resolve(ReviewRepository).update({
@@ -302,13 +301,13 @@ describe("WB review list wrapper", () => {
         expect(engineCalls).toEqual(["ListReviews"]);
     });
 
-    it("fails with a persistence error when the viewer's permissions fail to load (R87)", async () => {
+    it("fails with a persistence error when the viewer's permissions fail to load", async () => {
         await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER, [throwOnWorkflowsPermissions]);
 
         const result = await list(reviewer, { scope: "pool" });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
@@ -322,7 +321,7 @@ describe("WB review list wrapper", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("lists a failed automation step for a viewer with reassign (D112)", async () => {
+    it("lists a failed automation step for a viewer with reassign", async () => {
         const { admin, review } = await createScenario();
         expectOk(
             await admin.container.resolve(ReviewRepository).update({

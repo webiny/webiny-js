@@ -222,7 +222,7 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(screen.queryByTestId("wb-content-reviews")).toBeNull();
     });
 
-    it("registers the WB editor gateway under the shared token and the WB editor adapter with the flag on (R347)", () => {
+    it("registers the WB editor gateway under the shared token and the WB editor adapter with the flag on", () => {
         const container = createContainer(true);
 
         render(
@@ -295,7 +295,7 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(container.resolveAll(WorkflowEditorAppGateway)).toEqual([]);
     });
 
-    it("routes the editor by app only after the render: wb to the WB gateway, cms to the other app (R349, R362)", async () => {
+    it("routes the editor by app only after the render: wb to the WB gateway, cms to the other app", async () => {
         const container = createContainer(true);
         WorkflowEditorRepositoryFeature.register(container);
         const cmsGateway = createFakeEditorAppGateway("cms");
@@ -358,7 +358,7 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(vi.mocked(client.execute)).not.toHaveBeenCalled();
     });
 
-    it("routes the editor of each app to its own gateway with the engine and a second app rendered in admin order (R349, A113, R362)", async () => {
+    it("routes the editor of each app to its own gateway with the engine and a second app rendered in admin order", async () => {
         const container = createContainer(true);
         const cmsGateway = createFakeEditorAppGateway("cms");
         cmsGateway.getWorkflow.mockResolvedValue({
@@ -399,7 +399,7 @@ describe("WebsiteBuilderWorkflows composition", () => {
         const apps = container.resolveAll(WorkflowEditorAppGateway).map(gateway => gateway.app);
         expect(apps).toEqual(["cms", "wb"]);
     });
-    it("registers WbReviewGateway itself under the shared token only with the flag on (R358)", () => {
+    it("registers WbReviewGateway itself under the shared token only with the flag on", () => {
         const enabled = createContainer(true);
         const disabled = createContainer(false);
 
@@ -420,7 +420,7 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(disabled.resolveAll(ReviewAppGateway)).toEqual([]);
     });
 
-    it("routes the page namespace to the WB gateway and CMS namespaces to the other app, built after the render (Review Focus 10, R362)", async () => {
+    it("routes the page namespace to the WB gateway and CMS namespaces to the other app, built after the render", async () => {
         const container = createContainer(true);
         ReviewServicesFeature.register(container);
         const cmsStub = createFakeReviewAppGateway("cms", ["cms.article"]);
@@ -467,7 +467,7 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(cmsStub.getTargetReview).toHaveBeenCalledWith(cmsTarget);
     });
 
-    it("routes cms.article to the other app and wb.page to WB when the roots render in the admin's order (Review Focus 10, R349, R362)", async () => {
+    it("routes cms.article to the other app and wb.page to WB when the roots render in the admin's order", async () => {
         const container = createContainer(true);
         const cmsStub = createFakeReviewAppGateway("cms", ["cms.article"]);
         cmsStub.getTargetReview.mockResolvedValue({

@@ -1,14 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import { MailerService } from "@webiny/api-mailer";
-import {
-    AnonymousIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { WorkflowsPermissions } from "~/api/features/permissions/WorkflowsPermissions/index.js";
 import { NotificationTransport } from "~/api/features/notifications/NotificationTransport/index.js";
@@ -62,7 +63,7 @@ const createListContext = async (params: CmsTestHandlerParams = {}) => {
     };
 };
 
-describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
+describe("ListWorkflowNotificationTransportsUseCase", () => {
     it("lists the built-in e-mail transport for an editor", async () => {
         const { listTransports } = await createListContext({
             permissions: [{ name: "workflows", editor: true }]
@@ -161,7 +162,7 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
         expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
-    it("returns the workflow persistence error when the permission check throws, logged once (R87)", async () => {
+    it("returns the workflow persistence error when the permission check throws, logged once", async () => {
         const { listTransports } = await createListContext({
             setup: container => {
                 captureLoggedErrors(container);

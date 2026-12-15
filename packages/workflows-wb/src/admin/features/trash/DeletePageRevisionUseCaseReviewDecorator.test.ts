@@ -89,7 +89,7 @@ describe("DeletePageRevisionUseCaseReviewDecorator", () => {
         expect(confirm).not.toHaveBeenCalled();
     });
 
-    it("on the server refusal cancels only that revision's reviews, then repeats the delete (R235)", async () => {
+    it("on the server refusal cancels only that revision's reviews, then repeats the delete", async () => {
         const { decoratee, useCases, useCase } = setup();
         decoratee.execute
             .mockResolvedValueOnce(Result.fail(createRefusal()))

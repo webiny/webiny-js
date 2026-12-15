@@ -1,7 +1,5 @@
-import {
-    READ_TARGET_TOOL_NAME,
-    UPDATE_TARGET_FIELDS_TOOL_NAME
-} from "~/api/features/aiTools/constants.js";
+import { READ_TARGET_TOOL_NAME } from "~/api/features/aiTools/constants.js";
+import { UPDATE_TARGET_FIELDS_TOOL_NAME } from "~/api/features/aiTools/constants.js";
 
 export interface NamedTool {
     name: string;

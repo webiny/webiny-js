@@ -31,7 +31,7 @@ describe("ReviewTooltip", () => {
         expect(screen.getByText("Publish").getAttribute("aria-describedby")).toBeNull();
     });
 
-    it("puts aria-describedby on the control itself, pointing at the hidden reason (QBZ-36)", () => {
+    it("puts aria-describedby on the control itself, pointing at the hidden reason", () => {
         const presenter = createFakePresenter(
             createTargetReviewViewModel({ publishDisabledReason: REASON })
         );

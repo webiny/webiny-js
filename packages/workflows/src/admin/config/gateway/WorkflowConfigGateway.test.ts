@@ -179,7 +179,7 @@ describe("WorkflowConfigGateway", () => {
         expect(request.variables).toEqual({ search: null, ids: null, teamIds: null, limit: null });
     });
 
-    it("lists the AI models only when asked (R275)", async () => {
+    it("lists the AI models only when asked", async () => {
         const envelope = { data: [{ id: "openai/gpt-4o" }], error: null };
         const response = respond("listAiModels", envelope);
         client.execute.mockResolvedValue(response);
@@ -237,7 +237,7 @@ describe("WorkflowConfigGateway", () => {
         });
     });
 
-    describe("errors (R346)", () => {
+    describe("errors", () => {
         it.each(operationCases)(
             "$name throws a GatewayError with the message, code and data of an error envelope",
             async operationCase => {

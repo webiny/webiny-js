@@ -1,6 +1,8 @@
 import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import type { PoolGroupRecipient, PoolRecipientGroup } from "./types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { PoolGroupRecipient } from "./types.js";
+import type { PoolRecipientGroup } from "./types.js";
 
 export class NotificationRecipients {
     static forReviewChange(review: ReviewData, actor: Actor): string[] {

@@ -1,14 +1,23 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
-import { createWorkflowValues, storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { createWorkflowValues } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
 import { expectOk } from "~tests/api/__helpers/entries.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
-import { EDITOR, READER } from "~tests/api/__helpers/identities.js";
-import { CMS_READER, WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { throwOnListModels } from "~tests/api/__helpers/ThrowingListModels.js";
 import { failListModels } from "~tests/api/__helpers/FailingListModels.js";
-import { PADDING_MODEL_COUNT, padListModels } from "~tests/api/__helpers/PaddingListModels.js";
+import { PADDING_MODEL_COUNT } from "~tests/api/__helpers/PaddingListModels.js";
+import { padListModels } from "~tests/api/__helpers/PaddingListModels.js";
 import { failListWorkflows } from "~tests/api/__helpers/FailingListWorkflows.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
@@ -48,7 +57,7 @@ describe("CMS editor model list wrapper", () => {
         engineCalls.length = 0;
     });
 
-    it("lists the bindable models sorted by name with the bound workflow (D116)", async () => {
+    it("lists the bindable models sorted by name with the bound workflow", async () => {
         await createScenario();
         const editor = await createModelsContext({
             identity: EDITOR,
@@ -135,9 +144,9 @@ describe("CMS editor model list wrapper", () => {
             after: Buffer.from(JSON.stringify({ offset: -1 })).toString("base64")
         });
 
-        expect(garbage.error.code).toBe("Workflows/Workflow/Validation");
+        expect(garbage.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(garbage.error.message).toBe("The model list cursor is not valid.");
-        expect(negative.error.code).toBe("Workflows/Workflow/Validation");
+        expect(negative.error.code).toBe("Workflows/Workflow/ValidationError");
     });
 
     it("returns an empty page for an editor who can read no model", async () => {
@@ -183,7 +192,7 @@ describe("CMS editor model list wrapper", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails with a persistence error when the permission check, the model list or the workflow list fails (R87)", async () => {
+    it("fails with a persistence error when the permission check, the model list or the workflow list fails", async () => {
         await createScenario();
         const permissionsThrow = await createModelsContext({
             identity: EDITOR,
@@ -211,10 +220,10 @@ describe("CMS editor model list wrapper", () => {
         const modelsFailResult = await listModels(modelsFail);
         const workflowsResult = await listModels(workflowsFail);
 
-        expect(permissionsResult.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(modelsResult.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(modelsFailResult.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(workflowsResult.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(permissionsResult.error.code).toBe("Workflows/Workflow/PersistenceError");
+        expect(modelsResult.error.code).toBe("Workflows/Workflow/PersistenceError");
+        expect(modelsFailResult.error.code).toBe("Workflows/Workflow/PersistenceError");
+        expect(workflowsResult.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
     it("lists the workflows even for an empty page, because the filter needs them", async () => {
@@ -227,7 +236,7 @@ describe("CMS editor model list wrapper", () => {
 
         const noMatch = await listModels(editor, { search: "nothing-matches" });
 
-        expect(noMatch.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(noMatch.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
     it("filters by hasWorkflow before paging", async () => {

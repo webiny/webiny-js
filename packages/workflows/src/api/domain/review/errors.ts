@@ -25,7 +25,7 @@ export class ReviewNotFoundError extends BaseError<ReviewNotFoundErrorData> {
 }
 
 export class ReviewPersistenceError extends PersistenceError {
-    override readonly code = "Workflows/Review/Persistence" as const;
+    override readonly code = "Workflows/Review/PersistenceError" as const;
 
     constructor(error: unknown) {
         super("The review could not be read or saved.", error);
@@ -186,17 +186,20 @@ export class ReviewTargetNotFoundError extends BaseError<ReviewTargetNotFoundErr
     override readonly code = "Workflows/Review/TargetNotFound" as const;
 
     constructor(data: ReviewTargetNotFoundErrorData) {
-        super(
-            "targetRevisionId" in data
-                ? {
-                      message: `Content "${data.targetRevisionId}" of the model "${data.model}" was not found.`,
-                      data
-                  }
-                : {
-                      message: `Content "${data.targetId}" of the model "${data.model}" was not found.`,
-                      data
-                  }
-        );
+        super(ReviewTargetNotFoundError.params(data));
+    }
+
+    private static params(data: ReviewTargetNotFoundErrorData) {
+        if ("targetRevisionId" in data) {
+            return {
+                message: `Content "${data.targetRevisionId}" of the model "${data.model}" was not found.`,
+                data
+            };
+        }
+        return {
+            message: `Content "${data.targetId}" of the model "${data.model}" was not found.`,
+            data
+        };
     }
 }
 
@@ -242,13 +245,12 @@ export class ReviewTargetLockedError extends BaseError<ReviewTargetLockedErrorDa
     override readonly code = "Workflows/Review/TargetLocked" as const;
 
     constructor(data: ReviewTargetLockedErrorData) {
-        super({
-            message:
-                data.action === "move"
-                    ? "This content cannot be moved to another folder while its review is in progress."
-                    : `This content cannot be changed while its review is active (review state "${data.reviewState}"). Create a new revision to make changes.`,
-            data
-        });
+        let message = `This content cannot be changed while its review is active (review state "${data.reviewState}"). Create a new revision to make changes.`;
+        if (data.action === "move") {
+            message =
+                "This content cannot be moved to another folder while its review is in progress.";
+        }
+        super({ message, data });
     }
 }
 
@@ -263,12 +265,12 @@ export class ReviewPublishBlockedError extends BaseError<ReviewPublishBlockedErr
     override readonly code = "Workflows/Review/PublishBlocked" as const;
 
     constructor(data: ReviewPublishBlockedErrorData) {
-        super({
-            message: data.reviewState
-                ? `This content can only be published after its review is approved. The review is "${data.reviewState}".`
-                : "This content can only be published after its review is approved. Request a review first.",
-            data
-        });
+        let message =
+            "This content can only be published after its review is approved. Request a review first.";
+        if (data.reviewState) {
+            message = `This content can only be published after its review is approved. The review is "${data.reviewState}".`;
+        }
+        super({ message, data });
     }
 }
 
@@ -286,13 +288,11 @@ export class ReviewActiveOnTrashError extends BaseError<ReviewActiveOnTrashError
     }
 
     constructor(data: ReviewActiveOnTrashErrorData) {
-        super({
-            message:
-                data.action === "trash"
-                    ? "This content has a review in progress. Trashing it cancels the review."
-                    : "This content has a review in progress. Deleting it cancels the review.",
-            data
-        });
+        let message = "This content has a review in progress. Deleting it cancels the review.";
+        if (data.action === "trash") {
+            message = "This content has a review in progress. Trashing it cancels the review.";
+        }
+        super({ message, data });
     }
 }
 

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { WorkflowBypassService } from "~/api/features/bypass/WorkflowBypassService/index.js";
 
@@ -7,7 +9,7 @@ const createService = async () => {
     return context.container.resolve(WorkflowBypassService);
 };
 
-describe("WorkflowBypassService (D36, D62, R150)", () => {
+describe("WorkflowBypassService", () => {
     it("is inactive by default", async () => {
         const service = await createService();
 

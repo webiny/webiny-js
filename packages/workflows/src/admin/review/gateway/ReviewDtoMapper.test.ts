@@ -323,7 +323,7 @@ describe("ReviewDtoMapper.review", () => {
         expect(step.taskId).toBeNull();
     });
 
-    it("maps cancelledBy to an actor and an absent cancelledBy to null (R252)", () => {
+    it("maps cancelledBy to an actor and an absent cancelledBy to null", () => {
         const cancelled = ReviewDtoMapper.review(
             createReviewDto({
                 state: "cancelled",
@@ -347,7 +347,7 @@ describe("ReviewDtoMapper.review", () => {
         expect(withoutField.cancelledBy).toBeNull();
     });
 
-    it("keeps the skipped person's display name and maps an absent one to null (R251)", () => {
+    it("keeps the skipped person's display name and maps an absent one to null", () => {
         const entry = {
             id: "assignment-1",
             kind: "skip" as const,
@@ -461,7 +461,7 @@ describe("ReviewDtoMapper.stepCandidate", () => {
         expect(candidate.excludedReason).toBe("On leave until Monday.");
     });
 
-    it("maps an excluded candidate without a reason (the viewer may not see reasons, D97)", () => {
+    it("maps an excluded candidate without a reason (the viewer may not see reasons)", () => {
         const candidate = ReviewDtoMapper.stepCandidate({
             id: "user-3",
             displayName: "Edsger Dijkstra",
@@ -601,7 +601,7 @@ describe("ReviewDtoMapper.workflow", () => {
         ]);
     });
 
-    it("sets assignedAutomatically for a review step whose strategy is not none (R246)", () => {
+    it("sets assignedAutomatically for a review step whose strategy is not none", () => {
         const workflow = ReviewDtoMapper.workflow(
             createWorkflow([
                 createStep({ id: "a", config: { assignment: { strategy: "none" } } }),

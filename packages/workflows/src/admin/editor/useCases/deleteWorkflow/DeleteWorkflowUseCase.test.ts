@@ -63,7 +63,7 @@ describe("DeleteWorkflowUseCase", () => {
         expect(workflow.id).toBe("workflow-1");
     });
 
-    it("clears the app's workflow list after a successful delete, and only that app's (R350)", async () => {
+    it("clears the app's workflow list after a successful delete, and only that app's", async () => {
         const dto = createEditorWorkflowDto();
         editorGateway.deleteWorkflow.mockResolvedValue(dto);
         await primeBothLists();
@@ -75,7 +75,7 @@ describe("DeleteWorkflowUseCase", () => {
         expect(listLoadsOf("wb")).toBe(1);
     });
 
-    it("clears the app's list when the workflow was already gone, and rethrows (R350)", async () => {
+    it("clears the app's list when the workflow was already gone, and rethrows", async () => {
         const gone = new GatewayError({
             message: "Not found.",
             code: "Workflows/Workflow/NotFound",

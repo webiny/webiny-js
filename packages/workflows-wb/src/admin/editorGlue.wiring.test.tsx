@@ -109,7 +109,7 @@ describe("Website Builder editor glue from the composition root", () => {
         cleanup();
     });
 
-    it("flag on: the session is registered over the shared presenter, without use cases (R352)", () => {
+    it("flag on: the session is registered over the shared presenter, without use cases", () => {
         const { container, presenter } = mountRoot(true);
 
         const session = container.resolve(WbPageReview);
@@ -117,7 +117,7 @@ describe("Website Builder editor glue from the composition root", () => {
         expect(session).not.toHaveProperty("useCases");
     });
 
-    it("flag on: this app's session and another app's editor session coexist in one container (R237)", () => {
+    it("flag on: this app's session and another app's editor session coexist in one container", () => {
         const { container, presenter } = mountRoot(true);
         container.register(FakeOtherAppReviewImplementation);
 

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { MailerService } from "@webiny/api-mailer";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
@@ -73,12 +75,10 @@ import { StepRunReachService } from "~/api/features/stepRun/StepRunReachService/
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { REVIEW_NOTIFICATIONS_TASK_DEFINITION_ID } from "~/api/features/notifications/shared/constants.js";
 import { STEP_RUN_TASK_DEFINITION_ID } from "~/api/features/stepRun/constants.js";
-import {
-    AutomationDefinition,
-    type AutomationOutcome,
-    type AutomationRunParams,
-    type IAutomationDefinition
-} from "~/api/features/automation/AutomationDefinition/index.js";
+import { AutomationDefinition } from "~/api/features/automation/AutomationDefinition/index.js";
+import { type AutomationOutcome } from "~/api/features/automation/AutomationDefinition/index.js";
+import { type AutomationRunParams } from "~/api/features/automation/AutomationDefinition/index.js";
+import { type IAutomationDefinition } from "~/api/features/automation/AutomationDefinition/index.js";
 import { AutomationDefinitionRegistryService } from "~/api/features/automation/AutomationDefinitionRegistryService/index.js";
 import { WorkflowAiTool } from "~/api/features/aiTools/WorkflowAiTool/index.js";
 import { WorkflowAiToolRegistryService } from "~/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
@@ -105,7 +105,7 @@ type AutomationExports = [AutomationOutcome, AutomationRunParams, IAutomationDef
 export type { AutomationExports };
 
 describe("WorkflowsFeature registration", () => {
-    it("registers every workflows abstraction once (D18)", async () => {
+    it("registers every workflows abstraction once", async () => {
         const { context } = await createContextHandler({
             setup: container => {
                 container.registerInstance(MailerService, {} as MailerService.Interface);

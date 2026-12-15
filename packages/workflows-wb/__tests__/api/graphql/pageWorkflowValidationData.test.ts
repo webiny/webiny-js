@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
-import {
-    createWbWorkflowValues,
-    createWbWorkflowValuesWithAssignment
-} from "~tests/api/__helpers/engine.js";
-import { asGraphQLUser, STORE_WORKFLOW } from "~tests/api/__helpers/graphql.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createWbWorkflowValues } from "~tests/api/__helpers/engine.js";
+import { createWbWorkflowValuesWithAssignment } from "~tests/api/__helpers/engine.js";
+import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
+import { STORE_WORKFLOW } from "~tests/api/__helpers/graphql.js";
 
-describe("WB workflow validation errors carry their data (R267)", () => {
+describe("WB workflow validation errors carry their data", () => {
     it("marks the models field when the workflow is bound to a model of another app", async () => {
         const admin = asGraphQLUser();
 
@@ -15,7 +16,7 @@ describe("WB workflow validation errors carry their data (R267)", () => {
 
         const result = body.data.websiteBuilder.storeWebsiteBuilderPageWorkflow;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.data).toEqual({
             stepId: null,
             field: "models",
@@ -32,7 +33,7 @@ describe("WB workflow validation errors carry their data (R267)", () => {
         const body = await admin.run(STORE_WORKFLOW, { data });
 
         const result = body.data.websiteBuilder.storeWebsiteBuilderPageWorkflow;
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.data).toEqual({
             stepId: "step-1",
             field: "title",
@@ -41,7 +42,7 @@ describe("WB workflow validation errors carry their data (R267)", () => {
         });
     });
 
-    it("names the rule of a team target outside the step's teams (R288)", async () => {
+    it("names the rule of a team target outside the step's teams", async () => {
         const admin = asGraphQLUser();
         const data = createWbWorkflowValuesWithAssignment({
             strategy: "none",
@@ -55,7 +56,7 @@ describe("WB workflow validation errors carry their data (R267)", () => {
 
         const result = body.data.websiteBuilder.storeWebsiteBuilderPageWorkflow;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             "The target team is not one of the step's reviewing teams."
         );
@@ -77,7 +78,7 @@ describe("WB workflow validation errors carry their data (R267)", () => {
         });
 
         const result = body.data.websiteBuilder.storeWebsiteBuilderPageWorkflow;
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.data).toEqual({
             stepId: null,
             field: "models",

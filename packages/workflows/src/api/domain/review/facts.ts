@@ -1,5 +1,6 @@
 import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
-import type { Actor, ReviewStepAssignment } from "./types.js";
+import type { Actor } from "./types.js";
+import type { ReviewStepAssignment } from "./types.js";
 import type { StepState } from "~/shared/review/StepState.js";
 
 export interface ReviewStepChange {

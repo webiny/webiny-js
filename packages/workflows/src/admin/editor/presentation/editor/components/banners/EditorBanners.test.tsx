@@ -46,7 +46,7 @@ describe("SaveBanner", () => {
         });
     }
 
-    it("shows the transport banner's title above its message (QBZ-10)", () => {
+    it("shows the transport banner's title above its message", () => {
         renderSaveBanner(createSaveBannerVm("transport"));
 
         expect(screen.getByText("Could not save the workflow")).toBeTruthy();

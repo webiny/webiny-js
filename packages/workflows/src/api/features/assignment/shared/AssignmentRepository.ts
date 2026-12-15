@@ -6,8 +6,10 @@ import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/cont
 import { AssignmentModelProvider } from "~/api/domain/assignment/abstractions/AssignmentModelProvider.js";
 import { AssignmentRepository as Abstraction } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { AssignmentPersistenceError } from "~/api/domain/assignment/errors.js";
-import type { AssignmentRecord, AssignmentRecordValues } from "~/api/domain/assignment/types.js";
-import { AssignmentEntryMapper, type AssignmentEntryValues } from "./AssignmentEntryMapper.js";
+import type { AssignmentRecord } from "~/api/domain/assignment/types.js";
+import type { AssignmentRecordValues } from "~/api/domain/assignment/types.js";
+import { AssignmentEntryMapper } from "./AssignmentEntryMapper.js";
+import { type AssignmentEntryValues } from "./AssignmentEntryMapper.js";
 
 const DEFAULT_LIMIT = 100;
 const DELETE_MULTIPLE_LIMIT = 50;

@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
 
-describe("WorkflowValidationError.fieldOf (R267)", () => {
+describe("WorkflowValidationError.fieldOf", () => {
     it("joins the zod issue path under config", () => {
         expect(WorkflowValidationError.fieldOf(["teams"])).toBe("config.teams");
         expect(WorkflowValidationError.fieldOf(["assignment", "strategy"])).toBe(

@@ -1,17 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    registerTestAutomation,
-    TEST_AUTOMATION_ID,
-    type TestAutomationDefinition
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
-import {
-    AUTOMATION_STEP_ID,
-    automationActor,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
-import { requester, toSaveData } from "~tests/api/__helpers/fixtures.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { type TestAutomationDefinition } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import { WorkflowBypassService } from "~/api/features/bypass/WorkflowBypassService/index.js";
 import { StepRunFailure } from "~/api/features/stepRun/StepRunFailure.js";
 import { StepRunner } from "~/api/features/stepRun/StepRunner/index.js";
@@ -86,7 +87,7 @@ const expectFailure = async (promise: Promise<unknown>, reason: string | RegExp)
     }
 };
 
-describe("AutomationStepRunner (R168)", () => {
+describe("AutomationStepRunner", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -104,7 +105,7 @@ describe("AutomationStepRunner (R168)", () => {
         expect(runner.getActor(requester)).toEqual(automationActor);
     });
 
-    describe("maxIterationsReason (R145, P4)", () => {
+    describe("maxIterationsReason", () => {
         const stepWith = (config: Record<string, unknown>): ReviewStep => {
             const review = toSaveData(createRunningAutomationReview("task-1"));
             return { ...review.steps[0], config };
@@ -175,7 +176,7 @@ describe("AutomationStepRunner (R168)", () => {
                 name: "a comment shorter than 10 characters",
                 settings: { mode: "reject", comment: "No." }
             }
-        ])("fails when it rejects with $name (D100)", async ({ settings }) => {
+        ])("fails when it rejects with $name", async ({ settings }) => {
             const { runner, buildParams } = await setup();
 
             await expectFailure(
@@ -242,7 +243,7 @@ describe("AutomationStepRunner (R168)", () => {
             );
         });
 
-        it("fails when the definition no longer covers the workflow's models, without running it (R148)", async () => {
+        it("fails when the definition no longer covers the workflow's models, without running it", async () => {
             const { runner, definition, buildParams } = await setup({ models: ["wb.page"] });
 
             await expectFailure(
@@ -278,7 +279,7 @@ describe("AutomationStepRunner (R168)", () => {
             expect(unlimited.definition!.runCalls).toEqual([]);
         });
 
-        it("runs the definition inside the bypass and only there (D36, R150)", async () => {
+        it("runs the definition inside the bypass and only there", async () => {
             const { runner, bypass, definition, buildParams } = await setup();
             const active: boolean[] = [];
             const original = definition!.run.bind(definition);
@@ -293,7 +294,7 @@ describe("AutomationStepRunner (R168)", () => {
             expect(bypass.isActive()).toBe(false);
         });
 
-        it("ignores the signal, which only a runner that needs it reads (R175)", async () => {
+        it("ignores the signal, which only a runner that needs it reads", async () => {
             const { runner, definition, buildParams } = await setup();
             const aborted = new AbortController();
             aborted.abort();

@@ -8,7 +8,9 @@ import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
 import { expectOk } from "./entries.js";
 import { FakeFolderLevelPermissions } from "./FakeFolderLevelPermissions.js";
 import { FakeListUserTeams } from "./FakeListUserTeams.js";
-import { OTHER_REVIEWER, REVIEW_TEAM, REVIEWER } from "./identities.js";
+import { OTHER_REVIEWER } from "./identities.js";
+import { REVIEW_TEAM } from "./identities.js";
+import { REVIEWER } from "./identities.js";
 import { FakeGetFlp } from "./FakeGetFlp.js";
 
 export const TEST_TEAMS: Record<string, string[]> = {
@@ -27,7 +29,17 @@ export interface TestContextParams {
     fakeFolderLevelPermissions?: boolean;
 }
 
+type ModifyModel = NonNullable<
+    NonNullable<Parameters<typeof createContextHandler>[0]>["modifyModel"]
+>;
+
 export const createTestContext = async (params: TestContextParams = {}): Promise<CmsContext> => {
+    let modifyModel: ModifyModel | undefined;
+    if (params.privateModel) {
+        modifyModel = model => {
+            return { ...model, isPrivate: true };
+        };
+    }
     const { context } = createContextHandler({
         identity: params.identity,
         permissions: params.permissions,
@@ -47,11 +59,7 @@ export const createTestContext = async (params: TestContextParams = {}): Promise
             },
             ...(params.legacyPlugins ?? [])
         ],
-        modifyModel: params.privateModel
-            ? model => {
-                  return { ...model, isPrivate: true };
-              }
-            : undefined
+        modifyModel
     });
     const ctx = await context();
     if (params.withWorkflow !== false) {

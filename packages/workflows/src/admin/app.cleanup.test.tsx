@@ -38,13 +38,13 @@ const listSourceFiles = (): string[] => {
 };
 
 describe("app-workflows cleanup", () => {
-    it("exports only WorkflowsAdminApp from the barrel (R334)", () => {
+    it("exports only WorkflowsAdminApp from the barrel", () => {
         const exportedNames = Object.keys(barrel).sort();
 
         expect(exportedNames).toEqual(["WorkflowsAdminApp"]);
     });
 
-    it("no source file names a removed use-case bundle, fake or bridge (R358)", () => {
+    it("no source file names a removed use-case bundle, fake or bridge", () => {
         const offenders = listSourceFiles().filter(relativePath => {
             const filePath = path.join(srcDir, relativePath);
             const source = fs.readFileSync(filePath, "utf-8");
@@ -54,7 +54,7 @@ describe("app-workflows cleanup", () => {
         expect(offenders).toEqual([]);
     });
 
-    it.each(PERMISSION_FILES)("%s uses no removed permissions API (R334)", relativePath => {
+    it.each(PERMISSION_FILES)("%s uses no removed permissions API", relativePath => {
         const source = fs.readFileSync(path.join(srcDir, relativePath), "utf-8");
 
         expect(source).not.toMatch(REMOVED_PERMISSION_API_PATTERN);

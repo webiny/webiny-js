@@ -206,7 +206,7 @@ describe("ReviewActionDialogs", () => {
         });
     });
 
-    it("forwards listRefreshed and onConflict to the reassign dialog (R220, F1)", async () => {
+    it("forwards listRefreshed and onConflict to the reassign dialog", async () => {
         const fakes = createUseCases();
         fakes.listReviewStepCandidates.execute.mockResolvedValue(
             Result.ok([

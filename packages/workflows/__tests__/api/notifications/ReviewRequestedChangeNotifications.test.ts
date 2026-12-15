@@ -1,16 +1,19 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewChangeNotifier } from "~tests/api/__helpers/RecordingReviewChangeNotifier.js";
 import { createChangeReview } from "~tests/api/__helpers/changeNotificationReviews.js";
-import {
-    createUnhandledFact,
-    NOW,
-    otherReviewer,
-    requester
-} from "~tests/api/__helpers/fixtures.js";
+import { createUnhandledFact } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewRequestedFact } from "~/api/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/index.js";
@@ -44,7 +47,7 @@ const setup = async () => {
     };
 };
 
-describe("ReviewRequestedChangeNotifications (R253, R254)", () => {
+describe("ReviewRequestedChangeNotifications", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -80,7 +83,7 @@ describe("ReviewRequestedChangeNotifications (R253, R254)", () => {
         expect(notifier.calls[0].recipientIds).toEqual([]);
     });
 
-    it("keeps the requester when an AI is the actor, because it carries the requester's id (D58)", async () => {
+    it("keeps the requester when an AI is the actor, because it carries the requester's id", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createChangeReview(null), createFact({ actor: AI_ACTOR }));
@@ -98,7 +101,7 @@ describe("ReviewRequestedChangeNotifications (R253, R254)", () => {
         expect(notifier.calls[0].stepId).toBeNull();
     });
 
-    it("survives a notifier that throws (R87)", async () => {
+    it("survives a notifier that throws", async () => {
         const { handle, notifier } = await setup();
         notifier.mode = "throw";
 

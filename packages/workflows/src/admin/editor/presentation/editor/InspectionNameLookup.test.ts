@@ -7,7 +7,7 @@ import { createListedUser } from "~/admin/editor/testing/routingStepFixtures.js"
 import { createTestInspection } from "~/admin/editor/testing/routingStepFixtures.js";
 import { InspectionNameLookup } from "./InspectionNameLookup.js";
 
-describe("collectInspectionLookupIds (R301, Copy gap 4)", () => {
+describe("collectInspectionLookupIds", () => {
     it("asks for the candidates and the unnamed skipped people the maps do not know", () => {
         const references = createRuleReferences({
             users: [
@@ -52,7 +52,7 @@ describe("collectInspectionLookupIds (R301, Copy gap 4)", () => {
     });
 });
 
-describe("buildInspectionNames (R301)", () => {
+describe("buildInspectionNames", () => {
     it("takes the found references first and adds the looked-up names", () => {
         const references = createRuleReferences({
             users: [

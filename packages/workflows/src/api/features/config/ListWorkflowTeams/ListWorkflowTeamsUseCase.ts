@@ -9,7 +9,8 @@ import { DEFAULT_TEAM_LIST_LIMIT } from "~/api/constants.js";
 import { MAX_TEAM_LIST_LIMIT } from "~/api/constants.js";
 import { TEAMS_FEATURE_FLAG } from "~/api/constants.js";
 import type { WorkflowTeamSummary } from "~/api/domain/config/types.js";
-import { WorkflowLookupError, WorkflowValidationError } from "~/api/domain/workflow/errors.js";
+import { WorkflowLookupError } from "~/api/domain/workflow/errors.js";
+import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
 import { WorkflowEditorAccess } from "~/api/features/permissions/WorkflowEditorAccess/index.js";
 import { ListWorkflowTeamsUseCase as UseCase } from "./abstractions.js";
 
@@ -88,10 +89,10 @@ class ListWorkflowTeamsUseCaseImpl implements UseCase.Interface {
                 }
             }
         } else {
-            const requestedLimit =
-                typeof input.limit === "number" && Number.isFinite(input.limit)
-                    ? Math.floor(input.limit)
-                    : DEFAULT_TEAM_LIST_LIMIT;
+            let requestedLimit = DEFAULT_TEAM_LIST_LIMIT;
+            if (typeof input.limit === "number" && Number.isFinite(input.limit)) {
+                requestedLimit = Math.floor(input.limit);
+            }
             const limit = Math.min(Math.max(requestedLimit, 1), MAX_TEAM_LIST_LIMIT);
 
             const term = input.search?.trim().toLowerCase() ?? "";

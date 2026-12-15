@@ -28,7 +28,7 @@ describe("ListAiToolsUseCase", () => {
         useCase = container.resolve(UseCaseAbstraction);
     });
 
-    it("asks for the AI tools only when called and maps them with changesContent (R275)", async () => {
+    it("asks for the AI tools only when called and maps them with changesContent", async () => {
         gateway.listAiTools.mockResolvedValue([createAiToolDto({ changesContent: true })]);
 
         expect(gateway.listAiTools).not.toHaveBeenCalled();

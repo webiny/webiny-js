@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { WorkflowSettingsValidator } from "~/api/domain/settings/WorkflowSettingsValidator.js";
 
 describe("WorkflowSettingsValidator", () => {
@@ -25,7 +27,7 @@ describe("WorkflowSettingsValidator", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Settings/Validation");
+        expect(result.error.code).toBe("Workflows/Settings/ValidationError");
         expect(result.error.message).toBe("This user is already in the list. Edit it instead.");
         expect(result.error.data).toEqual({ userId: "user-a" });
     });

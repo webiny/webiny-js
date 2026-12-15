@@ -52,7 +52,7 @@ const renderError = (error: DomainError) => {
     );
 };
 
-describe("ModelDeleteWorkflowError (UI-18, QBZ-38)", () => {
+describe("ModelDeleteWorkflowError", () => {
     it("explains a delete blocked by a workflow and links to it", async () => {
         hoisted.editor = true;
         renderError(BOUND);

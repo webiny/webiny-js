@@ -15,7 +15,7 @@ import type { FakeWorkflowSettingsGateway } from "~/admin/settings/testing/fakeW
 import { GetWorkflowSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetWorkflowSettingsUseCase } from "./GetWorkflowSettingsUseCase.js";
 
-describe("GetWorkflowSettingsUseCase (R317, R351)", () => {
+describe("GetWorkflowSettingsUseCase", () => {
     let gateway: FakeWorkflowSettingsGateway;
     let useCase: UseCaseAbstraction.Interface;
 
@@ -28,7 +28,7 @@ describe("GetWorkflowSettingsUseCase (R317, R351)", () => {
         useCase = container.resolve(UseCaseAbstraction);
     });
 
-    it("always reads the settings with the expired entries (R317)", async () => {
+    it("always reads the settings with the expired entries", async () => {
         gateway.getSettings.mockResolvedValue({ exclusions: [] });
 
         await useCase.execute();

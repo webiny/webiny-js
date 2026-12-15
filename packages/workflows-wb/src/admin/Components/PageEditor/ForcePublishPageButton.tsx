@@ -1,8 +1,11 @@
-import React, { useMemo } from "react";
-import { Button, useToast } from "@webiny/admin-ui";
+import React from "react";
+import { useMemo } from "react";
+import { Button } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app-admin";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
-import { useContainer, useFeature } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { ReactComponent as PublishIcon } from "@webiny/icons/publish.svg";
 import type { EditorPage } from "@webiny/website-builder-sdk";
 import { usePublishPage } from "@webiny/app-website-builder/features/pages/index.js";
@@ -28,10 +31,10 @@ export const ForcePublishPageButton = () => {
     const id = useSelectFromDocument(document => document.id);
 
     const publish = async () => {
-        const text =
-            session.presenter.vm.reviewKind === "none"
-                ? FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT
-                : FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT;
+        let text = FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT;
+        if (session.presenter.vm.reviewKind === "none") {
+            text = FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT;
+        }
         const params: ForcePublishConfirmParams = { text };
 
         const published = await confirmation.confirm(FORCE_PUBLISH_DIALOG, params, async () => {

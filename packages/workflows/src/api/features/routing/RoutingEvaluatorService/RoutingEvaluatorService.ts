@@ -11,20 +11,16 @@ import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
 import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 import type { WorkflowExclusion } from "~/api/domain/settings/types.js";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
-import {
-    ROUTING_NO_CANDIDATE_REASON,
-    ROUTING_SKIP_REASONS,
-    ROUTING_TEAM_TARGET_SKIP_REASON,
-    type RoutingSkipReason
-} from "~/api/domain/routing/reasons.js";
-import type {
-    RoutingDirectoryUser,
-    RoutingMember,
-    RoutingRuleFacts,
-    RoutingRuleLocalFacts,
-    RoutingSkippedUser,
-    RoutingTraceEntry
-} from "~/api/domain/routing/types.js";
+import { ROUTING_NO_CANDIDATE_REASON } from "~/api/domain/routing/reasons.js";
+import { ROUTING_SKIP_REASONS } from "~/api/domain/routing/reasons.js";
+import { ROUTING_TEAM_TARGET_SKIP_REASON } from "~/api/domain/routing/reasons.js";
+import { type RoutingSkipReason } from "~/api/domain/routing/reasons.js";
+import type { RoutingDirectoryUser } from "~/api/domain/routing/types.js";
+import type { RoutingMember } from "~/api/domain/routing/types.js";
+import type { RoutingRuleFacts } from "~/api/domain/routing/types.js";
+import type { RoutingRuleLocalFacts } from "~/api/domain/routing/types.js";
+import type { RoutingSkippedUser } from "~/api/domain/routing/types.js";
+import type { RoutingTraceEntry } from "~/api/domain/routing/types.js";
 import { WorkflowModelParserService } from "~/api/features/model/WorkflowModelParserService/index.js";
 import { GetWorkflowSettingsUseCase } from "~/api/features/settings/GetWorkflowSettings/abstractions.js";
 import { ReviewTargetReadAccess } from "~/api/features/review/ReviewTargetReadAccess/abstractions.js";
@@ -143,14 +139,15 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                 by: null,
                 reason: pickReason
             });
+            let shownPickReason: string = pickReason;
+            if (pickReason === ROUTING_SKIP_REASONS.excluded) {
+                shownPickReason =
+                    exclusions.find(item => item.userId === pickedUserId)?.reason || pickReason;
+            }
             skipped.push({
                 userId: pickedUserId,
                 displayName: member?.displayName ?? null,
-                reason:
-                    pickReason === ROUTING_SKIP_REASONS.excluded
-                        ? exclusions.find(item => item.userId === pickedUserId)?.reason ||
-                          pickReason
-                        : pickReason
+                reason: shownPickReason
             });
         }
 
@@ -314,10 +311,11 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                     reason = ROUTING_SKIP_REASONS.cannotRead;
                 }
                 const skipReason = reason ?? ROUTING_SKIP_REASONS.notMember;
-                const shownReason =
-                    skipReason === ROUTING_SKIP_REASONS.excluded
-                        ? exclusions.find(item => item.userId === targetId)?.reason || skipReason
-                        : skipReason;
+                let shownReason: string = skipReason;
+                if (skipReason === ROUTING_SKIP_REASONS.excluded) {
+                    shownReason =
+                        exclusions.find(item => item.userId === targetId)?.reason || skipReason;
+                }
                 trace.push({ ruleId: rule.id, outcome: "skipped", reason: shownReason });
                 skipped.push({
                     userId: targetId,
@@ -473,7 +471,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
 
         const users = loaded.value.members
             .filter(user => user.id !== params.requesterId)
-            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+            .sort((a, b) => RoutingCandidates.compareIds(a.id, b.id));
         let readable: string[] = [];
         if (readAccess && users.length > 0) {
             readable = await readAccess.filterReadableUsers({

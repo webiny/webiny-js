@@ -170,7 +170,7 @@ interface ListBody {
     errors?: { message: string }[];
 }
 
-describe("ListReviewsAcrossAppsUseCase (D1, C1)", () => {
+describe("ListReviewsAcrossAppsUseCase", () => {
     beforeEach(() => {
         resetReviewListCalls();
     });

@@ -1,20 +1,22 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewTargetEditor } from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { createTestContext } from "~tests/api/__helpers/testContext.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    malformedModelCmsEntryTargetReader,
-    throwingCmsEntryTargetReader
-} from "~tests/api/__helpers/ThrowingCmsEntryTargetReader.js";
-import {
-    createProfileEntry,
-    PROFILE_VALUES,
-    readProfile
-} from "~tests/api/__helpers/profileEntries.js";
-import { createProfilePlugins, PROFILE_NAMESPACE } from "~tests/api/__cms/profileModel.js";
-import { NOBODY, READER } from "~tests/api/__helpers/identities.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { malformedModelCmsEntryTargetReader } from "~tests/api/__helpers/ThrowingCmsEntryTargetReader.js";
+import { throwingCmsEntryTargetReader } from "~tests/api/__helpers/ThrowingCmsEntryTargetReader.js";
+import { createProfileEntry } from "~tests/api/__helpers/profileEntries.js";
+import { PROFILE_VALUES } from "~tests/api/__helpers/profileEntries.js";
+import { readProfile } from "~tests/api/__helpers/profileEntries.js";
+import { createProfilePlugins } from "~tests/api/__cms/profileModel.js";
+import { PROFILE_NAMESPACE } from "~tests/api/__cms/profileModel.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
 import { CMS_READER } from "~tests/api/__helpers/permissions.js";
 
 const createProfileContext = (legacyPlugins: unknown[] = []) => {
@@ -45,7 +47,7 @@ describe("CmsEntryReviewTargetEditor.read", () => {
         expect(editors.some(item => item.canEdit("profile"))).toBe(false);
     });
 
-    it("reads the title and every field, nested objects flattened, with writability (R172)", async () => {
+    it("reads the title and every field, nested objects flattened, with writability", async () => {
         const context = await createProfileContext();
         const entry = await createProfileEntry(context);
 
@@ -198,7 +200,7 @@ describe("CmsEntryReviewTargetEditor.read", () => {
         expect(asNobody.error.message).toBe("The target was not found.");
     });
 
-    it("logs a throwing reader and fails with a generic text instead of rejecting (R87)", async () => {
+    it("logs a throwing reader and fails with a generic text instead of rejecting", async () => {
         const context = await createProfileContext([throwingCmsEntryTargetReader]);
         const entry = await createProfileEntry(context);
 
@@ -218,7 +220,7 @@ describe("CmsEntryReviewTargetEditor.read", () => {
         });
     });
 
-    it("fails with a generic text and one log for a malformed model instead of rejecting (R87)", async () => {
+    it("fails with a generic text and one log for a malformed model instead of rejecting", async () => {
         const context = await createProfileContext([malformedModelCmsEntryTargetReader]);
         const entry = await createProfileEntry(context);
 

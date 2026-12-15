@@ -78,7 +78,7 @@ const automationStep = () => {
     });
 };
 
-describe("StepDrawer (README 4, R284)", () => {
+describe("StepDrawer", () => {
     afterEach(() => {
         cleanup();
     });
@@ -202,7 +202,7 @@ describe("StepDrawer (README 4, R284)", () => {
         expect(screen.getByText("Rule 1: the user was deleted.")).toBeDefined();
     });
 
-    it("shows the licence alert for an AI step without the licence (QBZ-47)", () => {
+    it("shows the licence alert for an AI step without the licence", () => {
         const { open } = createSetup(createAiStep({ id: "step-1" }), configured => {
             configured.editor.readOnly = true;
         });
@@ -220,7 +220,7 @@ describe("StepDrawer (README 4, R284)", () => {
         ).toBeDefined();
     });
 
-    it("asks before switching an automation that has settings, and switches on confirm (QBZ-14)", async () => {
+    it("asks before switching an automation that has settings, and switches on confirm", async () => {
         const { open, presenter } = createSetup(automationStep());
         act(() => {
             open("step-1");

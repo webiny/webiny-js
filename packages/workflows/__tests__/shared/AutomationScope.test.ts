@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { AutomationScope } from "~/shared/automation/AutomationScope.js";
 
-describe("AutomationScope (D35, R136)", () => {
+describe("AutomationScope", () => {
     it.each([
         { automation: ["*"], workflow: ["cms.article"], covered: true },
         { automation: ["*"], workflow: ["wb.page"], covered: true },

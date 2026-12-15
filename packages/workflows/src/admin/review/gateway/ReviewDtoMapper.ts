@@ -199,9 +199,7 @@ export class ReviewDtoMapper {
                 message: issue.message,
                 suggestion: issue.suggestion ?? null
             })),
-            assignments: dto.assignments
-                ? dto.assignments.map(ReviewDtoMapper.assignmentEntry)
-                : null
+            assignments: dto.assignments?.map(ReviewDtoMapper.assignmentEntry) ?? null
         };
     }
 

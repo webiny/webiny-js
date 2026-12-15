@@ -59,7 +59,7 @@ export interface StepRunPanelInput {
     info: ReviewStepRunInfo | null;
 }
 
-export const SKIPPED_PERSON_LABEL = "A person";
+const SKIPPED_PERSON_LABEL = "A person";
 
 export const STEP_RUN_PANEL_TITLE = "Background task";
 

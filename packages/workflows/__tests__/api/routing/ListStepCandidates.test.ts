@@ -1,28 +1,25 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
-import {
-    createRoutingContext,
-    LEGAL_TEAM_ID,
-    resetRoutingFakes
-} from "~tests/api/__helpers/routingContext.js";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { LEGAL_TEAM_ID } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
 import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
 import { FakeReviewTargetLoader } from "~tests/api/__helpers/FakeReviewTargetLoader.js";
-import {
-    readableUsers,
-    readChecks,
-    throwingReadChecks
-} from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
 import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
-import {
-    ARTICLE_MODEL,
-    createReviewStep,
-    createWorkflowValues,
-    editor,
-    expectOk,
-    requester,
-    REVIEW_TEAM_ID
-} from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
@@ -85,7 +82,7 @@ const setup = async () => {
     return { ...routing, listCandidates: container.resolve(ListStepCandidatesUseCase) };
 };
 
-describe("ListStepCandidatesUseCase (D97, D128, R120)", () => {
+describe("ListStepCandidatesUseCase", () => {
     beforeEach(() => {
         resetRoutingFakes();
         readableUsers.add("user-anna");
@@ -248,11 +245,11 @@ describe("ListStepCandidatesUseCase (D97, D128, R120)", () => {
         });
 
         expect(noWorkflow.error.code).toBe("Workflows/Workflow/NotFound");
-        expect(otherModel.error.code).toBe("Workflows/Review/Validation");
+        expect(otherModel.error.code).toBe("Workflows/Review/ValidationError");
         expect(otherModel.error.message).toBe(
             'The workflow "Article review" is not bound to the model "cms.recipe".'
         );
-        expect(noStep.error.code).toBe("Workflows/Review/Validation");
+        expect(noStep.error.code).toBe("Workflows/Review/ValidationError");
         expect(noStep.error.message).toBe(
             'Step "nope" does not exist in workflow "Article review".'
         );
@@ -278,7 +275,7 @@ describe("ListStepCandidatesUseCase (D97, D128, R120)", () => {
 
         const result = await container.resolve(ListStepCandidatesUseCase).execute(REQUEST_INPUT);
 
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(result.error.message).toBe('Step "Legal review" is not a review step.');
         expect(readChecks).toEqual([]);
     });
@@ -296,7 +293,7 @@ describe("ListStepCandidatesUseCase (D97, D128, R120)", () => {
 
         const result = await container.resolve(ListStepCandidatesUseCase).execute(REQUEST_INPUT);
 
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(result.error.message).toBe('Step "Legal review" does not allow picking a reviewer.');
         expect(readChecks).toEqual([]);
     });
@@ -321,7 +318,7 @@ describe("ListStepCandidatesUseCase (D97, D128, R120)", () => {
         );
         const cancelled = await listCandidates.execute({ reviewId: review.id, stepId: "legal" });
 
-        expect(noStep.error.code).toBe("Workflows/Review/Validation");
+        expect(noStep.error.code).toBe("Workflows/Review/ValidationError");
         expect(noStep.error.message).toBe('Step "nope" does not exist in this review.');
         expect(otherStep.error.code).toBe("Workflows/Review/StepNotCurrent");
         expect(cancelled.error.code).toBe("Workflows/Review/InvalidState");

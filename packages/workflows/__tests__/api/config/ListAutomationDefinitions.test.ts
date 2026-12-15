@@ -1,20 +1,20 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import type { Container } from "@webiny/feature/api";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
-import {
-    AnonymousIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
-import {
-    registerTestAutomation,
-    TEST_AUTOMATION_ID,
-    testAutomationSettingsSchema
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { testAutomationSettingsSchema } from "~tests/api/__helpers/TestAutomationDefinition.js";
 import { AutomationDefinition } from "~/api/features/automation/AutomationDefinition/index.js";
 import { WorkflowsPermissions } from "~/api/features/permissions/WorkflowsPermissions/index.js";
 import { ListAutomationDefinitionsUseCase } from "~/api/features/config/ListAutomationDefinitions/index.js";
@@ -64,7 +64,7 @@ const createListContext = async (params: CmsTestHandlerParams = {}) => {
     };
 };
 
-describe("ListAutomationDefinitionsUseCase (R138)", () => {
+describe("ListAutomationDefinitionsUseCase", () => {
     it("lists nothing when no automation is defined", async () => {
         const { listAutomations } = await createListContext({
             permissions: [{ name: "workflows", editor: true }]
@@ -114,7 +114,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
         expect(rows[0].settingsSchema.required ?? []).not.toContain("mode");
     });
 
-    it("returns the workflow persistence error when a schema cannot be converted (R87, R138)", async () => {
+    it("returns the workflow persistence error when a schema cannot be converted", async () => {
         const { listAutomations } = await createListContext({
             setup: container => {
                 captureLoggedErrors(container);
@@ -124,7 +124,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
 
         const result = await listAutomations.execute();
 
-        expect(result.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error.code).toBe("Workflows/Workflow/PersistenceError");
         expect(result.error.message).toBe(FIXED_MESSAGE);
         expect(PersistenceError.hasSource(result.error)).toBe(true);
         expect(loggedErrors).toEqual([]);
@@ -234,7 +234,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
         expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
-    it("returns the lookup error when the permission check throws (R87)", async () => {
+    it("returns the lookup error when the permission check throws", async () => {
         const { listAutomations } = await createListContext({
             setup: container => {
                 captureLoggedErrors(container);

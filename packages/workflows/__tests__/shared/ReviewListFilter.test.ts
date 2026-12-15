@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
@@ -28,15 +30,16 @@ describe("ReviewListFilter.isEmpty (B2 design 1)", () => {
     });
 });
 
-describe("ReviewListFilter.defaultSort (D119, B2 design 1)", () => {
+describe("ReviewListFilter.defaultSort", () => {
     const PAIRS = ALL_SCOPES.flatMap(scope =>
         ALL_STATES.map(state => {
             const oldestFirst =
                 scope === "pool" ||
                 (scope !== "myRequests" && (state === "inReview" || state === "failed"));
-            const expected: ReviewListSort = oldestFirst
-                ? "lastChangedOn_ASC"
-                : "lastChangedOn_DESC";
+            let expected: ReviewListSort = "lastChangedOn_DESC";
+            if (oldestFirst) {
+                expected = "lastChangedOn_ASC";
+            }
             return { scope, state, expected };
         })
     );

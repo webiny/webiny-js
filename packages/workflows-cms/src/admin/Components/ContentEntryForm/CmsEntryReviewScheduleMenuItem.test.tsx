@@ -44,7 +44,7 @@ describe("CmsEntryReviewScheduleMenuItem", () => {
     it.each([
         ["no workflow", NO_WORKFLOW],
         ["an approved review", APPROVED],
-        ["an unpublished revision with no review (Q19)", BOUND_UNPUBLISHED]
+        ["an unpublished revision with no review", BOUND_UNPUBLISHED]
     ])("keeps schedule for %s", async (_name, reviewVm) => {
         renderMenu({ reviewVm });
 

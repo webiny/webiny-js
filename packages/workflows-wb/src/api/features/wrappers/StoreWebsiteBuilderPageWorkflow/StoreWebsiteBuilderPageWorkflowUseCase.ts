@@ -6,11 +6,9 @@ import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
 import { StoreWorkflowUseCase } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
-import {
-    WorkflowNotFoundError,
-    WorkflowPersistenceError,
-    WorkflowValidationError
-} from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowNotFoundError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { WB_PAGES_ONLY } from "../shared/wbWorkflows.js";
 import { StoreWebsiteBuilderPageWorkflowUseCase as UseCase } from "./abstractions.js";
 

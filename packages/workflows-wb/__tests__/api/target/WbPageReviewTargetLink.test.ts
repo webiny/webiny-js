@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewTargetLink } from "@webiny/workflows/api/features/notifications/ReviewTargetLink/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 
@@ -9,7 +12,7 @@ beforeEach(async () => {
     links = context.container.resolveAll(ReviewTargetLink);
 });
 
-describe("WbPageReviewTargetLink (R195)", () => {
+describe("WbPageReviewTargetLink", () => {
     it("claims the wb.page namespace only", () => {
         expect(links.filter(item => item.canLink("wb.page"))).toHaveLength(1);
         expect(links.some(item => item.canLink("cms.article"))).toBe(false);

@@ -43,7 +43,7 @@ const transportFailure = (): DomainError => {
     return new DomainError({ message: "down" });
 };
 
-describe("StepDrawerPresenter: Test routing inputs and button (R300, Q59.2)", () => {
+describe("StepDrawerPresenter: Test routing inputs and button", () => {
     it("cannot run without a requester and shows the hint", () => {
         const { presenter } = createDrawerSetup([createTwoRulesStep()]);
 
@@ -105,7 +105,7 @@ describe("StepDrawerPresenter: Test routing inputs and button (R300, Q59.2)", ()
     });
 });
 
-describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () => {
+describe("StepDrawerPresenter: running a test", () => {
     it("shows Testing… and disables the button while running, then the result", async () => {
         const { presenter, editor } = openWithRequester();
         const slow = createResultDeferred<RoutingInspection>();
@@ -252,7 +252,7 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
     });
 });
 
-describe("StepDrawerPresenter: a result that is out of date (R300, Review Focus 6)", () => {
+describe("StepDrawerPresenter: a result that is out of date", () => {
     const edits: Array<[string, (presenter: StepDrawerPresenter.Interface) => void]> = [
         ["teams", presenter => editTeams(presenter, ["team-1", "team-2"])],
         ["strategy", presenter => editAssignment(presenter, { strategy: "leastLoaded" })],
@@ -325,14 +325,14 @@ describe("StepDrawerPresenter: a result that is out of date (R300, Review Focus 
     });
 });
 
-describe("StepDrawerPresenter: a failed test (R300, Q59.3, R306)", () => {
+describe("StepDrawerPresenter: a failed test", () => {
     it("shows the server message of a Validation error, clears the result and runs again on Try again", async () => {
         const { presenter, editor } = openWithRequester();
         await presenter.runTest();
         editor.inspectRouting.mockResolvedValue(
             Result.fail(
                 new DomainError({
-                    code: "Workflows/Workflow/Validation",
+                    code: "Workflows/Workflow/ValidationError",
                     message: "Choose who this rule assigns to.",
                     data: null
                 })
@@ -395,7 +395,7 @@ describe("StepDrawerPresenter: a builder that throws while running a test (final
     });
 });
 
-describe("StepDrawerPresenter: Test routing state per open step (R300, Review Focus 6)", () => {
+describe("StepDrawerPresenter: Test routing state per open step", () => {
     const twoPeopleSteps = () => {
         const second = createRoutingStep(
             [createStoredRule({ id: "r-9", target: { type: "user", id: "user-9" } })],

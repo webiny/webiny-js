@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
-import {
-    ReviewActiveOnTrashError,
-    ReviewPublishBlockedError,
-    ReviewTargetLockedError
-} from "~/api/domain/review/errors.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { ReviewActiveOnTrashError } from "~/api/domain/review/errors.js";
+import { ReviewPublishBlockedError } from "~/api/domain/review/errors.js";
+import { ReviewTargetLockedError } from "~/api/domain/review/errors.js";
 
 describe("Adapter errors", () => {
-    it("explains an update blocked by an active review (D62, D80)", () => {
+    it("explains an update blocked by an active review", () => {
         const error = new ReviewTargetLockedError({
             reviewId: "review-1",
             model: "cms.article",
@@ -28,7 +28,7 @@ describe("Adapter errors", () => {
         });
     });
 
-    it("explains a move blocked by an in-progress review (D84)", () => {
+    it("explains a move blocked by an in-progress review", () => {
         const error = new ReviewTargetLockedError({
             reviewId: "review-1",
             model: "wb.page",
@@ -42,7 +42,7 @@ describe("Adapter errors", () => {
         );
     });
 
-    it("explains a publish without an approved review (D79)", () => {
+    it("explains a publish without an approved review", () => {
         const missing = new ReviewPublishBlockedError({
             model: "cms.article",
             targetRevisionId: "article-1#0001",
@@ -71,7 +71,7 @@ describe("Adapter errors", () => {
         });
     });
 
-    it("explains a trash or delete refused while a review is in progress (D134)", () => {
+    it("explains a trash or delete refused while a review is in progress", () => {
         const review = {
             reviewId: "review-1",
             model: "cms.article",

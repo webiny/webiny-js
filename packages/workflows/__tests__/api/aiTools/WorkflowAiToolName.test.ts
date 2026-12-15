@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { WorkflowAiToolName } from "~/api/domain/aiTools/WorkflowAiToolName.js";
 
-describe("WorkflowAiToolName.isValid (R167)", () => {
+describe("WorkflowAiToolName.isValid", () => {
     it.each(["a", "readTarget", "updateTargetFields", "my_tool_2", "A", `a${"b".repeat(63)}`])(
         "accepts %s",
         name => {

@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewListRows } from "~/admin/review/domain/ReviewListRows.js";
 import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
 import { TargetReviewFacts } from "~/admin/review/presentation/targetReview/TargetReviewFacts.js";
@@ -13,7 +15,8 @@ import { REVIEW_LIST_STATES } from "~/admin/review/presentation/reviewList/revie
 import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewListRoute.js";
 import { ReviewListRowView } from "~/admin/review/presentation/reviewList/ReviewListRowView.js";
 import { ReviewDetailsViewModel } from "~/admin/review/presentation/reviewDetails/ReviewDetailsViewModel.js";
-import { createReview, createReviewWithFlags } from "~/admin/review/testing/reviewFixtures.js";
+import { createReview } from "~/admin/review/testing/reviewFixtures.js";
+import { createReviewWithFlags } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
 import { StepState } from "~/shared/review/StepState.js";

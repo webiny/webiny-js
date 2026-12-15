@@ -29,7 +29,7 @@ const aiStep = (
     });
 };
 
-describe("buildAiStepForm (R270, R275)", () => {
+describe("buildAiStepForm", () => {
     it("has the common fields, instructions, model, tools and Notify via, in order, with no tabs", () => {
         const form = createForm();
         const names = form.vm.layout.flatMap(node => {
@@ -76,7 +76,7 @@ describe("buildAiStepForm (R270, R275)", () => {
         expect(form.field("tools").vm.isList).toBe(true);
     });
 
-    it("requires instructions and a model with the design messages (QBZ-12)", async () => {
+    it("requires instructions and a model with the design messages", async () => {
         const form = createForm();
 
         expect(await form.field("instructions").validate({ force: true })).toBe(false);
@@ -93,11 +93,11 @@ describe("buildAiStepForm (R270, R275)", () => {
         expect(await form.field("model").validate({ force: true })).toBe(true);
     });
 
-    it("starts a new step with no model (QBZ-89)", () => {
+    it("starts a new step with no model", () => {
         expect(createForm().field("model").getValue()).toBeNull();
     });
 
-    it("validates instructions and model after each edit (QBZ-13)", async () => {
+    it("validates instructions and model after each edit", async () => {
         const form = createForm();
 
         form.field("instructions").vm.onChange("Check tone");
@@ -113,7 +113,7 @@ describe("buildAiStepForm (R270, R275)", () => {
         });
     });
 
-    it("disables every field when read-only (QBZ-47)", () => {
+    it("disables every field when read-only", () => {
         const readOnly = createForm(true);
 
         [
@@ -170,7 +170,7 @@ describe("getAiFormData", () => {
     });
 });
 
-describe("getAiStepPatch (R270, Review Focus 3)", () => {
+describe("getAiStepPatch", () => {
     it("writes exactly the AI config keys: instructions, model and tools", () => {
         const step = aiStep({
             instructions: "Check tone",
@@ -238,7 +238,7 @@ const MODELS: AiModel[] = [
 const RETIRED_WARNING =
     "The AI model “anthropic/gone” is no longer offered. Choose another model; until then this step fails when reached.";
 
-describe("getAiModelOptions (R275, QBZ-8, QBZ-89)", () => {
+describe("getAiModelOptions", () => {
     it("lists the models with the provider name as the description", () => {
         const result = AiStepForm.modelOptions({
             models: MODELS,
@@ -289,7 +289,7 @@ describe("getAiModelOptions (R275, QBZ-8, QBZ-89)", () => {
         expect(result.selected?.warning).toBeNull();
     });
 
-    it("shows a stored model the list does not offer as retired, with the warning (QBZ-8)", () => {
+    it("shows a stored model the list does not offer as retired, with the warning", () => {
         const result = AiStepForm.modelOptions({
             models: MODELS,
             loaded: true,

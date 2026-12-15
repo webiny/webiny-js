@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsGroup } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { ListGroupsUseCase } from "@webiny/api-headless-cms/features/contentModelGroup/ListGroups/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";

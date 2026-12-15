@@ -157,7 +157,7 @@ describe("ReviewWidgetPresenter", () => {
         expect(listReviews.execute).toHaveBeenCalledTimes(1);
     });
 
-    it("lists across apps: one call without an app, rows of both apps with their app labels (D1)", async () => {
+    it("lists across apps: one call without an app, rows of both apps with their app labels", async () => {
         const { presenter, listReviews, params } = setup("forMe");
         listReviews.execute.mockResolvedValue(
             page([
@@ -337,7 +337,7 @@ describe("ReviewWidgetPresenter", () => {
         await vi.waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(3));
     });
 
-    it("queues a signal that arrives while loading and refreshes once after the load (R210)", async () => {
+    it("queues a signal that arrives while loading and refreshes once after the load", async () => {
         const { presenter, activity, listReviews, params } = setup("forMe");
         const first = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(first.promise);

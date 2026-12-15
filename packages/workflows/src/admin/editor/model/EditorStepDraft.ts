@@ -316,12 +316,13 @@ export class EditorStepDraft {
         }
         const key = definition.keySetting;
         const stored = settings[key];
-        const value = Array.isArray(stored)
-            ? stored
-                  .map(EditorStepDraft.toDisplayValue)
-                  .filter(item => item !== "")
-                  .join(", ")
-            : EditorStepDraft.toDisplayValue(stored);
+        let value = EditorStepDraft.toDisplayValue(stored);
+        if (Array.isArray(stored)) {
+            value = stored
+                .map(EditorStepDraft.toDisplayValue)
+                .filter(item => item !== "")
+                .join(", ");
+        }
         if (value === "") {
             return null;
         }
@@ -410,10 +411,10 @@ export class EditorStepDraft {
             return [];
         }
         const current = AutomationConfig.read(step.config);
-        const baseline =
-            context.baselineStep === null
-                ? null
-                : AutomationConfig.read(context.baselineStep.config);
+        let baseline: ReturnType<typeof AutomationConfig.read> | null = null;
+        if (context.baselineStep !== null) {
+            baseline = AutomationConfig.read(context.baselineStep.config);
+        }
         const pristine =
             baseline !== null &&
             baseline.automationId === current.automationId &&

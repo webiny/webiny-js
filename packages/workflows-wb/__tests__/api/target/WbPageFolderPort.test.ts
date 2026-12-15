@@ -1,30 +1,33 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ReviewTargetFolderChain } from "@webiny/workflows/api/features/review/ReviewTargetFolderChain/index.js";
 import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { GetFolderUseCase } from "@webiny/api-aco/features/folder/GetFolder/index.js";
 import type { ReviewStepAssignmentConfig } from "@webiny/workflows/api/domain/workflow/types.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
 import { createPage } from "~tests/api/__helpers/pages.js";
-import { requestPageReview, storeWbWorkflowWithAssignment } from "~tests/api/__helpers/engine.js";
-import {
-    ADMIN,
-    NOBODY,
-    READER,
-    REQUESTER,
-    REVIEW_TEAM,
-    REVIEWER,
-    WB_READER,
-    WB_WRITER
-} from "~tests/api/__helpers/identities.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflowWithAssignment } from "~tests/api/__helpers/engine.js";
+import { ADMIN } from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEW_TEAM } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { createWbFolder, failFolderReads, registerAco } from "~tests/api/__helpers/aco.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { createWbFolder } from "~tests/api/__helpers/aco.js";
+import { failFolderReads } from "~tests/api/__helpers/aco.js";
+import { registerAco } from "~tests/api/__helpers/aco.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
 import { WbPageFolderExistsService } from "~/api/features/target/WbPageFolderExistsService/index.js";
 import { canUserReadInFolder } from "~tests/api/__helpers/userReadChecks.js";
 
@@ -88,7 +91,7 @@ describe("WB folder port", () => {
         throwingAccessChecks.clear();
     });
 
-    it("lists a page folder and its ancestors, nearest first (R114)", async () => {
+    it("lists a page folder and its ancestors, nearest first", async () => {
         const context = await createAcoContext();
         const { marketing, campaigns, spring } = await createPageFolders(context);
         const chain = getFolderChain(context);
@@ -123,7 +126,7 @@ describe("WB folder port", () => {
         expect(chain.canHandle("cms.article")).toBe(false);
     });
 
-    it("throws for a missing folder and a folder of another type (R116)", async () => {
+    it("throws for a missing folder and a folder of another type", async () => {
         const context = await createAcoContext();
         const articles = await createWbFolder(context, {
             title: "Articles",
@@ -140,7 +143,7 @@ describe("WB folder port", () => {
         ).rejects.toThrow(`Folder "${articles.id}" is not a Website Builder page folder.`);
     });
 
-    it("throws for an empty folder id or one with # before any read (R116)", async () => {
+    it("throws for an empty folder id or one with # before any read", async () => {
         const context = await createAcoContext({ legacyPlugins: [failFolderReads] });
         const chain = getFolderChain(context);
 
@@ -160,7 +163,7 @@ describe("WB folder port", () => {
         ).rejects.toThrow("Storage is down.");
     });
 
-    it("answers folder read access with the user's permissions (R121)", async () => {
+    it("answers folder read access with the user's permissions", async () => {
         const access = getReadAccess(await createAcoContext());
         folderLevels.set("folder-locked", new Map([[READER.id, "no-access"]]));
         folderLevels.set("root", new Map([[READER.id, "no-access"]]));
@@ -193,7 +196,7 @@ describe("WB folder port", () => {
         expect(canRead).toBe(false);
     });
 
-    it("denies another app's namespace and a throwing check (R50)", async () => {
+    it("denies another app's namespace and a throwing check", async () => {
         const access = getReadAccess(await createAcoContext());
         const ask = (model: string) => {
             return canUserReadInFolder(access, { userId: READER.id, model, folderId: "folder-1" });
@@ -224,7 +227,7 @@ describe("WB folder port", () => {
         expect(context.container.resolve(IdentityContext).getIdentity().id).toBe(READER.id);
     });
 
-    it("finds a page folder by id, without folder-level permissions (D69, R125)", async () => {
+    it("finds a page folder by id, without folder-level permissions", async () => {
         const admin = await createAcoContext();
         const { spring } = await createPageFolders(admin);
         folderLevels.set(
@@ -272,7 +275,7 @@ describe("WB folder rules in routing", () => {
         folderLevels.clear();
     });
 
-    it("routes a review of a page in a descendant folder to the rule's user (R113, R114)", async () => {
+    it("routes a review of a page in a descendant folder to the rule's user", async () => {
         const admin = await createUserContext({
             legacyPlugins: [registerAco, registerTestUsers],
             permissionsByIdentity: { [REVIEWER.id]: WB_READER }
@@ -301,7 +304,7 @@ describe("WB folder rules in routing", () => {
         }
     });
 
-    it("falls through to the pool when the folder chain read fails (R116)", async () => {
+    it("falls through to the pool when the folder chain read fails", async () => {
         const setup = await createUserContext({ legacyPlugins: [registerAco] });
         const { campaigns, spring } = await createPageFolders(setup);
         const admin = await createUserContext({

@@ -1,10 +1,8 @@
 import React from "react";
-import { Alert } from "@webiny/admin-ui";
-import { FormComponentLabel } from "@webiny/admin-ui";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
-import { STEP_FORM_MESSAGES } from "../../stepFormMessages.js";
 import { TEST_ROUTING_TAB_MESSAGES } from "./testRoutingMessages.js";
+import { PickerFailure } from "./PickerFailure.js";
 
 export interface TestRoutingPickerProps {
     value: string | null;
@@ -21,26 +19,6 @@ export interface TestRoutingInputsProps {
     requester: TestRoutingPickerProps;
     folder: TestRoutingPickerProps;
 }
-
-interface PickerFailureProps {
-    label: string;
-    retry(): void;
-}
-
-const PickerFailure = ({ label, retry }: PickerFailureProps) => {
-    return (
-        <div className={"w-full"}>
-            <FormComponentLabel text={label} />
-            <Alert
-                type={"danger"}
-                variant={"subtle"}
-                actions={<Alert.Action text={STEP_FORM_MESSAGES.tryAgain} onClick={retry} />}
-            >
-                {STEP_FORM_MESSAGES.optionsFailed}
-            </Alert>
-        </div>
-    );
-};
 
 export const TestRoutingInputs = (props: TestRoutingInputsProps) => {
     const { requester, folder } = props;

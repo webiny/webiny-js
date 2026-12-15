@@ -1,14 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    createAutomationStep,
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { createAutomationStep } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/api/__helpers/TestAutomationDefinition.js";
 import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
 import { automationStepConfigSchema } from "~/api/domain/automation/automationStepConfigSchema.js";
-import type { WorkflowStep, WorkflowValues } from "~/api/domain/workflow/types.js";
+import type { WorkflowStep } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 
 const setup = async (register: (container: Container) => void = () => {}) => {
@@ -24,7 +25,7 @@ const workflowWith = (step: WorkflowStep, models = ["cms.article"]): WorkflowVal
     return createWorkflowValues({ models, steps: [step] });
 };
 
-describe("AutomationStepType (R133, R137, R138)", () => {
+describe("AutomationStepType", () => {
     it("is registered next to review and describes itself", async () => {
         const stepType = await setup();
 
@@ -80,7 +81,7 @@ describe("AutomationStepType (R133, R137, R138)", () => {
 
             const result = stepType.validate({ step, workflow: workflowWith(step) });
 
-            expect(result.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result.error?.message).toBe('Step "Notify" needs an automation.');
         });
 
@@ -136,7 +137,7 @@ describe("AutomationStepType (R133, R137, R138)", () => {
 
             const result = stepType.validate({ step, workflow: workflowWith(step) });
 
-            expect(result.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result.error?.message).toMatch(
                 /^Step "Notify" settings are not valid: mode: .+\.$/
             );

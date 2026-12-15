@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { StepColourRules } from "./StepColourRules.js";
 
-describe("STEP_COLOURS (R273)", () => {
+describe("STEP_COLOURS", () => {
     it("lists the ten presets in the prototype's order as theme token strings", () => {
         expect(StepColourRules.PALETTE).toEqual([
             { label: "Orange", value: "var(--color-primary-500)" },
@@ -46,7 +46,7 @@ describe("isHexColour", () => {
     });
 });
 
-describe("isValidStepColour (R273)", () => {
+describe("isValidStepColour", () => {
     it("accepts a preset token string", () => {
         expect(StepColourRules.isValid("var(--color-primary-500)")).toBe(true);
     });

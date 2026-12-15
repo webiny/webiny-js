@@ -126,7 +126,7 @@ const conflictError: EditorErrorDto = {
 };
 
 describe("WorkflowEditorGateway", () => {
-    describe("routing by app (R347, R348)", () => {
+    describe("routing by app", () => {
         it.each(operationCases)(
             "$name goes to the CMS gateway for app cms",
             async operationCase => {
@@ -166,7 +166,7 @@ describe("WorkflowEditorGateway", () => {
             }
         );
 
-        it("uses the first registered gateway of an app registered twice, once (A114)", async () => {
+        it("uses the first registered gateway of an app registered twice, once", async () => {
             const first = createFakeEditorAppGateway("cms");
             const second = createFakeEditorAppGateway("cms");
             const firstWorkflow = createEditorWorkflowDto({ id: "workflow-first" });
@@ -181,7 +181,7 @@ describe("WorkflowEditorGateway", () => {
         });
     });
 
-    describe("the app gateway receives exactly its old parameters (R347)", () => {
+    describe("the app gateway receives exactly its old parameters", () => {
         it("listModels sends search, hasWorkflow, limit and after without the app", async () => {
             const cms = createFakeEditorAppGateway("cms");
             const gateway = createGateway([cms]);
@@ -213,7 +213,7 @@ describe("WorkflowEditorGateway", () => {
             expect(cms.deleteWorkflow).toHaveBeenCalledWith("workflow-2");
         });
 
-        it("storeWorkflow sends the data and the loaded savedOn string unchanged (D131)", async () => {
+        it("storeWorkflow sends the data and the loaded savedOn string unchanged", async () => {
             const cms = createFakeEditorAppGateway("cms");
             const gateway = createGateway([cms]);
 
@@ -270,7 +270,7 @@ describe("WorkflowEditorGateway", () => {
         });
     });
 
-    describe("unwrapping (R346)", () => {
+    describe("unwrapping", () => {
         it("returns the DTOs of the envelope as they are", async () => {
             const cms = createFakeEditorAppGateway("cms");
             const page = createWorkflowModelPageDto();
@@ -402,7 +402,7 @@ describe("WorkflowEditorGateway", () => {
             });
         });
 
-        it("throws the validation error of a store with the rule id the server named (R288)", async () => {
+        it("throws the validation error of a store with the rule id the server named", async () => {
             const data = {
                 stepId: "step-1",
                 field: "config.assignment.rules.target",
@@ -413,7 +413,7 @@ describe("WorkflowEditorGateway", () => {
             cms.storeWorkflow.mockResolvedValue({
                 data: null,
                 error: {
-                    code: "Workflows/Workflow/Validation",
+                    code: "Workflows/Workflow/ValidationError",
                     message: "The target team is not one of the step's reviewing teams.",
                     data
                 }
@@ -423,7 +423,7 @@ describe("WorkflowEditorGateway", () => {
             const promise = gateway.storeWorkflow(storeParams);
 
             await expect(promise).rejects.toMatchObject({
-                code: "Workflows/Workflow/Validation",
+                code: "Workflows/Workflow/ValidationError",
                 data
             });
         });

@@ -53,7 +53,7 @@ const sentList = (setup: ExclusionDialogSetup): WorkflowExclusion[] => {
     return data.exclusions ?? [];
 };
 
-describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
+describe("ExclusionDialogPresenter: Edit", () => {
     let setup: ExclusionDialogSetup;
 
     beforeEach(() => {
@@ -104,7 +104,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
         expect(setup.presenter.vm.user.value).toBe("user-ana");
     });
 
-    it("keeps the stored instant when the date is unchanged (D124)", async () => {
+    it("keeps the stored instant when the date is unchanged", async () => {
         openEdit(setup, {
             exclusions: [createAnaExclusion(), createBenExclusion()],
             userId: "user-ana"
@@ -168,7 +168,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
         expect(sentList(setup)[0].endsOn).toBeNull();
     });
 
-    it("replaces the entry in place and keeps the others in order (R318)", async () => {
+    it("replaces the entry in place and keeps the others in order", async () => {
         openEdit(setup, {
             exclusions: [createAnaExclusion(), createBenExclusion(), createCidExclusion()],
             userId: "user-ben"
@@ -184,7 +184,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
         ]);
     });
 
-    it("keeps an expired entry's past date and blocks only a changed past date (QBZ-30)", async () => {
+    it("keeps an expired entry's past date and blocks only a changed past date", async () => {
         openEdit(setup, { exclusions: [createCidExclusion()], userId: "user-cid" });
         expect(setup.presenter.vm.date).toBe("2026-10-10");
         expect(setup.presenter.vm.dateError).toBeNull();
@@ -212,7 +212,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
         });
     });
 
-    it("shows the deleted-user note, which wins over the expired note (R324)", () => {
+    it("shows the deleted-user note, which wins over the expired note", () => {
         openEdit(setup, {
             exclusions: [createCidExclusion()],
             userId: "user-cid",
@@ -225,7 +225,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
         });
     });
 
-    it("shows a deleted user as a muted, locked Deleted user (QBZ-91)", () => {
+    it("shows a deleted user as a muted, locked Deleted user", () => {
         openEdit(setup, {
             exclusions: [createBenExclusion()],
             userId: "user-ben",
@@ -241,7 +241,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
         expect(setup.presenter.vm.user.locked).toBe(true);
     });
 
-    it("saves a deleted user's entry with a changed reason and date (Q64)", async () => {
+    it("saves a deleted user's entry with a changed reason and date", async () => {
         openEdit(setup, {
             exclusions: [createAnaExclusion(), createBenExclusion()],
             userId: "user-ben",
@@ -258,7 +258,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
         ]);
     });
 
-    it("asks the page to open the Remove dialog for Remove entry (R324)", () => {
+    it("asks the page to open the Remove dialog for Remove entry", () => {
         const source = openEdit(setup, {
             exclusions: [createBenExclusion()],
             userId: "user-ben",
@@ -270,7 +270,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
         expect(source.openRemove).toHaveBeenCalledWith("user-ben");
     });
 
-    it("hands the saved record to the page without a user, toasts and closes (R327)", async () => {
+    it("hands the saved record to the page without a user, toasts and closes", async () => {
         const source = openEdit(setup, { exclusions: [createAnaExclusion()], userId: "user-ana" });
         const saved = { exclusions: [createAnaExclusion()] };
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.ok(saved));

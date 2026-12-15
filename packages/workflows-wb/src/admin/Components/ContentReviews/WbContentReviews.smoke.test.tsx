@@ -71,7 +71,7 @@ describe("WbContentReviews under the real admin and router configs", () => {
         cleanup();
     });
 
-    it("registers the route and the menu item, and no widget: the dashboard widgets are shared (D1)", async () => {
+    it("registers the route and the menu item, and no widget: the dashboard widgets are shared", async () => {
         const container = new Container();
         container.registerInstance(WbReviewContentAdapter, {} as unknown as IReviewContentAdapter);
         container.registerInstance(WbReviewRowProvider, {

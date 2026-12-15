@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import {
-    ReviewEntryMapper,
-    type ReviewEntryStep,
-    type ReviewEntryValues
-} from "~/api/features/review/shared/ReviewEntryMapper.js";
+import { ReviewEntryMapper } from "~/api/features/review/shared/ReviewEntryMapper.js";
+import { type ReviewEntryStep } from "~/api/features/review/shared/ReviewEntryMapper.js";
+import { type ReviewEntryValues } from "~/api/features/review/shared/ReviewEntryMapper.js";
 import type { ReviewStepRun } from "~/api/domain/review/types.js";
 import { ReviewTitleSortKey } from "~/api/features/review/shared/ReviewTitleSortKey.js";
 import { createAiIssue } from "~tests/api/__helpers/fixtures.js";
@@ -25,7 +25,7 @@ const toEntry = (values: ReviewEntryValues): CmsEntry<ReviewEntryValues> => {
     } as unknown as CmsEntry<ReviewEntryValues>;
 };
 
-describe("ReviewEntryMapper step run data (R139)", () => {
+describe("ReviewEntryMapper step run data", () => {
     it("maps the task id and the runs both ways", () => {
         const runs: ReviewStepRun[] = [
             {
@@ -108,23 +108,24 @@ describe("ReviewEntryMapper step run data (R139)", () => {
 
     it("reads storage dates as ISO strings and storage nulls as null", () => {
         const values = ReviewEntryMapper.toValues(toSaveData(createRequestedReview()));
-        const steps = values.steps?.map((step, index) =>
-            index === 0
-                ? {
-                      ...step,
-                      taskId: "",
-                      runs: [
-                          {
-                              taskId: "",
-                              startedOn: new Date(NOW),
-                              finishedOn: new Date(LATER),
-                              outcome: "",
-                              reason: ""
-                          }
-                      ]
-                  }
-                : step
-        ) as ReviewEntryStep[];
+        const steps = values.steps?.map((step, index) => {
+            if (index === 0) {
+                return {
+                    ...step,
+                    taskId: "",
+                    runs: [
+                        {
+                            taskId: "",
+                            startedOn: new Date(NOW),
+                            finishedOn: new Date(LATER),
+                            outcome: "",
+                            reason: ""
+                        }
+                    ]
+                };
+            }
+            return step;
+        }) as ReviewEntryStep[];
 
         const read = ReviewEntryMapper.fromEntry(toEntry({ ...values, steps }));
 
@@ -135,7 +136,7 @@ describe("ReviewEntryMapper step run data (R139)", () => {
     });
 });
 
-describe("ReviewEntryMapper step issues (R171)", () => {
+describe("ReviewEntryMapper step issues", () => {
     it("maps the issues both ways", () => {
         const issues = [
             createAiIssue(),
@@ -190,27 +191,28 @@ describe("ReviewEntryMapper step issues (R171)", () => {
 
     it("reads storage nulls and empty strings of the optional fields as null", () => {
         const values = ReviewEntryMapper.toValues(toSaveData(createRequestedReview()));
-        const steps = values.steps?.map((step, index) =>
-            index === 0
-                ? {
-                      ...step,
-                      issues: [
-                          {
-                              fieldPath: "",
-                              severity: "error",
-                              message: "Broken.",
-                              suggestion: ""
-                          },
-                          {
-                              fieldPath: null,
-                              severity: "info",
-                              message: "Fine.",
-                              suggestion: null
-                          }
-                      ]
-                  }
-                : step
-        ) as ReviewEntryStep[];
+        const steps = values.steps?.map((step, index) => {
+            if (index === 0) {
+                return {
+                    ...step,
+                    issues: [
+                        {
+                            fieldPath: "",
+                            severity: "error",
+                            message: "Broken.",
+                            suggestion: ""
+                        },
+                        {
+                            fieldPath: null,
+                            severity: "info",
+                            message: "Fine.",
+                            suggestion: null
+                        }
+                    ]
+                };
+            }
+            return step;
+        }) as ReviewEntryStep[];
 
         const read = ReviewEntryMapper.fromEntry(toEntry({ ...values, steps }));
 
@@ -221,7 +223,7 @@ describe("ReviewEntryMapper step issues (R171)", () => {
     });
 });
 
-describe("ReviewEntryMapper cancelledBy (R252, A91)", () => {
+describe("ReviewEntryMapper cancelledBy", () => {
     it("maps the cancelling actor both ways, with and without an identity type", () => {
         const withIdentityType = toSaveData(createRequestedReview());
         withIdentityType.state = "cancelled";

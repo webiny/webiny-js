@@ -265,7 +265,7 @@ describe("RoutingRulesRenderer: the cards", () => {
     });
 });
 
-describe("RoutingRulesRenderer: add (R294, R296)", () => {
+describe("RoutingRulesRenderer: add", () => {
     afterEach(() => {
         cleanup();
     });
@@ -342,7 +342,7 @@ describe("RoutingRulesRenderer: add (R294, R296)", () => {
     });
 });
 
-describe("RoutingRulesRenderer: move (R294, R313, Q59.4)", () => {
+describe("RoutingRulesRenderer: move", () => {
     afterEach(() => {
         cleanup();
     });
@@ -442,7 +442,7 @@ describe("RoutingRulesRenderer: move (R294, R313, Q59.4)", () => {
     });
 });
 
-describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
+describe("RoutingRulesRenderer: delete and edit", () => {
     afterEach(() => {
         cleanup();
     });
@@ -583,7 +583,7 @@ describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
     });
 });
 
-describe("RoutingRulesRenderer: read-only (R309)", () => {
+describe("RoutingRulesRenderer: read-only", () => {
     afterEach(() => {
         cleanup();
     });

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
 import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
@@ -48,7 +50,7 @@ const names = (rows: NamedRow[] | undefined): string[] => {
 };
 
 describe("CMS workflows GraphQL and the license", () => {
-    it("adds every CMS operation with the advancedPublishingWorkflow license (R88)", async () => {
+    it("adds every CMS operation with the advancedPublishingWorkflow license", async () => {
         const client = createGraphQLClient();
 
         const body = await client(ROOT_FIELDS);
@@ -60,7 +62,7 @@ describe("CMS workflows GraphQL and the license", () => {
         expect(body.data.envelope).toEqual({ name: "CmsEntryReviewListResponse" });
     });
 
-    it("adds nothing without the advancedPublishingWorkflow license (R100)", async () => {
+    it("adds nothing without the advancedPublishingWorkflow license", async () => {
         const license = createTestWcpLicense();
         license.package.features[PROJECT_PACKAGE_FEATURE_NAME.APW] = { enabled: false };
         const client = createGraphQLClient({ testProjectLicense: license });

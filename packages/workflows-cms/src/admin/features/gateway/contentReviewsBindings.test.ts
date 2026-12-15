@@ -99,7 +99,7 @@ describe("CmsReviewFeature Content Reviews registrations", () => {
         expect(rowProvider).toBe(container.resolve(CmsReviewRowProvider));
     });
 
-    it("registers a notification handler that handles cms messages and ignores wb messages (R223)", async () => {
+    it("registers a notification handler that handles cms messages and ignores wb messages", async () => {
         const container = createContainer();
         CmsReviewFeature.register(container);
 
@@ -116,7 +116,7 @@ describe("CmsReviewFeature Content Reviews registrations", () => {
         expect(handle).toHaveBeenCalledTimes(1);
     });
 
-    it("registers a change message handler that signals cms frames and ignores wb frames (R260)", async () => {
+    it("registers a change message handler that signals cms frames and ignores wb frames", async () => {
         const container = createContainer();
         CmsReviewFeature.register(container);
 
@@ -137,7 +137,7 @@ describe("CmsReviewFeature Content Reviews registrations", () => {
         expect(notify).toHaveBeenCalledTimes(1);
     });
 
-    it("shows no toast for a change message and signals nothing for a notification (R253)", async () => {
+    it("shows no toast for a change message and signals nothing for a notification", async () => {
         const container = createContainer();
         CmsReviewFeature.register(container);
 

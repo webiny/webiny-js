@@ -94,7 +94,7 @@ describe("PageReviewBar", () => {
         expect(wrapper.getAttribute("data-affects-preview")).toBe("height");
     });
 
-    it("initialises the presenter with the target, the context and a page content reloader (R262)", () => {
+    it("initialises the presenter with the target, the context and a page content reloader", () => {
         const { presenter } = mountBar();
 
         expect(presenter.init).toHaveBeenCalledTimes(1);

@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { ReviewToastCopy } from "./ReviewToastCopy.js";
 
-describe("ReviewToastCopy.of (QBZ-93, QBZ-82)", () => {
+describe("ReviewToastCopy.of", () => {
     it("requested: names the first step", () => {
         expect(
             ReviewToastCopy.of({
@@ -33,7 +33,7 @@ describe("ReviewToastCopy.of (QBZ-93, QBZ-82)", () => {
         });
     });
 
-    it("restarted: names the step and says it is running again (QBZ-93)", () => {
+    it("restarted: names the step and says it is running again", () => {
         expect(
             ReviewToastCopy.of({
                 kind: "restarted",

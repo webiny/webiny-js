@@ -1,5 +1,7 @@
 import { AutomationSettings } from "~/api/domain/automation/AutomationSettings.js";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import type { Container } from "@webiny/feature/api";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
@@ -9,12 +11,12 @@ import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import { AutomationDefinition } from "~/api/features/automation/AutomationDefinition/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import {
-    createAutomationStep,
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
-import { createReviewStep, createWorkflowValues, editor } from "~tests/api/__helpers/fixtures.js";
+import { createAutomationStep } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
 
 class TransformAutomation implements AutomationDefinition.Interface {
     public readonly id = "transform-automation";
@@ -44,7 +46,7 @@ const setup = async (register: (container: Container) => void = () => {}) => {
     };
 };
 
-describe("StoreWorkflowUseCase: automation steps (D35, D37, R137)", () => {
+describe("StoreWorkflowUseCase: automation steps", () => {
     it("stores a workflow with an automation step and keeps the settings as entered", async () => {
         const { store, getWorkflow } = await setup(container => registerTestAutomation(container));
 
@@ -105,7 +107,7 @@ describe("StoreWorkflowUseCase: automation steps (D35, D37, R137)", () => {
 
         const result = await store([createAutomationStep({ id: "notify", title: "Notify" })]);
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             `Step "Notify" uses the automation "${TEST_AUTOMATION_ID}", which is not defined.`
         );
@@ -132,7 +134,7 @@ describe("StoreWorkflowUseCase: automation steps (D35, D37, R137)", () => {
             createAutomationStep({ id: "notify", title: "Notify", settings: { mode: "explode" } })
         ]);
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toMatch(/^Step "Notify" settings are not valid: mode: /);
     });
 

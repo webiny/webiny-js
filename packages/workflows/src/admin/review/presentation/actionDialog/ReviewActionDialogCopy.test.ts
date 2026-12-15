@@ -39,7 +39,7 @@ const restartCopy = (step: ReviewStep) => {
     });
 };
 
-describe("ReviewActionDialogCopy.of: restart (R266, R264)", () => {
+describe("ReviewActionDialogCopy.of: restart", () => {
     it("shows the title, the buttons and no comment field", () => {
         const copy = restartCopy(failedStep());
 
@@ -65,7 +65,7 @@ describe("ReviewActionDialogCopy.of: restart (R266, R264)", () => {
         );
     });
 
-    it("uses the time-only text without a reason (R264)", () => {
+    it("uses the time-only text without a reason", () => {
         expect(restartCopy(failedStep({ comment: null })).body).toBe(
             `Last attempt failed at 10:20. ${SUFFIX}`
         );

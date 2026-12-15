@@ -1,8 +1,6 @@
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
-import {
-    REVIEW_NOTIFICATIONS_TASK_DEFINITION_ID,
-    REVIEW_NOTIFICATIONS_TASK_MAX_ITERATIONS
-} from "~/api/features/notifications/shared/constants.js";
+import { REVIEW_NOTIFICATIONS_TASK_DEFINITION_ID } from "~/api/features/notifications/shared/constants.js";
+import { REVIEW_NOTIFICATIONS_TASK_MAX_ITERATIONS } from "~/api/features/notifications/shared/constants.js";
 import { ReviewNotificationsTaskHandler } from "./ReviewNotificationsTaskHandler.js";
 
 class ReviewNotificationsTaskDefinitionImpl implements TaskDefinition.Interface {

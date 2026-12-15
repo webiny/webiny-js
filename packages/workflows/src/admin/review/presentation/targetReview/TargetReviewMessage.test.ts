@@ -135,7 +135,7 @@ describe("TargetReviewMessage.of", () => {
         });
     });
 
-    it("names the viewer's own teams among the step's teams joined with 'and' (QBZ-25, R232)", () => {
+    it("names the viewer's own teams among the step's teams joined with 'and'", () => {
         const review = createReview({
             currentStepState: StepState.Awaiting,
             steps: [
@@ -196,7 +196,7 @@ describe("TargetReviewMessage.of", () => {
         expect(message.message).toBe("Luka Perić is reviewing this step.");
     });
 
-    it("reads '{Step} failed.' for a failed step without a reason (R263, R264)", () => {
+    it("reads '{Step} failed.' for a failed step without a reason", () => {
         const owner = createActor({ type: "automation", displayName: "Send webhook" });
         const review = createReview({
             currentStepId: "step-1",
@@ -288,7 +288,7 @@ describe("TargetReviewMessage.of", () => {
     });
 });
 
-describe("TargetReviewMessage.of, running and failed steps (R263)", () => {
+describe("TargetReviewMessage.of, running and failed steps", () => {
     const reviewWith = (step: ReturnType<typeof createStep>) => {
         return createReview({
             currentStepId: step.id,

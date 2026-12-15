@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import React, { Suspense } from "react";
+import React from "react";
+import { Suspense } from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -84,12 +85,14 @@ const Probe = () => {
         return { name: item.route.name, element: item.element };
     });
     captured.menus = adminConfig.menus.map(menu => {
+        let element: React.ReactElement<Record<string, unknown>> | undefined;
+        if (React.isValidElement<Record<string, unknown>>(menu.element)) {
+            element = menu.element;
+        }
         return {
             name: menu.name,
             parent: menu.parent ?? null,
-            element: React.isValidElement<Record<string, unknown>>(menu.element)
-                ? menu.element
-                : undefined
+            element
         };
     });
     const routeNames = captured.routes.map(item => item.name);
@@ -169,7 +172,7 @@ describe("WebsiteBuilderWorkflowsMenu", () => {
         expect(menu?.element?.props.to).toBe("/website-builder/workflows");
     });
 
-    it("gives the view the WB review use cases and the WB adapter, no editor use cases (R353)", async () => {
+    it("gives the view the WB review use cases and the WB adapter, no editor use cases", async () => {
         const result = await mount();
         const route = result.routes.find(item => item.name === "WebsiteBuilder/PageWorkflow");
         if (!route) {

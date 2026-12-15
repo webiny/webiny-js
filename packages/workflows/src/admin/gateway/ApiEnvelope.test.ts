@@ -8,7 +8,7 @@ import { ApiEnvelope } from "./ApiEnvelope.js";
 
 const isBoolean = (data: boolean | null | undefined): data is boolean => typeof data === "boolean";
 
-describe("ApiEnvelope.data (R346)", () => {
+describe("ApiEnvelope.data", () => {
     it("returns the envelope's data", async () => {
         const { data } = await ApiEnvelope.data(async () => ({ data: [1, 2], error: null }));
 
@@ -32,7 +32,7 @@ describe("ApiEnvelope.data (R346)", () => {
         const promise = ApiEnvelope.data(async () => ({
             data: null,
             error: {
-                code: "Workflows/Workflow/Validation",
+                code: "Workflows/Workflow/ValidationError",
                 message: "Step needs a title.",
                 data: { stepId: "step-1", field: "title", workflowId: null, ruleId: "r-1" }
             }
@@ -40,7 +40,7 @@ describe("ApiEnvelope.data (R346)", () => {
 
         await expect(promise).rejects.toBeInstanceOf(GatewayError);
         await expect(promise).rejects.toMatchObject({
-            code: "Workflows/Workflow/Validation",
+            code: "Workflows/Workflow/ValidationError",
             message: "Step needs a title.",
             data: { stepId: "step-1", field: "title", workflowId: null, ruleId: "r-1" }
         });

@@ -298,7 +298,7 @@ describe("AiStepType (R164, R165, R166)", () => {
 
             const result = stepType.validate(paramsFor(step));
 
-            expect(result.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result.error?.message).toBe('Step "AI check" needs instructions.');
         });
 
@@ -349,7 +349,7 @@ describe("AiStepType (R164, R165, R166)", () => {
 
             const result = stepType.validate(paramsFor(step));
 
-            expect(result.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result.error?.message).toBe(
                 'Step "AI check" uses the AI tool "ghostTool", which is not defined.'
             );
@@ -420,7 +420,7 @@ describe("AiStepType (R164, R165, R166)", () => {
 
             const result = await stepType.checkConfig?.(paramsFor(step));
 
-            expect(result?.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result?.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result?.error?.message).toBe(
                 `Step "AI check" uses the model "${model}", which is not available.`
             );
@@ -431,7 +431,7 @@ describe("AiStepType (R164, R165, R166)", () => {
 
             const result = await stepType.checkConfig?.(paramsFor(createAiStep()));
 
-            expect(result?.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result?.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result?.error?.message).toBe(
                 'Step "AI check" could not be checked: the configured AI models could not be loaded.'
             );

@@ -60,7 +60,7 @@ const createThree = (): WorkflowExclusion[] => {
     return [createCidExclusion(), createAnaExclusion(), createBenExclusion()];
 };
 
-describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
+describe("ExclusionsPagePresenter: rows", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.setSystemTime(EXCLUSIONS_NOW);
@@ -157,7 +157,7 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
         expect(cid.untilLabel).toBe("End of 10 Oct 2026");
     });
 
-    it("shows the end in the viewer's zone (D110, QBZ-95)", async () => {
+    it("shows the end in the viewer's zone", async () => {
         const { presenter } = await createReadyPage(createThree(), NEW_YORK);
 
         const ana = presenter.vm.rows.find(row => row.userId === "user-ana");
@@ -177,7 +177,7 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
         expect(presenter.vm.rows.map(row => row.statusLabel)).toEqual(["Expired"]);
     });
 
-    it("sorts by the name once one is known (Q66)", async () => {
+    it("sorts by the name once one is known", async () => {
         const { presenter } = await createReadyPage(createThree());
         const zed = createWorkflowUserSummary({ id: "user-zed", displayName: "Aaron Zec" });
         const exclusions = [...createThree(), { userId: "user-zed", reason: null, endsOn: null }];
@@ -262,7 +262,7 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
         });
     });
 
-    it("shows `No exclusions` with Add on an empty Active tab (B27)", async () => {
+    it("shows `No exclusions` with Add on an empty Active tab", async () => {
         const { presenter } = await createReadyPage([createCidExclusion()]);
 
         expect(presenter.vm.empty).toEqual({
@@ -288,7 +288,7 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
     });
 });
 
-describe("ExclusionRow.toVm (R323, QBZ-91)", () => {
+describe("ExclusionRow.toVm", () => {
     it("mutes a deleted user's row and adds the sub line", () => {
         const row = ExclusionRow.toVm(
             createAnaExclusion(),

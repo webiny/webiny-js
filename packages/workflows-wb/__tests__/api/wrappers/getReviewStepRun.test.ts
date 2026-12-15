@@ -1,39 +1,43 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
-import type { ReviewData, ReviewStepRun } from "@webiny/workflows/api/domain/review/types.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { ReviewStepRun } from "@webiny/workflows/api/domain/review/types.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import { requestPageReview, STEP_ID, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
-import { FAILED_REASON, seedFailedAutomationStep } from "~tests/api/__helpers/seeds.js";
-import {
-    EDITOR,
-    REASSIGNER,
-    REQUESTER,
-    REVIEWER,
-    WB_READER,
-    WB_WRITER,
-    WORKFLOWS_EDITOR,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/identities.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { FAILED_REASON } from "~tests/api/__helpers/seeds.js";
+import { seedFailedAutomationStep } from "~tests/api/__helpers/seeds.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
 import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
-import {
-    putScriptedTask,
-    registerScriptedGetTask,
-    resetScriptedTasks,
-    scriptedTaskReads
-} from "~tests/api/__helpers/ScriptedGetTask.js";
+import { putScriptedTask } from "~tests/api/__helpers/ScriptedGetTask.js";
+import { registerScriptedGetTask } from "~tests/api/__helpers/ScriptedGetTask.js";
+import { resetScriptedTasks } from "~tests/api/__helpers/ScriptedGetTask.js";
+import { scriptedTaskReads } from "~tests/api/__helpers/ScriptedGetTask.js";
 import { AuthorizedGetReviewStepRunUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReviewStepRun/index.js";
 
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...WB_READER];
@@ -116,7 +120,7 @@ const readStepRun = (context: CmsContext, reviewId: string, taskId: string) => {
         .execute({ reviewId, stepId: STEP_ID, taskId });
 };
 
-describe("WB step run wrapper (R257, R258)", () => {
+describe("WB step run wrapper", () => {
     beforeEach(() => {
         engineCalls.length = 0;
         resetScriptedTasks();
@@ -242,17 +246,17 @@ describe("WB step run wrapper (R257, R258)", () => {
         expect(scriptedTaskReads.ids).toEqual([CURRENT_TASK_ID]);
     });
 
-    it("fails with a persistence error when the task read throws (R87)", async () => {
+    it("fails with a persistence error when the task read throws", async () => {
         const { review } = await createScenario();
         scriptedTaskReads.failure = new Error("The task store is down.");
         const editor = await asUser(EDITOR, EDITOR_PERMISSIONS);
 
         const result = await readStepRun(editor, review.id, CURRENT_TASK_ID);
 
-        expect(result.error?.code).toBe("Workflows/Review/Persistence");
+        expect(result.error?.code).toBe("Workflows/Review/PersistenceError");
     });
 
-    it("never returns the task's raw error, input or output (R146)", async () => {
+    it("never returns the task's raw error, input or output", async () => {
         const { review } = await createScenario();
         putScriptedTask(CURRENT_TASK_ID, {
             status: TaskDataStatus.FAILED,

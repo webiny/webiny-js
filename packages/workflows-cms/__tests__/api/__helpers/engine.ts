@@ -1,4 +1,5 @@
-import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
@@ -7,8 +8,13 @@ import { StartReviewStepUseCase } from "@webiny/workflows/api/features/review/St
 import { ApproveReviewStepUseCase } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
 import { RejectReviewStepUseCase } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
 import { CancelReviewUseCase } from "@webiny/workflows/api/features/review/CancelReview/index.js";
-import { AUTHOR_NAMESPACE, expectOk, getAuthorModel } from "./entries.js";
-import { REQUESTER, REVIEW_TEAM, REVIEWER, toActor } from "./identities.js";
+import { AUTHOR_NAMESPACE } from "./entries.js";
+import { expectOk } from "./entries.js";
+import { getAuthorModel } from "./entries.js";
+import { REQUESTER } from "./identities.js";
+import { REVIEW_TEAM } from "./identities.js";
+import { REVIEWER } from "./identities.js";
+import { toActor } from "./identities.js";
 
 export const STEP_ID = "step-1";
 

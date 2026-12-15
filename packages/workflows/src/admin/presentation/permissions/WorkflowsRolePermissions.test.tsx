@@ -87,7 +87,7 @@ const LEVEL_NOTES = [
 
 const AACL_ALERT_TITLE = "Advanced Access Control Layer (AACL) not activated";
 
-describe("WorkflowsRolePermissions (R333)", () => {
+describe("WorkflowsRolePermissions", () => {
     it("shows the labelled level control, No access, its note and the reviewing note for a role without workflows entries", () => {
         const onChange = renderGroup([{ name: "cms.*" }]);
 
@@ -178,7 +178,7 @@ describe("WorkflowsRolePermissions (R333)", () => {
         expect("reassign" in entry).toBe(false);
     });
 
-    it("keeps the other keys of the workflows entry on Custom (Q68.5)", () => {
+    it("keeps the other keys of the workflows entry on Custom", () => {
         const onChange = renderGroup([{ name: "workflows", editor: true, teams: ["t1"] }]);
 
         fireEvent.click(screen.getByRole("checkbox", { name: "Reassign and operate" }));

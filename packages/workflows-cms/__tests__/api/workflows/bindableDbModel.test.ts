@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__handler/context.js";
-import { createWorkflowValues, storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { createWorkflowValues } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
 import { createDbModel } from "~tests/api/__helpers/dbModels.js";
 import { EDITOR } from "~tests/api/__helpers/identities.js";
 import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
 
-describe("Bindable check on a database model (R38 carry-over)", () => {
+describe("Bindable check on a database model", () => {
     it("fails validation for a workflow editor without read access to the model", async () => {
         const admin = createContextHandler();
         await createDbModel(await admin.context(), "book");
@@ -17,7 +20,7 @@ describe("Bindable check on a database model (R38 carry-over)", () => {
         );
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe('You don\'t have access to the model "book".');
     });
 });

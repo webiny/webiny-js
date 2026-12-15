@@ -1,43 +1,46 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import { createAuthorEntry, createModelEntry, expectOk } from "~tests/api/__helpers/entries.js";
-import { requestEntryReview, startEntryReview } from "~tests/api/__helpers/engine.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
-import {
-    NOBODY,
-    OTHER_REVIEWER,
-    READER,
-    REASSIGNER,
-    REQUESTER,
-    REVIEWER,
-    WRITER
-} from "~tests/api/__helpers/identities.js";
-import {
-    CMS_ENTRY_READER_WITHOUT_MODEL,
-    CMS_OWN_WRITER,
-    CMS_READER,
-    CMS_READER_WITHOUT_GROUP_READ,
-    CMS_WRITER,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/permissions.js";
-import {
-    folderLevels,
-    folderPermissionLists
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { createModelEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { startEntryReview } from "~tests/api/__helpers/engine.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { OTHER_REVIEWER } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WRITER } from "~tests/api/__helpers/identities.js";
+import { CMS_ENTRY_READER_WITHOUT_MODEL } from "~tests/api/__helpers/permissions.js";
+import { CMS_OWN_WRITER } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER_WITHOUT_GROUP_READ } from "~tests/api/__helpers/permissions.js";
+import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/permissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderPermissionLists } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { createWbReview } from "~tests/api/__helpers/wbReview.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import { scriptTargetReads, targetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
-import {
-    cmsEntryReads,
-    countCmsEntryReads,
-    resetCmsEntryReads
-} from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { targetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { cmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { countCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { resetCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { throwOnListModels } from "~tests/api/__helpers/ThrowingListModels.js";
 import { failListModels } from "~tests/api/__helpers/FailingListModels.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
-import { seedFailedStep, seedReviewOnTarget } from "~tests/api/__helpers/seeds.js";
+import { seedFailedStep } from "~tests/api/__helpers/seeds.js";
+import { seedReviewOnTarget } from "~tests/api/__helpers/seeds.js";
 import { ListCmsEntryReviewsUseCase } from "~/api/features/wrappers/ListCmsEntryReviews/index.js";
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
@@ -83,7 +86,7 @@ describe("CMS review list wrapper", () => {
         folderPermissionLists.count = 0;
     });
 
-    it("lists the pool with the viewer's flags per row (A43)", async () => {
+    it("lists the pool with the viewer's flags per row", async () => {
         const { review, lockedReview } = await createScenario();
         const reviewer = await createUserContext({ identity: REVIEWER, permissions: CMS_READER });
 
@@ -152,7 +155,7 @@ describe("CMS review list wrapper", () => {
         expect(page.items.every(item => item.flags.canCancel)).toBe(true);
     });
 
-    it("does not list the reviews of another app (R46)", async () => {
+    it("does not list the reviews of another app", async () => {
         const { review, lockedReview } = await createScenario();
         await createWbReview();
         const requester = await createUserContext({
@@ -168,7 +171,7 @@ describe("CMS review list wrapper", () => {
         );
     });
 
-    it("lists only the given model and returns an empty page for a model it cannot list (R94)", async () => {
+    it("lists only the given model and returns an empty page for a model it cannot list", async () => {
         const { review, lockedReview } = await createScenario();
         const requester = await createCountingContext({
             identity: REQUESTER,
@@ -204,7 +207,7 @@ describe("CMS review list wrapper", () => {
         expect(page.items.map(item => item.review.id)).toEqual([lockedReview.id]);
     });
 
-    it("lists in all only the reviews that involve a viewer without reassign (B7)", async () => {
+    it("lists in all only the reviews that involve a viewer without reassign", async () => {
         const { review, lockedReview } = await createScenario();
         const reviewer = await createUserContext({ identity: REVIEWER, permissions: CMS_READER });
         const requester = await createUserContext({
@@ -223,7 +226,7 @@ describe("CMS review list wrapper", () => {
         expect(await listAll(reader)).toEqual([]);
     });
 
-    it("lists failed AI and automation steps for a viewer with reassign (D112)", async () => {
+    it("lists failed AI and automation steps for a viewer with reassign", async () => {
         const { admin, review } = await createScenario();
         await seedFailedStep(admin, review);
         const reassigner = await createUserContext({
@@ -268,7 +271,7 @@ describe("CMS review list wrapper", () => {
         expect(engineCalls).not.toContain("ListReviews");
     });
 
-    it("fails with a persistence error when the viewer's permissions fail to load (R87)", async () => {
+    it("fails with a persistence error when the viewer's permissions fail to load", async () => {
         await createScenario();
         const reviewer = await createCountingContext({
             identity: REVIEWER,
@@ -278,7 +281,7 @@ describe("CMS review list wrapper", () => {
 
         const result = await list(reviewer, { scope: "pool" });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("ListReviews");
     });
 
@@ -292,7 +295,7 @@ describe("CMS review list wrapper", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails with a persistence error when the model list throws (R87)", async () => {
+    it("fails with a persistence error when the model list throws", async () => {
         await createScenario();
         const reviewer = await createCountingContext({
             identity: REVIEWER,
@@ -302,7 +305,7 @@ describe("CMS review list wrapper", () => {
 
         const result = await list(reviewer, { scope: "pool" });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("ListReviews");
     });
 
@@ -445,7 +448,7 @@ describe("CMS review list wrapper", () => {
         expect(engineCalls).not.toContain("ListReviews");
     });
 
-    it("lists with a fixed number of storage reads and no target read, whatever the number of rows (Q78)", async () => {
+    it("lists with a fixed number of storage reads and no target read, whatever the number of rows", async () => {
         const { admin } = await createScenario();
         folderLevels.set("folder-locked", new Map([[REVIEWER.id, "no-access"]]));
         const reviewer = await createCountingContext({
@@ -484,7 +487,7 @@ describe("CMS review list wrapper", () => {
         expect(targetReads).toEqual([]);
     });
 
-    it("lists a failed automation step for a viewer with reassign (D112)", async () => {
+    it("lists a failed automation step for a viewer with reassign", async () => {
         const { admin, review } = await createScenario();
         await seedFailedStep(admin, review, "automation");
         const reassigner = await createUserContext({
@@ -498,7 +501,7 @@ describe("CMS review list wrapper", () => {
         expect(page.items[0].review.currentStepType).toBe("automation");
     });
 
-    it("fails with a persistence error when the model list fails (R87)", async () => {
+    it("fails with a persistence error when the model list fails", async () => {
         await createScenario();
         const reviewer = await createCountingContext({
             identity: REVIEWER,
@@ -508,7 +511,7 @@ describe("CMS review list wrapper", () => {
 
         const result = await list(reviewer, { scope: "pool" });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("ListReviews");
     });
 });

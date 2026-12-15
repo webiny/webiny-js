@@ -1,26 +1,33 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
-import { createWorkflowValues, storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import { createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
+import { createWorkflowValues } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
 import { requestEntryReview } from "~tests/api/__helpers/engine.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
-import { EDITOR, READER, toActor } from "~tests/api/__helpers/identities.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import { CMS_READER, WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { toActor } from "~tests/api/__helpers/identities.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    mismatchedTargetRevisions,
-    scriptTargetReads,
-    targetBatchReads,
-    targetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { mismatchedTargetRevisions } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { targetBatchReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { targetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedTargetReads.js";
 import { repeatListWorkflowsCursor } from "~tests/api/__helpers/RepeatingCursorListWorkflows.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { StoreCmsEntryWorkflowUseCase } from "~/api/features/wrappers/StoreCmsEntryWorkflow/index.js";
@@ -102,7 +109,7 @@ describe("CMS workflow wrappers", () => {
         mismatchedTargetRevisions.clear();
     });
 
-    it("stores a workflow for an editor and passes savedOn through (D131)", async () => {
+    it("stores a workflow for an editor and passes savedOn through", async () => {
         const editor = await createEditorContext();
 
         const created = expectOk(await store(editor));
@@ -122,7 +129,7 @@ describe("CMS workflow wrappers", () => {
         expect(updated.isOk()).toBe(true);
     });
 
-    it("passes the caller as the actor of the store and delete events (R58, R80)", async () => {
+    it("passes the caller as the actor of the store and delete events", async () => {
         const editor = await createRecordingEditorContext();
 
         const created = expectOk(await store(editor));
@@ -142,7 +149,7 @@ describe("CMS workflow wrappers", () => {
         ]);
     });
 
-    it("refuses to store or delete a workflow without editor, before the engine (R60)", async () => {
+    it("refuses to store or delete a workflow without editor, before the engine", async () => {
         const admin = await createUserContext();
         expectOk(await storeWorkflow(admin));
         const reader = await createCountingContext({ identity: READER, permissions: CMS_READER });
@@ -157,7 +164,7 @@ describe("CMS workflow wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails store and delete with a persistence error when the permission check throws (R87)", async () => {
+    it("fails store and delete with a persistence error when the permission check throws", async () => {
         const admin = await createUserContext();
         expectOk(await storeWorkflow(admin));
         const editor = await createCountingContext({
@@ -170,8 +177,8 @@ describe("CMS workflow wrappers", () => {
         const stored = await store(editor);
         const deleted = await remove(editor, "workflow-1");
 
-        expect(stored.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(deleted.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(stored.error.code).toBe("Workflows/Workflow/PersistenceError");
+        expect(deleted.error.code).toBe("Workflows/Workflow/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
@@ -189,12 +196,12 @@ describe("CMS workflow wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("binds Headless CMS workflows to Headless CMS models only (R46)", async () => {
+    it("binds Headless CMS workflows to Headless CMS models only", async () => {
         const editor = await createEditorContext();
 
         const result = await store(editor, createWorkflowValues(["wb.page"]));
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             'A CMS workflow can only be bound to CMS models ("cms.<modelId>").'
         );
@@ -206,7 +213,7 @@ describe("CMS workflow wrappers", () => {
         });
     });
 
-    it("does not rebind a Website Builder workflow (R46)", async () => {
+    it("does not rebind a Website Builder workflow", async () => {
         const admin = await createUserContext();
         const wb = await storeWbWorkflow(admin);
         const editor = await createEditorContext();
@@ -274,7 +281,7 @@ describe("CMS workflow wrappers", () => {
         expect(stored.models).toEqual(["wb.page"]);
     });
 
-    it("lists at most five readable blocking reviews and keeps the exact count (D115)", async () => {
+    it("lists at most five readable blocking reviews and keeps the exact count", async () => {
         const admin = await createUserContext();
         expectOk(await storeWorkflow(admin));
         const lockedRevisionIds: string[] = [];
@@ -302,7 +309,7 @@ describe("CMS workflow wrappers", () => {
         expect(data.reviews[0].stepName).toBe("Step 1");
     });
 
-    it("checks at most 50 blocking reviews for readability and keeps the exact count (R76)", async () => {
+    it("checks at most 50 blocking reviews for readability and keeps the exact count", async () => {
         const admin = await createUserContext();
         expectOk(await storeWorkflow(admin));
         for (let i = 1; i <= 55; i++) {
@@ -329,7 +336,7 @@ describe("CMS workflow wrappers", () => {
         expect(targetBatchReads).toHaveLength(1);
     }, 120_000);
 
-    it("counts every blocking review as unreadable when the batch target read throws (R76)", async () => {
+    it("counts every blocking review as unreadable when the batch target read throws", async () => {
         const admin = await createUserContext();
         expectOk(await storeWorkflow(admin));
         const broken = await createAuthorEntry(admin, { name: "Broken" });

@@ -1,11 +1,17 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import { FailingReviewGet, reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { FailingReviewGet } from "~tests/api/__helpers/FailingReviewGet.js";
+import { reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
 import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
 import { createFakeStepReview } from "~tests/api/__helpers/TestStepRunner.js";
-import { expectOk, requester } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
@@ -49,7 +55,7 @@ const setup = async () => {
     };
 };
 
-describe("StepRunStaleCheckService (R175, Review Focus 1)", () => {
+describe("StepRunStaleCheckService", () => {
     beforeEach(() => {
         reviewGetFaults.mode = null;
         reviewGetFaults.reads = 0;

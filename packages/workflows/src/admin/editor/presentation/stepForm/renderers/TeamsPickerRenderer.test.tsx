@@ -112,7 +112,7 @@ const createPeopleForm = (teams: string[]) => {
     return form;
 };
 
-describe("TeamsPickerRenderer (R282, Q42)", () => {
+describe("TeamsPickerRenderer", () => {
     afterEach(() => {
         cleanup();
     });

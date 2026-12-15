@@ -1,18 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { Review, type ReviewRequestParams } from "~/api/domain/review/Review.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { Review } from "~/api/domain/review/Review.js";
+import { type ReviewRequestParams } from "~/api/domain/review/Review.js";
 import type { Actor } from "~/api/domain/review/types.js";
-import {
-    ARTICLE_MODEL,
-    createStartedReview,
-    createWorkflow,
-    expectOk,
-    NOW,
-    otherReviewer,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
@@ -41,7 +42,7 @@ const rejectAs = (actor: Actor, comment: string | null) => {
     };
 };
 
-describe("Review request title (D3)", () => {
+describe("Review request title", () => {
     it("uses the target's title and keeps it in the context", () => {
         const review = expectOk(Review.request(requestParams()));
 
@@ -64,7 +65,7 @@ describe("Review request title (D3)", () => {
     });
 });
 
-describe("Review reject comment (D100, R90)", () => {
+describe("Review reject comment", () => {
     it("refuses a missing, blank or short comment and changes nothing", () => {
         for (const comment of [null, "", "          ", "Too short", "  Too short  "]) {
             const review = createStartedReview();
@@ -73,7 +74,7 @@ describe("Review reject comment (D100, R90)", () => {
             const result = review.reject(rejectAs(reviewer, comment));
 
             expect(result.isFail()).toBe(true);
-            expect(result.error.code).toBe("Workflows/Review/Validation");
+            expect(result.error.code).toBe("Workflows/Review/ValidationError");
             expect(result.error.message).toBe(
                 "A rejection needs a comment of at least 10 characters."
             );

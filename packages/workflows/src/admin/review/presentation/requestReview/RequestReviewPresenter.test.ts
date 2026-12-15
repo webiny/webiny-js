@@ -157,7 +157,7 @@ describe("RequestReviewPresenter", () => {
         setup = createSetup();
     });
 
-    it("loads the steps and is loadingSteps before that (QBZ-6)", async () => {
+    it("loads the steps and is loadingSteps before that", async () => {
         const pending = setup.presenter.init(setup.params());
         expect(setup.presenter.vm.status).toBe("loadingSteps");
         expect(setup.presenter.vm.canSubmit).toBe(false);
@@ -268,7 +268,7 @@ describe("RequestReviewPresenter", () => {
         );
     });
 
-    it("describes each step with number, colour, type and label tags (R218)", async () => {
+    it("describes each step with number, colour, type and label tags", async () => {
         await setup.presenter.init(setup.params());
 
         const steps = setup.presenter.vm.steps;
@@ -294,7 +294,6 @@ describe("RequestReviewPresenter", () => {
             "automatic",
             "automatic"
         ]);
-        expect(steps.map(step => step.hasPicker)).toEqual([true, true, false, false]);
     });
 
     it("loads candidates only for steps that allow picks", async () => {
@@ -310,7 +309,7 @@ describe("RequestReviewPresenter", () => {
         expect(setup.presenter.getPickerPresenter("editorial")).not.toBeNull();
     });
 
-    it("keeps one independent picker per pick step (QBZ-49)", async () => {
+    it("keeps one independent picker per pick step", async () => {
         await setup.presenter.init(setup.params());
 
         const first = setup.presenter.getPickerPresenter("editorial");
@@ -320,7 +319,7 @@ describe("RequestReviewPresenter", () => {
         expect(second?.vm.value).toBeNull();
     });
 
-    it("fails the steps with a retry (QBZ-6)", async () => {
+    it("fails the steps with a retry", async () => {
         setup.getBoundWorkflow.execute.mockResolvedValueOnce(
             Result.fail(new DomainError({ message: "Network." }))
         );
@@ -382,7 +381,7 @@ describe("RequestReviewPresenter", () => {
         expect(setup.presenter.vm.status).toBe("stepsFailed");
     });
 
-    it("needs a person for every pick step that is set to Choose a person (QBZ-49)", async () => {
+    it("needs a person for every pick step that is set to Choose a person", async () => {
         await setup.presenter.init(setup.params());
 
         setup.presenter.setMode("editorial", "pick");
@@ -432,7 +431,7 @@ describe("RequestReviewPresenter", () => {
         expect(setup.requestReview.execute.mock.calls[0][0].picks).toEqual([]);
     });
 
-    it("disables Choose a person when nobody can be picked and keeps the step on Automatic (QBZ-48)", async () => {
+    it("disables Choose a person when nobody can be picked and keeps the step on Automatic", async () => {
         setup.listStepCandidates.execute.mockResolvedValue(
             Result.ok([
                 {
@@ -461,7 +460,7 @@ describe("RequestReviewPresenter", () => {
         expect(setup.presenter.vm.steps[2].mode).toBe("automatic");
     });
 
-    it("shows the toast with the first step and calls onDone after success (QBZ-93)", async () => {
+    it("shows the toast with the first step and calls onDone after success", async () => {
         await setup.presenter.init(setup.params());
 
         await setup.presenter.submit();
@@ -476,7 +475,7 @@ describe("RequestReviewPresenter", () => {
         expect(setup.onDone).toHaveBeenCalledTimes(1);
     });
 
-    it("treats TargetSync as a success: the toast with the warning and onDone, no error (R266)", async () => {
+    it("treats TargetSync as a success: the toast with the warning and onDone, no error", async () => {
         setup.requestReview.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
@@ -573,7 +572,7 @@ describe("RequestReviewPresenter", () => {
             Result.fail(
                 new DomainError({
                     message: "The revision id is not valid.",
-                    code: "Workflows/Review/Validation"
+                    code: "Workflows/Review/ValidationError"
                 })
             )
         );

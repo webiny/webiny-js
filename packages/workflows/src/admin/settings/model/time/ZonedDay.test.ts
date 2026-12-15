@@ -70,7 +70,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("offsetMilliseconds (R319)", () => {
+    describe("offsetMilliseconds", () => {
         it("is local minus UTC in milliseconds, in summer and in winter", () => {
             const summer = "2026-10-20T12:00:00.000Z";
             const winter = "2026-12-01T12:00:00.000Z";
@@ -123,7 +123,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("localDate (R319)", () => {
+    describe("localDate", () => {
         it("is the yyyy-MM-dd of the instant in the zone", () => {
             const instant = "2026-10-20T21:59:59.999Z";
 
@@ -149,7 +149,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("today (R319)", () => {
+    describe("today", () => {
         it("is today in the zone, not in UTC", () => {
             const now = Date.parse("2026-10-19T22:30:00.000Z");
 
@@ -176,7 +176,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("midnight (R337)", () => {
+    describe("midnight", () => {
         it("is local midnight of the day in the browser", () => {
             const date = ZonedDay.fromLocalDate("2026-10-20", "UTC").midnight();
 
@@ -201,7 +201,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("endOfDay (R319, D179)", () => {
+    describe("endOfDay", () => {
         it("is 23:59:59.999 of the picked day in the zone, as UTC", () => {
             const endOf = (date: string, zone: string): string => {
                 return ZonedDay.fromLocalDate(date, zone).endOfDay();
@@ -248,7 +248,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("isPast (R319, QBZ-30)", () => {
+    describe("isPast", () => {
         it("is true only for a day before today", () => {
             const now = Date.parse("2026-10-20T10:00:00.000Z");
 
@@ -259,7 +259,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("formatDate (R339)", () => {
+    describe("formatDate", () => {
         it("writes d Mon yyyy without padding the day", () => {
             const day = ZonedDay.fromInstant("2026-09-03T12:00:00.000Z", "UTC");
 
@@ -288,14 +288,14 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("untilLabel (R320, QBZ-95)", () => {
+    describe("untilLabel", () => {
         it("says End of the day when the end is at 23:59 in the viewer's zone", () => {
             const day = ZonedDay.fromInstant(END_OF_20_OCT_ZAGREB, "Europe/Zagreb");
 
             expect(day.untilLabel()).toBe("End of 20 Oct 2026");
         });
 
-        it("writes September as Sep, not as ICU's Sept (R339)", () => {
+        it("writes September as Sep, not as ICU's Sept", () => {
             const day = ZonedDay.fromInstant("2026-09-03T21:59:59.999Z", "Europe/Zagreb");
 
             expect(day.untilLabel()).toBe("End of 3 Sep 2026");
@@ -332,7 +332,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("untilTitle (R320, QBZ-95)", () => {
+    describe("untilTitle", () => {
         it("writes the full time with the short zone name and the IANA zone, without a comma after the weekday", () => {
             const day = ZonedDay.fromInstant(END_OF_20_OCT_ZAGREB, "Europe/Zagreb");
             const title = day.untilTitle();
@@ -359,14 +359,14 @@ describe("ZonedDay", () => {
             expect(tokyo.untilTitle()).toBe(`Wed 21 Oct 2026, 06:59 ${tokyoZone} (Asia/Tokyo)`);
         });
 
-        it("writes September as Sep (R339)", () => {
+        it("writes September as Sep", () => {
             const day = ZonedDay.fromInstant("2026-09-03T21:59:59.999Z", "Europe/Zagreb");
 
             expect(day.untilTitle()).toBe("Thu 3 Sep 2026, 23:59 CEST (Europe/Zagreb)");
         });
     });
 
-    describe("resolveEndsOn (R319, D124)", () => {
+    describe("resolveEndsOn", () => {
         it("keeps the stored instant exactly when the date is unchanged, even if it is not at the end of a day", () => {
             const stored = "2026-10-20T15:00:00.000Z";
 
@@ -425,7 +425,7 @@ describe("ZonedDay", () => {
         });
     });
 
-    describe("resolveViewerTimeZone (R319)", () => {
+    describe("resolveViewerTimeZone", () => {
         it("returns the zone the browser resolves", () => {
             stubResolvedZone("Europe/Zagreb");
 

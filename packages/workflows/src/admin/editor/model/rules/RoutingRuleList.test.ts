@@ -36,7 +36,7 @@ const context = (overrides: Partial<RuleIssueContext> = {}): RuleIssueContext =>
     };
 };
 
-describe("getRuleIssues: errors (R299, Q53)", () => {
+describe("getRuleIssues: errors", () => {
     it("is an error when a rule has no target", () => {
         const issues = RoutingRuleList.issues(
             [createRuleValue({ id: "a", target: null })],
@@ -132,7 +132,7 @@ describe("getRuleIssues: errors (R299, Q53)", () => {
     });
 });
 
-describe("getRuleIssues: not flagged while unknown (R299)", () => {
+describe("getRuleIssues: not flagged while unknown", () => {
     it("does not flag a user whose teams are unknown", () => {
         const references = createRuleReferences({
             users: [createReferenceLabel({ id: "user-x", label: "Luka Perić" })]
@@ -151,7 +151,7 @@ describe("getRuleIssues: not flagged while unknown (R299)", () => {
     });
 });
 
-describe("getRuleIssues: warnings (R299)", () => {
+describe("getRuleIssues: warnings", () => {
     it("warns about a deleted folder and does not block", () => {
         const rule = createRuleValue({
             id: "a",
@@ -233,7 +233,7 @@ describe("getRuleIssues: several rules", () => {
     });
 });
 
-describe("readRules (R293)", () => {
+describe("readRules", () => {
     it("returns the rules of a plain array", () => {
         const rules = [createRuleValue({ id: "r1" }), createRuleValue({ id: "r2" })];
 

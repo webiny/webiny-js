@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 
 export const usePickerSearchReset = (remountKey: number, query: string, reset: () => void) => {
     const shownKey = useRef(remountKey);

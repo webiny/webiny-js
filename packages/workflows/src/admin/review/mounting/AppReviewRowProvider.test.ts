@@ -16,14 +16,14 @@ const createAdapter = (): IReviewContentAdapter => {
 };
 
 describe("AppReviewRowProvider", () => {
-    it("binds only the namespaces the adapter handles (R206)", () => {
+    it("binds only the namespaces the adapter handles", () => {
         const provider = new AppReviewRowProvider(createAdapter());
 
         expect(provider.getBinding("cms.article")).not.toBeNull();
         expect(provider.getBinding("wb.page")).toBeNull();
     });
 
-    it("delegates links and labels to the adapter and carries no use cases (R353)", () => {
+    it("delegates links and labels to the adapter and carries no use cases", () => {
         const adapter = createAdapter();
         const provider = new AppReviewRowProvider(adapter);
 
@@ -42,7 +42,7 @@ describe("AppReviewRowProvider", () => {
         expect(binding?.getContentTypeLabel("article")).toBe("Label article");
     });
 
-    it("keeps two providers on two adapters independent (R202)", () => {
+    it("keeps two providers on two adapters independent", () => {
         const cms = new AppReviewRowProvider(createAdapter());
         const wb = new AppReviewRowProvider({
             canHandle: namespace => namespace === "wb.page",

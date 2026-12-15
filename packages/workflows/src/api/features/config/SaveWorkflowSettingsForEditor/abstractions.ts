@@ -1,10 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { WorkflowSettings, WorkflowSettingsInput } from "~/api/domain/settings/types.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { WorkflowSettings } from "~/api/domain/settings/types.js";
+import type { WorkflowSettingsInput } from "~/api/domain/settings/types.js";
 import type { WorkflowLookupError } from "~/api/domain/workflow/errors.js";
-import type {
-    WorkflowsNotAuthenticatedError,
-    WorkflowsNotAuthorizedError
-} from "~/api/domain/permissions/errors.js";
+import type { WorkflowsNotAuthenticatedError } from "~/api/domain/permissions/errors.js";
+import type { WorkflowsNotAuthorizedError } from "~/api/domain/permissions/errors.js";
 import type { SaveWorkflowSettingsUseCase } from "~/api/features/settings/SaveWorkflowSettings/index.js";
 
 export interface ISaveWorkflowSettingsForEditorUseCaseErrors {

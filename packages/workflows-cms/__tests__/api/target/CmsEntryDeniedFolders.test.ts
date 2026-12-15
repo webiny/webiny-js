@@ -1,14 +1,16 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createApiKeyIdentity, REVIEWER } from "~tests/api/__helpers/identities.js";
+import { createApiKeyIdentity } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
 import { CMS_READER } from "~tests/api/__helpers/permissions.js";
-import {
-    folderLevels,
-    folderPermissionLists
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderPermissionLists } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { CmsEntryDeniedFolders } from "~/api/features/target/CmsEntryDeniedFolders/index.js";
 
-describe("CmsEntryDeniedFolders (Q77)", () => {
+describe("CmsEntryDeniedFolders", () => {
     afterEach(() => {
         folderLevels.clear();
         folderPermissionLists.count = 0;

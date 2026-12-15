@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { WorkflowSettingsPersistenceError } from "~/api/domain/settings/errors.js";
 import { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
 
@@ -10,7 +12,7 @@ describe("WorkflowSettingsPersistenceError", () => {
 
         const error = new WorkflowSettingsPersistenceError(source);
 
-        expect(error.code).toBe("Workflows/Settings/Persistence");
+        expect(error.code).toBe("Workflows/Settings/PersistenceError");
         expect(error.message).toBe("The workflow settings could not be read or saved.");
         expect(error.data).toEqual({ cause: { code: "Storage/Failed" } });
         expect(JSON.stringify(error.data)).not.toContain(RAW);
@@ -26,7 +28,7 @@ describe("WorkflowSettingsPersistenceError wrapping a persistence error", () => 
         const error = new WorkflowSettingsPersistenceError(new WorkflowPersistenceError(source));
 
         expect(error.source).toBe(source);
-        expect(error.data).toEqual({ cause: { code: "Workflows/Workflow/Persistence" } });
+        expect(error.data).toEqual({ cause: { code: "Workflows/Workflow/PersistenceError" } });
         expect(JSON.stringify(error)).not.toContain(RAW);
     });
 });

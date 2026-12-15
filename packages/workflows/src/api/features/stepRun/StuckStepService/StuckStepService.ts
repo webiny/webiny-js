@@ -5,10 +5,8 @@ import { TaskNotFoundError } from "@webiny/background-tasks/api/domain/errors.js
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewTargetSyncError } from "~/api/domain/review/errors.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
-import {
-    STEP_RUN_NEUTRAL_FAILED_REASON,
-    STEP_RUN_STUCK_GRACE_MS
-} from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_NEUTRAL_FAILED_REASON } from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_STUCK_GRACE_MS } from "~/api/features/stepRun/constants.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { StepRunnerRegistryService } from "~/api/features/stepRun/StepRunnerRegistryService/index.js";

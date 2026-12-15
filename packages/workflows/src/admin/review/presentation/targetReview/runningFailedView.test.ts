@@ -30,7 +30,7 @@ describe("TargetReviewStep.startedAt", () => {
     });
 });
 
-describe("TargetReviewStep.runMessage (R263)", () => {
+describe("TargetReviewStep.runMessage", () => {
     it("reads '{Step} is running.' for a running AI step", () => {
         expect(TargetReviewStep.runMessage(createRunningAiStep())).toBe(
             "AI tone check is running."
@@ -63,7 +63,7 @@ describe("TargetReviewStep.runMessage (R263)", () => {
         ).toBe("Notify web team failed: Provider unavailable.");
     });
 
-    it("reads '{Step} failed.' for a failed step without a reason (R264)", () => {
+    it("reads '{Step} failed.' for a failed step without a reason", () => {
         expect(TargetReviewStep.runMessage(createFailedAutomationStep({ comment: null }))).toBe(
             "Notify web team failed."
         );
@@ -95,7 +95,7 @@ describe("TargetReviewStep.runMessage (R263)", () => {
     });
 });
 
-describe("TargetReviewStep.tagTooltip (R264)", () => {
+describe("TargetReviewStep.tagTooltip", () => {
     it("explains a running step", () => {
         expect(TargetReviewStep.tagTooltip(createRunningAiStep())).toBe(
             "AI tone check is running since 14:20."
@@ -128,7 +128,7 @@ describe("TargetReviewStep.tagTooltip (R264)", () => {
     });
 });
 
-describe("ReviewStateTag.forStep with running (R263)", () => {
+describe("ReviewStateTag.forStep with running", () => {
     it("is 'Running' with the progress_activity icon for a running in-review step", () => {
         expect(ReviewStateTag.forStep(StepState.InReview, true)).toEqual({
             label: "Running",
@@ -150,7 +150,7 @@ describe("ReviewStateTag.forStep with running (R263)", () => {
         });
     });
 
-    it("ignores running for every other state and keeps Failed with sync_problem (R263)", () => {
+    it("ignores running for every other state and keeps Failed with sync_problem", () => {
         expect(ReviewStateTag.forStep(StepState.Failed, true)).toEqual({
             label: "Failed",
             variant: "destructive-light",

@@ -1,12 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
-import {
-    AnonymousIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { registerTestAiTool } from "~tests/api/__helpers/TestWorkflowAiTool.js";
 import { TEST_AI_TOOL_NAME } from "~tests/api/__helpers/TestWorkflowAiTool.js";
@@ -30,8 +31,8 @@ const createListContext = async (params: CmsTestHandlerParams = {}) => {
     };
 };
 
-describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
-    it("lists only the built-in tools when no other tool is registered (Task 10)", async () => {
+describe("ListWorkflowAiToolsUseCase", () => {
+    it("lists only the built-in tools when no other tool is registered", async () => {
         const { listAiTools } = await createListContext({
             permissions: [{ name: "workflows", editor: true }]
         });
@@ -47,7 +48,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
         expect(withoutBuiltInAiTools(rows)).toEqual([]);
     });
 
-    it("lists the built-in tools with their changesContent flag (R283)", async () => {
+    it("lists the built-in tools with their changesContent flag", async () => {
         const { listAiTools } = await createListContext({
             permissions: [{ name: "workflows", editor: true }]
         });
@@ -60,7 +61,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
         ]);
     });
 
-    it("lists a tool that declares nothing as false and a tool that declares true as true (R283)", async () => {
+    it("lists a tool that declares nothing as false and a tool that declares true as true", async () => {
         const { listAiTools } = await createListContext({
             permissions: [{ name: "workflows", editor: true }],
             setup: container => {
@@ -135,7 +136,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
         expect(rows.map(row => row.name)).toEqual(["alphaOne", "alphaTwo", "mike", "zulu"]);
     });
 
-    it("lists a replaced tool once, with the last registration's texts (A61)", async () => {
+    it("lists a replaced tool once, with the last registration's texts", async () => {
         const { listAiTools } = await createListContext({
             setup: container => {
                 registerTestAiTool(container, { title: "Original" });
@@ -149,7 +150,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
         expect(rows[0].title).toBe("Replacement");
     });
 
-    it("skips a tool with an invalid name without an error (R167, R87)", async () => {
+    it("skips a tool with an invalid name without an error", async () => {
         const { listAiTools } = await createListContext({
             setup: container => {
                 captureLoggedErrors(container);
@@ -193,7 +194,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
         expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
-    it("returns the lookup error when the permission check throws (R87)", async () => {
+    it("returns the lookup error when the permission check throws", async () => {
         const { listAiTools } = await createListContext({
             setup: container => {
                 captureLoggedErrors(container);

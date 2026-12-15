@@ -1,29 +1,24 @@
-import { describe, expect, it } from "vitest";
-import {
-    createListedReview,
-    createReadFilter,
-    type ListedReviewParams
-} from "~tests/api/__helpers/listedReviews.js";
-import {
-    ARTICLE_MODEL,
-    OTHER_TEAM_ID,
-    otherReviewer,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createListedReview } from "~tests/api/__helpers/listedReviews.js";
+import { createReadFilter } from "~tests/api/__helpers/listedReviews.js";
+import { type ListedReviewParams } from "~tests/api/__helpers/listedReviews.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import { ReviewListQuery } from "~/api/domain/review/ReviewListQuery.js";
-import type {
-    ReviewData,
-    ReviewListMatchParams,
-    ReviewListWhere
-} from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewListMatchParams } from "~/api/domain/review/types.js";
+import type { ReviewListWhere } from "~/api/domain/review/types.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
-import { requester, toSaveData } from "~tests/api/__helpers/fixtures.js";
-import {
-    createFailedAutomationReview,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
+import { createFailedAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
 
 const matchesList = (review: ReviewData, params: ReviewListMatchParams): boolean => {
     return ReviewListQuery.from(params, createReadFilter()).matches(review);
@@ -316,7 +311,7 @@ const OWNED_STEP_CASES: MatchCase[] = [
     }
 ];
 
-describe("ReviewListQuery.matches (R91, A40, B2 design 1)", () => {
+describe("ReviewListQuery.matches", () => {
     it.each([...COMMON_CASES, ...SCOPE_CASES, ...OWNED_STEP_CASES])(
         "$scope: $name -> $expected",
         ({ scope, review, where, expected }) => {
@@ -384,7 +379,7 @@ const matches = (
     });
 };
 
-describe("review lists with a step failed through Review.fail (D112)", () => {
+describe("review lists with a step failed through Review.fail", () => {
     it("lists the failed automation step as failed in all, and in no other scope but the requester's", () => {
         const review = toSaveData(createFailedAutomationReview());
 

@@ -13,7 +13,7 @@ import { createWorkflowTeamSummary } from "~/admin/editor/testing/editorFixtures
 import { createWorkflowModelPage } from "~/admin/editor/testing/editorFixtures.js";
 import { createWorkflowModelRow } from "~/admin/editor/testing/editorFixtures.js";
 
-describe("ReferenceOptionsPresenter: team names of the open workflow (R268, Review Focus 9)", () => {
+describe("ReferenceOptionsPresenter: team names of the open workflow", () => {
     it("resolves the distinct team ids of every People step with one listTeams call", async () => {
         const { presenter, params, getWorkflow, listWorkflowTeams } = createEditorPresenterSetup();
         getWorkflow.execute.mockResolvedValue(
@@ -44,7 +44,7 @@ describe("ReferenceOptionsPresenter: team names of the open workflow (R268, Revi
         expect(presenter.vm.optionsBanner).toBeNull();
     });
 
-    it("also resolves the team a ui team setting of an automation step holds (R284)", async () => {
+    it("also resolves the team a ui team setting of an automation step holds", async () => {
         const { presenter, params, getWorkflow, listAutomationDefinitions, listWorkflowTeams } =
             createEditorPresenterSetup();
         listAutomationDefinitions.execute.mockResolvedValue(

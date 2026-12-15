@@ -1,15 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
-import {
-    AnonymousIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { setTeamsFlag, type TeamsFlagValue } from "~tests/api/__helpers/teamsFlag.js";
+import { setTeamsFlag } from "~tests/api/__helpers/teamsFlag.js";
+import { type TeamsFlagValue } from "~tests/api/__helpers/teamsFlag.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { createTestStepType } from "~tests/api/__helpers/TestStepType.js";
 import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
@@ -24,7 +27,7 @@ const expectFixedFailure = (
     result: Awaited<ReturnType<ListWorkflowStepTypesUseCase.Interface["execute"]>>,
     rawText: string
 ) => {
-    expect(result.error.code).toBe("Workflows/Workflow/Persistence");
+    expect(result.error.code).toBe("Workflows/Workflow/PersistenceError");
     expect(result.error.message).toBe(FIXED_MESSAGE);
     expect(
         JSON.stringify({ message: result.error.message, data: result.error.data })
@@ -86,7 +89,7 @@ const createStepTypesContext = async (params: StepTypesContextParams = {}) => {
     };
 };
 
-describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
+describe("ListWorkflowStepTypesUseCase", () => {
     it("lists review, AI and automation for an editor; AI is off without the flag", async () => {
         const { listStepTypes } = await createStepTypesContext({
             permissions: [{ name: "workflows", editor: true }]
@@ -172,7 +175,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
         });
     });
 
-    it("marks the review type unavailable with its reason when teams are off (Q58, R290)", async () => {
+    it("marks the review type unavailable with its reason when teams are off", async () => {
         const { listStepTypes } = await createStepTypesContext({ teams: false });
 
         const stepTypes = expectOk(await listStepTypes.execute());
@@ -210,7 +213,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
         expect(stepTypes[2]).toMatchObject({ type: "automation", available: true });
     });
 
-    it("reads the teams switch on every request, not at registration (R287)", async () => {
+    it("reads the teams switch on every request, not at registration", async () => {
         let teamsOn = true;
         const { listStepTypes } = await createStepTypesContext({ teams: () => teamsOn });
 
@@ -323,7 +326,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
         expect((row?.configSchema?.required ?? []) as string[]).not.toContain("level");
     });
 
-    it("returns the workflow persistence error when a type's schema cannot be converted (R87, R138)", async () => {
+    it("returns the workflow persistence error when a type's schema cannot be converted", async () => {
         const broken = createTestStepType({ type: "broken-schema", configSchema: {} as never });
         const { listStepTypes } = await createStepTypesContext({
             setup: container => {
@@ -334,13 +337,13 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
 
         const result = await listStepTypes.execute();
 
-        expect(result.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error.code).toBe("Workflows/Workflow/PersistenceError");
         expect(result.error.message).toBe(FIXED_MESSAGE);
         expect(PersistenceError.hasSource(result.error)).toBe(true);
         expect(loggedErrors).toEqual([]);
     });
 
-    it("returns the workflow persistence error when a type's availability throws (R87)", async () => {
+    it("returns the workflow persistence error when a type's availability throws", async () => {
         const broken = createTestStepType({
             type: "broken",
             describeAvailability: async () => {
@@ -390,7 +393,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
         expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
-    it("returns the lookup error when the permission check throws (R87)", async () => {
+    it("returns the lookup error when the permission check throws", async () => {
         const { listStepTypes } = await createStepTypesContext({
             setup: container => {
                 captureLoggedErrors(container);

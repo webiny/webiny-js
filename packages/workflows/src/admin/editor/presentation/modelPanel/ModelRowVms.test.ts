@@ -40,7 +40,7 @@ const params = (overrides: Partial<ModelRowsParams> = {}): ModelRowsParams => {
     };
 };
 
-describe("buildModelRowVms (R280)", () => {
+describe("buildModelRowVms", () => {
     it("shows the step count for a row with a workflow and No workflow for the others", () => {
         const rows = ModelRowVms.build(params());
 

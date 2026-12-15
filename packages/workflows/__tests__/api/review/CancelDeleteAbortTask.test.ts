@@ -1,27 +1,26 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    abortedTasks,
-    fakeTaskFaults,
-    resetFakeTasks
-} from "~tests/api/__helpers/FakeTaskService.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { abortedTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { fakeTaskFaults } from "~tests/api/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
 import { recordingCleanup } from "~tests/api/__helpers/RecordingCleanupTaskSubtree.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
 import { FailingReviewTargetSync } from "~tests/api/__helpers/FailingReviewTargetSync.js";
-import {
-    createFailedAutomationReview,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    ARTICLE_MODEL,
-    createRequestedReview,
-    expectOk,
-    requester,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { createFailedAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
@@ -53,7 +52,7 @@ const setup = async (extraSetup?: (container: Container) => void) => {
     };
 };
 
-describe("CancelReviewUseCase aborts the step's task (D25, R151)", () => {
+describe("CancelReviewUseCase aborts the step's task", () => {
     beforeEach(() => {
         resetFakeTasks();
         loggedErrors.length = 0;
@@ -111,12 +110,12 @@ describe("CancelReviewUseCase aborts the step's task (D25, R151)", () => {
         const failed = await cancel.execute({ reviewId: "review-2", actor: requester });
 
         expect(refused.error?.code).toBe("Workflows/Review/InvalidState");
-        expect(failed.error?.code).toBe("Workflows/Review/Persistence");
+        expect(failed.error?.code).toBe("Workflows/Review/PersistenceError");
         expect(abortedTasks).toEqual([]);
         expect(expectOk(await reviews.get("review-2")).state).toBe("inProgress");
     });
 
-    it("still aborts when the cancel was saved but the target sync failed (R16)", async () => {
+    it("still aborts when the cancel was saved but the target sync failed", async () => {
         const { reviews, cancel } = await setup(container => {
             container.register(FailingReviewTargetSync);
         });
@@ -166,7 +165,7 @@ describe("CancelReviewUseCase aborts the step's task (D25, R151)", () => {
     });
 });
 
-describe("DeleteTargetReviewsUseCase aborts the steps' tasks (R151)", () => {
+describe("DeleteTargetReviewsUseCase aborts the steps' tasks", () => {
     beforeEach(() => {
         resetFakeTasks();
         recordingCleanup.reset();
@@ -244,7 +243,7 @@ describe("DeleteTargetReviewsUseCase aborts the steps' tasks (R151)", () => {
             .resolve(DeleteTargetReviewsUseCase)
             .execute({ model: ARTICLE_MODEL, targetIds: ["article-1"] });
 
-        expect(failed.error?.code).toBe("Workflows/Review/Persistence");
+        expect(failed.error?.code).toBe("Workflows/Review/PersistenceError");
         expect(expectOk(await reviews.get("review-1")).id).toBe("review-1");
         expect(abortedTasks).toEqual([]);
         expect(recordingCleanup.calls).toEqual([]);

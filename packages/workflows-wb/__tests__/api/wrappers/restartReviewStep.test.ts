@@ -1,45 +1,42 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createPage } from "~tests/api/__helpers/pages.js";
-import { requestPageReview, STEP_ID, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
-import {
-    FAILED_REASON,
-    seedFailedAutomationStep,
-    seedRejectedStep
-} from "~tests/api/__helpers/seeds.js";
-import {
-    REASSIGNER,
-    REQUESTER,
-    REVIEWER,
-    WB_READER,
-    WB_WRITER,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/identities.js";
+import { FAILED_REASON } from "~tests/api/__helpers/seeds.js";
+import { seedFailedAutomationStep } from "~tests/api/__helpers/seeds.js";
+import { seedRejectedStep } from "~tests/api/__helpers/seeds.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/identities.js";
 import { expectOk } from "~tests/api/__helpers/pages.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { failTargetSync } from "~tests/api/__helpers/FailingReviewTargetSync.js";
 import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
-import {
-    abortedTasks,
-    registerFakeTaskService,
-    resetFakeTasks,
-    triggeredTasks
-} from "~tests/api/__helpers/FakeTaskService.js";
+import { abortedTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { registerFakeTaskService } from "~tests/api/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { triggeredTasks } from "~tests/api/__helpers/FakeTaskService.js";
 import { registerFakeGetTask } from "~tests/api/__helpers/FakeGetTask.js";
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import { AuthorizedRestartReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedRestartReviewStep/index.js";
@@ -106,7 +103,7 @@ describe("WB restart wrapper", () => {
         throwingTargetRevisions.clear();
     });
 
-    it("restarts a failed step for the requester and re-reaches it as the requester (R153)", async () => {
+    it("restarts a failed step for the requester and re-reaches it as the requester", async () => {
         const { review } = await createScenario();
         const requester = await asUser(REQUESTER, WB_WRITER);
 
@@ -125,7 +122,7 @@ describe("WB restart wrapper", () => {
         expect(engineCalls).toContain("RestartReviewStep");
     });
 
-    it("lets a viewer with reassign restart, and the task still runs as the requester (D82)", async () => {
+    it("lets a viewer with reassign restart, and the task still runs as the requester", async () => {
         const { review } = await createScenario();
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
 
@@ -135,7 +132,7 @@ describe("WB restart wrapper", () => {
         expect(triggeredTasks.map(task => task.identityId)).toEqual([REQUESTER.id]);
     });
 
-    it("refuses a viewer who is neither the requester nor a reassigner, before the engine (R153)", async () => {
+    it("refuses a viewer who is neither the requester nor a reassigner, before the engine", async () => {
         const { review } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER);
 
@@ -174,7 +171,7 @@ describe("WB restart wrapper", () => {
         expect(triggeredTasks).toEqual([]);
     });
 
-    it("passes a target sync error through unchanged, keeping the restarted review and the new task (R16)", async () => {
+    it("passes a target sync error through unchanged, keeping the restarted review and the new task", async () => {
         const { review } = await createScenario();
         const requester = await asUser(REQUESTER, WB_WRITER, [failTargetSync]);
 
@@ -188,17 +185,17 @@ describe("WB restart wrapper", () => {
         expect(stored.steps[0].taskId).toBe("task-1");
     });
 
-    it("fails with a persistence error when the viewer's permissions fail to load (R87)", async () => {
+    it("fails with a persistence error when the viewer's permissions fail to load", async () => {
         const { review } = await createScenario();
         const requester = await asUser(REQUESTER, WB_WRITER, [throwOnWorkflowsPermissions]);
 
         const result = await restart(requester, review.id);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("RestartReviewStep");
     });
 
-    it("reports a Headless CMS review as not found (R46)", async () => {
+    it("reports a Headless CMS review as not found", async () => {
         const cmsReview = await createCmsReview(await createUserContext());
         const requester = await asUser(REQUESTER, WB_WRITER);
 
@@ -208,7 +205,7 @@ describe("WB restart wrapper", () => {
         expect(engineCalls).not.toContain("RestartReviewStep");
     });
 
-    it("refuses an anonymous identity and fails with a persistence error when the read check throws (R87)", async () => {
+    it("refuses an anonymous identity and fails with a persistence error when the read check throws", async () => {
         const { review } = await createScenario();
         const anonymous = await asUser(null, []);
         const requester = await asUser(REQUESTER, WB_WRITER);
@@ -219,7 +216,7 @@ describe("WB restart wrapper", () => {
         const failed = await restart(requester, review.id);
 
         expect(refused.error.code).toBe("Security/Identity/NotAuthenticated");
-        expect(failed.error.code).toBe("Workflows/Review/Persistence");
+        expect(failed.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["GetReview"]);
     });
 });

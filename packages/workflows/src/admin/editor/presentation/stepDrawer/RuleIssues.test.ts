@@ -71,7 +71,7 @@ describe("getRuleFieldMessages", () => {
         return { ruleId: "rule-1", field: "target", message: "Server says no.", ...overrides };
     };
 
-    describe("getRuleFieldMessages (R299, R303)", () => {
+    describe("getRuleFieldMessages", () => {
         it("has no message, no error and no warning for a clean rule", () => {
             expect(RuleIssues.fieldMessages([], [])).toEqual({
                 target: null,
@@ -156,7 +156,7 @@ describe("drawerRuleLines", () => {
         return { ruleId: "r-1", field: "target", message: "Server says no.", ...overrides };
     };
 
-    describe("dropOverriddenIssues (R303)", () => {
+    describe("dropOverriddenIssues", () => {
         it("drops the live error of the rule and field a server error names, and keeps the rest", () => {
             const issues = [
                 issue({ ruleId: "r-1", field: "target", message: "Live error." }),
@@ -191,7 +191,7 @@ describe("drawerRuleLines", () => {
         });
     });
 
-    describe("getRuleLines (R312)", () => {
+    describe("getRuleLines", () => {
         it("prefixes every line with the rule's position, server errors before live issues, with severity and rule id", () => {
             const lines = RuleIssues.lines({
                 ruleIds: ["r-a", "r-b", "r-c"],

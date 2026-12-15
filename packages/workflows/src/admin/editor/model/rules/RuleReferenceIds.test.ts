@@ -13,7 +13,7 @@ import { RuleReferenceIds } from "./RuleReferenceIds.js";
 
 const FOLDER = { id: "f1", type: "cms:article", includeDescendants: false };
 
-describe("RuleReferenceIds.collect (R298)", () => {
+describe("RuleReferenceIds.collect", () => {
     it("collects the distinct users, teams and folders of every People step in rule order", () => {
         const first = createRoutingStep([
             createStoredRule({
@@ -88,7 +88,7 @@ describe("RuleReferenceIds.collect (R298)", () => {
         expect(off.userIds).toEqual(["user-5"]);
     });
 
-    it("collects nothing while the review step type is unavailable (teams off, R290)", () => {
+    it("collects nothing while the review step type is unavailable (teams off)", () => {
         const people = createRoutingStep([
             createStoredRule({ id: "r1", requesterUserId: "user-1", folder: FOLDER })
         ]);
@@ -129,7 +129,7 @@ describe("RuleReferenceIds.collectTeamIds", () => {
         ).toEqual([]);
     });
 
-    it("adds the team id a ui team setting of an automation step holds (R284)", () => {
+    it("adds the team id a ui team setting of an automation step holds", () => {
         const steps = [
             createReviewStep({ config: { teams: ["team-1"], assignment: null } }),
             createAutomationStep({

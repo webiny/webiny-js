@@ -19,8 +19,10 @@ describe("workflow errors", () => {
                 savedBy: { id: "u-1", displayName: "Grace", type: "admin" }
             }).code
         ).toBe("Workflows/Workflow/Conflict");
-        expect(new WorkflowValidationError("Invalid.").code).toBe("Workflows/Workflow/Validation");
-        expect(new WorkflowPersistenceError().code).toBe("Workflows/Workflow/Persistence");
+        expect(new WorkflowValidationError("Invalid.").code).toBe(
+            "Workflows/Workflow/ValidationError"
+        );
+        expect(new WorkflowPersistenceError().code).toBe("Workflows/Workflow/PersistenceError");
         expect(new WorkflowHasActiveReviewsError({ count: 0, reviews: [] }).code).toBe(
             "Workflows/Workflow/HasActiveReviews"
         );
@@ -28,7 +30,7 @@ describe("workflow errors", () => {
 
     it("recognizes a validation error the API sent by its code and reads its data", () => {
         const error = new DomainError({
-            code: "Workflows/Workflow/Validation",
+            code: "Workflows/Workflow/ValidationError",
             message: "The target user is not a member of the step's teams.",
             data: {
                 stepId: "step-1",
@@ -38,8 +40,8 @@ describe("workflow errors", () => {
             }
         }) as StoreWorkflowUseCase.Error;
 
-        expect(error.is("Workflows/Workflow/Validation")).toBe(true);
-        if (error.is("Workflows/Workflow/Validation")) {
+        expect(error.is("Workflows/Workflow/ValidationError")).toBe(true);
+        if (error.is("Workflows/Workflow/ValidationError")) {
             expect(error.data.ruleId).toBe("r-1");
             expect(error.data.stepId).toBe("step-1");
         }

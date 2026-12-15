@@ -51,7 +51,7 @@ const sortedIds = (rows: ReviewWithViewerFlags[]): string[] => {
     return rows.map(row => row.review.id).sort();
 };
 
-describe("review list across apps with the app read filters (D1, C1)", () => {
+describe("review list across apps with the app read filters", () => {
     beforeEach(() => {
         engineCalls.length = 0;
         targetReads.length = 0;

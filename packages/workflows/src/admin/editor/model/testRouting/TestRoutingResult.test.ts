@@ -86,7 +86,7 @@ const notMatched = (
     return { ruleId, outcome: "notMatched", reason, failedConditions };
 };
 
-describe("composeTestRoutingResult: the owner (R301)", () => {
+describe("composeTestRoutingResult: the owner", () => {
     it("shows the person a rule chose, with the rules after it not evaluated", () => {
         const result = TestRoutingResult.compose(
             inspection({
@@ -272,7 +272,7 @@ describe("composeTestRoutingResult: the owner (R301)", () => {
     });
 });
 
-describe("composeTestRoutingResult: the round-robin candidates (R289, R301)", () => {
+describe("composeTestRoutingResult: the round-robin candidates", () => {
     const roundRobin = (overrides: Partial<RoutingInspection>): RoutingInspection => {
         return inspection({
             owner: { id: "user-a", displayName: "Ana" },
@@ -329,7 +329,7 @@ describe("composeTestRoutingResult: the round-robin candidates (R289, R301)", ()
     });
 });
 
-describe("composeTestRoutingResult: the trace rows (R301)", () => {
+describe("composeTestRoutingResult: the trace rows", () => {
     it("names every failed condition, joined with and and capitalised", () => {
         const result = TestRoutingResult.compose(
             inspection({
@@ -474,7 +474,7 @@ describe("composeTestRoutingResult: the trace rows (R301)", () => {
     });
 });
 
-describe("composeTestRoutingResult: the skipped people (R301, copy gap 4)", () => {
+describe("composeTestRoutingResult: the skipped people", () => {
     it("shows the server's reason verbatim with the server's name, the resolved name or Deleted user", () => {
         const result = TestRoutingResult.compose(
             inspection({
@@ -516,7 +516,7 @@ const input = (overrides: Partial<TestRoutingInput> = {}): TestRoutingInput => {
     };
 };
 
-describe("getTestRoutingSignature (R300)", () => {
+describe("getTestRoutingSignature", () => {
     it("is the same for the same input", () => {
         const first = TestRoutingResult.signature(input());
         const second = TestRoutingResult.signature(input());

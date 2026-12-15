@@ -1,14 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { goneAfterList, GoneAfterListReviews } from "~tests/api/__helpers/GoneAfterListReviews.js";
-import {
-    createListInput,
-    createReadFilter,
-    listedIds,
-    type ListedReviewParams,
-    seedListedReviews
-} from "~tests/api/__helpers/listedReviews.js";
-import { expectOk, otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { goneAfterList } from "~tests/api/__helpers/GoneAfterListReviews.js";
+import { GoneAfterListReviews } from "~tests/api/__helpers/GoneAfterListReviews.js";
+import { createListInput } from "~tests/api/__helpers/listedReviews.js";
+import { createReadFilter } from "~tests/api/__helpers/listedReviews.js";
+import { listedIds } from "~tests/api/__helpers/listedReviews.js";
+import { type ListedReviewParams } from "~tests/api/__helpers/listedReviews.js";
+import { seedListedReviews } from "~tests/api/__helpers/listedReviews.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
 import { ReviewListLimits } from "~/api/features/review/ListReviews/ReviewListLimits.js";
@@ -46,7 +48,7 @@ const poolRows = (prefix: string, count: number, locked: string[] = []): ListedR
 
 const readFilter = createReadFilter({ deniedFolderIds: [LOCKED_FOLDER] });
 
-describe("ListReviewsUseCase paging (D76, R92)", () => {
+describe("ListReviewsUseCase paging", () => {
     it("leaves out reviews in a denied folder and still fills the page", async () => {
         const listReviews = await createPagingContext(poolRows("p", 6, ["p02", "p04"]));
 
@@ -65,7 +67,7 @@ describe("ListReviewsUseCase paging (D76, R92)", () => {
         expect(second.meta).toEqual({ cursor: null, hasMoreItems: false });
     });
 
-    it("skips listed reviews the confirm drops and still fills the page (R18)", async () => {
+    it("skips listed reviews the confirm drops and still fills the page", async () => {
         const listReviews = await createPagingContext(poolRows("g", 6), ["g02", "g04"]);
 
         const first = expectOk(await listReviews.execute(createListInput({ limit: 3 })));

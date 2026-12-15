@@ -1,21 +1,24 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry } from "~tests/api/__helpers/entries.js";
-import {
-    CMS_DELETER,
-    CMS_OWN_WRITER,
-    CMS_READER,
-    CMS_WRITER
-} from "~tests/api/__helpers/permissions.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { CMS_DELETER } from "~tests/api/__helpers/permissions.js";
+import { CMS_OWN_WRITER } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
 import { CMS_READER_WITHOUT_GROUP_READ } from "~tests/api/__helpers/permissions.js";
-import { createApiKeyIdentity, NOBODY, READER, WRITER } from "~tests/api/__helpers/identities.js";
-import {
-    FakeFolderLevelPermissions,
-    folderLevels
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { createApiKeyIdentity } from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { WRITER } from "~tests/api/__helpers/identities.js";
+import { FakeFolderLevelPermissions } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { FakeGetFlp } from "~tests/api/__helpers/FakeGetFlp.js";
@@ -90,7 +93,7 @@ describe("CMS target reading and access", () => {
         expect(await deleter.access.canDelete(deleterTarget!)).toBe(true);
     });
 
-    it("answers the entity-level delete check by namespace (R86)", async () => {
+    it("answers the entity-level delete check by namespace", async () => {
         const writer = await createAccess({ identity: WRITER, permissions: CMS_WRITER });
         const deleter = await createAccess({ identity: WRITER, permissions: CMS_DELETER });
         const nobody = await createAccess({ identity: NOBODY, permissions: [] });
@@ -202,7 +205,7 @@ describe("CMS target reading and access", () => {
         expect(await access.canRead(target!)).toBe(true);
     });
 
-    it("refuses a user who can read the model and entries but not the group (R72)", async () => {
+    it("refuses a user who can read the model and entries but not the group", async () => {
         const entry = await createAuthorEntry(await createUserContext(), { name: "Ann" });
         const admin = await createAccess({});
         const target = await admin.targets.read({
@@ -218,7 +221,7 @@ describe("CMS target reading and access", () => {
         expect(await access.canRead(target!)).toBe(false);
     });
 
-    it("finds no target in a private model's cms.* namespace (R52)", async () => {
+    it("finds no target in a private model's cms.* namespace", async () => {
         const { context } = createContextHandler({
             legacyPlugins: [registerFakeFlp],
             modifyModel: model => {

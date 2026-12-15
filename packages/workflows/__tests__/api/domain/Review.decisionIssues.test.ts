@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
-import {
-    createAiIssue,
-    createStartedReview,
-    expectOk,
-    otherReviewer,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createAiIssue } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
@@ -16,17 +16,27 @@ interface DecisionExtra {
 }
 
 const decision = (extra: DecisionExtra) => {
-    return {
+    const params: {
+        stepId: string;
+        actor: typeof reviewer;
+        actorTeamIds: string[];
+        comment: string | null;
+        now: string;
+        issues?: DecisionExtra["issues"];
+    } = {
         stepId: "legal",
         actor: reviewer,
         actorTeamIds: [REVIEW_TEAM_ID],
         comment: extra.comment ?? null,
-        now: LATER,
-        ...(extra.issues ? { issues: extra.issues } : {})
+        now: LATER
     };
+    if (extra.issues) {
+        params.issues = extra.issues;
+    }
+    return params;
 };
 
-describe("Review.approve stores the issues (R171)", () => {
+describe("Review.approve stores the issues", () => {
     it("stores the given issues on the step, in order", () => {
         const review = createStartedReview();
         const issues = [
@@ -91,7 +101,7 @@ describe("Review.approve stores the issues (R171)", () => {
     });
 });
 
-describe("Review.reject stores the issues (R171)", () => {
+describe("Review.reject stores the issues", () => {
     it("stores the given issues next to the trimmed comment", () => {
         const review = createStartedReview();
         const issues = [createAiIssue({ severity: "error", message: "The body is empty." })];
@@ -146,7 +156,7 @@ describe("Review.reject stores the issues (R171)", () => {
         const result = review.reject(decision({ comment: "No.", issues: [createAiIssue()] }));
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(review.toData().steps[0]).toMatchObject({ state: "inReview", issues: [] });
     });
 

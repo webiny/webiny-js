@@ -1,6 +1,7 @@
 import { ROOT_FOLDER } from "@webiny/api-website-builder/constants.js";
 import type { ReviewTarget } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
-import { WB_PAGE_CONTENT_TYPE_NAME, WB_PAGE_FOLDER_TYPE } from "~/api/constants.js";
+import { WB_PAGE_CONTENT_TYPE_NAME } from "~/api/constants.js";
+import { WB_PAGE_FOLDER_TYPE } from "~/api/constants.js";
 import type { WbPageTargetReader } from "./WbPageTargetReader/index.js";
 
 export class WbPageReviewTarget {

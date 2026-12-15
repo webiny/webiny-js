@@ -48,7 +48,7 @@ describe("WbWorkflowEditorFeature", () => {
         WbWorkflowEditorFeature.register(container);
     });
 
-    it("registers only the WB gateway under the shared app gateway token (R347, R362)", () => {
+    it("registers only the WB gateway under the shared app gateway token", () => {
         const gateways = container.resolveAll(WorkflowEditorAppGateway);
 
         expect(gateways).toHaveLength(1);
@@ -199,7 +199,7 @@ describe("WbWorkflowEditorFeature", () => {
             expect(page.hasMoreItems).toBe(false);
         });
 
-        it("keeps savedOn as the identical string from the read to the store (D131)", async () => {
+        it("keeps savedOn as the identical string from the read to the store", async () => {
             client.execute.mockResolvedValueOnce({
                 websiteBuilder: {
                     getWebsiteBuilderPageWorkflow: {

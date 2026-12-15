@@ -11,7 +11,7 @@ import { createWorkflowTeamSummary } from "~/admin/editor/testing/editorFixtures
 import { createRoutingStep } from "~/admin/editor/testing/routingStepFixtures.js";
 import { createStoredRule } from "~/admin/editor/testing/routingStepFixtures.js";
 
-describe("WorkflowEditorPresenter: step warnings for the drawer (R312)", () => {
+describe("WorkflowEditorPresenter: step warnings for the drawer", () => {
     it("returns the step's warnings and its rule warning lines", async () => {
         const setup = createEditorPresenterSetup();
         setup.getWorkflow.execute.mockResolvedValue(
@@ -54,14 +54,19 @@ describe("WorkflowEditorPresenter: step warnings for the drawer (R312)", () => {
         expect(setup.presenter.getStepWarnings("missing")).toEqual([]);
     });
 
-    it("tells a saved People step that teams are off (R309)", async () => {
+    it("tells a saved People step that teams are off", async () => {
         const setup = createEditorPresenterSetup();
         setup.listStepTypes.execute.mockResolvedValue(
             Result.ok(
                 createStepTypes().map(item => {
-                    return item.type === "review"
-                        ? { ...item, available: false, unavailableReason: "Teams are not enabled." }
-                        : item;
+                    if (item.type === "review") {
+                        return {
+                            ...item,
+                            available: false,
+                            unavailableReason: "Teams are not enabled."
+                        };
+                    }
+                    return item;
                 })
             )
         );

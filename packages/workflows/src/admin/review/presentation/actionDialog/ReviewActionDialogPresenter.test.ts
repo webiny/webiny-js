@@ -143,7 +143,7 @@ describe("ReviewActionDialogPresenter", () => {
         setup = createSetup();
     });
 
-    it("loads the review by id (R234) and is loading before that", async () => {
+    it("loads the review by id and is loading before that", async () => {
         const pending = setup.presenter.init(setup.params(REQUEST("approve")));
         expect(setup.presenter.vm.status).toBe("loading");
 
@@ -182,7 +182,7 @@ describe("ReviewActionDialogPresenter", () => {
         expect(vm.showNotify).toBe(false);
     });
 
-    it("builds the take over copy with a checked notify box (D111)", async () => {
+    it("builds the take over copy with a checked notify box", async () => {
         await setup.presenter.init(setup.params(REQUEST("takeOver")));
 
         const { vm } = setup.presenter;
@@ -253,7 +253,7 @@ describe("ReviewActionDialogPresenter", () => {
         expect(vm.confirmLabel).toBe("Cancel review");
     });
 
-    it("blocks a reject under 10 trimmed characters and counts the trimmed text (R215)", async () => {
+    it("blocks a reject under 10 trimmed characters and counts the trimmed text", async () => {
         await setup.presenter.init(setup.params(REQUEST("reject")));
 
         setup.presenter.setComment("  too short  ");
@@ -329,7 +329,7 @@ describe("ReviewActionDialogPresenter", () => {
         });
     });
 
-    it("shows the own-action toast and calls onDone after success (R214)", async () => {
+    it("shows the own-action toast and calls onDone after success", async () => {
         await setup.presenter.init(setup.params(REQUEST("start")));
 
         await setup.presenter.submit();
@@ -516,7 +516,7 @@ describe("ReviewActionDialogPresenter", () => {
         }
     );
 
-    it("passes listRefreshed from Content Reviews into the started-first message (QBZ-31)", async () => {
+    it("passes listRefreshed from Content Reviews into the started-first message", async () => {
         setup.startReviewStep.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
@@ -569,7 +569,7 @@ describe("ReviewActionDialogPresenter", () => {
         expect(onConflict).not.toHaveBeenCalled();
     });
 
-    it("ends the conflict of any action with the list note when listRefreshed (R220)", async () => {
+    it("ends the conflict of any action with the list note when listRefreshed", async () => {
         setup.approveReviewStep.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
@@ -738,7 +738,7 @@ describe("ReviewActionDialogPresenter", () => {
             Result.fail(
                 new DomainError({
                     message: "Use 500 characters or fewer.",
-                    code: "Workflows/Review/Validation"
+                    code: "Workflows/Review/ValidationError"
                 })
             )
         );
@@ -832,7 +832,7 @@ describe("ReviewActionDialogPresenter", () => {
         expect(setup.presenter.vm.title).toBe("“Legal sign-off”");
     });
 
-    describe("TargetSync (R266)", () => {
+    describe("TargetSync", () => {
         const targetSync = () => {
             return new DomainError({
                 message: "The review was saved, but updating its content failed.",
@@ -983,7 +983,7 @@ describe("ReviewActionDialogPresenter", () => {
         });
     });
 
-    describe("restart (R266)", () => {
+    describe("restart", () => {
         beforeEach(() => {
             setup.getReview.execute.mockResolvedValue(
                 Result.ok(createReviewWithFlags(failedReview(), createFlags({ canRestart: true })))
@@ -1095,7 +1095,7 @@ describe("ReviewActionDialogPresenter", () => {
             expect(setup.onDone).not.toHaveBeenCalled();
         });
 
-        it("appends the list note to the restart conflict on Content Reviews (R220)", async () => {
+        it("appends the list note to the restart conflict on Content Reviews", async () => {
             setup.restartReviewStep.execute.mockResolvedValue(
                 Result.fail(
                     new DomainError({

@@ -1,14 +1,12 @@
 import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
 import type { RoutingRule } from "~/api/domain/workflow/types.js";
 import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
-import type {
-    RoutingEvaluation,
-    RoutingInspectionTraceEntry,
-    RoutingSkippedUser,
-    RoutingSource,
-    RoutingTraceEntry,
-    RoutingUser
-} from "./types.js";
+import type { RoutingEvaluation } from "./types.js";
+import type { RoutingInspectionTraceEntry } from "./types.js";
+import type { RoutingSkippedUser } from "./types.js";
+import type { RoutingSource } from "./types.js";
+import type { RoutingTraceEntry } from "./types.js";
+import type { RoutingUser } from "./types.js";
 
 export interface RoutingDecisionInput {
     owner: RoutingUser | null;

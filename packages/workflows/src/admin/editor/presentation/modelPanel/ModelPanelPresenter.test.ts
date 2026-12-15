@@ -49,7 +49,7 @@ const setupWithThreeModels = () => {
     return setup;
 };
 
-describe("ModelPanelPresenter: search (R280, QBZ-20)", () => {
+describe("ModelPanelPresenter: search", () => {
     it("updates the input at once and searches 250 ms after the last keystroke from the first page", async () => {
         const { panel, app, listWorkflowModels } = setupWithThreeModels();
         await panel.init(createContext(app));
@@ -130,7 +130,7 @@ describe("ModelPanelPresenter: search (R280, QBZ-20)", () => {
     });
 });
 
-describe("ModelPanelPresenter: load more (R280)", () => {
+describe("ModelPanelPresenter: load more", () => {
     it("appends the next page with the cursor while there is more", async () => {
         const { panel, app, listWorkflowModels } = setupWithThreeModels();
         listWorkflowModels.execute.mockResolvedValueOnce(

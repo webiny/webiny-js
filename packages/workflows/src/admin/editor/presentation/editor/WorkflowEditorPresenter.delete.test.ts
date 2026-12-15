@@ -24,7 +24,7 @@ const blockingReview = (id: string) => {
     };
 };
 
-describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
+describe("WorkflowEditorPresenter: delete", () => {
     it("asks first, naming the workflow and the model", async () => {
         const { presenter, params, deleteWorkflow } = createEditorPresenterSetup();
         await presenter.init(params);
@@ -194,7 +194,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
         deleteWorkflow.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
-                    code: "Workflows/Workflow/Persistence",
+                    code: "Workflows/Workflow/PersistenceError",
                     message: "Disk full.",
                     data: null
                 })
@@ -226,7 +226,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: delete edge cases (R278, QBZ-19)", () => {
+describe("WorkflowEditorPresenter: delete edge cases", () => {
     it("deletes once for two clicks and ignores Cancel while the delete runs", async () => {
         const { presenter, params, deleteWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);

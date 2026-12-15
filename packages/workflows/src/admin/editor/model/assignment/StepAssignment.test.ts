@@ -117,7 +117,7 @@ describe("readAssignment: the typed value", () => {
     });
 });
 
-describe("readAssignment: odd saved data (R314)", () => {
+describe("readAssignment: odd saved data", () => {
     it("reads an unknown strategy as no strategy and keeps the raw value", () => {
         const value = StepAssignment.read({
             strategy: "weighted",
@@ -216,7 +216,7 @@ describe("readAssignment: odd saved data (R314)", () => {
     });
 });
 
-describe("hasPreservedConditions (R313)", () => {
+describe("hasPreservedConditions", () => {
     it("is true when a condition the editor cannot show is preserved", () => {
         const rule = createRuleValue({ preserved: { conditions: { modelId: "article" } } });
 

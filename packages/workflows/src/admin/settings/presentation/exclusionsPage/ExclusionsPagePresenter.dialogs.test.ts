@@ -26,7 +26,7 @@ const expectNoDialogOpens = (presenter: ExclusionsPagePresenter.Interface): void
     expect(presenter.vm.dialog).toBeNull();
 };
 
-describe("ExclusionsPagePresenter: dialog gate (R329, Review Focus 1)", () => {
+describe("ExclusionsPagePresenter: dialog gate", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.setSystemTime(EXCLUSIONS_NOW);
@@ -102,7 +102,7 @@ describe("ExclusionsPagePresenter: dialog gate (R329, Review Focus 1)", () => {
     });
 });
 
-describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () => {
+describe("ExclusionsPagePresenter: the dialogs' source", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.setSystemTime(EXCLUSIONS_NOW);
@@ -197,7 +197,7 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
         expect(presenter.vm.dialog).toEqual({ kind: "edit", userId: "user-ana" });
     });
 
-    it("replaces an open Edit with Remove through openRemove (Remove entry, R324)", async () => {
+    it("replaces an open Edit with Remove through openRemove (Remove entry)", async () => {
         const { presenter } = createExclusionsPageSetup([createAnaExclusion()]);
         await presenter.init(MANAGE);
         presenter.openEdit("user-ana");

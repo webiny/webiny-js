@@ -12,7 +12,7 @@ import { StepState } from "~/shared/review/StepState.js";
 
 const LUKA = createActor({ id: "user-2", displayName: "Luka Perić" });
 
-describe("TargetReviewStep.finishedAutomated (R262)", () => {
+describe("TargetReviewStep.finishedAutomated", () => {
     it("returns the running step that is approved in the next load", () => {
         const previous = createReview({ steps: [createRunningAiStep()] });
         const next = createReview({ steps: [createRunningAiStep({ state: StepState.Approved })] });
@@ -70,7 +70,7 @@ describe("TargetReviewStep.finishedAutomated (R262)", () => {
     });
 });
 
-describe("TargetReviewStep.contentNotice (R262)", () => {
+describe("TargetReviewStep.contentNotice", () => {
     it("names the step and uses auto_awesome for an AI step", () => {
         expect(TargetReviewStep.contentNotice(createRunningAiStep())).toEqual({
             text: "Content updated by AI tone check. The editor loaded the latest version.",

@@ -1,26 +1,28 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    createRoutingContext,
-    resetRoutingFakes,
-    ROUTING_USERS
-} from "~tests/api/__helpers/routingContext.js";
-import { FakeListUsers, type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
-import { readableUsers, readChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
-import {
-    createRequestedReview,
-    NOW,
-    REVIEW_TEAM_ID,
-    requester
-} from "~tests/api/__helpers/fixtures.js";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
+import { ROUTING_USERS } from "~tests/api/__helpers/routingContext.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
 import { MAX_USER_LIST_LIMIT } from "~/api/constants.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
-import type { RoutingMember, RoutingMembersParams } from "~/api/domain/routing/types.js";
+import type { RoutingMember } from "~/api/domain/routing/types.js";
+import type { RoutingMembersParams } from "~/api/domain/routing/types.js";
 import { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
 import { ReviewValidationError } from "~/api/domain/review/errors.js";
 import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluatorService/index.js";
@@ -63,9 +65,7 @@ class StubRouting implements RoutingEvaluatorService.Interface {
 
     public async listMembers(params: RoutingMembersParams) {
         this.calls.push(structuredClone(params));
-        this.authorizationEnabled = this.identityContext
-            ? this.identityContext.isAuthorizationEnabled()
-            : null;
+        this.authorizationEnabled = this.identityContext?.isAuthorizationEnabled() ?? null;
         if (this.mode === "throw") {
             throw new Error("The routing crashed.");
         }
@@ -115,7 +115,7 @@ const setupUsers = async (users: FakeUser[]) => {
     };
 };
 
-describe("NotificationRecipientService.listPool (R183, R194)", () => {
+describe("NotificationRecipientService.listPool", () => {
     beforeEach(() => {
         resetRoutingFakes();
     });
@@ -277,7 +277,7 @@ describe("NotificationRecipientService.listPool (R183, R194)", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(WorkflowPersistenceError);
-        expect(result.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
     it("fails with a persistence error when listMembers returns a failed Result", async () => {
@@ -304,7 +304,7 @@ describe("NotificationRecipientService.listPool (R183, R194)", () => {
     });
 });
 
-describe("NotificationRecipientService.listUsers (R194, A67)", () => {
+describe("NotificationRecipientService.listUsers", () => {
     const USERS: FakeUser[] = [
         { id: "user-anna", displayName: "Anna", teams: ["team-folder"] },
         { id: "user-bob", displayName: "Bob", teams: [] }

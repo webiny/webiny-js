@@ -3,7 +3,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { ReviewDetailsViewModel } from "./ReviewDetailsViewModel.js";
-import { SKIPPED_PERSON_LABEL } from "./ReviewDetailsViewModel.js";
 import { STEP_RUN_GONE_TEXT } from "./ReviewDetailsViewModel.js";
 import { STEP_RUN_PANEL_TITLE } from "./ReviewDetailsViewModel.js";
 import type { ReviewAssignmentEntry } from "~/admin/review/domain/types.js";
@@ -90,7 +89,7 @@ describe("ReviewDetailsViewModel.whyOwner", () => {
         expect(ReviewDetailsViewModel.whyOwner(reassign)).toBe("Reassigned by Jana Dolenc");
     });
 
-    it("hides the row for AI and automation owners (R216, QBZ-63)", () => {
+    it("hides the row for AI and automation owners", () => {
         const ai = createStep({
             owner: createActor({ type: "ai", displayName: "model" }),
             assignment: assignment("rule")
@@ -105,7 +104,7 @@ describe("ReviewDetailsViewModel.whyOwner", () => {
     });
 });
 
-describe("ReviewDetailsViewModel.stepTimes (QBZ-54)", () => {
+describe("ReviewDetailsViewModel.stepTimes", () => {
     it("is null for a step that was not reached", () => {
         expect(ReviewDetailsViewModel.stepTimes(createStep(), NOW)).toBeNull();
     });
@@ -438,7 +437,7 @@ describe("ReviewDetailsViewModel.build", () => {
         expect(steps[1].whyOwner).toBe("Started from team pool");
     });
 
-    it("shows the skipped-by-assignment box exactly as received (D89)", () => {
+    it("shows the skipped-by-assignment box exactly as received", () => {
         const review = createReview({
             steps: [
                 createStep({
@@ -471,12 +470,11 @@ describe("ReviewDetailsViewModel.build", () => {
             { id: "skip-u9", name: "Pat Kim", reason: "is the requester" },
             {
                 id: "skip-u8",
-                name: SKIPPED_PERSON_LABEL,
+                name: "A person",
                 reason: "excluded until 20 Oct: on leave"
             },
-            { id: "skip-u7", name: SKIPPED_PERSON_LABEL, reason: "is on leave" }
+            { id: "skip-u7", name: "A person", reason: "is on leave" }
         ]);
-        expect(SKIPPED_PERSON_LABEL).toBe("A person");
         expect(JSON.stringify(steps[0])).not.toContain("user-9");
         expect(JSON.stringify(steps[0])).not.toContain("user-8");
         expect(JSON.stringify(steps[0])).not.toContain("user-7");
@@ -514,7 +512,7 @@ describe("ReviewDetailsViewModel.build", () => {
         ]);
     });
 
-    it("shows a cancelled review read-only: steps without an open one, no actions (QBZ-1)", () => {
+    it("shows a cancelled review read-only: steps without an open one, no actions", () => {
         const review = createReview({
             state: ReviewState.Cancelled,
             isActive: false,
@@ -567,7 +565,7 @@ describe("ReviewDetailsViewModel.build", () => {
         ]);
     });
 
-    it("names who cancelled the review and when (R252)", () => {
+    it("names who cancelled the review and when", () => {
         const review = createReview({
             state: ReviewState.Cancelled,
             isActive: false,
@@ -648,7 +646,7 @@ describe("ReviewDetailsViewModel.build", () => {
         expect(failed.actions).toEqual([]);
     });
 
-    it("carries the attempts, the issues and the failure reason of an AI step (R261, R264)", () => {
+    it("carries the attempts, the issues and the failure reason of an AI step", () => {
         const review = createReview({
             steps: [
                 createStep({
@@ -722,7 +720,7 @@ describe("ReviewDetailsViewModel.build", () => {
         ]);
     });
 
-    it("hides the task link from a viewer who is not an operator (R258)", () => {
+    it("hides the task link from a viewer who is not an operator", () => {
         const review = createReview({
             steps: [
                 createStep({
@@ -823,7 +821,7 @@ describe("ReviewDetailsViewModel.build", () => {
         expect(JSON.stringify([numberText, span, outcome, reason])).not.toContain("task-secret-1");
     });
 
-    it("gives every time a full date, time and timezone on hover (QBZ-54)", () => {
+    it("gives every time a full date, time and timezone on hover", () => {
         const review = createReview({
             steps: [
                 createStep({
@@ -843,7 +841,7 @@ describe("ReviewDetailsViewModel.build", () => {
         expect(steps[0].timesTitle).toContain("Finished");
     });
 
-    it("reads 'Running' for a running AI step and 'In review' for a step a person reviews (R263)", () => {
+    it("reads 'Running' for a running AI step and 'In review' for a step a person reviews", () => {
         const review = createReview({
             steps: [
                 createRunningAiStep({ id: "a" }),
@@ -900,7 +898,7 @@ describe("ReviewDetailsViewModel.build", () => {
         expect(cancelled.stepRun).toBe(panel);
     });
 
-    it("is render-ready: plain data only (R234)", () => {
+    it("is render-ready: plain data only", () => {
         const vm = build();
         expect(JSON.parse(JSON.stringify(vm))).toEqual(vm);
     });
@@ -928,7 +926,7 @@ const aiStep = (overrides: Partial<ReviewStep> = {}): ReviewStep => {
     });
 };
 
-describe("ReviewDetailsViewModel.attempts (R261)", () => {
+describe("ReviewDetailsViewModel.attempts", () => {
     it("lists the runs oldest first and then the current attempt as the last row", () => {
         const step = aiStep({ runs: [run()] });
 
@@ -1147,7 +1145,7 @@ const issue = (overrides: Partial<ReviewAiIssue> = {}): ReviewAiIssue => {
     };
 };
 
-describe("ReviewDetailsViewModel.aiIssues (R264)", () => {
+describe("ReviewDetailsViewModel.aiIssues", () => {
     it("shows the severity label, the field, the message and the suggestion line", () => {
         const step = createStep({ issues: [issue()] });
 
@@ -1303,7 +1301,7 @@ const open = (info: ReviewStepRunInfo | null, overrides = {}) => {
     });
 };
 
-describe("ReviewDetailsViewModel.stepRunPanel (R264)", () => {
+describe("ReviewDetailsViewModel.stepRunPanel", () => {
     it("names the heading", () => {
         expect(STEP_RUN_PANEL_TITLE).toBe("Background task");
         expect(STEP_RUN_GONE_TEXT).toBe("This task is no longer available.");

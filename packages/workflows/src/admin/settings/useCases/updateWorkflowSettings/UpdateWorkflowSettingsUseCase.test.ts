@@ -21,7 +21,7 @@ const SAVED: WorkflowSettings = {
     exclusions: [createExclusion({ userId: "user-1", reason: "On leave" })]
 };
 
-describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
+describe("UpdateWorkflowSettingsUseCase", () => {
     let gateway: FakeWorkflowSettingsGateway;
     let useCase: UseCaseAbstraction.Interface;
 
@@ -34,7 +34,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         useCase = container.resolve(UseCaseAbstraction);
     });
 
-    it("sends exactly the given list, nulls kept, and returns the saved record mapped (R318, A108)", async () => {
+    it("sends exactly the given list, nulls kept, and returns the saved record mapped", async () => {
         const settings: WorkflowSettingsUpdate = {
             exclusions: [
                 createExclusion({ userId: "user-1", reason: "On leave" }),
@@ -75,7 +75,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
     it("returns a validation error of a save with its code, message and data", async () => {
         const error = new GatewayError({
             message: "This user is already in the list. Edit it instead.",
-            code: "Workflows/Settings/Validation",
+            code: "Workflows/Settings/ValidationError",
             data: { userId: "user-1" }
         });
         gateway.updateSettings.mockRejectedValue(error);
@@ -85,7 +85,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(DomainError);
         expect((result.error as DomainError).reason).toBe(error);
-        expect(result.error.is("Workflows/Settings/Validation")).toBe(true);
+        expect(result.error.is("Workflows/Settings/ValidationError")).toBe(true);
         expect(result.error).toMatchObject({
             message: "This user is already in the list. Edit it instead.",
             data: { userId: "user-1" }

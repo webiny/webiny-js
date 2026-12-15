@@ -3,10 +3,8 @@ import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowMo
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
-import {
-    WorkflowNotFoundError,
-    WorkflowPersistenceError
-} from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowNotFoundError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { WorkflowReaderView } from "@webiny/workflows/api/domain/workflow/WorkflowReaderView.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";

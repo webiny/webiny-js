@@ -66,8 +66,8 @@ const createStoredStep = (assignment: Record<string, unknown> = STORED_ASSIGNMEN
     return createReviewStep({ config: { teams: ["team-1"], assignment } });
 };
 
-describe("buildPeopleStepForm (R293, R302, R308)", () => {
-    it("carries the rule list unchanged through setData and getData, and marks it dirty when edited (the R293 spike)", () => {
+describe("buildPeopleStepForm", () => {
+    it("carries the rule list unchanged through setData and getData, and marks it dirty when edited (the)", () => {
         const form = createForm();
         const rules = [
             createRuleValue({
@@ -147,7 +147,7 @@ describe("buildPeopleStepForm (R293, R302, R308)", () => {
         expect(layout[0]).toMatchObject({ renderer: STEP_FORM_RENDERER.testRouting });
     });
 
-    it("describes the teams field with the design's full hint (R308)", () => {
+    it("describes the teams field with the design's full hint", () => {
         const teams = createForm().field("teams").vm;
 
         expect(teams.label).toBe("Reviewing teams");
@@ -190,7 +190,7 @@ describe("buildPeopleStepForm (R293, R302, R308)", () => {
         );
     });
 
-    it("requires at least one team (QBZ-12)", async () => {
+    it("requires at least one team", async () => {
         const form = createForm();
         const teams = form.field("teams");
 
@@ -219,7 +219,7 @@ describe("buildPeopleStepForm (R293, R302, R308)", () => {
         });
     });
 
-    it("marks the Assignment tab, and only it, when the rule list holds an error (R302)", async () => {
+    it("marks the Assignment tab, and only it, when the rule list holds an error", async () => {
         const form = createForm();
         form.setData(PeopleStepForm.toFormData(createReviewStep()), { dirty: false });
 
@@ -235,7 +235,7 @@ describe("buildPeopleStepForm (R293, R302, R308)", () => {
         expect(getTabs(form).tabs.map(tab => tab.hasErrors)).toEqual([false, false, false]);
     });
 
-    it("activates the tab of a field on focusField (R302)", () => {
+    it("activates the tab of a field on focusField", () => {
         const form = createForm();
 
         form.focusField("assignment.rules");
@@ -245,7 +245,7 @@ describe("buildPeopleStepForm (R293, R302, R308)", () => {
         expect(getTabs(form).activeTabId).toBe(PEOPLE_TAB.general);
     });
 
-    it("has no tabs and disables every field for a read-only step (R309)", () => {
+    it("has no tabs and disables every field for a read-only step", () => {
         const form = createForm(true);
         form.setData(PeopleStepForm.toFormData(createStoredStep()), { dirty: false });
 
@@ -259,7 +259,7 @@ describe("buildPeopleStepForm (R293, R302, R308)", () => {
     });
 });
 
-describe("getPeopleFormData (R295, R314)", () => {
+describe("getPeopleFormData", () => {
     it("lists the stored team ids and ignores anything that is not a string", () => {
         const step = createReviewStep({ config: { teams: ["team-1", 7, null, "team-2"] } });
 
@@ -305,7 +305,7 @@ describe("getPeopleFormData (R295, R314)", () => {
     });
 });
 
-describe("getPeopleStepPatch (R293, R295, R314, Review Focus 2)", () => {
+describe("getPeopleStepPatch", () => {
     const createValues = (step = createStoredStep()) => {
         return { ...PeopleStepForm.toFormData(step), title: "Legal review" };
     };

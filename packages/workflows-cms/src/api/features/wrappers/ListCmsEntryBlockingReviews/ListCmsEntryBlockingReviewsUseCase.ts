@@ -5,20 +5,16 @@ import { GetLatestEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
 import { ListReviewsByTargetsUseCase } from "@webiny/workflows/api/features/review/ListReviewsByTargets/index.js";
-import {
-    ReviewPersistenceError,
-    ReviewValidationError
-} from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewValidationError } from "@webiny/workflows/api/domain/review/errors.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { UNREADABLE_CODES } from "~/api/features/target/CmsEntryAccess/index.js";
 import { CmsModelGroupService } from "~/api/features/target/CmsModelGroupService/index.js";
 import { CmsEntryDeniedFolders } from "~/api/features/target/CmsEntryDeniedFolders/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import {
-    BLOCKING_REVIEWS_MAX_IDS,
-    ListCmsEntryBlockingReviewsUseCase as UseCase
-} from "./abstractions.js";
+import { BLOCKING_REVIEWS_MAX_IDS } from "./abstractions.js";
+import { ListCmsEntryBlockingReviewsUseCase as UseCase } from "./abstractions.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 const ENTRIES_NOT_AUTHORIZED = "Cms/Entry/NotAuthorized";

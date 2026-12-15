@@ -12,7 +12,7 @@ import { createRoutingStep } from "~/admin/editor/testing/routingStepFixtures.js
 import { createStoredRule } from "~/admin/editor/testing/routingStepFixtures.js";
 
 const failure = (data: DomainErrorData | null, message: string): DomainError => {
-    return new DomainError({ code: "Workflows/Workflow/Validation", data, message });
+    return new DomainError({ code: "Workflows/Workflow/ValidationError", data, message });
 };
 
 const dirtySetup = async () => {
@@ -45,7 +45,7 @@ const dirtySetup = async () => {
     return setup;
 };
 
-describe("WorkflowEditorPresenter: rule errors of a save (R303, Review Focus 3)", () => {
+describe("WorkflowEditorPresenter: rule errors of a save", () => {
     it("marks the rule the server names by its id and shows the strip with its position", async () => {
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValue(
@@ -169,7 +169,7 @@ describe("WorkflowEditorPresenter: rule errors of a save (R303, Review Focus 3)"
         expect(presenter.vm.flow.steps[0].error).toBeNull();
     });
 
-    it("gives a client validation error the same field and rule id (R304)", async () => {
+    it("gives a client validation error the same field and rule id", async () => {
         const setup = createEditorPresenterSetup();
         setup.getWorkflow.execute.mockResolvedValue(
             Result.ok(

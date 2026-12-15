@@ -8,7 +8,8 @@ import { DEFAULT_USER_LIST_LIMIT } from "~/api/constants.js";
 import { MAX_USER_LIST_LIMIT } from "~/api/constants.js";
 import { TEAMS_FEATURE_FLAG } from "~/api/constants.js";
 import type { WorkflowListedUser } from "~/api/domain/config/types.js";
-import { WorkflowLookupError, WorkflowValidationError } from "~/api/domain/workflow/errors.js";
+import { WorkflowLookupError } from "~/api/domain/workflow/errors.js";
+import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
 import { WorkflowEditorAccess } from "~/api/features/permissions/WorkflowEditorAccess/index.js";
 import { ListWorkflowUsersUseCase as UseCase } from "./abstractions.js";
 
@@ -81,10 +82,10 @@ class ListWorkflowUsersUseCaseImpl implements UseCase.Interface {
             return Result.ok({ users, missingIds });
         }
 
-        const requestedLimit =
-            typeof input.limit === "number" && Number.isFinite(input.limit)
-                ? Math.floor(input.limit)
-                : DEFAULT_USER_LIST_LIMIT;
+        let requestedLimit = DEFAULT_USER_LIST_LIMIT;
+        if (typeof input.limit === "number" && Number.isFinite(input.limit)) {
+            requestedLimit = Math.floor(input.limit);
+        }
         const limit = Math.min(Math.max(requestedLimit, 1), MAX_USER_LIST_LIMIT);
 
         const term = input.search?.trim().toLowerCase() ?? "";

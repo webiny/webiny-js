@@ -13,7 +13,7 @@ import { createWorkflowUserSummary } from "~/admin/editor/testing/editorFixtures
 
 const IVAN = createPickerOption({ id: "user-1", label: "Ivan Horvat", icon: "person" });
 
-describe("getReferenceSelection (R298, D117)", () => {
+describe("getReferenceSelection", () => {
     it("is null for no value", () => {
         const selection = StepFormPickerOption.selection({
             id: null,
@@ -142,7 +142,7 @@ describe("getReferenceSelection (R298, D117)", () => {
     });
 });
 
-describe("getTeamNames (R307)", () => {
+describe("getTeamNames", () => {
     it("unites the team search results, the chosen teams and the found rule teams", () => {
         const options = [createPickerOption({ id: "team-1", label: "Legal" })];
         const selected = [createPickerOption({ id: "team-2", label: "Marketing" })];
@@ -172,7 +172,7 @@ describe("getTeamNames (R307)", () => {
     });
 });
 
-describe("isRestrictedFolder (R292, QBZ-15)", () => {
+describe("isRestrictedFolder", () => {
     const folders = createFolderOptions({ items: [createAppFolder({ id: "folder-1" })] });
 
     it("is true for an id the list does not contain whose reference is restricted", () => {
@@ -216,7 +216,7 @@ describe("isRestrictedFolder (R292, QBZ-15)", () => {
     });
 });
 
-describe("filterPickerOptions (R292)", () => {
+describe("filterPickerOptions", () => {
     const options = [
         createPickerOption({ id: "f1", label: "/Campaigns" }),
         createPickerOption({ id: "f2", label: "/Partners" }),
@@ -248,7 +248,7 @@ const TEAM_NAMES = new Map([
     ["team-2", "Marketing"]
 ]);
 
-describe("toUserPickerOption (R307)", () => {
+describe("toUserPickerOption", () => {
     it("is the display name with no icon and no sub line when no team name is known", () => {
         const user = createWorkflowUserSummary({ id: "user-1", displayName: "Ivan Horvat" });
 
@@ -276,7 +276,7 @@ describe("toUserPickerOption (R307)", () => {
     });
 });
 
-describe("toFolderPickerOption (R292, R307)", () => {
+describe("toFolderPickerOption", () => {
     it("is the path as the label with the folder icon", () => {
         const folder = createAppFolder({ id: "folder-1", path: "/Campaigns/Spring" });
 
@@ -286,7 +286,7 @@ describe("toFolderPickerOption (R292, R307)", () => {
     });
 });
 
-describe("toReferencePickerOption (R298, D117)", () => {
+describe("toReferencePickerOption", () => {
     it("shows a found user and team by name without an icon, a found folder with its icon", () => {
         const user = createReferenceLabel({ id: "user-1", label: "Ivan Horvat" });
         const team = createReferenceLabel({ id: "team-1", label: "Marketing" });

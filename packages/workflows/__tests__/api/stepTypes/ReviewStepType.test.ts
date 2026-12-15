@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import type { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
 import { Review } from "~/api/domain/review/Review.js";
@@ -6,20 +8,19 @@ import { StepAssignmentResolver } from "~/api/features/review/StepAssignmentReso
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 import { reviewStepConfigSchema } from "~/api/domain/workflow/reviewStepConfigSchema.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { setTeamsFlag, type TeamsFlagValue } from "~tests/api/__helpers/teamsFlag.js";
-import {
-    ARTICLE_MODEL,
-    createReviewStep,
-    createWorkflow,
-    createWorkflowValues,
-    expectOk,
-    NOW,
-    OTHER_TEAM_ID,
-    poolResolution,
-    REVIEW_TEAM_ID,
-    requester,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
+import { setTeamsFlag } from "~tests/api/__helpers/teamsFlag.js";
+import { type TeamsFlagValue } from "~tests/api/__helpers/teamsFlag.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { poolResolution } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
 
 class RecordingStepAssignmentResolver implements StepAssignmentResolver.Interface {
     public readonly calls: StepAssignmentResolver.Params[] = [];
@@ -55,7 +56,7 @@ const validationError = async (step: WorkflowStep): Promise<WorkflowValidationEr
     if (result.isOk()) {
         throw new Error("Expected the step to be invalid.");
     }
-    expect(result.error.code).toBe("Workflows/Workflow/Validation");
+    expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
     return result.error;
 };
 
@@ -64,7 +65,7 @@ const validationMessage = async (step: WorkflowStep): Promise<string> => {
     return error.message;
 };
 
-describe("ReviewStepType (R131)", () => {
+describe("ReviewStepType", () => {
     it("describes itself", async () => {
         const stepType = await setup();
 
@@ -77,7 +78,7 @@ describe("ReviewStepType (R131)", () => {
         });
     });
 
-    it("is unavailable with its reason when teams are off (R290)", async () => {
+    it("is unavailable with its reason when teams are off", async () => {
         const stepType = await setup(null, false);
 
         expect(await stepType.describeAvailability()).toEqual({
@@ -86,7 +87,7 @@ describe("ReviewStepType (R131)", () => {
         });
     });
 
-    it("reads the teams switch on every call, not at registration (R287)", async () => {
+    it("reads the teams switch on every call, not at registration", async () => {
         let teamsOn = true;
         const stepType = await setup(null, () => teamsOn);
 
@@ -132,7 +133,7 @@ describe("ReviewStepType (R131)", () => {
             );
         });
 
-        it("requires a target on every routing rule, naming the rule (R288)", async () => {
+        it("requires a target on every routing rule, naming the rule", async () => {
             const step = createReviewStep({
                 id: "legal",
                 title: "Legal review",

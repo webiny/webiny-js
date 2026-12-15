@@ -3,7 +3,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { TargetReviewEditorRules } from "./TargetReviewEditorRules.js";
-import { MOVE_BLOCKED_IN_REVIEW } from "./moveBlockedInReview.js";
 
 const CHECKING = "Checking review status…";
 const FAILED = "The review status could not be loaded. Try again from the review bar.";
@@ -13,7 +12,7 @@ const REJECTED =
 const IN_REVIEW = "This revision is in review. Publishing is allowed once every step approves.";
 
 describe("TargetReviewEditorRules.of", () => {
-    it("locks everything while the status loads (QBZ-1)", () => {
+    it("locks everything while the status loads", () => {
         const rules = TargetReviewEditorRules.of({
             status: "loading",
             reviewKind: "none",
@@ -24,7 +23,6 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: CHECKING,
-            moveDisabledReason: CHECKING,
             isForcePublish: false,
             allowsScheduling: false
         });
@@ -41,7 +39,6 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: FAILED,
-            moveDisabledReason: FAILED,
             isForcePublish: false,
             allowsScheduling: false
         });
@@ -58,7 +55,6 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: true,
             allowsPublishing: true,
             publishDisabledReason: null,
-            moveDisabledReason: null,
             isForcePublish: false,
             allowsScheduling: true
         });
@@ -75,13 +71,12 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: true,
             allowsPublishing: false,
             publishDisabledReason: NEEDS_REVIEW,
-            moveDisabledReason: null,
             isForcePublish: false,
             allowsScheduling: false
         });
     });
 
-    it("allows publishing an unpublished revision with no review (Q19, R226)", () => {
+    it("allows publishing an unpublished revision with no review", () => {
         const rules = TargetReviewEditorRules.of({
             status: "none",
             reviewKind: "none",
@@ -92,7 +87,6 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: true,
             allowsPublishing: true,
             publishDisabledReason: null,
-            moveDisabledReason: null,
             isForcePublish: false,
             allowsScheduling: true
         });
@@ -109,7 +103,6 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: IN_REVIEW,
-            moveDisabledReason: MOVE_BLOCKED_IN_REVIEW,
             isForcePublish: false,
             allowsScheduling: false
         });
@@ -133,7 +126,6 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: IN_REVIEW,
-            moveDisabledReason: MOVE_BLOCKED_IN_REVIEW,
             isForcePublish: false,
             allowsScheduling: false
         });
@@ -150,7 +142,6 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: false,
             allowsPublishing: true,
             publishDisabledReason: null,
-            moveDisabledReason: null,
             isForcePublish: false,
             allowsScheduling: true
         });
@@ -167,7 +158,6 @@ describe("TargetReviewEditorRules.of", () => {
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: REJECTED,
-            moveDisabledReason: null,
             isForcePublish: false,
             allowsScheduling: false
         });

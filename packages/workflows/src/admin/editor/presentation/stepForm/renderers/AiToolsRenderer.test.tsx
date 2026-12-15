@@ -72,7 +72,7 @@ const renderTools = (form: ReturnType<typeof createForm>, setup: ToolsSetup): St
     return kit;
 };
 
-describe("AiToolsRenderer (R275)", () => {
+describe("AiToolsRenderer", () => {
     afterEach(() => {
         cleanup();
     });
@@ -88,7 +88,7 @@ describe("AiToolsRenderer (R275)", () => {
         expect(screen.getByText("Tools")).toBeDefined();
     });
 
-    it("tags only the tool that changes content, and shows the hint under the list (R283)", () => {
+    it("tags only the tool that changes content, and shows the hint under the list", () => {
         renderTools(createForm([]), tools());
 
         expect(screen.getAllByText("Changes content")).toHaveLength(1);

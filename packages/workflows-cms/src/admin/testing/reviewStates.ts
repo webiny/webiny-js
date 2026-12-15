@@ -18,8 +18,7 @@ export const NO_WORKFLOW: Rules = {
     allowsPublishing: true,
     isForcePublish: false,
     allowsScheduling: true,
-    publishDisabledReason: null,
-    moveDisabledReason: null
+    publishDisabledReason: null
 };
 
 export const BOUND_NO_REVIEW: Rules = {
@@ -28,8 +27,7 @@ export const BOUND_NO_REVIEW: Rules = {
     allowsPublishing: false,
     isForcePublish: false,
     allowsScheduling: false,
-    publishDisabledReason: NEEDS_REVIEW,
-    moveDisabledReason: null
+    publishDisabledReason: NEEDS_REVIEW
 };
 
 export const BOUND_UNPUBLISHED: Rules = {
@@ -38,8 +36,7 @@ export const BOUND_UNPUBLISHED: Rules = {
     allowsPublishing: true,
     isForcePublish: false,
     allowsScheduling: true,
-    publishDisabledReason: null,
-    moveDisabledReason: null
+    publishDisabledReason: null
 };
 
 export const LOADING: Rules = {
@@ -48,8 +45,7 @@ export const LOADING: Rules = {
     allowsPublishing: false,
     isForcePublish: false,
     allowsScheduling: false,
-    publishDisabledReason: CHECKING,
-    moveDisabledReason: CHECKING
+    publishDisabledReason: CHECKING
 };
 
 export const FAILED: Rules = {
@@ -58,8 +54,7 @@ export const FAILED: Rules = {
     allowsPublishing: false,
     isForcePublish: false,
     allowsScheduling: false,
-    publishDisabledReason: FAILED_REASON,
-    moveDisabledReason: FAILED_REASON
+    publishDisabledReason: FAILED_REASON
 };
 
 export const IN_REVIEW: Rules = {
@@ -68,8 +63,7 @@ export const IN_REVIEW: Rules = {
     allowsPublishing: false,
     isForcePublish: false,
     allowsScheduling: false,
-    publishDisabledReason: IN_REVIEW_REASON,
-    moveDisabledReason: NO_MOVE
+    publishDisabledReason: IN_REVIEW_REASON
 };
 
 export const REJECTED: Rules = {
@@ -78,8 +72,7 @@ export const REJECTED: Rules = {
     allowsPublishing: false,
     isForcePublish: false,
     allowsScheduling: false,
-    publishDisabledReason: REJECTED_REASON,
-    moveDisabledReason: null
+    publishDisabledReason: REJECTED_REASON
 };
 
 export const APPROVED: Rules = {
@@ -88,6 +81,5 @@ export const APPROVED: Rules = {
     allowsPublishing: true,
     isForcePublish: false,
     allowsScheduling: true,
-    publishDisabledReason: null,
-    moveDisabledReason: null
+    publishDisabledReason: null
 };

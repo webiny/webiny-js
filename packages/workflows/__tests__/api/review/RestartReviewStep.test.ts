@@ -1,32 +1,28 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
-import {
-    abortedTasks,
-    fakeTaskFaults,
-    resetFakeTasks,
-    triggeredTasks
-} from "~tests/api/__helpers/FakeTaskService.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { abortedTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { fakeTaskFaults } from "~tests/api/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { triggeredTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
 import { FailingReviewTargetSync } from "~tests/api/__helpers/FailingReviewTargetSync.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    AUTOMATION_STEP_ID,
-    automationActor,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    createRequestedReview,
-    editor,
-    expectOk,
-    NOW,
-    requester,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import type { Review } from "~/api/domain/review/Review.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
@@ -70,7 +66,7 @@ const setup = async (params: SetupParams = {}) => {
     };
 };
 
-describe("RestartReviewStepUseCase (D8, D34, D82, R153)", () => {
+describe("RestartReviewStepUseCase", () => {
     beforeEach(() => {
         resetFakeTasks();
         recordedEvents.length = 0;
@@ -230,7 +226,7 @@ describe("RestartReviewStepUseCase (D8, D34, D82, R153)", () => {
         expect(triggeredTasks).toEqual([]);
     });
 
-    it("refuses a step in review and starts nothing (D34)", async () => {
+    it("refuses a step in review and starts nothing", async () => {
         const { restart } = await setup({
             seed: toSaveData(createRunningAutomationReview("task-1"))
         });
@@ -247,7 +243,7 @@ describe("RestartReviewStepUseCase (D8, D34, D82, R153)", () => {
         expect(workflowEventTypes()).toEqual([]);
     });
 
-    it("refuses a rejected step: reject is final (D10, D34)", async () => {
+    it("refuses a rejected step: reject is final", async () => {
         const rejectedReview = createRunningAutomationReview("task-1");
         expectOk(
             rejectedReview.reject({
@@ -324,7 +320,7 @@ describe("RestartReviewStepUseCase (D8, D34, D82, R153)", () => {
         expect(triggeredTasks).toEqual([]);
     });
 
-    it("aborts the new task and keeps the step failed when the save fails (R143)", async () => {
+    it("aborts the new task and keeps the step failed when the save fails", async () => {
         const { restart, reviews } = await setup();
         reviewSaveFaults.failNext = true;
 
@@ -334,7 +330,7 @@ describe("RestartReviewStepUseCase (D8, D34, D82, R153)", () => {
             actor: editor
         });
 
-        expect(result.error?.code).toBe("Workflows/Review/Persistence");
+        expect(result.error?.code).toBe("Workflows/Review/PersistenceError");
         expect(triggeredTasks.map(task => task.id)).toEqual(["task-1"]);
         expect(abortedTasks).toEqual([{ id: "task-1", message: "The review could not be saved." }]);
         const stored = expectOk(await reviews.get("review-1"));
@@ -342,7 +338,7 @@ describe("RestartReviewStepUseCase (D8, D34, D82, R153)", () => {
         expect(stored.steps[0].runs).toEqual([]);
     });
 
-    it("keeps the new task and the restarted review when only the target sync fails (R16)", async () => {
+    it("keeps the new task and the restarted review when only the target sync fails", async () => {
         const { restart, reviews } = await setup({ failSync: true });
 
         const result = await restart.execute({

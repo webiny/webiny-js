@@ -12,7 +12,6 @@ import { Result } from "@webiny/feature/admin";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { createFakeNotifications } from "~/admin/review/testing/createFakeNotifications.js";
-import { ReviewActiveOnTrashError } from "~/admin/domain/review/errors.js";
 import { createTrashUseCaseFakes } from "~/admin/review/testing/createTrashUseCaseFakes.js";
 import type { TrashUseCaseFakes } from "~/admin/review/testing/createTrashUseCaseFakes.js";
 import { registerTrashUseCaseFakes } from "~/admin/review/testing/registerTrashUseCaseFakes.js";
@@ -201,27 +200,6 @@ describe("ActiveReviewGuard.runResult", () => {
             ...fakes.cancelReviewsForDelete.execute.mock.invocationCallOrder
         );
         expect(lastCancel).toBeLessThan(action.mock.invocationCallOrder[1]);
-    });
-
-    it("recognizes a refusal raised by the admin as a ReviewActiveOnTrashError instance", async () => {
-        const { confirm, confirmation } = createConfirmation("dismiss");
-        const { guard } = setup(confirmation, fakes);
-        const data: ReviewActiveOnTrashErrorData = {
-            model: "cms.article",
-            action: "trash",
-            reviews: [createBlockingReview()]
-        };
-
-        const result = await guard.runResult({
-            action: async (): Promise<Result<string, ReviewActiveOnTrashError>> => {
-                return Result.fail(new ReviewActiveOnTrashError(data));
-            },
-            revisionId: null,
-            cancelled
-        });
-
-        expect(confirm).toHaveBeenCalledTimes(1);
-        expect(result.error).toBeInstanceOf(CancelledError);
     });
 
     it("passes the revision id to the cancel for a revision delete and the delete action", async () => {
@@ -489,7 +467,7 @@ describe("ActiveReviewGuard.runBulk", () => {
 
     const items: Item[] = [{ entryId: "e1" }, { entryId: "e2" }, { entryId: "e3" }];
 
-    it("shows the first-pass summary once when some items were refused (Q27)", async () => {
+    it("shows the first-pass summary once when some items were refused", async () => {
         const { confirmation } = createConfirmation("dismiss");
         const { guard, notifications } = setup(confirmation, fakes);
         const { run } = createRun(guard, new Set(["e2", "e3"]));
@@ -505,7 +483,7 @@ describe("ActiveReviewGuard.runBulk", () => {
         });
     });
 
-    it("uses the one string with the count as is, also for one refused item (Q28)", async () => {
+    it("uses the one string with the count as is, also for one refused item", async () => {
         const { confirmation } = createConfirmation("dismiss");
         const { guard, notifications } = setup(confirmation, fakes);
         const { run } = createRun(guard, new Set(["e1"]));

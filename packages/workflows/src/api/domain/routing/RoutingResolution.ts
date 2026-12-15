@@ -14,15 +14,17 @@ export class RoutingResolution {
         if (evaluation.reason) {
             assignment.reason = evaluation.reason;
         }
+        let owner: StepAssignmentResolution["owner"] = null;
+        if (evaluation.owner) {
+            owner = {
+                type: "user",
+                id: evaluation.owner.id,
+                displayName: evaluation.owner.displayName,
+                identityType: "admin"
+            };
+        }
         return {
-            owner: evaluation.owner
-                ? {
-                      type: "user",
-                      id: evaluation.owner.id,
-                      displayName: evaluation.owner.displayName,
-                      identityType: "admin"
-                  }
-                : null,
+            owner,
             candidateTeamIds: [...evaluation.candidateTeamIds],
             assignment,
             records: structuredClone(evaluation.records)

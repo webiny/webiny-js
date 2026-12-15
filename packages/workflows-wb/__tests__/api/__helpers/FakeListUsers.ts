@@ -4,15 +4,13 @@ import type { IdentityData } from "@webiny/api-core/features/security/IdentityCo
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import type { ListUsersInput } from "@webiny/api-core/features/users/shared/types.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
-import {
-    EDITOR,
-    OTHER_REVIEWER,
-    READER,
-    REASSIGNER,
-    REQUESTER,
-    REVIEW_TEAM,
-    REVIEWER
-} from "./identities.js";
+import { EDITOR } from "./identities.js";
+import { OTHER_REVIEWER } from "./identities.js";
+import { READER } from "./identities.js";
+import { REASSIGNER } from "./identities.js";
+import { REQUESTER } from "./identities.js";
+import { REVIEW_TEAM } from "./identities.js";
+import { REVIEWER } from "./identities.js";
 
 export interface TestUser {
     identity: IdentityData;

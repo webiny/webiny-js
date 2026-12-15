@@ -1,21 +1,24 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { expectTypeOf } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    registerTestAiTool,
-    TEST_AI_TOOL_NAME,
-    testAiToolInputSchema
-} from "~tests/api/__helpers/TestWorkflowAiTool.js";
-import {
-    AUTOMATION_STEP_ID,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
-import { requester, toSaveData } from "~tests/api/__helpers/fixtures.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { registerTestAiTool } from "~tests/api/__helpers/TestWorkflowAiTool.js";
+import { TEST_AI_TOOL_NAME } from "~tests/api/__helpers/TestWorkflowAiTool.js";
+import { testAiToolInputSchema } from "~tests/api/__helpers/TestWorkflowAiTool.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { withoutBuiltInAiTools } from "~tests/api/__helpers/withoutBuiltInAiTools.js";
 import { WorkflowAiTool } from "~/api/features/aiTools/WorkflowAiTool/index.js";
 import { WorkflowAiToolRegistryService } from "~/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
 import { AI_STEP_MAX_INPUT_CHARACTERS } from "~/api/features/aiTools/constants.js";
-import type { Actor, ReviewData, ReviewStep } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewStep } from "~/api/domain/review/types.js";
 import type { StepRunTaskIdentity } from "~/api/domain/review/types.js";
 
 const createToolContext = (): WorkflowAiTool.Context => {
@@ -27,7 +30,7 @@ const createToolContext = (): WorkflowAiTool.Context => {
     return { review, step, requester, task: { id: "task-1", createdById: requester.id } };
 };
 
-describe("WorkflowAiToolRegistryService (R167)", () => {
+describe("WorkflowAiToolRegistryService", () => {
     it("is empty when no tool is registered", async () => {
         const { context } = await createContextHandler();
         const registry = context.container.resolve(WorkflowAiToolRegistryService);
@@ -53,7 +56,7 @@ describe("WorkflowAiToolRegistryService (R167)", () => {
         expect(registry.get("unknown")).toBeNull();
     });
 
-    it("returns the last registration per name and keeps its place in the list (A61)", async () => {
+    it("returns the last registration per name and keeps its place in the list", async () => {
         const { context } = await createContextHandler({
             setup: container => {
                 registerTestAiTool(container, { title: "Original" });
@@ -87,7 +90,7 @@ describe("WorkflowAiToolRegistryService (R167)", () => {
         expect(registry.get("__proto__")).toBeNull();
     });
 
-    it("drops a tool whose name is not a valid provider tool name, logs it once and keeps the others (R87)", async () => {
+    it("drops a tool whose name is not a valid provider tool name, logs it once and keeps the others", async () => {
         loggedErrors.length = 0;
         const { context } = await createContextHandler({
             setup: container => {
@@ -163,7 +166,7 @@ describe("WorkflowAiToolRegistryService (R167)", () => {
     });
 });
 
-describe("WorkflowAiTool context (R167, Review Focus 2)", () => {
+describe("WorkflowAiTool context", () => {
     it("carries exactly the review, the step, the requester and the task", () => {
         expectTypeOf<keyof WorkflowAiTool.Context>().toEqualTypeOf<
             "review" | "step" | "requester" | "task"
@@ -246,7 +249,7 @@ describe("WorkflowAiTool context (R167, Review Focus 2)", () => {
     });
 });
 
-describe("AI step input cap (R175)", () => {
+describe("AI step input cap", () => {
     it("is 200000 characters", () => {
         expect(AI_STEP_MAX_INPUT_CHARACTERS).toBe(200000);
     });

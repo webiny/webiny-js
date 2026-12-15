@@ -1,14 +1,19 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewNotifier } from "~tests/api/__helpers/RecordingReviewNotifier.js";
-import {
-    createNotificationReview,
-    EDITORIAL_CHANNEL
-} from "~tests/api/__helpers/notificationReviews.js";
-import { createUnhandledFact, NOW, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { createNotificationReview } from "~tests/api/__helpers/notificationReviews.js";
+import { EDITORIAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { createUnhandledFact } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepTakenOverFact } from "~/api/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
@@ -52,7 +57,7 @@ const setup = async () => {
     };
 };
 
-describe("ReviewStepTakenOverNotifications (R181, R183, R185, D111)", () => {
+describe("ReviewStepTakenOverNotifications", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -80,7 +85,7 @@ describe("ReviewStepTakenOverNotifications (R181, R183, R185, D111)", () => {
         });
     });
 
-    it("uses the channels of the step that was taken over (Review Focus 8)", async () => {
+    it("uses the channels of the step that was taken over", async () => {
         const { handle, notifier } = await setup();
 
         await handle(
@@ -100,7 +105,7 @@ describe("ReviewStepTakenOverNotifications (R181, R183, R185, D111)", () => {
         ]);
     });
 
-    it("sends nothing when the taker opted out of the notice (D111, R185)", async () => {
+    it("sends nothing when the taker opted out of the notice", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ notifyPreviousOwner: false }));
@@ -123,7 +128,7 @@ describe("ReviewStepTakenOverNotifications (R181, R183, R185, D111)", () => {
         expect(notifier.calls).toEqual([]);
     });
 
-    it("does not tell a user who takes over their own step (R184)", async () => {
+    it("does not tell a user who takes over their own step", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ actor: reviewer }));
@@ -131,7 +136,7 @@ describe("ReviewStepTakenOverNotifications (R181, R183, R185, D111)", () => {
         expect(notifier.calls).toEqual([]);
     });
 
-    it("names the taker through ReviewActor.nameIn: a blank display name reads `A user` (R189a)", async () => {
+    it("names the taker through ReviewActor.nameIn: a blank display name reads `A user`", async () => {
         const { handle, notifier } = await setup();
 
         await handle(
@@ -161,7 +166,7 @@ describe("ReviewStepTakenOverNotifications (R181, R183, R185, D111)", () => {
         ]);
     });
 
-    it("survives a notifier that throws (R87, Review Focus 1)", async () => {
+    it("survives a notifier that throws", async () => {
         const { handle, notifier } = await setup();
         notifier.mode = "throw";
 

@@ -6,7 +6,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { observable, runInAction } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
@@ -108,7 +109,7 @@ describe("TargetReviewPresenter", () => {
         setup = createSetup();
     });
 
-    it("names the viewer's own teams in the pool message (QBZ-25, R247)", async () => {
+    it("names the viewer's own teams in the pool message", async () => {
         setup = createSetup([{ id: "t2", slug: "legal", name: "Legal" }]);
         const base = createReview();
         const review = createReview({
@@ -234,7 +235,7 @@ describe("TargetReviewPresenter", () => {
         expect(setup.presenter.vm.actions).toEqual([]);
     });
 
-    it("treats a cancelled review as none (D75)", async () => {
+    it("treats a cancelled review as none", async () => {
         const cancelled = createReviewWithFlags(
             createReview({ state: ReviewState.Cancelled, isActive: false })
         );
@@ -264,7 +265,7 @@ describe("TargetReviewPresenter", () => {
         expect(payload.targetId).toBe("entry-1");
     });
 
-    it("fails with noAccess when the read is not authorized (R225)", async () => {
+    it("fails with noAccess when the read is not authorized", async () => {
         setup.getTargetReview.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
@@ -294,7 +295,9 @@ describe("TargetReviewPresenter", () => {
 
     it("fails with error when reading the workflow fails", async () => {
         setup.getBoundWorkflow.execute.mockResolvedValue(
-            Result.fail(new DomainError({ message: "Other.", code: "Workflows/Review/Validation" }))
+            Result.fail(
+                new DomainError({ message: "Other.", code: "Workflows/Review/ValidationError" })
+            )
         );
 
         await setup.presenter.init(createParams());
@@ -469,7 +472,7 @@ describe("TargetReviewPresenter", () => {
         });
     });
 
-    it("signals the review id of the review it holds after a cancel left none (R260)", async () => {
+    it("signals the review id of the review it holds after a cancel left none", async () => {
         await setup.presenter.init(createParams());
         setup.getTargetReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags()));
         await setup.presenter.refresh();
@@ -531,7 +534,7 @@ describe("TargetReviewPresenter", () => {
         expect(setup.presenter.vm.targetRevisionId).toBe(TARGET.targetRevisionId);
     });
 
-    it("resets everything on dispose (R212)", async () => {
+    it("resets everything on dispose", async () => {
         setup.getTargetReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags()));
         await setup.presenter.init(createParams());
         setup.presenter.openAction("approve", "step-1");
@@ -546,13 +549,13 @@ describe("TargetReviewPresenter", () => {
         expect(vm.busy).toBe(false);
     });
 
-    it("is transient: every resolve is a new instance (R212)", () => {
+    it("is transient: every resolve is a new instance", () => {
         const first = TargetReviewPresenterFeature.resolve(setup.container).presenter;
         const second = TargetReviewPresenterFeature.resolve(setup.container).presenter;
         expect(first).not.toBe(second);
     });
 
-    it("reads the bound workflow and the target review through its two injected use cases (R352)", async () => {
+    it("reads the bound workflow and the target review through its two injected use cases", async () => {
         await setup.presenter.init(createParams());
 
         expect(setup.getBoundWorkflow.execute).toHaveBeenCalledWith({
@@ -562,7 +565,7 @@ describe("TargetReviewPresenter", () => {
     });
 });
 
-describe("TargetReviewPresenter live refresh (R260)", () => {
+describe("TargetReviewPresenter live refresh", () => {
     const flush = async (): Promise<void> => {
         await new Promise(resolve => setTimeout(resolve, 0));
     };
@@ -727,7 +730,7 @@ describe("TargetReviewPresenter live refresh (R260)", () => {
     });
 });
 
-describe("TargetReviewPresenter content reload (R262)", () => {
+describe("TargetReviewPresenter content reload", () => {
     const NOTICE_TEXT = "Content updated by AI tone check. The editor loaded the latest version.";
 
     const runningReview = () => {

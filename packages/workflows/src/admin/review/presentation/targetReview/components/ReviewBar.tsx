@@ -61,7 +61,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         !!vm.ownerName ||
         (inlineLock && !!vm.lockText);
 
-    const lockText = vm.lockText ? (
+    const lockText = !!vm.lockText && (
         <Text
             data-role={"review-bar-lock-text"}
             size={"sm"}
@@ -69,7 +69,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         >
             {vm.lockText}
         </Text>
-    ) : null;
+    );
 
     let notice: React.ReactElement | null = null;
     if (vm.contentNotice !== null) {
@@ -117,27 +117,27 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
                                     data-role={"review-bar-meta"}
                                     className={"flex flex-wrap items-center gap-sm-plus"}
                                 >
-                                    {vm.stepMeta !== null && vm.stepColor !== null ? (
+                                    {vm.stepMeta !== null && vm.stepColor !== null && (
                                         <Tag
                                             variant={"neutral-light"}
                                             content={vm.stepMeta}
                                             swatchColor={vm.stepColor}
                                         />
-                                    ) : null}
-                                    {vm.stepMeta !== null && vm.stepColor === null ? (
+                                    )}
+                                    {vm.stepMeta !== null && vm.stepColor === null && (
                                         <Text size={"sm"}>{vm.stepMeta}</Text>
-                                    ) : null}
+                                    )}
                                     {vm.stepStateTag && (
                                         <ReviewStepTag
                                             tag={vm.stepStateTag}
                                             tooltip={vm.stepStateTooltip}
                                         />
                                     )}
-                                    {vm.ownerName ? (
+                                    {!!vm.ownerName && (
                                         <Text size={"sm"} className={"text-neutral-strong"}>
                                             {`Owner: ${vm.ownerName}`}
                                         </Text>
-                                    ) : null}
+                                    )}
                                     {inlineLock ? lockText : null}
                                 </div>
                             )}

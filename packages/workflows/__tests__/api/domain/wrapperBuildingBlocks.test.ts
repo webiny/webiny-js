@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/feature/api";
-import {
-    MAX_BLOCKING_REVIEW_CHECKS,
-    ReadableBlockingReviewsService
-} from "~/api/features/workflow/ReadableBlockingReviews/abstractions.js";
+import { MAX_BLOCKING_REVIEW_CHECKS } from "~/api/features/workflow/ReadableBlockingReviews/abstractions.js";
+import { ReadableBlockingReviewsService } from "~/api/features/workflow/ReadableBlockingReviews/abstractions.js";
 import { ReadableBlockingReviewsFeature } from "~/api/features/workflow/ReadableBlockingReviews/feature.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
@@ -32,7 +32,7 @@ const isEven = (review: WorkflowBlockingReview): boolean => {
     return Number(review.reviewId.split("-")[1]) % 2 === 0;
 };
 
-describe("ReadableBlockingReviewsService (D115)", () => {
+describe("ReadableBlockingReviewsService", () => {
     it("keeps the first five readable reviews in order", async () => {
         const reviews = createBlockingReviews(12);
         const readable = await createService().filter(reviews, async checked => {
@@ -48,7 +48,7 @@ describe("ReadableBlockingReviewsService (D115)", () => {
         ]);
     });
 
-    it("checks at most 50 reviews in one read check (R76)", async () => {
+    it("checks at most 50 reviews in one read check", async () => {
         const reviews = createBlockingReviews(80);
         const calls: number[] = [];
 

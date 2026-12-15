@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
 import { WorkflowSettingsPersistenceError } from "~/api/domain/settings/errors.js";
 
@@ -53,7 +55,7 @@ describe("RoutingDependencyError wrapping a persistence error", () => {
         const error = new RoutingDependencyError(new WorkflowSettingsPersistenceError(source));
 
         expect(error.source).toBe(source);
-        expect(error.data).toEqual({ cause: { code: "Workflows/Settings/Persistence" } });
+        expect(error.data).toEqual({ cause: { code: "Workflows/Settings/PersistenceError" } });
         expect(Object.getOwnPropertyDescriptor(error, "source")?.enumerable).toBe(false);
         expect(clientFields(error)).not.toContain(RAW);
     });
@@ -70,7 +72,7 @@ describe("RoutingDependencyError wrapping a routing error that wraps a persisten
         );
 
         expect(error.source).toBe(source);
-        expect(error.data).toEqual({ cause: { code: "Workflows/Settings/Persistence" } });
+        expect(error.data).toEqual({ cause: { code: "Workflows/Settings/PersistenceError" } });
         expect(error.decided).toEqual(decided);
         expect(Object.getOwnPropertyDescriptor(error, "source")?.enumerable).toBe(false);
         expect(clientFields(error)).not.toContain(RAW);

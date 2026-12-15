@@ -31,7 +31,7 @@ describe("CmsReviewFeature", () => {
         CmsReviewFeature.register(container);
     });
 
-    it("resolves the content adapter and the row provider and nothing else (R354)", () => {
+    it("resolves the content adapter and the row provider and nothing else", () => {
         const resolved = CmsReviewFeature.resolve(container);
         const keys = Object.keys(resolved).sort();
 
@@ -40,7 +40,7 @@ describe("CmsReviewFeature", () => {
         expect(resolved.rowProvider).toBe(container.resolve(CmsReviewRowProvider));
     });
 
-    it("binds CmsReviewGateway itself to the shared review app token, once (R347, R358)", () => {
+    it("binds CmsReviewGateway itself to the shared review app token, once", () => {
         const gateways = container.resolveAll(ReviewAppGateway);
 
         expect(gateways).toHaveLength(1);
@@ -72,7 +72,7 @@ describe("CmsReviewFeature", () => {
         expect(gateway.canHandle("wb.page")).toBe(false);
     });
 
-    it("sends the CMS document and resolves with the envelope (R204)", async () => {
+    it("sends the CMS document and resolves with the envelope", async () => {
         client.execute.mockResolvedValue({
             cms: { getCmsEntryTargetReview: { data: null, error: null } }
         });
@@ -91,7 +91,7 @@ describe("CmsReviewFeature", () => {
         });
     });
 
-    it("registers the CMS widget source with its row provider (D1)", () => {
+    it("registers the CMS widget source with its row provider", () => {
         const sources = container.resolveAll(ReviewWidgetSource);
 
         expect(sources).toHaveLength(1);

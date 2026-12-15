@@ -1,4 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
@@ -9,20 +13,19 @@ import { ModelAccessGuard } from "@webiny/api-headless-cms/features/contentModel
 import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { RoutingEvaluatorService } from "@webiny/workflows/api/features/routing/RoutingEvaluatorService/index.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
 import { ADMIN } from "~tests/api/__helpers/identities.js";
-import { CMS_OWN_WRITER, CMS_READER } from "~tests/api/__helpers/permissions.js";
-import {
-    FakeFolderLevelPermissions,
-    folderLevels,
-    folderTeams
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import {
-    FakeGetFlp,
-    folderRecordReads,
-    folderTeamLevels
-} from "~tests/api/__helpers/FakeGetFlp.js";
-import { FakeListUsers, type TestUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { CMS_OWN_WRITER } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { FakeFolderLevelPermissions } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderTeams } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { FakeGetFlp } from "~tests/api/__helpers/FakeGetFlp.js";
+import { folderRecordReads } from "~tests/api/__helpers/FakeGetFlp.js";
+import { folderTeamLevels } from "~tests/api/__helpers/FakeGetFlp.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type TestUser } from "~tests/api/__helpers/FakeListUsers.js";
 
 const STEP_TEAM = "team-step";
 const LEGAL_TEAM = "team-legal";
@@ -101,7 +104,7 @@ const listReadableMembers = async (memberCount: number): Promise<string[]> => {
     return members.value.filter(member => member.canRead).map(member => member.id);
 };
 
-describe("CMS candidate read checks with teams on (Q79)", () => {
+describe("CMS candidate read checks with teams on", () => {
     beforeEach(() => {
         folderTeams.enabled = true;
         teamLists.length = 0;

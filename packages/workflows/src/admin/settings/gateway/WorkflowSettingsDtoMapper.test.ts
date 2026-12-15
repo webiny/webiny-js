@@ -7,7 +7,7 @@ import type { WorkflowSettingsDto } from "./dto.js";
 import { WorkflowSettingsDtoMapper } from "./WorkflowSettingsDtoMapper.js";
 import type { WorkflowSettingsUpdate } from "~/admin/settings/domain/types.js";
 
-describe("WorkflowSettingsDtoMapper.fromDto (R317)", () => {
+describe("WorkflowSettingsDtoMapper.fromDto", () => {
     it("maps every exclusion with its user id, reason and end date", () => {
         const dto: WorkflowSettingsDto = {
             exclusions: [
@@ -78,7 +78,7 @@ describe("WorkflowSettingsDtoMapper.fromDto (R317)", () => {
     });
 });
 
-describe("WorkflowSettingsDtoMapper.toDto (R317)", () => {
+describe("WorkflowSettingsDtoMapper.toDto", () => {
     it("writes every exclusion with its user id, reason and end date", () => {
         const settings: WorkflowSettingsUpdate = {
             exclusions: [

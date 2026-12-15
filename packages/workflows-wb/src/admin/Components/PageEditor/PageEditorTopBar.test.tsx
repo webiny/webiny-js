@@ -131,7 +131,7 @@ describe("PageEditorTopBar", () => {
         });
     });
 
-    it("cannot request a review on an unpublished page, which was published before (Q19)", () => {
+    it("cannot request a review on an unpublished page, which was published before", () => {
         const { presenter } = mountTopBar("unpublished", "none");
 
         const params = presenter.init.mock.calls[0][0];
@@ -160,7 +160,7 @@ describe("PageEditorTopBar", () => {
         expect(presenter.dispose).not.toHaveBeenCalled();
     });
 
-    it("updates the context without a reload when the page is unpublished (Q19)", async () => {
+    it("updates the context without a reload when the page is unpublished", async () => {
         const { presenter, editor } = mountTopBar("published", "approved");
 
         act(() => {

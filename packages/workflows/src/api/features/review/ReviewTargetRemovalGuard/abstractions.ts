@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type {
-    ReviewActiveOnTrashError,
-    ReviewTargetLockedError
-} from "~/api/domain/review/errors.js";
+import type { ReviewActiveOnTrashError } from "~/api/domain/review/errors.js";
+import type { ReviewTargetLockedError } from "~/api/domain/review/errors.js";
 import type { ReviewActiveOnTrashAction } from "~/shared/review/ReviewActiveOnTrashAction.js";
 import type { GetBoundWorkflowUseCase } from "~/api/features/workflow/GetBoundWorkflow/index.js";
 import type { ListReviewsByTargetsUseCase } from "~/api/features/review/ListReviewsByTargets/index.js";

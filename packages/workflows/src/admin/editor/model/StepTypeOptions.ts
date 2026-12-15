@@ -77,10 +77,10 @@ export class StepTypeOptions {
                 return AutomationScope.from(definition.models).covers([params.namespace]);
             });
             const addable = item.available && covering.length > 0;
-            const reason =
-                params.appKind === "wb"
-                    ? StepTypeOptions.AUTOMATION_REASON_WB
-                    : StepTypeOptions.AUTOMATION_REASON_CMS;
+            let reason = StepTypeOptions.AUTOMATION_REASON_CMS;
+            if (params.appKind === "wb") {
+                reason = StepTypeOptions.AUTOMATION_REASON_WB;
+            }
             return { addable, reason: addable ? null : reason };
         }
         if (item.type === REVIEW_STEP_TYPE) {

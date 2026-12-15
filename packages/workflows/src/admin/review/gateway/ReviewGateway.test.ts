@@ -311,7 +311,7 @@ describe("ReviewGateway", () => {
         gateway = createGateway([cms, wb]);
     });
 
-    describe("routing by namespace (R347, R348)", () => {
+    describe("routing by namespace", () => {
         it.each(namespaceCases)(
             "$method runs on the CMS gateway for a CMS namespace, with its old parameter",
             async testCase => {
@@ -413,7 +413,7 @@ describe("ReviewGateway", () => {
         );
     });
 
-    describe("routing by app (R348)", () => {
+    describe("routing by app", () => {
         it("lists the workflows of the given app and sends no parameter", async () => {
             wb.listWorkflows.mockResolvedValue({ data: [WORKFLOW], error: null });
 
@@ -451,7 +451,7 @@ describe("ReviewGateway", () => {
         });
     });
 
-    describe("list across apps (D1)", () => {
+    describe("list across apps", () => {
         it("runs the shared workflows query on the main client and calls no app gateway", async () => {
             const items = [
                 createReviewWithFlagsDto(),
@@ -500,14 +500,14 @@ describe("ReviewGateway", () => {
             expect(gateway.getApp(WB_NAMESPACE)).toBe("wb");
         });
 
-        it("throws a plain Error for a namespace no app claims (R361)", () => {
+        it("throws a plain Error for a namespace no app claims", () => {
             const read = () => gateway.getApp("blog.post");
 
             expect(read).toThrow('No workflows app handles the namespace "blog.post".');
         });
     });
 
-    describe("claims (R347, A114, A115)", () => {
+    describe("claims", () => {
         it("lets the first registered claimant win", async () => {
             const greedy = createFakeReviewAppGateway("wb", [CMS_NAMESPACE, WB_NAMESPACE]);
             const cmsFirst = createGateway([cms, greedy]);
@@ -531,7 +531,7 @@ describe("ReviewGateway", () => {
             expect(cms.getTargetReview).toHaveBeenCalledTimes(1);
         });
 
-        it("still routes when the same app is registered twice, and runs the operation once (A114)", async () => {
+        it("still routes when the same app is registered twice, and runs the operation once", async () => {
             const cmsAgain = createFakeReviewAppGateway("cms", [CMS_NAMESPACE]);
             const twice = createGateway([cms, cmsAgain, wb]);
             cms.getTargetReview.mockResolvedValue({
@@ -553,7 +553,7 @@ describe("ReviewGateway", () => {
             expect(twice.getApp(WB_NAMESPACE)).toBe("wb");
         });
 
-        it("rejects with a GatewayError for a namespace no app claims and calls no app gateway (R361)", async () => {
+        it("rejects with a GatewayError for a namespace no app claims and calls no app gateway", async () => {
             const failure = await gateway
                 .getTargetReview({ namespace: "blog.post", targetRevisionId: REVISION_ID })
                 .catch(error => error);
@@ -585,7 +585,7 @@ describe("ReviewGateway", () => {
         });
     });
 
-    describe("envelopes (R346)", () => {
+    describe("envelopes", () => {
         it.each(envelopeCases)(
             "$method turns an error envelope into a GatewayError with code, data and message",
             async testCase => {
@@ -644,7 +644,7 @@ describe("ReviewGateway", () => {
             }
         );
 
-        it("answers null for a revision without a review (R346)", async () => {
+        it("answers null for a revision without a review", async () => {
             cms.getTargetReview.mockResolvedValue({ data: null, error: null });
 
             const result = await gateway.getTargetReview({
@@ -655,7 +655,7 @@ describe("ReviewGateway", () => {
             expect(result).toBeNull();
         });
 
-        it("answers null for a step run whose task is gone (R257, R346)", async () => {
+        it("answers null for a step run whose task is gone", async () => {
             client.execute.mockResolvedValue({
                 workflows: { getReviewStepRun: { data: null, error: null } }
             });

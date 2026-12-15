@@ -1,19 +1,19 @@
 import { AssignmentRecords } from "~/api/domain/assignment/AssignmentRecords.js";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Review } from "~/api/domain/review/Review.js";
 import type { Actor } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
-import {
-    aiActor,
-    createRequestedReview,
-    createStartedReview,
-    expectOk,
-    NOW,
-    otherReviewer,
-    requester,
-    reviewer,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { aiActor } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
@@ -31,7 +31,7 @@ const newOwner: Actor = {
     identityType: "admin"
 };
 
-describe("Review.reassign (spec 5.1, D33, R119)", () => {
+describe("Review.reassign", () => {
     it("moves an awaiting step to the chosen user and records a reassign outcome", () => {
         const review = createRequestedReview();
         review.pullFacts();
@@ -176,7 +176,7 @@ describe("Review.reassign (spec 5.1, D33, R119)", () => {
         expect(aiOwned.toData().steps[0].owner).toEqual(aiActor);
     });
 
-    it("turns the reassigned fact into one record of the review, step and time (R117)", () => {
+    it("turns the reassigned fact into one record of the review, step and time", () => {
         const review = toSaveData(createRequestedReview());
         const fact: ReviewFact = {
             type: "stepReassigned",

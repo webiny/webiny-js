@@ -1,14 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
-import type { WorkflowStep, WorkflowValues } from "~/api/domain/workflow/types.js";
+import type { WorkflowStep } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { GetWorkflowUseCase } from "~/api/features/workflow/GetWorkflow/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { createTestStepType, type TestStepTypeOptions } from "~tests/api/__helpers/TestStepType.js";
+import { createTestStepType } from "~tests/api/__helpers/TestStepType.js";
+import { type TestStepTypeOptions } from "~tests/api/__helpers/TestStepType.js";
 import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { createReviewStep, createWorkflowValues, editor } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
 
 const customStep = (type: string, title = "Custom step"): WorkflowStep => {
     return {
@@ -42,13 +48,13 @@ const setup = async (stepTypes: TestStepTypeOptions[] = []) => {
     };
 };
 
-describe("StoreWorkflowUseCase: step types through the registry (R131, R132)", () => {
+describe("StoreWorkflowUseCase: step types through the registry", () => {
     it("refuses an ai step while no ai type is registered", async () => {
         const { store, getWorkflow } = await setup();
 
         const result = await store(createWorkflowValues({ steps: [customStep("ai", "AI check")] }));
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             'Step "AI check" uses the step type "ai", which is not available.'
         );
@@ -63,7 +69,7 @@ describe("StoreWorkflowUseCase: step types through the registry (R131, R132)", (
             createWorkflowValues({ steps: [customStep("webhook", "Notify")] })
         );
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe('Step "Notify" uses an unknown step type "webhook".');
     });
 
@@ -96,7 +102,7 @@ describe("StoreWorkflowUseCase: step types through the registry (R131, R132)", (
             createWorkflowValues({ steps: [customStep("custom", "Odd step")] })
         );
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe('Step "Odd step" is odd.');
         const read = await getWorkflow.execute({ id: "workflow-1" });
         expect(read.error.code).toBe("Workflows/Workflow/NotFound");

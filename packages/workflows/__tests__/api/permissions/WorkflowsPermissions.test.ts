@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
@@ -14,7 +16,7 @@ const FULL: WorkflowsPermissionSet = { fullAccess: true, editor: true, reassign:
 const NONE: WorkflowsPermissionSet = { fullAccess: false, editor: false, reassign: false };
 
 describe("WorkflowsPermissions", () => {
-    it("treats * as full access (D54)", async () => {
+    it("treats * as full access", async () => {
         const checker = await resolveChecker([{ name: "*" }]);
 
         expect(await checker.isFullAccess()).toBe(true);
@@ -23,7 +25,7 @@ describe("WorkflowsPermissions", () => {
         expect(await checker.getPermissionSet()).toEqual(FULL);
     });
 
-    it("treats workflows.* as full access (D54)", async () => {
+    it("treats workflows.* as full access", async () => {
         const checker = await resolveChecker([{ name: "workflows.*" }]);
 
         expect(await checker.isFullAccess()).toBe(true);

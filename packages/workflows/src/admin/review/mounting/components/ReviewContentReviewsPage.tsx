@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React from "react";
+import { useEffect } from "react";
 import Helmet from "react-helmet";
 import { OverlayLoader } from "@webiny/admin-ui";
 import { AdminConfig } from "@webiny/app-admin";

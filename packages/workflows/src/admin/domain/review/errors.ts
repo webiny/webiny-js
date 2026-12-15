@@ -1,7 +1,6 @@
 import { BaseError } from "@webiny/feature/admin";
 import type { ReviewTarget } from "~/admin/review/domain/types.js";
 import { ReviewErrorCode } from "~/shared/review/errors.js";
-import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
 import type { ReviewAlreadyActiveErrorData } from "~/shared/review/errors.js";
 import type { ReviewInvalidStateErrorData } from "~/shared/review/errors.js";
 import type { ReviewNotFoundErrorData } from "~/shared/review/errors.js";
@@ -154,19 +153,5 @@ export class ReviewTargetSyncError extends BaseError<ReviewTargetSyncErrorData> 
 
     public constructor(data: ReviewTargetSyncErrorData) {
         super({ message: "The review was saved, but updating its content failed.", data });
-    }
-}
-
-export class ReviewActiveOnTrashError extends BaseError<ReviewActiveOnTrashErrorData> {
-    override readonly code = ReviewErrorCode.ActiveReviewOnTrash;
-
-    public constructor(data: ReviewActiveOnTrashErrorData) {
-        super({
-            message:
-                data.action === "trash"
-                    ? "This content has a review in progress. Trashing it cancels the review."
-                    : "This content has a review in progress. Deleting it cancels the review.",
-            data
-        });
     }
 }

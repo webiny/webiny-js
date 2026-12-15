@@ -2,10 +2,8 @@ import { GetTaskUseCase } from "@webiny/background-tasks/api/features/GetTask/in
 import { Result } from "@webiny/feature/api";
 import { BackgroundTaskPersistenceError } from "@webiny/background-tasks/api/domain/errors.js";
 import { TaskNotFoundError } from "@webiny/background-tasks/api/domain/errors.js";
-import {
-    TaskDataStatus,
-    type TaskService
-} from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
+import { type TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { requester } from "./fixtures.js";
 
 const NOW = "2026-10-09T10:00:00.000Z";

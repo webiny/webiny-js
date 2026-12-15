@@ -52,7 +52,7 @@ const renderOwner = (form: ReturnType<typeof createForm>, kit: StepFormKit = cre
     renderStepFormField({ form, name: "settings.owner", Renderer: UserPickerRenderer, kit });
 };
 
-describe("UserPickerRenderer (R271, R285, R307)", () => {
+describe("UserPickerRenderer", () => {
     afterEach(() => {
         cleanup();
     });

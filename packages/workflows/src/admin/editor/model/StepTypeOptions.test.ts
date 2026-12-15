@@ -18,7 +18,7 @@ const params = (overrides: Partial<StepTypeOptionsParams> = {}): StepTypeOptions
 };
 
 describe("StepTypeOptions.of", () => {
-    it("lists the types as People, Automation, AI whatever order the server returned, with the UI names (D98)", () => {
+    it("lists the types as People, Automation, AI whatever order the server returned, with the UI names", () => {
         const options = StepTypeOptions.of(params());
 
         expect(options.map(option => option.type)).toEqual(["review", "automation", "ai"]);
@@ -44,9 +44,14 @@ describe("StepTypeOptions.of", () => {
 
     it("disables AI without the licence, with the design reason", () => {
         const stepTypes = createStepTypes().map(item => {
-            return item.type === "ai"
-                ? { ...item, available: false, unavailableReason: "AI powerups are not enabled." }
-                : item;
+            if (item.type === "ai") {
+                return {
+                    ...item,
+                    available: false,
+                    unavailableReason: "AI powerups are not enabled."
+                };
+            }
+            return item;
         });
 
         const ai = StepTypeOptions.of(params({ stepTypes })).find(option => option.type === "ai");
@@ -57,7 +62,7 @@ describe("StepTypeOptions.of", () => {
         });
     });
 
-    it("disables AI when its row has no config schema (no AI editor, R275)", () => {
+    it("disables AI when its row has no config schema (no AI editor)", () => {
         const stepTypes = createStepTypes().map(item => {
             return item.type === "ai" ? { ...item, configSchema: null } : item;
         });
@@ -111,9 +116,14 @@ describe("StepTypeOptions.of", () => {
 
     it("disables Automation when the server says it is unavailable, with the design reason", () => {
         const stepTypes = createStepTypes().map(item => {
-            return item.type === "automation"
-                ? { ...item, available: false, unavailableReason: "No automation is defined." }
-                : item;
+            if (item.type === "automation") {
+                return {
+                    ...item,
+                    available: false,
+                    unavailableReason: "No automation is defined."
+                };
+            }
+            return item;
         });
 
         const automation = StepTypeOptions.of(params({ stepTypes })).find(option => {

@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 
 const ENDS_ON = "2026-10-20T21:59:59.999Z";
 const ENDS_AT = Date.parse(ENDS_ON);
 
-describe("ExclusionPeriod (R319, D110)", () => {
+describe("ExclusionPeriod", () => {
     it("is active without an end date", () => {
         expect(ExclusionPeriod.from(null).isActiveAt(ENDS_AT)).toBe(true);
         expect(ExclusionPeriod.from(undefined).isActiveAt(ENDS_AT)).toBe(true);

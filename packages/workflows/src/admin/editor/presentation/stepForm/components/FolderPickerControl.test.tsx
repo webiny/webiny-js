@@ -76,7 +76,7 @@ const restrictedReferences = () => {
     });
 };
 
-describe("FolderPickerControl (R292, R307, QBZ-15)", () => {
+describe("FolderPickerControl", () => {
     afterEach(() => {
         cleanup();
     });

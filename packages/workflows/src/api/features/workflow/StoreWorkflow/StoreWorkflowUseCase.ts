@@ -16,18 +16,14 @@ import { RULE_TARGET_USER_NOT_MEMBER_MESSAGE } from "~/api/domain/workflow/ruleE
 import { RULE_TARGET_TEAM_DELETED_MESSAGE } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { TEAMS_FEATURE_FLAG } from "~/api/constants.js";
 import { ReviewTeamLoader } from "~/api/features/identity/ReviewTeamLoader/index.js";
-import {
-    WorkflowConflictError,
-    WorkflowNotFoundError,
-    WorkflowPersistenceError,
-    WorkflowValidationError
-} from "~/api/domain/workflow/errors.js";
-import {
-    WorkflowAfterCreateEvent,
-    WorkflowAfterUpdateEvent,
-    WorkflowBeforeCreateEvent,
-    WorkflowBeforeUpdateEvent
-} from "./events.js";
+import { WorkflowConflictError } from "~/api/domain/workflow/errors.js";
+import { WorkflowNotFoundError } from "~/api/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
+import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
+import { WorkflowAfterCreateEvent } from "./events.js";
+import { WorkflowAfterUpdateEvent } from "./events.js";
+import { WorkflowBeforeCreateEvent } from "./events.js";
+import { WorkflowBeforeUpdateEvent } from "./events.js";
 import { StoreWorkflowUseCase as UseCase } from "./abstractions.js";
 import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
 import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
@@ -97,10 +93,8 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             }
 
             for (const step of values.steps) {
-                const config =
-                    step.type === REVIEW_STEP_TYPE
-                        ? ReviewStepConfigReader.parse(step.config)
-                        : null;
+                const isReviewStep = step.type === REVIEW_STEP_TYPE;
+                const config = isReviewStep ? ReviewStepConfigReader.parse(step.config) : null;
                 if (!config) {
                     continue;
                 }
@@ -146,10 +140,8 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             }
             const existingTeamIds = new Set(loaded.value.map(team => team.id));
             for (const step of values.steps) {
-                const config =
-                    step.type === REVIEW_STEP_TYPE
-                        ? ReviewStepConfigReader.parse(step.config)
-                        : null;
+                const isReviewStep = step.type === REVIEW_STEP_TYPE;
+                const config = isReviewStep ? ReviewStepConfigReader.parse(step.config) : null;
                 const deleted = config?.assignment.rules.find(rule => {
                     return rule.target.type === "team" && !existingTeamIds.has(rule.target.id);
                 });

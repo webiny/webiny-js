@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { WorkflowModels } from "~/api/domain/workflow/WorkflowModels.js";
 import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
 
 const isCms = (model: string): boolean => model.startsWith("cms.");
 
-describe("WorkflowModels (R46)", () => {
+describe("WorkflowModels", () => {
     it("accepts only workflows whose every model is the app's", () => {
         const both = WorkflowModels.from(["cms.article", "cms.author"]);
         const mixed = WorkflowModels.from(["cms.article", "wb.page"]);

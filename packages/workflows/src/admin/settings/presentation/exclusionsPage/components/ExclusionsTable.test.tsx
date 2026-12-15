@@ -65,7 +65,7 @@ const getRow = (container: HTMLElement, userId: string): HTMLElement => {
     return row;
 };
 
-describe("ExclusionsTable (R323)", () => {
+describe("ExclusionsTable", () => {
     it("shows the column headers User, Reason, Until, Status and an empty actions header", () => {
         renderTable([ANA]);
 
@@ -124,7 +124,7 @@ describe("ExclusionsTable (R323)", () => {
         expect(screen.getByText("This user no longer exists")).toBeTruthy();
     });
 
-    it("keeps both actions enabled on a deleted user's row (Q64)", () => {
+    it("keeps both actions enabled on a deleted user's row", () => {
         const { presenter } = renderTable([DELETED]);
 
         const edit: HTMLButtonElement = screen.getByRole("button", {
@@ -172,7 +172,7 @@ describe("ExclusionsTable (R323)", () => {
         expect(expired?.textContent).toBe("Expired");
     });
 
-    it("does not dim an expired row (B27)", () => {
+    it("does not dim an expired row", () => {
         const { result } = renderTable([ANA, EXPIRED]);
 
         const expired = getRow(result.container, "user-2");
@@ -181,7 +181,7 @@ describe("ExclusionsTable (R323)", () => {
         expect(expired.querySelector("[data-muted]")).toBeNull();
     });
 
-    it("names the row actions for screen readers and titles them Edit and Remove (Q68.6)", () => {
+    it("names the row actions for screen readers and titles them Edit and Remove", () => {
         renderTable([ANA]);
 
         const edit = screen.getByRole("button", { name: "Edit exclusion for Ana Kovač" });

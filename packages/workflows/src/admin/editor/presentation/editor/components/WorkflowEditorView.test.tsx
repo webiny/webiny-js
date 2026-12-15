@@ -83,7 +83,7 @@ const createSetup = (
 };
 
 describe("WorkflowEditorView", () => {
-    it("initialises the presenter with the per-app props, no editor use cases, and disposes it on unmount (R353)", () => {
+    it("initialises the presenter with the per-app props, no editor use cases, and disposes it on unmount", () => {
         const { container, init, dispose } = createSetup("ready");
 
         const { unmount } = renderWithContainer(

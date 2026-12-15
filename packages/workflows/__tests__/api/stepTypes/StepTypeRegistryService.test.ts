@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { createTestStepType } from "~tests/api/__helpers/TestStepType.js";
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 
-describe("StepTypeRegistryService (R131)", () => {
+describe("StepTypeRegistryService", () => {
     it("has the review and automation built-ins and nothing else registered by the engine yet", async () => {
         const { context } = await createContextHandler();
         const registry = context.container.resolve(StepTypeRegistryService);

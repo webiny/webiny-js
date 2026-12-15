@@ -1,16 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { AssignmentEntry } from "~/api/domain/assignment/types.js";
 import { AssignmentRecords } from "~/api/domain/assignment/AssignmentRecords.js";
 import type { AssignmentRecord } from "~/api/domain/assignment/types.js";
 import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
-import {
-    createRequestedReview,
-    NOW,
-    otherReviewer,
-    requester,
-    reviewer,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 
@@ -31,7 +31,7 @@ const record = (id: string, reviewId: string, stepId: string, hour: string): Ass
     };
 };
 
-describe("AssignmentRecords.attach (D127, R96)", () => {
+describe("AssignmentRecords.attach", () => {
     it("puts each record on its step, keeping the given order", () => {
         const review = toSaveData(createRequestedReview());
         const records = [
@@ -94,7 +94,7 @@ const RECORDS = [
 
 const NONE: WorkflowsPermissionSet = { fullAccess: false, editor: false, reassign: false };
 
-describe("AssignmentRecords.redact (D89, D127, R96)", () => {
+describe("AssignmentRecords.redact", () => {
     it("keeps skip entries for editor and reassign and drops them for everyone else", () => {
         const asEditor = AssignmentRecords.redact(RECORDS, { ...NONE, editor: true });
         const asReassigner = AssignmentRecords.redact(RECORDS, { ...NONE, reassign: true });
@@ -143,7 +143,7 @@ const OUTCOME: AssignmentDecision = {
     reason: null
 };
 
-describe("AssignmentRecords.toValues (R117)", () => {
+describe("AssignmentRecords.toValues", () => {
     it("turns the records of a reached step into values of that review, step and time", () => {
         const review = toSaveData(createRequestedReview());
         const fact: ReviewFact = {

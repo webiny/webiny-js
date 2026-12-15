@@ -43,7 +43,7 @@ describe("GetStepRunUseCase", () => {
         expect(result.value).toMatchObject({ taskId: "task-1", status: "done", iterations: 2 });
     });
 
-    it("fails with StepRunGone when the task is gone (R257)", async () => {
+    it("fails with StepRunGone when the task is gone", async () => {
         gateway.getStepRun.mockResolvedValue(null);
 
         const result = await useCase.execute(params);

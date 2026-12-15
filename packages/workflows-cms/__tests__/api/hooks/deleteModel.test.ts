@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { DeleteModelUseCase } from "@webiny/api-headless-cms/features/contentModel/DeleteModel/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
@@ -6,17 +8,17 @@ import { UpdateModelUseCase } from "@webiny/api-headless-cms/features/contentMod
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
-import type { CmsContext, CmsEntry, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteModelTask } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/DeleteModelTask.js";
 import { CMS_MODEL_SINGLETON_TAG } from "@webiny/api-headless-cms/constants.js";
 import { DeleteModelOperations } from "@webiny/api-headless-cms-tasks/graphql/deleteModel/abstractions.js";
 import { DeleteWorkflowUseCase } from "@webiny/workflows/api/features/workflow/DeleteWorkflow/index.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
-import {
-    ADMIN_ACTOR,
-    createWorkflowValues,
-    storeWorkflow
-} from "~tests/api/__workflows/workflow.js";
+import { ADMIN_ACTOR } from "~tests/api/__workflows/workflow.js";
+import { createWorkflowValues } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
 import { createDbModel } from "~tests/api/__helpers/dbModels.js";
 import { expectOk } from "~tests/api/__helpers/entries.js";
 import { READER } from "~tests/api/__helpers/identities.js";
@@ -26,7 +28,7 @@ import { failListWorkflows } from "~tests/api/__helpers/FailingListWorkflows.js"
 import { createTaskController } from "~tests/api/__helpers/taskController.js";
 import { registerNoFolders } from "~tests/api/__helpers/NoFolders.js";
 
-describe("Model delete block (D41, D64)", () => {
+describe("Model delete block", () => {
     it("refuses to delete a model bound to a workflow and lists the workflow", async () => {
         const { context } = createContextHandler();
         const ctx = await context();
@@ -132,11 +134,11 @@ describe("Model delete block (D41, D64)", () => {
         const blocked = await ctx.container.resolve(DeleteModelUseCase).execute("magazine");
 
         expect(blocked.isFail()).toBe(true);
-        expect(blocked.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(blocked.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 });
 
-describe("Fully delete model task (D134 point 4)", () => {
+describe("Fully delete model task", () => {
     const createTaskContext = async (legacyPlugins: unknown[] = []) => {
         const operations = new RecordingDeleteModelOperations();
         const { context } = createContextHandler({
@@ -182,7 +184,7 @@ describe("Fully delete model task (D134 point 4)", () => {
         expect(operations.fullyDeleted).toEqual(["magazine"]);
     });
 
-    it("leaves a caller who cannot delete the model to the task's own checks (R64)", async () => {
+    it("leaves a caller who cannot delete the model to the task's own checks", async () => {
         const admin = createContextHandler();
         const adminCtx = await admin.context();
         await createDbModel(adminCtx, "book");
@@ -214,12 +216,12 @@ describe("Fully delete model task (D134 point 4)", () => {
 
         await expect(
             context.container.resolve(DeleteModelOperations).fullyDeleteModel("magazine")
-        ).rejects.toMatchObject({ code: "Workflows/Workflow/Persistence" });
+        ).rejects.toMatchObject({ code: "Workflows/Workflow/PersistenceError" });
         expect(operations.fullyDeleted).toEqual([]);
     });
 });
 
-describe("Delete model task run (triggerTask, D134 point 4)", () => {
+describe("Delete model task run (triggerTask)", () => {
     const runDeleteModelTask = async (context: CmsContext, modelId: string) => {
         const definition = context.container.resolveImplementation(DeleteModelTask);
         const handler = context.container.resolveImplementation(definition.handler);
@@ -266,7 +268,7 @@ describe("Delete model task run (triggerTask, D134 point 4)", () => {
         const entry = await createBookEntry(ctx, magazine);
 
         await expect(runDeleteModelTask(ctx, "magazine")).rejects.toMatchObject({
-            code: "Workflows/Workflow/Persistence"
+            code: "Workflows/Workflow/PersistenceError"
         });
         const kept = await ctx.container
             .resolve(GetRevisionByIdUseCase)

@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { NotificationMail } from "~/api/features/notifications/NotificationTransport/NotificationMail.js";
 
-describe("NotificationMail.escapeHtml (R193)", () => {
+describe("NotificationMail.escapeHtml", () => {
     it("escapes ampersand, angle brackets and both quotes", () => {
         expect(NotificationMail.escapeHtml(`a & b < c > d " e ' f`)).toBe(
             "a &amp; b &lt; c &gt; d &quot; e &#39; f"

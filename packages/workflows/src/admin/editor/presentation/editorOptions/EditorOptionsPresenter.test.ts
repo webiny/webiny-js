@@ -6,7 +6,7 @@ import { Result } from "@webiny/feature/admin";
 import { createStepTypes } from "~/admin/editor/testing/draftFixtures.js";
 import { createEditorPresenterSetup } from "~/admin/editor/testing/editorPresenterSetup.js";
 
-describe("EditorOptionsPresenter: load (R269, R275, R281)", () => {
+describe("EditorOptionsPresenter: load", () => {
     it("loads every list and reports each as ready", async () => {
         const { editorOptions, listAiModels } = createEditorPresenterSetup();
 

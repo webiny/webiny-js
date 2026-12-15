@@ -1,22 +1,23 @@
 import { ReviewActiveOnTrashError } from "~/api/domain/review/errors.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewNotifier } from "~tests/api/__helpers/RecordingReviewNotifier.js";
-import {
-    createNotificationReview,
-    EDITORIAL_CHANNEL,
-    LEGAL_CHANNEL
-} from "~tests/api/__helpers/notificationReviews.js";
-import {
-    createUnhandledFact,
-    NOW,
-    otherReviewer,
-    requester,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { createNotificationReview } from "~tests/api/__helpers/notificationReviews.js";
+import { EDITORIAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { LEGAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { createUnhandledFact } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewCancelledFact } from "~/api/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
@@ -69,7 +70,7 @@ const createReviewOnEditorial = (): ReviewData => {
     return review;
 };
 
-describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
+describe("ReviewCancelledNotifications", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -100,7 +101,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
         ]);
     });
 
-    it("reads the owner from the step and uses the step's channels when the review was on the second step (Review Focus 8)", async () => {
+    it("reads the owner from the step and uses the step's channels when the review was on the second step", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createReviewOnEditorial(), createFact({ stepId: "editorial" }));
@@ -152,7 +153,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
         expect(loggedErrors).toEqual([]);
     });
 
-    it("tells nobody when the owner is an AI or an automation (R183)", async () => {
+    it("tells nobody when the owner is an AI or an automation", async () => {
         const { handle, notifier } = await setup();
         const review = createNotificationReview();
         review.steps[0].owner = AI_OWNER;
@@ -162,7 +163,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
         expect(notifier.calls).toEqual([]);
     });
 
-    it("does not tell an owner who cancels their own review (R184)", async () => {
+    it("does not tell an owner who cancels their own review", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ actor: reviewer }));
@@ -170,7 +171,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
         expect(notifier.calls).toEqual([]);
     });
 
-    it("names a canceller with a blank display name `A user` (R189a)", async () => {
+    it("names a canceller with a blank display name `A user`", async () => {
         const { handle, notifier } = await setup();
 
         await handle(
@@ -183,7 +184,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
         );
     });
 
-    it("uses the trash text when the content was trashed (D134)", async () => {
+    it("uses the trash text when the content was trashed", async () => {
         const { handle, notifier } = await setup();
 
         await handle(
@@ -202,7 +203,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
         });
     });
 
-    it("uses the delete text when the content was deleted (D134)", async () => {
+    it("uses the delete text when the content was deleted", async () => {
         const { handle, notifier } = await setup();
 
         await handle(
@@ -215,7 +216,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
         );
     });
 
-    it("never prints an unknown cancel reason (R146 mirror)", async () => {
+    it("never prints an unknown cancel reason", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ reason: "SECRET internal reason" }));
@@ -240,7 +241,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
         ]);
     });
 
-    it("survives a notifier that throws (R87, Review Focus 1)", async () => {
+    it("survives a notifier that throws", async () => {
         const { handle, notifier } = await setup();
         notifier.mode = "throw";
 

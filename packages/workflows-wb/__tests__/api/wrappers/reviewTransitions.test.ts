@@ -1,4 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Result } from "@webiny/feature/api";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
@@ -10,40 +14,32 @@ import type { Container } from "@webiny/di";
 import { ApproveReviewStepUseCase } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
 import { RejectReviewStepUseCase } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    approvePageReview,
-    readPage,
-    requestPageReview,
-    STEP_ID,
-    storeWbWorkflow
-} from "~tests/api/__helpers/engine.js";
-import {
-    OTHER_REVIEWER,
-    READER,
-    REASSIGNER,
-    REQUESTER,
-    REVIEWER,
-    toActor,
-    WB_READER,
-    WB_WRITER,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/identities.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { approvePageReview } from "~tests/api/__helpers/engine.js";
+import { readPage } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { OTHER_REVIEWER } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { toActor } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import {
-    mismatchedTargetRevisions,
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingWbPageAccess.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { mismatchedTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { RequestWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 import { AuthorizedStartReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedStartReviewStep/index.js";
@@ -233,7 +229,7 @@ describe("WB review transition wrappers", () => {
     });
 
     it.each(TRANSITIONS)(
-        "fails $name with a persistence error when the read check throws (R87)",
+        "fails $name with a persistence error when the read check throws",
         async t => {
             const { review } = await createScenario();
             const requester = await asUser(REQUESTER, WB_WRITER);
@@ -241,7 +237,7 @@ describe("WB review transition wrappers", () => {
 
             const result = await t.run(requester, review.id);
 
-            expect(result.error.code).toBe("Workflows/Review/Persistence");
+            expect(result.error.code).toBe("Workflows/Review/PersistenceError");
             expect(engineCalls).toEqual(["GetReview"]);
         }
     );
@@ -255,13 +251,13 @@ describe("WB review transition wrappers", () => {
 
             const result = await t.run(requester, review.id);
 
-            expect(result.error.code).toBe("Workflows/Review/Persistence");
+            expect(result.error.code).toBe("Workflows/Review/PersistenceError");
             expect(engineCalls).toEqual(["GetReview"]);
         }
     );
 
     it.each(TRANSITIONS)(
-        "refuses $name when the revision is another page's, before the engine (D2)",
+        "refuses $name when the revision is another page's, before the engine",
         async t => {
             const { page, review } = await createScenario();
             const requester = await asUser(REQUESTER, WB_WRITER);
@@ -307,7 +303,7 @@ describe("WB review transition wrappers", () => {
         expect(denied.error.data).toEqual({ action: "cancel this review" });
     });
 
-    it("reports a state error, not a permission error, for a finished review (1b R41)", async () => {
+    it("reports a state error, not a permission error, for a finished review", async () => {
         const { admin, review } = await createScenario();
         await approvePageReview(admin, review);
         const requester = await asUser(REQUESTER, WB_WRITER);
@@ -377,7 +373,7 @@ const SMUGGLED_ISSUES = [
     }
 ];
 
-describe("Website Builder review decision wrappers forward no issues (D132, R171)", () => {
+describe("Website Builder review decision wrappers forward no issues", () => {
     beforeEach(() => {
         forwardedDecisions.length = 0;
     });
@@ -461,7 +457,7 @@ const createApiKeyContext = async (permissions: SecurityPermission[]) => {
     return { context, keyId: key.id };
 };
 
-describe("API keys in page reviews (D133 point 5, R79)", () => {
+describe("API keys in page reviews", () => {
     it("lets an API key request, read and cancel its own review", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);
@@ -523,7 +519,7 @@ describe("API keys in page reviews (D133 point 5, R79)", () => {
     });
 });
 
-describe("WB take over wrapper: notifyPreviousOwner (D111, R198)", () => {
+describe("WB take over wrapper: notifyPreviousOwner", () => {
     const recorder = (container: Container) => {
         container.registerDecorator(RecordingEventPublisher);
     };
@@ -542,11 +538,14 @@ describe("WB take over wrapper: notifyPreviousOwner (D111, R198)", () => {
             permissions: WB_READER,
             legacyPlugins: [scriptTargetReads, throwOnAccessChecks, recorder]
         });
-        return taker.container.resolve(AuthorizedTakeOverReviewStepUseCase).execute({
+        const input: { reviewId: string; stepId: string; notifyPreviousOwner?: boolean } = {
             reviewId: review.id,
-            stepId: STEP_ID,
-            ...(notifyPreviousOwner === undefined ? {} : { notifyPreviousOwner })
-        });
+            stepId: STEP_ID
+        };
+        if (notifyPreviousOwner !== undefined) {
+            input.notifyPreviousOwner = notifyPreviousOwner;
+        }
+        return taker.container.resolve(AuthorizedTakeOverReviewStepUseCase).execute(input);
     };
 
     const takenOverFacts = () => {

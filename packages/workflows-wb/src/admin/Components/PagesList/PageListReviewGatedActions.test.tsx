@@ -91,18 +91,18 @@ const REJECTED_REASON =
     "This revision was rejected. Create a new revision to fix it, then request a new review.";
 
 const createDto = (reviewState: ReviewState | null, status: WbStatus) => {
-    const system =
-        reviewState === null
-            ? null
-            : {
-                  workflow: {
-                      workflowId: "workflow-1",
-                      reviewState,
-                      stepId: "step-1",
-                      stepName: "Legal",
-                      stepState: StepState.InReview
-                  }
-              };
+    let system = null;
+    if (reviewState !== null) {
+        system = {
+            workflow: {
+                workflowId: "workflow-1",
+                reviewState,
+                stepId: "step-1",
+                stepName: "Legal",
+                stepState: StepState.InReview
+            }
+        };
+    }
     const page = Page.create({ id: "page-1#0001", entryId: "page-1", status, system });
     return PageDtoMapper.toDTO(page);
 };

@@ -1,13 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    registerFaultyTenantContext,
-    tenantFault
-} from "~tests/api/__helpers/FaultyTenantContext.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { registerFaultyTenantContext } from "~tests/api/__helpers/FaultyTenantContext.js";
+import { tenantFault } from "~tests/api/__helpers/FaultyTenantContext.js";
 import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { PublicUrl } from "@webiny/api-core/features/publicUrls/index.js";
 import { ReviewTargetLink } from "~/api/features/notifications/ReviewTargetLink/index.js";
@@ -127,7 +130,7 @@ const setup = async (ports: Array<typeof CmsLike> = [CmsLike, PageLike]) => {
     };
 };
 
-describe("ReviewTargetLinkService.getUrl (R195, R196)", () => {
+describe("ReviewTargetLinkService.getUrl", () => {
     beforeEach(() => {
         admin.url = ADMIN_URL;
         tenantFault.mode = "none";

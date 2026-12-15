@@ -1,6 +1,7 @@
 import { ReviewStepConfigReader } from "./ReviewStepConfigReader.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
-import type { Workflow, WorkflowStep } from "./types.js";
+import type { Workflow } from "./types.js";
+import type { WorkflowStep } from "./types.js";
 
 export class WorkflowReaderView {
     private constructor(private readonly workflow: Workflow) {}

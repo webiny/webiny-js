@@ -4,7 +4,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { observable, runInAction } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
@@ -166,7 +167,7 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
         expect(params.isUnpublished).toBe(false);
     });
 
-    it("passes isUnpublished for a revision that was published before and is unpublished now (R226, Q19)", async () => {
+    it("passes isUnpublished for a revision that was published before and is unpublished now", async () => {
         base.loadRevision.mockImplementation(async () => {
             base.vm = loadedVm({ entry: createEntry({ status: "unpublished" }) });
         });
@@ -214,7 +215,7 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
     it.each([
         ["no workflow", NO_WORKFLOW, true, true],
         ["a bound workflow and no review", BOUND_NO_REVIEW, true, false],
-        ["an unpublished revision with no review (Q19)", BOUND_UNPUBLISHED, true, true],
+        ["an unpublished revision with no review", BOUND_UNPUBLISHED, true, true],
         ["loading", LOADING, false, false],
         ["failed", FAILED, false, false],
         ["in review", IN_REVIEW, false, false],

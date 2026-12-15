@@ -1,17 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    ARTICLE_MODEL,
-    createAiIssue,
-    createRequestedReview,
-    createWorkflow,
-    expectOk,
-    NOW,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createAiIssue } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import { Result } from "@webiny/feature/api";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
@@ -86,26 +86,27 @@ describe("ReviewRepository", () => {
                 ...base.targetContext,
                 folder: { id: "folder-1", type: "cms" }
             },
-            steps: base.steps.map((step, index) =>
-                index === 0
-                    ? {
-                          ...step,
-                          description: "Legal check",
-                          owner: aiOwner,
-                          comment: "Looks fine",
-                          pickedUserId: "user-picked",
-                          assignmentSource: "rule" as const,
-                          assignment: {
-                              source: "rule" as const,
-                              ruleId: "rule-1",
-                              reason: "Matched",
-                              by: reviewer
-                          },
-                          startedOn: LATER,
-                          finishedOn: LATER
-                      }
-                    : step
-            )
+            steps: base.steps.map((step, index) => {
+                if (index === 0) {
+                    return {
+                        ...step,
+                        description: "Legal check",
+                        owner: aiOwner,
+                        comment: "Looks fine",
+                        pickedUserId: "user-picked",
+                        assignmentSource: "rule" as const,
+                        assignment: {
+                            source: "rule" as const,
+                            ruleId: "rule-1",
+                            reason: "Matched",
+                            by: reviewer
+                        },
+                        startedOn: LATER,
+                        finishedOn: LATER
+                    };
+                }
+                return step;
+            })
         };
 
         const saved = await repository.create(data);
@@ -159,7 +160,7 @@ describe("ReviewRepository", () => {
         expect(read.value.steps[1]).toMatchObject({ taskId: null, runs: [] });
     });
 
-    it("round-trips the issues of a step and reads other steps as no issues (R171)", async () => {
+    it("round-trips the issues of a step and reads other steps as no issues", async () => {
         const repository = await createRepository();
         const base = toSaveData(createRequestedReview());
         const issues = [
@@ -298,7 +299,7 @@ describe("ReviewRepository", () => {
         expect(result.error.data).toEqual({ id: "missing" });
     });
 
-    describe("OpenSearch lag (R18)", () => {
+    describe("OpenSearch lag", () => {
         it("ignores a listed hit whose primary record is no longer active", async () => {
             const { repository, stub } = await createStubbedRepository();
             const saved = expectOk(await repository.create(toSaveData(createRequestedReview())));

@@ -1,4 +1,7 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { expectTypeOf } from "vitest";
+import { it } from "vitest";
 import type { ICmsEntrySystem } from "@webiny/api-headless-cms/types/types.js";
 import type { IWorkflowsSecurityPermission } from "~/api/index.js";
 import type { ReviewSystemWorkflow } from "~/shared/review/ReviewSystemWorkflow.js";

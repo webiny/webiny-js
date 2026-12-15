@@ -1,22 +1,34 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
-import { readEntry, requestEntryReview, STEP_ID } from "~tests/api/__helpers/engine.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
-import { NOBODY, READER, REQUESTER, REVIEWER, toActor } from "~tests/api/__helpers/identities.js";
-import { CMS_READER, CMS_WRITER } from "~tests/api/__helpers/permissions.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { readEntry } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { toActor } from "~tests/api/__helpers/identities.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { createWbReview } from "~tests/api/__helpers/wbReview.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
 import { RequestCmsEntryReviewUseCase } from "~/api/features/wrappers/RequestCmsEntryReview/index.js";
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
@@ -71,7 +83,7 @@ describe("CMS request and get review wrappers", () => {
         expect((await readEntry(admin, entry.id)).system?.workflow?.reviewState).toBe("inProgress");
     });
 
-    it("refuses a request without write access (D77)", async () => {
+    it("refuses a request without write access", async () => {
         const { entry } = await createScenario();
         const reader = await createUserContext({ identity: READER, permissions: CMS_READER });
 
@@ -96,7 +108,7 @@ describe("CMS request and get review wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("reports a target the user cannot see or of another app as not found (R46)", async () => {
+    it("reports a target the user cannot see or of another app as not found", async () => {
         const { entry } = await createScenario();
         const nobody = await createUserContext({ identity: NOBODY, permissions: [] });
         const requester = await createUserContext({ identity: REQUESTER, permissions: CMS_WRITER });
@@ -112,7 +124,7 @@ describe("CMS request and get review wrappers", () => {
         expect(otherApp.error.code).toBe("Workflows/Review/TargetNotFound");
     });
 
-    it("rejects a pick on a step without manual picks (R61)", async () => {
+    it("rejects a pick on a step without manual picks", async () => {
         const { entry } = await createScenario();
         const requester = await createUserContext({ identity: REQUESTER, permissions: CMS_WRITER });
 
@@ -123,10 +135,10 @@ describe("CMS request and get review wrappers", () => {
             picks: [{ stepId: STEP_ID, userId: REVIEWER.id }]
         });
 
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
     });
 
-    it("returns the review with the viewer's flags (spec 5.3)", async () => {
+    it("returns the review with the viewer's flags", async () => {
         const { admin, entry } = await createScenario();
         const review = await requestEntryReview(admin, entry);
         const reviewer = await createUserContext({ identity: REVIEWER, permissions: CMS_READER });
@@ -164,7 +176,7 @@ describe("CMS request and get review wrappers", () => {
         expect(modelDenied.error.data).toEqual({ action: "view this review" });
     });
 
-    it("reports a Website Builder review as not found (R46)", async () => {
+    it("reports a Website Builder review as not found", async () => {
         const wbReview = await createWbReview();
         const reviewer = await createUserContext({ identity: REVIEWER, permissions: CMS_READER });
 
@@ -223,12 +235,12 @@ describe("CMS request and get review wrappers", () => {
         const requested = await request(requester, entry);
         const viewed = await getReview(requester, review.id);
 
-        expect(requested.error.code).toBe("Workflows/Review/Persistence");
-        expect(viewed.error.code).toBe("Workflows/Review/Persistence");
+        expect(requested.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(viewed.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("RequestReview");
     });
 
-    it("fails a request with a persistence error when the write check throws (R87)", async () => {
+    it("fails a request with a persistence error when the write check throws", async () => {
         const { entry } = await createScenario();
         const requester = await createCountingContext({
             identity: REQUESTER,
@@ -238,11 +250,11 @@ describe("CMS request and get review wrappers", () => {
 
         const result = await request(requester, entry);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails get review with a persistence error when the read check throws (R87)", async () => {
+    it("fails get review with a persistence error when the read check throws", async () => {
         const { admin, entry } = await createScenario();
         const review = await requestEntryReview(admin, entry);
         const reviewer = await createCountingContext({
@@ -253,11 +265,11 @@ describe("CMS request and get review wrappers", () => {
 
         const result = await getReview(reviewer, review.id);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["GetReview"]);
     });
 
-    it("titles the review with the entry title (D3)", async () => {
+    it("titles the review with the entry title", async () => {
         const { entry } = await createScenario();
         const requester = await createUserContext({ identity: REQUESTER, permissions: CMS_WRITER });
 

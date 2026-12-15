@@ -50,7 +50,7 @@ const renderPage = (dialog: ExclusionDialogRequest | null) => {
     return { page, editDialog, removeDialog };
 };
 
-describe("ExclusionsPage dialogs (R234, R318)", () => {
+describe("ExclusionsPage dialogs", () => {
     it("renders no dialog without a request", () => {
         const { editDialog, removeDialog } = renderPage(null);
 

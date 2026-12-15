@@ -1,29 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
 import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
-import {
-    captureLoggedErrors,
-    loggedErrors,
-    loggedInfos
-} from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    createFakeTaskController,
-    type FakeTaskControllerParams
-} from "~tests/api/__helpers/FakeTaskController.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedInfos } from "~tests/api/__helpers/CapturingLogger.js";
+import { createFakeTaskController } from "~tests/api/__helpers/FakeTaskController.js";
+import { type FakeTaskControllerParams } from "~tests/api/__helpers/FakeTaskController.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    createFakeStepReview,
-    registerTestStepRunner,
-    TestStepRunner,
-    type TestStepRunnerOptions
-} from "~tests/api/__helpers/TestStepRunner.js";
+import { createFakeStepReview } from "~tests/api/__helpers/TestStepRunner.js";
+import { registerTestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
+import { TestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
+import { type TestStepRunnerOptions } from "~tests/api/__helpers/TestStepRunner.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
@@ -79,7 +76,7 @@ const setup = async (options: TestStepRunnerOptions = {}) => {
     };
 };
 
-describe("workflowsStepRun timeout signal (R175, user answer Q4)", () => {
+describe("workflowsStepRun timeout signal", () => {
     beforeEach(() => {
         resetFakeTasks();
         loggedErrors.length = 0;
@@ -202,7 +199,7 @@ describe("workflowsStepRun timeout signal (R175, user answer Q4)", () => {
     });
 });
 
-describe("workflowsStepRun re-entry of a singleRun runner (R170, R175)", () => {
+describe("workflowsStepRun re-entry of a singleRun runner", () => {
     beforeEach(() => {
         resetFakeTasks();
         loggedErrors.length = 0;

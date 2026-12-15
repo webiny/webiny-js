@@ -64,14 +64,14 @@ const openRemove = (
     return source;
 };
 
-describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
+describe("RemoveExclusionDialogPresenter", () => {
     let setup: RemoveSetup;
 
     beforeEach(() => {
         setup = createRemoveSetup();
     });
 
-    it("resolves over UpdateWorkflowSettingsUseCase and the toasts only (R352)", () => {
+    it("resolves over UpdateWorkflowSettingsUseCase and the toasts only", () => {
         expect(setup.presenter).toBeDefined();
         expect(setup.updateWorkflowSettings.execute).not.toHaveBeenCalled();
     });
@@ -95,7 +95,7 @@ describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
         );
     });
 
-    it("explains that removing a deleted user's entry changes nothing else (QBZ-91)", () => {
+    it("explains that removing a deleted user's entry changes nothing else", () => {
         openRemove(setup, "user-ben", [
             { userId: "user-ben", label: "Deleted user", state: "deleted", teamNames: [] }
         ]);
@@ -105,7 +105,7 @@ describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
         );
     });
 
-    it("sends the list without the entry and every other entry unchanged, in order (R318)", async () => {
+    it("sends the list without the entry and every other entry unchanged, in order", async () => {
         openRemove(setup, "user-ben");
 
         await setup.presenter.confirm();
@@ -116,7 +116,7 @@ describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
         });
     });
 
-    it("hands the saved record to the page, toasts Exclusion removed and closes (R327)", async () => {
+    it("hands the saved record to the page, toasts Exclusion removed and closes", async () => {
         const source = openRemove(setup, "user-ben");
         const saved = {
             exclusions: [createAnaExclusion(), createCidExclusion()]
@@ -145,7 +145,7 @@ describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
     });
 });
 
-describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7)", () => {
+describe("RemoveExclusionDialogPresenter: failures", () => {
     let setup: RemoveSetup;
 
     beforeEach(() => {
@@ -168,11 +168,11 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
         expect(setup.toasts.error).not.toHaveBeenCalled();
     });
 
-    it("shows the server's message for a server error (Q68.2)", async () => {
+    it("shows the server's message for a server error", async () => {
         openRemove(setup, "user-ben");
         const error = new DomainError({
             message: "Could not save the workflow settings.",
-            code: "Workflows/Settings/Persistence"
+            code: "Workflows/Settings/PersistenceError"
         });
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.fail(error));
 

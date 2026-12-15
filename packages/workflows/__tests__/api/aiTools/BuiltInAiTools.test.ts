@@ -1,5 +1,7 @@
 import { WorkflowAiToolName } from "~/api/domain/aiTools/WorkflowAiToolName.js";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { BUILT_IN_AI_TOOL_NAMES } from "~tests/api/__helpers/withoutBuiltInAiTools.js";
@@ -28,7 +30,7 @@ const CustomReadToolImplementation = WorkflowAiTool.createImplementation({
     dependencies: []
 });
 
-describe("built-in AI tools (R173)", () => {
+describe("built-in AI tools", () => {
     it("registers exactly readTarget and updateTargetFields", async () => {
         const { context } = await createContextHandler();
 
@@ -55,7 +57,7 @@ describe("built-in AI tools (R173)", () => {
         expect(tools.map(tool => tool.title)).toEqual(["Read target", "Update target fields"]);
     });
 
-    it("declares changesContent: false on readTarget and true on updateTargetFields (R283)", async () => {
+    it("declares changesContent: false on readTarget and true on updateTargetFields", async () => {
         const { context } = await createContextHandler();
         const registry = context.container.resolve(WorkflowAiToolRegistryService);
 
@@ -66,7 +68,7 @@ describe("built-in AI tools (R173)", () => {
         expect(updateTargetFields?.changesContent).toBe(true);
     });
 
-    it("keeps a custom tool next to them and lets it replace one by name (A61)", async () => {
+    it("keeps a custom tool next to them and lets it replace one by name", async () => {
         const { context } = await createContextHandler({
             setup: container => {
                 container.register(CustomReadToolImplementation);

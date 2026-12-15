@@ -1,40 +1,31 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { Result } from "@webiny/feature/api";
-import {
-    ARTICLE_MODEL,
-    NOW,
-    requester,
-    REVIEW_TEAM_ID,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
-import {
-    createRoutingContext,
-    LEGAL_TEAM_ID,
-    resetRoutingFakes
-} from "~tests/api/__helpers/routingContext.js";
-import {
-    readableUsers,
-    readChecks,
-    throwingReadChecks
-} from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
-import {
-    folderChainCalls,
-    folderChainFaults,
-    folderChains
-} from "~tests/api/__helpers/FakeReviewTargetFolderChain.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { LEGAL_TEAM_ID } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
+import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { folderChainCalls } from "~tests/api/__helpers/FakeReviewTargetFolderChain.js";
+import { folderChainFaults } from "~tests/api/__helpers/FakeReviewTargetFolderChain.js";
+import { folderChains } from "~tests/api/__helpers/FakeReviewTargetFolderChain.js";
 import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
-import type {
-    ReviewStepAssignmentConfig,
-    ReviewStepConfig,
-    RoutingRule
-} from "~/api/domain/workflow/types.js";
+import type { ReviewStepAssignmentConfig } from "~/api/domain/workflow/types.js";
+import type { ReviewStepConfig } from "~/api/domain/workflow/types.js";
+import type { RoutingRule } from "~/api/domain/workflow/types.js";
 import type { RoutingEvaluateParams } from "~/api/domain/routing/types.js";
-import {
-    ROUTING_NO_CANDIDATE_REASON,
-    ROUTING_SKIP_REASONS,
-    ROUTING_TEAM_TARGET_SKIP_REASON
-} from "~/api/domain/routing/reasons.js";
+import { ROUTING_NO_CANDIDATE_REASON } from "~/api/domain/routing/reasons.js";
+import { ROUTING_SKIP_REASONS } from "~/api/domain/routing/reasons.js";
+import { ROUTING_TEAM_TARGET_SKIP_REASON } from "~/api/domain/routing/reasons.js";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
 import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluatorService/index.js";
 import { RoutingStrategyService } from "~/api/features/routing/RoutingStrategyService/index.js";
@@ -262,7 +253,7 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
         resetRoutingFakes();
     });
 
-    it("matches a model id condition against the id the model's app parses (R113)", async () => {
+    it("matches a model id condition against the id the model's app parses", async () => {
         const { evaluator } = await createEvaluatorContext();
 
         const result = await evaluator.evaluate(
@@ -345,7 +336,7 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
         expect(teams.calls).toEqual([requester.id]);
     });
 
-    it("shows an excluded rule target's own reason in the trace, never in the record (R129)", async () => {
+    it("shows an excluded rule target's own reason in the trace, never in the record", async () => {
         const { evaluator, settings } = await createEvaluatorContext();
         settings.exclusions = [
             { userId: ANNA.id, reason: "On leave until May" },
@@ -388,7 +379,7 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
         expect(JSON.stringify(result.value?.records)).not.toContain("On leave");
     });
 
-    it("matches no requester team rule for a requester without teams, such as an API key (R113)", async () => {
+    it("matches no requester team rule for a requester without teams, such as an API key", async () => {
         const { evaluator, teams } = await createEvaluatorContext();
         readableUsers.add(BOB.id);
         readableUsers.add(CARA.id);
@@ -559,7 +550,7 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
         expect(result.error.code).toBe("Workflows/Routing/Dependency");
     });
 
-    it("skips a team target outside the step's teams and lets the strategy decide (spec 6)", async () => {
+    it("skips a team target outside the step's teams and lets the strategy decide", async () => {
         const { evaluator } = await createEvaluatorContext();
         readableUsers.add(ANNA.id);
 
@@ -684,7 +675,7 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
         expect(folderChainCalls).toHaveLength(1);
     });
 
-    it("keeps the skips gathered so far when the folder port throws (R116)", async () => {
+    it("keeps the skips gathered so far when the folder port throws", async () => {
         const { evaluator } = await createEvaluatorContext();
         folderChainFaults.throwNext = true;
 
@@ -714,7 +705,7 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
         });
     });
 
-    it("keeps the narrowed teams and the rule when the strategy fails (R116)", async () => {
+    it("keeps the narrowed teams and the rule when the strategy fails", async () => {
         const { evaluator } = await createEvaluatorContext({ failStrategy: true });
 
         const result = await evaluator.evaluate(
@@ -1030,7 +1021,7 @@ describe("RoutingEvaluatorService.evaluate: strategy candidates", () => {
     });
 });
 
-describe("RoutingEvaluatorService.evaluate: explain mode (R289)", () => {
+describe("RoutingEvaluatorService.evaluate: explain mode", () => {
     beforeEach(() => {
         resetRoutingFakes();
     });
@@ -1435,7 +1426,7 @@ describe("RoutingEvaluatorService.listMembers and checkUser", () => {
         expect(result.error.code).toBe("Workflows/Routing/Dependency");
     });
 
-    it("checks one user like a pick (R112)", async () => {
+    it("checks one user like a pick", async () => {
         const { evaluator, users, settings } = await createEvaluatorContext();
         settings.exclusions = [{ userId: ANNA.id }];
         readableUsers.add(ANNA.id);

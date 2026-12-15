@@ -35,7 +35,7 @@ describe("WorkflowEditorToasts", () => {
         toasts = container.resolve(ToastsAbstraction);
     });
 
-    it("shows a success toast with the D125 options and only a title", () => {
+    it("shows a success toast with only a title", () => {
         toasts.success("Workflow saved");
 
         expect(notifications.success).toHaveBeenCalledTimes(1);
@@ -49,7 +49,7 @@ describe("WorkflowEditorToasts", () => {
         expect(notifications.notify).not.toHaveBeenCalled();
     });
 
-    it("shows an error toast with the D125 options", () => {
+    it("shows an error toast", () => {
         toasts.error("Could not save. Check the highlighted step.");
 
         expect(notifications.error).toHaveBeenCalledTimes(1);
@@ -63,7 +63,7 @@ describe("WorkflowEditorToasts", () => {
         expect(notifications.notify).not.toHaveBeenCalled();
     });
 
-    it("shows an info toast through the default variant with the D125 options", () => {
+    it("shows an info toast through the default variant", () => {
         toasts.info("Retrying…");
 
         expect(notifications.notify).toHaveBeenCalledTimes(1);

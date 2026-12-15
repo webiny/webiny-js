@@ -18,7 +18,7 @@ function createContainer() {
 }
 
 describe("CmsEntryReviewFeature", () => {
-    it("builds the session from the shared presenter alone (R352)", () => {
+    it("builds the session from the shared presenter alone", () => {
         const { container, presenter } = createContainer();
 
         const { session } = CmsEntryReviewFeature.resolve(container);

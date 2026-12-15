@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { TestStepRunner, registerTestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
+import { TestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
+import { registerTestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
 import { StepRunner } from "~/api/features/stepRun/StepRunner/index.js";
 import { StepRunnerRegistryService } from "~/api/features/stepRun/StepRunnerRegistryService/index.js";
 import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
@@ -11,7 +14,7 @@ const setup = async (register: (container: Container) => void = () => undefined)
     return context.container.resolve(StepRunnerRegistryService);
 };
 
-describe("StepRunnerRegistryService (R168)", () => {
+describe("StepRunnerRegistryService", () => {
     it("has the automation runner registered by WorkflowsFeature", async () => {
         const registry = await setup();
 

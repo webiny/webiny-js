@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
+import { useState } from "react";
 import { Button } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { EditableTitle } from "@webiny/admin-ui";

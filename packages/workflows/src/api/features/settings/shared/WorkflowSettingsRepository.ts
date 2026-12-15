@@ -8,10 +8,8 @@ import { WorkflowSettingsRepository as Abstraction } from "~/api/domain/settings
 import { WorkflowSettingsPersistenceError } from "~/api/domain/settings/errors.js";
 import type { WorkflowSettings } from "~/api/domain/settings/types.js";
 import { WORKFLOW_SETTINGS_ENTRY_ID } from "~/api/constants.js";
-import {
-    WorkflowSettingsEntryMapper,
-    type WorkflowSettingsEntryValues
-} from "./WorkflowSettingsEntryMapper.js";
+import { WorkflowSettingsEntryMapper } from "./WorkflowSettingsEntryMapper.js";
+import { type WorkflowSettingsEntryValues } from "./WorkflowSettingsEntryMapper.js";
 
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";
 const SETTINGS_REVISION_ID = createIdentifier({ id: WORKFLOW_SETTINGS_ENTRY_ID, version: 1 });

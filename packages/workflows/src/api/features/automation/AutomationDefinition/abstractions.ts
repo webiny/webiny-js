@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { ZodType } from "zod";
-import type { ReviewData, ReviewStep } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewStep } from "~/api/domain/review/types.js";
 
 export type AutomationOutcome = AutomationDecisionOutcome | AutomationContinueOutcome;
 

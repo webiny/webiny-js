@@ -24,7 +24,7 @@ const at = (year: number, month: number, day: number, hour: number, minute: numb
     return new Date(year, month, day, hour, minute).toISOString();
 };
 
-describe("ReviewTime.formatted (QBZ-54)", () => {
+describe("ReviewTime.formatted", () => {
     it("returns an empty string for an invalid date", () => {
         expect(ReviewTime.formatted("not a date", NOW)).toBe("");
     });

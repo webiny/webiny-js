@@ -121,7 +121,7 @@ const setup = async (params: SetupParams = {}) => {
     };
 };
 
-describe("ListReviewCandidateTeamsUseCase (R208, A68, A69)", () => {
+describe("ListReviewCandidateTeamsUseCase", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
         teamLookups.length = 0;
@@ -145,7 +145,7 @@ describe("ListReviewCandidateTeamsUseCase (R208, A68, A69)", () => {
         ]);
     });
 
-    it("reads the teams of concurrent calls with one list and keeps them for the request (Q79)", async () => {
+    it("reads the teams of concurrent calls with one list and keeps them for the request", async () => {
         const { listTeams } = await setup();
 
         const [first, second] = await Promise.all([

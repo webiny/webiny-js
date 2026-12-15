@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { RoutingCandidates } from "~/api/domain/routing/RoutingCandidates.js";
 import { ROUTING_SKIP_REASONS } from "~/api/domain/routing/reasons.js";
 
@@ -9,7 +11,7 @@ const CANDIDATES = [ANNA, BOB, CARA];
 
 const ids = (users: typeof CANDIDATES): string[] => users.map(user => user.id);
 
-describe("RoutingCandidates.orderRoundRobin (R115)", () => {
+describe("RoutingCandidates.orderRoundRobin", () => {
     it("starts with the first candidate without a last assignee", () => {
         expect(ids(RoutingCandidates.orderRoundRobin(CANDIDATES, null))).toEqual([
             ANNA.id,
@@ -53,7 +55,7 @@ describe("RoutingCandidates.orderRoundRobin (R115)", () => {
     });
 });
 
-describe("RoutingCandidates.orderLeastLoaded (R115, D137)", () => {
+describe("RoutingCandidates.orderLeastLoaded", () => {
     it("puts the fewest reviews first", () => {
         const loads = new Map([
             [ANNA.id, 2],
@@ -84,7 +86,7 @@ describe("RoutingCandidates.orderLeastLoaded (R115, D137)", () => {
     });
 });
 
-describe("RoutingCandidates.skipReason (R112)", () => {
+describe("RoutingCandidates.skipReason", () => {
     const params = {
         userId: "user-bob",
         requesterId: "user-requester",

@@ -707,7 +707,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             lastChange: ReviewTime.lastChange(row.lastChangedOn, now),
             contentTypeLabel: resolved.contentTypeLabel,
             contentTypeIcon: resolved.contentTypeIcon,
-            contentTypeApp: this.app ? WIDGET_APP_LABELS[this.app] : "",
             contentUrl: resolved.contentUrl,
             highlighted: entry.highlighted,
             actions

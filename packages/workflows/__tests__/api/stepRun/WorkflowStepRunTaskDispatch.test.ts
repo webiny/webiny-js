@@ -1,38 +1,33 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
-import {
-    captureLoggedErrors,
-    loggedErrors,
-    loggedInfos
-} from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    createFakeTaskController,
-    type FakeTaskControllerParams
-} from "~tests/api/__helpers/FakeTaskController.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedInfos } from "~tests/api/__helpers/CapturingLogger.js";
+import { createFakeTaskController } from "~tests/api/__helpers/FakeTaskController.js";
+import { type FakeTaskControllerParams } from "~tests/api/__helpers/FakeTaskController.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    createFakeStepReview,
-    FAKE_STEP_TYPE,
-    fakeActor,
-    registerTestStepRunner,
-    TestStepRunner,
-    type TestStepRunnerOptions
-} from "~tests/api/__helpers/TestStepRunner.js";
-import { expectOk, requester } from "~tests/api/__helpers/fixtures.js";
-import {
-    FailingReviewGet,
-    resetReviewGetFaults,
-    reviewGetFaults
-} from "~tests/api/__helpers/FailingReviewGet.js";
+import { createFakeStepReview } from "~tests/api/__helpers/TestStepRunner.js";
+import { FAKE_STEP_TYPE } from "~tests/api/__helpers/TestStepRunner.js";
+import { fakeActor } from "~tests/api/__helpers/TestStepRunner.js";
+import { registerTestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
+import { TestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
+import { type TestStepRunnerOptions } from "~tests/api/__helpers/TestStepRunner.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { FailingReviewGet } from "~tests/api/__helpers/FailingReviewGet.js";
+import { resetReviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
+import { reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
 import { Review } from "~/api/domain/review/Review.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
@@ -99,7 +94,7 @@ const setup = async (options: TestStepRunnerOptions = {}) => {
     };
 };
 
-describe("workflowsStepRun dispatches by the step type (R168)", () => {
+describe("workflowsStepRun dispatches by the step type", () => {
     beforeEach(() => {
         resetFakeTasks();
         loggedErrors.length = 0;
@@ -191,7 +186,7 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
             expect(rejected?.payload.fact.actor).toEqual(fakeActor);
         });
 
-        it("continues with the delay and writes the whole output, as for automation (R135, R163)", async () => {
+        it("continues with the delay and writes the whole output, as for automation", async () => {
             const { run, seed, read, runner } = await setup();
             runner.runImpl = async () => ({ type: "continue", wait: 3, state: { page: 1 } });
             await seed(createFakeStepReview());
@@ -245,7 +240,7 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
         });
     });
 
-    describe("fails the step with the runner's reasons through the one failure path (R146)", () => {
+    describe("fails the step with the runner's reasons through the one failure path", () => {
         const expectFailed = async (read: () => Promise<ReviewData>, reason: string) => {
             const stored = await read();
             expect(stored).toMatchObject({ state: "inProgress", currentStepState: "failed" });
@@ -274,19 +269,16 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
                 name: "a comment shorter than 10 characters",
                 outcome: { type: "rejected", comment: "No." }
             }
-        ])(
-            "with the runner's error reason when it rejects with $name (D100)",
-            async ({ outcome }) => {
-                const { run, seed, read, runner } = await setup();
-                runner.runImpl = async () => outcome as never;
-                await seed(createFakeStepReview());
+        ])("with the runner's error reason when it rejects with $name", async ({ outcome }) => {
+            const { run, seed, read, runner } = await setup();
+            runner.runImpl = async () => outcome as never;
+            await seed(createFakeStepReview());
 
-                const { result } = run();
+            const { result } = run();
 
-                await expect(result).resolves.toMatchObject({ status: "done" });
-                await expectFailed(read, "The fake step failed.");
-            }
-        );
+            await expect(result).resolves.toMatchObject({ status: "done" });
+            await expectFailed(read, "The fake step failed.");
+        });
 
         it("with the runner's error reason for an unknown outcome", async () => {
             const { run, seed, read, runner } = await setup();
@@ -333,7 +325,7 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
             expect((loggedErrors[0].fields.err as Error).message).toBe("The runner crashed.");
         });
 
-        it("stores only the message and code of a domain error, never its raw source (R146, D188)", async () => {
+        it("stores only the message and code of a domain error, never its raw source", async () => {
             const { run, seed } = await setup();
             await seed(createFakeStepReview());
             reviewGetFaults.mode = "fail";
@@ -343,7 +335,7 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
 
             expect(resolved).toMatchObject({
                 status: "error",
-                error: { code: "Workflows/Review/Persistence" }
+                error: { code: "Workflows/Review/PersistenceError" }
             });
             const stored = (resolved as { error: Record<string, unknown> }).error;
             expect(Object.keys(stored).sort()).toEqual(["code", "message"]);
@@ -351,7 +343,7 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
         });
     });
 
-    describe("a step type with no runner (R168)", () => {
+    describe("a step type with no runner", () => {
         it("fails the step with the type not available text, without calling any runner", async () => {
             const { run, seed, read, runner } = await setup();
             await seed(createFakeStepReview("task-1", "no-such-runner"));
@@ -370,7 +362,7 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
             expect(loggedErrors).toEqual([]);
         });
 
-        it("still waits for the task id first, like every step type (R143)", async () => {
+        it("still waits for the task id first, like every step type", async () => {
             const { run, seed, read } = await setup();
             await seed(createFakeStepReview(null, "no-such-runner"));
             const before = await read();
@@ -382,7 +374,7 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
         });
     });
 
-    describe("keeps the stale guard for every step type (D7, D27, R144, Review Focus 1)", () => {
+    describe("keeps the stale guard for every step type", () => {
         it.each([
             {
                 name: "the task was created by someone else",
@@ -468,7 +460,7 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
         });
     });
 
-    describe("never trusts its input (R148)", () => {
+    describe("never trusts its input", () => {
         it("picks the runner from the review snapshot, not from the input", async () => {
             const { run, seed, runner } = await setup();
             await seed(createFakeStepReview());

@@ -2,7 +2,8 @@ import { Review } from "~/api/domain/review/Review.js";
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
-import { ReviewNotFoundError, ReviewPersistenceError } from "~/api/domain/review/errors.js";
+import { ReviewNotFoundError } from "~/api/domain/review/errors.js";
+import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import { StepRunStaleCheckService as Abstraction } from "./abstractions.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 
@@ -33,11 +34,10 @@ class StepRunStaleCheckServiceImpl implements Abstraction.Interface {
                     },
                     "Could not read the review to check the step is current."
                 );
-                return Result.fail(
-                    current.error instanceof ReviewPersistenceError
-                        ? current.error
-                        : new ReviewPersistenceError(current.error)
-                );
+                if (current.error instanceof ReviewPersistenceError) {
+                    return Result.fail(current.error);
+                }
+                return Result.fail(new ReviewPersistenceError(current.error));
             }
             return Result.ok(
                 Review.fromData(current.value).staleStepRunReason(stepId, task) !== null

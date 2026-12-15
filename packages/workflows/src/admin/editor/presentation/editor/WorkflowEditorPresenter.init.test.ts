@@ -19,7 +19,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe("WorkflowEditorPresenter: init (R279, D162)", () => {
+describe("WorkflowEditorPresenter: init", () => {
     it("shows no access without the editor permission and loads nothing", async () => {
         const { presenter, params, app, listWorkflowModels, listStepTypes } =
             createEditorPresenterSetup({
@@ -63,7 +63,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
         expect(initOrder).toBeLessThan(listOrder);
     });
 
-    it("lists the first page of 20 with no search and no cursor (R280)", async () => {
+    it("lists the first page of 20 with no search and no cursor", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
 
         await presenter.init(params);
@@ -161,7 +161,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
         expect(presenter.vm.status).toBe("ready");
     });
 
-    it("lists the rows render-ready (R280)", async () => {
+    it("lists the rows render-ready", async () => {
         const { presenter, params, listWorkflowModels, panel } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
             Result.ok(
@@ -247,7 +247,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
+describe("WorkflowEditorPresenter: options", () => {
     it("reports a list as loading while it is pending", async () => {
         const { presenter, params, listNotificationTransports, editorOptions } =
             createEditorPresenterSetup();

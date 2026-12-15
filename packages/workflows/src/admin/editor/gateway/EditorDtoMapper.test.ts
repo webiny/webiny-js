@@ -202,7 +202,7 @@ describe("EditorDtoMapper.workflow", () => {
         });
     });
 
-    it("keeps savedOn and createdOn as the identical strings (D131, Review Focus 1)", () => {
+    it("keeps savedOn and createdOn as the identical strings", () => {
         const dto = createEditorWorkflowDto({
             createdOn: "2026-10-17T08:00:00.000Z",
             savedOn: "2026-10-18T09:15:30.123Z"

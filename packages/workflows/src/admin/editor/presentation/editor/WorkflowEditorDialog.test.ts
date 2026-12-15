@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { WorkflowEditorDialog } from "./WorkflowEditorDialog.js";
 
-describe("WorkflowEditorDialog.conflict (D131)", () => {
+describe("WorkflowEditorDialog.conflict", () => {
     it("names who saved and which workflow", () => {
         expect(
             WorkflowEditorDialog.conflict({
@@ -34,7 +34,7 @@ describe("WorkflowEditorDialog.conflict (D131)", () => {
     });
 });
 
-describe("WorkflowEditorDialog.deleted (QBZ-94)", () => {
+describe("WorkflowEditorDialog.deleted", () => {
     it("offers to save as new or discard", () => {
         expect(
             WorkflowEditorDialog.deleted({ workflowName: "Article review", modelName: "Article" })
@@ -56,7 +56,7 @@ describe("WorkflowEditorDialog.deleted (QBZ-94)", () => {
     });
 });
 
-describe("WorkflowEditorDialog.deleteWorkflow (QBZ-19)", () => {
+describe("WorkflowEditorDialog.deleteWorkflow", () => {
     it("names the workflow and the model", () => {
         expect(
             WorkflowEditorDialog.deleteWorkflow({
@@ -81,7 +81,7 @@ describe("WorkflowEditorDialog.deleteWorkflow (QBZ-19)", () => {
     });
 });
 
-describe("WorkflowEditorDialog.blockedDelete (QBZ-19)", () => {
+describe("WorkflowEditorDialog.blockedDelete", () => {
     const reviews = [
         {
             reviewId: "r1",
@@ -131,7 +131,7 @@ describe("WorkflowEditorDialog.blockedDelete (QBZ-19)", () => {
     });
 });
 
-describe("WorkflowEditorDialog.reloadWorkflow (QBZ-18)", () => {
+describe("WorkflowEditorDialog.reloadWorkflow", () => {
     it("names the model and the existing workflow", () => {
         expect(
             WorkflowEditorDialog.reloadWorkflow({
@@ -156,7 +156,7 @@ describe("WorkflowEditorDialog.reloadWorkflow (QBZ-18)", () => {
     });
 });
 
-describe("WorkflowEditorDialog.deleteStep (QBZ-12 prototype copy)", () => {
+describe("WorkflowEditorDialog.deleteStep", () => {
     it("names the step", () => {
         expect(WorkflowEditorDialog.deleteStep("Legal sign-off")).toEqual({
             kind: "deleteStep",
@@ -182,7 +182,7 @@ describe("WorkflowEditorDialog.deleteStep (QBZ-12 prototype copy)", () => {
     });
 });
 
-describe("WorkflowEditorDialog.discardChanges (R279, QBZ-17)", () => {
+describe("WorkflowEditorDialog.discardChanges", () => {
     it("names the workflow", () => {
         expect(WorkflowEditorDialog.discardChanges("Article review")).toEqual({
             kind: "discardChanges",

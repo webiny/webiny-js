@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewTargetLink } from "@webiny/workflows/api/features/notifications/ReviewTargetLink/index.js";
 import { createTestContext } from "~tests/api/__helpers/testContext.js";
 
@@ -13,7 +16,7 @@ const getLink = (model: string): ReviewTargetLink.Interface => {
     return links.find(item => item.canLink(model))!;
 };
 
-describe("CmsEntryReviewTargetLink (R195)", () => {
+describe("CmsEntryReviewTargetLink", () => {
     it("claims cms namespaces only, with exactly one adapter per cms namespace", () => {
         expect(links.filter(item => item.canLink("cms.article"))).toHaveLength(1);
         expect(links.filter(item => item.canLink("cms.blogPost"))).toHaveLength(1);

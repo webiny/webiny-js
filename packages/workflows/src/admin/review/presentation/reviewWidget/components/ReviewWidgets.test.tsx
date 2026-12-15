@@ -103,7 +103,7 @@ const callsOf = (listReviews: ListReviewsFake, mine: boolean): number => {
 };
 
 describe("review dashboard widgets", () => {
-    it("renders For me to review with its rows, link, step line and no View all (D1)", async () => {
+    it("renders For me to review with its rows, link, step line and no View all", async () => {
         const item = createReviewListItem({
             id: "r1",
             targetId: "e1",
@@ -123,7 +123,7 @@ describe("review dashboard widgets", () => {
         expect(listReviews.execute.mock.calls[0][0]).not.toHaveProperty("app");
     });
 
-    it("lists the rows of both apps in one widget, each with its content type and app (D1)", async () => {
+    it("lists the rows of both apps in one widget, each with its content type and app", async () => {
         const cmsItem = createReviewListItem({
             id: "r1",
             targetId: "e1",
@@ -204,7 +204,7 @@ describe("review dashboard widgets", () => {
         );
     });
 
-    it("tells a viewer in no team so on the Team pool segment (QBZ-73)", async () => {
+    it("tells a viewer in no team so on the Team pool segment", async () => {
         const listReviews = createListReviews(page([]), page([]));
         mount(<ReviewForMeWidget />, listReviews, 0);
         await screen.findByText("Nothing assigned to you");
@@ -229,7 +229,7 @@ describe("review dashboard widgets", () => {
         );
     });
 
-    it("names no app in the widget header: the widgets list every app (D1)", async () => {
+    it("names no app in the widget header: the widgets list every app", async () => {
         mount(<ReviewForMeWidget />, createListReviews(page([])));
         const forMe = await screen.findByTestId("review-widget-forMe");
         expect(within(forMe).getByText("For me to review")).toBeTruthy();

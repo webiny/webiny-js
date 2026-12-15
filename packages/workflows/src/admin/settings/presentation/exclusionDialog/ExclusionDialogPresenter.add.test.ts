@@ -46,7 +46,7 @@ const openAdd = async (
     return source;
 };
 
-describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
+describe("ExclusionDialogPresenter: Add", () => {
     let setup: ExclusionDialogSetup;
 
     beforeEach(() => {
@@ -90,7 +90,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         expect(vm.saving).toBe(false);
     });
 
-    it("names the viewer's zone in the date hint (R324)", async () => {
+    it("names the viewer's zone in the date hint", async () => {
         await openAdd(setup);
 
         expect(setup.presenter.vm.dateHint).toBe(
@@ -98,7 +98,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         );
     });
 
-    it("disables users already in the list with the note Already excluded (Q64)", async () => {
+    it("disables users already in the list with the note Already excluded", async () => {
         await openAdd(setup);
 
         expect(setup.presenter.vm.user.options).toEqual([
@@ -147,7 +147,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         });
     });
 
-    it("sends the last-loaded list plus the new entry, appended (R318)", async () => {
+    it("sends the last-loaded list plus the new entry, appended", async () => {
         await openAdd(setup);
         setup.presenter.setUser("user-ivan");
         setup.presenter.setReason("  Holiday  ");
@@ -165,7 +165,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         });
     });
 
-    it("sends a whitespace-only reason and no date as null (Q65)", async () => {
+    it("sends a whitespace-only reason and no date as null", async () => {
         await openAdd(setup);
         setup.presenter.setUser("user-ivan");
         setup.presenter.setReason("   ");
@@ -176,7 +176,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         expect(sent.exclusions?.[2]).toEqual({ userId: "user-ivan", reason: null, endsOn: null });
     });
 
-    it("cuts a pasted reason to 500 characters after trimming (R328)", async () => {
+    it("cuts a pasted reason to 500 characters after trimming", async () => {
         await openAdd(setup);
         setup.presenter.setUser("user-ivan");
         const letters = "a".repeat(520);
@@ -201,7 +201,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         expect(setup.presenter.vm.user.error).toBeNull();
     });
 
-    it("hands the saved record and the picked user to the page, toasts and closes (R318, R327)", async () => {
+    it("hands the saved record and the picked user to the page, toasts and closes", async () => {
         const source = await openAdd(setup);
         const saved = {
             exclusions: [
@@ -225,7 +225,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         expect(setup.toasts.error).not.toHaveBeenCalled();
     });
 
-    it("offers today in the viewer's zone as the earliest day, at local midnight (R319, R337)", async () => {
+    it("offers today in the viewer's zone as the earliest day, at local midnight", async () => {
         await openAdd(setup);
 
         const minDate = setup.presenter.vm.minDate;
@@ -272,7 +272,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
     });
 });
 
-describe("ExclusionDialogPresenter: user search (R324, R325)", () => {
+describe("ExclusionDialogPresenter: user search", () => {
     let setup: ExclusionDialogSetup;
 
     beforeEach(() => {

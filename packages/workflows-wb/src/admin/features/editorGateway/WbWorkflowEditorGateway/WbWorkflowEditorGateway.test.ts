@@ -71,7 +71,7 @@ describe("WbWorkflowEditorGateway", () => {
         gateway = container.resolve(GatewayAbstraction);
     });
 
-    it("declares the wb app, the key the routing gateway picks it by (R347)", () => {
+    it("declares the wb app, the key the routing gateway picks it by", () => {
         expect(gateway.app).toBe("wb");
     });
 
@@ -227,7 +227,7 @@ describe("WbWorkflowEditorGateway", () => {
             expect(result.data?.meta).toEqual({ cursor: null, hasMoreItems: false });
         });
 
-        it("answers an error envelope without data and does not throw (R204)", async () => {
+        it("answers an error envelope without data and does not throw", async () => {
             const error = { code: "Workflows/Workflow/NotAuthorized", message: "No.", data: null };
             client.execute.mockResolvedValue({
                 websiteBuilder: { listWebsiteBuilderPageWorkflows: { data: null, error } }
@@ -291,7 +291,7 @@ describe("WbWorkflowEditorGateway", () => {
     });
 
     describe("storeWorkflow", () => {
-        it("sends the data and the loaded savedOn string unchanged (D131)", async () => {
+        it("sends the data and the loaded savedOn string unchanged", async () => {
             const envelope = { data: createEditorWorkflowDto(), error: null };
             client.execute.mockResolvedValue({
                 websiteBuilder: { storeWebsiteBuilderPageWorkflow: envelope }
@@ -327,7 +327,7 @@ describe("WbWorkflowEditorGateway", () => {
             expect(request.variables).toEqual({ data: input, savedOn: null });
         });
 
-        it("returns a conflict envelope as it is and does not throw (R204)", async () => {
+        it("returns a conflict envelope as it is and does not throw", async () => {
             const envelope = {
                 data: null,
                 error: {
@@ -345,11 +345,11 @@ describe("WbWorkflowEditorGateway", () => {
             expect(result).toEqual(envelope);
         });
 
-        it("returns a validation envelope with the rule id as it is (R288)", async () => {
+        it("returns a validation envelope with the rule id as it is", async () => {
             const envelope = {
                 data: null,
                 error: {
-                    code: "Workflows/Workflow/Validation",
+                    code: "Workflows/Workflow/ValidationError",
                     message: "The target team is not one of the step's reviewing teams.",
                     data: {
                         stepId: "step-1",
@@ -426,7 +426,7 @@ describe("WbWorkflowEditorGateway", () => {
             expect(request.variables).not.toHaveProperty("modelId");
         });
 
-        it("selects every field of the extended inspection (R289)", async () => {
+        it("selects every field of the extended inspection", async () => {
             client.execute.mockResolvedValue({
                 websiteBuilder: {
                     inspectWebsiteBuilderPageRouting: {
@@ -444,9 +444,9 @@ describe("WbWorkflowEditorGateway", () => {
             expect(query).toMatch(/skipped\s*\{\s*userId\s+displayName\s+reason\s*\}/);
         });
 
-        it("returns a validation error of a rule as an envelope and does not throw (R204)", async () => {
+        it("returns a validation error of a rule as an envelope and does not throw", async () => {
             const error = {
-                code: "Workflows/Workflow/Validation",
+                code: "Workflows/Workflow/ValidationError",
                 message: "The target user is not a member of the step's teams.",
                 data: {
                     stepId: "step-1",
@@ -472,7 +472,7 @@ describe("WbWorkflowEditorGateway", () => {
         });
     });
 
-    describe("listFolders (R292)", () => {
+    describe("listFolders", () => {
         it("lists the page folders with the type wb:page, root excluded, and the title paths", async () => {
             listFoldersExecute.mockResolvedValue([
                 RootFolder.create(),
@@ -552,7 +552,7 @@ describe("WbWorkflowEditorGateway", () => {
             expect(result).toEqual({ data: false, error: null });
         });
 
-        it("returns a server error as an envelope and does not throw (R204)", async () => {
+        it("returns a server error as an envelope and does not throw", async () => {
             const error = { code: "Workflows/Workflow/NotAuthorized", message: "No.", data: null };
             client.execute.mockResolvedValue({
                 websiteBuilder: { websiteBuilderPageFolderExists: { data: null, error } }

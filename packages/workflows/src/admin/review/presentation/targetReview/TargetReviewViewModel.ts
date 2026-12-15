@@ -119,7 +119,6 @@ export class TargetReviewViewModel {
             isForcePublish: rules.isForcePublish,
             allowsScheduling: rules.allowsScheduling,
             publishDisabledReason: rules.publishDisabledReason,
-            moveDisabledReason: rules.moveDisabledReason,
             reviewId: review ? review.id : null,
             openAction: input.openAction,
             busy: input.busy,

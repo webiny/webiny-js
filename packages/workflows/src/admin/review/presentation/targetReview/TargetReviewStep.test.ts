@@ -7,7 +7,7 @@ import { createActor } from "~/admin/review/testing/createActor.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
 import { StepState } from "~/shared/review/StepState.js";
 
-describe("TargetReviewStep.isRunning (R263)", () => {
+describe("TargetReviewStep.isRunning", () => {
     it("is true for an in-review step owned by an AI", () => {
         const step = createStep({
             state: StepState.InReview,

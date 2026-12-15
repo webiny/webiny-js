@@ -74,7 +74,7 @@ const renderCards = (automationId: string | null, setup: AutomationsSetup) => {
     return { form, kit };
 };
 
-describe("AutomationCardsRenderer (R274)", () => {
+describe("AutomationCardsRenderer", () => {
     afterEach(() => {
         cleanup();
     });
@@ -96,7 +96,7 @@ describe("AutomationCardsRenderer (R274)", () => {
         expect(screen.getByRole("radiogroup", { name: /^Automation/ })).toBeDefined();
     });
 
-    it("asks the options to select instead of changing the field (the presenter decides, QBZ-14)", () => {
+    it("asks the options to select instead of changing the field (the presenter decides)", () => {
         const { form, kit } = renderCards("send-webhook", automations());
 
         fireEvent.click(screen.getByRole("radio", { name: /Post to Slack/ }));

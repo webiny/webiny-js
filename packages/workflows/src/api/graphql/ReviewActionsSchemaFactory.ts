@@ -1,6 +1,7 @@
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { ErrorResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import { AuthorizedGetReviewUseCase } from "~/api/features/review/AuthorizedGetReview/index.js";

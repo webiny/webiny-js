@@ -22,7 +22,7 @@ const pickByName = <THandler extends object>(handlers: THandler[], name: string)
     return handlers.filter(handler => handler.constructor.name === name);
 };
 
-describe("CMS revision hooks ignore the private model (A87, R52)", () => {
+describe("CMS revision hooks ignore the private model", () => {
     beforeEach(() => {
         engineCalls.length = 0;
     });

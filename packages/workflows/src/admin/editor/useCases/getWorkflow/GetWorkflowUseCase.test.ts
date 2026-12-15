@@ -36,7 +36,7 @@ describe("GetWorkflowUseCase", () => {
         expect(workflow).toEqual(expected);
     });
 
-    it("keeps the savedOn string as the server sent it (D131)", async () => {
+    it("keeps the savedOn string as the server sent it", async () => {
         const gateway = createFakeEditorGateway();
         const dto = createEditorWorkflowDto({ savedOn: "2026-10-18T09:15:30.123Z" });
         gateway.getWorkflow.mockResolvedValue(dto);

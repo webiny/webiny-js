@@ -50,9 +50,10 @@ export class FakeWebsocketConnections implements WebsocketsListConnectionsUseCas
             if (applies && this.mode === "fail") {
                 return Result.fail(new FakeWebsocketFailure(this.failureMessage) as never);
             }
-            const rows = identityId
-                ? (this.rows.get(identityId) ?? [])
-                : [...this.rows.values()].flat();
+            let rows = [...this.rows.values()].flat();
+            if (identityId) {
+                rows = this.rows.get(identityId) ?? [];
+            }
             return Result.ok(rows.map(row => ({ ...row, identity: { ...row.identity } })));
         } finally {
             this.inFlight -= 1;

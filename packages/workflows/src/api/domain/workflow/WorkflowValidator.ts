@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { WorkflowValidationError } from "./errors.js";
-import type { WorkflowStep, WorkflowValues } from "./types.js";
+import type { WorkflowStep } from "./types.js";
+import type { WorkflowValues } from "./types.js";
 import type { WorkflowValidationErrorData } from "~/shared/workflow/errors.js";
 
 export type WorkflowModelCheck = (model: string) => boolean;
@@ -81,11 +82,14 @@ export class WorkflowValidator {
 
         const { description, ...rest } = validated.value;
         const trimmedDescription = description?.trim();
-        return Result.ok({
+        const result: WorkflowStep = {
             ...rest,
             color: validated.value.color ?? "",
-            ...(trimmedDescription ? { description: trimmedDescription } : {}),
             notifications: validated.value.notifications ?? []
-        });
+        };
+        if (trimmedDescription) {
+            result.description = trimmedDescription;
+        }
+        return Result.ok(result);
     }
 }

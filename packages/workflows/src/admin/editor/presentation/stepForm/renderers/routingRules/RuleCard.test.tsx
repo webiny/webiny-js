@@ -121,7 +121,7 @@ const restrictedFolderProps = (overrides: Partial<RuleCardProps> = {}): RuleCard
     });
 };
 
-describe("RuleCard: header and buttons (R313)", () => {
+describe("RuleCard: header and buttons", () => {
     afterEach(() => {
         cleanup();
     });
@@ -177,7 +177,7 @@ describe("RuleCard: header and buttons (R313)", () => {
     });
 });
 
-describe("RuleCard: summary (R313)", () => {
+describe("RuleCard: summary", () => {
     afterEach(() => {
         cleanup();
     });
@@ -243,7 +243,7 @@ describe("RuleCard: compact fields (design 4.2)", () => {
     });
 });
 
-describe("RuleCard: the summary of a target outside the reviewing teams (R307)", () => {
+describe("RuleCard: the summary of a target outside the reviewing teams", () => {
     afterEach(() => {
         cleanup();
     });
@@ -265,7 +265,7 @@ describe("RuleCard: the summary of a target outside the reviewing teams (R307)",
     });
 });
 
-describe("RuleCard: the requester fields (R307)", () => {
+describe("RuleCard: the requester fields", () => {
     afterEach(() => {
         cleanup();
     });
@@ -367,7 +367,7 @@ describe("RuleCard: the requester fields (R307)", () => {
     });
 });
 
-describe("RuleCard: the folder fields (R292, R295, QBZ-15)", () => {
+describe("RuleCard: the folder fields", () => {
     afterEach(() => {
         cleanup();
     });
@@ -440,7 +440,7 @@ describe("RuleCard: the folder fields (R292, R295, QBZ-15)", () => {
         });
     });
 
-    it("keeps the folder's own type when only the subfolders flag changes (R295)", () => {
+    it("keeps the folder's own type when only the subfolders flag changes", () => {
         const folder = { id: "folder-1", type: "cms:other", includeDescendants: false };
         const props = createProps({ rule: createRuleValue({ folder }) });
         renderCard(props);
@@ -501,7 +501,7 @@ describe("RuleCard: the folder fields (R292, R295, QBZ-15)", () => {
     });
 });
 
-describe("RuleCard: the target field (R296, R299, R307)", () => {
+describe("RuleCard: the target field", () => {
     afterEach(() => {
         cleanup();
     });
@@ -629,7 +629,7 @@ describe("RuleCard: the target field (R296, R299, R307)", () => {
     });
 });
 
-describe("RuleCard: issues and server errors (R299, R303, Q50)", () => {
+describe("RuleCard: issues and server errors", () => {
     afterEach(() => {
         cleanup();
     });
@@ -731,7 +731,7 @@ describe("RuleCard: issues and server errors (R299, R303, Q50)", () => {
         );
     });
 
-    it("renders no read-access warning, no exclusion note and no Unavailable option text (Q50)", () => {
+    it("renders no read-access warning, no exclusion note and no Unavailable option text", () => {
         renderCard(createProps());
 
         const card = screen.getByRole("region", { name: "Rule 1" });

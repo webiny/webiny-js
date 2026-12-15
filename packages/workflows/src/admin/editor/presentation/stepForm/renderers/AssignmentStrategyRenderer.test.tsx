@@ -42,7 +42,7 @@ const getRadio = (name: RegExp) => {
     return screen.getByRole("radio", { name });
 };
 
-describe("AssignmentStrategyRenderer (R297, R305)", () => {
+describe("AssignmentStrategyRenderer", () => {
     afterEach(() => {
         cleanup();
     });
@@ -110,7 +110,7 @@ describe("AssignmentStrategyRenderer (R297, R305)", () => {
         expect(form.isDirty).toBe(true);
     });
 
-    it("shows no card selected for a stored strategy the editor does not know, and rewrites nothing until one is picked (R314)", () => {
+    it("shows no card selected for a stored strategy the editor does not know, and rewrites nothing until one is picked", () => {
         const form = createForm(null);
         renderStrategy(form);
 
@@ -124,7 +124,7 @@ describe("AssignmentStrategyRenderer (R297, R305)", () => {
         expect(form.field("assignment.strategy").getValue()).toBe("roundRobin");
     });
 
-    it("disables the cards and ignores a click when the step is read-only (R309)", () => {
+    it("disables the cards and ignores a click when the step is read-only", () => {
         const form = createForm("none", true);
         renderStrategy(form);
 

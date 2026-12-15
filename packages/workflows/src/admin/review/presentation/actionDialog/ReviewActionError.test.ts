@@ -14,7 +14,7 @@ const failure = (code?: string): DomainError => {
 };
 
 describe("ReviewActionError.classify", () => {
-    it("classifies TargetSync as its own kind (R266: the review was saved)", () => {
+    it("classifies TargetSync as its own kind (the review was saved)", () => {
         expect(ReviewActionError.classify(failure("Workflows/Review/TargetSync"))).toBe(
             "targetSync"
         );
@@ -29,7 +29,7 @@ describe("ReviewActionError.classify", () => {
     });
 
     it("keeps the other kinds", () => {
-        expect(ReviewActionError.classify(failure("Workflows/Review/Validation"))).toBe(
+        expect(ReviewActionError.classify(failure("Workflows/Review/ValidationError"))).toBe(
             "validation"
         );
         expect(ReviewActionError.classify(failure("Workflows/Workflow/NotAuthorized"))).toBe(

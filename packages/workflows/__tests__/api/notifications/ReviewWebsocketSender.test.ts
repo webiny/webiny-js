@@ -1,15 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import {
-    WebsocketsListConnectionsUseCase,
-    WebsocketsSendToConnectionsUseCase
-} from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    registerFaultyTenantContext,
-    tenantFault
-} from "~tests/api/__helpers/FaultyTenantContext.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { registerFaultyTenantContext } from "~tests/api/__helpers/FaultyTenantContext.js";
+import { tenantFault } from "~tests/api/__helpers/FaultyTenantContext.js";
 import { FakeWebsocketConnections } from "~tests/api/__helpers/FakeWebsocketConnections.js";
 import { RecordingWebsocketsSend } from "~tests/api/__helpers/RecordingWebsocketsSend.js";
 import { ReviewWebsocketSender } from "~/api/features/notifications/ReviewWebsocketSender/index.js";
@@ -56,7 +57,7 @@ const setup = async () => {
     };
 };
 
-describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
+describe("ReviewWebsocketSender", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
         tenantFault.mode = "none";
@@ -100,7 +101,7 @@ describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
         });
     });
 
-    describe("recipients (R188)", () => {
+    describe("recipients", () => {
         it("sends only to the recipients, never to other users with connections", async () => {
             const { send, connections, sends, tenantId } = await setup();
             connections
@@ -151,7 +152,7 @@ describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
             expect(loggedErrors).toEqual([]);
         });
 
-        it("makes no list call for an empty or missing id, and logs nothing (R188)", async () => {
+        it("makes no list call for an empty or missing id, and logs nothing", async () => {
             const { send, connections, sends, tenantId } = await setup();
             connections.connect(ANNA, tenantId, "conn-anna");
             tenantFault.mode = "throws";
@@ -174,7 +175,7 @@ describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
         });
     });
 
-    describe("tenant (R188, A63, D149)", () => {
+    describe("tenant", () => {
         it("sends to the connection of the current tenant only, not to the same user in another tenant", async () => {
             const { send, connections, sends, tenantId } = await setup();
             connections
@@ -241,7 +242,7 @@ describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
         });
     });
 
-    describe("failures never reject (R87, R196)", () => {
+    describe("failures never reject", () => {
         it("a throwing connection list for one recipient is logged once and the others still get their frame", async () => {
             const { send, connections, sends, tenantId } = await setup();
             connections.connect(ANNA, tenantId, "conn-anna").connect(BOB, tenantId, "conn-bob");
@@ -322,7 +323,7 @@ describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
         });
     });
 
-    describe("fan-out (R197, A65)", () => {
+    describe("fan-out", () => {
         it("sends 25 frames with at most 10 connection lists and 10 sends in flight", async () => {
             const { send, connections, sends, tenantId } = await setup();
             const recipientIds = Array.from({ length: 25 }, (_, index) => `user-${index}`);

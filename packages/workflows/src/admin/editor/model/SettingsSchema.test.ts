@@ -5,7 +5,7 @@ import { it } from "vitest";
 import type { JsonSchema } from "@webiny/app-admin/features/formModel/jsonSchema/JsonSchema.js";
 import { SettingsSchema } from "./SettingsSchema.js";
 
-describe("getUserSettingKeys (R271, R285)", () => {
+describe("getUserSettingKeys", () => {
     it("lists the top-level settings that carry the user ui hint", () => {
         const schema: JsonSchema = {
             type: "object",
@@ -31,7 +31,7 @@ describe("getUserSettingKeys (R271, R285)", () => {
     });
 });
 
-describe("getTeamSettingKeys (R271, R284)", () => {
+describe("getTeamSettingKeys", () => {
     it("lists the top-level settings that carry the team ui hint", () => {
         const schema: JsonSchema = {
             type: "object",

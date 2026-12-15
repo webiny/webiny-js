@@ -155,7 +155,7 @@ const createScenario = async () => {
     return { admin, page, quietPage, review };
 };
 
-describe("WB review candidateTeams (R208, Q7)", () => {
+describe("WB review candidateTeams", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });

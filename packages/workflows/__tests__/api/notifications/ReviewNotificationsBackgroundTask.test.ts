@@ -1,32 +1,29 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { MailerService } from "@webiny/api-mailer";
-import type {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import type { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import type { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import type { Container } from "@webiny/di";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
-import {
-    WebsocketsListConnectionsUseCase,
-    WebsocketsSendToConnectionsUseCase
-} from "@webiny/api-websockets/exports/api.js";
-import {
-    createRoutingContext,
-    resetRoutingFakes,
-    ROUTING_USERS
-} from "~tests/api/__helpers/routingContext.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import { FakeListUsers, type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
+import { ROUTING_USERS } from "~tests/api/__helpers/routingContext.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
 import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
 import { readAccessCalls } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { RecordingMailer } from "~tests/api/__helpers/RecordingMailer.js";
 import { FakeWebsocketConnections } from "~tests/api/__helpers/FakeWebsocketConnections.js";
 import { RecordingWebsocketsSend } from "~tests/api/__helpers/RecordingWebsocketsSend.js";
@@ -34,30 +31,25 @@ import { FakePublicUrls } from "~tests/api/__helpers/FakePublicUrls.js";
 import { FakeReviewTargetLink } from "~tests/api/__helpers/FakeReviewTargetLink.js";
 import { createFakeTaskController } from "~tests/api/__helpers/FakeTaskController.js";
 import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
-import {
-    createAutomationStep,
-    registerTestAutomation
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
-import { AUTOMATION_STEP_ID, automationActor } from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    ARTICLE_MODEL,
-    createReviewStep,
-    createWorkflow,
-    expectOk,
-    NOW,
-    requester,
-    REVIEW_TEAM_ID,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
+import { createAutomationStep } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
-import {
-    STEP_RUN_MAX_ITERATIONS,
-    STEP_RUN_TASK_DEFINITION_ID
-} from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_MAX_ITERATIONS } from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_TASK_DEFINITION_ID } from "~/api/features/stepRun/constants.js";
 import { WorkflowStepRunTaskHandler } from "~/api/features/stepRun/WorkflowStepRunTask/index.js";
 import type { StepRunTaskInput } from "~/api/features/stepRun/types.js";
 import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
@@ -201,7 +193,7 @@ const setup = async () => {
     };
 };
 
-describe("review notifications inside the background-task step run (R188, R195, R196, D36)", () => {
+describe("review notifications inside the background-task step run", () => {
     beforeEach(() => {
         resetRoutingFakes();
         resetFakeTasks();
@@ -354,7 +346,7 @@ describe("review notifications inside the background-task step run (R188, R195, 
         expect(loggedErrors).toEqual([]);
     });
 
-    it("looks the users up without authorization, not as the requester (D36)", async () => {
+    it("looks the users up without authorization, not as the requester", async () => {
         const { inTenant, seed, run, directory, connections } = await setup();
         connections.connect(requester.id, TENANT_ID, "conn-tenant-a");
 
@@ -505,7 +497,7 @@ describe("review notifications inside the background-task step run (R188, R195, 
     ];
 
     it.each(STEP_RUN_FAILURE_CASES)(
-        "finishes the task and keeps the decision when $name (R87, R196)",
+        "finishes the task and keeps the decision when $name",
         async testCase => {
             const fakes = await setup();
             const { inTenant, seed, run, read, connections, sends, mailer } = fakes;

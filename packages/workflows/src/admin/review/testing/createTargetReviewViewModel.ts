@@ -28,7 +28,6 @@ export const createTargetReviewViewModel = (
         isForcePublish: false,
         allowsScheduling: overrides.allowsPublishing ?? false,
         publishDisabledReason: null,
-        moveDisabledReason: null,
         reviewId: "review-1",
         openAction: null,
         busy: false,

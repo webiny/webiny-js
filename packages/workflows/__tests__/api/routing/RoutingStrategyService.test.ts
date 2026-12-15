@@ -1,12 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { ARTICLE_MODEL, createWorkflowValues, expectOk } from "~tests/api/__helpers/fixtures.js";
-import { assignmentRecord, inReviewData } from "~tests/api/__helpers/routingSeeds.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { assignmentRecord } from "~tests/api/__helpers/routingSeeds.js";
+import { inReviewData } from "~tests/api/__helpers/routingSeeds.js";
 import { AssignmentRepository } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
-import type { RoutingStrategyName, RoutingUser } from "~/api/domain/routing/types.js";
+import type { RoutingStrategyName } from "~/api/domain/routing/types.js";
+import type { RoutingUser } from "~/api/domain/routing/types.js";
 import { RoutingStrategyService } from "~/api/features/routing/RoutingStrategyService/index.js";
 
 const ANNA = { id: "user-anna", displayName: "Anna" };
@@ -112,7 +118,7 @@ const createStrategyContext = async (
     };
 };
 
-describe("RoutingStrategyService: round robin (R115)", () => {
+describe("RoutingStrategyService: round robin", () => {
     it("starts with the first candidate without history or without a stored workflow", async () => {
         const { order } = await createStrategyContext();
 
@@ -206,7 +212,7 @@ describe("RoutingStrategyService: round robin (R115)", () => {
     });
 });
 
-describe("RoutingStrategyService: least loaded (R115, D137)", () => {
+describe("RoutingStrategyService: least loaded", () => {
     it("orders by in-review load counted per app", async () => {
         const { order, reviews } = await createStrategyContext();
         const seeds = [

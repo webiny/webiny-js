@@ -94,9 +94,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             canRequest: params ? params.canRequest : false,
             isPublished: params ? params.isPublished : false,
             isUnpublished: params ? params.isUnpublished : false,
-            canForcePublish: params
-                ? forcePublish.allowsForcePublish(params.target.namespace)
-                : false,
+            canForcePublish: !!params && forcePublish.allowsForcePublish(params.target.namespace),
             viewerTeamIds,
             namespace: params ? params.target.namespace : "",
             targetRevisionId: params ? params.target.targetRevisionId : "",

@@ -107,7 +107,7 @@ describe("ReviewDetailsDrawer", () => {
         expect(screen.getByText("Loading review…")).toBeTruthy();
     });
 
-    it("reads the review and runs the nested dialogs (R363)", async () => {
+    it("reads the review and runs the nested dialogs", async () => {
         const fakes = createUseCases();
         renderWithContainer(
             <ReviewDetailsDrawer reviewId={"review-1"} reviewsUrl={null} onClose={vi.fn()} />,
@@ -175,7 +175,7 @@ describe("ReviewDetailsDrawer", () => {
         expect(document.body.textContent).not.toContain("task-secret");
     });
 
-    it("shows the full time on hover through the title attribute (QBZ-54)", async () => {
+    it("shows the full time on hover through the title attribute", async () => {
         renderDrawer();
         await screen.findByText("Spring campaign review");
 
@@ -342,7 +342,7 @@ const createAiUseCases = (stepOverrides = {}): ReviewUseCaseFakes => {
     return fakes;
 };
 
-describe("ReviewDetailsDrawer, AI and automation steps (R261, R264)", () => {
+describe("ReviewDetailsDrawer, AI and automation steps", () => {
     it("shows the attempts oldest first with the current attempt last", async () => {
         renderDrawer(createAiUseCases());
 
@@ -422,7 +422,7 @@ describe("ReviewDetailsDrawer, AI and automation steps (R261, R264)", () => {
     });
 });
 
-describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => {
+describe("ReviewDetailsDrawer, background task panel", () => {
     const TASK_ACCESS: IPermission = { name: "backgroundTasks.*" };
     const OPERATOR: IPermission[] = [{ name: "workflows", editor: true }, TASK_ACCESS];
 

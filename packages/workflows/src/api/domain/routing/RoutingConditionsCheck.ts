@@ -1,5 +1,7 @@
 import type { RoutingRuleConditions } from "~/api/domain/workflow/types.js";
-import type { RoutingCondition, RoutingRuleFacts, RoutingRuleLocalFacts } from "./types.js";
+import type { RoutingCondition } from "./types.js";
+import type { RoutingRuleFacts } from "./types.js";
+import type { RoutingRuleLocalFacts } from "./types.js";
 
 export class RoutingConditionsCheck {
     private constructor(private readonly conditions: RoutingRuleConditions) {}

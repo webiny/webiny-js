@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    ScheduleActionUseCase,
-    ScheduledActionTypePublish
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduleActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionTypePublish } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { extractModelIdFromNamespace } from "@webiny/api-website-builder-scheduler/utils/namespace.js";
 import { SCHEDULED_ACTION_TYPE_PAGE } from "@webiny/api-website-builder-scheduler/constants.js";
 import type { GenericRecord } from "@webiny/api/types.js";

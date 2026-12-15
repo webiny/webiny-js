@@ -13,10 +13,12 @@ import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewReposit
 import { ReviewNotificationQueue } from "~/api/features/notifications/ReviewNotificationQueue/index.js";
 import { ReviewTargetSync } from "../ReviewTargetSync/abstractions.js";
 import { ReviewTaskAbortService } from "~/api/features/stepRun/ReviewTaskAbortService/index.js";
-import { ReviewApprovedEvent, ReviewStepApprovedEvent } from "../ApproveReviewStep/events.js";
+import { ReviewApprovedEvent } from "../ApproveReviewStep/events.js";
+import { ReviewStepApprovedEvent } from "../ApproveReviewStep/events.js";
 import { ReviewCancelledEvent } from "../CancelReview/events.js";
 import { ReviewOverriddenEvent } from "../OverrideReview/events.js";
-import { type ReviewEvent, ReviewStepFailedEvent } from "../shared/events.js";
+import { type ReviewEvent } from "../shared/events.js";
+import { ReviewStepFailedEvent } from "../shared/events.js";
 import { ReviewRequestedEvent } from "../RequestReview/events.js";
 import { ReviewStepReachedEvent } from "../ReviewStepReacher/events.js";
 import { ReviewStepReassignedEvent } from "../ReassignReviewStep/events.js";
@@ -46,9 +48,12 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
 
         const data = review.toData();
         const isNew = facts.some(fact => fact.type === "requested");
-        const result = isNew
-            ? await this.repository.create(data)
-            : await this.repository.update(data);
+        let result;
+        if (isNew) {
+            result = await this.repository.create(data);
+        } else {
+            result = await this.repository.update(data);
+        }
         if (result.isFail()) {
             const taskIds: string[] = [];
             for (const fact of facts) {

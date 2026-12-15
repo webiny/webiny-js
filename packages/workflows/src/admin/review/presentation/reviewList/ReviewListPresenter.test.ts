@@ -129,7 +129,7 @@ describe("ReviewListPresenter", () => {
         expect(presenter.vm.rows.map(row => row.title)).toEqual(["First"]);
     });
 
-    it("lists the reviews of the app it was opened for (R348)", async () => {
+    it("lists the reviews of the app it was opened for", async () => {
         const { presenter, listReviews, params } = setup();
         listReviews.execute.mockResolvedValue(page([]));
 
@@ -166,13 +166,12 @@ describe("ReviewListPresenter", () => {
         expect(row.ownerLabel).toBe("Marko Babić");
         expect(row.requesterName).toBe("Maja Kos");
         expect(row.contentTypeLabel).toBe("Type article");
-        expect(row.contentTypeApp).toBe("CMS");
         expect(row.stepColor).toBe("#FA5723");
         expect(row.contentUrl).toBe("/cms/content-entries/article?id=e1#0002");
         expect(row.highlighted).toBe(false);
     });
 
-    it("gives an unbound namespace no link, no content type and no actions (R206)", async () => {
+    it("gives an unbound namespace no link, no content type and no actions", async () => {
         const { presenter, listReviews, params } = setup();
         listReviews.execute.mockResolvedValue(
             page([
@@ -243,7 +242,7 @@ describe("ReviewListPresenter", () => {
         expect(presenter.vm.contentTypeId).toBe("article");
     });
 
-    it("reloads the first page and keeps scope, state, search, content type and sort (B13)", async () => {
+    it("reloads the first page and keeps scope, state, search, content type and sort", async () => {
         const { presenter, listReviews, params } = setup();
         listReviews.execute.mockResolvedValue(page([]));
         await presenter.init({ ...params, initialScope: "myRequests" });
@@ -339,7 +338,7 @@ describe("ReviewListPresenter", () => {
         expect(presenter.vm.isFiltered).toBe(false);
     });
 
-    it("applies a route change once, keeping the search and the content model filter (B11)", async () => {
+    it("applies a route change once, keeping the search and the content model filter", async () => {
         const { presenter, listReviews, params } = setup();
         listReviews.execute.mockResolvedValue(page([]));
         await presenter.init(params);
@@ -514,7 +513,7 @@ describe("ReviewListPresenter", () => {
         expect(listReviews.execute).toHaveBeenCalledTimes(2);
     });
 
-    it("keeps hasMore for a short or empty page the server says is not the end (R229)", async () => {
+    it("keeps hasMore for a short or empty page the server says is not the end", async () => {
         const { presenter, listReviews, params } = setup();
         listReviews.execute.mockResolvedValueOnce(
             page([createReviewListItem({ id: "r1" })], "c1", true)
@@ -585,7 +584,7 @@ describe("ReviewListPresenter", () => {
         expect(presenter.vm.empty).toBeNull();
     });
 
-    it("tells a viewer in no team so on Team pool and Team in review only (QBZ-73)", async () => {
+    it("tells a viewer in no team so on Team pool and Team in review only", async () => {
         const { presenter, listReviews, params } = setup(0);
         listReviews.execute.mockResolvedValue(page([]));
         await presenter.init(params);
@@ -618,7 +617,7 @@ describe("ReviewListPresenter", () => {
         expect(presenter.vm.empty?.title).toBe("Your team pools are empty");
     });
 
-    it("ignores a signal for another namespace and refetches once per signal (R210)", async () => {
+    it("ignores a signal for another namespace and refetches once per signal", async () => {
         const { presenter, activity, listReviews, params } = setup();
         listReviews.execute.mockResolvedValue(page([createReviewListItem({ id: "r1" })]));
         await presenter.init(params);
@@ -684,7 +683,7 @@ describe("ReviewListPresenter", () => {
         expect(listReviews.execute).toHaveBeenCalledTimes(3);
     });
 
-    it("queues a signal that arrives while loading and refetches once after the load (R210)", async () => {
+    it("queues a signal that arrives while loading and refetches once after the load", async () => {
         const { presenter, activity, listReviews, params } = setup();
         const first = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(first.promise);
@@ -847,7 +846,7 @@ describe("ReviewListPresenter", () => {
         expect(rows[19].reviewId).toBe("a19");
     });
 
-    it("keeps the loaded cursor when the refetch window did not reach every loaded row (R4)", async () => {
+    it("keeps the loaded cursor when the refetch window did not reach every loaded row", async () => {
         const { presenter, activity, listReviews, params } = setup();
         const loaded = ascendingPage(120);
         listReviews.execute.mockResolvedValueOnce(page(loaded.slice(0, 20), "c1", true));
@@ -882,7 +881,7 @@ describe("ReviewListPresenter", () => {
         );
     });
 
-    it("takes the refetch cursor when the window covered every loaded row (R4)", async () => {
+    it("takes the refetch cursor when the window covered every loaded row", async () => {
         const { presenter, activity, listReviews, params } = setup();
         const loaded = ascendingPage(20);
         listReviews.execute.mockResolvedValueOnce(page(loaded, "c1", true));
@@ -1121,7 +1120,7 @@ describe("ReviewListPresenter", () => {
         expect(second.vm.rows.map(row => row.reviewId)).toEqual(["c"]);
     });
 
-    describe("All scope and Failed state (QBZ-29, QBZ-69, B7, B2 design 1)", () => {
+    describe("All scope and Failed state", () => {
         const SCOPE_LABELS = ["Assigned to me", "Team pool", "Team in review", "Requested by me"];
 
         const createFailedItem = (id: string) => {
@@ -1154,7 +1153,7 @@ describe("ReviewListPresenter", () => {
             }
         });
 
-        it("starts on All when the route asks for it without permission (B7)", async () => {
+        it("starts on All when the route asks for it without permission", async () => {
             const { presenter, listReviews, params } = setup();
             listReviews.execute.mockResolvedValue(page([]));
 

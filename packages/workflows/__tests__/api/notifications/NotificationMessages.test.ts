@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { NotificationMessage } from "~/api/domain/notifications/types.js";
 import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
 import { NOTIFICATION_COMMENT_MAX_LENGTH } from "~/api/domain/notifications/constants.js";
@@ -26,7 +28,7 @@ const clampedCommentOf = (comment: string): string => {
     return text.slice(prefix.length, text.length - suffix.length);
 };
 
-describe("NotificationMessages.poolReached (R189)", () => {
+describe("NotificationMessages.poolReached", () => {
     it("names the teams of the pool", () => {
         const message = NotificationMessages.poolReached({
             contentTitle: CONTENT,
@@ -62,7 +64,7 @@ describe("NotificationMessages.poolReached (R189)", () => {
     });
 });
 
-describe("NotificationMessages.assigned (R189)", () => {
+describe("NotificationMessages.assigned", () => {
     it("builds the reached text with the resolved reason", () => {
         const message = NotificationMessages.assigned({
             contentTitle: CONTENT,
@@ -113,7 +115,7 @@ describe("NotificationMessages.assigned (R189)", () => {
     });
 });
 
-describe("NotificationMessages.reassigned (R189)", () => {
+describe("NotificationMessages.reassigned", () => {
     it("builds the old owner's text", () => {
         const message = NotificationMessages.reassigned({
             contentTitle: CONTENT,
@@ -134,7 +136,7 @@ describe("NotificationMessages.reassigned (R189)", () => {
     });
 });
 
-describe("NotificationMessages.takenOver (D111, R189)", () => {
+describe("NotificationMessages.takenOver", () => {
     it("builds the previous owner's text", () => {
         const message = NotificationMessages.takenOver({
             contentTitle: CONTENT,
@@ -154,7 +156,7 @@ describe("NotificationMessages.takenOver (D111, R189)", () => {
     });
 });
 
-describe("NotificationMessages.approved (R189)", () => {
+describe("NotificationMessages.approved", () => {
     it("builds the requester's text", () => {
         const message = NotificationMessages.approved({ contentTitle: CONTENT });
 
@@ -170,7 +172,7 @@ describe("NotificationMessages.approved (R189)", () => {
     });
 });
 
-describe("NotificationMessages.rejected (D100, D107, R189)", () => {
+describe("NotificationMessages.rejected", () => {
     it("builds one text with the comment", () => {
         const message = NotificationMessages.rejected({
             contentTitle: CONTENT,
@@ -190,7 +192,7 @@ describe("NotificationMessages.rejected (D100, D107, R189)", () => {
         });
     });
 
-    it("names an AI decider by what the caller passed (the step title, D107)", () => {
+    it("names an AI decider by what the caller passed (the step title)", () => {
         const message = NotificationMessages.rejected({
             contentTitle: CONTENT,
             stepTitle: "Brand check",
@@ -203,7 +205,7 @@ describe("NotificationMessages.rejected (D100, D107, R189)", () => {
         );
     });
 
-    it("words a rejection without a comment as one line when the decider is the step (D126)", () => {
+    it("words a rejection without a comment as one line when the decider is the step", () => {
         const message = NotificationMessages.rejected({
             contentTitle: CONTENT,
             stepTitle: "AI tone check",
@@ -221,7 +223,7 @@ describe("NotificationMessages.rejected (D100, D107, R189)", () => {
         );
     });
 
-    it("names the person in a rejection without a comment (D126)", () => {
+    it("names the person in a rejection without a comment", () => {
         const message = NotificationMessages.rejected({
             contentTitle: CONTENT,
             stepTitle: "Legal sign-off",
@@ -271,7 +273,7 @@ describe("NotificationMessages.rejected (D100, D107, R189)", () => {
     });
 });
 
-describe("NotificationMessages.failed (R146, R189)", () => {
+describe("NotificationMessages.failed", () => {
     it("builds the requester's text from the fixed reason", () => {
         const message = NotificationMessages.failed({
             contentTitle: CONTENT,
@@ -291,7 +293,7 @@ describe("NotificationMessages.failed (R146, R189)", () => {
     });
 });
 
-describe("NotificationMessages.cancelled (D134, R189)", () => {
+describe("NotificationMessages.cancelled", () => {
     it("builds the normal cancel text for a null reason", () => {
         const message = NotificationMessages.cancelled({
             contentTitle: CONTENT,
@@ -349,7 +351,7 @@ describe("NotificationMessages.cancelled (D134, R189)", () => {
         });
     });
 
-    it("falls back to the normal text for an unknown reason and never prints it (R146 mirror)", () => {
+    it("falls back to the normal text for an unknown reason and never prints it", () => {
         const message = NotificationMessages.cancelled({
             contentTitle: CONTENT,
             stepTitle: STEP,
@@ -364,7 +366,7 @@ describe("NotificationMessages.cancelled (D134, R189)", () => {
     });
 });
 
-describe("NotificationMessages.assignmentReason (R189a)", () => {
+describe("NotificationMessages.assignmentReason", () => {
     it.each<[AssignmentSource | null | undefined, string]>([
         ["picked", "picked by Rita Requester"],
         ["rule", "assigned by a routing rule"],
@@ -381,7 +383,7 @@ describe("NotificationMessages.assignmentReason (R189a)", () => {
     });
 });
 
-describe("message content (R189, R200)", () => {
+describe("message content", () => {
     const messages = (): NotificationMessage[] => {
         return [
             NotificationMessages.poolReached({
@@ -499,7 +501,7 @@ describe("message content (R189, R200)", () => {
     });
 });
 
-describe("NotificationMessages.toSingleLine (R193)", () => {
+describe("NotificationMessages.toSingleLine", () => {
     it("turns CR, LF and CRLF into single spaces", () => {
         expect(NotificationMessages.toSingleLine("Rejected: A\r\nBcc: evil@webiny.test")).toBe(
             "Rejected: A Bcc: evil@webiny.test"
@@ -592,7 +594,7 @@ describe("NotificationMessages.details (B2 design 10)", () => {
     });
 });
 
-describe("NotificationMessages.rejected comment clamp (R189a)", () => {
+describe("NotificationMessages.rejected comment clamp", () => {
     it("leaves a short comment alone", () => {
         expect(clampedCommentOf("The hero image is missing alt text.")).toBe(
             "The hero image is missing alt text."

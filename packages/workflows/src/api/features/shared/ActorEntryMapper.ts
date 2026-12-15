@@ -22,11 +22,14 @@ export class ActorEntryMapper {
         if (!value?.id) {
             return null;
         }
-        return {
+        const actor: Actor = {
             type: value.type as ActorType,
             id: value.id,
-            displayName: value.displayName ?? "",
-            ...(value.identityType ? { identityType: value.identityType } : {})
+            displayName: value.displayName ?? ""
         };
+        if (value.identityType) {
+            actor.identityType = value.identityType;
+        }
+        return actor;
     }
 }

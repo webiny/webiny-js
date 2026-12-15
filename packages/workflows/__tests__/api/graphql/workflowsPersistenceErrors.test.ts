@@ -1,9 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { GetWorkflowSettingsUseCase } from "~/api/features/settings/GetWorkflowSettings/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { FakeWorkflowSettings } from "~tests/api/__helpers/FakeWorkflowSettings.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 
 const EDITOR: SecurityPermission[] = [{ name: "workflows", editor: true }];
 
@@ -72,7 +76,7 @@ describe("workflows GraphQL storage failures", () => {
 
         expect(envelope.data).toBeNull();
         expect(envelope.error).toEqual({
-            code: "Workflows/Settings/Persistence",
+            code: "Workflows/Settings/PersistenceError",
             message: "The workflow settings could not be read or saved.",
             data: { cause: {} }
         });

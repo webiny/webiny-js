@@ -1,11 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewChangeNotifier } from "~tests/api/__helpers/RecordingReviewChangeNotifier.js";
 import { createChangeReview } from "~tests/api/__helpers/changeNotificationReviews.js";
-import { createUnhandledFact, NOW, requester } from "~tests/api/__helpers/fixtures.js";
+import { createUnhandledFact } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepRestartedFact } from "~/api/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/index.js";
@@ -46,7 +53,7 @@ const setup = async () => {
     };
 };
 
-describe("ReviewStepRestartedChangeNotifications (R253, R254)", () => {
+describe("ReviewStepRestartedChangeNotifications", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -93,7 +100,7 @@ describe("ReviewStepRestartedChangeNotifications (R253, R254)", () => {
         expect(notifier.calls[0].stepId).toBe("editorial");
     });
 
-    it("survives a notifier that throws (R87)", async () => {
+    it("survives a notifier that throws", async () => {
         const { handle, notifier } = await setup();
         notifier.mode = "throw";
 

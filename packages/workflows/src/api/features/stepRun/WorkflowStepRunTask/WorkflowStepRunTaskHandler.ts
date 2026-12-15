@@ -1,30 +1,27 @@
 import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import "@webiny/background-tasks/api/features/TaskController/augmentation.js";
 import type { BaseError } from "@webiny/feature/api";
-import {
-    TaskHandler,
-    type IResponseError,
-    type TaskDefinition
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { type IResponseError } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { type TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
-import { ReviewNotFoundError, ReviewTargetSyncError } from "~/api/domain/review/errors.js";
+import { ReviewNotFoundError } from "~/api/domain/review/errors.js";
+import { ReviewTargetSyncError } from "~/api/domain/review/errors.js";
 import type { ReviewStep } from "~/api/domain/review/types.js";
 import { ApproveReviewStepUseCase } from "~/api/features/review/ApproveReviewStep/index.js";
 import { RejectReviewStepUseCase } from "~/api/features/review/RejectReviewStep/index.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
-import {
-    STEP_RUN_MIN_TIMEOUT_MS,
-    STEP_RUN_NEUTRAL_ABORTED_REASON,
-    STEP_RUN_NEUTRAL_FAILED_REASON,
-    STEP_RUN_TASKID_WAIT_SECONDS,
-    STEP_RUN_TASKID_WAIT_TRIES,
-    STEP_RUN_TIMEOUT_MARGIN_MS,
-    STEP_RUN_UNEXPECTED_ERROR_CODE,
-    STEP_RUN_UNEXPECTED_ERROR_MESSAGE
-} from "../constants.js";
+import { STEP_RUN_MIN_TIMEOUT_MS } from "../constants.js";
+import { STEP_RUN_NEUTRAL_ABORTED_REASON } from "../constants.js";
+import { STEP_RUN_NEUTRAL_FAILED_REASON } from "../constants.js";
+import { STEP_RUN_TASKID_WAIT_SECONDS } from "../constants.js";
+import { STEP_RUN_TASKID_WAIT_TRIES } from "../constants.js";
+import { STEP_RUN_TIMEOUT_MARGIN_MS } from "../constants.js";
+import { STEP_RUN_UNEXPECTED_ERROR_CODE } from "../constants.js";
+import { STEP_RUN_UNEXPECTED_ERROR_MESSAGE } from "../constants.js";
 import { StepRunFailure } from "../StepRunFailure.js";
 import type { StepRunner } from "../StepRunner/index.js";
 import { StepRunScope } from "../StepRunScope/index.js";
@@ -68,12 +65,13 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
             );
         }
         const data = loaded.isOk() ? loaded.value : null;
-        const stale = data
-            ? Review.fromData(data).staleStepRunReason(stepId, {
-                  id: task.id,
-                  createdById: task.createdBy.id
-              })
-            : "The review was not found.";
+        let stale: string | null = "The review was not found.";
+        if (data) {
+            stale = Review.fromData(data).staleStepRunReason(stepId, {
+                id: task.id,
+                createdById: task.createdBy.id
+            });
+        }
 
         if (!data || stale) {
             const step = data ? data.steps.find(item => item.id === stepId) : undefined;
@@ -446,9 +444,10 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
             }
             const step = loaded.value.steps.find(item => item.id === stepId) as ReviewStep;
             const runner = this.runners.get(step.type);
-            const reason = runner
-                ? runner.maxIterationsReason(step)
-                : STEP_RUN_NEUTRAL_FAILED_REASON;
+            let reason = STEP_RUN_NEUTRAL_FAILED_REASON;
+            if (runner) {
+                reason = runner.maxIterationsReason(step);
+            }
             const review = Review.fromData(loaded.value);
             const failed = review.fail({ stepId, reason, now: new Date().toISOString() });
             if (failed.isFail()) {

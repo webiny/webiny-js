@@ -51,7 +51,7 @@ const queryAddButtons = () => {
     return screen.queryAllByRole("button", { name: "Add exclusion" });
 };
 
-describe("ExclusionsPage presenter wiring (R337)", () => {
+describe("ExclusionsPage presenter wiring", () => {
     beforeEach(() => {
         permission.editor = true;
     });
@@ -82,7 +82,7 @@ describe("ExclusionsPage presenter wiring (R337)", () => {
     });
 });
 
-describe("ExclusionsPage states (R322, R329)", () => {
+describe("ExclusionsPage states", () => {
     beforeEach(() => {
         permission.editor = true;
     });
@@ -240,7 +240,7 @@ describe("ExclusionsPage states (R322, R329)", () => {
         expect(presenter.setSearch).toHaveBeenCalledWith("");
     });
 
-    it("shows the names banner with Try again, which retries the names (Q68.1)", () => {
+    it("shows the names banner with Try again, which retries the names", () => {
         const { presenter } = renderPage(
             createExclusionsPageViewModel({
                 namesFailed: true,
@@ -263,7 +263,7 @@ describe("ExclusionsPage states (R322, R329)", () => {
     });
 });
 
-describe("ExclusionsPage toolbar (R322, R332, R340)", () => {
+describe("ExclusionsPage toolbar", () => {
     beforeEach(() => {
         permission.editor = true;
     });

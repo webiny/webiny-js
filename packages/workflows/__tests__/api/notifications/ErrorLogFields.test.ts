@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { BaseError } from "@webiny/feature/api";
 import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 
@@ -10,7 +12,7 @@ class CodedError extends BaseError {
     }
 }
 
-describe("ErrorLogFields.from (R196)", () => {
+describe("ErrorLogFields.from", () => {
     it("returns the code and the name of an error that has them", () => {
         const error = Object.assign(new Error("boom"), { code: "ECONNRESET" });
 

@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
-import { asGraphQLUser, TYPE_FIELDS } from "~tests/api/__helpers/graphql.js";
+import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
+import { TYPE_FIELDS } from "~tests/api/__helpers/graphql.js";
 
 const QUERIES = [
     "listWebsiteBuilderPageWorkflows",
@@ -29,7 +32,7 @@ const fieldNames = async (user: ReturnType<typeof asGraphQLUser>, name: string) 
     return ((body.data.__type?.fields ?? []) as TypeField[]).map(field => field.name);
 };
 
-describe("WB workflows GraphQL and the advancedPublishingWorkflow license (R100)", () => {
+describe("WB workflows GraphQL and the advancedPublishingWorkflow license", () => {
     it("adds every WB operation and WbPageSystem.workflow with the license", async () => {
         const admin = asGraphQLUser();
 

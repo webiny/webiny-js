@@ -115,7 +115,7 @@ const renderModel = (model: string | null, setup: AiModelsSetup) => {
     return { form, kit };
 };
 
-describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
+describe("AiModelPickerRenderer", () => {
     afterEach(() => {
         cleanup();
     });
@@ -149,7 +149,7 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
         expect(kit.drawer.searchAiModels).toHaveBeenCalledWith("gpt");
     });
 
-    it("passes a retired model's label and warning through (QBZ-8)", () => {
+    it("passes a retired model's label and warning through", () => {
         const retired = createPickerOption({
             id: "anthropic/gone",
             label: "anthropic/gone (no longer offered)",
@@ -178,7 +178,7 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
         );
     });
 
-    it("disables the picker and offers Retry when the list failed (QBZ-89)", () => {
+    it("disables the picker and offers Retry when the list failed", () => {
         const { kit } = renderModel(
             "anthropic/claude-balanced",
             aiModels({ failed: true, options: [], selected: MODEL })
@@ -194,7 +194,7 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
         expect(kit.drawer.retryOptions).toHaveBeenCalledTimes(1);
     });
 
-    it("disables the picker and explains when the list is empty (QBZ-89)", () => {
+    it("disables the picker and explains when the list is empty", () => {
         renderModel(null, aiModels({ empty: true, options: [] }));
 
         expect(screen.getByTestId("model-picker").getAttribute("data-disabled")).toBe("true");

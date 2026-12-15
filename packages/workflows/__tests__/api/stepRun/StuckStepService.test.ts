@@ -1,29 +1,31 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { fakeGetTask } from "~tests/api/__helpers/FakeGetTask.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
-import { FailingReviewGet, reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { FailingReviewGet } from "~tests/api/__helpers/FailingReviewGet.js";
+import { reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
 import { FailingReviewTargetSync } from "~tests/api/__helpers/FailingReviewTargetSync.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    AUTOMATION_STEP_ID,
-    automationActor,
-    createFailedAutomationReview,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    ARTICLE_MODEL,
-    createRequestedReview,
-    expectOk,
-    requester,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
+import { createFailedAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import { STEP_RUN_STUCK_GRACE_MS } from "~/api/features/stepRun/constants.js";
 import { Review } from "~/api/domain/review/Review.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
@@ -97,7 +99,7 @@ const setup = async (params: SetupParams = {}) => {
     };
 };
 
-describe("Stuck detection on single reads (D28, R152)", () => {
+describe("Stuck detection on single reads", () => {
     beforeEach(() => {
         fakeGetTask.reset();
         loggedErrors.length = 0;
@@ -140,7 +142,7 @@ describe("Stuck detection on single reads (D28, R152)", () => {
     );
 
     it.each([TaskDataStatus.FAILED, TaskDataStatus.ABORTED])(
-        "leaves the step alone while a %s task finished inside the grace, its hooks may still run (R152)",
+        "leaves the step alone while a %s task finished inside the grace, its hooks may still run",
         async status => {
             const justNow = new Date(Date.now() - 1000).toISOString();
             fakeGetTask.set("task-1", status, requester.id, justNow);
@@ -155,7 +157,7 @@ describe("Stuck detection on single reads (D28, R152)", () => {
     );
 
     it.each([TaskDataStatus.FAILED, TaskDataStatus.ABORTED])(
-        "fails the step once a %s task finished longer ago than the grace (R152)",
+        "fails the step once a %s task finished longer ago than the grace",
         async status => {
             const pastGrace = new Date(Date.now() - STEP_RUN_STUCK_GRACE_MS - 1000).toISOString();
             fakeGetTask.set("task-1", status, requester.id, pastGrace);
@@ -189,7 +191,7 @@ describe("Stuck detection on single reads (D28, R152)", () => {
         expect(review.steps[0]).toMatchObject({ state: "failed", comment: STUCK_REASON });
     });
 
-    it("leaves a recent step alone when its task record is missing, the read may have failed (R152)", async () => {
+    it("leaves a recent step alone when its task record is missing, the read may have failed", async () => {
         const seed = toSaveData(createRunningAutomationReview("task-1"));
         seed.steps[0].startedOn = new Date(Date.now() - 1000).toISOString();
         const { getReview, reviews } = await setup({ seed });
@@ -216,7 +218,7 @@ describe("Stuck detection on single reads (D28, R152)", () => {
         }
     );
 
-    it("never fails a step for a task somebody else created (stale guard, R144)", async () => {
+    it("never fails a step for a task somebody else created (stale guard)", async () => {
         fakeGetTask.set("task-1", TaskDataStatus.SUCCESS, "user-intruder");
         const { getReview, reviews } = await setup();
 
@@ -412,7 +414,7 @@ describe("Stuck detection on single reads (D28, R152)", () => {
     });
 });
 
-describe("Stuck detection grace boundaries (R152)", () => {
+describe("Stuck detection grace boundaries", () => {
     const NOW = new Date("2026-10-14T12:00:00.000Z");
     const ago = (ms: number): string => new Date(NOW.getTime() - ms).toISOString();
 

@@ -1,11 +1,10 @@
 import { parseIdentifier } from "@webiny/utils";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    AssignmentRecord,
-    AssignmentRecordValues,
-    AssignmentSource
-} from "~/api/domain/assignment/types.js";
-import { ActorEntryMapper, type ActorEntryValues } from "~/api/features/shared/ActorEntryMapper.js";
+import type { AssignmentRecord } from "~/api/domain/assignment/types.js";
+import type { AssignmentRecordValues } from "~/api/domain/assignment/types.js";
+import type { AssignmentSource } from "~/api/domain/assignment/types.js";
+import { ActorEntryMapper } from "~/api/features/shared/ActorEntryMapper.js";
+import { type ActorEntryValues } from "~/api/features/shared/ActorEntryMapper.js";
 
 export interface AssignmentEntryValues {
     reviewId: string;

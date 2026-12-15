@@ -1,6 +1,6 @@
 export const SettingsErrorCode = {
-    Validation: "Workflows/Settings/Validation",
-    Persistence: "Workflows/Settings/Persistence"
+    Validation: "Workflows/Settings/ValidationError",
+    Persistence: "Workflows/Settings/PersistenceError"
 } as const;
 
 export interface WorkflowSettingsValidationErrorData {

@@ -1,8 +1,10 @@
 import React from "react";
-import { RegisterFeature, useFeatureFlags } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
+import { useFeatureFlags } from "@webiny/app-admin";
 import { WbContentReviews } from "~/admin/Components/ContentReviews/WbContentReviews.js";
 import { WebsiteBuilderWorkflowsMenu } from "~/admin/Routes/index.js";
-import { PageEditorConfig, PagesList } from "~/admin/Components/index.js";
+import { PageEditorConfig } from "~/admin/Components/index.js";
+import { PagesList } from "~/admin/Components/index.js";
 import { PageListWorkflowsFeature } from "~/admin/presentation/page/PageList/feature.js";
 import { PageGetWorkflowsFeature } from "~/admin/presentation/page/PageGet/feature.js";
 import { WbPageReviewFeature } from "~/admin/features/editorReview/feature.js";

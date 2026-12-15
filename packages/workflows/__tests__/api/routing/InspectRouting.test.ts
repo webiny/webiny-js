@@ -1,27 +1,24 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
-import {
-    createRoutingContext,
-    LEGAL_TEAM_ID,
-    resetRoutingFakes,
-    ROUTING_USERS
-} from "~tests/api/__helpers/routingContext.js";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { LEGAL_TEAM_ID } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
+import { ROUTING_USERS } from "~tests/api/__helpers/routingContext.js";
 import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import {
-    readableUsers,
-    readChecks,
-    throwingReadChecks
-} from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
-import {
-    ARTICLE_MODEL,
-    NOW,
-    OTHER_TEAM_ID,
-    requester,
-    REVIEW_TEAM_ID,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
+import { readableUsers } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
 import { InspectRoutingUseCase } from "~/api/features/routing/InspectRouting/index.js";
 
 const userRule = (id: string, userId: string) => {
@@ -49,7 +46,7 @@ const setup = async (params: CmsTestHandlerParams = {}) => {
     return { ...routing, inspect: routing.context.container.resolve(InspectRoutingUseCase) };
 };
 
-describe("InspectRoutingUseCase (D45, D118, R121)", () => {
+describe("InspectRoutingUseCase", () => {
     beforeEach(() => {
         resetRoutingFakes();
     });
@@ -106,7 +103,7 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
         ]);
     });
 
-    it("shows an excluded target's own reason to the editor, and the fixed one without it (R129, D118)", async () => {
+    it("shows an excluded target's own reason to the editor, and the fixed one without it", async () => {
         const { inspect, settings } = await setup();
         readableUsers.add("user-anna");
         readableUsers.add("user-bob");
@@ -194,7 +191,7 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
         });
     });
 
-    it("lists every rule in the trace and marks the rules after the deciding one not evaluated, without assigning them (R289)", async () => {
+    it("lists every rule in the trace and marks the rules after the deciding one not evaluated, without assigning them", async () => {
         const { inspect } = await setup();
         readableUsers.add("user-anna");
         readableUsers.add("user-bob");
@@ -409,7 +406,7 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
             now: new Date(NOW)
         });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             "The target team is not one of the step's reviewing teams."
         );
@@ -436,7 +433,7 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
             now: new Date(NOW)
         });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe('Two routing rules have the same ID "rule-anna".');
         expect(result.error.data).toEqual({
             stepId: null,
@@ -461,7 +458,7 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
             now: new Date(NOW)
         });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe("Every routing rule needs a target.");
         expect(result.error.data).toEqual({
             stepId: null,
@@ -504,7 +501,7 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
             now: new Date(NOW)
         });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             "The step configuration is invalid: the step needs at least one team."
         );
@@ -523,7 +520,7 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
             now: new Date(NOW)
         });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toMatch(/^The step configuration is invalid: /);
         expect(users.calls).toEqual([]);
         expect(readChecks).toEqual([]);

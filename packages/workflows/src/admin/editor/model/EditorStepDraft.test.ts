@@ -25,7 +25,7 @@ import { createAutomationDefinition } from "~/admin/editor/testing/editorFixture
 import { createNotificationTransport } from "~/admin/editor/testing/editorFixtures.js";
 
 describe("toStepInput: common keys", () => {
-    it("maps notification ids to objects and keeps ids no transport lists (D151)", () => {
+    it("maps notification ids to objects and keeps ids no transport lists", () => {
         const input = EditorStepDraft.toInput(
             createReviewStep({ notificationIds: ["e-mail", "retired-channel"] })
         );
@@ -48,7 +48,7 @@ describe("toStepInput: common keys", () => {
     });
 });
 
-describe("toStepInput: review config (R270)", () => {
+describe("toStepInput: review config", () => {
     it("emits exactly teams and assignment", () => {
         const input = EditorStepDraft.toInput(createReviewStep());
 
@@ -295,13 +295,13 @@ describe("getStepSummary", () => {
             expect(EditorStepDraft.summary(none, context())).toBe("GPT-4o · 0 tools");
         });
 
-        it("says no model chosen for a step without a model (QBZ-89)", () => {
+        it("says no model chosen for a step without a model", () => {
             const step = createAiStep({ config: { instructions: "i", model: "", tools: [] } });
 
             expect(EditorStepDraft.summary(step, context())).toBe("No model chosen · 0 tools");
         });
 
-        it("marks a retired model with its id as the name (QBZ-8)", () => {
+        it("marks a retired model with its id as the name", () => {
             const step = createAiStep({
                 config: { instructions: "i", model: "openai/old-model", tools: ["a", "b"] }
             });
@@ -325,7 +325,7 @@ describe("getStepSummary", () => {
         });
     });
 
-    describe("getStepSummary: AI tools that change content (R283)", () => {
+    describe("getStepSummary: AI tools that change content", () => {
         const reader = createAiTool({ name: "readContent", changesContent: false });
         const writer = createAiTool({ name: "updateFields", changesContent: true });
         const withTools = (tools: string[], model = "openai/gpt-4o") => {
@@ -607,7 +607,7 @@ describe("getStepWarnings", () => {
             expect(lines).toEqual([]);
         });
 
-        it("warns that saved settings no longer validate when they are unchanged (QBZ-13)", () => {
+        it("warns that saved settings no longer validate when they are unchanged", () => {
             const stored = createAutomationStep({
                 config: { automationId: "send-webhook", settings: { url: 5 } }
             });
@@ -622,7 +622,7 @@ describe("getStepWarnings", () => {
             );
         });
 
-        it("says nothing once the admin changed the settings in this session (QBZ-13)", () => {
+        it("says nothing once the admin changed the settings in this session", () => {
             const stored = createAutomationStep({
                 config: { automationId: "send-webhook", settings: { url: 5 } }
             });
@@ -676,7 +676,7 @@ describe("getStepWarnings", () => {
             ]);
         });
 
-        it("warns about a retired model (QBZ-8)", () => {
+        it("warns about a retired model", () => {
             const step = createAiStep({
                 config: { instructions: "i", model: "openai/old-model", tools: [] }
             });
@@ -716,7 +716,7 @@ describe("getStepWarnings", () => {
         });
     });
 
-    describe("getStepWarnings: People rules (R299, R312)", () => {
+    describe("getStepWarnings: People rules", () => {
         const references = createRuleReferences({
             users: [createReferenceLabel({ id: "user-out", label: "Maja Kos" })],
             folders: [
@@ -833,7 +833,7 @@ describe("getStepWarnings", () => {
         });
     });
 
-    describe("getStepWarnings: teams off (R309)", () => {
+    describe("getStepWarnings: teams off", () => {
         it("has the single teams-off line for a People step, whatever else is wrong", () => {
             const assignment = StepAssignment.toConfig(
                 createAssignmentValue({ rules: [createRuleValue({ id: "a", target: null })] })
@@ -876,7 +876,7 @@ describe("getAutomationWarnings", () => {
         settingsSchema: null
     });
 
-    describe("getAutomationWarnings (R274, QBZ-13)", () => {
+    describe("getAutomationWarnings", () => {
         it("has no warning for a step with no automation", () => {
             expect(
                 EditorStepDraft.automationWarnings({
@@ -967,7 +967,7 @@ describe("createNewStep", () => {
         });
     });
 
-    it("starts a People step with no team and the review defaults (R270)", () => {
+    it("starts a People step with no team and the review defaults", () => {
         const step = EditorStepDraft.create({ id: "s1", type: "review", transports: [] });
 
         expect(step.config).toEqual({
@@ -982,13 +982,13 @@ describe("createNewStep", () => {
         expect(step.config).toEqual({ automationId: "", settings: {} });
     });
 
-    it("starts an AI step with no model (QBZ-89)", () => {
+    it("starts an AI step with no model", () => {
         const step = EditorStepDraft.create({ id: "s1", type: "ai", transports: [] });
 
         expect(step.config).toEqual({ instructions: "", model: "", tools: [] });
     });
 
-    it("ticks e-mail on a new People step when that transport exists (R272, QBZ-45)", () => {
+    it("ticks e-mail on a new People step when that transport exists", () => {
         const transports = [
             createNotificationTransport({ id: "e-mail" }),
             createNotificationTransport({ id: "slack" })

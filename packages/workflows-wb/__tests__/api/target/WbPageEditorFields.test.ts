@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import {
-    WbPageEditorFields,
-    type WbPageEditorSource
-} from "~/api/features/target/WbPageEditorFields.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { WbPageEditorFields } from "~/api/features/target/WbPageEditorFields.js";
+import { type WbPageEditorSource } from "~/api/features/target/WbPageEditorFields.js";
 
 describe("WbPageEditorFields.list", () => {
     const createSource = (properties: Record<string, unknown>): WbPageEditorSource => {

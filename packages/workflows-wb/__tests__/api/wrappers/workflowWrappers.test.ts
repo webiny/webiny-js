@@ -1,38 +1,37 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
 import { StoreWorkflowUseCase } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    createWbWorkflowValues,
-    requestPageReview,
-    storeWbWorkflow,
-    WB_ADMIN_ACTOR
-} from "~tests/api/__helpers/engine.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { createWbWorkflowValues } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { WB_ADMIN_ACTOR } from "~tests/api/__helpers/engine.js";
 import { ARTICLE_NAMESPACE } from "~tests/api/__helpers/cmsModel.js";
-import {
-    EDITOR,
-    NOBODY,
-    READER,
-    toActor,
-    WB_READER,
-    WORKFLOWS_EDITOR
-} from "~tests/api/__helpers/identities.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { toActor } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    mismatchedTargetRevisions,
-    scriptTargetReads,
-    targetBatchReads,
-    targetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { mismatchedTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { targetBatchReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { targetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { failListWorkflows } from "~tests/api/__helpers/FailingListWorkflows.js";
 import { failGetWorkflow } from "~tests/api/__helpers/FailingGetWorkflow.js";
@@ -115,7 +114,7 @@ describe("WB workflow wrappers", () => {
         mismatchedTargetRevisions.clear();
     });
 
-    it("stores a pages workflow for an editor and passes savedOn through (D131)", async () => {
+    it("stores a pages workflow for an editor and passes savedOn through", async () => {
         const editor = await createEditorContext();
 
         const created = expectOk(await store(editor));
@@ -135,7 +134,7 @@ describe("WB workflow wrappers", () => {
         expect(updated.isOk()).toBe(true);
     });
 
-    it("passes the caller as the actor of the store and delete events (R58, R80)", async () => {
+    it("passes the caller as the actor of the store and delete events", async () => {
         const editor = await createRecordingEditorContext();
 
         const created = expectOk(await store(editor));
@@ -158,7 +157,7 @@ describe("WB workflow wrappers", () => {
         ]);
     });
 
-    it("refuses to store or delete a workflow without editor, before the engine (R60)", async () => {
+    it("refuses to store or delete a workflow without editor, before the engine", async () => {
         await storeWbWorkflow(await createUserContext());
         const reader = await createCountingContext({ identity: READER, permissions: WB_READER });
         engineCalls.length = 0;
@@ -172,7 +171,7 @@ describe("WB workflow wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails store and delete with a persistence error when the permission check throws (R87)", async () => {
+    it("fails store and delete with a persistence error when the permission check throws", async () => {
         await storeWbWorkflow(await createUserContext());
         const editor = await createCountingContext({
             identity: EDITOR,
@@ -184,12 +183,12 @@ describe("WB workflow wrappers", () => {
         const stored = await store(editor);
         const deleted = await remove(editor, "wb-workflow");
 
-        expect(stored.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(deleted.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(stored.error.code).toBe("Workflows/Workflow/PersistenceError");
+        expect(deleted.error.code).toBe("Workflows/Workflow/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails list and get with a persistence error when the engine fails (R87)", async () => {
+    it("fails list and get with a persistence error when the engine fails", async () => {
         await storeWbWorkflow(await createUserContext());
         const failingList = await createUserContext({
             identity: READER,
@@ -205,11 +204,11 @@ describe("WB workflow wrappers", () => {
         const listed = await list(failingList);
         const got = await get(failingGet, "wb-workflow");
 
-        expect(listed.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(got.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(listed.error.code).toBe("Workflows/Workflow/PersistenceError");
+        expect(got.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
-    it("returns the lookup failure of the store pre-check, without storing (R87)", async () => {
+    it("returns the lookup failure of the store pre-check, without storing", async () => {
         const editor = await createCountingContext({
             identity: EDITOR,
             permissions: [WORKFLOWS_EDITOR, ...WB_READER],
@@ -219,7 +218,7 @@ describe("WB workflow wrappers", () => {
 
         const result = await store(editor);
 
-        expect(result.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error.code).toBe("Workflows/Workflow/PersistenceError");
         expect(engineCalls).not.toContain("StoreWorkflow");
         const stored = await get(await createEditorContext(), "wb-workflow");
         expect(stored.error.code).toBe("Workflows/Workflow/NotFound");
@@ -239,7 +238,7 @@ describe("WB workflow wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("binds Website Builder workflows to pages only (R46)", async () => {
+    it("binds Website Builder workflows to pages only", async () => {
         const editor = await createEditorContext();
 
         const result = await store(editor, {
@@ -247,7 +246,7 @@ describe("WB workflow wrappers", () => {
             models: [ARTICLE_NAMESPACE]
         });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             'A Website Builder workflow can only be bound to pages ("wb.page").'
         );
@@ -259,7 +258,7 @@ describe("WB workflow wrappers", () => {
         });
     });
 
-    it("does not rebind a Headless CMS workflow (R46)", async () => {
+    it("does not rebind a Headless CMS workflow", async () => {
         const admin = await createUserContext();
         const cms = await storeCmsWorkflow(admin);
         const editor = await createEditorContext();
@@ -324,7 +323,7 @@ describe("WB workflow wrappers", () => {
         expect(stored.models).toEqual([ARTICLE_NAMESPACE]);
     });
 
-    it("lists at most five readable blocking reviews and keeps the exact count (D115)", async () => {
+    it("lists at most five readable blocking reviews and keeps the exact count", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);
         const lockedRevisionIds: string[] = [];
@@ -351,7 +350,7 @@ describe("WB workflow wrappers", () => {
         ).toBe(false);
     });
 
-    it("checks at most 50 blocking reviews for readability and keeps the exact count (R76)", async () => {
+    it("checks at most 50 blocking reviews for readability and keeps the exact count", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);
         for (let i = 1; i <= 55; i++) {
@@ -378,7 +377,7 @@ describe("WB workflow wrappers", () => {
         expect(targetBatchReads).toHaveLength(1);
     }, 120_000);
 
-    it("counts every blocking review as unreadable when the batch target read throws (R76)", async () => {
+    it("counts every blocking review as unreadable when the batch target read throws", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);
         const broken = await createPage(admin, { title: "Broken" });

@@ -21,7 +21,7 @@ const conflict = (): DomainError => {
 
 const duplicate = (): DomainError => {
     return new DomainError({
-        code: "Workflows/Workflow/Validation",
+        code: "Workflows/Workflow/ValidationError",
         data: { stepId: null, field: "models", workflowId: "workflow-9" },
         message: "Taken."
     });
@@ -158,7 +158,7 @@ describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () =
         storeWorkflow.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
-                    code: "Workflows/Workflow/Validation",
+                    code: "Workflows/Workflow/ValidationError",
                     data: { stepId: "step-1", field: "title", workflowId: null },
                     message: "Bad."
                 })

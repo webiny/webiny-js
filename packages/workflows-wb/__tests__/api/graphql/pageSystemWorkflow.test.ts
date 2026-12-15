@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createPage } from "~tests/api/__helpers/pages.js";
-import { requestPageReview, STEP_ID, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
-import { asGraphQLUser, GET_PAGE_SYSTEM } from "~tests/api/__helpers/graphql.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
+import { GET_PAGE_SYSTEM } from "~tests/api/__helpers/graphql.js";
 
-describe("WbPage.system.workflow on /graphql (R102)", () => {
+describe("WbPage.system.workflow on /graphql", () => {
     it("returns the stored system.workflow of a page under review", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);

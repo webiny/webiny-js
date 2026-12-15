@@ -1,12 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
-import type { CmsContext, CmsEntry, CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import {
-    ExecuteScheduledActionUseCase,
-    ScheduleActionUseCase,
-    type ScheduledActionType
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import { ExecuteScheduledActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduleActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { type ScheduledActionType } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { ScheduledPublishRun } from "@webiny/workflows/api/features/publishRule/ScheduledPublishRun/index.js";
 import { getAuthorModel } from "~tests/api/__helpers/entries.js";
@@ -14,19 +17,16 @@ import { ADMIN } from "~tests/api/__helpers/identities.js";
 import { CMS_FORCE_PUBLISHER } from "~tests/api/__helpers/permissions.js";
 import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
 import { createTestContext } from "~tests/api/__helpers/testContext.js";
-import {
-    recordScheduleAction,
-    scheduledRequests
-} from "~tests/api/__helpers/RecordingScheduleAction.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { recordScheduleAction } from "~tests/api/__helpers/RecordingScheduleAction.js";
+import { scheduledRequests } from "~tests/api/__helpers/RecordingScheduleAction.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { failGetActiveTargetReview } from "~tests/api/__helpers/FailingGetActiveTargetReview.js";
-import {
-    approveEntryReview,
-    cancelEntryReview,
-    readEntry,
-    rejectEntryReview,
-    requestEntryReview
-} from "~tests/api/__helpers/engine.js";
+import { approveEntryReview } from "~tests/api/__helpers/engine.js";
+import { cancelEntryReview } from "~tests/api/__helpers/engine.js";
+import { readEntry } from "~tests/api/__helpers/engine.js";
+import { rejectEntryReview } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 
 const schedule = async (
     context: CmsContext,
@@ -156,7 +156,7 @@ describe("CMS schedule publish rule", () => {
 
         const result = await schedule(context, entry, "publish");
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(scheduledRequests).toHaveLength(0);
     });
 
@@ -183,7 +183,7 @@ describe("CMS schedule publish rule", () => {
         expect(scheduledRequests).toHaveLength(1);
     });
 
-    it("leaves other namespaces and private models to their apps (R52)", async () => {
+    it("leaves other namespaces and private models to their apps", async () => {
         const context = await createTestContext({
             legacyPlugins: [recordScheduleAction, countEngineCalls],
             privateModel: true,

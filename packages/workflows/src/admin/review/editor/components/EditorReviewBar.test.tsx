@@ -110,7 +110,7 @@ const renderBar = (session: EditorReviewSession, fakes: ReviewUseCaseFakes) => {
     return toasts;
 };
 
-describe("RouteUrl (A76)", () => {
+describe("RouteUrl", () => {
     it("turns a route path without params into the plain path string getLink returns", () => {
         expect(RouteUrl.fromPattern(REVIEWS_ROUTE.path)).toBe("/cms/content-reviews");
     });
@@ -131,7 +131,7 @@ describe("EditorReviewBar", () => {
         expect(screen.getByText("Review details")).toBeTruthy();
     });
 
-    it("passes the reviews url from the route to the dialogs (A76)", async () => {
+    it("passes the reviews url from the route to the dialogs", async () => {
         const { session, fakes } = createSession({
             openAction: { kind: "approve", stepId: "step-1" },
             reviewId: "review-1"
@@ -191,7 +191,7 @@ describe("EditorReviewBar", () => {
         });
     });
 
-    it("leaves the bar's refresh to the activity signal after an action inside the drawer (R260)", async () => {
+    it("leaves the bar's refresh to the activity signal after an action inside the drawer", async () => {
         const { session, presenter, fakes } = createSession();
         renderBar(session, fakes);
         fireEvent.click(screen.getByText("Review details"));

@@ -1,30 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    cmsEntryReads,
-    countCmsEntryReads,
-    resetCmsEntryReads
-} from "~tests/api/__helpers/CountingCmsEntryReads.js";
-import {
-    createListedReview,
-    createListInput,
-    createReadFilter,
-    listedIds,
-    type ListedReviewParams,
-    seedListedReviews
-} from "~tests/api/__helpers/listedReviews.js";
-import {
-    ARTICLE_MODEL,
-    expectOk,
-    OTHER_TEAM_ID,
-    otherReviewer,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { cmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { countCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { resetCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { createListedReview } from "~tests/api/__helpers/listedReviews.js";
+import { createListInput } from "~tests/api/__helpers/listedReviews.js";
+import { createReadFilter } from "~tests/api/__helpers/listedReviews.js";
+import { listedIds } from "~tests/api/__helpers/listedReviews.js";
+import { type ListedReviewParams } from "~tests/api/__helpers/listedReviews.js";
+import { seedListedReviews } from "~tests/api/__helpers/listedReviews.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
-import type { ReviewData, ReviewListReadFilter } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewListReadFilter } from "~/api/domain/review/types.js";
 import { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
 import { ReviewListLimits } from "~/api/features/review/ListReviews/ReviewListLimits.js";
 import { ReviewListCursor } from "~/api/features/review/ListReviews/ReviewListCursor.js";
@@ -110,21 +107,24 @@ const createMemoryContext = async (
                 .filter(review => !lastChangedOn_gte || review.lastChangedOn >= lastChangedOn_gte)
                 .filter(review => !lastChangedOn_lte || review.lastChangedOn <= lastChangedOn_lte)
                 .filter(review => !id_not_in?.includes(review.id));
-            const ordered =
-                params.sort === "lastChangedOn_DESC"
-                    ? [...matching].sort((a, b) => b.lastChangedOn.localeCompare(a.lastChangedOn))
-                    : [...matching].sort((a, b) => a.lastChangedOn.localeCompare(b.lastChangedOn));
+            const direction = params.sort === "lastChangedOn_DESC" ? -1 : 1;
+            const ordered = [...matching].sort((a, b) => {
+                return direction * a.lastChangedOn.localeCompare(b.lastChangedOn);
+            });
             const start = params.after ? Number(params.after) : 0;
             const end = start + params.limit;
             const hasMoreItems = end < ordered.length;
+            let cursor: string | null = null;
+            if (hasMoreItems) {
+                cursor = String(end);
+                if (options.repeatCursor && params.after) {
+                    cursor = params.after;
+                }
+            }
             return Result.ok({
                 items: ordered.slice(start, end),
                 meta: {
-                    cursor: hasMoreItems
-                        ? options.repeatCursor && params.after
-                            ? params.after
-                            : String(end)
-                        : null,
+                    cursor,
                     hasMoreItems,
                     totalCount: ordered.length
                 }
@@ -164,7 +164,7 @@ const MATCHING: Record<ReviewListScope, Partial<ListedReviewParams>> = {
 
 const ALL_SCOPES: ReviewListScope[] = ["assignedToMe", "pool", "teamInReview", "myRequests", "all"];
 
-describe("ListReviewsUseCase lists (spec 11, R91)", () => {
+describe("ListReviewsUseCase lists", () => {
     it("lists the viewer's in-review reviews in assignedToMe, oldest change first", async () => {
         const listReviews = await createStorageContext([
             { id: "a01", minute: 3, stepState: "inReview", ownerId: reviewer.id },
@@ -336,7 +336,7 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
         expect(await list("teamInReview", "all")).toEqual(["q04", "q03"]);
     });
 
-    it("lists finished reviews in assignedToMe for every user who owned one of their steps (B9)", async () => {
+    it("lists finished reviews in assignedToMe for every user who owned one of their steps", async () => {
         const listReviews = await createStorageContext([
             {
                 id: "o01",
@@ -386,7 +386,7 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
         expect(await list("inReview")).toEqual([]);
     });
 
-    it("lists only the reviews that involve the viewer in all without reassign (B7)", async () => {
+    it("lists only the reviews that involve the viewer in all without reassign", async () => {
         const listReviews = await createStorageContext([
             { id: "v01", minute: 1, requester: reviewer, teamIds: [OTHER_TEAM_ID] },
             { id: "v02", minute: 2, requester: otherReviewer },
@@ -489,7 +489,7 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
         expect(listedIds(filtered)).toEqual(["x01"]);
     });
 
-    it("takes either sort direction (D119)", async () => {
+    it("takes either sort direction", async () => {
         const listReviews = await createStorageContext([
             { id: "s01", minute: 1 },
             { id: "s02", minute: 2 },
@@ -512,7 +512,7 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
         expect(listedIds(myRequestsAscending)).toEqual(["m01", "m02"]);
     });
 
-    it("lists only what the read filter allows: readable models, own targets of own-only models, no denied folder (Q77)", async () => {
+    it("lists only what the read filter allows: readable models, own targets of own-only models, no denied folder", async () => {
         const listReviews = await createStorageContext([
             { id: "rf1", minute: 1 },
             { id: "rf2", minute: 2, folderId: "folder-locked" },
@@ -556,7 +556,7 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
         expect(listedIds(deniedOnly)).toEqual(["rf2", "rf3"]);
     });
 
-    it("reads storage a fixed number of times per page, whatever the number of rows (Q78)", async () => {
+    it("reads storage a fixed number of times per page, whatever the number of rows", async () => {
         const { context } = await createContextHandler({ setup: countCmsEntryReads });
         const repository = context.container.resolve(ReviewRepository);
         const listReviews = context.container.resolve(ListReviewsUseCase);
@@ -609,7 +609,7 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
     });
 });
 
-describe("ListReviewsUseCase input rules (R91, R92)", () => {
+describe("ListReviewsUseCase input rules", () => {
     it.each([
         ["pool", "failed"],
         ["pool", "approved"],
@@ -640,7 +640,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         );
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(result.error.message).toBe("The list cursor was made with another sort.");
         expect(calls.list).toBe(before);
     });
@@ -673,7 +673,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         for (const after of ["not-a-cursor", malformed]) {
             const result = await listReviews.execute(createListInput({ after }));
 
-            expect(result.error.code).toBe("Workflows/Review/Validation");
+            expect(result.error.code).toBe("Workflows/Review/ValidationError");
             expect(result.error.message).toBe("The list cursor is invalid.");
         }
         expect(calls.list).toBe(0);
@@ -753,7 +753,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         expect(calls.list).toBe(2);
     });
 
-    it("skips a listed row whose primary row no longer matches and counts it (R18)", async () => {
+    it("skips a listed row whose primary row no longer matches and counts it", async () => {
         const rows = poolRows(6);
         const { listReviews, calls } = await createMemoryContext(rows, {
             primaryRows: [
@@ -834,7 +834,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         expect(second.meta).toEqual({ cursor: null, hasMoreItems: false });
     });
 
-    it("skips a listed review that is gone from primary storage (R18)", async () => {
+    it("skips a listed review that is gone from primary storage", async () => {
         const { listReviews } = await createMemoryContext(poolRows(3), {
             missingIds: ["pool-2"]
         });
@@ -851,7 +851,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         const listed = await listFails.listReviews.execute(createListInput());
         const read = await getFails.listReviews.execute(createListInput());
 
-        expect(listed.error.code).toBe("Workflows/Review/Persistence");
-        expect(read.error.code).toBe("Workflows/Review/Persistence");
+        expect(listed.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(read.error.code).toBe("Workflows/Review/PersistenceError");
     });
 });

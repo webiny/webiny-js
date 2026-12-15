@@ -74,7 +74,7 @@ describe("ReviewServicesFeature", () => {
         expect(container.resolve(ReviewNotificationService)).toBeDefined();
     });
 
-    it("registers the review data layer: gateway and repository singletons, the read use cases transient (R354)", () => {
+    it("registers the review data layer: gateway and repository singletons, the read use cases transient", () => {
         const container = createContainer();
         ReviewServicesFeature.register(container);
 
@@ -87,7 +87,7 @@ describe("ReviewServicesFeature", () => {
         });
     });
 
-    it("registers the review write use cases transient (R354)", () => {
+    it("registers the review write use cases transient", () => {
         const container = createContainer();
         ReviewServicesFeature.register(container);
 

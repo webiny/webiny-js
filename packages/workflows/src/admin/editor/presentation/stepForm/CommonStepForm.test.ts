@@ -26,7 +26,7 @@ const createForm = (readOnly = false) => {
     });
 };
 
-describe("buildCommonFields (R270, R272, R273)", () => {
+describe("buildCommonFields", () => {
     it("labels, placeholders and renderers", () => {
         const form = createForm();
 
@@ -42,7 +42,7 @@ describe("buildCommonFields (R270, R272, R273)", () => {
         expect(form.field("notifications").vm.isList).toBe(true);
     });
 
-    it("shows the Notify via hint as the visible description (D96)", () => {
+    it("shows the Notify via hint as the visible description", () => {
         const form = createForm();
 
         expect(form.field("notifications").vm.description).toBe(
@@ -50,7 +50,7 @@ describe("buildCommonFields (R270, R272, R273)", () => {
         );
     });
 
-    it("requires a title with the design message (QBZ-12)", async () => {
+    it("requires a title with the design message", async () => {
         const form = createForm();
         const title = form.field("title");
 
@@ -62,7 +62,7 @@ describe("buildCommonFields (R270, R272, R273)", () => {
         expect(await title.validate({ force: true })).toBe(true);
     });
 
-    it("validates a field after each edit, so errors appear once it was edited (QBZ-13)", async () => {
+    it("validates a field after each edit, so errors appear once it was edited", async () => {
         const form = createForm();
         const title = form.field("title");
 
@@ -74,7 +74,7 @@ describe("buildCommonFields (R270, R272, R273)", () => {
         });
     });
 
-    it("flags an unfinished hex colour live and accepts a finished one (R273)", async () => {
+    it("flags an unfinished hex colour live and accepts a finished one", async () => {
         const form = createForm();
 
         form.field("color").vm.onChange("#3B6");
@@ -132,7 +132,7 @@ describe("getCommonFormData", () => {
     });
 });
 
-describe("getCommonStepPatch (R270, R273, R272)", () => {
+describe("getCommonStepPatch", () => {
     const values = {
         title: "Legal review",
         color: "var(--color-warning-600)",
@@ -178,7 +178,7 @@ describe("getCommonStepPatch (R270, R273, R272)", () => {
         expect(CommonStepForm.toPatch(step, { ...values, color: "" }).color).toBe("#3B6FD4");
     });
 
-    it("keeps unlisted transport ids that the form carries (D151)", () => {
+    it("keeps unlisted transport ids that the form carries", () => {
         const patch = CommonStepForm.toPatch(createReviewStep(), {
             ...values,
             notifications: ["legacy-sms", "e-mail"]

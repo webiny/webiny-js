@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { ARTICLE_MODEL, expectOk } from "~tests/api/__helpers/fixtures.js";
-import {
-    FakeReviewTargetEditor,
-    fakeEditor,
-    resetFakeEditor
-} from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { FakeReviewTargetEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { fakeEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { resetFakeEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
 import { ReviewTargetEditorError } from "~/api/domain/review/errors.js";
 import { ReviewTargetEditor } from "~/api/features/review/ReviewTargetEditor/index.js";
 import { ReviewTargetEditorService } from "~/api/features/review/ReviewTargetEditorService/index.js";
@@ -77,7 +79,7 @@ const createService = async (
     return context.container.resolve(ReviewTargetEditorService);
 };
 
-describe("ReviewTargetEditorError (R172)", () => {
+describe("ReviewTargetEditorError", () => {
     it("has its own code and carries the message it is given", () => {
         const error = new ReviewTargetEditorError('The field "title" cannot be written.');
 
@@ -86,7 +88,7 @@ describe("ReviewTargetEditorError (R172)", () => {
     });
 });
 
-describe("ReviewTargetEditorService (spec 9.3, R172)", () => {
+describe("ReviewTargetEditorService", () => {
     beforeEach(() => {
         resetFakeEditor();
     });

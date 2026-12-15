@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ROOT_FOLDER } from "@webiny/api-aco/constants.js";
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
@@ -21,29 +24,24 @@ import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/cont
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
-import {
-    ReviewPersistenceError,
-    ReviewTargetLockedError
-} from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewTargetLockedError } from "@webiny/workflows/api/domain/review/errors.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { failGetBoundWorkflow } from "~tests/api/__helpers/FailingGetBoundWorkflow.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    approvePageReview,
-    cancelPageReview,
-    readPage,
-    rejectPageReview,
-    requestPageReview,
-    STEP_ID,
-    storeWbWorkflow
-} from "~tests/api/__helpers/engine.js";
-import {
-    ADMIN,
-    NOBODY,
-    READER,
-    WB_PUBLISHER_WITHOUT_FORCE_PUBLISH,
-    WB_READER
-} from "~tests/api/__helpers/identities.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { approvePageReview } from "~tests/api/__helpers/engine.js";
+import { cancelPageReview } from "~tests/api/__helpers/engine.js";
+import { readPage } from "~tests/api/__helpers/engine.js";
+import { rejectPageReview } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { ADMIN } from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { WB_PUBLISHER_WITHOUT_FORCE_PUBLISH } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { failClearWorkflowSystemWrite } from "~tests/api/__helpers/FailingUpdateEntrySystem.js";
 import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
@@ -161,7 +159,7 @@ describe("WB page adapter", () => {
         expect(cancelled.system?.workflow).toBeNull();
     });
 
-    it("answers read access for another user with that user's permissions (R48)", async () => {
+    it("answers read access for another user with that user's permissions", async () => {
         const context = await createAdminContext();
         const page = await createPage(context, { title: "Page A", folderId: "folder-1" });
         const access = getReadAccess(context);
@@ -177,7 +175,7 @@ describe("WB page adapter", () => {
         expect(readerWithoutFolder).toBe(false);
     });
 
-    it("answers with the user's permissions, not a less privileged caller's (R48, R67)", async () => {
+    it("answers with the user's permissions, not a less privileged caller's", async () => {
         const admin = await createAdminContext();
         const page = await createPage(admin, { title: "Page A" });
         const params = { model: "wb.page", targetId: page.entryId, targetRevisionId: page.id };
@@ -195,7 +193,7 @@ describe("WB page adapter", () => {
         expect(context.container.resolve(IdentityContext).getIdentity().id).toBe(READER.id);
     });
 
-    it("denies read access when reading the target throws (R50)", async () => {
+    it("denies read access when reading the target throws", async () => {
         const context = await createUserContext({
             permissionsByIdentity: { [READER.id]: WB_READER },
             legacyPlugins: [
@@ -237,7 +235,7 @@ describe("WB page adapter", () => {
         expect(result.error.message).toBe("Storage is down.");
     });
 
-    it("starts a new page revision without system.workflow (D59)", async () => {
+    it("starts a new page revision without system.workflow", async () => {
         const context = await createAdminContext();
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A" });
@@ -276,7 +274,7 @@ describe("WB page adapter", () => {
         ]);
     });
 
-    it("starts a graduated variant revision without system.workflow (D59)", async () => {
+    it("starts a graduated variant revision without system.workflow", async () => {
         const context = await createAdminContext();
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A" });
@@ -345,7 +343,7 @@ describe("WB page adapter", () => {
         ]);
     });
 
-    it("blocks updates to a page under review on the page update event (R54)", async () => {
+    it("blocks updates to a page under review on the page update event", async () => {
         const context = await createAdminContext();
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A" });
@@ -381,7 +379,7 @@ describe("WB page adapter", () => {
         expect(published.isOk()).toBe(true);
     });
 
-    it("blocks publishing without an approved review (D79)", async () => {
+    it("blocks publishing without an approved review", async () => {
         const context = await createAdminContext([], WB_PUBLISHER_WITHOUT_FORCE_PUBLISH);
         await storeWbWorkflow(context);
         const withoutReview = await createPage(context, { title: "No review" });
@@ -413,10 +411,10 @@ describe("WB page adapter", () => {
 
         await expect(
             context.container.resolve(PublishPageUseCase).execute({ id: page.id })
-        ).rejects.toMatchObject({ code: "Workflows/Workflow/Persistence" });
+        ).rejects.toMatchObject({ code: "Workflows/Workflow/PersistenceError" });
     });
 
-    it("blocks a folder change through the page update while its review is in progress (D84)", async () => {
+    it("blocks a folder change through the page update while its review is in progress", async () => {
         const context = await createAdminContext();
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A", folderId: "folder-1" });
@@ -446,7 +444,7 @@ describe("WB page adapter", () => {
         expect(allowed.isOk()).toBe(true);
     });
 
-    it("publishes a page of an unbound model even when the review lookup fails (R84)", async () => {
+    it("publishes a page of an unbound model even when the review lookup fails", async () => {
         const context = await createUserContext({
             legacyPlugins: [
                 (container: Container) => {
@@ -486,10 +484,10 @@ describe("WB page adapter", () => {
 
         await expect(
             context.container.resolve(PublishPageUseCase).execute({ id: page.id })
-        ).rejects.toMatchObject({ code: "Workflows/Review/Persistence" });
+        ).rejects.toMatchObject({ code: "Workflows/Review/PersistenceError" });
     });
 
-    it("publishes an approved page and republishes it after unpublishing (D121)", async () => {
+    it("publishes an approved page and republishes it after unpublishing", async () => {
         const context = await createAdminContext();
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A" });
@@ -526,7 +524,7 @@ describe("WB page adapter", () => {
         expect(moved.isOk()).toBe(true);
     });
 
-    it("blocks moving a page while its review is in progress (D84)", async () => {
+    it("blocks moving a page while its review is in progress", async () => {
         const context = await createAdminContext();
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A", folderId: "folder-1" });
@@ -545,7 +543,7 @@ describe("WB page adapter", () => {
         expect(moved.isOk()).toBe(true);
     });
 
-    it("blocks moving a newer revision while an older one is in review (A24)", async () => {
+    it("blocks moving a newer revision while an older one is in review", async () => {
         const context = await createAdminContext();
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A", folderId: "folder-1" });

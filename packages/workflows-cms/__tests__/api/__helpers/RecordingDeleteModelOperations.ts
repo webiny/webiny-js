@@ -1,9 +1,7 @@
 import { DeleteModelOperations } from "@webiny/api-headless-cms-tasks/graphql/deleteModel/abstractions.js";
-import {
-    DeleteCmsModelTaskStatus,
-    type IDeleteCmsModelTask,
-    type IStoreValue
-} from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
+import { DeleteCmsModelTaskStatus } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
+import { type IDeleteCmsModelTask } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
+import { type IStoreValue } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
 
 export class RecordingDeleteModelOperations implements DeleteModelOperations.Interface {
     public readonly fullyDeleted: string[] = [];

@@ -1,22 +1,23 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import {
-    createWbWorkflowValues,
-    createWbWorkflowValuesWithAssignment,
-    storeWbWorkflow
-} from "~tests/api/__helpers/engine.js";
+import { createWbWorkflowValues } from "~tests/api/__helpers/engine.js";
+import { createWbWorkflowValuesWithAssignment } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
-import { REVIEWER, WB_READER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
 import { failListWorkflows } from "~tests/api/__helpers/FailingListWorkflows.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    asGraphQLUser,
-    DELETE_WORKFLOW,
-    GET_WORKFLOW,
-    LIST_WORKFLOWS,
-    STORE_WORKFLOW
-} from "~tests/api/__helpers/graphql.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
+import { DELETE_WORKFLOW } from "~tests/api/__helpers/graphql.js";
+import { GET_WORKFLOW } from "~tests/api/__helpers/graphql.js";
+import { LIST_WORKFLOWS } from "~tests/api/__helpers/graphql.js";
+import { STORE_WORKFLOW } from "~tests/api/__helpers/graphql.js";
 
 describe("WB workflow operations through GraphQL", () => {
     beforeEach(() => {
@@ -102,7 +103,7 @@ describe("WB workflow operations through GraphQL", () => {
         expect(listedStep).toEqual(readerStep);
     });
 
-    it("returns the conflict error with its code and data when savedOn is stale (D131)", async () => {
+    it("returns the conflict error with its code and data when savedOn is stale", async () => {
         const workflow = await storeWbWorkflow(await createUserContext());
         const admin = asGraphQLUser();
 
@@ -137,7 +138,7 @@ describe("WB workflow operations through GraphQL", () => {
         }
     });
 
-    it("reports a Headless CMS workflow as not found through get and delete (R46)", async () => {
+    it("reports a Headless CMS workflow as not found through get and delete", async () => {
         const setup = await createUserContext();
         await storeWbWorkflow(setup);
         await createCmsReview(setup);
@@ -174,6 +175,6 @@ describe("WB workflow operations through GraphQL", () => {
 
         expect(result.data).toBeNull();
         expect(result.meta).toBeNull();
-        expect(result.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 });

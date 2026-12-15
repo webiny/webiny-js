@@ -31,7 +31,7 @@ const ruleError = (ruleId: string | null, field: string, message: string): StepF
     return { field, message, ruleId };
 };
 
-describe("StepDrawerPresenter: live rule issues (R299, Review Focus 1)", () => {
+describe("StepDrawerPresenter: live rule issues", () => {
     it("shows a live error and a warning line for a deleted user target on open", () => {
         const { presenter } = createSetup(twoRules(), configured => {
             configured.referenceOptions.setReferences(deletedUser("user-1"));
@@ -151,7 +151,7 @@ describe("StepDrawerPresenter: live rule issues (R299, Review Focus 1)", () => {
     });
 });
 
-describe("StepDrawerPresenter: rule errors of a save (R303, Review Focus 3)", () => {
+describe("StepDrawerPresenter: rule errors of a save", () => {
     it("marks the rule the server names, opens on the Assignment tab and shows the tab's error", () => {
         const { presenter } = createSetup(twoRules(), configured => {
             configured.editor.errors = [
@@ -341,7 +341,7 @@ describe("StepDrawerPresenter: rule errors of a save (R303, Review Focus 3)", ()
     });
 });
 
-describe("StepDrawerPresenter: tabs (R302)", () => {
+describe("StepDrawerPresenter: tabs", () => {
     it("shows the tab of an error that is not open and activates it on request", () => {
         const { presenter } = createSetup(twoRules(), configured => {
             configured.editor.errors = [
@@ -393,7 +393,7 @@ describe("StepDrawerPresenter: tabs (R302)", () => {
     });
 });
 
-describe("StepDrawerPresenter: Done applies the assignment (R293)", () => {
+describe("StepDrawerPresenter: Done applies the assignment", () => {
     it("writes the edited rules through getPeopleStepPatch", async () => {
         const { presenter, editor } = createSetup(twoRules());
         presenter.open("step-1");
@@ -421,7 +421,7 @@ describe("StepDrawerPresenter: Done applies the assignment (R293)", () => {
         expect(editor.closeStep).toHaveBeenCalledTimes(1);
     });
 
-    it("does not block Done on a rule error (R304)", async () => {
+    it("does not block Done on a rule error", async () => {
         const { presenter, editor } = createSetup(twoRules(), configured => {
             configured.referenceOptions.setReferences(deletedUser("user-1"));
         });
@@ -465,7 +465,7 @@ describe("StepDrawerPresenter: searches of a People step", () => {
     });
 });
 
-describe("StepDrawerPresenter: a People step while teams are off (R290, R309, Review Focus 5)", () => {
+describe("StepDrawerPresenter: a People step while teams are off", () => {
     const openReadOnly = () => {
         return createSetup(twoRules(), configured => {
             configured.editor.readOnly = true;
@@ -526,7 +526,7 @@ describe("StepDrawerPresenter: a People step while teams are off (R290, R309, Re
     });
 });
 
-describe("StepDrawerPresenter: Automation and AI steps are unaffected (Review Focus 5)", () => {
+describe("StepDrawerPresenter: Automation and AI steps are unaffected", () => {
     it("has no notice, tab error, rule issues or rule errors", () => {
         const automation = createSetup(createAutomationStep({ id: "step-1" }), configured => {
             configured.editor.warnings = [

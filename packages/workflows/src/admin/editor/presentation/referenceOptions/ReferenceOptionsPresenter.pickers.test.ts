@@ -34,7 +34,7 @@ const openedSetup = async () => {
     return setup;
 };
 
-describe("ReferenceOptionsPresenter: user search (R307)", () => {
+describe("ReferenceOptionsPresenter: user search", () => {
     it("runs an empty search at once with the default limit and no team scope", async () => {
         const setup = await openedSetup();
         setup.listWorkflowUsers.execute.mockResolvedValue(
@@ -128,7 +128,7 @@ describe("ReferenceOptionsPresenter: user search (R307)", () => {
     });
 });
 
-describe("ReferenceOptionsPresenter: target member search (R286, R307)", () => {
+describe("ReferenceOptionsPresenter: target member search", () => {
     it("scopes the search to the step's teams and answers per team set, whatever the order", async () => {
         const setup = await openedSetup();
         setup.listWorkflowUsers.execute.mockResolvedValue(
@@ -216,14 +216,19 @@ describe("ReferenceOptionsPresenter: target member search (R286, R307)", () => {
         });
     });
 
-    it("makes no member lookup while the review step type is unavailable (teams off, R290)", async () => {
+    it("makes no member lookup while the review step type is unavailable (teams off)", async () => {
         const setup = createEditorPresenterSetup();
         setup.listStepTypes.execute.mockResolvedValue(
             Result.ok(
                 createStepTypes().map(item => {
-                    return item.type === "review"
-                        ? { ...item, available: false, unavailableReason: "Teams are not enabled." }
-                        : item;
+                    if (item.type === "review") {
+                        return {
+                            ...item,
+                            available: false,
+                            unavailableReason: "Teams are not enabled."
+                        };
+                    }
+                    return item;
                 })
             )
         );
@@ -237,7 +242,7 @@ describe("ReferenceOptionsPresenter: target member search (R286, R307)", () => {
     });
 });
 
-describe("ReferenceOptionsPresenter: folder options (R292, Q54)", () => {
+describe("ReferenceOptionsPresenter: folder options", () => {
     it("lists the app's folders once per model and reports loading and failure", async () => {
         const setup = createEditorPresenterSetup();
         setup.folderExists.execute.mockResolvedValue(Result.ok(true));

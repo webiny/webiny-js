@@ -2,7 +2,10 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
-import { ErrorResponse, ListErrorResponse, ListResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { ListErrorResponse } from "@webiny/api-graphql";
+import { ListResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 import { parseIdentifier } from "@webiny/utils";
 import type { ReviewPick } from "@webiny/workflows/api/domain/review/types.js";
 import { ReviewValidationError } from "@webiny/workflows/api/domain/review/errors.js";

@@ -53,7 +53,7 @@ describe("ListReviewsUseCase", () => {
         expect(page.value.meta).toEqual({ cursor: "cursor-1", hasMoreItems: true });
     });
 
-    it("reads a missing meta as no more items (R351)", async () => {
+    it("reads a missing meta as no more items", async () => {
         gateway.listReviews.mockResolvedValue({ data: [], meta: null });
 
         const page = await useCase.execute(params);

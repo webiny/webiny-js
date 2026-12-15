@@ -65,7 +65,7 @@ const pickOption = (name: string) => {
     fireEvent.click(screen.getByRole("option", { name }));
 };
 
-describe("StepColourRenderer (R273)", () => {
+describe("StepColourRenderer", () => {
     beforeAll(() => {
         globalThis.ResizeObserver ??= class {
             observe() {}

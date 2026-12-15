@@ -22,7 +22,7 @@ describe("TargetReviewStep.ownerLabel", () => {
         expect(TargetReviewStep.ownerLabel(step)).toBe("A user");
     });
 
-    it("names an AI or automation owner by the step title (QBZ-79)", () => {
+    it("names an AI or automation owner by the step title", () => {
         const ai = createStep({
             title: "AI tone check",
             owner: createActor({ type: "ai", displayName: "gpt-model-9" })
@@ -35,7 +35,7 @@ describe("TargetReviewStep.ownerLabel", () => {
         expect(TargetReviewStep.ownerLabel(automation)).toBe("Notify web team");
     });
 
-    it("names the team pool with the candidate team names (R232)", () => {
+    it("names the team pool with the candidate team names", () => {
         const step = createStep({
             state: StepState.Awaiting,
             candidateTeams: [
@@ -89,7 +89,7 @@ const ALL_STEP_STATES = [
 ];
 
 describe("tags", () => {
-    it("tags the review state (QBZ-52)", () => {
+    it("tags the review state", () => {
         expect(ReviewStateTag.forReview(ReviewState.InProgress)).toBeNull();
         expect(ReviewStateTag.forReview(ReviewState.Cancelled)).toBeNull();
         expect(ReviewStateTag.forReview(ReviewState.Approved)).toEqual({
@@ -102,7 +102,7 @@ describe("tags", () => {
         });
     });
 
-    it("makes only the failed step state light red, with the sync_problem icon (R239, Q24, R263)", () => {
+    it("makes only the failed step state light red, with the sync_problem icon", () => {
         expect(ReviewStateTag.forStep(StepState.Failed)).toEqual({
             label: "Failed",
             variant: "destructive-light",
@@ -199,7 +199,7 @@ describe("TargetReviewFacts.kind", () => {
         expect(TargetReviewFacts.kind("active", null)).toBe("none");
     });
 
-    it("maps the review state and reads a cancelled review as none (D75)", () => {
+    it("maps the review state and reads a cancelled review as none", () => {
         const inProgress = createReview({ state: ReviewState.InProgress });
         const approved = createReview({ state: ReviewState.Approved });
         const rejected = createReview({ state: ReviewState.Rejected });

@@ -40,7 +40,7 @@ const operationCases: OperationCase[] = [
     }
 ];
 
-describe("WorkflowSettingsGateway (R317, R346)", () => {
+describe("WorkflowSettingsGateway", () => {
     const client = { execute: vi.fn() };
     let gateway: GatewayAbstraction.Interface;
 
@@ -107,7 +107,7 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
                 updateSettings: {
                     data: null,
                     error: {
-                        code: "Workflows/Settings/Validation",
+                        code: "Workflows/Settings/ValidationError",
                         message: "This user is already in the list. Edit it instead.",
                         data: { userId: "user-1" }
                     }
@@ -119,13 +119,13 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
 
         await expect(promise).rejects.toBeInstanceOf(GatewayError);
         await expect(promise).rejects.toMatchObject({
-            code: "Workflows/Settings/Validation",
+            code: "Workflows/Settings/ValidationError",
             message: "This user is already in the list. Edit it instead.",
             data: { userId: "user-1" }
         });
     });
 
-    describe("errors (R346)", () => {
+    describe("errors", () => {
         it.each(operationCases)(
             "$name throws a GatewayError with the code, message and data of an error envelope",
             async operationCase => {
@@ -162,7 +162,7 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
                         [operationCase.field]: {
                             data: null,
                             error: {
-                                code: "Workflows/Settings/Persistence",
+                                code: "Workflows/Settings/PersistenceError",
                                 message: null,
                                 data: null
                             }
@@ -174,7 +174,7 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
 
                 await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 await expect(promise).rejects.toMatchObject({
-                    code: "Workflows/Settings/Persistence",
+                    code: "Workflows/Settings/PersistenceError",
                     message: "The operation failed."
                 });
             }

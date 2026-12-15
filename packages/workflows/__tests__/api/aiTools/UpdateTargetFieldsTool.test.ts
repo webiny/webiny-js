@@ -1,19 +1,21 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import { FailingReviewGet, reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
-import {
-    RecordingStaleCheck,
-    staleCheckBypassStates
-} from "~tests/api/__helpers/RecordingStaleCheck.js";
-import {
-    FakeReviewTargetEditor,
-    fakeEditor,
-    holdFakeEditorUpdate,
-    resetFakeEditor
-} from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { FailingReviewGet } from "~tests/api/__helpers/FailingReviewGet.js";
+import { reviewGetFaults } from "~tests/api/__helpers/FailingReviewGet.js";
+import { RecordingStaleCheck } from "~tests/api/__helpers/RecordingStaleCheck.js";
+import { staleCheckBypassStates } from "~tests/api/__helpers/RecordingStaleCheck.js";
+import { FakeReviewTargetEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { fakeEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { holdFakeEditorUpdate } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
+import { resetFakeEditor } from "~tests/api/__helpers/FakeReviewTargetEditor.js";
 import { createAiToolContext } from "~tests/api/__helpers/aiToolContext.js";
-import { expectOk, requester } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
@@ -65,7 +67,7 @@ const setup = async () => {
     };
 };
 
-describe("updateTargetFields tool (R172, R173)", () => {
+describe("updateTargetFields tool", () => {
     beforeEach(() => {
         resetFakeEditor();
         reviewGetFaults.mode = null;
@@ -92,7 +94,7 @@ describe("updateTargetFields tool (R172, R173)", () => {
             ).toEqual({ fields: { title: "New" } });
         });
 
-        it("writes the review's own target and takes no id from the input (Review Focus 2)", async () => {
+        it("writes the review's own target and takes no id from the input", async () => {
             const { tool, toolContext, seed } = await setup();
             await seed();
 
@@ -174,7 +176,7 @@ describe("updateTargetFields tool (R172, R173)", () => {
             expect(loggedErrors).toEqual([]);
         });
 
-        it("answers a fixed text and logs the real error when the editor throws (R87)", async () => {
+        it("answers a fixed text and logs the real error when the editor throws", async () => {
             const { tool, toolContext, seed } = await setup();
             await seed();
             fakeEditor.updateFault = "throw";
@@ -207,7 +209,7 @@ describe("updateTargetFields tool (R172, R173)", () => {
         });
     });
 
-    describe("stale re-check (R173, R175, Review Focus 1)", () => {
+    describe("stale re-check", () => {
         it("re-reads the stored review right before the write, outside the bypass", async () => {
             const { tool, toolContext, seed } = await setup();
             await seed();
@@ -356,7 +358,7 @@ describe("updateTargetFields tool (R172, R173)", () => {
         });
     });
 
-    describe("bypass (R173, D36, D62, R150, Review Focus 4)", () => {
+    describe("bypass", () => {
         it("is active inside the awaited write and inactive right after update returns", async () => {
             const { tool, toolContext, seed, bypass } = await setup();
             await seed();

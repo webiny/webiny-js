@@ -57,12 +57,14 @@ const route = new Route({ name: "Test/Workflows", path: "/test/workflows" });
 const Probe = () => {
     const { menus } = useAdminConfig();
     captured.items = menus.map(menu => {
+        let element: React.ReactElement<Record<string, unknown>> | undefined;
+        if (React.isValidElement<Record<string, unknown>>(menu.element)) {
+            element = menu.element;
+        }
         return {
             name: menu.name,
             parent: menu.parent ?? null,
-            element: React.isValidElement<Record<string, unknown>>(menu.element)
-                ? menu.element
-                : undefined,
+            element,
             pinnable: menu.pinnable
         };
     });

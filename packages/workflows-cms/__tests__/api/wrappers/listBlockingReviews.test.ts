@@ -1,58 +1,52 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import {
-    AUTHOR_NAMESPACE,
-    createAuthorEntry,
-    expectOk,
-    getAuthorModel
-} from "~tests/api/__helpers/entries.js";
-import {
-    approveEntryReview,
-    cancelEntryReview,
-    rejectEntryReview,
-    requestEntryReview
-} from "~tests/api/__helpers/engine.js";
-import { createUserContext, type UserContextParams } from "~tests/api/__helpers/userContext.js";
-import { READER, WRITER } from "~tests/api/__helpers/identities.js";
-import {
-    CMS_ENTRY_READER_WITHOUT_MODEL,
-    CMS_OWN_WRITER,
-    CMS_READER,
-    CMS_READER_WITHOUT_GROUP_READ
-} from "~tests/api/__helpers/permissions.js";
-import {
-    folderLevels,
-    folderPermissionLists
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { getAuthorModel } from "~tests/api/__helpers/entries.js";
+import { approveEntryReview } from "~tests/api/__helpers/engine.js";
+import { cancelEntryReview } from "~tests/api/__helpers/engine.js";
+import { rejectEntryReview } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { WRITER } from "~tests/api/__helpers/identities.js";
+import { CMS_ENTRY_READER_WITHOUT_MODEL } from "~tests/api/__helpers/permissions.js";
+import { CMS_OWN_WRITER } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER_WITHOUT_GROUP_READ } from "~tests/api/__helpers/permissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderPermissionLists } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
 import { failListReviewsByTargets } from "~tests/api/__helpers/FailingListReviewsByTargets.js";
 import { failGetBoundWorkflow } from "~tests/api/__helpers/FailingGetBoundWorkflow.js";
 import { failGetLatestEntries } from "~tests/api/__helpers/FailingGetLatestEntries.js";
-import {
-    latestEntryReads,
-    recordLatestEntryReads
-} from "~tests/api/__helpers/RecordingGetLatestEntries.js";
-import {
-    cmsEntryReads,
-    countCmsEntryReads,
-    resetCmsEntryReads
-} from "~tests/api/__helpers/CountingCmsEntryReads.js";
-import { modelReads, recordModelReads } from "~tests/api/__helpers/RecordingGetModel.js";
-import { groupReads, recordGroupReads } from "~tests/api/__helpers/RecordingGetGroup.js";
+import { latestEntryReads } from "~tests/api/__helpers/RecordingGetLatestEntries.js";
+import { recordLatestEntryReads } from "~tests/api/__helpers/RecordingGetLatestEntries.js";
+import { cmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { countCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { resetCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { modelReads } from "~tests/api/__helpers/RecordingGetModel.js";
+import { recordModelReads } from "~tests/api/__helpers/RecordingGetModel.js";
+import { groupReads } from "~tests/api/__helpers/RecordingGetGroup.js";
+import { recordGroupReads } from "~tests/api/__helpers/RecordingGetGroup.js";
 import { seedReviewOnTarget } from "~tests/api/__helpers/seeds.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
-import {
-    BLOCKING_REVIEWS_MAX_IDS,
-    ListCmsEntryBlockingReviewsUseCase
-} from "~/api/features/wrappers/ListCmsEntryBlockingReviews/index.js";
+import { BLOCKING_REVIEWS_MAX_IDS } from "~/api/features/wrappers/ListCmsEntryBlockingReviews/index.js";
+import { ListCmsEntryBlockingReviewsUseCase } from "~/api/features/wrappers/ListCmsEntryBlockingReviews/index.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 const CMS_MODEL_READER_WITHOUT_ENTRIES: SecurityPermission[] = [
@@ -111,7 +105,7 @@ const createFillerIds = (count: number): string[] => {
     return Array.from({ length: count }, (_, index) => `filler-${index}`);
 };
 
-describe("CMS blocking reviews wrapper (R265)", () => {
+describe("CMS blocking reviews wrapper", () => {
     beforeEach(() => {
         engineCalls.length = 0;
         latestEntryReads.length = 0;
@@ -264,7 +258,7 @@ describe("CMS blocking reviews wrapper (R265)", () => {
         expect(latestEntryReads).toEqual([]);
     });
 
-    it("reads the reviews of any number of entries with a fixed number of queries (Q79)", async () => {
+    it("reads the reviews of any number of entries with a fixed number of queries", async () => {
         const { admin, ann, annReview, bob, bobReview } = await createScenario();
         const cid = await createAuthorEntry(admin, { name: "Cid", folderId: "folder-1" });
         const cidReview = await requestEntryReview(admin, cid);
@@ -324,7 +318,7 @@ describe("CMS blocking reviews wrapper (R265)", () => {
         const result = await listBlocking(viewer, { modelId: "author", entryIds });
 
         expect(entryIds).toHaveLength(201);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(result.error.message).toBe("At most 200 entries can be checked at once.");
         expect(engineCalls).toEqual([]);
         expect(latestEntryReads).toEqual([]);
@@ -489,40 +483,40 @@ describe("CMS blocking reviews wrapper (R265)", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails with a persistence error when the review list fails (R87)", async () => {
+    it("fails with a persistence error when the review list fails", async () => {
         const { ann } = await createScenario();
         const viewer = await createViewer({ legacyPlugins: [failListReviewsByTargets] });
 
         const result = await listBlocking(viewer, { modelId: "author", entryIds: [ann.entryId] });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
     });
 
-    it("fails with a persistence error when the binding lookup fails (R87)", async () => {
+    it("fails with a persistence error when the binding lookup fails", async () => {
         const { ann } = await createScenario();
         const viewer = await createViewer({ legacyPlugins: [failGetBoundWorkflow] });
 
         const result = await listBlocking(viewer, { modelId: "author", entryIds: [ann.entryId] });
 
-        expect(result.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
-    it("fails with a persistence error when the latest entries cannot be read (R87)", async () => {
+    it("fails with a persistence error when the latest entries cannot be read", async () => {
         const { ann } = await createScenario();
         const viewer = await createViewer({ legacyPlugins: [failGetLatestEntries] });
 
         const result = await listBlocking(viewer, { modelId: "author", entryIds: [ann.entryId] });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
     });
 
-    it("fails with a persistence error when the entry access check throws (R87)", async () => {
+    it("fails with a persistence error when the entry access check throws", async () => {
         const { ann } = await createScenario();
         const viewer = await createViewer();
         throwingAccessChecks.add("canRead");
 
         const result = await listBlocking(viewer, { modelId: "author", entryIds: [ann.entryId] });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
     });
 });

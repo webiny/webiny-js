@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
-import {
-    createWorkflowValues,
-    createWorkflowValuesWithAssignment
-} from "~tests/api/__workflows/workflow.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createWorkflowValues } from "~tests/api/__workflows/workflow.js";
+import { createWorkflowValuesWithAssignment } from "~tests/api/__workflows/workflow.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { EDITOR } from "~tests/api/__helpers/identities.js";
-import { CMS_READER, WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
 import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
 
 const STORE_WORKFLOW = `
@@ -32,7 +33,7 @@ const createEditorClient = async () => {
     return createGraphQLClient({ identity: EDITOR, permissions: EDITOR_PERMISSIONS });
 };
 
-describe("CMS workflow validation errors carry their data (R267)", () => {
+describe("CMS workflow validation errors carry their data", () => {
     it("marks the models field when the workflow is bound to a model of another app", async () => {
         const editor = await createEditorClient();
 
@@ -41,7 +42,7 @@ describe("CMS workflow validation errors carry their data (R267)", () => {
         expect(body.errors).toBeUndefined();
         const result = body.data.cms.storeCmsEntryWorkflow;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.data).toEqual({
             stepId: null,
             field: "models",
@@ -59,7 +60,7 @@ describe("CMS workflow validation errors carry their data (R267)", () => {
 
         expect(body.errors).toBeUndefined();
         const result = body.data.cms.storeCmsEntryWorkflow;
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.data).toEqual({
             stepId: "step-1",
             field: "title",
@@ -68,7 +69,7 @@ describe("CMS workflow validation errors carry their data (R267)", () => {
         });
     });
 
-    it("names the rule of a team target outside the step's teams (R288)", async () => {
+    it("names the rule of a team target outside the step's teams", async () => {
         const editor = await createEditorClient();
         const data = createWorkflowValuesWithAssignment({
             strategy: "none",
@@ -83,7 +84,7 @@ describe("CMS workflow validation errors carry their data (R267)", () => {
         expect(body.errors).toBeUndefined();
         const result = body.data.cms.storeCmsEntryWorkflow;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             "The target team is not one of the step's reviewing teams."
         );
@@ -106,7 +107,7 @@ describe("CMS workflow validation errors carry their data (R267)", () => {
 
         expect(body.errors).toBeUndefined();
         const result = body.data.cms.storeCmsEntryWorkflow;
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.data).toEqual({
             stepId: null,
             field: "models",

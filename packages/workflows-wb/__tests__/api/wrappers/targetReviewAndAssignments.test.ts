@@ -1,34 +1,35 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import { requestPageReview, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 import { seedAssignments } from "~tests/api/__helpers/assignments.js";
-import {
-    EDITOR,
-    NOBODY,
-    REASSIGNER,
-    REVIEWER,
-    WB_READER,
-    WORKFLOWS_EDITOR,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/identities.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { failListReviewAssignments } from "~tests/api/__helpers/FailingListReviewAssignments.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { failGetTargetReview } from "~tests/api/__helpers/FailingGetTargetReview.js";
-import {
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 import { GetWebsiteBuilderPageTargetReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageTargetReview/index.js";
 
@@ -77,7 +78,7 @@ describe("WB target review and assignment entries", () => {
         throwingAccessChecks.clear();
     });
 
-    it("drops skip entries from the review read for a plain reviewer (D89, D127)", async () => {
+    it("drops skip entries from the review read for a plain reviewer", async () => {
         const { review, assignments } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER);
 
@@ -108,13 +109,13 @@ describe("WB target review and assignment entries", () => {
         });
     });
 
-    it("fails get review with the assignment persistence error when the log read fails (R87)", async () => {
+    it("fails get review with the assignment persistence error when the log read fails", async () => {
         const { review } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER, [failListReviewAssignments]);
 
         const result = await getReview(reviewer, review.id);
 
-        expect(result.error.code).toBe("Workflows/Assignment/Persistence");
+        expect(result.error.code).toBe("Workflows/Assignment/PersistenceError");
     });
 
     it("returns the active review of a page revision with flags and redacted entries", async () => {
@@ -153,7 +154,7 @@ describe("WB target review and assignment entries", () => {
         expect(engineCalls).toEqual(["GetTargetReview"]);
     });
 
-    it("refuses a page the viewer cannot read, a missing revision, a trashed page and no page permission, before the engine (R108)", async () => {
+    it("refuses a page the viewer cannot read, a missing revision, a trashed page and no page permission, before the engine", async () => {
         const { admin, page, lockedPage, quietPage } = await createScenario();
         expectOk(await admin.container.resolve(TrashPageUseCase).execute({ id: quietPage.id }));
         folderLevels.set("folder-locked", new Map([[REVIEWER.id, "no-access"]]));
@@ -172,19 +173,19 @@ describe("WB target review and assignment entries", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails with a persistence error when the viewer's permissions fail to load (R87)", async () => {
+    it("fails with a persistence error when the viewer's permissions fail to load", async () => {
         const { page, review } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER, [throwOnWorkflowsPermissions]);
 
         const byTarget = await getTargetReview(reviewer, page.id);
         const byReview = await getReview(reviewer, review.id);
 
-        expect(byTarget.error.code).toBe("Workflows/Review/Persistence");
-        expect(byReview.error.code).toBe("Workflows/Review/Persistence");
+        expect(byTarget.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(byReview.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails with a persistence error when the target read or the read check throws (R87)", async () => {
+    it("fails with a persistence error when the target read or the read check throws", async () => {
         const { page } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER);
 
@@ -194,18 +195,18 @@ describe("WB target review and assignment entries", () => {
         throwingAccessChecks.add("canRead");
         const checkThrows = await getTargetReview(reviewer, page.id);
 
-        expect(readThrows.error.code).toBe("Workflows/Review/Persistence");
-        expect(checkThrows.error.code).toBe("Workflows/Review/Persistence");
+        expect(readThrows.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(checkThrows.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails the target review with the assignment persistence error when the log read fails (R87)", async () => {
+    it("fails the target review with the assignment persistence error when the log read fails", async () => {
         const { page } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER, [failListReviewAssignments]);
 
         const result = await getTargetReview(reviewer, page.id);
 
-        expect(result.error.code).toBe("Workflows/Assignment/Persistence");
+        expect(result.error.code).toBe("Workflows/Assignment/PersistenceError");
     });
 
     it("refuses an anonymous identity, before the engine", async () => {
@@ -218,12 +219,12 @@ describe("WB target review and assignment entries", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("fails the target review with the engine's error when the review lookup fails (R87)", async () => {
+    it("fails the target review with the engine's error when the review lookup fails", async () => {
         const { page } = await createScenario();
         const reviewer = await asUser(REVIEWER, WB_READER, [failGetTargetReview]);
 
         const result = await getTargetReview(reviewer, page.id);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
     });
 });

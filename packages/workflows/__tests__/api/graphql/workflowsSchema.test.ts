@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import { automationStepConfigSchema } from "~/api/domain/automation/automationStepConfigSchema.js";
-import {
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
-import { registerTestAiTool, TEST_AI_TOOL_NAME } from "~tests/api/__helpers/TestWorkflowAiTool.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { registerTestAiTool } from "~tests/api/__helpers/TestWorkflowAiTool.js";
+import { TEST_AI_TOOL_NAME } from "~tests/api/__helpers/TestWorkflowAiTool.js";
 import { BUILT_IN_AI_TOOL_NAMES } from "~tests/api/__helpers/withoutBuiltInAiTools.js";
 import { withoutBuiltInAiTools } from "~tests/api/__helpers/withoutBuiltInAiTools.js";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
@@ -17,8 +18,10 @@ import { NotificationTransport } from "~/api/features/notifications/Notification
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
-import { FakeListUsers, type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
-import { FakeListTeams, type FakeTeam } from "~tests/api/__helpers/FakeListTeams.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { FakeListTeams } from "~tests/api/__helpers/FakeListTeams.js";
+import { type FakeTeam } from "~tests/api/__helpers/FakeListTeams.js";
 import { setTeamsFlag } from "~tests/api/__helpers/teamsFlag.js";
 
 const EDITOR: SecurityPermission[] = [{ name: "workflows", editor: true }];
@@ -403,7 +406,7 @@ const memberNames = (types: IntrospectionTypeRow[], name: string): string[] => {
 };
 
 describe("workflows GraphQL root", () => {
-    it("returns and updates the settings for an editor (D133)", async () => {
+    it("returns and updates the settings for an editor", async () => {
         const api = await createApi({ permissions: EDITOR });
 
         const [initial] = await api.getSettings();
@@ -476,14 +479,14 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.updateSettings).toEqual({
             data: null,
             error: {
-                code: "Workflows/Settings/Validation",
+                code: "Workflows/Settings/ValidationError",
                 message: "This user is already in the list. Edit it instead.",
                 data: { userId: "user-a" }
             }
         });
     });
 
-    it("lists the step types with AI unavailable without AI powerups (D130)", async () => {
+    it("lists the step types with AI unavailable without AI powerups", async () => {
         const api = await createApi({ permissions: EDITOR, teams: true });
 
         const [response] = await api.listStepTypes();
@@ -518,7 +521,7 @@ describe("workflows GraphQL root", () => {
         });
     });
 
-    it("lists the review step type unavailable when teams are off (Q58, R290)", async () => {
+    it("lists the review step type unavailable when teams are off", async () => {
         const api = await createApi({ permissions: EDITOR, teams: false });
 
         const [response] = await api.listStepTypes();
@@ -533,7 +536,7 @@ describe("workflows GraphQL root", () => {
         expect(data?.[0].configSchema).toMatchObject({ type: "object" });
     });
 
-    it("lists AI as available with AI powerups (D130)", async () => {
+    it("lists AI as available with AI powerups", async () => {
         const license = createTestWcpLicense();
         license.package.features[PROJECT_PACKAGE_FEATURE_NAME.AI_POWERUPS] = {
             enabled: true,
@@ -584,7 +587,7 @@ describe("workflows GraphQL root", () => {
         expect(automation).toMatchObject({ available: true, unavailableReason: null });
     });
 
-    it("lists the automation definitions with their settings schema (R138)", async () => {
+    it("lists the automation definitions with their settings schema", async () => {
         const api = await createApi({
             permissions: EDITOR,
             setup: container => {
@@ -636,7 +639,7 @@ describe("workflows GraphQL root", () => {
         });
     });
 
-    it("lists the AI tools by title, with no schema (R167, R176)", async () => {
+    it("lists the AI tools by title, with no schema", async () => {
         const api = await createApi({
             permissions: EDITOR,
             setup: container => {
@@ -751,7 +754,7 @@ describe("workflows GraphQL root", () => {
         });
     });
 
-    it("lists users with their team ids for an editor, by search and by ids (D48, D117, R286)", async () => {
+    it("lists users with their team ids for an editor, by search and by ids", async () => {
         const api = await createApi({ permissions: EDITOR, teams: true });
 
         const [searched] = await api.listUsers({ search: "ANNA" });
@@ -776,7 +779,7 @@ describe("workflows GraphQL root", () => {
         expect(api.users.calls).toHaveLength(2);
     });
 
-    it("narrows the user list to the members of teams with teamIds (R286)", async () => {
+    it("narrows the user list to the members of teams with teamIds", async () => {
         const api = await createApi({ permissions: EDITOR, teams: true });
 
         const [members] = await api.listUsers({ teamIds: ["team-editorial"] });
@@ -797,7 +800,7 @@ describe("workflows GraphQL root", () => {
         });
     });
 
-    it("returns empty team ids and no users for a team filter when teams are off (Q58, R286)", async () => {
+    it("returns empty team ids and no users for a team filter when teams are off", async () => {
         const api = await createApi({ permissions: EDITOR, teams: false });
 
         const [everyone] = await api.listUsers({});
@@ -836,7 +839,7 @@ describe("workflows GraphQL root", () => {
         expect(api.users.calls).toEqual([]);
     });
 
-    it("lists teams with their member count for an editor, by search and by ids (Q42, R268)", async () => {
+    it("lists teams with their member count for an editor, by search and by ids", async () => {
         const api = await createApi({ permissions: EDITOR, teams: true });
 
         const [searched] = await api.listTeams({ search: "EDIT" });
@@ -859,7 +862,7 @@ describe("workflows GraphQL root", () => {
         expect(api.teams.calls).toHaveLength(2);
     });
 
-    it("answers an empty team list without querying when teams are off (Q58, R290)", async () => {
+    it("answers an empty team list without querying when teams are off", async () => {
         const api = await createApi({ permissions: EDITOR, teams: false });
 
         const [searched] = await api.listTeams({ search: "EDIT" });
@@ -902,12 +905,12 @@ describe("workflows GraphQL root", () => {
 
         const result = response.data.workflows.listTeams;
         expect(result.data).toBeNull();
-        expect(result.error?.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error?.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error?.message).toBe("Too many team ids.");
         expect(api.teams.calls).toEqual([]);
     });
 
-    it("exposes the shared types the app schemas reuse (R100)", async () => {
+    it("exposes the shared types the app schemas reuse", async () => {
         const { introspect } = await createContextHandler({ permissions: EDITOR });
 
         const [body] = await introspect();

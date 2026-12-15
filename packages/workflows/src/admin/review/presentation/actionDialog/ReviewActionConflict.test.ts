@@ -22,7 +22,7 @@ const review = (stepOverrides = {}, reviewOverrides = {}) => {
     });
 };
 
-describe("ReviewActionConflict.message (QBZ-2)", () => {
+describe("ReviewActionConflict.message", () => {
     it("always uses the title 'Someone else acted first'", () => {
         const result = ReviewActionConflict.message({
             kind: "approve",
@@ -64,7 +64,7 @@ describe("ReviewActionConflict.message (QBZ-2)", () => {
         );
     });
 
-    it("adds 'The list has been refreshed.' to the started-first message for Content Reviews (QBZ-31)", () => {
+    it("adds 'The list has been refreshed.' to the started-first message for Content Reviews", () => {
         const result = ReviewActionConflict.message({
             kind: "start",
             stepId: "step-1",
@@ -78,7 +78,7 @@ describe("ReviewActionConflict.message (QBZ-2)", () => {
     });
 
     it.each(["start", "takeOver", "reassign", "approve", "reject", "cancel"] as const)(
-        "ends a %s conflict with 'The list has been refreshed.' when Content Reviews refreshed (R220)",
+        "ends a %s conflict with 'The list has been refreshed.' when Content Reviews refreshed",
         kind => {
             const result = ReviewActionConflict.message({
                 kind,
@@ -167,7 +167,7 @@ describe("ReviewActionConflict.message (QBZ-2)", () => {
         );
     });
 
-    it("names who cancelled the review (Q23)", () => {
+    it("names who cancelled the review", () => {
         const result = ReviewActionConflict.message({
             kind: "approve",
             stepId: "step-1",
@@ -221,7 +221,7 @@ describe("ReviewActionConflict.message (QBZ-2)", () => {
     describe("restart", () => {
         const AI_OWNER = createActor({ type: "ai", id: "user-1", displayName: "Maja Kos" });
 
-        it("tells that someone restarted a step that is running again (R266)", () => {
+        it("tells that someone restarted a step that is running again", () => {
             const result = ReviewActionConflict.message({
                 kind: "restart",
                 stepId: "step-1",
@@ -258,7 +258,7 @@ describe("ReviewActionConflict.message (QBZ-2)", () => {
             );
         });
 
-        it("ends with the list note on Content Reviews (R220)", () => {
+        it("ends with the list note on Content Reviews", () => {
             const result = ReviewActionConflict.message({
                 kind: "restart",
                 stepId: "step-1",

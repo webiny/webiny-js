@@ -1,37 +1,40 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { TeamFactory } from "@webiny/api-core/features/security/teams/shared/abstractions.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { SaveWorkflowSettingsUseCase } from "@webiny/workflows/api/features/settings/SaveWorkflowSettings/index.js";
-import {
-    createWorkflowValuesWithAssignment,
-    storeWorkflow
-} from "~tests/api/__workflows/workflow.js";
-import { createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
-import { requestEntryReview, STEP_ID } from "~tests/api/__helpers/engine.js";
+import { createWorkflowValuesWithAssignment } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createWbReview } from "~tests/api/__helpers/wbReview.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { addTestFolder, testFolders } from "~tests/api/__helpers/FakeFolders.js";
+import { addTestFolder } from "~tests/api/__helpers/FakeFolders.js";
+import { testFolders } from "~tests/api/__helpers/FakeFolders.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import {
-    EDITOR,
-    OTHER_REVIEWER,
-    READER,
-    REASSIGNER,
-    REQUESTER,
-    REVIEW_TEAM,
-    REVIEWER
-} from "~tests/api/__helpers/identities.js";
-import {
-    CMS_READER,
-    CMS_WRITER,
-    WORKFLOWS_EDITOR,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/permissions.js";
-import { createGraphQLClient, type GraphQLClient } from "~tests/api/__helpers/graphql.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { OTHER_REVIEWER } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEW_TEAM } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/permissions.js";
+import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
+import { type GraphQLClient } from "~tests/api/__helpers/graphql.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
 
 const ERROR = "error { code message data }";
@@ -218,7 +221,7 @@ describe("CMS routing GraphQL", () => {
         folderLevels.clear();
     });
 
-    it("reassigns a step and returns the refusal with code and data (R124, R125)", async () => {
+    it("reassigns a step and returns the refusal with code and data", async () => {
         const { review } = await createScenario();
         const reassigner = clientFor(REASSIGNER, REASSIGNER_PERMISSIONS);
         const reviewer = clientFor(REVIEWER, CMS_READER);
@@ -249,7 +252,7 @@ describe("CMS routing GraphQL", () => {
         });
     });
 
-    it("reports a Website Builder review as not found for reassign and leaves it unchanged (R46)", async () => {
+    it("reports a Website Builder review as not found for reassign and leaves it unchanged", async () => {
         const wbReview = await createWbReview();
         const reassigner = clientFor(REASSIGNER, REASSIGNER_PERMISSIONS);
 
@@ -274,7 +277,7 @@ describe("CMS routing GraphQL", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("lists the request candidates by model id and revision id, redacted for a plain requester (R120)", async () => {
+    it("lists the request candidates by model id and revision id, redacted for a plain requester", async () => {
         const { entry } = await createScenario();
         const requester = clientFor(REQUESTER, CMS_WRITER);
         const requesterWithEditor = clientFor(REQUESTER, [WORKFLOWS_EDITOR, ...CMS_WRITER]);
@@ -310,7 +313,7 @@ describe("CMS routing GraphQL", () => {
         expect(withEditor.listCmsEntryStepCandidates.data[0].excludedReason).toBe(ON_HOLIDAY);
     });
 
-    it("returns the revision id validation error before the wrapper (R107)", async () => {
+    it("returns the revision id validation error before the wrapper", async () => {
         await createScenario();
         const requester = clientFor(REQUESTER, CMS_WRITER);
 
@@ -325,7 +328,7 @@ describe("CMS routing GraphQL", () => {
             expect(result.listCmsEntryStepCandidates).toEqual({
                 data: null,
                 error: {
-                    code: "Workflows/Review/Validation",
+                    code: "Workflows/Review/ValidationError",
                     message: "The revision id is not valid.",
                     data: null
                 }
@@ -334,7 +337,7 @@ describe("CMS routing GraphQL", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("reports a Website Builder workflow as not found (R46, R128)", async () => {
+    it("reports a Website Builder workflow as not found", async () => {
         const { entry } = await createScenario();
         await createWbReview();
         const requester = clientFor(REQUESTER, CMS_WRITER);
@@ -384,7 +387,7 @@ describe("CMS routing GraphQL", () => {
         });
     });
 
-    it("inspects an unsaved config for an editor and refuses everyone else (R121)", async () => {
+    it("inspects an unsaved config for an editor and refuses everyone else", async () => {
         await createScenario();
         addTestFolder({ id: "folder-parent", type: "cms:author" });
         addTestFolder({ id: "folder-child", type: "cms:author", parentId: "folder-parent" });
@@ -458,10 +461,10 @@ describe("CMS routing GraphQL", () => {
         });
 
         expect(result.inspectCmsEntryRouting.data).toBeNull();
-        expect(result.inspectCmsEntryRouting.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.inspectCmsEntryRouting.error.code).toBe("Workflows/Workflow/ValidationError");
     });
 
-    it("answers folder existence for an editor only (D69, R125)", async () => {
+    it("answers folder existence for an editor only", async () => {
         await createScenario();
         addTestFolder({ id: "folder-parent", type: "cms:author" });
         const editor = clientFor(EDITOR, EDITOR_PERMISSIONS);

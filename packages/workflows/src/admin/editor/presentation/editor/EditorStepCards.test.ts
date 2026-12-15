@@ -80,7 +80,7 @@ describe("buildStepCardVm", () => {
         expect(card.error).toBe("Enter a title for this step.");
     });
 
-    it("prefixes the strip of a rule error with the rule's current position (R303)", () => {
+    it("prefixes the strip of a rule error with the rule's current position", () => {
         const errors = [
             {
                 field: "config.assignment.rules.target",
@@ -126,7 +126,7 @@ describe("buildStepCardVm", () => {
         expect(card.warnings).toEqual(lines);
     });
 
-    it("does not show a live error twice when the strip already says it (R299)", () => {
+    it("does not show a live error twice when the strip already says it", () => {
         const card = EditorStepCards.build(
             params({
                 ruleIds: ["r1", "r2"],
@@ -150,7 +150,7 @@ describe("buildStepCardVm", () => {
         ]);
     });
 
-    it("lets a server error replace the live error of its own rule only (R303)", () => {
+    it("lets a server error replace the live error of its own rule only", () => {
         const card = EditorStepCards.build(
             params({
                 ruleIds: ["r1", "r2"],

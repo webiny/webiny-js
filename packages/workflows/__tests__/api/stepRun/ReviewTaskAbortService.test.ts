@@ -1,31 +1,28 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    abortedTasks,
-    fakeTaskFaults,
-    resetFakeTasks
-} from "~tests/api/__helpers/FakeTaskService.js";
-import {
-    captureLoggedErrors,
-    loggedErrors,
-    loggedInfos
-} from "~tests/api/__helpers/CapturingLogger.js";
+import { abortedTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { fakeTaskFaults } from "~tests/api/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedInfos } from "~tests/api/__helpers/CapturingLogger.js";
 import { ReviewTaskAbortService } from "~/api/features/stepRun/ReviewTaskAbortService/index.js";
-import {
-    DEFAULT_AUTOMATION_MAX_ITERATIONS,
-    STEP_RUN_MAX_ITERATIONS,
-    STEP_RUN_STUCK_GRACE_MS,
-    STEP_RUN_TASK_DEFINITION_ID,
-    STEP_RUN_TASKID_WAIT_SECONDS,
-    STEP_RUN_TASKID_WAIT_TRIES
-} from "~/api/features/stepRun/constants.js";
+import { DEFAULT_AUTOMATION_MAX_ITERATIONS } from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_MAX_ITERATIONS } from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_STUCK_GRACE_MS } from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_TASK_DEFINITION_ID } from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_TASKID_WAIT_SECONDS } from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_TASKID_WAIT_TRIES } from "~/api/features/stepRun/constants.js";
 
 const createService = async () => {
     const { context } = await createContextHandler({ setup: captureLoggedErrors });
     return context.container.resolve(ReviewTaskAbortService);
 };
 
-describe("ReviewTaskAbortService (D57, R143, R151)", () => {
+describe("ReviewTaskAbortService", () => {
     beforeEach(() => {
         resetFakeTasks();
         loggedErrors.length = 0;
@@ -80,7 +77,7 @@ describe("ReviewTaskAbortService (D57, R143, R151)", () => {
         expect(loggedInfos).toEqual(["The step run task had already ended."]);
     });
 
-    it("logs info, not an error, when the task is gone because it cleaned itself up (R179)", async () => {
+    it("logs info, not an error, when the task is gone because it cleaned itself up", async () => {
         const service = await createService();
         fakeTaskFaults.abort = "gone";
 
@@ -106,7 +103,7 @@ describe("ReviewTaskAbortService (D57, R143, R151)", () => {
     });
 });
 
-describe("step run constants (R142, R143, R145)", () => {
+describe("step run constants", () => {
     it("has the contract values", () => {
         expect(STEP_RUN_TASK_DEFINITION_ID).toBe("workflowsStepRun");
         expect(STEP_RUN_MAX_ITERATIONS).toBe(10000);

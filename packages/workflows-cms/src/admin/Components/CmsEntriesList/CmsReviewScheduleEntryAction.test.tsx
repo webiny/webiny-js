@@ -152,7 +152,7 @@ const CASES: ScheduleCase[] = [
         shown: true
     },
     {
-        name: "an unpublished revision with no review (Q19)",
+        name: "an unpublished revision with no review",
         reviewState: null,
         status: "unpublished",
         workflow: WORKFLOW,

@@ -61,7 +61,7 @@ const renderTransports = (form: ReturnType<typeof createForm>, setup: Transports
     return { ...view, kit };
 };
 
-describe("TransportCheckboxesRenderer (R272, D151)", () => {
+describe("TransportCheckboxesRenderer", () => {
     afterEach(() => {
         cleanup();
     });

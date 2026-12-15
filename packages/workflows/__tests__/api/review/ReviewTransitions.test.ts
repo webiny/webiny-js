@@ -1,18 +1,17 @@
-import { describe, expect, it } from "vitest";
-import { createRequestInput, createReviewContext } from "~tests/api/__helpers/reviewContext.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
+import { createReviewContext } from "~tests/api/__helpers/reviewContext.js";
 import { recordedSyncs } from "~tests/api/__helpers/RecordingReviewTargetSync.js";
-import {
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    expectOk,
-    OTHER_TEAM_ID,
-    otherReviewer,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { Actor } from "~/api/domain/review/types.js";
 import type { ReviewStepApprovedEvent } from "~/api/features/review/ApproveReviewStep/events.js";
 import type { ReviewStepStartedEvent } from "~/api/features/review/StartReviewStep/events.js";
@@ -144,7 +143,7 @@ describe("Review transitions", () => {
         expect(again.error.code).toBe("Workflows/Review/AlreadyOwner");
     });
 
-    it("puts an explicit notifyPreviousOwner true on the published fact (D111)", async () => {
+    it("puts an explicit notifyPreviousOwner true on the published fact", async () => {
         const { start, takeOver, actorInput } = await setup();
         expectOk(await start.execute(actorInput()));
         resetRecorders();
@@ -161,7 +160,7 @@ describe("Review transitions", () => {
         expect(event.payload.fact.notifyPreviousOwner).toBe(true);
     });
 
-    it("puts an explicit notifyPreviousOwner false on the published fact and still takes over (D111)", async () => {
+    it("puts an explicit notifyPreviousOwner false on the published fact and still takes over", async () => {
         const { start, takeOver, actorInput } = await setup();
         expectOk(await start.execute(actorInput()));
         resetRecorders();

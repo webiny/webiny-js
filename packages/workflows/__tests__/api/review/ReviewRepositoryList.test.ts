@@ -1,15 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { createReadFilter, seedListedReviews } from "~tests/api/__helpers/listedReviews.js";
-import {
-    ARTICLE_MODEL,
-    expectOk,
-    OTHER_TEAM_ID,
-    otherReviewer,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { createReadFilter } from "~tests/api/__helpers/listedReviews.js";
+import { seedListedReviews } from "~tests/api/__helpers/listedReviews.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewTitleSortKey } from "~/api/features/review/shared/ReviewTitleSortKey.js";
 import type { ReviewListReadFilter } from "~/api/domain/review/types.js";
@@ -136,7 +137,7 @@ const CASES: RepositoryListCase[] = [
     }
 ];
 
-describe("ReviewRepository.list (A40)", () => {
+describe("ReviewRepository.list", () => {
     it.each(CASES)("filters in storage by $name", async testCase => {
         const { repository } = await createSeededRepository();
 
@@ -330,7 +331,7 @@ const READ_FILTER_CASES: ReadFilterCase[] = [
     }
 ];
 
-describe("ReviewRepository.list read filter (Q77)", () => {
+describe("ReviewRepository.list read filter", () => {
     it.each(READ_FILTER_CASES)("filters in storage by $name", async testCase => {
         const { context } = await createContextHandler();
         const repository = context.container.resolve(ReviewRepository);

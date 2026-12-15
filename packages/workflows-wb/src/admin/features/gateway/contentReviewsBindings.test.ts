@@ -109,7 +109,7 @@ describe("WbReviewFeature Content Reviews registrations", () => {
         expect(rowProvider).toBe(container.resolve(WbReviewRowProvider));
     });
 
-    it("registers a notification handler that handles page messages and ignores cms messages (R223)", async () => {
+    it("registers a notification handler that handles page messages and ignores cms messages", async () => {
         const container = createContainer();
         WbReviewFeature.register(container);
 
@@ -126,7 +126,7 @@ describe("WbReviewFeature Content Reviews registrations", () => {
         expect(handle).toHaveBeenCalledTimes(1);
     });
 
-    it("coexists with the CMS bindings in one container (R237)", async () => {
+    it("coexists with the CMS bindings in one container", async () => {
         const container = createContainer();
         WbReviewFeature.register(container);
         const cmsAdapter: IReviewContentAdapter = {
@@ -162,7 +162,7 @@ describe("WbReviewFeature Content Reviews registrations", () => {
         expect(handle.mock.calls[1][0].url).toBe("/cms/content-entries/article?id=entry-1%230001");
     });
 
-    it("registers a change message handler that signals page frames and ignores cms frames (R260)", async () => {
+    it("registers a change message handler that signals page frames and ignores cms frames", async () => {
         const container = createContainer();
         WbReviewFeature.register(container);
 
@@ -184,7 +184,7 @@ describe("WbReviewFeature Content Reviews registrations", () => {
         expect(handle).not.toHaveBeenCalled();
     });
 
-    it("shares one change message handler with the CMS adapter, which signals each namespace once (R237)", async () => {
+    it("shares one change message handler with the CMS adapter, which signals each namespace once", async () => {
         const container = createContainer();
         WbReviewFeature.register(container);
         const cmsAdapter: IReviewContentAdapter = {

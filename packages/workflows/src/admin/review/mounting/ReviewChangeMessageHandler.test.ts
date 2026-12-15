@@ -109,7 +109,7 @@ describe("ReviewChangeMessageHandler", () => {
         });
     });
 
-    it("signals the activity bus with a remote source and the review and revision ids (R260)", async () => {
+    it("signals the activity bus with a remote source and the review and revision ids", async () => {
         const { activity, handler } = setup();
 
         await handler.handle(
@@ -125,7 +125,7 @@ describe("ReviewChangeMessageHandler", () => {
         });
     });
 
-    it("shows nothing and asks the adapter for no URL (the message is silent, R253)", async () => {
+    it("shows nothing and asks the adapter for no URL (the message is silent)", async () => {
         const { adapter, handler } = setup();
 
         await handler.handle(

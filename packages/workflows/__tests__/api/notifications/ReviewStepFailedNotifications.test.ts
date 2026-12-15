@@ -1,15 +1,20 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewNotifier } from "~tests/api/__helpers/RecordingReviewNotifier.js";
-import {
-    createNotificationReview,
-    EDITORIAL_CHANNEL,
-    LEGAL_CHANNEL
-} from "~tests/api/__helpers/notificationReviews.js";
-import { createUnhandledFact, NOW, requester } from "~tests/api/__helpers/fixtures.js";
+import { createNotificationReview } from "~tests/api/__helpers/notificationReviews.js";
+import { EDITORIAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { LEGAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { createUnhandledFact } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepFailedFact } from "~/api/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
@@ -56,7 +61,7 @@ const setup = async () => {
     };
 };
 
-describe("ReviewStepFailedNotifications (R181, R183, R184, R189, R146)", () => {
+describe("ReviewStepFailedNotifications", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -87,7 +92,7 @@ describe("ReviewStepFailedNotifications (R181, R183, R184, R189, R146)", () => {
         ]);
     });
 
-    it("uses the channels of the step that failed (Review Focus 8)", async () => {
+    it("uses the channels of the step that failed", async () => {
         const { handle, notifier } = await setup();
 
         await handle(
@@ -104,7 +109,7 @@ describe("ReviewStepFailedNotifications (R181, R183, R184, R189, R146)", () => {
         ]);
     });
 
-    it("tells the requester even when the actor is the requester as a user (R184, R140, Review Focus 2)", async () => {
+    it("tells the requester even when the actor is the requester as a user", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ actor: requester }));
@@ -115,7 +120,7 @@ describe("ReviewStepFailedNotifications (R181, R183, R184, R189, R146)", () => {
         ]);
     });
 
-    it("uses only fact.reason: nothing else of the failure reaches the message (R146 mirror, Review Focus 4)", async () => {
+    it("uses only fact.reason: nothing else of the failure reaches the message", async () => {
         const { handle, notifier } = await setup();
         const review = createNotificationReview();
         review.steps[0].comment = "SECRET stack trace at /var/task/index.js:42";
@@ -151,7 +156,7 @@ describe("ReviewStepFailedNotifications (R181, R183, R184, R189, R146)", () => {
         ]);
     });
 
-    it("survives a notifier that throws (R87, Review Focus 1)", async () => {
+    it("survives a notifier that throws", async () => {
         const { handle, notifier } = await setup();
         notifier.mode = "throw";
 

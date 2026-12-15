@@ -132,7 +132,7 @@ describe("CmsWorkflowEditorAppAdapter", () => {
         expect(element.props.icon.type).not.toBe(FontAwesomeIcon);
     });
 
-    describe("folders (R292)", () => {
+    describe("folders", () => {
         it("names the folder type of a model cms:<modelId>", () => {
             const { adapter } = createAdapter([]);
 

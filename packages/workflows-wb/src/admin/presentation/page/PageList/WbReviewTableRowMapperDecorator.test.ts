@@ -20,18 +20,18 @@ const createMapper = (): TableRowMapperAbstraction.Interface => {
 };
 
 const createPage = (reviewState: ReviewState | null): Page => {
-    const system =
-        reviewState === null
-            ? null
-            : {
-                  workflow: {
-                      workflowId: "workflow-1",
-                      reviewState,
-                      stepId: "step-1",
-                      stepName: "Legal",
-                      stepState: StepState.InReview
-                  }
-              };
+    let system = null;
+    if (reviewState !== null) {
+        system = {
+            workflow: {
+                workflowId: "workflow-1",
+                reviewState,
+                stepId: "step-1",
+                stepName: "Legal",
+                stepState: StepState.InReview
+            }
+        };
+    }
 
     return Page.create({
         id: "page-1#0001",

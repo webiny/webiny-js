@@ -33,7 +33,7 @@ const createScenario = async (legacyPlugins: unknown[] = []) => {
     return { context, page, review, second };
 };
 
-describe("WB revision delete with a review in progress (D134, R235)", () => {
+describe("WB revision delete with a review in progress", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -102,7 +102,7 @@ describe("WB revision delete with a review in progress (D134, R235)", () => {
 
         await expect(
             context.container.resolve(DeletePageRevisionUseCase).execute({ id: second.id })
-        ).rejects.toMatchObject({ code: "Workflows/Review/Persistence" });
+        ).rejects.toMatchObject({ code: "Workflows/Review/PersistenceError" });
     });
 
     it("refuses the delete when the bound workflow lookup fails (fail closed)", async () => {
@@ -114,7 +114,7 @@ describe("WB revision delete with a review in progress (D134, R235)", () => {
 
         await expect(
             context.container.resolve(DeletePageRevisionUseCase).execute({ id: second.id })
-        ).rejects.toMatchObject({ code: "Workflows/Workflow/Persistence" });
+        ).rejects.toMatchObject({ code: "Workflows/Workflow/PersistenceError" });
     });
 
     it("deletes the reviews of the deleted revision only", async () => {
@@ -134,7 +134,7 @@ describe("WB revision delete with a review in progress (D134, R235)", () => {
         expect(expectOk(await getReview.execute({ id: secondReview.id })).state).toBe("inProgress");
     });
 
-    it("keeps the delete when the review cleanup fails, and logs it (R81)", async () => {
+    it("keeps the delete when the review cleanup fails, and logs it", async () => {
         const { context, page, review } = await createScenario([
             captureLoggedErrors,
             failDeleteTargetReviews
@@ -156,7 +156,7 @@ describe("WB revision delete with a review in progress (D134, R235)", () => {
         expect(orphan.isOk()).toBe(true);
     });
 
-    it("keeps the delete when the review cleanup throws, and logs it (R81)", async () => {
+    it("keeps the delete when the review cleanup throws, and logs it", async () => {
         const { context, page, review } = await createScenario([
             captureLoggedErrors,
             throwDeleteTargetReviews

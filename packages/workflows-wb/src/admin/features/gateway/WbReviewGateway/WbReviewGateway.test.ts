@@ -27,11 +27,11 @@ describe("WbReviewGateway", () => {
         gateway = container.resolve(GatewayAbstraction);
     });
 
-    it("serves the wb app (R347)", () => {
+    it("serves the wb app", () => {
         expect(gateway.app).toBe("wb");
     });
 
-    it("claims only the page namespace (R347)", () => {
+    it("claims only the page namespace", () => {
         expect(gateway.canHandle("wb.page")).toBe(true);
         expect(gateway.canHandle("wb.pages")).toBe(false);
         expect(gateway.canHandle("wb")).toBe(false);

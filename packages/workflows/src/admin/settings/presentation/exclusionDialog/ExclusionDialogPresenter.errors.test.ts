@@ -34,7 +34,7 @@ const openEdit = (setup: ExclusionDialogSetup): FakeExclusionsSource => {
     return source;
 };
 
-describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () => {
+describe("ExclusionDialogPresenter: failures", () => {
     let setup: ExclusionDialogSetup;
 
     beforeEach(() => {
@@ -79,11 +79,11 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         expect(setup.toasts.error).not.toHaveBeenCalled();
     });
 
-    it("shows the server's message for a server error (Q68.2)", async () => {
+    it("shows the server's message for a server error", async () => {
         openEdit(setup);
         const error = new DomainError({
             message: "This user is already in the list. Edit it instead.",
-            code: "Workflows/Settings/Validation"
+            code: "Workflows/Settings/ValidationError"
         });
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.fail(error));
 
@@ -159,7 +159,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         expect(source.closeDialog).toHaveBeenCalledTimes(1);
     });
 
-    it("keeps the reason and the date while saving (Review Focus 7)", async () => {
+    it("keeps the reason and the date while saving", async () => {
         openEdit(setup);
         const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);

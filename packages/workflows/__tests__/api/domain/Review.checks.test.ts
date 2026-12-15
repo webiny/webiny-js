@@ -1,22 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Review } from "~/api/domain/review/Review.js";
 import type { Actor } from "~/api/domain/review/types.js";
-import {
-    aiActor,
-    ARTICLE_MODEL,
-    createRequestedReview,
-    createStartedReview,
-    createWorkflow,
-    expectOk,
-    NOW,
-    OTHER_TEAM_ID,
-    otherReviewer,
-    poolResolution,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
+import { aiActor } from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { poolResolution } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
@@ -222,7 +222,7 @@ describe("Review checks", () => {
         expect(cancelled.error.data.transition).toBe("cancel");
     });
 
-    it("allows reassign on an awaiting or human in-review step (D33)", () => {
+    it("allows reassign on an awaiting or human in-review step", () => {
         expect(createRequestedReview().checkReassign({ stepId: "legal" }).isOk()).toBe(true);
         expect(createStartedReview().checkReassign({ stepId: "legal" }).isOk()).toBe(true);
     });

@@ -1,5 +1,6 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type { WorkflowExclusion, WorkflowSettings } from "~/api/domain/settings/types.js";
+import type { WorkflowExclusion } from "~/api/domain/settings/types.js";
+import type { WorkflowSettings } from "~/api/domain/settings/types.js";
 
 export interface WorkflowSettingsEntryExclusion {
     userId: string;
@@ -32,11 +33,14 @@ export class WorkflowSettingsEntryMapper {
 
     private static exclusionFromEntry(value: WorkflowSettingsEntryExclusion): WorkflowExclusion {
         const endsOn = WorkflowSettingsEntryMapper.toIsoString(value.endsOn);
-        return {
-            userId: value.userId,
-            ...(value.reason ? { reason: value.reason } : {}),
-            ...(endsOn ? { endsOn } : {})
-        };
+        const exclusion: WorkflowExclusion = { userId: value.userId };
+        if (value.reason) {
+            exclusion.reason = value.reason;
+        }
+        if (endsOn) {
+            exclusion.endsOn = endsOn;
+        }
+        return exclusion;
     }
 
     private static toIsoString(value: unknown): string | null {

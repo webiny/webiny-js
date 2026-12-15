@@ -1,6 +1,8 @@
 import type { ReviewRepository } from "./abstractions/ReviewRepository.js";
 import { Review } from "./Review.js";
-import type { ReviewData, ReviewListMatchParams, ReviewListReadFilter } from "./types.js";
+import type { ReviewData } from "./types.js";
+import type { ReviewListMatchParams } from "./types.js";
+import type { ReviewListReadFilter } from "./types.js";
 
 export class ReviewListQuery {
     private constructor(

@@ -30,7 +30,7 @@ describe("ReviewStepTag", () => {
         expect(label.parentElement?.querySelector("[data-testid='svg-icon']")).not.toBeNull();
     });
 
-    it("shows the tooltip text when the tag receives focus (R264)", async () => {
+    it("shows the tooltip text when the tag receives focus", async () => {
         renderWithAdminUi(
             <ReviewStepTag
                 tag={{ label: "Running", variant: "accent-light", icon: "progress_activity" }}

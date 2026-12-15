@@ -1,26 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { createRequestInput, createReviewContext } from "~tests/api/__helpers/reviewContext.js";
-import {
-    createRequestedReview,
-    createReviewStep,
-    createStartedReview,
-    createWorkflow,
-    expectOk,
-    aiActor,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
+import { createReviewContext } from "~tests/api/__helpers/reviewContext.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { aiActor } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import type { Workflow } from "~/api/domain/workflow/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewModelProvider } from "~/api/domain/review/abstractions/ReviewModelProvider.js";
-import {
-    ReviewEntryMapper,
-    type ReviewEntryValues
-} from "~/api/features/review/shared/ReviewEntryMapper.js";
+import { ReviewEntryMapper } from "~/api/features/review/shared/ReviewEntryMapper.js";
+import { type ReviewEntryValues } from "~/api/features/review/shared/ReviewEntryMapper.js";
 import { RequestReviewUseCase } from "~/api/features/review/RequestReview/index.js";
 import { GetReviewUseCase } from "~/api/features/review/GetReview/index.js";
 import { CancelReviewUseCase } from "~/api/features/review/CancelReview/index.js";
@@ -36,7 +35,7 @@ const createMixedWorkflow = (): Workflow => {
     });
 };
 
-describe("Review currentStepType (D112, R93)", () => {
+describe("Review currentStepType", () => {
     it("is null until the first save prepares the review, then the current step's type", () => {
         const review = createRequestedReview();
 

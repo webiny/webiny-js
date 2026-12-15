@@ -1,13 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { createRequestInput, createReviewContext } from "~tests/api/__helpers/reviewContext.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
+import { createReviewContext } from "~tests/api/__helpers/reviewContext.js";
 import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    createAiIssue,
-    expectOk,
-    otherReviewer,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { createAiIssue } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import { ApproveReviewStepUseCase } from "~/api/features/review/ApproveReviewStep/index.js";
 import { RejectReviewStepUseCase } from "~/api/features/review/RejectReviewStep/index.js";
 import { RequestReviewUseCase } from "~/api/features/review/RequestReview/index.js";
@@ -41,7 +42,7 @@ const setup = async () => {
     };
 };
 
-describe("ApproveReviewStepUseCase issues (R171)", () => {
+describe("ApproveReviewStepUseCase issues", () => {
     it("stores the issues on the approved step and returns them", async () => {
         const { actorInput, approve, read } = await setup();
         const issues = [createAiIssue(), createAiIssue({ fieldPath: null, suggestion: null })];
@@ -99,7 +100,7 @@ describe("ApproveReviewStepUseCase issues (R171)", () => {
     });
 });
 
-describe("RejectReviewStepUseCase issues (R171)", () => {
+describe("RejectReviewStepUseCase issues", () => {
     it("stores the issues on the rejected step and returns them", async () => {
         const { actorInput, reject, read } = await setup();
         const issues = [createAiIssue({ severity: "error", message: "The body is empty." })];
@@ -150,7 +151,7 @@ describe("RejectReviewStepUseCase issues (R171)", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(await read()).toMatchObject({ state: "inProgress" });
         expect((await read()).steps[0].issues).toEqual([]);
         expect(recordedEvents).toEqual([]);

@@ -4,10 +4,13 @@ import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/content
 import type { WorkflowBeforeCreateEventHandler } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
 import { WorkflowModelsBindingCheck } from "~/api/features/Workflows/WorkflowModelsBindingCheck/WorkflowModelsBindingCheck.js";
 import { DisallowUnpublishableModelsOnBeforeCreate } from "~/api/features/Workflows/handlers/DisallowUnpublishableModelsOnBeforeCreate.js";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__handler/context.js";
 import { model as modelDefinition } from "~tests/api/__cms/models.js";
-import { createWorkflowValues, storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { createWorkflowValues } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
 
 const expectedMessage = `Cannot bind a workflow to the model "${modelDefinition.modelId}" because it is marked as unpublishable.`;
 
@@ -36,7 +39,7 @@ describe("Disallow unpublishable models", () => {
         const result = await storeWorkflow(context);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(expectedMessage);
         expect(result.error.data).toEqual(MODELS_ERROR_DATA);
     });
@@ -49,7 +52,7 @@ describe("Disallow unpublishable models", () => {
         const result = await storeWorkflow(context, createWorkflowValues(), created.value.savedOn);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(expectedMessage);
         expect(result.error.data).toEqual(MODELS_ERROR_DATA);
     });
@@ -63,7 +66,7 @@ describe("Disallow unpublishable models", () => {
         );
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe('The model "doesNotExist" does not exist.');
         expect(result.error.data).toEqual(MODELS_ERROR_DATA);
     });
@@ -78,7 +81,7 @@ describe("Disallow unpublishable models", () => {
         const result = await storeWorkflow(await context());
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             `Cannot bind a workflow to the model "${modelDefinition.modelId}" because it is a private model.`
         );
@@ -95,7 +98,7 @@ describe("Disallow unpublishable models", () => {
         const result = await storeWorkflow(await context());
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(singletonMessage);
         expect(result.error.data).toEqual(MODELS_ERROR_DATA);
     });
@@ -113,7 +116,7 @@ describe("Disallow unpublishable models", () => {
         const result = await storeWorkflow(ctx, createWorkflowValues(), created.value.savedOn);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(singletonMessage);
         expect(result.error.data).toEqual(MODELS_ERROR_DATA);
     });
@@ -126,20 +129,20 @@ describe("Disallow unpublishable models", () => {
         expect(result.isOk()).toBe(true);
     });
 
-    it("fails validation, not a throw, for a model the caller cannot access (R38)", async () => {
+    it("fails validation, not a throw, for a model the caller cannot access", async () => {
         const { context } = createContextHandler({ permissions: EDITOR_WITHOUT_MODEL_ACCESS });
 
         const result = await storeWorkflow(await context());
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             `You don't have access to the model "${modelDefinition.modelId}".`
         );
         expect(result.error.data).toEqual(MODELS_ERROR_DATA);
     });
 
-    it("maps a model access failure to a validation error (R38)", async () => {
+    it("maps a model access failure to a validation error", async () => {
         const getModel = {
             execute: async () => Result.fail(new ModelNotAuthorizedError())
         } as unknown as GetModelUseCase.Interface;
@@ -151,7 +154,7 @@ describe("Disallow unpublishable models", () => {
         } as unknown as WorkflowBeforeCreateEventHandler.Event;
 
         await expect(handler.handle(event)).rejects.toMatchObject({
-            code: "Workflows/Workflow/Validation",
+            code: "Workflows/Workflow/ValidationError",
             message: `You don't have access to the model "author".`,
             data: MODELS_ERROR_DATA
         });

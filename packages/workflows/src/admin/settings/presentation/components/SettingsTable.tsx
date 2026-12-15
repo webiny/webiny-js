@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { DataTable } from "@webiny/admin-ui";
 import type { DataTableColumns } from "@webiny/admin-ui";
 import type { DataTableColumnVisibility } from "@webiny/admin-ui";

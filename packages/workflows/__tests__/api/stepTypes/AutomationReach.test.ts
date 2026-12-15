@@ -1,29 +1,27 @@
 import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
-import {
-    abortedTasks,
-    fakeTaskFaults,
-    resetFakeTasks,
-    triggeredTasks
-} from "~tests/api/__helpers/FakeTaskService.js";
-import {
-    AUTOMATION_STEP_ID,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    ARTICLE_MODEL,
-    createReviewStep,
-    createWorkflow,
-    expectOk,
-    NOW,
-    otherReviewer,
-    requester,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
+import { abortedTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { fakeTaskFaults } from "~tests/api/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { triggeredTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
 import type { Actor } from "~/api/domain/review/types.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewStepReacher } from "~/api/features/review/ReviewStepReacher/abstractions.js";
@@ -73,7 +71,7 @@ const createContext = async (overrides: Parameters<typeof registerTestAutomation
 
 const AUTOMATION_ACTOR = ReviewActor.automationFor(requester);
 
-describe("AutomationStepType.reach (R146, R149)", () => {
+describe("AutomationStepType.reach", () => {
     beforeEach(() => {
         resetFakeTasks();
         loggedErrors.length = 0;

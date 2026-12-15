@@ -126,7 +126,7 @@ const runButton = (name: string): HTMLButtonElement => {
     return screen.getByRole("button", { name }) as HTMLButtonElement;
 };
 
-describe("TestRoutingRenderer (R300, R301, R315)", () => {
+describe("TestRoutingRenderer", () => {
     afterEach(() => {
         cleanup();
     });

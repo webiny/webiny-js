@@ -1,29 +1,30 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewNotifier } from "~tests/api/__helpers/RecordingReviewNotifier.js";
-import {
-    POOL_FAILURE_SECRET,
-    StubNotificationRecipients
-} from "~tests/api/__helpers/StubNotificationRecipients.js";
-import {
-    createNotificationReview,
-    EDITORIAL_CHANNEL,
-    LEGAL_CHANNEL
-} from "~tests/api/__helpers/notificationReviews.js";
-import { createUnhandledFact, NOW, requester } from "~tests/api/__helpers/fixtures.js";
+import { POOL_FAILURE_SECRET } from "~tests/api/__helpers/StubNotificationRecipients.js";
+import { StubNotificationRecipients } from "~tests/api/__helpers/StubNotificationRecipients.js";
+import { createNotificationReview } from "~tests/api/__helpers/notificationReviews.js";
+import { EDITORIAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { LEGAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { createUnhandledFact } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepReachedFact } from "~/api/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
 import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/index.js";
 import { ReviewStepReachedNotifications } from "~/api/features/notifications/handlers/ReviewStepReachedNotifications.js";
-import {
-    ListReviewCandidateTeamsUseCase,
-    type ReviewCandidateTeam
-} from "~/api/features/review/ListReviewCandidateTeams/index.js";
+import { ListReviewCandidateTeamsUseCase } from "~/api/features/review/ListReviewCandidateTeams/index.js";
+import { type ReviewCandidateTeam } from "~/api/features/review/ListReviewCandidateTeams/index.js";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 
 const HANDLER_FAILED = "A workflow notification handler failed.";
@@ -109,7 +110,7 @@ const setup = async () => {
     };
 };
 
-describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
+describe("ReviewStepReachedNotifications", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -142,7 +143,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             ]);
         });
 
-        it("uses the channels of the second step when the second step was reached (Review Focus 8)", async () => {
+        it("uses the channels of the second step when the second step was reached", async () => {
             const { handle, notifier } = await setup();
 
             await handle(
@@ -190,7 +191,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             );
         });
 
-        it("names a requester with a blank display name `A user` (R189a)", async () => {
+        it("names a requester with a blank display name `A user`", async () => {
             const { handle, notifier } = await setup();
             const review = createNotificationReview();
             review.createdBy = { ...requester, displayName: "   " };
@@ -202,7 +203,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             );
         });
 
-        it("does not tell a user who reached the step for themselves (R184)", async () => {
+        it("does not tell a user who reached the step for themselves", async () => {
             const { handle, notifier } = await setup();
 
             await handle(createNotificationReview(), createFact({ actor: ANNA, owner: ANNA }));
@@ -210,7 +211,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             expect(notifier.calls).toEqual([]);
         });
 
-        it("still tells the owner when an AI actor with the owner's id reached the step (R184, D58)", async () => {
+        it("still tells the owner when an AI actor with the owner's id reached the step", async () => {
             const { handle, notifier } = await setup();
             const aiActor: Actor = { type: "ai", id: "user-anna", displayName: "AI check" };
 
@@ -225,7 +226,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
         it.each([
             { name: "an AI owner", owner: AI_OWNER },
             { name: "an automation owner", owner: AUTOMATION_OWNER }
-        ])("tells nobody when the owner is $name (R183)", async ({ owner }) => {
+        ])("tells nobody when the owner is $name", async ({ owner }) => {
             const { handle, notifier, recipients } = await setup();
 
             await handle(createNotificationReview(), createFact({ owner, assignment: null }));
@@ -409,7 +410,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             expect(teams.calls).toEqual([]);
         });
 
-        it("drops a pool member who caused the step to be reached (R184)", async () => {
+        it("drops a pool member who caused the step to be reached", async () => {
             const { handle, notifier, recipients } = await setup();
             recipients.pool = [
                 { id: "user-anna", displayName: "Anna", teamIds: [TEAM_LEGAL] },
@@ -423,7 +424,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             ]);
         });
 
-        it("keeps a pool member when an AI actor with their id reached the step (R184)", async () => {
+        it("keeps a pool member when an AI actor with their id reached the step", async () => {
             const { handle, notifier, recipients } = await setup();
             recipients.pool = [{ id: "user-anna", displayName: "Anna", teamIds: [TEAM_LEGAL] }];
             const aiActor: Actor = { type: "ai", id: "user-anna", displayName: "AI check" };
@@ -443,7 +444,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             expect(notifier.calls).toEqual([]);
         });
 
-        it("names a requester with a blank display name `A user` (R189a)", async () => {
+        it("names a requester with a blank display name `A user`", async () => {
             const { handle, notifier, recipients } = await setup();
             recipients.pool = [{ id: "user-anna", displayName: "Anna", teamIds: [TEAM_LEGAL] }];
             const review = createNotificationReview();
@@ -456,7 +457,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             );
         });
 
-        it("logs a failed pool lookup with code and name only and sends nothing (R196)", async () => {
+        it("logs a failed pool lookup with code and name only and sends nothing", async () => {
             const { handle, notifier, recipients } = await setup();
             recipients.mode = "fail";
 
@@ -467,7 +468,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
                 {
                     message: "Could not list the members of the step's teams.",
                     fields: {
-                        errorCode: "Workflows/Workflow/Persistence",
+                        errorCode: "Workflows/Workflow/PersistenceError",
                         errorName: "Error",
                         reviewId: "review-1",
                         stepId: "editorial"
@@ -477,7 +478,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             expect(JSON.stringify(loggedErrors)).not.toContain(POOL_FAILURE_SECRET);
         });
 
-        it("survives a recipient service that throws (R87)", async () => {
+        it("survives a recipient service that throws", async () => {
             const { handle, notifier, recipients } = await setup();
             recipients.mode = "throw";
 
@@ -518,7 +519,7 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
         ]);
     });
 
-    it("survives a notifier that throws (R87, Review Focus 1)", async () => {
+    it("survives a notifier that throws", async () => {
         const { handle, notifier } = await setup();
         notifier.mode = "throw";
 

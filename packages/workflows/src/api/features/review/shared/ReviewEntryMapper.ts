@@ -2,17 +2,16 @@ import { parseIdentifier } from "@webiny/utils";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { WorkflowStepNotification } from "~/api/domain/workflow/types.js";
 import type { AssignmentSource } from "~/api/domain/assignment/types.js";
-import type {
-    AiIssue,
-    AiIssueSeverity,
-    ReviewData,
-    ReviewStep,
-    ReviewStepAssignment,
-    StepRunOutcome,
-    TargetContextAuthor,
-    TargetContextFolder
-} from "~/api/domain/review/types.js";
-import { ActorEntryMapper, type ActorEntryValues } from "~/api/features/shared/ActorEntryMapper.js";
+import type { AiIssue } from "~/api/domain/review/types.js";
+import type { AiIssueSeverity } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewStep } from "~/api/domain/review/types.js";
+import type { ReviewStepAssignment } from "~/api/domain/review/types.js";
+import type { StepRunOutcome } from "~/api/domain/review/types.js";
+import type { TargetContextAuthor } from "~/api/domain/review/types.js";
+import type { TargetContextFolder } from "~/api/domain/review/types.js";
+import { ActorEntryMapper } from "~/api/features/shared/ActorEntryMapper.js";
+import { type ActorEntryValues } from "~/api/features/shared/ActorEntryMapper.js";
 import { ReviewTitleSortKey } from "./ReviewTitleSortKey.js";
 import type { ReviewState } from "~/shared/review/ReviewState.js";
 import type { StepState } from "~/shared/review/StepState.js";
@@ -101,6 +100,10 @@ export interface ReviewEntryValues {
 
 export class ReviewEntryMapper {
     public static toValues(review: ReviewData): ReviewEntryValues {
+        let overriddenBy: ReviewEntryValues["overriddenBy"] = null;
+        if (review.overriddenBy) {
+            overriddenBy = ActorEntryMapper.toEntry(review.overriddenBy);
+        }
         return {
             workflowId: review.workflowId,
             model: review.model,
@@ -129,9 +132,7 @@ export class ReviewEntryMapper {
             steps: review.steps.map(step => ReviewEntryMapper.stepToEntry(step)),
             requester: ActorEntryMapper.toEntry(review.createdBy),
             cancelledBy: review.cancelledBy ? ActorEntryMapper.toEntry(review.cancelledBy) : null,
-            overriddenBy: review.overriddenBy
-                ? ActorEntryMapper.toEntry(review.overriddenBy)
-                : null,
+            overriddenBy,
             overriddenOn: review.overriddenOn ?? null,
             lastChangedOn: review.lastChangedOn
         };
@@ -185,6 +186,15 @@ export class ReviewEntryMapper {
     }
 
     private static stepToEntry(step: ReviewStep): ReviewEntryStep {
+        let assignment: ReviewEntryStep["assignment"] = null;
+        if (step.assignment) {
+            assignment = {
+                source: step.assignment.source,
+                ruleId: step.assignment.ruleId ?? null,
+                reason: step.assignment.reason || null,
+                by: step.assignment.by ? ActorEntryMapper.toEntry(step.assignment.by) : null
+            };
+        }
         return {
             id: step.id,
             title: step.title,
@@ -199,14 +209,7 @@ export class ReviewEntryMapper {
             pickedUserId: step.pickedUserId,
             candidateTeamIds: [...step.candidateTeamIds],
             assignmentSource: step.assignmentSource,
-            assignment: step.assignment
-                ? {
-                      source: step.assignment.source,
-                      ruleId: step.assignment.ruleId ?? null,
-                      reason: step.assignment.reason || null,
-                      by: step.assignment.by ? ActorEntryMapper.toEntry(step.assignment.by) : null
-                  }
-                : null,
+            assignment,
             reachedOn: step.reachedOn,
             startedOn: step.startedOn,
             finishedOn: step.finishedOn,
@@ -228,11 +231,15 @@ export class ReviewEntryMapper {
     }
 
     private static stepFromEntry(step: ReviewEntryStep): ReviewStep {
+        const description: Pick<ReviewStep, "description"> = {};
+        if (step.description) {
+            description.description = step.description;
+        }
         return {
             id: step.id,
             title: step.title,
             color: step.color ?? "",
-            ...(step.description ? { description: step.description } : {}),
+            ...description,
             type: step.type,
             notifications: (step.notifications ?? []).map(notification => ({
                 id: notification.id
@@ -272,12 +279,17 @@ export class ReviewEntryMapper {
             return null;
         }
         const by = ActorEntryMapper.fromEntry(value.by);
-        return {
-            source: value.source as AssignmentSource,
-            ...(value.ruleId ? { ruleId: value.ruleId } : {}),
-            ...(value.reason ? { reason: value.reason } : {}),
-            ...(by ? { by } : {})
-        };
+        const assignment: ReviewStepAssignment = { source: value.source as AssignmentSource };
+        if (value.ruleId) {
+            assignment.ruleId = value.ruleId;
+        }
+        if (value.reason) {
+            assignment.reason = value.reason;
+        }
+        if (by) {
+            assignment.by = by;
+        }
+        return assignment;
     }
 
     private static toIsoString(value: unknown): string | null {

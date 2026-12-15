@@ -66,7 +66,6 @@ export interface ReviewListRowVm {
     lastChange: string;
     contentTypeLabel: string | null;
     contentTypeIcon: React.ReactNode;
-    contentTypeApp: string;
     contentUrl: string | null;
     highlighted: boolean;
     actions: TargetReviewActionVm[];

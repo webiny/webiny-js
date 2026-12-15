@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { createRequestedReview, expectOk, toSaveData } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import { inReviewData } from "~tests/api/__helpers/routingSeeds.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 
-describe("ReviewRepository.listInReviewByOwners (R115)", () => {
+describe("ReviewRepository.listInReviewByOwners", () => {
     it("lists the active in-review reviews of the owners, in every namespace", async () => {
         const { context } = await createContextHandler();
         const reviews = context.container.resolve(ReviewRepository);

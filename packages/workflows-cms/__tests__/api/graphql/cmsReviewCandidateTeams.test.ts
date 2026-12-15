@@ -191,7 +191,7 @@ const createScenario = async () => {
     return { admin, entry, unreviewedEntry, review };
 };
 
-describe("CMS review candidateTeams (R208, Q7)", () => {
+describe("CMS review candidateTeams", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -242,7 +242,7 @@ describe("CMS review candidateTeams (R208, Q7)", () => {
         expect(result.listCmsEntryReviews.data[0].review.steps).toEqual([EXPECTED_STEP]);
     });
 
-    it("reads the team names of every row of a review list with one team list (Q79)", async () => {
+    it("reads the team names of every row of a review list with one team list", async () => {
         const { admin } = await createScenario();
         for (const name of ["Cid", "Dee"]) {
             await requestEntryReview(admin, await createAuthorEntry(admin, { name }));

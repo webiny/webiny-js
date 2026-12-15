@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { RoutingConditionsCheck } from "~/api/domain/routing/RoutingConditionsCheck.js";
 import type { RoutingRuleConditions } from "~/api/domain/workflow/types.js";
 import type { RoutingRuleFacts } from "~/api/domain/routing/types.js";
@@ -15,7 +17,7 @@ const folder = (id: string, includeDescendants: boolean, type = "cms:article") =
     return { id, type, includeDescendants };
 };
 
-describe("RoutingConditionsCheck.failed (R289)", () => {
+describe("RoutingConditionsCheck.failed", () => {
     it("names nothing for a rule without conditions and for conditions that hold", () => {
         expect(RoutingConditionsCheck.of({}).failed(FACTS)).toEqual([]);
         expect(
@@ -105,7 +107,7 @@ describe("RoutingConditionsCheck.failed (R289)", () => {
     });
 });
 
-describe("RoutingConditionsCheck.matches (spec 6, R113)", () => {
+describe("RoutingConditionsCheck.matches", () => {
     it("matches a rule without conditions", () => {
         expect(RoutingConditionsCheck.of({}).matches(FACTS)).toBe(true);
     });

@@ -20,7 +20,7 @@ const createContainer = (): Container => {
     return container;
 };
 
-describe("WorkflowSettingsServicesFeature (R317, R354)", () => {
+describe("WorkflowSettingsServicesFeature", () => {
     it("registers the settings gateway and repository as singletons", () => {
         const container = createContainer();
 

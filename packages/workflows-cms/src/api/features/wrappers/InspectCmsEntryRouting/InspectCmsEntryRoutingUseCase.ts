@@ -4,10 +4,8 @@ import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/Cur
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { InspectRoutingUseCase } from "@webiny/workflows/api/features/routing/InspectRouting/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
-import {
-    WorkflowPersistenceError,
-    WorkflowValidationError
-} from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsFolderType } from "~/shared/CmsFolderType.js";
 import { InspectCmsEntryRoutingUseCase as UseCase } from "./abstractions.js";
@@ -42,13 +40,15 @@ class InspectCmsEntryRoutingUseCaseImpl implements UseCase.Interface {
         }
         const folderId = input.folderId && input.folderId !== ROOT_FOLDER ? input.folderId : null;
 
+        let folder: { id: string; type: string } | null = null;
+        if (folderId) {
+            folder = { id: folderId, type: CmsFolderType.forModel(modelId).toString() };
+        }
         return this.inspectRouting.execute({
             stepConfig: input.stepConfig,
             model: input.model,
             requesterId: input.requesterId,
-            folder: folderId
-                ? { id: folderId, type: CmsFolderType.forModel(modelId).toString() }
-                : null,
+            folder,
             now: new Date()
         });
     }

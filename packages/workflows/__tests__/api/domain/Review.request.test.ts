@@ -1,23 +1,24 @@
-import { describe, expect, it } from "vitest";
-import { Review, type ReviewRequestParams } from "~/api/domain/review/Review.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { Review } from "~/api/domain/review/Review.js";
+import { type ReviewRequestParams } from "~/api/domain/review/Review.js";
 import type { Actor } from "~/api/domain/review/types.js";
-import {
-    aiActor,
-    ARTICLE_MODEL,
-    createRequestedReview,
-    createStartedReview,
-    createWorkflow,
-    expectOk,
-    NOW,
-    OTHER_TEAM_ID,
-    otherReviewer,
-    poolOutcomeRecord,
-    poolResolution,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
+import { aiActor } from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { poolOutcomeRecord } from "~tests/api/__helpers/fixtures.js";
+import { poolResolution } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
 import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
@@ -118,7 +119,7 @@ describe("Review.request", () => {
             requestParams({ picks: [{ stepId: "missing", userId: reviewer.id }] })
         );
         expect(unknownStep.isFail()).toBe(true);
-        expect(unknownStep.error.code).toBe("Workflows/Review/Validation");
+        expect(unknownStep.error.code).toBe("Workflows/Review/ValidationError");
         expect(unknownStep.error.message).toBe(
             'Step "missing" does not exist in workflow "Article review".'
         );
@@ -143,7 +144,7 @@ describe("Review.request", () => {
         );
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(result.error.message).toBe('Step "Legal review" has more than one pick.');
     });
 
@@ -151,7 +152,7 @@ describe("Review.request", () => {
         const result = Review.request(requestParams({ model: "cms.other" }));
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(result.error.message).toBe(
             'The workflow "Article review" is not bound to the model "cms.other".'
         );
@@ -161,7 +162,7 @@ describe("Review.request", () => {
         const result = Review.request(requestParams({ workflow: createWorkflow({ steps: [] }) }));
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
         expect(result.error.message).toBe('The workflow "Article review" has no steps.');
     });
 });
@@ -436,7 +437,7 @@ describe("Review.takeOver", () => {
         ]);
     });
 
-    it("puts an explicit notifyPreviousOwner true and false on the fact (D111)", () => {
+    it("puts an explicit notifyPreviousOwner true and false on the fact", () => {
         const notified = createStartedReview();
         const silent = createStartedReview();
 
@@ -459,7 +460,7 @@ describe("Review.takeOver", () => {
         ]);
     });
 
-    it("counts an undefined notifyPreviousOwner as true and never stores the flag (R185)", () => {
+    it("counts an undefined notifyPreviousOwner as true and never stores the flag", () => {
         const review = createStartedReview();
 
         const result = review.takeOver({

@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { UnpublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/index.js";
 import { RepublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/RepublishEntry/index.js";
@@ -8,20 +12,22 @@ import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { MoveEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
-import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { getAuthorModel } from "~tests/api/__helpers/entries.js";
 import { createTestContext } from "~tests/api/__helpers/testContext.js";
-import { CMS_PUBLISHER, WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { CMS_PUBLISHER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import { failGetBoundWorkflow } from "~tests/api/__helpers/FailingGetBoundWorkflow.js";
 import { failGetActiveTargetReview } from "~tests/api/__helpers/FailingGetActiveTargetReview.js";
 import { failListTargetReviews } from "~tests/api/__helpers/FailingListTargetReviews.js";
-import {
-    approveEntryReview,
-    cancelEntryReview,
-    readEntry,
-    rejectEntryReview,
-    requestEntryReview
-} from "~tests/api/__helpers/engine.js";
+import { approveEntryReview } from "~tests/api/__helpers/engine.js";
+import { cancelEntryReview } from "~tests/api/__helpers/engine.js";
+import { readEntry } from "~tests/api/__helpers/engine.js";
+import { rejectEntryReview } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 
 const WITHOUT_FORCE_PUBLISH = { permissions: [...CMS_PUBLISHER, WORKFLOWS_EDITOR] };
 
@@ -57,14 +63,14 @@ beforeEach(() => {
     engineCalls.length = 0;
 });
 
-describe("CMS publish rule (D79, D121)", () => {
+describe("CMS publish rule", () => {
     it("blocks publishing when the review lookup fails (fail closed)", async () => {
         const context = await createTestContext({ legacyPlugins: [failGetActiveTargetReview] });
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
         const blocked = await publish(context, entry);
 
-        expect(blocked.error.code).toBe("Workflows/Review/Persistence");
+        expect(blocked.error.code).toBe("Workflows/Review/PersistenceError");
     });
 
     it("blocks publishing after the review was cancelled", async () => {
@@ -119,7 +125,7 @@ describe("CMS publish rule (D79, D121)", () => {
         expect(rejectedResult.error.data).toMatchObject({ reviewState: "rejected" });
     });
 
-    it("publishes an approved revision and republishes it after unpublishing (D121)", async () => {
+    it("publishes an approved revision and republishes it after unpublishing", async () => {
         const context = await createTestContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await approveEntryReview(context, await requestEntryReview(context, entry));
@@ -143,7 +149,7 @@ describe("CMS publish rule (D79, D121)", () => {
         const blocked = await publish(context, entry);
 
         expect(blocked.isFail()).toBe(true);
-        expect(blocked.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(blocked.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
     it("refuses creating as published on a bound model without force publish", async () => {
@@ -206,7 +212,7 @@ describe("CMS publish rule (D79, D121)", () => {
         expect(engineCalls).not.toContain("GetActiveTargetReview");
     });
 
-    it("ignores private models such as Website Builder pages (R52)", async () => {
+    it("ignores private models such as Website Builder pages", async () => {
         const context = await createTestContext({
             privateModel: true,
             withWorkflow: false,
@@ -234,7 +240,7 @@ const update = async (context: CmsContext, revisionId: string, params: UpdatePar
     });
 };
 
-describe("CMS republish rule (D79, R53)", () => {
+describe("CMS republish rule", () => {
     it("refuses to republish an unreviewed draft on a bound model", async () => {
         const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
@@ -299,7 +305,7 @@ describe("CMS republish rule (D79, R53)", () => {
     });
 });
 
-describe("CMS move rule (D84)", () => {
+describe("CMS move rule", () => {
     it("blocks moving while a review is in progress and allows it after cancel", async () => {
         const context = await createTestContext();
         const entry = await createAuthorEntry(context, { name: "Ann", folderId: "folder-1" });
@@ -318,7 +324,7 @@ describe("CMS move rule (D84)", () => {
         expect(await readFolderId(context, entry.id)).toBe("folder-2");
     });
 
-    it("does not exempt the move rule from the bypass (D84, R150)", async () => {
+    it("does not exempt the move rule from the bypass", async () => {
         const context = await createTestContext();
         const entry = await createAuthorEntry(context, { name: "Ann", folderId: "folder-1" });
         await requestEntryReview(context, entry);
@@ -355,7 +361,7 @@ describe("CMS move rule (D84)", () => {
         expect(moved.isOk()).toBe(true);
     });
 
-    it("blocks a move while another revision of the entry is in review (R55)", async () => {
+    it("blocks a move while another revision of the entry is in review", async () => {
         const context = await createTestContext();
         const first = await createAuthorEntry(context, { name: "Ann", folderId: "folder-1" });
         const model = await getAuthorModel(context);
@@ -381,7 +387,7 @@ describe("CMS move rule (D84)", () => {
 
         const blocked = await move(context, entry, "folder-2");
 
-        expect(blocked.error.code).toBe("Workflows/Review/Persistence");
+        expect(blocked.error.code).toBe("Workflows/Review/PersistenceError");
     });
 
     it("blocks a move when the binding lookup fails (fail closed, A38)", async () => {
@@ -393,10 +399,10 @@ describe("CMS move rule (D84)", () => {
 
         const blocked = await move(context, entry, "folder-2");
 
-        expect(blocked.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(blocked.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
-    it("blocks a folder change through update while another revision is in review (R55, A24)", async () => {
+    it("blocks a folder change through update while another revision is in review", async () => {
         const context = await createTestContext();
         const first = await createAuthorEntry(context, { name: "Ann", folderId: "folder-1" });
         const model = await getAuthorModel(context);

@@ -1,14 +1,20 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewNotifier } from "~tests/api/__helpers/RecordingReviewNotifier.js";
-import {
-    createNotificationReview,
-    EDITORIAL_CHANNEL
-} from "~tests/api/__helpers/notificationReviews.js";
-import { createUnhandledFact, NOW, requester, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { createNotificationReview } from "~tests/api/__helpers/notificationReviews.js";
+import { EDITORIAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { createUnhandledFact } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewApprovedFact } from "~/api/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
@@ -43,7 +49,7 @@ const setup = async () => {
     };
 };
 
-describe("ReviewApprovedNotifications (R181, R183, R184, R189)", () => {
+describe("ReviewApprovedNotifications", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -74,7 +80,7 @@ describe("ReviewApprovedNotifications (R181, R183, R184, R189)", () => {
         ]);
     });
 
-    it("tells the requester when an AI or an automation approved (R184, D58)", async () => {
+    it("tells the requester when an AI or an automation approved", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ actor: AI_ACTOR }));
@@ -85,7 +91,7 @@ describe("ReviewApprovedNotifications (R181, R183, R184, R189)", () => {
         ]);
     });
 
-    it("does not tell a user who approves as the requester (R184)", async () => {
+    it("does not tell a user who approves as the requester", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ actor: requester }));
@@ -109,7 +115,7 @@ describe("ReviewApprovedNotifications (R181, R183, R184, R189)", () => {
         ]);
     });
 
-    it("survives a notifier that throws (R87, Review Focus 1)", async () => {
+    it("survives a notifier that throws", async () => {
         const { handle, notifier } = await setup();
         notifier.mode = "throw";
 

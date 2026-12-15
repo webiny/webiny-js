@@ -31,9 +31,7 @@ export class FakeListTeams implements ListTeamsUseCase.Interface {
     ): Promise<Result<Team[], ListTeamsUseCase.Error>> {
         this.calls.push({
             input: structuredClone(input),
-            authorizationEnabled: this.identityContext
-                ? this.identityContext.isAuthorizationEnabled()
-                : null
+            authorizationEnabled: this.identityContext?.isAuthorizationEnabled() ?? null
         });
         if (this.failuresLeft > 0) {
             this.failuresLeft -= 1;

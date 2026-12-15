@@ -1,8 +1,6 @@
 import type { Container } from "@webiny/di";
-import {
-    TaskDataStatus,
-    type TaskService
-} from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
+import { type TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { GetTaskUseCase } from "@webiny/background-tasks/api/features/GetTask/index.js";
 import { Result } from "@webiny/feature/api";
 import { BackgroundTaskPersistenceError } from "@webiny/background-tasks/api/domain/errors.js";

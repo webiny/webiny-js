@@ -37,22 +37,22 @@ beforeEach(() => {
 
 const setupWithoutWorkflow = (appKind: "cms" | "wb" = "cms") => {
     const setup = createEditorPresenterSetup({ appKind });
-    const row =
-        appKind === "cms"
-            ? createWorkflowModelRow({ workflow: null })
-            : createWorkflowModelRow({
-                  model: "wb.page",
-                  modelId: "page",
-                  name: "Pages",
-                  workflow: null
-              });
+    let row = createWorkflowModelRow({ workflow: null });
+    if (appKind !== "cms") {
+        row = createWorkflowModelRow({
+            model: "wb.page",
+            modelId: "page",
+            name: "Pages",
+            workflow: null
+        });
+    }
     setup.listWorkflowModels.execute.mockResolvedValue(
         Result.ok(createWorkflowModelPage({ rows: [row] }))
     );
     return setup;
 };
 
-describe("WorkflowEditorPresenter: create a workflow (R276, R280)", () => {
+describe("WorkflowEditorPresenter: create a workflow", () => {
     it("starts a draft named {Model} review that is dirty and has no steps", async () => {
         const { presenter, params, panel } = setupWithoutWorkflow();
         await presenter.init(params);
@@ -100,7 +100,7 @@ describe("WorkflowEditorPresenter: create a workflow (R276, R280)", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: add a step (R269, R270, R272)", () => {
+describe("WorkflowEditorPresenter: add a step", () => {
     it("adds a new step of an addable type at the index and returns its id", async () => {
         const { presenter, params } = createEditorPresenterSetup();
         await presenter.init(params);
@@ -150,7 +150,7 @@ describe("WorkflowEditorPresenter: add a step (R269, R270, R272)", () => {
         expect(presenter.vm.openStepId).toBeNull();
     });
 
-    it("refuses a type that is not addable and changes nothing (R269, Review Focus 5)", async () => {
+    it("refuses a type that is not addable and changes nothing", async () => {
         const { presenter, params, listAutomationDefinitions, listStepTypes } =
             createEditorPresenterSetup();
         listAutomationDefinitions.execute.mockResolvedValue(Result.ok([]));
@@ -188,7 +188,7 @@ describe("WorkflowEditorPresenter: add a step (R269, R270, R272)", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: type picker (D122, QBZ-97)", () => {
+describe("WorkflowEditorPresenter: type picker", () => {
     it("opens at an index with every type as People, Automation, AI and why one is disabled", async () => {
         const { presenter, params, listAutomationDefinitions } = createEditorPresenterSetup();
         listAutomationDefinitions.execute.mockResolvedValue(Result.ok([]));
@@ -382,7 +382,7 @@ describe("WorkflowEditorPresenter: move, update and delete a step", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: the step cards (R234, R269, R270, R275)", () => {
+describe("WorkflowEditorPresenter: the step cards", () => {
     it("builds a render-ready card with the team name resolved", async () => {
         const { presenter, params } = createEditorPresenterSetup();
         await presenter.init(params);
@@ -444,7 +444,7 @@ describe("WorkflowEditorPresenter: the step cards (R234, R269, R270, R275)", () 
         expect(presenter.isStepReadOnly("x")).toBe(true);
     });
 
-    it("shows an AI step read-only with the licence warning when the AI editor does not exist (QBZ-47)", async () => {
+    it("shows an AI step read-only with the licence warning when the AI editor does not exist", async () => {
         const { presenter, params, getWorkflow, listStepTypes } = createEditorPresenterSetup();
         listStepTypes.execute.mockResolvedValue(
             Result.ok(
@@ -491,7 +491,7 @@ describe("WorkflowEditorPresenter: the step cards (R234, R269, R270, R275)", () 
     });
 });
 
-describe("WorkflowEditorPresenter: the open step (R284)", () => {
+describe("WorkflowEditorPresenter: the open step", () => {
     const withTwoModels = async () => {
         const setup = createEditorPresenterSetup();
         setup.listWorkflowModels.execute.mockResolvedValue(
@@ -658,7 +658,7 @@ describe("WorkflowEditorPresenter: edits not yet applied from the open drawer (l
     });
 });
 
-describe("WorkflowEditorPresenter.getNamespace (R284)", () => {
+describe("WorkflowEditorPresenter.getNamespace", () => {
     it("is the open CMS model's namespace", async () => {
         const { presenter, params } = createEditorPresenterSetup();
         await presenter.init(params);
@@ -684,7 +684,7 @@ describe("WorkflowEditorPresenter.getNamespace (R284)", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: AI tool that changes content (R283)", () => {
+describe("WorkflowEditorPresenter: AI tool that changes content", () => {
     const aiWorkflow = () => {
         return createEditorWorkflow({
             steps: [

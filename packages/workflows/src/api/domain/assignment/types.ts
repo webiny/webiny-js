@@ -1,9 +1,7 @@
-import type {
-    Actor,
-    ReviewData,
-    ReviewStep,
-    ReviewViewerFlags
-} from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewStep } from "~/api/domain/review/types.js";
+import type { ReviewViewerFlags } from "~/api/domain/review/types.js";
 
 export type AssignmentRecordKind = "outcome" | "skip";
 

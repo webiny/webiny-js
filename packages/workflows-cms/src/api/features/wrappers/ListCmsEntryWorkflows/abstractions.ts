@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { Workflow } from "@webiny/workflows/api/domain/workflow/types.js";
 import type { WorkflowsNotAuthenticatedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import type { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";

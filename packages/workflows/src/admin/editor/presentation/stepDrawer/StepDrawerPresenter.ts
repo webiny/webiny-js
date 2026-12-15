@@ -237,9 +237,10 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
 
         const colourUnchanged = this.getFieldText("color") === step.color;
-        const colourValid = colourUnchanged
-            ? true
-            : await form.field("color").validate({ force: true });
+        let colourValid = true;
+        if (!colourUnchanged) {
+            colourValid = await form.field("color").validate({ force: true });
+        }
         if (this.step === null) {
             return;
         }

@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import { AutomationSettings } from "~/api/domain/automation/AutomationSettings.js";
 import { TestAutomationDefinition } from "~tests/api/__helpers/TestAutomationDefinition.js";
 
 const settingsSchema = new TestAutomationDefinition().settingsSchema;
 
-describe("AutomationSettings.parse (R133, R137)", () => {
+describe("AutomationSettings.parse", () => {
     it("returns the parsed settings with defaults applied", () => {
         const result = AutomationSettings.parse(settingsSchema, {});
 
@@ -48,7 +50,7 @@ describe("AutomationSettings.parse (R133, R137)", () => {
     });
 });
 
-describe("AutomationSettings.issueIn (R267)", () => {
+describe("AutomationSettings.issueIn", () => {
     it("returns the parsed settings with defaults applied", () => {
         const { settingsSchema } = new TestAutomationDefinition();
 

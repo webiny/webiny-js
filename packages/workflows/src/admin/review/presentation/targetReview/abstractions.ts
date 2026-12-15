@@ -112,7 +112,6 @@ export interface ITargetReviewViewModel {
     isForcePublish: boolean;
     allowsScheduling: boolean;
     publishDisabledReason: string | null;
-    moveDisabledReason: string | null;
     reviewId: string | null;
     openAction: TargetReviewOpenAction | null;
     busy: boolean;

@@ -18,7 +18,8 @@ import { ListWorkflowTeamsUseCase } from "~/api/features/config/ListWorkflowTeam
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 import { ListReviewCandidateTeamsUseCase } from "~/api/features/review/ListReviewCandidateTeams/index.js";
 import { ListReviewsAcrossAppsUseCase } from "~/api/features/review/ListReviewsAcrossApps/index.js";
-import type { WorkflowExclusion, WorkflowSettingsInput } from "~/api/domain/settings/types.js";
+import type { WorkflowExclusion } from "~/api/domain/settings/types.js";
+import type { WorkflowSettingsInput } from "~/api/domain/settings/types.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 interface GetSettingsArgs {
@@ -87,19 +88,20 @@ interface ListUsersArgs extends ListSearchArgs {
 }
 
 const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettingsInput => {
-    return {
-        ...(input.exclusions
-            ? {
-                  exclusions: input.exclusions.map((exclusion): WorkflowExclusion => {
-                      return {
-                          userId: exclusion.userId,
-                          ...(exclusion.reason ? { reason: exclusion.reason } : {}),
-                          ...(exclusion.endsOn ? { endsOn: exclusion.endsOn } : {})
-                      };
-                  })
-              }
-            : {})
-    };
+    const settings: WorkflowSettingsInput = {};
+    if (input.exclusions) {
+        settings.exclusions = input.exclusions.map((exclusion): WorkflowExclusion => {
+            const mapped: WorkflowExclusion = { userId: exclusion.userId };
+            if (exclusion.reason) {
+                mapped.reason = exclusion.reason;
+            }
+            if (exclusion.endsOn) {
+                mapped.endsOn = exclusion.endsOn;
+            }
+            return mapped;
+        });
+    }
+    return settings;
 };
 
 const SHARED_TYPE_DEFS = `

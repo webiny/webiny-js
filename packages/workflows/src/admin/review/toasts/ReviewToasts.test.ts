@@ -68,7 +68,7 @@ describe("ReviewToasts", () => {
         expect(input.title).toBe("Took over “Draft check”");
     });
 
-    it("follows the success toast with a fixed warning when the content was not updated (R266)", () => {
+    it("follows the success toast with a fixed warning when the content was not updated", () => {
         toasts.show({
             kind: "approved",
             stepTitle: "Draft check",

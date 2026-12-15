@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { CmsEntryMeta } from "@webiny/api-headless-cms/types/index.js";
 import type { Workflow } from "~/api/domain/workflow/types.js";
 import type { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";

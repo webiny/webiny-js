@@ -9,7 +9,8 @@ import type { SaveFailure } from "./WorkflowSaveFailure.js";
 import type { ValidationFailure } from "./WorkflowSaveFailure.js";
 import type { SaveBannerState } from "./SaveBannerState.js";
 import { observableRef } from "mobx";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { DeleteWorkflowUseCase } from "~/admin/editor/useCases/deleteWorkflow/abstractions.js";
 import { GetWorkflowUseCase } from "~/admin/editor/useCases/getWorkflow/abstractions.js";
@@ -237,10 +238,10 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             errors.name !== null || errors.steps !== null || errors.stepErrors.length > 0;
         this.applyClientErrors(errors);
         if (invalid) {
-            const message =
-                errors.stepErrors.length > 0
-                    ? "Fix the highlighted steps before saving."
-                    : "Fix the highlighted fields before saving.";
+            let message = "Fix the highlighted fields before saving.";
+            if (errors.stepErrors.length > 0) {
+                message = "Fix the highlighted steps before saving.";
+            }
             this.toasts.error(message);
             return;
         }
@@ -456,9 +457,10 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
 
     isStepReadOnly(stepId: string): boolean {
         const step = this.getStep(stepId);
-        return step === null
-            ? false
-            : StepType.from(step.type, this.options.vm.stepTypes.items).isReadOnly();
+        if (step === null) {
+            return false;
+        }
+        return StepType.from(step.type, this.options.vm.stepTypes.items).isReadOnly();
     }
 
     isSaving(): boolean {

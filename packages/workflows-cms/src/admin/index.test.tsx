@@ -248,7 +248,7 @@ describe("CmsWorkflows composition", () => {
         );
     });
 
-    it("registers the CMS editor gateway under the shared token and the CMS editor adapter with the flag on (R347)", () => {
+    it("registers the CMS editor gateway under the shared token and the CMS editor adapter with the flag on", () => {
         const container = createContainer(true);
 
         render(
@@ -318,7 +318,7 @@ describe("CmsWorkflows composition", () => {
         expect(container.resolveAll(WorkflowEditorAppGateway)).toEqual([]);
     });
 
-    it("routes the editor by app only after the render: cms to the CMS gateway, wb to the other app (R349, R362)", async () => {
+    it("routes the editor by app only after the render: cms to the CMS gateway, wb to the other app", async () => {
         const container = createContainer(true);
         WorkflowEditorRepositoryFeature.register(container);
         const wbGateway = createFakeEditorAppGateway("wb");
@@ -378,7 +378,7 @@ describe("CmsWorkflows composition", () => {
         );
         expect(vi.mocked(client.execute)).not.toHaveBeenCalled();
     });
-    it("registers CmsReviewGateway itself under the shared token only with the flag on (R358)", () => {
+    it("registers CmsReviewGateway itself under the shared token only with the flag on", () => {
         const enabled = createContainer(true);
         const disabled = createContainer(false);
 
@@ -399,7 +399,7 @@ describe("CmsWorkflows composition", () => {
         expect(disabled.resolveAll(ReviewAppGateway)).toEqual([]);
     });
 
-    it("routes CMS namespaces to the CMS gateway and the page namespace to the other app, built after the render (Review Focus 10, R362)", async () => {
+    it("routes CMS namespaces to the CMS gateway and the page namespace to the other app, built after the render", async () => {
         const container = createContainer(true);
         ReviewServicesFeature.register(container);
         const wbStub = createFakeReviewAppGateway("wb", ["wb.page"]);

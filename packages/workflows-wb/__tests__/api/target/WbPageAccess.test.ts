@@ -1,21 +1,22 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createPage } from "~tests/api/__helpers/pages.js";
-import {
-    createApiKeyIdentity,
-    NOBODY,
-    READER,
-    WB_DELETE_ONLY,
-    WB_DELETER,
-    WB_OWN_DELETER,
-    WB_OWN_WRITER,
-    WB_READER,
-    WB_WRITE_ONLY,
-    WB_WRITER,
-    WRITER
-} from "~tests/api/__helpers/identities.js";
+import { createApiKeyIdentity } from "~tests/api/__helpers/identities.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { WB_DELETE_ONLY } from "~tests/api/__helpers/identities.js";
+import { WB_DELETER } from "~tests/api/__helpers/identities.js";
+import { WB_OWN_DELETER } from "~tests/api/__helpers/identities.js";
+import { WB_OWN_WRITER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITE_ONLY } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { WRITER } from "~tests/api/__helpers/identities.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";
@@ -69,7 +70,7 @@ describe("WB page reading and access", () => {
         expect(await nobody.access.canWriteAnyPage()).toBe(false);
     });
 
-    it("needs read access to write and delete access to delete (R82, D134)", async () => {
+    it("needs read access to write and delete access to delete", async () => {
         const page = await createPage(await createUserContext(), { title: "Page A" });
         const writeOnly = await createAccess(WRITER, WB_WRITE_ONLY);
         const deleter = await createAccess(WRITER, WB_DELETER);
@@ -159,7 +160,7 @@ describe("WB page reading and access", () => {
         expect(await deleteOnly.access.canDelete(deleteOnlyTarget!)).toBe(false);
     });
 
-    it("lets an own-only delete permission pass the entity-level delete check (R86)", async () => {
+    it("lets an own-only delete permission pass the entity-level delete check", async () => {
         const own = await createAccess(WRITER, WB_OWN_DELETER);
         const writer = await createAccess(WRITER, WB_WRITER);
 

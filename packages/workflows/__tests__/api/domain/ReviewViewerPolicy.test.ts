@@ -1,38 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 import { Review } from "~/api/domain/review/Review.js";
-import {
-    aiActor,
-    ARTICLE_MODEL,
-    createRequestedReview,
-    createStartedReview,
-    createWorkflow,
-    expectOk,
-    NOW,
-    OTHER_TEAM_ID,
-    otherReviewer,
-    poolResolution,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer,
-    targetContext,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
-import {
-    AUTOMATION_STEP_ID,
-    createFailedAutomationReview,
-    createPendingAutomationReview,
-    createRunningAutomationReview,
-    automationActor
-} from "~tests/api/__helpers/stepRunReviews.js";
+import { aiActor } from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { poolResolution } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { createFailedAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createPendingAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
 import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
-import type {
-    Actor,
-    ReviewData,
-    ReviewPermissionViewer,
-    ReviewViewer,
-    ReviewViewerFlags
-} from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewPermissionViewer } from "~/api/domain/review/types.js";
+import type { ReviewViewer } from "~/api/domain/review/types.js";
+import type { ReviewViewerFlags } from "~/api/domain/review/types.js";
 
 describe("ReviewViewerPolicy: target access", () => {
     const ALL_TRUE: ReviewViewerFlags = {
@@ -240,7 +236,7 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             });
         });
 
-        it("lets the requester cancel, but not start, their own review (D25)", () => {
+        it("lets the requester cancel, but not start, their own review", () => {
             expect(flagsOf(awaitingReview(), viewerOf(requester))).toEqual({
                 ...NO_FLAGS,
                 canCancel: true
@@ -251,7 +247,7 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             expect(flagsOf(awaitingReview(), outsiderOf())).toEqual(NO_FLAGS);
         });
 
-        it("lets reassign holders cancel and reassign (D33, D54)", () => {
+        it("lets reassign holders cancel and reassign", () => {
             expect(flagsOf(awaitingReview(), outsiderOf(REASSIGN))).toEqual({
                 ...NO_FLAGS,
                 canCancel: true,
@@ -267,7 +263,7 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             });
         });
 
-        it("lets the owner approve or reject, and another candidate take over (D32)", () => {
+        it("lets the owner approve or reject, and another candidate take over", () => {
             const data = inReviewReview();
 
             expect(flagsOf(data, viewerOf(reviewer))).toEqual({
@@ -281,7 +277,7 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             });
         });
 
-        it("offers no take over or reassign on an AI step (D9, D33)", () => {
+        it("offers no take over or reassign on an AI step", () => {
             const data = aiOwnedReview();
 
             expect(flagsOf(data, viewerOf(otherReviewer, { permissions: REASSIGN }))).toEqual({
@@ -294,7 +290,7 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             });
         });
 
-        it("lets an AI owner decide, though it carries the requester's id (D58)", () => {
+        it("lets an AI owner decide, though it carries the requester's id", () => {
             const data = aiOwnedReview();
 
             expect(flagsOf(data, viewerOf(aiActor))).toEqual({
@@ -316,7 +312,7 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             });
         });
 
-        it("lets the requester restart a failed step, and cancel the review (D34)", () => {
+        it("lets the requester restart a failed step, and cancel the review", () => {
             expect(flagsOf(failedReview(), viewerOf(requester))).toEqual({
                 ...NO_FLAGS,
                 canCancel: true,
@@ -324,7 +320,7 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             });
         });
 
-        it("lets reassign holders and full access restart a failed step (D34, D54)", () => {
+        it("lets reassign holders and full access restart a failed step", () => {
             const expected = { ...NO_FLAGS, canCancel: true, canRestart: true };
 
             expect(flagsOf(failedReview(), outsiderOf(REASSIGN))).toEqual(expected);
@@ -365,7 +361,7 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             expect(flagsOf(data, outsiderOf(FULL_ACCESS)).canRestart).toBe(false);
         });
 
-        it("never offers restart on a rejected step: reject is final (D10)", () => {
+        it("never offers restart on a rejected step: reject is final", () => {
             const data = rejectedAutomationReview();
 
             expect(flagsOf(data, viewerOf(requester, { permissions: FULL_ACCESS }))).toEqual(
@@ -511,13 +507,13 @@ describe("ReviewViewerPolicy: permissions", () => {
     };
 
     describe("canCancel", () => {
-        it("lets the requesting user cancel (D25)", () => {
+        it("lets the requesting user cancel", () => {
             expect(ReviewViewerPolicy.for(viewerOf(requester)).canCancel(requestedReview())).toBe(
                 true
             );
         });
 
-        it("lets reassign holders and full access cancel any review (D54)", () => {
+        it("lets reassign holders and full access cancel any review", () => {
             expect(
                 ReviewViewerPolicy.for(viewerOf(reviewer, REASSIGN)).canCancel(requestedReview())
             ).toBe(true);
@@ -526,7 +522,7 @@ describe("ReviewViewerPolicy: permissions", () => {
             ).toBe(true);
         });
 
-        it("refuses other users, editors and AI actors carrying the requester's id (D58)", () => {
+        it("refuses other users, editors and AI actors carrying the requester's id", () => {
             expect(ReviewViewerPolicy.for(viewerOf(reviewer)).canCancel(requestedReview())).toBe(
                 false
             );
@@ -538,7 +534,7 @@ describe("ReviewViewerPolicy: permissions", () => {
             );
         });
 
-        it("ignores the review state, which the engine reports (R41)", () => {
+        it("ignores the review state, which the engine reports", () => {
             expect(ReviewViewerPolicy.for(viewerOf(requester)).canCancel(cancelledReview())).toBe(
                 true
             );
@@ -546,7 +542,7 @@ describe("ReviewViewerPolicy: permissions", () => {
     });
 
     describe("canReassign", () => {
-        it("grants reassign only with reassign or full access (D33)", () => {
+        it("grants reassign only with reassign or full access", () => {
             expect(ReviewViewerPolicy.for(viewerOf(reviewer, REASSIGN)).canReassign()).toBe(true);
             expect(ReviewViewerPolicy.for(viewerOf(reviewer, FULL_ACCESS)).canReassign()).toBe(
                 true
@@ -559,13 +555,13 @@ describe("ReviewViewerPolicy: permissions", () => {
     describe("canRestart", () => {
         const failedReview = (): ReviewData => toSaveData(createFailedAutomationReview());
 
-        it("lets the requesting user restart (D34)", () => {
+        it("lets the requesting user restart", () => {
             expect(ReviewViewerPolicy.for(viewerOf(requester)).canRestart(failedReview())).toBe(
                 true
             );
         });
 
-        it("lets reassign holders and full access restart any review (D34, D54)", () => {
+        it("lets reassign holders and full access restart any review", () => {
             expect(
                 ReviewViewerPolicy.for(viewerOf(reviewer, REASSIGN)).canRestart(failedReview())
             ).toBe(true);
@@ -574,7 +570,7 @@ describe("ReviewViewerPolicy: permissions", () => {
             ).toBe(true);
         });
 
-        it("refuses other users, editors, and AI or automation actors carrying the requester's id (D58)", () => {
+        it("refuses other users, editors, and AI or automation actors carrying the requester's id", () => {
             expect(ReviewViewerPolicy.for(viewerOf(reviewer)).canRestart(failedReview())).toBe(
                 false
             );
@@ -589,7 +585,7 @@ describe("ReviewViewerPolicy: permissions", () => {
             ).toBe(false);
         });
 
-        it("ignores the review state, which the engine reports (R41)", () => {
+        it("ignores the review state, which the engine reports", () => {
             const running = toSaveData(createRunningAutomationReview());
 
             expect(ReviewViewerPolicy.for(viewerOf(requester)).canRestart(running)).toBe(true);
@@ -627,7 +623,7 @@ describe("ReviewViewerPolicy: step run access", () => {
         return { actor, permissions };
     };
 
-    describe("canViewStepRun (R258, D90)", () => {
+    describe("canViewStepRun", () => {
         it("allows a viewer with editor, reassign, both or full access", () => {
             expect(ReviewViewerPolicy.for(viewerOf(reviewer, EDITOR)).canViewStepRun()).toBe(true);
             expect(ReviewViewerPolicy.for(viewerOf(reviewer, REASSIGN)).canViewStepRun()).toBe(

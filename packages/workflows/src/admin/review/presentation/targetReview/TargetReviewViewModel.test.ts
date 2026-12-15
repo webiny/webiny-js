@@ -78,7 +78,7 @@ describe("TargetReviewViewModel.build", () => {
         expect(vm.actions.map(action => action.kind)).toEqual(["request"]);
     });
 
-    it("hides the title and the state for a read without access (R225)", () => {
+    it("hides the title and the state for a read without access", () => {
         const vm = TargetReviewViewModel.build(
             input({ status: "failed", failureKind: "noAccess" })
         );
@@ -155,7 +155,6 @@ describe("TargetReviewViewModel.build", () => {
         ]);
         expect(vm.allowsEditing).toBe(false);
         expect(vm.allowsPublishing).toBe(false);
-        expect(vm.moveDisabledReason).toBe("Can’t move while this revision is in review.");
     });
 
     it("uses the hourglass tile for a step in the team pool.", () => {
@@ -252,7 +251,7 @@ describe("TargetReviewViewModel.build", () => {
         expect(ready.message).toBe("Every step approved. Ready to publish.");
     });
 
-    it("enables Publish for an unpublished revision with no review (Q19)", () => {
+    it("enables Publish for an unpublished revision with no review", () => {
         const vm = TargetReviewViewModel.build(input({ status: "none", isUnpublished: true }));
         expect(vm.reviewKind).toBe("none");
         expect(vm.allowsPublishing).toBe(true);
@@ -286,7 +285,7 @@ describe("TargetReviewViewModel.build", () => {
         expect(vm.lockText).toBe("Editing and moving are locked while this revision is in review.");
     });
 
-    it("names the viewer's own teams in the pool message (QBZ-25)", () => {
+    it("names the viewer's own teams in the pool message", () => {
         const review = createReview({
             steps: [
                 createStep({
@@ -321,7 +320,7 @@ describe("TargetReviewViewModel.build", () => {
         expect(vm.openAction).toEqual({ kind: "request", stepId: null, reviewId: null });
     });
 
-    it("is render-ready: plain data only (R234)", () => {
+    it("is render-ready: plain data only", () => {
         const vm = TargetReviewViewModel.build(
             input({ status: "active", review: createReviewWithFlags() })
         );
@@ -329,7 +328,7 @@ describe("TargetReviewViewModel.build", () => {
     });
 });
 
-describe("TargetReviewViewModel.build, running and failed steps (R263, R264)", () => {
+describe("TargetReviewViewModel.build, running and failed steps", () => {
     const reviewWith = (step: ReturnType<typeof createStep>) => {
         return createReviewWithFlags(
             createReview({
@@ -402,7 +401,7 @@ describe("TargetReviewViewModel.build, running and failed steps (R263, R264)", (
     });
 });
 
-describe("TargetReviewViewModel.build, content notice (R262)", () => {
+describe("TargetReviewViewModel.build, content notice", () => {
     it("carries the notice it is given and defaults to none", () => {
         const notice = {
             text: "Content updated by AI tone check. The editor loaded the latest version.",

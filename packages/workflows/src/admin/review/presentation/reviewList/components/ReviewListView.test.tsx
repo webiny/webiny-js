@@ -213,7 +213,7 @@ describe("ReviewListView", () => {
         vi.unstubAllGlobals();
     });
 
-    it("lists the reviews of the app the route passes (R348)", async () => {
+    it("lists the reviews of the app the route passes", async () => {
         const { listReviews } = renderView({ results: [page([])] });
 
         await waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(1));
@@ -221,7 +221,7 @@ describe("ReviewListView", () => {
         expect(listReviews.execute.mock.calls[0][0].app).toBe("cms");
     });
 
-    it("renders rows of two namespaces and degrades the unbound one (R206)", async () => {
+    it("renders rows of two namespaces and degrades the unbound one", async () => {
         renderView({
             results: [
                 page([
@@ -257,7 +257,7 @@ describe("ReviewListView", () => {
         expect(unbound.queryByRole("button", { name: "Actions for Unbound review" })).toBeNull();
     });
 
-    it("shows the actions the flags allow and nothing else (D5, D54)", async () => {
+    it("shows the actions the flags allow and nothing else", async () => {
         renderView({
             results: [
                 page([
@@ -340,7 +340,7 @@ describe("ReviewListView", () => {
         await waitFor(() => expect(screen.queryByText("Start “Legal sign-off”?")).toBeNull());
     });
 
-    it("ends a Start conflict with 'The list has been refreshed.' and refreshes the list behind the open dialog (R220, R242, QBZ-31)", async () => {
+    it("ends a Start conflict with 'The list has been refreshed.' and refreshes the list behind the open dialog", async () => {
         const { listReviews, fakes } = renderView({
             results: [
                 page([
@@ -576,7 +576,7 @@ describe("ReviewListView", () => {
         expect(screen.getByText("Stays here")).toBeTruthy();
     });
 
-    it("highlights a row whose review changed and not the unchanged ones (QBZ-86)", async () => {
+    it("highlights a row whose review changed and not the unchanged ones", async () => {
         const { activity } = renderView({
             results: [
                 page([
@@ -744,7 +744,7 @@ describe("ReviewListView", () => {
         expect(inReview.getAttribute("aria-checked")).toBe("true");
     });
 
-    it("renders All as the fifth scope for a viewer with the editor permission only (B7)", async () => {
+    it("renders All as the fifth scope for a viewer with the editor permission only", async () => {
         renderView({ permissions: [{ name: "workflows", editor: true }] });
         await screen.findByText("Nothing assigned to you");
 
@@ -763,7 +763,7 @@ describe("ReviewListView", () => {
         expect(disabled).toEqual(["Failed", "Approved", "Rejected", "Force published"]);
     });
 
-    it("tells a viewer in no team to ask a workflow manager, with no action (B17)", async () => {
+    it("tells a viewer in no team to ask a workflow manager, with no action", async () => {
         renderView({ initialScope: "pool", teams: [] });
 
         expect(await screen.findByText("You’re not in a reviewing team")).toBeTruthy();
@@ -775,7 +775,7 @@ describe("ReviewListView", () => {
         expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
     });
 
-    it("explains a disabled state in a tooltip on hover (B8)", async () => {
+    it("explains a disabled state in a tooltip on hover", async () => {
         renderView({ initialScope: "pool" });
         await screen.findByText("Your team pools are empty");
 
@@ -812,7 +812,7 @@ describe("ReviewListView", () => {
         );
     });
 
-    it("opens the scope and state named by the route with reassign and shows their empty state (QBZ-29)", async () => {
+    it("opens the scope and state named by the route with reassign and shows their empty state", async () => {
         const { listReviews } = renderView({
             initialScope: "all",
             initialState: "failed",
@@ -834,7 +834,7 @@ describe("ReviewListView", () => {
         expect(all.getAttribute("aria-checked")).toBe("true");
     });
 
-    it("opens All when the route asks for it without permission (B7)", async () => {
+    it("opens All when the route asks for it without permission", async () => {
         const { listReviews } = renderView({ initialScope: "all", initialState: "failed" });
 
         await waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(1));
@@ -999,7 +999,7 @@ describe("ReviewListView", () => {
         expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
     });
 
-    it("lists a failed step with its tag, the step title as owner and a Restart menu item (QBZ-29, QBZ-79)", async () => {
+    it("lists a failed step with its tag, the step title as owner and a Restart menu item", async () => {
         renderView({
             initialScope: "all",
             initialState: "failed",
@@ -1031,7 +1031,7 @@ describe("ReviewListView", () => {
         expect(screen.getByRole("menuitem", { name: "Cancel review" })).toBeTruthy();
     });
 
-    it("opens the restart dialog on the row's use cases and refetches once when it is done (R210, R266)", async () => {
+    it("opens the restart dialog on the row's use cases and refetches once when it is done", async () => {
         const { listReviews, fakes } = renderView({
             initialScope: "all",
             initialState: "failed",
@@ -1079,7 +1079,7 @@ describe("ReviewListView", () => {
         await waitFor(() => expect(screen.queryByText("Restart “AI tone check”?")).toBeNull());
     });
 
-    it("offers no Restart on a row whose flags do not allow it (D34)", async () => {
+    it("offers no Restart on a row whose flags do not allow it", async () => {
         renderView({
             results: [
                 page([
@@ -1098,7 +1098,7 @@ describe("ReviewListView", () => {
         expect(screen.queryByRole("menuitem", { name: "Restart" })).toBeNull();
     });
 
-    it("shows the Content model column and filter only when the app asks for them (D113)", async () => {
+    it("shows the Content model column and filter only when the app asks for them", async () => {
         const first = renderView({
             showContentType: true,
             contentTypeFilter: {

@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/api";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { Actor } from "~/api/domain/review/types.js";
-import type { Workflow, WorkflowValues } from "~/api/domain/workflow/types.js";
+import type { Workflow } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
 
 export interface WorkflowBeforeCreatePayload {
     workflow: WorkflowValues;

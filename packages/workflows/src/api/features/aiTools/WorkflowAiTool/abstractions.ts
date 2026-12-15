@@ -1,6 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { ZodType } from "zod";
-import type { Actor, ReviewData, ReviewStep } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewStep } from "~/api/domain/review/types.js";
 import type { StepRunTaskIdentity } from "~/api/domain/review/types.js";
 
 export interface WorkflowAiToolContext {

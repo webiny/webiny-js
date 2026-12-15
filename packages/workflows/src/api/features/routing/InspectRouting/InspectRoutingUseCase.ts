@@ -94,10 +94,13 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
             evaluation.ruleId
         );
 
+        let owner: { id: string; displayName: string } | null = null;
+        if (evaluation.owner) {
+            owner = { id: evaluation.owner.id, displayName: evaluation.owner.displayName };
+        }
+
         return Result.ok({
-            owner: evaluation.owner
-                ? { id: evaluation.owner.id, displayName: evaluation.owner.displayName }
-                : null,
+            owner,
             source: evaluation.source,
             ruleId: evaluation.ruleId,
             strategy: evaluation.strategy,

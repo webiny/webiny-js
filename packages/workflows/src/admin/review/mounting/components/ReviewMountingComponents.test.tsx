@@ -333,7 +333,7 @@ describe("ReviewContentReviewsMenu", () => {
 });
 
 describe("ReviewDashboardWidgets", () => {
-    it("registers the two shared widgets once, in the right column, For me first (R231, D1)", () => {
+    it("registers the two shared widgets once, in the right column, For me first", () => {
         render(<ReviewDashboardWidgets />);
 
         const widgets = screen.getAllByTestId("widget");

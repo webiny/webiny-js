@@ -272,10 +272,10 @@ export class WorkflowDraft {
             if (reported.has(issue.path)) {
                 continue;
             }
-            const field =
-                issue.path === ""
-                    ? WorkflowDraft.SETTINGS_FIELD
-                    : `${WorkflowDraft.SETTINGS_FIELD}.${issue.path}`;
+            let field: string = WorkflowDraft.SETTINGS_FIELD;
+            if (issue.path !== "") {
+                field = `${WorkflowDraft.SETTINGS_FIELD}.${issue.path}`;
+            }
             errors.push({ field, message: issue.message, ruleId: null });
         }
 

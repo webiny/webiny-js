@@ -1,4 +1,5 @@
-import { createUserHandler, type UserContextParams } from "./userContext.js";
+import { createUserHandler } from "./userContext.js";
+import { type UserContextParams } from "./userContext.js";
 
 export const asGraphQLUser = (params: UserContextParams = {}) => {
     const handler = createUserHandler(params);

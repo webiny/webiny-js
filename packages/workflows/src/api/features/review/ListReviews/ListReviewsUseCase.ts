@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { DEFAULT_REVIEW_LIST_LIMIT, MAX_REVIEW_LIST_LIMIT } from "~/api/constants.js";
+import { DEFAULT_REVIEW_LIST_LIMIT } from "~/api/constants.js";
+import { MAX_REVIEW_LIST_LIMIT } from "~/api/constants.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewValidationError } from "~/api/domain/review/errors.js";
 import { ReviewListQuery } from "~/api/domain/review/ReviewListQuery.js";
@@ -46,10 +47,10 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
             return Result.ok({ items: [], meta: { cursor: null, hasMoreItems: false } });
         }
 
-        const requestedLimit =
-            typeof input.limit === "number" && Number.isFinite(input.limit)
-                ? Math.floor(input.limit)
-                : DEFAULT_REVIEW_LIST_LIMIT;
+        let requestedLimit = DEFAULT_REVIEW_LIST_LIMIT;
+        if (typeof input.limit === "number" && Number.isFinite(input.limit)) {
+            requestedLimit = Math.floor(input.limit);
+        }
         const limit = Math.min(Math.max(requestedLimit, 1), MAX_REVIEW_LIST_LIMIT);
         const match: ReviewListMatchParams = {
             scope: input.scope,

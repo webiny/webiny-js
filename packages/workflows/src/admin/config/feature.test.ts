@@ -37,7 +37,7 @@ describe("WorkflowConfigServicesFeature", () => {
         );
     });
 
-    it("registers the seven config use cases transient (R344)", () => {
+    it("registers the seven config use cases transient", () => {
         const container = createContainer();
         WorkflowConfigServicesFeature.register(container);
 
@@ -64,7 +64,7 @@ describe("WorkflowConfigServicesFeature", () => {
         );
     });
 
-    it("sends nothing on registration and resolution (R275)", () => {
+    it("sends nothing on registration and resolution", () => {
         const execute = vi.fn();
         const container = createContainer(execute);
         WorkflowConfigServicesFeature.register(container);

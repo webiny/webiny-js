@@ -51,7 +51,7 @@ const MY_REQUESTS_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
     },
     {
         reviewId: "preview-4",
-        title: "Q3 newsletter",
+        title: "Spring newsletter",
         stepTitle: "Final approval",
         stepColor: "#27ae60",
         contentType: "Newsletter",

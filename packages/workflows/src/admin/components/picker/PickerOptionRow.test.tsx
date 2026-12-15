@@ -25,7 +25,7 @@ const ICON_NAMES: PickerOptionIcon[] = [
     "groups"
 ];
 
-describe("PickerOptionRow (R307)", () => {
+describe("PickerOptionRow", () => {
     it("shows the label, the sub line and the warning", () => {
         renderOption(
             createPickerOption({
@@ -84,7 +84,7 @@ describe("PickerOptionRow (R307)", () => {
         expect(document.querySelector("[data-picker-note]")).toBeNull();
     });
 
-    it("shows the note on the right with the full text in its title (R332)", () => {
+    it("shows the note on the right with the full text in its title", () => {
         renderOption(createPickerOption({ label: "Ivan Horvat", note: "In the list" }));
         const note = screen.getByText("In the list");
 
@@ -92,7 +92,7 @@ describe("PickerOptionRow (R307)", () => {
         expect(note.getAttribute("title")).toBe("In the list");
     });
 
-    it("keeps the full text of a long note in its title (QBZ-78)", () => {
+    it("keeps the full text of a long note in its title", () => {
         const long = "In the list since the start of the quarter, until someone removes the entry";
         renderOption(createPickerOption({ label: "Ivan Horvat", note: long }));
         const note = screen.getByText(long);

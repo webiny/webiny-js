@@ -150,6 +150,34 @@
       "rules": {
         "no-await-in-loop": "error"
       }
+    },
+    {
+      "files": ["packages/{workflows,workflows-cms,workflows-wb}/{src,__tests__}/**/*.{ts,tsx}"],
+      "rules": {
+        "webiny/one-import-per-line": "error",
+        "webiny/no-multiline-ternary": "error",
+        "webiny/no-inline-conditional-spread": "error",
+        "webiny/comment-style": "error",
+        "webiny/no-template-classname": "error",
+        "webiny/no-planning-ids": "error",
+        "no-nested-ternary": "error"
+      }
+    },
+    {
+      "files": ["packages/workflows*/src/**/*.tsx"],
+      "rules": {
+        "react/no-multi-comp": "error"
+      }
+    },
+    {
+      "files": [
+        "packages/workflows*/src/**/*.test.tsx",
+        "packages/workflows*/src/**/testing/**",
+        "packages/workflows*/__tests__/**"
+      ],
+      "rules": {
+        "react/no-multi-comp": "off"
+      }
     }
   ]
 }

@@ -16,9 +16,10 @@ export const ModelDeleteWorkflowError = FullyDeleteModelError.createDecorator(Or
         const router = useRouter();
         const permission = useWorkflowsPermission();
         const error = props.error;
-        const workflow = error.is("Workflows/Model/BoundToWorkflow")
-            ? error.data?.workflows?.[0]
-            : undefined;
+        let workflow;
+        if (error.is("Workflows/Model/BoundToWorkflow")) {
+            workflow = error.data?.workflows?.[0];
+        }
 
         if (!workflow) {
             return <Original {...props} />;

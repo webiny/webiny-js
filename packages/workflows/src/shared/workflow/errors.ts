@@ -4,8 +4,8 @@ import type { WorkflowIdentity } from "./WorkflowIdentity.js";
 export const WorkflowErrorCode = {
     NotFound: "Workflows/Workflow/NotFound",
     Conflict: "Workflows/Workflow/Conflict",
-    Validation: "Workflows/Workflow/Validation",
-    Persistence: "Workflows/Workflow/Persistence",
+    Validation: "Workflows/Workflow/ValidationError",
+    Persistence: "Workflows/Workflow/PersistenceError",
     HasActiveReviews: "Workflows/Workflow/HasActiveReviews"
 } as const;
 

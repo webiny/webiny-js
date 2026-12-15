@@ -1,43 +1,44 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { TeamFactory } from "@webiny/api-core/features/security/teams/shared/abstractions.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { SaveWorkflowSettingsUseCase } from "@webiny/workflows/api/features/settings/SaveWorkflowSettings/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
-import {
-    requestPageReview,
-    STEP_ID,
-    storeWbWorkflowWithAssignment
-} from "~tests/api/__helpers/engine.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflowWithAssignment } from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import { createWbFolder, registerAco } from "~tests/api/__helpers/aco.js";
+import { createWbFolder } from "~tests/api/__helpers/aco.js";
+import { registerAco } from "~tests/api/__helpers/aco.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    EDITOR,
-    OTHER_REVIEWER,
-    READER,
-    REASSIGNER,
-    REQUESTER,
-    REVIEW_TEAM,
-    REVIEWER,
-    WB_READER,
-    WB_WRITER,
-    WORKFLOWS_EDITOR,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/identities.js";
-import {
-    asGraphQLUser,
-    FOLDER_EXISTS,
-    GET_REVIEW,
-    INSPECT_ROUTING,
-    LIST_REVIEW_STEP_CANDIDATES,
-    LIST_STEP_CANDIDATES,
-    REASSIGN_STEP
-} from "~tests/api/__helpers/graphql.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { OTHER_REVIEWER } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEW_TEAM } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/identities.js";
+import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
+import { FOLDER_EXISTS } from "~tests/api/__helpers/graphql.js";
+import { GET_REVIEW } from "~tests/api/__helpers/graphql.js";
+import { INSPECT_ROUTING } from "~tests/api/__helpers/graphql.js";
+import { LIST_REVIEW_STEP_CANDIDATES } from "~tests/api/__helpers/graphql.js";
+import { LIST_STEP_CANDIDATES } from "~tests/api/__helpers/graphql.js";
+import { REASSIGN_STEP } from "~tests/api/__helpers/graphql.js";
 
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REQUESTER.id]: WB_WRITER,
@@ -50,7 +51,7 @@ const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...WB_READER];
 const ON_HOLIDAY = "On holiday.";
 
 const REVISION_ID_ERROR = {
-    code: "Workflows/Review/Validation",
+    code: "Workflows/Review/ValidationError",
     message: "The revision id is not valid.",
     data: null
 };
@@ -144,7 +145,7 @@ describe("WB routing GraphQL", () => {
         folderLevels.clear();
     });
 
-    it("reassigns a step and returns the refusal and the engine's error with code and data (R124, R125)", async () => {
+    it("reassigns a step and returns the refusal and the engine's error with code and data", async () => {
         const { review } = await createScenario();
         const reassigner = graphQLUserFor(REASSIGNER, REASSIGNER_PERMISSIONS);
         const reviewer = graphQLUserFor(REVIEWER, WB_READER);
@@ -175,7 +176,7 @@ describe("WB routing GraphQL", () => {
         });
     });
 
-    it("reports a Headless CMS review as not found and leaves it unchanged (R46)", async () => {
+    it("reports a Headless CMS review as not found and leaves it unchanged", async () => {
         const admin = await createUserContext({ legacyPlugins: [registerTestUsers] });
         const cmsReview = await createCmsReview(admin);
         const reassigner = graphQLUserFor(REASSIGNER, REASSIGNER_PERMISSIONS);
@@ -201,7 +202,7 @@ describe("WB routing GraphQL", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("lists the request candidates by revision id, redacted for a plain requester (R120)", async () => {
+    it("lists the request candidates by revision id, redacted for a plain requester", async () => {
         const { quietPage } = await createScenario();
         const requester = graphQLUserFor(REQUESTER, WB_WRITER);
         const requesterWithEditor = graphQLUserFor(REQUESTER, [WORKFLOWS_EDITOR, ...WB_WRITER]);
@@ -234,7 +235,7 @@ describe("WB routing GraphQL", () => {
         );
     });
 
-    it("reports a Headless CMS workflow as not found (R46, R128)", async () => {
+    it("reports a Headless CMS workflow as not found", async () => {
         const { admin, quietPage } = await createScenario();
         await createCmsReview(admin);
         const requester = graphQLUserFor(REQUESTER, WB_WRITER);
@@ -253,7 +254,7 @@ describe("WB routing GraphQL", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("returns the revision id validation error before the wrapper (R107)", async () => {
+    it("returns the revision id validation error before the wrapper", async () => {
         await createScenario();
         const requester = graphQLUserFor(REQUESTER, WB_WRITER);
 
@@ -302,7 +303,7 @@ describe("WB routing GraphQL", () => {
         });
     });
 
-    it("inspects an unsaved config for an editor and refuses everyone else (R121)", async () => {
+    it("inspects an unsaved config for an editor and refuses everyone else", async () => {
         await createScenario();
         const { campaigns, spring } = await createFolders();
         const editor = graphQLUserFor(EDITOR, EDITOR_PERMISSIONS);
@@ -373,11 +374,11 @@ describe("WB routing GraphQL", () => {
 
         expect(result.inspectWebsiteBuilderPageRouting.data).toBeNull();
         expect(result.inspectWebsiteBuilderPageRouting.error.code).toBe(
-            "Workflows/Workflow/Validation"
+            "Workflows/Workflow/ValidationError"
         );
     });
 
-    it("answers page folder existence for an editor only (D69, R125)", async () => {
+    it("answers page folder existence for an editor only", async () => {
         await createScenario();
         const { spring } = await createFolders();
         const editor = graphQLUserFor(EDITOR, EDITOR_PERMISSIONS);

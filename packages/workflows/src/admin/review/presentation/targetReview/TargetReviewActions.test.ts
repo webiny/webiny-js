@@ -6,7 +6,7 @@ import { TargetReviewActions } from "./TargetReviewActions.js";
 import { createFlags } from "~/admin/review/testing/createFlags.js";
 
 describe("TargetReviewActions.of", () => {
-    it("offers Request review without an active review when the app allows it (R217)", () => {
+    it("offers Request review without an active review when the app allows it", () => {
         expect(
             TargetReviewActions.of({
                 flags: null,
@@ -112,7 +112,7 @@ describe("TargetReviewActions.of", () => {
         ]);
     });
 
-    it("offers Restart only when the server flag allows it (D34, D82)", () => {
+    it("offers Restart only when the server flag allows it", () => {
         const withFlag = TargetReviewActions.of({
             flags: createFlags({ canRestart: true }),
             stepId: "step-3",

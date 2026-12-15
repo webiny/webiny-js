@@ -24,7 +24,7 @@ const openedSetup = async () => {
     return setup;
 };
 
-describe("WorkflowEditorPresenter: model id and folder type (R292, R300)", () => {
+describe("WorkflowEditorPresenter: model id and folder type", () => {
     it("returns the selected row's bare model id, null before a model is open", async () => {
         const setup = createEditorPresenterSetup();
         setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
@@ -75,7 +75,7 @@ describe("WorkflowEditorPresenter: model id and folder type (R292, R300)", () =>
     });
 });
 
-describe("WorkflowEditorPresenter: inspectRouting (R300)", () => {
+describe("WorkflowEditorPresenter: inspectRouting", () => {
     const stepConfig = {
         teams: ["team-1"],
         assignment: { strategy: "none", allowManualPick: false, rules: [] }
@@ -106,7 +106,7 @@ describe("WorkflowEditorPresenter: inspectRouting (R300)", () => {
         const setup = await openedSetup();
         const failure = new DomainError({
             message: "Rule needs a target.",
-            code: "Workflows/Workflow/Validation",
+            code: "Workflows/Workflow/ValidationError",
             data: null
         });
         setup.inspectRouting.execute.mockResolvedValue(Result.fail(failure));

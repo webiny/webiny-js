@@ -1,6 +1,7 @@
 import React from "react";
 import { useState } from "react";
-import { IconButton, Popover } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Popover } from "@webiny/admin-ui";
 import { ReactComponent as FilterIcon } from "@webiny/icons/filter_list.svg";
 import type { ReviewContentTypeOption } from "../IReviewContentTypeFilter.js";
 import { ReviewContentTypePicker } from "./ReviewContentTypePicker.js";

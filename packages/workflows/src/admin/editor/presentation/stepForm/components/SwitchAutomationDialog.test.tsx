@@ -18,7 +18,7 @@ const confirmation = {
     confirmLabel: "Switch automation"
 };
 
-describe("SwitchAutomationDialog (QBZ-14)", () => {
+describe("SwitchAutomationDialog", () => {
     afterEach(() => {
         cleanup();
     });

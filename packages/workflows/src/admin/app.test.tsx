@@ -165,7 +165,7 @@ describe("WorkflowsAdminApp review services", () => {
         expect(container.resolve(ReviewToasts)).toBe(container.resolve(ReviewToasts));
     });
 
-    it("registers nothing when the flag is off (R211)", () => {
+    it("registers nothing when the flag is off", () => {
         const container = mount(false);
 
         expect(flags.isEnabled).toHaveBeenCalledWith("advancedPublishingWorkflow");
@@ -184,7 +184,7 @@ describe("WorkflowsAdminApp review data layer", () => {
         cleanup();
     });
 
-    it("registers the review gateway and repository as singletons and the use cases when the flag is on (R354)", () => {
+    it("registers the review gateway and repository as singletons and the use cases when the flag is on", () => {
         const container = mount(true);
 
         expect(container.resolve(ReviewGateway)).toBe(container.resolve(ReviewGateway));
@@ -208,7 +208,7 @@ describe("WorkflowsAdminApp review data layer", () => {
         expect(container.resolve(ListBlockingReviewsUseCase)).toBeDefined();
     });
 
-    it("registers none of it when the flag is off (R211)", () => {
+    it("registers none of it when the flag is off", () => {
         const container = mount(false);
 
         expect(() => container.resolve(ReviewGateway)).toThrow();
@@ -255,7 +255,7 @@ describe("WorkflowsAdminApp review view", () => {
         expect(container.resolve(ReviewWidgetPresenter)).toBeDefined();
     });
 
-    it("registers the presenters transient: every resolve is a new instance (R212)", () => {
+    it("registers the presenters transient: every resolve is a new instance", () => {
         const container = mount(true);
 
         const first = container.resolve(TargetReviewPresenter);
@@ -281,7 +281,7 @@ describe("WorkflowsAdminApp review view", () => {
         expect(firstWidget).not.toBe(secondWidget);
     });
 
-    it("registers no review view presenter when the flag is off (R211)", () => {
+    it("registers no review view presenter when the flag is off", () => {
         const container = mount(false);
 
         expect(() => container.resolve(TargetReviewPresenter)).toThrow();
@@ -313,7 +313,7 @@ describe("WorkflowsAdminApp active review warning", () => {
         expect(container.resolve(ActiveReviewBlockCollector)).toBeDefined();
     });
 
-    it("registers nothing of it when the flag is off (R211)", () => {
+    it("registers nothing of it when the flag is off", () => {
         const container = mount(false);
 
         expect(() => container.resolve(ActiveReviewWarningPresenter)).toThrow();
@@ -344,7 +344,7 @@ describe("WorkflowsAdminApp workflow editor services", () => {
         );
     });
 
-    it("registers no editor service when the flag is off (R211)", () => {
+    it("registers no editor service when the flag is off", () => {
         const container = mount(false);
 
         expect(() => container.resolve(WorkflowEditorToasts)).toThrow();
@@ -360,7 +360,7 @@ describe("WorkflowsAdminApp workflow settings services", () => {
         cleanup();
     });
 
-    it("registers the settings gateway and repository as singletons when the flag is on (R354)", () => {
+    it("registers the settings gateway and repository as singletons when the flag is on", () => {
         const container = mount(true);
 
         expect(container.resolve(WorkflowSettingsGateway)).toBeDefined();
@@ -373,7 +373,7 @@ describe("WorkflowsAdminApp workflow settings services", () => {
         );
     });
 
-    it("registers the two settings use cases transient when the flag is on (R344)", () => {
+    it("registers the two settings use cases transient when the flag is on", () => {
         const container = mount(true);
 
         const getSettings = container.resolve(GetWorkflowSettingsUseCase);
@@ -384,7 +384,7 @@ describe("WorkflowsAdminApp workflow settings services", () => {
         expect(updateSettings).not.toBe(container.resolve(UpdateWorkflowSettingsUseCase));
     });
 
-    it("registers no settings service when the flag is off (R211)", () => {
+    it("registers no settings service when the flag is off", () => {
         const container = mount(false);
 
         expect(() => container.resolve(WorkflowSettingsGateway)).toThrow();
@@ -429,14 +429,14 @@ describe("WorkflowsAdminApp editor config", () => {
         expect(screen.getByTestId("workflow-editor-config")).toBeDefined();
     });
 
-    it("mounts nothing of it when the flag is off (R211)", () => {
+    it("mounts nothing of it when the flag is off", () => {
         mount(false);
 
         expect(screen.queryByTestId("workflow-editor-config")).toBeNull();
     });
 });
 
-describe("WorkflowsAdminApp exclusions settings (R330)", () => {
+describe("WorkflowsAdminApp exclusions settings", () => {
     beforeEach(() => {
         flags.isEnabled.mockReset();
     });
@@ -451,14 +451,14 @@ describe("WorkflowsAdminApp exclusions settings (R330)", () => {
         expect(screen.getByTestId("exclusions-settings")).toBeDefined();
     });
 
-    it("mounts nothing of it when the flag is off (R211)", () => {
+    it("mounts nothing of it when the flag is off", () => {
         mount(false);
 
         expect(screen.queryByTestId("exclusions-settings")).toBeNull();
     });
 });
 
-describe("WorkflowsAdminApp role form permissions (A109, R341)", () => {
+describe("WorkflowsAdminApp role form permissions", () => {
     beforeEach(() => {
         flags.isEnabled.mockReset();
     });
@@ -480,7 +480,7 @@ describe("WorkflowsAdminApp role form permissions (A109, R341)", () => {
     });
 });
 
-describe("WorkflowsAdminApp workflow config services (R354)", () => {
+describe("WorkflowsAdminApp workflow config services", () => {
     beforeEach(() => {
         flags.isEnabled.mockReset();
     });
@@ -495,7 +495,7 @@ describe("WorkflowsAdminApp workflow config services (R354)", () => {
         expect(container.resolve(WorkflowConfigRepository)).toBeDefined();
     });
 
-    it("registers nothing of the config area when the flag is off (R211)", () => {
+    it("registers nothing of the config area when the flag is off", () => {
         const container = mount(false);
 
         expect(() => container.resolve(WorkflowConfigRepository)).toThrow();
@@ -545,7 +545,7 @@ describe("WorkflowsAdminApp workflow editor data layer", () => {
         );
     });
 
-    it("registers none of the editor data layer when the flag is off (R211)", () => {
+    it("registers none of the editor data layer when the flag is off", () => {
         const container = mount(false);
 
         expect(() => container.resolve(WorkflowEditorGateway)).toThrow();

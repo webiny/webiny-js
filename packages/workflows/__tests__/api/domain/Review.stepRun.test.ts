@@ -1,21 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Review } from "~/api/domain/review/Review.js";
-import {
-    createRequestedReview,
-    expectOk,
-    NOW,
-    otherReviewer,
-    requester,
-    reviewer,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
-import {
-    AUTOMATION_STEP_ID,
-    automationActor,
-    createFailedAutomationReview,
-    createPendingAutomationReview,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
+import { createFailedAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createPendingAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewInvalidStateErrorData } from "~/shared/review/errors.js";
 
@@ -23,7 +21,7 @@ const LATER = "2026-10-09T11:00:00.000Z";
 const EVEN_LATER = "2026-10-09T12:00:00.000Z";
 const REASON = "The automation failed: boom.";
 
-describe("Review.reachRun (R140)", () => {
+describe("Review.reachRun", () => {
     it("starts the pending step as the automation, with the task id and no assignment", () => {
         const review = createPendingAutomationReview();
         review.pullFacts();
@@ -62,7 +60,7 @@ describe("Review.reachRun (R140)", () => {
         ]);
     });
 
-    it("leaves the review without a user owner, so it is in nobody's list (A54)", () => {
+    it("leaves the review without a user owner, so it is in nobody's list", () => {
         const review = createPendingAutomationReview();
         expectOk(
             review.reachRun({
@@ -145,7 +143,7 @@ describe("Review.reachRun (R140)", () => {
     });
 });
 
-describe("Review.fail (R140, D8)", () => {
+describe("Review.fail", () => {
     it("fails a step in review with the reason and keeps its owner", () => {
         const review = createRunningAutomationReview();
 
@@ -201,7 +199,7 @@ describe("Review.fail (R140, D8)", () => {
         ]);
     });
 
-    it("keeps the review in progress with the failed step current (D112)", () => {
+    it("keeps the review in progress with the failed step current", () => {
         const review = createFailedAutomationReview();
 
         review.prepareForSave();
@@ -305,7 +303,7 @@ describe("Review.fail (R140, D8)", () => {
     });
 });
 
-describe("Review.restart (R140, R153, D82)", () => {
+describe("Review.restart", () => {
     it("appends the failed attempt to runs and makes the step pending again", () => {
         const review = createFailedAutomationReview(REASON, LATER);
 
@@ -433,7 +431,7 @@ describe("Review.restart (R140, R153, D82)", () => {
         expect(review.pullFacts()).toEqual([]);
     });
 
-    it("refuses a rejected step: reject is final (D10)", () => {
+    it("refuses a rejected step: reject is final", () => {
         const review = createRunningAutomationReview();
         expectOk(
             review.reject({
@@ -519,7 +517,7 @@ describe("Review.restart (R140, R153, D82)", () => {
         });
     });
 
-    it("checks the transition for any actor, since who may restart is a permission rule (R153)", () => {
+    it("checks the transition for any actor, since who may restart is a permission rule", () => {
         const review = createFailedAutomationReview();
 
         expect(
@@ -577,7 +575,7 @@ describe("Review reach by step type", () => {
     });
 });
 
-describe("Review task ids (R151, R256)", () => {
+describe("Review task ids", () => {
     it("names the running task only while the current step is in review", () => {
         expect(createRunningAutomationReview("task-1").getRunningTaskId()).toBe("task-1");
         expect(createPendingAutomationReview().getRunningTaskId()).toBeNull();
@@ -609,7 +607,7 @@ const createStaleRunData = (): ReviewData => {
     return toSaveData(createRunningAutomationReview("task-1"));
 };
 
-describe("Review.staleStepRunReason (R144)", () => {
+describe("Review.staleStepRunReason", () => {
     it("is null for the current step of an active review that carries the task id", () => {
         expect(
             Review.fromData(createStaleRunData()).staleStepRunReason(AUTOMATION_STEP_ID, STALE_TASK)

@@ -54,18 +54,18 @@ const createPage = (
     reviewState: ReviewState | null,
     status: WbStatus = "draft"
 ): Page => {
-    const system =
-        reviewState === null
-            ? null
-            : {
-                  workflow: {
-                      workflowId: "workflow-1",
-                      reviewState,
-                      stepId: "step-1",
-                      stepName: "Legal",
-                      stepState: StepState.InReview
-                  }
-              };
+    let system = null;
+    if (reviewState !== null) {
+        system = {
+            workflow: {
+                workflowId: "workflow-1",
+                reviewState,
+                stepId: "step-1",
+                stepName: "Legal",
+                stepState: StepState.InReview
+            }
+        };
+    }
     return Page.create({ id: `${entryId}#0001`, entryId, status, system });
 };
 
@@ -91,9 +91,10 @@ const mountGate = (params: MountParams) => {
     execute.mockResolvedValue(boundWorkflowResult(params.workflow, "wb.page"));
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
-    const permissions = params.listedUser
-        ? [{ name: "workflows", forcePublish: [{ app: "wb", targets: ["*"] }] }]
-        : [];
+    const permissions = [];
+    if (params.listedUser) {
+        permissions.push({ name: "workflows", forcePublish: [{ app: "wb", targets: ["*"] }] });
+    }
     container.registerInstance(IdentityContext, createWorkflowsIdentityContext({ permissions }));
 
     render(

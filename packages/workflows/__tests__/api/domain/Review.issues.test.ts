@@ -1,20 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Review } from "~/api/domain/review/Review.js";
-import {
-    createAiIssue,
-    createRequestedReview,
-    expectOk,
-    requester
-} from "~tests/api/__helpers/fixtures.js";
-import {
-    AUTOMATION_STEP_ID,
-    createFailedAutomationReview,
-    createPendingAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
+import { createAiIssue } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { createFailedAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createPendingAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
 
 const EVEN_LATER = "2026-10-09T12:00:00.000Z";
 
-describe("ReviewStep.issues on a new review (R171)", () => {
+describe("ReviewStep.issues on a new review", () => {
     it("creates every step with no issues", () => {
         const review = createRequestedReview();
 
@@ -28,7 +26,7 @@ describe("ReviewStep.issues on a new review (R171)", () => {
     });
 });
 
-describe("Review.restart resets the issues (R171)", () => {
+describe("Review.restart resets the issues", () => {
     it("clears the issues of the restarted step and leaves the other steps alone", () => {
         const failed = createFailedAutomationReview();
         const data = failed.toData();

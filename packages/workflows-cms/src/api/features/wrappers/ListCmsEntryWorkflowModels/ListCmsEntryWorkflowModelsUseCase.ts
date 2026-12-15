@@ -5,10 +5,8 @@ import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentMode
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
-import {
-    WorkflowPersistenceError,
-    WorkflowValidationError
-} from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { BindableModel } from "~/api/domain/BindableModel.js";
 import { ListCmsEntryWorkflowsUseCase } from "../ListCmsEntryWorkflows/index.js";
@@ -101,10 +99,10 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
                 );
             })
             .sort(compareModels);
-        const requested =
-            typeof input.limit === "number" && Number.isFinite(input.limit)
-                ? Math.floor(input.limit)
-                : DEFAULT_LIMIT;
+        let requested = DEFAULT_LIMIT;
+        if (typeof input.limit === "number" && Number.isFinite(input.limit)) {
+            requested = Math.floor(input.limit);
+        }
         const limit = Math.min(Math.max(requested, 1), MAX_LIMIT);
         const page = matching.slice(cursor.offset, cursor.offset + limit);
         const nextOffset = cursor.offset + page.length;

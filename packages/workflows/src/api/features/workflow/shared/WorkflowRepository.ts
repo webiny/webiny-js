@@ -8,9 +8,12 @@ import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/cont
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { WorkflowModelProvider } from "~/api/domain/workflow/abstractions/WorkflowModelProvider.js";
 import { WorkflowRepository as Abstraction } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
-import { WorkflowNotFoundError, WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
-import type { Workflow, WorkflowValues } from "~/api/domain/workflow/types.js";
-import { WorkflowEntryMapper, type WorkflowEntryValues } from "./WorkflowEntryMapper.js";
+import { WorkflowNotFoundError } from "~/api/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
+import type { Workflow } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
+import { WorkflowEntryMapper } from "./WorkflowEntryMapper.js";
+import { type WorkflowEntryValues } from "./WorkflowEntryMapper.js";
 
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";
 const BOUND_MAX_AGE_MS = 5_000;
@@ -60,9 +63,10 @@ class WorkflowRepositoryImpl implements Abstraction.Interface {
             });
         }
         const model = await this.modelProvider.get();
-        const where: CmsEntryListWhere | undefined = params.where?.models_in?.length
-            ? { values: { models_in: params.where.models_in } }
-            : undefined;
+        let where: CmsEntryListWhere | undefined;
+        if (params.where?.models_in?.length) {
+            where = { values: { models_in: params.where.models_in } };
+        }
 
         const result = await this.listLatestEntries.execute<WorkflowEntryValues>(model, {
             where,

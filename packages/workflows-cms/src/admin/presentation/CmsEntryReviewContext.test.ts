@@ -10,7 +10,7 @@ import { MODEL } from "~/admin/testing/models.js";
 import { CmsEntryReviewContext } from "./CmsEntryReviewContext.js";
 
 describe("CmsEntryReviewContext.initParams", () => {
-    it("builds the target and the context and carries the reloader, no use cases (R353)", () => {
+    it("builds the target and the context and carries the reloader, no use cases", () => {
         const contentReloader: IReviewContentReloader = { reload: vi.fn() };
         const unsavedChanges: IReviewUnsavedChanges = { getRequestBlockReason: () => null };
         const entry = createEntry({ status: "published" });

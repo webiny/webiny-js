@@ -224,9 +224,10 @@ export class WbPageEditorFields {
         if (WbPageEditorFields.isRecord(elements)) {
             for (const element of Object.values(elements)) {
                 count++;
-                const component = WbPageEditorFields.isRecord(element)
-                    ? element.component
-                    : undefined;
+                let component: unknown;
+                if (WbPageEditorFields.isRecord(element)) {
+                    component = element.component;
+                }
                 let name = "(none)";
                 if (WbPageEditorFields.isRecord(component) && typeof component.name === "string") {
                     name = component.name;

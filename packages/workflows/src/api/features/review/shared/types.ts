@@ -1,4 +1,5 @@
-import type { Actor, AiIssue } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { AiIssue } from "~/api/domain/review/types.js";
 
 export interface ReviewActorInput {
     reviewId: string;

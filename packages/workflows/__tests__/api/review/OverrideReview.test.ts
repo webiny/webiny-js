@@ -1,31 +1,30 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { abortedTasks, resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { abortedTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
 import { FailingReviewTargetSync } from "~tests/api/__helpers/FailingReviewTargetSync.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    RecordingReviewTargetSync,
-    recordedSyncs
-} from "~tests/api/__helpers/RecordingReviewTargetSync.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { RecordingReviewTargetSync } from "~tests/api/__helpers/RecordingReviewTargetSync.js";
+import { recordedSyncs } from "~tests/api/__helpers/RecordingReviewTargetSync.js";
 import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    ARTICLE_MODEL,
-    NOW,
-    REVIEW_TEAM_ID,
-    createReviewStep,
-    createStartedReview,
-    createWorkflow,
-    expectOk,
-    requester,
-    reviewer,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
@@ -182,7 +181,7 @@ describe("OverrideReviewUseCase", () => {
 
         const result = await override.execute(input);
 
-        expect(result.error?.code).toBe("Workflows/Review/Persistence");
+        expect(result.error?.code).toBe("Workflows/Review/PersistenceError");
         expect(abortedTasks).toEqual([]);
         expect(expectOk(await reviews.get("review-1")).state).toBe("inProgress");
     });

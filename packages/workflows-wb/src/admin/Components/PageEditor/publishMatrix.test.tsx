@@ -267,7 +267,7 @@ describe("Publish by review status and page status", () => {
         expect(screen.queryAllByTestId("base-publish")).toHaveLength(0);
     });
 
-    it("an unpublished page with no review shows an enabled Publish: it was reviewed before it was published (Q19)", async () => {
+    it("an unpublished page with no review shows an enabled Publish: it was reviewed before it was published", async () => {
         const { editor } = mountPublish("unpublished", "none");
         await screen.findByTestId("sentinel");
 

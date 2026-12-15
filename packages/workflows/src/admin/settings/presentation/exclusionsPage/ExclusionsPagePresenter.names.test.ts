@@ -58,7 +58,7 @@ const notAuthorized = (): DomainError => {
     });
 };
 
-describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
+describe("ExclusionsPagePresenter: user names", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.setSystemTime(EXCLUSIONS_NOW);
@@ -160,7 +160,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
         expect(listWorkflowUsers.execute).not.toHaveBeenCalled();
     });
 
-    it("switches to no access when the lookup answers NotAuthorized (Q68.4)", async () => {
+    it("switches to no access when the lookup answers NotAuthorized", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
         listWorkflowUsers.execute.mockResolvedValueOnce(Result.fail(notAuthorized()));
 

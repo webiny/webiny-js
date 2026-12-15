@@ -25,7 +25,6 @@ export interface RequestReviewStepVm {
     description: string | null;
     allowManualPick: boolean;
     mode: RequestReviewMode;
-    hasPicker: boolean;
     noCandidates: boolean;
     noCandidatesNote: string;
 }

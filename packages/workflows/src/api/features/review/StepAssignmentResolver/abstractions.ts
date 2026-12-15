@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    ReviewData,
-    ReviewStep,
-    StepAssignmentResolution
-} from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewStep } from "~/api/domain/review/types.js";
+import type { StepAssignmentResolution } from "~/api/domain/review/types.js";
 
 export interface StepAssignmentResolverParams {
     review: ReviewData;

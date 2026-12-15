@@ -1,40 +1,35 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
-import {
-    captureLoggedErrors,
-    loggedErrors,
-    loggedInfos
-} from "~tests/api/__helpers/CapturingLogger.js";
-import {
-    createFakeTaskController,
-    type FakeTaskControllerParams
-} from "~tests/api/__helpers/FakeTaskController.js";
-import {
-    createAutomationStep,
-    registerTestAutomation,
-    TestAutomationDefinition,
-    type TestAutomationOverrides,
-    type TestAutomationSettings
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import { AUTOMATION_STEP_ID, automationActor } from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    ARTICLE_MODEL,
-    createWorkflow,
-    expectOk,
-    NOW,
-    requester,
-    targetContext,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedInfos } from "~tests/api/__helpers/CapturingLogger.js";
+import { createFakeTaskController } from "~tests/api/__helpers/FakeTaskController.js";
+import { type FakeTaskControllerParams } from "~tests/api/__helpers/FakeTaskController.js";
+import { createAutomationStep } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { TestAutomationDefinition } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { type TestAutomationOverrides } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { type TestAutomationSettings } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
 import { Review } from "~/api/domain/review/Review.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
@@ -217,7 +212,7 @@ const setup = async (params: SetupParams = {}) => {
     };
 };
 
-describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
+describe("workflowsStepRun run handler", () => {
     beforeEach(() => {
         resetFakeTasks();
         loggedErrors.length = 0;
@@ -227,7 +222,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
         reviewSaveFaults.failNext = false;
     });
 
-    describe("waits for the review and the step to carry its task id (R143, R163)", () => {
+    describe("waits for the review and the step to carry its task id", () => {
         it.each([
             { name: "the review is not found yet", build: null },
             {
@@ -282,7 +277,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
                 createdById: "user-intruder"
             }
         ])(
-            "ends at once, without a wait, for a guard failure that is not a missing task id ($name, R163)",
+            "ends at once, without a wait, for a guard failure that is not a missing task id ($name)",
             async ({ build, createdById }) => {
                 const { run, seed, definition } = await setup();
                 await seed(build());
@@ -295,7 +290,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
             }
         );
 
-        it("runs as soon as the review and step carry its task id, with iteration 1 after the waits (R163)", async () => {
+        it("runs as soon as the review and step carry its task id, with iteration 1 after the waits", async () => {
             const { run, seed, read, definition } = await setup();
             await seed(createReview({ comment: "Links are fine." }));
 
@@ -307,7 +302,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
         });
     });
 
-    describe("runs the automation and applies the outcome (R135, R141)", () => {
+    describe("runs the automation and applies the outcome", () => {
         it("approves as the automation actor with the parsed settings and the comment", async () => {
             const { run, seed, read, definition } = await setup();
             await seed(createReview({ comment: "Links are fine." }));
@@ -367,7 +362,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
                 name: "a comment shorter than 10 characters",
                 settings: { mode: "reject", comment: "No." }
             }
-        ])("fails the step when it rejects with $name (D100)", async ({ settings }) => {
+        ])("fails the step when it rejects with $name", async ({ settings }) => {
             const { run, seed, read } = await setup();
             await seed(createReview(settings));
 
@@ -421,7 +416,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
         });
     });
 
-    describe("fails the step with a fixed reason (D8, R146, Review Focus 4)", () => {
+    describe("fails the step with a fixed reason", () => {
         const expectFailed = async (
             read: () => Promise<ReviewData>,
             reason: string | RegExp
@@ -458,7 +453,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
             expect(definition.runCalls).toEqual([]);
         });
 
-        it("when the step config no longer parses, with its own reason (P3)", async () => {
+        it("when the step config no longer parses, with its own reason", async () => {
             const { run, seedData, read, definition } = await setup();
             const data = toSaveData(createReview());
             data.steps[0].config = { settings: {} };
@@ -471,7 +466,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
             expect(definition.runCalls).toEqual([]);
         });
 
-        it("when the automation ran past its own limit, counting runs and not waits (R145, R163, P4, P7)", async () => {
+        it("when the automation ran past its own limit, counting runs and not waits", async () => {
             const { run, seed, read, definition } = await setup({
                 overrides: { maxIterations: 2 }
             });
@@ -491,7 +486,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
             expect(definition.runCalls.map(call => call.iteration)).toEqual([1, 2]);
         });
 
-        it("when the automation ran past the default of 50 runs (R145)", async () => {
+        it("when the automation ran past the default of 50 runs", async () => {
             const { run, seed, read, definition } = await setup();
             await seed(createReview({ mode: "wait" }));
 
@@ -585,7 +580,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
         });
     });
 
-    describe("a stale task writes nothing after the automation ran (R144)", () => {
+    describe("a stale task writes nothing after the automation ran", () => {
         const changes = [
             {
                 name: "the review was cancelled during the run",
@@ -639,7 +634,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
         }
     });
 
-    describe("runs as the requester (R161, D58, D87)", () => {
+    describe("runs as the requester", () => {
         it("lets the automation and the approve call see the requester identity, and restores the outer one", async () => {
             const { run, seed, identityContext, definition } = await setup({
                 custom: (bypass, identity) => new RunProbeDefinition(bypass, identity)
@@ -657,7 +652,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
         });
     });
 
-    describe("keeps the bypass for the automation call only (D36, R150, Review Focus 3)", () => {
+    describe("keeps the bypass for the automation call only", () => {
         it("is active while the automation runs and off before and after", async () => {
             const { run, seed, bypass, definition } = await setup({
                 custom: (probe, identity) => new RunProbeDefinition(probe, identity)
@@ -673,7 +668,7 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
         });
     });
 
-    describe("never trusts its input (R148)", () => {
+    describe("never trusts its input", () => {
         it("reads the step's definition and settings from the review, not from the input", async () => {
             const { run, seed, definition } = await setup();
             await seed(createReview({ mode: "approve", comment: "From the review snapshot." }));

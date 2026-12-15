@@ -3,10 +3,8 @@ import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js
 import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 import { REVIEW_NOTIFICATIONS_TASK_DEFINITION_ID } from "~/api/features/notifications/shared/constants.js";
 import { ReviewNotificationHandler } from "../ReviewNotificationHandler/index.js";
-import type {
-    ReviewNotificationItem,
-    ReviewNotificationsTaskInput
-} from "../ReviewNotificationsTask/types.js";
+import type { ReviewNotificationItem } from "../ReviewNotificationsTask/types.js";
+import type { ReviewNotificationsTaskInput } from "../ReviewNotificationsTask/types.js";
 import { ReviewNotificationTaskTrigger as Abstraction } from "./abstractions.js";
 
 class ReviewNotificationTaskTriggerImpl implements Abstraction.Interface {

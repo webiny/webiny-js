@@ -1,18 +1,21 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
-import {
-    TaskDataStatus,
-    type TaskService
-} from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
+import { type TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { fakeGetTask } from "~tests/api/__helpers/FakeGetTask.js";
-import { expectOk, NOW, toSaveData } from "~tests/api/__helpers/fixtures.js";
-import {
-    AUTOMATION_STEP_ID,
-    createFailedAutomationReview,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
-import type { ReviewData, ReviewStep, ReviewStepRun } from "~/api/domain/review/types.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { createFailedAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewStep } from "~/api/domain/review/types.js";
+import type { ReviewStepRun } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { GetReviewStepRunUseCase } from "~/api/features/stepRun/GetReviewStepRun/index.js";
 import { STEP_RUN_TASK_DEFINITION_ID } from "~/api/features/stepRun/constants.js";
@@ -88,7 +91,7 @@ const setup = async () => {
     };
 };
 
-describe("GetReviewStepRunUseCase (R257, A92)", () => {
+describe("GetReviewStepRunUseCase", () => {
     beforeEach(() => {
         fakeGetTask.reset();
     });
@@ -255,7 +258,7 @@ describe("GetReviewStepRunUseCase (R257, A92)", () => {
         expect(fakeGetTask.calls).toEqual(["task-1"]);
     });
 
-    it("fails with a persistence error when the task read throws (R87)", async () => {
+    it("fails with a persistence error when the task read throws", async () => {
         const { reviews, getStepRun } = await setup();
         expectOk(await reviews.create(createFailedReviewData()));
         fakeGetTask.failure = new Error("The task store is down.");
@@ -266,13 +269,13 @@ describe("GetReviewStepRunUseCase (R257, A92)", () => {
             taskId: "task-1"
         });
 
-        expect(result.error?.code).toBe("Workflows/Review/Persistence");
+        expect(result.error?.code).toBe("Workflows/Review/PersistenceError");
         expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "The task store is down."
         );
     });
 
-    it("never returns the task's raw error, input, output or state (R146)", async () => {
+    it("never returns the task's raw error, input, output or state", async () => {
         const { reviews, getStepRun } = await setup();
         expectOk(await reviews.create(createFailedReviewData()));
         putTask("task-1", {

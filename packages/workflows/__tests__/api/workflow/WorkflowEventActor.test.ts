@@ -1,15 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    createWorkflowValues,
-    editor,
-    expectOk,
-    otherReviewer
-} from "~tests/api/__helpers/fixtures.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { DeleteWorkflowUseCase } from "~/api/features/workflow/DeleteWorkflow/index.js";
 
@@ -31,7 +29,7 @@ const actorOf = (eventType: string) => {
     return event?.payload.actor;
 };
 
-describe("Workflow events carry the actor (R58)", () => {
+describe("Workflow events carry the actor", () => {
     it("puts the creating, updating and deleting actor on every workflow event", async () => {
         const { storeWorkflow, deleteWorkflow } = await createUseCases();
 

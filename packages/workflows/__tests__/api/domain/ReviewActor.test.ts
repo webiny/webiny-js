@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import type { Actor } from "~/api/domain/review/types.js";
-import { aiActor, requester, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { aiActor } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 
 interface Recipient {
     id: string;
@@ -11,7 +15,7 @@ interface Recipient {
 const RITA: Recipient = { id: requester.id, displayName: requester.displayName };
 const ROB: Recipient = { id: reviewer.id, displayName: reviewer.displayName };
 
-describe("ReviewActor.aiFor (R141 mirror, R164)", () => {
+describe("ReviewActor.aiFor", () => {
     it("carries the requester's id and name with the ai type", () => {
         expect(ReviewActor.aiFor(requester)).toEqual({
             type: "ai",
@@ -43,7 +47,7 @@ describe("ReviewActor.aiFor (R141 mirror, R164)", () => {
     });
 });
 
-describe("ReviewActor.automationFor (R141)", () => {
+describe("ReviewActor.automationFor", () => {
     it("carries the requester's id and name with the automation type", () => {
         expect(ReviewActor.automationFor(requester)).toEqual({
             type: "automation",
@@ -66,7 +70,7 @@ describe("ReviewActor.automationFor (R141)", () => {
     });
 });
 
-describe("ReviewActor.toRequesterIdentity (R149, R161)", () => {
+describe("ReviewActor.toRequesterIdentity", () => {
     it("carries the requester's id, name and identity type", () => {
         const identity = ReviewActor.from({
             ...requester,
@@ -100,7 +104,7 @@ describe("ReviewActor.toRequesterIdentity (R149, R161)", () => {
     });
 });
 
-describe("ReviewActor.nameIn (D107, D126, R189a)", () => {
+describe("ReviewActor.nameIn", () => {
     it("is the display name of a user", () => {
         const actor: Actor = { type: "user", id: "user-1", displayName: "Rob Reviewer" };
 
@@ -121,13 +125,13 @@ describe("ReviewActor.nameIn (D107, D126, R189a)", () => {
         expect(ReviewActor.from(actor).nameIn("Legal review")).toBe("Rob Reviewer");
     });
 
-    it("is the step title for an AI actor, never the model's name (D107)", () => {
+    it("is the step title for an AI actor, never the model's name", () => {
         const actor: Actor = { type: "ai", id: "user-requester", displayName: "claude-sonnet-5" };
 
         expect(ReviewActor.from(actor).nameIn("Brand check")).toBe("Brand check");
     });
 
-    it("is the step title for an automation actor, never the automation's name (D126)", () => {
+    it("is the step title for an automation actor, never the automation's name", () => {
         const actor: Actor = {
             type: "automation",
             id: "user-requester",
@@ -138,7 +142,7 @@ describe("ReviewActor.nameIn (D107, D126, R189a)", () => {
     });
 });
 
-describe("ReviewActor.withoutSelf (R184)", () => {
+describe("ReviewActor.withoutSelf", () => {
     it("drops the recipient who is the acting user", () => {
         expect(ReviewActor.from(reviewer).withoutSelf([RITA, ROB])).toEqual([RITA]);
     });
@@ -147,13 +151,13 @@ describe("ReviewActor.withoutSelf (R184)", () => {
         expect(ReviewActor.from(reviewer).withoutSelf([RITA])).toEqual([RITA]);
     });
 
-    it("keeps the requester when an AI actor carries the requester's id (D58)", () => {
+    it("keeps the requester when an AI actor carries the requester's id", () => {
         expect(aiActor.id).toBe(requester.id);
 
         expect(ReviewActor.from(aiActor).withoutSelf([RITA, ROB])).toEqual([RITA, ROB]);
     });
 
-    it("keeps the requester when an automation actor carries the requester's id (D58)", () => {
+    it("keeps the requester when an automation actor carries the requester's id", () => {
         const automation: Actor = {
             type: "automation",
             id: requester.id,

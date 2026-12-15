@@ -1,18 +1,22 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import { abortedTasks, resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { abortedTasks } from "~tests/api/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
 import { recordingCleanup } from "~tests/api/__helpers/RecordingCleanupTaskSubtree.js";
 import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
-import {
-    ARTICLE_MODEL,
-    createRequestedReview,
-    expectOk,
-    reviewer,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
-import type { ReviewData, ReviewStepRun } from "~/api/domain/review/types.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewStepRun } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { AssignmentRepository } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { AssignmentPersistenceError } from "~/api/domain/assignment/errors.js";
@@ -21,7 +25,8 @@ import { DeleteTargetReviewsUseCase } from "~/api/features/review/DeleteTargetRe
 import { ReviewTaskAbortService } from "~/api/features/stepRun/ReviewTaskAbortService/index.js";
 import { DeleteMultipleEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import { ASSIGNMENT_MODEL_ID, REVIEW_MODEL_ID } from "~/api/constants.js";
+import { ASSIGNMENT_MODEL_ID } from "~/api/constants.js";
+import { REVIEW_MODEL_ID } from "~/api/constants.js";
 
 const record = (reviewId: string, assignedOn: string): AssignmentRecordValues => {
     return {
@@ -187,7 +192,7 @@ describe("DeleteTargetReviewsUseCase", () => {
         });
 
         expect(failed.isFail()).toBe(true);
-        expect(failed.error?.code).toBe("Workflows/Review/Persistence");
+        expect(failed.error?.code).toBe("Workflows/Review/PersistenceError");
         expect(expectOk(await reviews.get("review-1")).id).toBe("review-1");
 
         const rerun = expectOk(
@@ -371,7 +376,7 @@ const createReviewWithTasks = (): ReviewData => {
     return { ...base, steps };
 };
 
-describe("DeleteTargetReviewsUseCase cleans up the run tasks (R256, A93)", () => {
+describe("DeleteTargetReviewsUseCase cleans up the run tasks", () => {
     beforeEach(() => {
         resetFakeTasks();
         recordingCleanup.reset();

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import { createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
 import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
 
@@ -43,7 +46,7 @@ interface NamedRow {
     name: string;
 }
 
-describe("CmsEntrySystem workflow field (R102)", () => {
+describe("CmsEntrySystem workflow field", () => {
     it("has the stored shape on the CMS manage endpoint", async () => {
         const { invokeCms } = createContextHandler();
 

@@ -20,6 +20,13 @@ export const createTestStepType = (options: TestStepTypeOptions) => {
     const validateCalls: StepType.ValidateParams[] = [];
     const checkConfigCalls: StepType.ValidateParams[] = [];
     const check = options.checkConfig;
+    let checkConfig: StepType.CheckConfig | undefined;
+    if (check) {
+        checkConfig = async (params: StepType.ValidateParams) => {
+            checkConfigCalls.push(params);
+            return check(params);
+        };
+    }
 
     class TestStepTypeImpl implements StepType.Interface {
         public readonly type = options.type;
@@ -38,12 +45,7 @@ export const createTestStepType = (options: TestStepTypeOptions) => {
             return options.validate ? options.validate(params) : Result.ok(params.step);
         }
 
-        public readonly checkConfig: StepType.CheckConfig | undefined = check
-            ? async (params: StepType.ValidateParams) => {
-                  checkConfigCalls.push(params);
-                  return check(params);
-              }
-            : undefined;
+        public readonly checkConfig = checkConfig;
 
         public async reach() {
             return Result.ok();

@@ -1,8 +1,10 @@
-import React, { useCallback, useMemo } from "react";
+import React from "react";
+import { useCallback } from "react";
+import { useMemo } from "react";
 import { Tag } from "@webiny/admin-ui";
 import type { DataTableColumns } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { SettingsMutedText } from "~/admin/settings/presentation/components/SettingsUserCell.js";
+import { SettingsMutedText } from "~/admin/settings/presentation/components/SettingsMutedText.js";
 import { SettingsRowActions } from "~/admin/settings/presentation/components/SettingsRowActions.js";
 import { SettingsTable } from "~/admin/settings/presentation/components/SettingsTable.js";
 import type { ExclusionRowVm } from "../abstractions.js";

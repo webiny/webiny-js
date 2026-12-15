@@ -1,15 +1,20 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { RecordingReviewNotifier } from "~tests/api/__helpers/RecordingReviewNotifier.js";
-import {
-    createNotificationReview,
-    EDITORIAL_CHANNEL,
-    LEGAL_CHANNEL
-} from "~tests/api/__helpers/notificationReviews.js";
-import { createUnhandledFact, NOW, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { createNotificationReview } from "~tests/api/__helpers/notificationReviews.js";
+import { EDITORIAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { LEGAL_CHANNEL } from "~tests/api/__helpers/notificationReviews.js";
+import { createUnhandledFact } from "~tests/api/__helpers/fixtures.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewStepReassignedFact } from "~/api/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/api/domain/review/types.js";
+import type { Actor } from "~/api/domain/review/types.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/index.js";
@@ -61,7 +66,7 @@ const setup = async () => {
     };
 };
 
-describe("ReviewStepReassignedNotifications (R181, R183, R184, R189)", () => {
+describe("ReviewStepReassignedNotifications", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
     });
@@ -103,7 +108,7 @@ describe("ReviewStepReassignedNotifications (R181, R183, R184, R189)", () => {
         });
     });
 
-    it("uses the channels of the reassigned step for both messages (Review Focus 8)", async () => {
+    it("uses the channels of the reassigned step for both messages", async () => {
         const { handle, notifier } = await setup();
 
         await handle(
@@ -149,7 +154,7 @@ describe("ReviewStepReassignedNotifications (R181, R183, R184, R189)", () => {
         expect(notifier.calls.map(call => call.event)).toEqual(["assigned"]);
     });
 
-    it("does not tell a user who reassigns the step to themselves (R184), but still the old owner", async () => {
+    it("does not tell a user who reassigns the step to themselves, but still the old owner", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ actor: ANNA }));
@@ -160,7 +165,7 @@ describe("ReviewStepReassignedNotifications (R181, R183, R184, R189)", () => {
         ]);
     });
 
-    it("does not tell an old owner who reassigns their own step (R184), but still the new owner", async () => {
+    it("does not tell an old owner who reassigns their own step, but still the new owner", async () => {
         const { handle, notifier } = await setup();
 
         await handle(createNotificationReview(), createFact({ actor: reviewer }));
@@ -171,7 +176,7 @@ describe("ReviewStepReassignedNotifications (R181, R183, R184, R189)", () => {
         );
     });
 
-    it("names every person through ReviewActor.nameIn: a blank display name reads `A user` (R189a)", async () => {
+    it("names every person through ReviewActor.nameIn: a blank display name reads `A user`", async () => {
         const { handle, notifier } = await setup();
 
         await handle(
@@ -210,7 +215,7 @@ describe("ReviewStepReassignedNotifications (R181, R183, R184, R189)", () => {
         ]);
     });
 
-    it("survives a notifier that throws (R87, Review Focus 1)", async () => {
+    it("survives a notifier that throws", async () => {
         const { handle, notifier } = await setup();
         notifier.mode = "throw";
 

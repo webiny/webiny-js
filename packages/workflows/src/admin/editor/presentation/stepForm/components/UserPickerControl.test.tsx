@@ -78,7 +78,7 @@ const getOptionDetails = (): PickerOption[] => {
     return JSON.parse(getPicker().getAttribute("data-option-details") ?? "[]");
 };
 
-describe("UserPickerControl (R307, R315)", () => {
+describe("UserPickerControl", () => {
     afterEach(() => {
         cleanup();
     });

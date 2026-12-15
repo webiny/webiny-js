@@ -1,26 +1,26 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
-import { createRequestInput, createReviewContext } from "~tests/api/__helpers/reviewContext.js";
-import {
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
+import { createReviewContext } from "~tests/api/__helpers/reviewContext.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { callLog } from "~tests/api/__helpers/callLog.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
-import {
-    expectOk,
-    otherReviewer,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/api/__helpers/fixtures.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { reviewer } from "~tests/api/__helpers/fixtures.js";
 import { AssignmentRepository } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { AssignmentPersistenceError } from "~/api/domain/assignment/errors.js";
-import type {
-    AssignmentDecision,
-    AssignmentRecord,
-    AssignmentRecordValues
-} from "~/api/domain/assignment/types.js";
+import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
+import type { AssignmentRecord } from "~/api/domain/assignment/types.js";
+import type { AssignmentRecordValues } from "~/api/domain/assignment/types.js";
 import { GetReviewUseCase } from "~/api/features/review/GetReview/index.js";
 import { RequestReviewUseCase } from "~/api/features/review/RequestReview/index.js";
 import { StartReviewStepUseCase } from "~/api/features/review/StartReviewStep/index.js";
@@ -145,7 +145,7 @@ const byKind = (a: AssignmentRecord, b: AssignmentRecord): number => {
     return a.kind.localeCompare(b.kind);
 };
 
-describe("Assignment records after save (R117, R118)", () => {
+describe("Assignment records after save", () => {
     beforeEach(() => {
         resolverCalls.length = 0;
         loggedErrors.length = 0;
@@ -236,7 +236,7 @@ describe("Assignment records after save (R117, R118)", () => {
         expect(reached.payload.fact.records).toEqual(RULE_RECORDS);
     });
 
-    it("writes a poolStart outcome on start and a takeOver outcome with by on take over (A49)", async () => {
+    it("writes a poolStart outcome on start and a takeOver outcome with by on take over", async () => {
         const { context, requestReview, listRecords } = await createRecordsContext();
         const requested = expectOk(await requestReview.execute(createRequestInput()));
         const actorInput = {

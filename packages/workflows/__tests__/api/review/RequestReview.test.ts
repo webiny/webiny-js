@@ -1,26 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
-import { createRequestInput, createReviewContext } from "~tests/api/__helpers/reviewContext.js";
+import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
+import { createReviewContext } from "~tests/api/__helpers/reviewContext.js";
 import { MISSING_TARGET_ID } from "~tests/api/__helpers/FakeReviewTargetLoader.js";
 import { recordedSyncs } from "~tests/api/__helpers/RecordingReviewTargetSync.js";
 import { FailingReviewTargetSync } from "~tests/api/__helpers/FailingReviewTargetSync.js";
-import {
-    ThrowingReviewTargetLoader,
-    TARGET_LOAD_THROW
-} from "~tests/api/__helpers/ThrowingReviewTargetLoader.js";
+import { ThrowingReviewTargetLoader } from "~tests/api/__helpers/ThrowingReviewTargetLoader.js";
+import { TARGET_LOAD_THROW } from "~tests/api/__helpers/ThrowingReviewTargetLoader.js";
 import { ReviewTargetLoader } from "~/api/features/review/ReviewTargetLoader/index.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    ARTICLE_MODEL,
-    createWorkflowValues,
-    editor,
-    expectOk,
-    otherReviewer,
-    requester,
-    REVIEW_TEAM_ID,
-    targetContext
-} from "~tests/api/__helpers/fixtures.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
+import { targetContext } from "~tests/api/__helpers/fixtures.js";
 import { RequestReviewUseCase } from "~/api/features/review/RequestReview/index.js";
 import { GetReviewUseCase } from "~/api/features/review/GetReview/index.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
@@ -99,8 +98,8 @@ describe("RequestReviewUseCase", () => {
             createRequestInput({ picks: [{ stepId: "editorial", userId: otherReviewer.id }] })
         );
 
-        expect(unknownStep.error.code).toBe("Workflows/Review/Validation");
-        expect(noPicks.error.code).toBe("Workflows/Review/Validation");
+        expect(unknownStep.error.code).toBe("Workflows/Review/ValidationError");
+        expect(noPicks.error.code).toBe("Workflows/Review/ValidationError");
         expect(recordedSyncs).toEqual([]);
         expect(workflowEventTypes()).toEqual([]);
     });
@@ -211,7 +210,7 @@ describe("RequestReviewUseCase", () => {
             .execute(createRequestInput());
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(PersistenceError.hasSource(result.error) && result.error.source.message).toContain(
             TARGET_LOAD_THROW
         );

@@ -1,4 +1,3 @@
-import { MOVE_BLOCKED_IN_REVIEW } from "./moveBlockedInReview.js";
 import type { TargetReviewKind } from "./abstractions.js";
 import type { TargetReviewStatus } from "./abstractions.js";
 
@@ -15,7 +14,6 @@ export interface EditorRules {
     isForcePublish: boolean;
     allowsScheduling: boolean;
     publishDisabledReason: string | null;
-    moveDisabledReason: string | null;
 }
 
 export class TargetReviewEditorRules {
@@ -37,17 +35,11 @@ export class TargetReviewEditorRules {
         const { status, reviewKind, isUnpublished, canForcePublish } = params;
 
         if (status === "loading") {
-            return TargetReviewEditorRules.locked(
-                TargetReviewEditorRules.CHECKING,
-                TargetReviewEditorRules.CHECKING
-            );
+            return TargetReviewEditorRules.locked(TargetReviewEditorRules.CHECKING);
         }
 
         if (status === "failed") {
-            return TargetReviewEditorRules.locked(
-                TargetReviewEditorRules.FAILED,
-                TargetReviewEditorRules.FAILED
-            );
+            return TargetReviewEditorRules.locked(TargetReviewEditorRules.FAILED);
         }
 
         if (status === "noWorkflow" || (reviewKind === "none" && isUnpublished)) {
@@ -60,53 +52,49 @@ export class TargetReviewEditorRules {
 
         if (reviewKind === "none") {
             if (canForcePublish) {
-                return TargetReviewEditorRules.forcePublishable(true, null);
+                return TargetReviewEditorRules.forcePublishable(true);
             }
             return {
                 allowsEditing: true,
                 allowsPublishing: false,
                 isForcePublish: false,
                 allowsScheduling: false,
-                publishDisabledReason: TargetReviewEditorRules.NEEDS_REVIEW,
-                moveDisabledReason: null
+                publishDisabledReason: TargetReviewEditorRules.NEEDS_REVIEW
             };
         }
 
         if (reviewKind === "rejected") {
             if (canForcePublish) {
-                return TargetReviewEditorRules.forcePublishable(false, null);
+                return TargetReviewEditorRules.forcePublishable(false);
             }
             return {
                 allowsEditing: false,
                 allowsPublishing: false,
                 isForcePublish: false,
                 allowsScheduling: false,
-                publishDisabledReason: TargetReviewEditorRules.REJECTED,
-                moveDisabledReason: null
+                publishDisabledReason: TargetReviewEditorRules.REJECTED
             };
         }
 
         if (canForcePublish) {
-            return TargetReviewEditorRules.forcePublishable(false, MOVE_BLOCKED_IN_REVIEW);
+            return TargetReviewEditorRules.forcePublishable(false);
         }
         return {
             allowsEditing: false,
             allowsPublishing: false,
             isForcePublish: false,
             allowsScheduling: false,
-            publishDisabledReason: TargetReviewEditorRules.IN_REVIEW,
-            moveDisabledReason: MOVE_BLOCKED_IN_REVIEW
+            publishDisabledReason: TargetReviewEditorRules.IN_REVIEW
         };
     }
 
-    private static locked(publishReason: string, moveReason: string): EditorRules {
+    private static locked(publishReason: string): EditorRules {
         return {
             allowsEditing: false,
             allowsPublishing: false,
             isForcePublish: false,
             allowsScheduling: false,
-            publishDisabledReason: publishReason,
-            moveDisabledReason: moveReason
+            publishDisabledReason: publishReason
         };
     }
 
@@ -116,22 +104,17 @@ export class TargetReviewEditorRules {
             allowsPublishing: true,
             isForcePublish: false,
             allowsScheduling: true,
-            publishDisabledReason: null,
-            moveDisabledReason: null
+            publishDisabledReason: null
         };
     }
 
-    private static forcePublishable(
-        allowsEditing: boolean,
-        moveReason: string | null
-    ): EditorRules {
+    private static forcePublishable(allowsEditing: boolean): EditorRules {
         return {
             allowsEditing,
             allowsPublishing: true,
             isForcePublish: true,
             allowsScheduling: false,
-            publishDisabledReason: null,
-            moveDisabledReason: moveReason
+            publishDisabledReason: null
         };
     }
 }

@@ -1,10 +1,9 @@
-import { Review, type ReviewActorCheckParams } from "./Review.js";
-import type {
-    ReviewData,
-    ReviewPermissionViewer,
-    ReviewTargetAccess,
-    ReviewViewerFlags
-} from "./types.js";
+import { Review } from "./Review.js";
+import { type ReviewActorCheckParams } from "./Review.js";
+import type { ReviewData } from "./types.js";
+import type { ReviewPermissionViewer } from "./types.js";
+import type { ReviewTargetAccess } from "./types.js";
+import type { ReviewViewerFlags } from "./types.js";
 
 export class ReviewViewerPolicy {
     private static readonly NONE: ReviewViewerFlags = {

@@ -1,4 +1,5 @@
-import React, { useId } from "react";
+import React from "react";
+import { useId } from "react";
 import { Tooltip } from "@webiny/admin-ui";
 import { OptionsMenuItem } from "@webiny/app-admin";
 import { ReactComponent as MoveIcon } from "@webiny/icons/exit_to_app.svg";

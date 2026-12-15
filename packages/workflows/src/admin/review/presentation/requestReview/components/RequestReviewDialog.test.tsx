@@ -261,7 +261,7 @@ describe("RequestReviewDialog", () => {
         ).toBeTruthy();
     });
 
-    it("shows the QBZ-4 note and no picker when nobody else can be picked", async () => {
+    it("shows the note and no picker when nobody else can be picked", async () => {
         const fakes = createUseCaseFakes();
         fakes.listStepCandidates.execute.mockResolvedValue(
             Result.ok([

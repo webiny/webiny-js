@@ -76,7 +76,7 @@ describe("PageNewRevisionDecorator", () => {
         });
     });
 
-    it("an unpublished page with no review shows New Revision (Q19)", async () => {
+    it("an unpublished page with no review shows New Revision", async () => {
         mountNewRevision("none", true);
         await screen.findByTestId("sentinel");
 
@@ -92,7 +92,7 @@ describe("PageNewRevisionDecorator", () => {
         expect(screen.queryAllByTestId("other-action")).toHaveLength(1);
     });
 
-    it("follows the review while the editor is open: hidden in progress, shown once rejected (Q17)", async () => {
+    it("follows the review while the editor is open: hidden in progress, shown once rejected", async () => {
         const { setKind } = mountNewRevision("inProgress");
         await screen.findByTestId("sentinel");
         expect(screen.queryAllByTestId("new-revision")).toHaveLength(0);

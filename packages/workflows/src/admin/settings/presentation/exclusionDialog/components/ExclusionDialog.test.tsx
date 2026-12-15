@@ -53,7 +53,7 @@ const openUserList = (): HTMLElement => {
     return input;
 };
 
-describe("ExclusionDialog fields (R324)", () => {
+describe("ExclusionDialog fields", () => {
     it("shows the Add title, the three fields, the hints and the footer buttons", () => {
         renderDialog(createExclusionDialogViewModel());
 
@@ -122,7 +122,7 @@ describe("ExclusionDialog fields (R324)", () => {
         expect(presenter.setUser).toHaveBeenCalledWith("user-3");
     });
 
-    it("lists a user already in the list disabled with the note Already excluded (Q64)", async () => {
+    it("lists a user already in the list disabled with the note Already excluded", async () => {
         renderDialog(
             createExclusionDialogViewModel({
                 user: {
@@ -175,7 +175,7 @@ describe("ExclusionDialog fields (R324)", () => {
         expect(input.value).toBe("Ana Kovač");
     });
 
-    it("shows the deleted-user note with Remove entry, which asks for the Remove dialog (QBZ-91)", () => {
+    it("shows the deleted-user note with Remove entry, which asks for the Remove dialog", () => {
         const { presenter } = renderDialog(
             createExclusionDialogViewModel({
                 title: "Edit exclusion",
@@ -209,7 +209,7 @@ describe("ExclusionDialog fields (R324)", () => {
         expect(presenter.removeEntry).toHaveBeenCalledTimes(1);
     });
 
-    it("shows the expired note with the history icon and no Remove entry (QBZ-30)", () => {
+    it("shows the expired note with the history icon and no Remove entry", () => {
         renderDialog(
             createExclusionDialogViewModel({
                 title: "Edit exclusion",
@@ -252,7 +252,7 @@ describe("ExclusionDialog fields (R324)", () => {
         expect(screen.getByText("Pick today or a later date.")).toBeTruthy();
     });
 
-    it("shows the alert with the error icon (R325)", () => {
+    it("shows the alert with the error icon", () => {
         renderDialog(
             createExclusionDialogViewModel({
                 alert: "The server did not respond, so nothing was changed. Try again."
@@ -295,7 +295,7 @@ describe("ExclusionDialog fields (R324)", () => {
     });
 });
 
-describe("ExclusionDialog actions (R325)", () => {
+describe("ExclusionDialog actions", () => {
     it("submits with the confirm button and cancels with Cancel and Escape", () => {
         const { presenter } = renderDialog(createExclusionDialogViewModel());
 
@@ -346,7 +346,7 @@ describe("ExclusionDialog actions (R325)", () => {
     });
 });
 
-describe("ExclusionDialog date field (R319, R336, R337)", () => {
+describe("ExclusionDialog date field", () => {
     afterEach(() => {
         vi.useRealTimers();
     });

@@ -9,7 +9,7 @@ import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
 import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
 import { createRuleValue } from "~/admin/editor/testing/ruleFixtures.js";
 
-describe("createRule (R296)", () => {
+describe("createRule", () => {
     it("targets the pool of the first reviewing team and has no condition", () => {
         const rule = RoutingRuleDraft.create(["team-2", "team-1"], []);
 
@@ -42,7 +42,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("createRuleId (R294)", () => {
+describe("createRuleId", () => {
     it("is an r followed by 12 lowercase alphanumeric characters", () => {
         for (let index = 0; index < 50; index++) {
             expect(RoutingRuleDraft.newId([])).toMatch(/^r[a-z0-9]{12}$/);
@@ -181,7 +181,7 @@ describe("describeRule: a folder that is not resolved", () => {
     });
 });
 
-describe("describeRule: conditions the editor cannot show (R313)", () => {
+describe("describeRule: conditions the editor cannot show", () => {
     it("appends and other conditions after the editable conditions", () => {
         const rule = createRuleValue({
             requesterTeamId: "team-m",

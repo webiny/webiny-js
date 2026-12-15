@@ -33,7 +33,7 @@ beforeEach(() => {
 
 const NEW_SAVED_ON = "2026-10-19T11:00:00.456Z";
 
-describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
+describe("WorkflowEditorPresenter: save", () => {
     it("cannot save a clean draft", async () => {
         const { presenter, params, storeWorkflow } = createEditorPresenterSetup();
         await presenter.init(params);
@@ -147,7 +147,7 @@ describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
     });
 });
 
-describe("WorkflowEditorPresenter: client validation (R276, QBZ-12, Review Focus 2)", () => {
+describe("WorkflowEditorPresenter: client validation", () => {
     it("marks an empty name, sends nothing and toasts the fields message", async () => {
         const { presenter, params, storeWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);
@@ -241,7 +241,7 @@ describe("WorkflowEditorPresenter: client validation (R276, QBZ-12, Review Focus
     });
 });
 
-describe("WorkflowEditorPresenter: more client validation (R276, M10.3)", () => {
+describe("WorkflowEditorPresenter: more client validation", () => {
     it("toasts the steps message when the name and a step are both wrong", async () => {
         const { presenter, params, storeWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);
@@ -275,7 +275,7 @@ describe("WorkflowEditorPresenter: more client validation (R276, M10.3)", () => 
     });
 });
 
-describe("WorkflowEditorPresenter: a save in flight (R277, Review Focus 8)", () => {
+describe("WorkflowEditorPresenter: a save in flight", () => {
     const withTwoModels = () => {
         const setup = createEditorPresenterSetup();
         setup.listWorkflowModels.execute.mockResolvedValue(
@@ -335,7 +335,7 @@ describe("WorkflowEditorPresenter: a save in flight (R277, Review Focus 8)", () 
         expect(presenter.vm.header).toBeNull();
     });
 
-    it("keeps the open step open after a successful save (same step ids, R284)", async () => {
+    it("keeps the open step open after a successful save (same step ids)", async () => {
         const { presenter, params, storeWorkflow } = createEditorPresenterSetup();
         await presenter.init(params);
         presenter.openStep("step-1");

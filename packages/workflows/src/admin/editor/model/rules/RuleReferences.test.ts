@@ -68,7 +68,7 @@ describe("RuleReferences.withFoundUsers and withFoundTeams", () => {
     });
 });
 
-describe("RuleReferences.resolve (R298)", () => {
+describe("RuleReferences.resolve", () => {
     const requested = {
         userIds: ["user-1", "user-2"],
         teamIds: ["team-8", "team-9"],
@@ -176,7 +176,7 @@ describe("RuleReferences.pruned", () => {
     });
 });
 
-describe("RuleReferences.labelFor (R298, D117)", () => {
+describe("RuleReferences.labelFor", () => {
     it("shows the name of a found reference", () => {
         expect(
             RuleReferences.empty().labelFor({

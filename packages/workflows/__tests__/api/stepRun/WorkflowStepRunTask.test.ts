@@ -1,31 +1,30 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
-import {
-    TaskDefinition,
-    type TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
-import {
-    TaskDataStatus,
-    type TaskService
-} from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { type TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
+import { type TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { resetFakeTasks } from "~tests/api/__helpers/FakeTaskService.js";
 import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
-import { NOW, requester, toSaveData } from "~tests/api/__helpers/fixtures.js";
-import {
-    AUTOMATION_STEP_ID,
-    automationActor,
-    createRunningAutomationReview
-} from "~tests/api/__helpers/stepRunReviews.js";
+import { FailingReviewSave } from "~tests/api/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/api/__helpers/FailingReviewSave.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { NOW } from "~tests/api/__helpers/fixtures.js";
+import { requester } from "~tests/api/__helpers/fixtures.js";
+import { toSaveData } from "~tests/api/__helpers/fixtures.js";
+import { AUTOMATION_STEP_ID } from "~tests/api/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/api/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/api/__helpers/stepRunReviews.js";
 import type { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { WorkflowStepRunTaskHandler } from "~/api/features/stepRun/WorkflowStepRunTask/index.js";
-import {
-    STEP_RUN_MAX_ITERATIONS,
-    STEP_RUN_TASK_DEFINITION_ID
-} from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_MAX_ITERATIONS } from "~/api/features/stepRun/constants.js";
+import { STEP_RUN_TASK_DEFINITION_ID } from "~/api/features/stepRun/constants.js";
 import type { StepRunTaskInput } from "~/api/features/stepRun/types.js";
 
 type StepRunTask = TaskService.Task<StepRunTaskInput>;
@@ -115,8 +114,8 @@ const HOOKS: { hook: HookName; reason: string; errorMessage?: string; logged: nu
     { hook: "onAbort", reason: "The automation was aborted.", logged: 0 }
 ];
 
-describe("workflowsStepRun task definition (R142)", () => {
-    it("is one private definition with a high iteration ceiling that keeps its task (R256)", async () => {
+describe("workflowsStepRun task definition", () => {
+    it("is one private definition with a high iteration ceiling that keeps its task", async () => {
         const { context } = await createContextHandler();
 
         const definitions = context.container
@@ -154,132 +153,129 @@ describe("workflowsStepRun task definition (R142)", () => {
     });
 });
 
-describe.each(HOOKS)(
-    "workflowsStepRun $hook (R144, R146, R148)",
-    ({ hook, reason, errorMessage, logged }) => {
-        beforeEach(() => {
-            resetFakeTasks();
-            loggedErrors.length = 0;
-            reviewSaveFaults.failNext = false;
+describe.each(HOOKS)("workflowsStepRun $hook", ({ hook, reason, errorMessage, logged }) => {
+    beforeEach(() => {
+        resetFakeTasks();
+        loggedErrors.length = 0;
+        reviewSaveFaults.failNext = false;
+    });
+
+    it("fails the step with the fixed reason when the task is the step's current task", async () => {
+        const { call, read, seed } = await createContext();
+        await seed(createRunningAutomationReview("task-1"));
+
+        await call(hook, createTask({ errorMessage }));
+
+        const stored = await read();
+        expect(stored.currentStepState).toBe("failed");
+        expect(stored.steps[0]).toMatchObject({
+            state: "failed",
+            comment: reason,
+            owner: automationActor,
+            taskId: "task-1"
         });
+        expect(loggedErrors).toHaveLength(logged);
+    });
 
-        it("fails the step with the fixed reason when the task is the step's current task", async () => {
-            const { call, read, seed } = await createContext();
-            await seed(createRunningAutomationReview("task-1"));
+    it("writes nothing for the task id of an earlier attempt (restarted step)", async () => {
+        const { call, read, seed } = await createContext();
+        await seed(createRunningAutomationReview("task-2"));
 
-            await call(hook, createTask({ errorMessage }));
+        await call(hook, createTask({ id: "task-1", errorMessage }));
 
-            const stored = await read();
-            expect(stored.currentStepState).toBe("failed");
-            expect(stored.steps[0]).toMatchObject({
-                state: "failed",
-                comment: reason,
-                owner: automationActor,
-                taskId: "task-1"
-            });
-            expect(loggedErrors).toHaveLength(logged);
+        expect((await read()).steps[0]).toMatchObject({ state: "inReview", taskId: "task-2" });
+    });
+
+    it("writes nothing for a task not created by the requester", async () => {
+        const { call, read, seed } = await createContext();
+        await seed(createRunningAutomationReview("task-1"));
+
+        await call(hook, createTask({ createdById: "user-someone-else", errorMessage }));
+
+        expect((await read()).steps[0]).toMatchObject({ state: "inReview", comment: null });
+    });
+
+    it("writes nothing for an inactive review", async () => {
+        const { call, read, seed } = await createContext();
+        const review = createRunningAutomationReview("task-1");
+        review.cancel({ actor: requester, now: NOW });
+        await seed(review);
+
+        await call(hook, createTask({ errorMessage }));
+
+        const stored = await read();
+        expect(stored.isActive).toBe(false);
+        expect(stored.steps[0].state).not.toBe("failed");
+    });
+
+    it("writes nothing when another step is the current step", async () => {
+        const { call, read, seed } = await createContext();
+        const review = createRunningAutomationReview("task-1");
+        review.approve({
+            stepId: AUTOMATION_STEP_ID,
+            actor: automationActor,
+            actorTeamIds: [],
+            comment: null,
+            now: NOW
         });
+        await seed(review);
 
-        it("writes nothing for the task id of an earlier attempt (restarted step)", async () => {
-            const { call, read, seed } = await createContext();
-            await seed(createRunningAutomationReview("task-2"));
+        await call(hook, createTask({ errorMessage }));
 
-            await call(hook, createTask({ id: "task-1", errorMessage }));
+        const stored = await read();
+        expect(stored.currentStepId).toBe("editorial");
+        expect(stored.steps[0]).toMatchObject({ state: "approved", comment: null });
+    });
 
-            expect((await read()).steps[0]).toMatchObject({ state: "inReview", taskId: "task-2" });
+    it("writes nothing for a step that is already failed (idempotent)", async () => {
+        const { call, read, seed } = await createContext();
+        const review = createRunningAutomationReview("task-1");
+        review.fail({ stepId: AUTOMATION_STEP_ID, reason: "The first reason.", now: NOW });
+        await seed(review);
+
+        await call(hook, createTask({ errorMessage }));
+
+        expect((await read()).steps[0]).toMatchObject({
+            state: "failed",
+            comment: "The first reason."
         });
+    });
 
-        it("writes nothing for a task not created by the requester", async () => {
-            const { call, read, seed } = await createContext();
-            await seed(createRunningAutomationReview("task-1"));
+    it("writes nothing and does not throw when the review does not exist", async () => {
+        const { call } = await createContext();
 
-            await call(hook, createTask({ createdById: "user-someone-else", errorMessage }));
+        await expect(
+            call(hook, createTask({ input: { reviewId: "review-unknown", stepId: "step-1" } }))
+        ).resolves.toBeUndefined();
 
-            expect((await read()).steps[0]).toMatchObject({ state: "inReview", comment: null });
-        });
+        expect(loggedErrors).toEqual([]);
+    });
 
-        it("writes nothing for an inactive review", async () => {
-            const { call, read, seed } = await createContext();
-            const review = createRunningAutomationReview("task-1");
-            review.cancel({ actor: requester, now: NOW });
-            await seed(review);
+    it("does not trust an input that is not a review id and a step id", async () => {
+        const { call, read, seed } = await createContext();
+        await seed(createRunningAutomationReview("task-1"));
 
-            await call(hook, createTask({ errorMessage }));
+        await expect(
+            call(hook, createTask({ input: { reviewId: 1, stepId: null } }))
+        ).resolves.toBeUndefined();
+        await expect(call(hook, createTask({ input: {} }))).resolves.toBeUndefined();
 
-            const stored = await read();
-            expect(stored.isActive).toBe(false);
-            expect(stored.steps[0].state).not.toBe("failed");
-        });
+        expect((await read()).steps[0].state).toBe("inReview");
+    });
 
-        it("writes nothing when another step is the current step", async () => {
-            const { call, read, seed } = await createContext();
-            const review = createRunningAutomationReview("task-1");
-            review.approve({
-                stepId: AUTOMATION_STEP_ID,
-                actor: automationActor,
-                actorTeamIds: [],
-                comment: null,
-                now: NOW
-            });
-            await seed(review);
+    it("logs a failed save and never throws", async () => {
+        const { call, read, seed } = await createContext();
+        await seed(createRunningAutomationReview("task-1"));
+        reviewSaveFaults.failNext = true;
 
-            await call(hook, createTask({ errorMessage }));
+        await expect(call(hook, createTask({ errorMessage }))).resolves.toBeUndefined();
 
-            const stored = await read();
-            expect(stored.currentStepId).toBe("editorial");
-            expect(stored.steps[0]).toMatchObject({ state: "approved", comment: null });
-        });
+        expect(loggedErrors).toHaveLength(logged + 1);
+        expect((await read()).steps[0].state).toBe("inReview");
+    });
+});
 
-        it("writes nothing for a step that is already failed (idempotent)", async () => {
-            const { call, read, seed } = await createContext();
-            const review = createRunningAutomationReview("task-1");
-            review.fail({ stepId: AUTOMATION_STEP_ID, reason: "The first reason.", now: NOW });
-            await seed(review);
-
-            await call(hook, createTask({ errorMessage }));
-
-            expect((await read()).steps[0]).toMatchObject({
-                state: "failed",
-                comment: "The first reason."
-            });
-        });
-
-        it("writes nothing and does not throw when the review does not exist", async () => {
-            const { call } = await createContext();
-
-            await expect(
-                call(hook, createTask({ input: { reviewId: "review-unknown", stepId: "step-1" } }))
-            ).resolves.toBeUndefined();
-
-            expect(loggedErrors).toEqual([]);
-        });
-
-        it("does not trust an input that is not a review id and a step id", async () => {
-            const { call, read, seed } = await createContext();
-            await seed(createRunningAutomationReview("task-1"));
-
-            await expect(
-                call(hook, createTask({ input: { reviewId: 1, stepId: null } }))
-            ).resolves.toBeUndefined();
-            await expect(call(hook, createTask({ input: {} }))).resolves.toBeUndefined();
-
-            expect((await read()).steps[0].state).toBe("inReview");
-        });
-
-        it("logs a failed save and never throws", async () => {
-            const { call, read, seed } = await createContext();
-            await seed(createRunningAutomationReview("task-1"));
-            reviewSaveFaults.failNext = true;
-
-            await expect(call(hook, createTask({ errorMessage }))).resolves.toBeUndefined();
-
-            expect(loggedErrors).toHaveLength(logged + 1);
-            expect((await read()).steps[0].state).toBe("inReview");
-        });
-    }
-);
-
-describe("workflowsStepRun onMaxIterations reason uses the automation's own limit (R145, P4)", () => {
+describe("workflowsStepRun onMaxIterations reason uses the automation's own limit", () => {
     beforeEach(() => {
         resetFakeTasks();
     });
@@ -318,7 +314,7 @@ describe("workflowsStepRun onMaxIterations reason uses the automation's own limi
     });
 });
 
-describe("workflowsStepRun onError never stores the task's error message (R146)", () => {
+describe("workflowsStepRun onError never stores the task's error message", () => {
     beforeEach(() => {
         resetFakeTasks();
         loggedErrors.length = 0;

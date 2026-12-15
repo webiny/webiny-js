@@ -72,7 +72,7 @@ describe("CmsWorkflowEditorGateway", () => {
         gateway = container.resolve(GatewayAbstraction);
     });
 
-    it("declares the cms app, the key the routing gateway picks it by (R347)", () => {
+    it("declares the cms app, the key the routing gateway picks it by", () => {
         expect(gateway.app).toBe("cms");
     });
 
@@ -162,7 +162,7 @@ describe("CmsWorkflowEditorGateway", () => {
             });
         });
 
-        it("answers an error envelope without data and does not throw (R204)", async () => {
+        it("answers an error envelope without data and does not throw", async () => {
             const error = { code: "Workflows/Workflow/NotAuthorized", message: "No.", data: null };
             client.execute.mockResolvedValue({
                 cms: { listCmsEntryWorkflowModels: { data: null, meta: null, error } }
@@ -230,7 +230,7 @@ describe("CmsWorkflowEditorGateway", () => {
     });
 
     describe("storeWorkflow", () => {
-        it("sends the data and the loaded savedOn string unchanged (D131)", async () => {
+        it("sends the data and the loaded savedOn string unchanged", async () => {
             const envelope = { data: createEditorWorkflowDto(), error: null };
             client.execute.mockResolvedValue({ cms: { storeCmsEntryWorkflow: envelope } });
 
@@ -259,7 +259,7 @@ describe("CmsWorkflowEditorGateway", () => {
             expect(request.variables).toEqual({ data: input, savedOn: null });
         });
 
-        it("returns a conflict envelope as it is and does not throw (R204)", async () => {
+        it("returns a conflict envelope as it is and does not throw", async () => {
             const envelope = {
                 data: null,
                 error: {
@@ -275,11 +275,11 @@ describe("CmsWorkflowEditorGateway", () => {
             expect(result).toEqual(envelope);
         });
 
-        it("returns a validation envelope with the rule id as it is (R288)", async () => {
+        it("returns a validation envelope with the rule id as it is", async () => {
             const envelope = {
                 data: null,
                 error: {
-                    code: "Workflows/Workflow/Validation",
+                    code: "Workflows/Workflow/ValidationError",
                     message: "The target team is not one of the step's reviewing teams.",
                     data: {
                         stepId: "step-1",
@@ -347,7 +347,7 @@ describe("CmsWorkflowEditorGateway", () => {
             expect(request.variables.folderId).toBeNull();
         });
 
-        it("selects every field of the extended inspection (R289)", async () => {
+        it("selects every field of the extended inspection", async () => {
             client.execute.mockResolvedValue({
                 cms: { inspectCmsEntryRouting: { data: createRoutingInspectionDto(), error: null } }
             });
@@ -360,9 +360,9 @@ describe("CmsWorkflowEditorGateway", () => {
             expect(query).toMatch(/skipped\s*\{\s*userId\s+displayName\s+reason\s*\}/);
         });
 
-        it("returns a validation error of a rule as an envelope and does not throw (R204)", async () => {
+        it("returns a validation error of a rule as an envelope and does not throw", async () => {
             const error = {
-                code: "Workflows/Workflow/Validation",
+                code: "Workflows/Workflow/ValidationError",
                 message: "The target user is not a member of the step's teams.",
                 data: {
                     stepId: "step-1",
@@ -388,7 +388,7 @@ describe("CmsWorkflowEditorGateway", () => {
         });
     });
 
-    describe("listFolders (R292)", () => {
+    describe("listFolders", () => {
         it("asks for the folders of the model's type, root excluded, and answers the title paths", async () => {
             listFoldersExecute.mockResolvedValue([
                 RootFolder.create(),
@@ -472,7 +472,7 @@ describe("CmsWorkflowEditorGateway", () => {
             expect(result).toEqual({ data: false, error: null });
         });
 
-        it("returns a server error as an envelope and does not throw (R204)", async () => {
+        it("returns a server error as an envelope and does not throw", async () => {
             const error = { code: "Workflows/Workflow/NotAuthorized", message: "No.", data: null };
             client.execute.mockResolvedValue({
                 cms: { cmsEntryFolderExists: { data: null, error } }

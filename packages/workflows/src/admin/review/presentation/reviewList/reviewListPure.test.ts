@@ -84,7 +84,7 @@ describe("review list pure functions", () => {
         }
     });
 
-    it("explains every disabled scope and state pair (B8)", () => {
+    it("explains every disabled scope and state pair", () => {
         expect(ReviewListStateOptions.disabledReason("pool", "approved")).toBe(
             "Team pool only holds open reviews."
         );
@@ -119,7 +119,7 @@ describe("review list pure functions", () => {
         expect(ReviewListRowView.stateLabel(ReviewState.Cancelled)).toBe("Cancelled");
     });
 
-    it("shows the person for a user owner and the step title for AI and automation (QBZ-79)", () => {
+    it("shows the person for a user owner and the step title for AI and automation", () => {
         const user = createActor({ id: "u1", displayName: "Marko Babić" });
         const ai = createActor({ id: "ai-1", displayName: "gpt-model", type: "ai" });
         const automation = createActor({
@@ -172,7 +172,7 @@ describe("review list pure functions", () => {
         expect(ReviewTime.lastChange("not a date", now)).toBe("");
     });
 
-    it("builds the list actions from the flags only, through TargetReviewActions.of (D5, D54)", () => {
+    it("builds the list actions from the flags only, through TargetReviewActions.of", () => {
         expect(ReviewListRowView.actions(row())).toEqual([]);
 
         const actions = ReviewListRowView.actions(
@@ -200,7 +200,7 @@ describe("review list pure functions", () => {
         expect(actions.find(action => action.kind === "cancel")?.label).toBe("Cancel review");
     });
 
-    it("offers Restart on a failed step only with canRestart (Task 11, D34)", () => {
+    it("offers Restart on a failed step only with canRestart", () => {
         expect(
             ReviewListRowView.actions(
                 row({ stepState: StepState.Failed, flags: { canCancel: true } })
@@ -226,7 +226,7 @@ describe("review list pure functions", () => {
         });
     });
 
-    it("has an empty state per scope, for filters and for a viewer in no team (README 8, QBZ-72, QBZ-73)", () => {
+    it("has an empty state per scope, for filters and for a viewer in no team", () => {
         const empty = (overrides: Partial<ReviewListEmptyParams>) => {
             return ReviewListStateOptions.emptyState({
                 scope: "assignedToMe",
@@ -298,7 +298,7 @@ describe("review list pure functions", () => {
         });
     });
 
-    it("keeps the failed steps empty state for state Failed (QBZ-29)", () => {
+    it("keeps the failed steps empty state for state Failed", () => {
         const failed = {
             title: "No failed steps",
             description: "AI and automation steps that hit a technical error appear here."
@@ -342,7 +342,7 @@ describe("review list pure functions", () => {
         expect(ReviewListRoute.parseState(null)).toBeNull();
     });
 
-    it("lists every scope, All last, as every scope is open to every viewer (B7)", () => {
+    it("lists every scope, All last, as every scope is open to every viewer", () => {
         expect(REVIEW_LIST_SCOPES.map(scope => scope.value)).toEqual([
             "assignedToMe",
             "pool",

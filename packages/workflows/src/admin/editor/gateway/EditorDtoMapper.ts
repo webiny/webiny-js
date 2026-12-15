@@ -70,9 +70,10 @@ export class EditorDtoMapper {
     }
 
     static routingInspection(dto: RoutingInspectionDto): RoutingInspection {
-        const owner: RoutingOwner | null = dto.owner
-            ? { id: dto.owner.id, displayName: dto.owner.displayName }
-            : null;
+        let owner: RoutingOwner | null = null;
+        if (dto.owner) {
+            owner = { id: dto.owner.id, displayName: dto.owner.displayName };
+        }
 
         return {
             owner,
@@ -153,14 +154,19 @@ export class EditorDtoMapper {
     }
 
     private static modelRow(dto: WorkflowModelRowDto): WorkflowModelRow {
-        const workflow = dto.workflow ?? null;
+        let workflow: WorkflowModelRow["workflow"] = null;
+        if (dto.workflow) {
+            workflow = {
+                id: dto.workflow.id,
+                name: dto.workflow.name,
+                stepCount: dto.workflow.stepCount
+            };
+        }
         return {
             model: dto.model,
             modelId: dto.modelId,
             name: dto.name,
-            workflow: workflow
-                ? { id: workflow.id, name: workflow.name, stepCount: workflow.stepCount }
-                : null
+            workflow
         };
     }
 

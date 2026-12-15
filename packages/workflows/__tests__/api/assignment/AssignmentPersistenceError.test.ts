@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { AssignmentPersistenceError } from "~/api/domain/assignment/errors.js";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 
@@ -10,7 +12,7 @@ describe("AssignmentPersistenceError", () => {
 
         const error = new AssignmentPersistenceError(source);
 
-        expect(error.code).toBe("Workflows/Assignment/Persistence");
+        expect(error.code).toBe("Workflows/Assignment/PersistenceError");
         expect(error.message).toBe("The review assignments could not be read or saved.");
         expect(error.data).toEqual({ cause: { code: "Storage/Failed" } });
         expect(JSON.stringify(error.data)).not.toContain(RAW);
@@ -26,7 +28,7 @@ describe("AssignmentPersistenceError wrapping a persistence error", () => {
         const error = new AssignmentPersistenceError(new ReviewPersistenceError(source));
 
         expect(error.source).toBe(source);
-        expect(error.data).toEqual({ cause: { code: "Workflows/Review/Persistence" } });
+        expect(error.data).toEqual({ cause: { code: "Workflows/Review/PersistenceError" } });
         expect(JSON.stringify(error)).not.toContain(RAW);
     });
 });

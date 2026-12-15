@@ -1,20 +1,24 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { DeleteEntryRevisionUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
 import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
-import {
-    AUTHOR_NAMESPACE,
-    createAuthorEntry,
-    expectOk,
-    getAuthorModel
-} from "~tests/api/__helpers/entries.js";
-import { approveEntryReview, requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { getAuthorModel } from "~tests/api/__helpers/entries.js";
+import { approveEntryReview } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { REQUESTER } from "~tests/api/__helpers/identities.js";
 import { toActor } from "~tests/api/__helpers/identities.js";
@@ -23,22 +27,17 @@ import { CMS_DELETER } from "~tests/api/__helpers/permissions.js";
 import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
 import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/permissions.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    mismatchedTargetRevisions,
-    missingTargetRevisions,
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { mismatchedTargetRevisions } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { missingTargetRevisions } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
 import { createWbReview } from "~tests/api/__helpers/wbReview.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { CancelCmsEntryReviewsForDeleteUseCase } from "~/api/features/wrappers/CancelCmsEntryReviewsForDelete/index.js";
 
 const createScenario = async () => {
@@ -88,7 +87,7 @@ const cancelledFacts = () => {
         .map(event => event.payload.fact);
 };
 
-describe("CMS cancel-for-delete wrapper (D134)", () => {
+describe("CMS cancel-for-delete wrapper", () => {
     beforeEach(() => {
         engineCalls.length = 0;
     });
@@ -178,7 +177,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
         expect(stored.state).toBe("inProgress");
     });
 
-    it("answers a user without delete permission the same for an entry with and without a review (R86)", async () => {
+    it("answers a user without delete permission the same for an entry with and without a review", async () => {
         const { admin, entry } = await createScenario();
         const idle = await createAuthorEntry(admin, { name: "Bob" });
         const writer = await createUserContext({
@@ -211,7 +210,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("cancels nothing for a user who cannot delete this entry, the same as for an entry without a review (R86)", async () => {
+    it("cancels nothing for a user who cannot delete this entry, the same as for an entry without a review", async () => {
         const admin = await createUserContext();
         expectOk(await storeWorkflow(admin));
         const entry = await createAuthorEntry(admin, { name: "Locked", folderId: "folder-locked" });
@@ -307,7 +306,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
             action: "trash"
         });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["ListTargetReviews"]);
         const stored = expectOk(
             await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
@@ -315,7 +314,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
         expect(stored.state).toBe("inProgress");
     });
 
-    it("fails with a persistence error when the model-level delete check throws (R87)", async () => {
+    it("fails with a persistence error when the model-level delete check throws", async () => {
         const { admin, entry, review } = await createScenario();
         const deleter = await createDeleterContext();
         throwingAccessChecks.add("canDeleteAnyEntry");
@@ -326,7 +325,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
             action: "trash"
         });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual([]);
         const stored = expectOk(
             await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
@@ -334,7 +333,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
         expect(stored.state).toBe("inProgress");
     });
 
-    it("fails with a persistence error when the entry delete check throws (R87)", async () => {
+    it("fails with a persistence error when the entry delete check throws", async () => {
         const { admin, entry, review } = await createScenario();
         const deleter = await createDeleterContext();
         throwingAccessChecks.add("canDelete");
@@ -345,7 +344,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
             action: "trash"
         });
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["ListTargetReviews"]);
         const stored = expectOk(
             await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })

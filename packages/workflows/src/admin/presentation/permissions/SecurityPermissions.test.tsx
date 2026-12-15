@@ -42,7 +42,7 @@ const Probe = () => {
     );
 };
 
-describe("SecurityPermissions (R333)", () => {
+describe("SecurityPermissions", () => {
     it("registers the Workflows group with its element, title, description and icon, and no schema", async () => {
         renderWithAdminUi(
             <DiContainerProvider container={new Container()}>

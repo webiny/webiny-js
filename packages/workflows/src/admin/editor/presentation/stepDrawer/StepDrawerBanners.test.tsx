@@ -24,7 +24,7 @@ const createProps = (overrides: Partial<StepDrawerBannersProps> = {}): StepDrawe
     };
 };
 
-describe("StepDrawerBanners (R302, R309, R312)", () => {
+describe("StepDrawerBanners", () => {
     afterEach(() => {
         cleanup();
     });
@@ -90,7 +90,7 @@ describe("StepDrawerBanners (R302, R309, R312)", () => {
         expect(screen.queryByText(/This step has an error/)).toBeNull();
     });
 
-    it("has no Check this step block (B23)", () => {
+    it("has no Check this step block", () => {
         renderWithAdminUi(<StepDrawerBanners {...createProps({ activeTabId: null })} />);
 
         expect(screen.queryByText("Check this step")).toBeNull();

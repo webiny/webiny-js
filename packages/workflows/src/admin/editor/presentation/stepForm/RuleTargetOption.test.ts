@@ -40,7 +40,7 @@ const createParams = (
     };
 };
 
-describe("getRuleTargetOptions: the list (R307)", () => {
+describe("getRuleTargetOptions: the list", () => {
     it("lists one team pool per reviewing team, then the members with their team names", () => {
         const { options } = RuleTargetOption.options(createParams());
 
@@ -128,7 +128,7 @@ describe("getRuleTargetOptions: a saved team target", () => {
         );
     });
 
-    it("shows a deleted team as Deleted team even while its id is still in the step's teams (Q59.1)", () => {
+    it("shows a deleted team as Deleted team even while its id is still in the step's teams", () => {
         const references = createReferencesFixture({
             teams: [createReferenceLabel({ id: "team-2", label: "Deleted team", state: "deleted" })]
         });
@@ -297,7 +297,7 @@ describe("getRuleTargetOptions: a saved user target", () => {
     });
 });
 
-describe("getRuleTargetOptions: what the editor does not show (Q50)", () => {
+describe("getRuleTargetOptions: what the editor does not show", () => {
     it("lists no Unavailable note and no read-access warning on any option", () => {
         const { options } = RuleTargetOption.options(createParams());
 
@@ -308,7 +308,7 @@ describe("getRuleTargetOptions: what the editor does not show (Q50)", () => {
     });
 });
 
-describe("rule target option ids (R307)", () => {
+describe("rule target option ids", () => {
     it("writes the type and the id", () => {
         expect(RuleTargetOption.toId({ type: "user", id: "user-1" })).toBe("user:user-1");
         expect(RuleTargetOption.toId({ type: "team", id: "team-1" })).toBe("team:team-1");

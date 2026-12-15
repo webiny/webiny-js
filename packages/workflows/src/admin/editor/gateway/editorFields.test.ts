@@ -51,7 +51,7 @@ describe("editorFields", () => {
         }
     });
 
-    it("selects the workflow with its models, steps, notification ids and the save stamps (D131)", () => {
+    it("selects the workflow with its models, steps, notification ids and the save stamps", () => {
         const selection = words(EDITOR_WORKFLOW_FIELDS);
 
         expect(selection).toContain("models");
@@ -88,7 +88,7 @@ describe("editorFields", () => {
         ]);
     });
 
-    it("selects every field of the routing inspection the composer reads (R289)", () => {
+    it("selects every field of the routing inspection the composer reads", () => {
         const selection = words(EDITOR_ROUTING_INSPECTION_FIELDS);
 
         expect(selection).toContain("source");
@@ -107,12 +107,12 @@ describe("editorFields", () => {
         expect(selection).not.toContain("email");
     });
 
-    it("selects exactly id, name and memberCount of a team and the missing ids (R268)", () => {
+    it("selects exactly id, name and memberCount of a team and the missing ids", () => {
         expect(EDITOR_TEAM_LIST_FIELDS).toMatch(/teams\s*\{\s*id\s+name\s+memberCount\s*\}/);
         expect(words(EDITOR_TEAM_LIST_FIELDS)).toContain("missingIds");
     });
 
-    it("selects exactly id, displayName, teamIds and the teams by name of a user, and the missing ids (R286)", () => {
+    it("selects exactly id, displayName, teamIds and the teams by name of a user, and the missing ids", () => {
         expect(EDITOR_USER_LIST_FIELDS).toMatch(
             /users\s*\{\s*id\s+displayName\s+teamIds\s+teams\s*\{\s*id\s+name\s*\}\s*\}/
         );

@@ -93,10 +93,10 @@ export class WorkflowSaveFailure {
 
         const index = Number(match[1]);
         const path = match[2];
-        const normalised =
-            path === undefined
-                ? WorkflowSaveFailure.RULES_FIELD
-                : `${WorkflowSaveFailure.RULES_FIELD}.${path}`;
+        let normalised: string = WorkflowSaveFailure.RULES_FIELD;
+        if (path !== undefined) {
+            normalised = `${WorkflowSaveFailure.RULES_FIELD}.${path}`;
+        }
         let ruleId = failure.ruleId;
         if (ruleId === null && step !== null) {
             const config = ReviewConfig.read(step.config);
@@ -163,9 +163,10 @@ export class WorkflowSaveFailure {
     }
 
     private static mapValidation(error: StoreWorkflowUseCase.Error): ValidationFailure {
-        const data: Record<string, unknown> = WorkflowSaveFailure.isRecord(error.data)
-            ? error.data
-            : {};
+        let data: Record<string, unknown> = {};
+        if (WorkflowSaveFailure.isRecord(error.data)) {
+            data = error.data;
+        }
 
         return {
             kind: "validation",
@@ -178,9 +179,10 @@ export class WorkflowSaveFailure {
     }
 
     private static mapConflict(error: StoreWorkflowUseCase.Error): ConflictFailure {
-        const data: Record<string, unknown> = WorkflowSaveFailure.isRecord(error.data)
-            ? error.data
-            : {};
+        let data: Record<string, unknown> = {};
+        if (WorkflowSaveFailure.isRecord(error.data)) {
+            data = error.data;
+        }
         const savedBy = WorkflowSaveFailure.isRecord(data.savedBy) ? data.savedBy : {};
         const name = WorkflowSaveFailure.readString(savedBy, "displayName");
 

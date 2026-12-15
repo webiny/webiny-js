@@ -42,7 +42,7 @@ const createScenario = async () => {
     return { admin, page, review, second };
 };
 
-describe("WB deletePageRevision through GraphQL with workflows (R235, D134)", () => {
+describe("WB deletePageRevision through GraphQL with workflows", () => {
     beforeEach(() => {
         folderLevels.clear();
     });

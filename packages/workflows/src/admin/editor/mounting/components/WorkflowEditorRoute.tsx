@@ -1,4 +1,6 @@
-import React, { lazy, Suspense } from "react";
+import React from "react";
+import { lazy } from "react";
+import { Suspense } from "react";
 import Helmet from "react-helmet";
 import { AdminConfig } from "@webiny/app-admin";
 import { AdminLayout } from "@webiny/app-admin";

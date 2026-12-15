@@ -39,7 +39,7 @@ describe("WorkflowDraft: lifecycle", () => {
         expect(draft.savedOn).toBeNull();
     });
 
-    it("loads a workflow clean and keeps the loaded savedOn string unchanged (Review Focus 1)", () => {
+    it("loads a workflow clean and keeps the loaded savedOn string unchanged", () => {
         const draft = new WorkflowDraft();
 
         draft.reset(createEditorWorkflow({ savedOn: "2026-10-02T10:30:00.123Z" }));
@@ -53,7 +53,7 @@ describe("WorkflowDraft: lifecycle", () => {
         expect(draft.savedOn).toBe("2026-10-02T10:30:00.123Z");
     });
 
-    it("opens a new draft that is dirty from the start with no savedOn (R276)", () => {
+    it("opens a new draft that is dirty from the start with no savedOn", () => {
         const draft = new WorkflowDraft();
 
         draft.startNew({ id: "workflow-new", name: "Article review", models: ["cms.article"] });
@@ -175,7 +175,7 @@ describe("WorkflowDraft: step operations", () => {
         ]);
     });
 
-    it("updates a step by id and never changes its id or type (D91)", () => {
+    it("updates a step by id and never changes its id or type", () => {
         const draft = loaded();
 
         draft.updateStep("step-2", { title: "Renamed", color: "#3B6FD4", description: "About" });
@@ -476,7 +476,7 @@ describe("validateWorkflowDraft: Automation step", () => {
 });
 
 describe("validateWorkflowDraft: AI step", () => {
-    it("needs instructions and a model (QBZ-89)", () => {
+    it("needs instructions and a model", () => {
         const step = createAiStep({ config: { instructions: " ", model: "", tools: [] } });
 
         const errors = WorkflowDraft.validate(params({ steps: [step] }));
@@ -491,7 +491,7 @@ describe("validateWorkflowDraft: AI step", () => {
         ]);
     });
 
-    it("never blocks Save while the AI editor does not exist (QBZ-47)", () => {
+    it("never blocks Save while the AI editor does not exist", () => {
         const step = createAiStep({ config: { instructions: "", model: "", tools: [] } });
 
         const errors = WorkflowDraft.validate(params({ steps: [step], aiEditable: false }));
@@ -534,7 +534,7 @@ const stepWithRules = (rules: RuleValue[], teams: string[] = ["team-1"]): Editor
     return createReviewStep({ config: { teams, assignment } });
 };
 
-describe("validateWorkflowDraft: People rules (R299, R304)", () => {
+describe("validateWorkflowDraft: People rules", () => {
     it("blocks a rule without a target and names the rule", () => {
         const step = stepWithRules([createRuleValue({ id: "a", target: null })]);
 
@@ -665,7 +665,7 @@ describe("validateWorkflowDraft: People rules (R299, R304)", () => {
     });
 });
 
-describe("validateWorkflowDraft: teams off (R290, R304, Review Focus 5)", () => {
+describe("validateWorkflowDraft: teams off", () => {
     const staleRules = [
         createRuleValue({
             id: "a",

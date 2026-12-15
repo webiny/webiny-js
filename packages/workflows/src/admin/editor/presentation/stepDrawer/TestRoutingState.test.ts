@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { TestRoutingState } from "./TestRoutingState.js";
 
-describe("buildTestRoutingVm (R300, Q59.2)", () => {
+describe("buildTestRoutingVm", () => {
     it("cannot run without a requester and says why", () => {
         const vm = TestRoutingState.toVm({
             state: TestRoutingState.initial(),
@@ -91,10 +91,10 @@ describe("buildTestRoutingVm (R300, Q59.2)", () => {
     });
 });
 
-describe("getTestRoutingFailureMessage (R300, R306, Q59.3)", () => {
+describe("getTestRoutingFailureMessage", () => {
     it("shows the server message of a Validation error", () => {
         const error = new DomainError({
-            code: "Workflows/Workflow/Validation",
+            code: "Workflows/Workflow/ValidationError",
             message: "Choose who this rule assigns to.",
             data: null
         });

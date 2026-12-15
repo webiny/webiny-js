@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 
@@ -20,7 +22,7 @@ describe("WorkflowPersistenceError", () => {
 
         const error = new WorkflowPersistenceError(source);
 
-        expect(error.code).toBe("Workflows/Workflow/Persistence");
+        expect(error.code).toBe("Workflows/Workflow/PersistenceError");
         expect(error.message).toBe("The workflow could not be read or saved.");
         expect(error.data).toEqual({ cause: { code: "Storage/Failed" } });
         expect(JSON.stringify(error.data)).not.toContain(RAW);
@@ -37,7 +39,7 @@ describe("WorkflowPersistenceError wrapping a persistence error", () => {
         const error = new WorkflowPersistenceError(new ReviewPersistenceError(source));
 
         expect(error.source).toBe(source);
-        expect(error.data).toEqual({ cause: { code: "Workflows/Review/Persistence" } });
+        expect(error.data).toEqual({ cause: { code: "Workflows/Review/PersistenceError" } });
         expect(Object.getOwnPropertyDescriptor(error, "source")?.enumerable).toBe(false);
         expect(clientFields(error)).not.toContain(RAW);
     });

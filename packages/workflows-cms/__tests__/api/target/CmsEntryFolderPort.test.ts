@@ -1,38 +1,38 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { ReviewTargetFolderChain } from "@webiny/workflows/api/features/review/ReviewTargetFolderChain/index.js";
 import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
-import {
-    createWorkflowValuesWithAssignment,
-    storeWorkflow
-} from "~tests/api/__workflows/workflow.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
+import { createWorkflowValuesWithAssignment } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
 import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { NOBODY, READER, REVIEW_TEAM, REVIEWER, WRITER } from "~tests/api/__helpers/identities.js";
-import {
-    CMS_ENTRY_READER_WITHOUT_MODEL,
-    CMS_READER,
-    CMS_READER_WITHOUT_GROUP_READ
-} from "~tests/api/__helpers/permissions.js";
-import {
-    FakeFolderLevelPermissions,
-    folderLevels
-} from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REVIEW_TEAM } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { WRITER } from "~tests/api/__helpers/identities.js";
+import { CMS_ENTRY_READER_WITHOUT_MODEL } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_READER_WITHOUT_GROUP_READ } from "~tests/api/__helpers/permissions.js";
+import { FakeFolderLevelPermissions } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import {
-    addTestFolder,
-    failingFolderReads,
-    testFolders
-} from "~tests/api/__helpers/FakeFolders.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { addTestFolder } from "~tests/api/__helpers/FakeFolders.js";
+import { failingFolderReads } from "~tests/api/__helpers/FakeFolders.js";
+import { testFolders } from "~tests/api/__helpers/FakeFolders.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { CmsEntryFolderExistsService } from "~/api/features/target/CmsEntryFolderExistsService/index.js";
 import { canUserReadInFolder } from "~tests/api/__helpers/userReadChecks.js";
 import { FakeGetFlp } from "~tests/api/__helpers/FakeGetFlp.js";
@@ -88,7 +88,7 @@ describe("CMS folder port", () => {
         throwingAccessChecks.clear();
     });
 
-    it("lists a folder and its ancestors, nearest first (R114)", async () => {
+    it("lists a folder and its ancestors, nearest first", async () => {
         const context = await createAdminContext();
         addAuthorFolders();
         const chain = getFolderChain(context);
@@ -114,7 +114,7 @@ describe("CMS folder port", () => {
         expect(chains.some(item => item.canHandle("wb.page"))).toBe(false);
     });
 
-    it("throws for a missing folder, a folder of another model and a failed read (R116)", async () => {
+    it("throws for a missing folder, a folder of another model and a failed read", async () => {
         const context = await createAdminContext();
         addAuthorFolders();
         addTestFolder({ id: "folder-book", type: "cms:book" });
@@ -144,7 +144,7 @@ describe("CMS folder port", () => {
         }
     });
 
-    it("answers folder read access with the user's permissions (R121)", async () => {
+    it("answers folder read access with the user's permissions", async () => {
         const context = await createAdminContext();
         folderLevels.set("folder-locked", new Map([[READER.id, "no-access"]]));
         const access = getReadAccess(context);
@@ -176,7 +176,7 @@ describe("CMS folder port", () => {
         expect(inLockedFolder).toBe(false);
     });
 
-    it("denies a user without model read or without CMS permissions (R72)", async () => {
+    it("denies a user without model read or without CMS permissions", async () => {
         const context = await createAdminContext();
         const access = getReadAccess(context);
 
@@ -227,7 +227,7 @@ describe("CMS folder port", () => {
         expect(notInUse).toBe(true);
     });
 
-    it("denies another app's namespace, a missing or private model and a throwing check (R50)", async () => {
+    it("denies another app's namespace, a missing or private model and a throwing check", async () => {
         const context = await createAdminContext();
         const access = getReadAccess(context);
         const ask = (model: string) => {
@@ -241,7 +241,7 @@ describe("CMS folder port", () => {
         expect(await ask(AUTHOR_NAMESPACE)).toBe(false);
     });
 
-    it("finds a folder of a bindable model by id and type (D69, R125)", async () => {
+    it("finds a folder of a bindable model by id and type", async () => {
         const context = await createAdminContext();
         addAuthorFolders();
         addTestFolder({ id: "folder-book", type: "cms:book" });
@@ -294,7 +294,7 @@ describe("CMS folder rules in routing", () => {
         loggedErrors.length = 0;
     });
 
-    it("routes a review in a descendant folder to the rule's user (R113, R114)", async () => {
+    it("routes a review in a descendant folder to the rule's user", async () => {
         addAuthorFolders();
         const admin = await createUserContext({
             legacyPlugins: [registerTestUsers],
@@ -347,7 +347,7 @@ describe("CMS folder rules in routing", () => {
         }
     });
 
-    it("falls through to the pool when the folder chain read fails (R116)", async () => {
+    it("falls through to the pool when the folder chain read fails", async () => {
         addAuthorFolders();
         failingFolderReads.add("folder-child");
         const admin = await createUserContext({

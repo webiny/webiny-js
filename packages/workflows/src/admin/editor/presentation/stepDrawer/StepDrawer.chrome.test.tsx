@@ -107,7 +107,7 @@ const isSelected = (name: RegExp): boolean => {
     return tabOf(name).getAttribute("aria-selected") === "true";
 };
 
-describe("StepDrawer chrome (R302, R309, R312)", () => {
+describe("StepDrawer chrome", () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
@@ -213,7 +213,7 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
         expect(screen.getByText("This step has an error on the Assignment tab.")).toBeTruthy();
     });
 
-    it("has no Check this step block, with or without tabs (B23)", () => {
+    it("has no Check this step block, with or without tabs", () => {
         const people = createSetup(createPeopleStep(), setup => {
             setup.editor.setWarnings([LEGAL_LINE]);
         });
@@ -233,7 +233,7 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
         expect(screen.queryByText("Check this step")).toBeNull();
     });
 
-    it("counts the field errors on the tab that holds them (B23)", () => {
+    it("counts the field errors on the tab that holds them", () => {
         const { open } = createSetup(createPeopleStep(), setup => {
             setup.editor.errors = [RULE_ERROR];
         });
@@ -270,7 +270,7 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
         expect(screen.getByRole("tab", { name: "Assignment, 2 errors" })).toBeTruthy();
     });
 
-    it("counts every field error of a tab (B23)", () => {
+    it("counts every field error of a tab", () => {
         const { open } = createSetup(createPeopleStep(), setup => {
             setup.editor.errors = [TITLE_ERROR, { ...TITLE_ERROR, field: "config.teams" }];
         });

@@ -1,6 +1,8 @@
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { reviewStepConfigSchema } from "./reviewStepConfigSchema.js";
-import type { ReviewStepConfig, ReviewStepConfigProblem, WorkflowStep } from "./types.js";
+import type { ReviewStepConfig } from "./types.js";
+import type { ReviewStepConfigProblem } from "./types.js";
+import type { WorkflowStep } from "./types.js";
 
 export interface RuleWithoutTarget {
     ruleId: string | null;

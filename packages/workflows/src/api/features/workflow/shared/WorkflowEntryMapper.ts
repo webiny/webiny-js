@@ -1,11 +1,10 @@
 import { parseIdentifier } from "@webiny/utils";
-import type { CmsEntry, CmsIdentity } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    Workflow,
-    WorkflowStep,
-    WorkflowStepNotification,
-    WorkflowValues
-} from "~/api/domain/workflow/types.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsIdentity } from "@webiny/api-headless-cms/types/index.js";
+import type { Workflow } from "~/api/domain/workflow/types.js";
+import type { WorkflowStep } from "~/api/domain/workflow/types.js";
+import type { WorkflowStepNotification } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
 import type { WorkflowIdentity } from "~/shared/workflow/WorkflowIdentity.js";
 
 export interface WorkflowEntryStep {
@@ -64,11 +63,15 @@ export class WorkflowEntryMapper {
     }
 
     private static stepFromEntry(step: WorkflowEntryStep): WorkflowStep {
+        const description: Pick<WorkflowStep, "description"> = {};
+        if (step.description) {
+            description.description = step.description;
+        }
         return {
             id: step.id,
             title: step.title,
             color: step.color ?? "",
-            ...(step.description ? { description: step.description } : {}),
+            ...description,
             type: step.type,
             notifications: (step.notifications ?? []).map(notification => ({
                 id: notification.id

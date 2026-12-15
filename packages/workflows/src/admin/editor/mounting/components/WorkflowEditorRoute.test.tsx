@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import React, { Suspense } from "react";
+import React from "react";
+import { Suspense } from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";

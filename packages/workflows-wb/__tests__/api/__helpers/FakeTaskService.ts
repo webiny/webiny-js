@@ -1,7 +1,8 @@
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { TaskDataStatus, TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { ReviewNotificationTaskTrigger } from "@webiny/workflows/api/features/notifications/ReviewNotificationTaskTrigger/index.js";
 import { NoopReviewNotificationTaskTrigger } from "./NoopReviewNotificationTaskTrigger.js";
 

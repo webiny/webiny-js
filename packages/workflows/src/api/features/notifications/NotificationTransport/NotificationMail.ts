@@ -84,10 +84,10 @@ export class NotificationMail {
 
     private static rowsOf(details: NotificationTransport.MessageDetails): NotificationMailRow[] {
         const contentTitle = NotificationMessages.toSingleLine(details.contentTitle);
-        const contentType =
-            details.contentType === null
-                ? ""
-                : NotificationMessages.toSingleLine(details.contentType);
+        let contentType = "";
+        if (details.contentType !== null) {
+            contentType = NotificationMessages.toSingleLine(details.contentType);
+        }
         let content = `${contentType} · ${contentTitle}`;
         if (contentType === "") {
             content = contentTitle;

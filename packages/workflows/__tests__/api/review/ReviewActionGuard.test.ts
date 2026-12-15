@@ -1,9 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { createRoutingContext, resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createRoutingContext } from "~tests/api/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
 import { FakeReviewTargetLoader } from "~tests/api/__helpers/FakeReviewTargetLoader.js";
 import { currentIdentityRead } from "~tests/api/__helpers/FakeReviewTargetReadAccess.js";
 import { createRequestInput } from "~tests/api/__helpers/reviewContext.js";
-import { createWorkflowValues, editor, expectOk } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { RequestReviewUseCase } from "~/api/features/review/RequestReview/index.js";
 import { ReviewActionGuard } from "~/api/features/review/ReviewActionGuard/index.js";
@@ -55,6 +61,6 @@ describe("ReviewActionGuard", () => {
 
         const result = await guard.authorize({ reviewId: review.id, action: "view this review" });
 
-        expect(result.isFail() && result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.isFail() && result.error.code).toBe("Workflows/Review/PersistenceError");
     });
 });

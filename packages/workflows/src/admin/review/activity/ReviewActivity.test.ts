@@ -70,7 +70,7 @@ describe("ReviewActivity", () => {
         expect(listener).toHaveBeenCalledTimes(2);
     });
 
-    it("delivers the review id and the target revision id untouched (R260)", () => {
+    it("delivers the review id and the target revision id untouched", () => {
         const listener = vi.fn();
         activity.subscribe(["cms.article"], listener);
 

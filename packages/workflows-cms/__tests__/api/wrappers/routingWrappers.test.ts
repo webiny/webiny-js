@@ -1,48 +1,45 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { SaveWorkflowSettingsUseCase } from "@webiny/workflows/api/features/settings/SaveWorkflowSettings/index.js";
-import {
-    createWorkflowValuesWithAssignment,
-    storeWorkflow
-} from "~tests/api/__workflows/workflow.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
-import { cancelEntryReview, requestEntryReview, STEP_ID } from "~tests/api/__helpers/engine.js";
+import { createWorkflowValuesWithAssignment } from "~tests/api/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import { AUTHOR_NAMESPACE } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { cancelEntryReview } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import {
-    EDITOR,
-    OTHER_REVIEWER,
-    READER,
-    REASSIGNER,
-    REQUESTER,
-    REVIEW_TEAM,
-    REVIEWER,
-    toActor
-} from "~tests/api/__helpers/identities.js";
-import {
-    CMS_READER,
-    CMS_WRITER,
-    WORKFLOWS_EDITOR,
-    WORKFLOWS_REASSIGN
-} from "~tests/api/__helpers/permissions.js";
+import { EDITOR } from "~tests/api/__helpers/identities.js";
+import { OTHER_REVIEWER } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REASSIGNER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEW_TEAM } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { toActor } from "~tests/api/__helpers/identities.js";
+import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/permissions.js";
 import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
-import {
-    addTestFolder,
-    failingFolderReads,
-    testFolders
-} from "~tests/api/__helpers/FakeFolders.js";
+import { addTestFolder } from "~tests/api/__helpers/FakeFolders.js";
+import { failingFolderReads } from "~tests/api/__helpers/FakeFolders.js";
+import { testFolders } from "~tests/api/__helpers/FakeFolders.js";
 import { createWbReview } from "~tests/api/__helpers/wbReview.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import {
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/api/__helpers/ScriptedTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
 import { AuthorizedReassignReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedReassignReviewStep/index.js";
@@ -191,7 +188,7 @@ describe("CMS reassign wrapper", () => {
         throwingTargetRevisions.clear();
     });
 
-    it("reassigns a pool step to a team member (R119)", async () => {
+    it("reassigns a pool step to a team member", async () => {
         const { review } = await createScenario();
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
 
@@ -216,7 +213,7 @@ describe("CMS reassign wrapper", () => {
         expect(again.error.code).toBe("Workflows/Review/AlreadyOwner");
     });
 
-    it("refuses a user who cannot review the step, with the fixed reason (R112)", async () => {
+    it("refuses a user who cannot review the step, with the fixed reason", async () => {
         const { review, lockedReview } = await createScenario();
         lockFolderForReviewer();
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
@@ -253,7 +250,7 @@ describe("CMS reassign wrapper", () => {
         expect(engineCalls.filter(call => call === "ReassignReviewStep")).toHaveLength(2);
     });
 
-    it("refuses a viewer without reassign, before the engine (R125)", async () => {
+    it("refuses a viewer without reassign, before the engine", async () => {
         const { review } = await createScenario();
         const reviewer = await asUser(REVIEWER, CMS_READER);
 
@@ -276,7 +273,7 @@ describe("CMS reassign wrapper", () => {
         expect(engineCalls).not.toContain("ReassignReviewStep");
     });
 
-    it("fails with a persistence error when the viewer's permissions fail to load (R87)", async () => {
+    it("fails with a persistence error when the viewer's permissions fail to load", async () => {
         const { review } = await createScenario();
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS, [
             throwOnWorkflowsPermissions
@@ -284,11 +281,11 @@ describe("CMS reassign wrapper", () => {
 
         const result = await reassign(reassigner, review.id, REVIEWER.id);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("ReassignReviewStep");
     });
 
-    it("reports a Website Builder review as not found (R46)", async () => {
+    it("reports a Website Builder review as not found", async () => {
         const wbReview = await createWbReview();
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
 
@@ -298,7 +295,7 @@ describe("CMS reassign wrapper", () => {
         expect(engineCalls).not.toContain("ReassignReviewStep");
     });
 
-    it("refuses an anonymous identity and fails with a persistence error when the read check throws (R87)", async () => {
+    it("refuses an anonymous identity and fails with a persistence error when the read check throws", async () => {
         const { review } = await createScenario();
         const anonymous = await asUser(null, []);
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
@@ -309,7 +306,7 @@ describe("CMS reassign wrapper", () => {
         const failed = await reassign(reassigner, review.id, REVIEWER.id);
 
         expect(refused.error.code).toBe("Security/Identity/NotAuthenticated");
-        expect(failed.error.code).toBe("Workflows/Review/Persistence");
+        expect(failed.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).toEqual(["GetReview"]);
     });
 });
@@ -325,7 +322,7 @@ describe("CMS step candidate wrappers", () => {
         throwingTargetRevisions.clear();
     });
 
-    it("lists the team without the requester, by name, without reasons for a plain requester (R120)", async () => {
+    it("lists the team without the requester, by name, without reasons for a plain requester", async () => {
         const { entry } = await createScenario();
         const requester = await asUser(REQUESTER, CMS_WRITER);
 
@@ -350,7 +347,7 @@ describe("CMS step candidate wrappers", () => {
         expect(engineCalls).toContain("ListStepCandidates");
     });
 
-    it("shows the reasons to a requester with editor, including no read access (D97)", async () => {
+    it("shows the reasons to a requester with editor, including no read access", async () => {
         const { lockedEntry } = await createScenario();
         lockFolderForReviewer();
         const requester = await asUser(REQUESTER, [WORKFLOWS_EDITOR, ...CMS_WRITER]);
@@ -401,7 +398,7 @@ describe("CMS step candidate wrappers", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("refuses a viewer without write access to the target, before the engine (R125)", async () => {
+    it("refuses a viewer without write access to the target, before the engine", async () => {
         const { entry } = await createScenario();
         const reader = await asUser(READER, CMS_READER);
 
@@ -412,7 +409,7 @@ describe("CMS step candidate wrappers", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("reports another app's namespace and a missing revision as not found (R46)", async () => {
+    it("reports another app's namespace and a missing revision as not found", async () => {
         const { entry } = await createScenario();
         const requester = await asUser(REQUESTER, CMS_WRITER);
 
@@ -427,7 +424,7 @@ describe("CMS step candidate wrappers", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("fails with a persistence error when the target read or write check throws (R87)", async () => {
+    it("fails with a persistence error when the target read or write check throws", async () => {
         const { entry } = await createScenario();
         const requester = await asUser(REQUESTER, CMS_WRITER);
 
@@ -437,8 +434,8 @@ describe("CMS step candidate wrappers", () => {
         throwingAccessChecks.add("canWrite");
         const checkFailed = await listRequestCandidates(requester, entry);
 
-        expect(readFailed.error.code).toBe("Workflows/Review/Persistence");
-        expect(checkFailed.error.code).toBe("Workflows/Review/Persistence");
+        expect(readFailed.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(checkFailed.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
@@ -454,17 +451,17 @@ describe("CMS step candidate wrappers", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("fails with a persistence error when the viewer's permissions fail to load (R87)", async () => {
+    it("fails with a persistence error when the viewer's permissions fail to load", async () => {
         const { entry } = await createScenario();
         const requester = await asUser(REQUESTER, CMS_WRITER, [throwOnWorkflowsPermissions]);
 
         const result = await listRequestCandidates(requester, entry);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("refuses an anonymous identity before the engine (R87)", async () => {
+    it("refuses an anonymous identity before the engine", async () => {
         const { entry } = await createScenario();
         const anonymous = await asUser(null, []);
 
@@ -492,7 +489,7 @@ describe("CMS step candidate wrappers", () => {
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("reports a Website Builder workflow as not found, before the engine (R46, R128)", async () => {
+    it("reports a Website Builder workflow as not found, before the engine", async () => {
         const { entry } = await createScenario();
         await createWbReview();
         const requester = await asUser(REQUESTER, CMS_WRITER);
@@ -565,14 +562,14 @@ describe("CMS step candidate wrappers", () => {
         const cancelled = await listReviewCandidates(reassigner, lockedReview.id);
 
         expect(unknownStep.error).toMatchObject({
-            code: "Workflows/Review/Validation",
+            code: "Workflows/Review/ValidationError",
             message: 'Step "step-missing" does not exist in this review.'
         });
         expect(cancelled.error.code).toBe("Workflows/Review/InvalidState");
         expect(engineCalls.filter(call => call === "ListStepCandidates")).toHaveLength(2);
     });
 
-    it("fails with a persistence error for a review step's candidates when the viewer's permissions fail to load (R87)", async () => {
+    it("fails with a persistence error for a review step's candidates when the viewer's permissions fail to load", async () => {
         const { review } = await createScenario();
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS, [
             throwOnWorkflowsPermissions
@@ -580,11 +577,11 @@ describe("CMS step candidate wrappers", () => {
 
         const result = await listReviewCandidates(reassigner, review.id);
 
-        expect(result.error.code).toBe("Workflows/Review/Persistence");
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
-    it("reports a Website Builder review as not found for its candidates (R46)", async () => {
+    it("reports a Website Builder review as not found for its candidates", async () => {
         const wbReview = await createWbReview();
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
 
@@ -608,7 +605,7 @@ describe("CMS inspector and folder existence wrappers", () => {
         folderLevels.clear();
     });
 
-    it("inspects an unsaved config for a requester and a folder (R121)", async () => {
+    it("inspects an unsaved config for a requester and a folder", async () => {
         await createScenario();
         const editor = await asUser(EDITOR, EDITOR_PERMISSIONS);
 
@@ -685,7 +682,7 @@ describe("CMS inspector and folder existence wrappers", () => {
         }
     });
 
-    it("skips a rule user who cannot read the folder (R121, A47)", async () => {
+    it("skips a rule user who cannot read the folder", async () => {
         await createScenario();
         folderLevels.set("folder-child", new Map([[REVIEWER.id, "no-access"]]));
         const editor = await asUser(EDITOR, EDITOR_PERMISSIONS);
@@ -717,7 +714,7 @@ describe("CMS inspector and folder existence wrappers", () => {
         ]);
     });
 
-    it("refuses a non-editor before the engine and returns the engine's validation error (R125)", async () => {
+    it("refuses a non-editor before the engine and returns the engine's validation error", async () => {
         await createScenario();
         const requester = await asUser(REQUESTER, CMS_WRITER);
         const editor = await asUser(EDITOR, EDITOR_PERMISSIONS);
@@ -736,7 +733,7 @@ describe("CMS inspector and folder existence wrappers", () => {
 
         expect(refused.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(refused.error.data).toEqual({ action: "inspect routing" });
-        expect(invalid.error.code).toBe("Workflows/Workflow/Validation");
+        expect(invalid.error.code).toBe("Workflows/Workflow/ValidationError");
     });
 
     it("passes the engine's refusal of a config without teams through unchanged", async () => {
@@ -750,13 +747,13 @@ describe("CMS inspector and folder existence wrappers", () => {
         });
 
         expect(result.error).toMatchObject({
-            code: "Workflows/Workflow/Validation",
+            code: "Workflows/Workflow/ValidationError",
             message: "The step configuration is invalid: the step needs at least one team."
         });
         expect(engineCalls).toContain("InspectRouting");
     });
 
-    it("refuses another app's namespace and maps a throwing permission check (R87)", async () => {
+    it("refuses another app's namespace and maps a throwing permission check", async () => {
         await createScenario();
         const editor = await asUser(EDITOR, EDITOR_PERMISSIONS);
         const throwing = await asUser(EDITOR, EDITOR_PERMISSIONS, [throwOnWorkflowsPermissions]);
@@ -766,14 +763,14 @@ describe("CMS inspector and folder existence wrappers", () => {
         const failed = await inspect(throwing, { ...input, model: AUTHOR_NAMESPACE });
 
         expect(otherApp.error).toMatchObject({
-            code: "Workflows/Workflow/Validation",
+            code: "Workflows/Workflow/ValidationError",
             message: "Routing can only be inspected for a CMS model."
         });
-        expect(failed.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(failed.error.code).toBe("Workflows/Workflow/PersistenceError");
         expect(engineCalls).not.toContain("InspectRouting");
     });
 
-    it("answers folder existence for an editor only (D69, R125)", async () => {
+    it("answers folder existence for an editor only", async () => {
         await createScenario();
         const editor = await asUser(EDITOR, EDITOR_PERMISSIONS);
         const reader = await asUser(READER, CMS_READER);
@@ -786,7 +783,7 @@ describe("CMS inspector and folder existence wrappers", () => {
         expect(refused.error.data).toEqual({ action: "check folders" });
     });
 
-    it("maps a failed folder read and refuses an anonymous identity (R87)", async () => {
+    it("maps a failed folder read and refuses an anonymous identity", async () => {
         await createScenario();
         failingFolderReads.add("folder-child");
         const editor = await asUser(EDITOR, EDITOR_PERMISSIONS);
@@ -795,7 +792,7 @@ describe("CMS inspector and folder existence wrappers", () => {
         const failed = await folderExists(editor, "folder-child", "cms:author");
         const refused = await folderExists(anonymous, "folder-child", "cms:author");
 
-        expect(failed.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(failed.error.code).toBe("Workflows/Workflow/PersistenceError");
         expect(refused.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 });

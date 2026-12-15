@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewListCursor } from "~/api/features/review/ListReviews/ReviewListCursor.js";
 
 const toBase64 = (value: unknown): string => {
@@ -7,7 +9,7 @@ const toBase64 = (value: unknown): string => {
 
 const AT = "2026-10-09T10:02:00.000Z";
 
-describe("review list cursor (R92, B2 design 2)", () => {
+describe("review list cursor", () => {
     it("round-trips the sort, the value and the ids examined at it", () => {
         const cursors: ReviewListCursor[] = [
             ReviewListCursor.create("lastChangedOn_ASC", AT, ["r1"]),

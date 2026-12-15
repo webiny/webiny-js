@@ -73,7 +73,7 @@ describe("InspectRoutingUseCase", () => {
         const gateway = createFakeEditorGateway();
         const failure = new GatewayError({
             message: "The target team is not one of the step's reviewing teams.",
-            code: "Workflows/Workflow/Validation",
+            code: "Workflows/Workflow/ValidationError",
             data: { stepId: "step-1", ruleId: "rule-1" }
         });
         gateway.inspectRouting.mockRejectedValue(failure);

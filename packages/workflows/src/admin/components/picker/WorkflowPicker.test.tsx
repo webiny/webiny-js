@@ -320,7 +320,7 @@ describe("WorkflowPicker", () => {
         expect(input.disabled).toBe(true);
     });
 
-    it("shows anyLabel as the placeholder text, ahead of placeholder, while nothing is chosen (R307)", () => {
+    it("shows anyLabel as the placeholder text, ahead of placeholder, while nothing is chosen", () => {
         renderWithAdminUi(
             <WorkflowPicker
                 {...createProps({ anyLabel: "Any folder", placeholder: "Search folders" })}
@@ -362,7 +362,7 @@ describe("WorkflowPicker", () => {
         expect(screen.getByPlaceholderText("Search folders")).toBeTruthy();
     });
 
-    it("lists the clear row first and gives null when it is picked (R307)", async () => {
+    it("lists the clear row first and gives null when it is picked", async () => {
         const props = createProps({ anyLabel: "Any folder" });
         renderWithAdminUi(<WorkflowPicker {...props} />);
 
@@ -434,7 +434,7 @@ describe("WorkflowPicker", () => {
         expect(document.querySelector('[data-picker-icon="person_off"]')).not.toBeNull();
     });
 
-    it("shows a chosen deleted item in the closed input with its muted icon (D117)", () => {
+    it("shows a chosen deleted item in the closed input with its muted icon", () => {
         const gone = createPickerOption({
             id: "u9",
             label: "Deleted user",
@@ -457,7 +457,7 @@ describe("WorkflowPicker", () => {
         expect(document.querySelector("[data-picker-icon]")).toBeNull();
     });
 
-    it("lists a disabled option with its note in the row's text and does not pick it (R332)", async () => {
+    it("lists a disabled option with its note in the row's text and does not pick it", async () => {
         const listed = createPickerOption({
             id: "u1",
             label: "Ivan Horvat",

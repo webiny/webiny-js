@@ -135,7 +135,7 @@ describe("ReviewDetailsPresenter", () => {
         expect(setup.presenter.vm.error).toBe("This content is locked by another review.");
     });
 
-    it("fails with the no-access text for a read that is not authorized (QBZ-59)", async () => {
+    it("fails with the no-access text for a read that is not authorized", async () => {
         setup.getReview.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
@@ -257,7 +257,7 @@ describe("ReviewDetailsPresenter", () => {
     });
 });
 
-describe("ReviewDetailsPresenter live refresh (R260)", () => {
+describe("ReviewDetailsPresenter live refresh", () => {
     const flush = async (): Promise<void> => {
         await new Promise(resolve => setTimeout(resolve, 0));
     };
@@ -409,7 +409,7 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
     });
 });
 
-describe("ReviewDetailsPresenter task link (R258, R259)", () => {
+describe("ReviewDetailsPresenter task link", () => {
     const failedAiReview = () => {
         return createReviewWithFlags(
             createReview({
@@ -457,7 +457,7 @@ describe("ReviewDetailsPresenter task link (R258, R259)", () => {
     });
 });
 
-describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
+describe("ReviewDetailsPresenter step run panel", () => {
     const FAILED_RUN: Partial<ReviewStepRunInfo> = {
         status: "failed",
         startedOn: at(9, 0),

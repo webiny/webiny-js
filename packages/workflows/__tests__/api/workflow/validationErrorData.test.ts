@@ -1,27 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/feature/api";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
 import { WorkflowValidator } from "~/api/domain/workflow/WorkflowValidator.js";
-import type { WorkflowStep, WorkflowValues } from "~/api/domain/workflow/types.js";
+import type { WorkflowStep } from "~/api/domain/workflow/types.js";
+import type { WorkflowValues } from "~/api/domain/workflow/types.js";
 import { AutomationDefinition } from "~/api/features/automation/AutomationDefinition/index.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { FakeListUsers, type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
-import {
-    createAutomationStep,
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
-import {
-    createReviewStep,
-    createWorkflowValues,
-    editor,
-    expectOk,
-    REVIEW_TEAM_ID
-} from "~tests/api/__helpers/fixtures.js";
+import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/api/__helpers/FakeListUsers.js";
+import { createAutomationStep } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { createReviewStep } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
 import type { WorkflowValidationErrorData } from "~/shared/workflow/errors.js";
 
 const MEMBER_ID = "user-member";
@@ -96,11 +96,11 @@ const setup = async (register: (container: Container) => void = () => {}) => {
     };
 };
 
-describe("WorkflowValidationError data (R267)", () => {
+describe("WorkflowValidationError data", () => {
     it("defaults every key to null", () => {
         const error = new WorkflowValidationError("Nope.");
 
-        expect(error.code).toBe("Workflows/Workflow/Validation");
+        expect(error.code).toBe("Workflows/Workflow/ValidationError");
         expect(error.data).toEqual({ stepId: null, field: null, workflowId: null, ruleId: null });
     });
 
@@ -115,7 +115,7 @@ describe("WorkflowValidationError data (R267)", () => {
         });
     });
 
-    it("keeps the rule id it is given (R288)", () => {
+    it("keeps the rule id it is given", () => {
         const error = new WorkflowValidationError("Nope.", {
             stepId: "legal",
             field: "config.assignment.rules.target",
@@ -155,7 +155,7 @@ describe("StoreWorkflowUseCase: workflow-level validation errors point at name, 
 
         const result = await store(createWorkflowValues({ name: "  " }));
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.data).toEqual(workflowLevel("name"));
     });
 
@@ -202,7 +202,7 @@ describe("StoreWorkflowUseCase: workflow-level validation errors point at name, 
 
         const result = await store(createWorkflowValues({ id: "workflow-2", name: "Second" }));
 
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             'The model "cms.article" already has a workflow: "Article review".'
         );
@@ -254,7 +254,7 @@ describe("StoreWorkflowUseCase: step-level validation errors point at the step a
 });
 
 describe("StoreWorkflowUseCase: review step errors", () => {
-    it("marks a routing rule with no target with the rule field and the rule id (R288)", async () => {
+    it("marks a routing rule with no target with the rule field and the rule id", async () => {
         const { store } = await setup();
         const step = createReviewStep({
             id: "legal",
@@ -331,7 +331,7 @@ describe("StoreWorkflowUseCase: review step errors", () => {
         expect(result.error.data).toEqual(stepLevel("legal", "config.assignment.rules.0"));
     });
 
-    it("never reports the whole rule list as the field (R288)", async () => {
+    it("never reports the whole rule list as the field", async () => {
         const { store } = await setup();
         const failing: Array<[unknown[], string]> = [
             [[{ id: "rule-1", conditions: {} }], "config.assignment.rules.target"],
@@ -368,7 +368,7 @@ describe("StoreWorkflowUseCase: review step errors", () => {
         expect(result.error.data).toEqual(stepLevel("legal", "config.teams"));
     });
 
-    it("marks a team target outside the step's teams with the rule id (R288)", async () => {
+    it("marks a team target outside the step's teams with the rule id", async () => {
         const { store } = await setup();
         const step = createReviewStep({
             id: "legal",

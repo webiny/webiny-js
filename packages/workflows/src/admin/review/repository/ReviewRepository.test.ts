@@ -46,7 +46,7 @@ describe("ReviewRepository", () => {
         repository = container.resolve(RepositoryAbstraction);
     });
 
-    describe("listWorkflows (R350, Review Focus 2)", () => {
+    describe("listWorkflows", () => {
         it("asks the gateway for the namespace's app and returns that app's list, mapped", async () => {
             const workflow = createWorkflowDto("workflow-1", ["cms.article"]);
             gateway.listWorkflows.mockResolvedValue([workflow]);
@@ -88,7 +88,7 @@ describe("ReviewRepository", () => {
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(1);
         });
 
-        it("caches an empty list (A74)", async () => {
+        it("caches an empty list", async () => {
             gateway.listWorkflows.mockResolvedValue([]);
 
             const first = await repository.listWorkflows("cms.article");
@@ -180,7 +180,7 @@ describe("ReviewRepository", () => {
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
         });
 
-        it("fails with the gateway's GatewayError wrapped in a DomainError for a namespace no app claims and loads nothing (R361)", async () => {
+        it("fails with the gateway's GatewayError wrapped in a DomainError for a namespace no app claims and loads nothing", async () => {
             const result = await repository.listWorkflows("blog.post");
             const failure = result.error;
 
@@ -191,7 +191,7 @@ describe("ReviewRepository", () => {
         });
     });
 
-    describe("invalidateWorkflows (R350, Review Focus 2)", () => {
+    describe("invalidateWorkflows", () => {
         it("drops the app's cached list, so the next read loads it again", async () => {
             const before = createWorkflowDto("workflow-1", ["cms.article"]);
             const after = createWorkflowDto("workflow-2", ["cms.article"]);
@@ -226,7 +226,7 @@ describe("ReviewRepository", () => {
             expect(gateway.listWorkflows).not.toHaveBeenCalled();
         });
 
-        it("keeps the other app's list (Review Focus 2)", async () => {
+        it("keeps the other app's list", async () => {
             const cmsWorkflow = createWorkflowDto("workflow-cms", ["cms.article"]);
             const wbWorkflow = createWorkflowDto("workflow-wb", ["wb.page"]);
             gateway.listWorkflows.mockImplementation(
@@ -295,7 +295,7 @@ describe("ReviewRepository", () => {
         });
     });
 
-    describe("listReviews (R351)", () => {
+    describe("listReviews", () => {
         it("passes the params untouched and returns mapped items with the meta", async () => {
             const firstDto = createReviewDto({ id: "review-1" });
             const secondDto = createReviewDto({ id: "review-2" });
@@ -384,7 +384,7 @@ describe("ReviewRepository", () => {
     });
 
     describe("getStepRun", () => {
-        it("fails with StepRunGone when the task record is gone (R257)", async () => {
+        it("fails with StepRunGone when the task record is gone", async () => {
             gateway.getStepRun.mockResolvedValue(null);
 
             const result = await repository.getStepRun({

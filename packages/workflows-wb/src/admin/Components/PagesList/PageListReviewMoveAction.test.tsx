@@ -59,18 +59,18 @@ vi.mock("@webiny/app-admin", async importOriginal => {
 const { Browser } = PageListConfig;
 
 const createDto = (reviewState: ReviewState | null) => {
-    const system =
-        reviewState === null
-            ? null
-            : {
-                  workflow: {
-                      workflowId: "workflow-1",
-                      reviewState,
-                      stepId: "step-1",
-                      stepName: "Legal",
-                      stepState: StepState.InReview
-                  }
-              };
+    let system = null;
+    if (reviewState !== null) {
+        system = {
+            workflow: {
+                workflowId: "workflow-1",
+                reviewState,
+                stepId: "step-1",
+                stepName: "Legal",
+                stepState: StepState.InReview
+            }
+        };
+    }
     const page = Page.create({ id: "page-1#0001", entryId: "page-1", system });
     return PageDtoMapper.toDTO(page);
 };

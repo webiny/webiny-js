@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import {
-    AnonymousIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
 import { GetWorkflowSettingsUseCase } from "~/api/features/settings/GetWorkflowSettings/index.js";
@@ -87,7 +87,7 @@ const createSettingsContext = async (params: CmsTestHandlerParams = {}) => {
     };
 };
 
-describe("Workflow settings for editors (D133, R97)", () => {
+describe("Workflow settings for editors", () => {
     it("reads the settings for an editor, with expired exclusions only when asked", async () => {
         const { getForEditor, engineCalls } = await createSettingsContext({ permissions: EDITOR });
 
@@ -135,7 +135,7 @@ describe("Workflow settings for editors (D133, R97)", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Settings/Validation");
+        expect(result.error.code).toBe("Workflows/Settings/ValidationError");
         expect(result.error.data).toEqual({ userId: "user-a" });
     });
 
@@ -171,7 +171,7 @@ describe("Workflow settings for editors (D133, R97)", () => {
         expect(engineCalls).toEqual({ get: 0, save: 0 });
     });
 
-    it("returns the lookup error when the permission check throws (R87)", async () => {
+    it("returns the lookup error when the permission check throws", async () => {
         const { getForEditor, saveForEditor, engineCalls } = await createSettingsContext({
             setup: container => {
                 container.registerInstance(WorkflowsPermissions, {

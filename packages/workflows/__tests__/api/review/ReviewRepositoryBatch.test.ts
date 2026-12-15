@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { createListedReview } from "~tests/api/__helpers/listedReviews.js";
-import { ARTICLE_MODEL, expectOk } from "~tests/api/__helpers/fixtures.js";
-import {
-    cmsEntryReads,
-    countCmsEntryReads,
-    resetCmsEntryReads
-} from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { expectOk } from "~tests/api/__helpers/fixtures.js";
+import { cmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { countCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
+import { resetCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { ListReviewedModelsUseCase } from "~/api/features/review/ListReviewedModels/index.js";
@@ -54,7 +56,7 @@ const ids = (reviews: ReviewData[]): string[] => {
     return reviews.map(review => review.id);
 };
 
-describe("ReviewRepository batch reads (Q78)", () => {
+describe("ReviewRepository batch reads", () => {
     beforeEach(() => {
         resetCmsEntryReads();
     });

@@ -49,7 +49,7 @@ describe("CmsWorkflowEditorFeature", () => {
         CmsWorkflowEditorFeature.register(container);
     });
 
-    it("registers only the CMS gateway under the shared app gateway token (R347, R362)", () => {
+    it("registers only the CMS gateway under the shared app gateway token", () => {
         const gateways = container.resolveAll(WorkflowEditorAppGateway);
 
         expect(gateways).toHaveLength(1);
@@ -181,7 +181,7 @@ describe("CmsWorkflowEditorFeature", () => {
                     inspectCmsEntryRouting: {
                         data: null,
                         error: {
-                            code: "Workflows/Workflow/Validation",
+                            code: "Workflows/Workflow/ValidationError",
                             message: "The target team is not one of the step's reviewing teams.",
                             data
                         }
@@ -201,7 +201,7 @@ describe("CmsWorkflowEditorFeature", () => {
             expect(result.error).toBeInstanceOf(DomainError);
             expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
             expect(result.error).toMatchObject({
-                code: "Workflows/Workflow/Validation",
+                code: "Workflows/Workflow/ValidationError",
                 data
             });
         });
@@ -233,7 +233,7 @@ describe("CmsWorkflowEditorFeature", () => {
             expect(page.rows[0].model).toBe("cms.article");
         });
 
-        it("keeps savedOn as the identical string from the read to the store (D131)", async () => {
+        it("keeps savedOn as the identical string from the read to the store", async () => {
             client.execute.mockResolvedValueOnce({
                 cms: {
                     getCmsEntryWorkflow: {

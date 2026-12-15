@@ -17,12 +17,13 @@ export class RoutingDependencyError extends PersistenceError {
             causeCode = error.data.cause.code;
         }
         super("A lookup needed for routing failed.", error, causeCode);
-        this.decided = decided
-            ? {
-                  candidateTeamIds: [...decided.candidateTeamIds],
-                  ruleId: decided.ruleId,
-                  skips: decided.skips.map(skip => ({ ...skip }))
-              }
-            : null;
+        this.decided = null;
+        if (decided) {
+            this.decided = {
+                candidateTeamIds: [...decided.candidateTeamIds],
+                ruleId: decided.ruleId,
+                skips: decided.skips.map(skip => ({ ...skip }))
+            };
+        }
     }
 }

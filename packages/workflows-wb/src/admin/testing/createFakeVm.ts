@@ -50,7 +50,6 @@ export const createFakeVm = (
         allowsPublishing: rules.allowsPublishing,
         isForcePublish: rules.isForcePublish,
         allowsScheduling: rules.allowsScheduling,
-        publishDisabledReason: rules.publishDisabledReason,
-        moveDisabledReason: rules.moveDisabledReason
+        publishDisabledReason: rules.publishDisabledReason
     });
 };

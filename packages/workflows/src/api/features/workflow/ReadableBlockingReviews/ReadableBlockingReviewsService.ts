@@ -1,8 +1,6 @@
-import {
-    MAX_BLOCKING_REVIEW_CHECKS,
-    MAX_BLOCKING_REVIEWS,
-    ReadableBlockingReviewsService as Abstraction
-} from "./abstractions.js";
+import { MAX_BLOCKING_REVIEW_CHECKS } from "./abstractions.js";
+import { MAX_BLOCKING_REVIEWS } from "./abstractions.js";
+import { ReadableBlockingReviewsService as Abstraction } from "./abstractions.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 class ReadableBlockingReviewsServiceImpl implements Abstraction.Interface {

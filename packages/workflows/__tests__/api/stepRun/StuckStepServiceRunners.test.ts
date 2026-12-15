@@ -1,19 +1,19 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { fakeGetTask } from "~tests/api/__helpers/FakeGetTask.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
-import {
-    createFakeStepReview,
-    FAKE_STEP_TYPE,
-    registerTestStepRunner,
-    TestStepRunner
-} from "~tests/api/__helpers/TestStepRunner.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { createFakeStepReview } from "~tests/api/__helpers/TestStepRunner.js";
+import { FAKE_STEP_TYPE } from "~tests/api/__helpers/TestStepRunner.js";
+import { registerTestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
+import { TestStepRunner } from "~tests/api/__helpers/TestStepRunner.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
@@ -37,7 +37,7 @@ const setup = async (seed: ReviewData, runner: TestStepRunner | null) => {
     return { getReview: context.container.resolve(GetReviewUseCase) };
 };
 
-describe("Stuck detection covers every step type (R152, R168)", () => {
+describe("Stuck detection covers every step type", () => {
     beforeEach(() => {
         fakeGetTask.reset();
         loggedErrors.length = 0;

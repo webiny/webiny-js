@@ -290,7 +290,7 @@ describe("StepCard", () => {
         expect(props.onDelete).toHaveBeenCalledWith("step-2");
     });
 
-    it("keeps move, edit and delete enabled on a read-only step (QBZ-47)", () => {
+    it("keeps move, edit and delete enabled on a read-only step", () => {
         renderCard(createProps({ step: { ...STEP, readOnly: true } }));
         fireEvent.click(screen.getByText("Legal sign-off"));
 
@@ -305,7 +305,7 @@ describe("StepCard", () => {
         }
     });
 
-    it("disables move and delete while a save is in flight (Task 10)", () => {
+    it("disables move and delete while a save is in flight", () => {
         const props = createProps({ disabled: true });
         renderCard(props);
 

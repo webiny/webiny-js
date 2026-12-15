@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import React, { Suspense } from "react";
+import React from "react";
+import { Suspense } from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -89,12 +90,14 @@ const Probe = () => {
         return { name: item.route.name, element: item.element };
     });
     captured.menus = adminConfig.menus.map(menu => {
+        let element: React.ReactElement<Record<string, unknown>> | undefined;
+        if (React.isValidElement<Record<string, unknown>>(menu.element)) {
+            element = menu.element;
+        }
         return {
             name: menu.name,
             parent: menu.parent ?? null,
-            element: React.isValidElement<Record<string, unknown>>(menu.element)
-                ? menu.element
-                : undefined,
+            element,
             pinnable: menu.pinnable
         };
     });
@@ -156,14 +159,14 @@ const getMenu = (result: Captured, name: string): CapturedMenu => {
     return menu;
 };
 
-describe("ExclusionsRoute (R330)", () => {
+describe("ExclusionsRoute", () => {
     it("is named Workflows/Settings/Exclusions at /settings/workflows/exclusions", () => {
         expect(ExclusionsRoute.name).toBe("Workflows/Settings/Exclusions");
         expect(ExclusionsRoute.path).toBe("/settings/workflows/exclusions");
     });
 });
 
-describe("ExclusionsSettings (R329, R330)", () => {
+describe("ExclusionsSettings", () => {
     beforeEach(() => {
         permission.editor = true;
         captured.routes = [];
@@ -181,7 +184,7 @@ describe("ExclusionsSettings (R329, R330)", () => {
         expect(routeNames).toContain("Workflows/Settings/Exclusions");
     });
 
-    it("registers the route but neither the group nor the item without the editor permission (Q61)", async () => {
+    it("registers the route but neither the group nor the item without the editor permission", async () => {
         permission.editor = false;
 
         const result = await mount();

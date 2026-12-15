@@ -107,7 +107,7 @@ describe("ReassignDialogPresenter", () => {
         setup = createSetup();
     });
 
-    it("loads the review by id, then the candidates of the step (R230, R234)", async () => {
+    it("loads the review by id, then the candidates of the step", async () => {
         const pending = setup.presenter.init(setup.params());
         expect(setup.presenter.vm.status).toBe("loading");
 
@@ -169,7 +169,7 @@ describe("ReassignDialogPresenter", () => {
         expect(setup.presenter.vm.canSubmit).toBe(true);
     });
 
-    it("shows only the message and Close when nobody is eligible (QBZ-34)", async () => {
+    it("shows only the message and Close when nobody is eligible", async () => {
         setup.listReviewStepCandidates.execute.mockResolvedValue(
             Result.ok([
                 {
@@ -216,7 +216,7 @@ describe("ReassignDialogPresenter", () => {
         expect(setup.onDone).toHaveBeenCalledTimes(1);
     });
 
-    it("treats TargetSync as a success: the toast with the warning and onDone, no error (R266)", async () => {
+    it("treats TargetSync as a success: the toast with the warning and onDone, no error", async () => {
         setup.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
@@ -244,7 +244,7 @@ describe("ReassignDialogPresenter", () => {
         expect(setup.presenter.vm.submitting).toBe(false);
     });
 
-    it("collapses to Close on a conflict and names who acted (R220)", async () => {
+    it("collapses to Close on a conflict and names who acted", async () => {
         setup.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
@@ -304,7 +304,7 @@ describe("ReassignDialogPresenter", () => {
         expect(onConflict).not.toHaveBeenCalled();
     });
 
-    it("ends the conflict with the list note when listRefreshed (R220)", async () => {
+    it("ends the conflict with the list note when listRefreshed", async () => {
         setup.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
@@ -344,7 +344,7 @@ describe("ReassignDialogPresenter", () => {
             Result.fail(
                 new DomainError({
                     message: "Pick someone else.",
-                    code: "Workflows/Review/Validation"
+                    code: "Workflows/Review/ValidationError"
                 })
             )
         );
@@ -428,7 +428,7 @@ describe("ReassignDialogPresenter", () => {
         expect(setup.presenter.vm.cancelLabel).toBe("Close");
     });
 
-    it("fails the load when the named step is not in the review (R244, no invented title)", async () => {
+    it("fails the load when the named step is not in the review (no invented title)", async () => {
         await setup.presenter.init({
             ...setup.params(),
             request: {

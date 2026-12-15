@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
 import { GetWorkflowSettingsUseCase } from "~/api/features/settings/GetWorkflowSettings/index.js";
@@ -66,7 +68,7 @@ describe("Workflow settings use cases", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Settings/Validation");
+        expect(result.error.code).toBe("Workflows/Settings/ValidationError");
         expect(expectOk(await getSettings.execute({ includeExpired: true }))).toEqual(stored);
     });
 

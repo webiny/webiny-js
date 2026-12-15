@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { DeleteEntryRevisionUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
 import { DeleteMultipleEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
@@ -8,24 +12,24 @@ import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEn
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
 import { WorkflowBypassService } from "@webiny/workflows/api/features/bypass/WorkflowBypassService/index.js";
-import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/api/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/api/__helpers/entries.js";
+import { expectOk } from "~tests/api/__helpers/entries.js";
+import { getAuthorModel } from "~tests/api/__helpers/entries.js";
 import { createTestContext } from "~tests/api/__helpers/testContext.js";
-import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { failGetBoundWorkflow } from "~tests/api/__helpers/FailingGetBoundWorkflow.js";
 import { failListTargetReviews } from "~tests/api/__helpers/FailingListTargetReviews.js";
-import {
-    failDeleteTargetReviews,
-    throwDeleteTargetReviews
-} from "~tests/api/__helpers/FailingDeleteTargetReviews.js";
+import { failDeleteTargetReviews } from "~tests/api/__helpers/FailingDeleteTargetReviews.js";
+import { throwDeleteTargetReviews } from "~tests/api/__helpers/FailingDeleteTargetReviews.js";
 import { WRITER } from "~tests/api/__helpers/identities.js";
 import { CMS_OWN_DELETER } from "~tests/api/__helpers/permissions.js";
-import {
-    approveEntryReview,
-    cancelEntryReview,
-    readEntry,
-    requestEntryReview
-} from "~tests/api/__helpers/engine.js";
+import { approveEntryReview } from "~tests/api/__helpers/engine.js";
+import { cancelEntryReview } from "~tests/api/__helpers/engine.js";
+import { readEntry } from "~tests/api/__helpers/engine.js";
+import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 
 const trash = async (context: CmsContext, entry: CmsEntry) => {
     const model = await getAuthorModel(context);
@@ -59,7 +63,7 @@ beforeEach(() => {
     loggedErrors.length = 0;
 });
 
-describe("CMS trash with a review in progress (D134)", () => {
+describe("CMS trash with a review in progress", () => {
     it("refuses to trash an entry with a review in progress", async () => {
         const context = await createTestContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
@@ -88,7 +92,7 @@ describe("CMS trash with a review in progress (D134)", () => {
         expect((await readEntry(context, entry.id)).id).toBe(entry.id);
     });
 
-    it("does not exempt trash or permanent delete from the bypass (D134, R150)", async () => {
+    it("does not exempt trash or permanent delete from the bypass", async () => {
         const context = await createTestContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
@@ -146,11 +150,11 @@ describe("CMS trash with a review in progress (D134)", () => {
 
         const refused = await trash(context, entry);
 
-        expect(refused.error.code).toBe("Workflows/Review/Persistence");
+        expect(refused.error.code).toBe("Workflows/Review/PersistenceError");
     });
 });
 
-describe("CMS trash and delete when the workflow binding lookup fails (A38)", () => {
+describe("CMS trash and delete when the workflow binding lookup fails", () => {
     const failingBinding = [failGetBoundWorkflow];
 
     it("refuses trash and permanent delete (fail closed)", async () => {
@@ -163,8 +167,8 @@ describe("CMS trash and delete when the workflow binding lookup fails (A38)", ()
         const trashed = await trash(context, entry);
         const deleted = await deletePermanently(context, entry);
 
-        expect(trashed.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(deleted.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(trashed.error.code).toBe("Workflows/Workflow/PersistenceError");
+        expect(deleted.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 
     it("refuses deleteMultiple (fail closed)", async () => {
@@ -179,11 +183,11 @@ describe("CMS trash and delete when the workflow binding lookup fails (A38)", ()
             .resolve(DeleteMultipleEntriesUseCase)
             .execute(model, { entries: [entry.id] });
 
-        expect(refused.error.code).toBe("Workflows/Workflow/Persistence");
+        expect(refused.error.code).toBe("Workflows/Workflow/PersistenceError");
     });
 });
 
-describe("CMS delete with a review in progress (D134)", () => {
+describe("CMS delete with a review in progress", () => {
     it("refuses to delete an entry permanently with a review in progress", async () => {
         const context = await createTestContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
@@ -295,7 +299,7 @@ describe("CMS delete with a review in progress (D134)", () => {
     });
 });
 
-describe("CMS trash and delete on a private model (R52)", () => {
+describe("CMS trash and delete on a private model", () => {
     it("neither blocks nor cleans up: the engine deletes its own review and assignment entries", async () => {
         const context = await createTestContext({
             privateModel: true,
@@ -332,7 +336,7 @@ describe("CMS trash and delete on a private model (R52)", () => {
     });
 });
 
-describe("CMS review cleanup after a permanent delete (R56, R81)", () => {
+describe("CMS review cleanup after a permanent delete", () => {
     it("deletes the reviews of a permanently deleted entry", async () => {
         const context = await createTestContext();
         const entry = await createAuthorEntry(context, { name: "Ann" });
@@ -380,7 +384,7 @@ describe("CMS review cleanup after a permanent delete (R56, R81)", () => {
         );
     });
 
-    it("keeps the delete when the review cleanup fails and logs it (R81)", async () => {
+    it("keeps the delete when the review cleanup fails and logs it", async () => {
         const context = await createTestContext({
             legacyPlugins: [captureLoggedErrors, failDeleteTargetReviews]
         });
@@ -399,7 +403,7 @@ describe("CMS review cleanup after a permanent delete (R56, R81)", () => {
         expect(expectOk(await getReview(context, review.id)).id).toBe(review.id);
     });
 
-    it("keeps every delete when the review cleanup throws and logs it (R81)", async () => {
+    it("keeps every delete when the review cleanup throws and logs it", async () => {
         const context = await createTestContext({
             legacyPlugins: [captureLoggedErrors, throwDeleteTargetReviews]
         });

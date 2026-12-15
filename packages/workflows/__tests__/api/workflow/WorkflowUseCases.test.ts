@@ -1,16 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { ARTICLE_MODEL, createWorkflowValues, editor } from "~tests/api/__helpers/fixtures.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { ARTICLE_MODEL } from "~tests/api/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
+import { editor } from "~tests/api/__helpers/fixtures.js";
+import { RecordingEventPublisher } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/api/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
-import {
-    StoreWorkflowUseCase,
-    type StoreWorkflowInput
-} from "~/api/features/workflow/StoreWorkflow/index.js";
+import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
+import { type StoreWorkflowInput } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { GetWorkflowUseCase } from "~/api/features/workflow/GetWorkflow/index.js";
 import { ListWorkflowsUseCase } from "~/api/features/workflow/ListWorkflows/index.js";
 import { DeleteWorkflowUseCase } from "~/api/features/workflow/DeleteWorkflow/index.js";
@@ -159,7 +159,7 @@ describe("Workflow use cases", () => {
             workflow: createWorkflowValues({ steps: [] })
         });
         expect(invalidCreate.isFail()).toBe(true);
-        expect(invalidCreate.error.code).toBe("Workflows/Workflow/Validation");
+        expect(invalidCreate.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(invalidCreate.error.message).toBe("Add at least one step.");
 
         const created = await storeWorkflow.execute({ workflow: createWorkflowValues() });
@@ -232,7 +232,7 @@ describe("Workflow use cases", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Workflow/Validation");
+        expect(result.error.code).toBe("Workflows/Workflow/ValidationError");
         expect(result.error.message).toBe(
             'The model "cms.article" already has a workflow: "Article review".'
         );

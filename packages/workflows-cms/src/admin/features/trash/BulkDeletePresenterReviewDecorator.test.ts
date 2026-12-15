@@ -103,7 +103,7 @@ describe("BulkDeletePresenterReviewDecorator (forwarding)", () => {
         return { decoratee, guard, useCases, presenter: container.resolve(BulkDeletePresenter) };
     }
 
-    it("hands the items, the entry id and a run callback to the guard, and no use cases (R353)", async () => {
+    it("hands the items, the entry id and a run callback to the guard, and no use cases", async () => {
         const { guard, presenter } = setupForwarding();
         const items = [entry("e1"), entry("e2")];
 
@@ -225,7 +225,7 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
         ]);
     });
 
-    it("resolves execute only after the warning flow has ended (R228)", async () => {
+    it("resolves execute only after the warning flow has ended", async () => {
         const { confirm, release, presenter } = setupIntegrated("deferred");
         const settled = vi.fn();
 

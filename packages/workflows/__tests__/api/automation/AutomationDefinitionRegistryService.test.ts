@@ -1,13 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import {
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/api/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/api/__helpers/TestAutomationDefinition.js";
 import { AutomationDefinitionRegistryService } from "~/api/features/automation/AutomationDefinitionRegistryService/index.js";
 
-describe("AutomationDefinitionRegistryService (R133)", () => {
-    it("is empty when no automation is registered (R155: none ships)", async () => {
+describe("AutomationDefinitionRegistryService", () => {
+    it("is empty when no automation is registered (none ships)", async () => {
         const { context } = await createContextHandler();
         const registry = context.container.resolve(AutomationDefinitionRegistryService);
 
