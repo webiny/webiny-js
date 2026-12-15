@@ -5,32 +5,17 @@ import { ErrorResponse } from "@webiny/api-graphql";
 import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/api/features/UpdateNavigationSettings/abstractions.js";
 import { GetMenuEffectiveSettingsUseCase } from "~/api/features/GetMenuEffectiveSettings/abstractions.js";
-import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
-import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
-import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
-import { SettingsKey } from "~/api/contracts/index.js";
+import { ListSettingsFieldsUseCase } from "~/api/features/ListSettingsFields/abstractions.js";
+import { ListSettingPlaceholdersUseCase } from "~/api/features/ListSettingPlaceholders/abstractions.js";
+import { PreviewSettingUseCase } from "~/api/features/PreviewSetting/abstractions.js";
 
 interface IUpdateSettingsArgs {
     input: UpdateNavigationSettingsUseCase.Input;
 }
 
-interface ISettingKeyArgs {
-    key: string;
-    context?: unknown;
-}
-
-interface IPreviewSettingArgs extends ISettingKeyArgs {
-    value: string;
-}
-
 interface IMenuEffectiveSettingsArgs {
     menuId: string;
     revision?: string;
-}
-
-interface ISettingKeyResolverParams<TArgs> {
-    args: TArgs;
 }
 
 class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
@@ -191,109 +176,42 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
 
         builder.addResolver({
             path: "NavigationMenusQuery.listSettingsFields",
-            dependencies: [SettingsFieldRegistry, NavigationMenuPermissions],
-            resolver: (
-                fields: SettingsFieldRegistry.Interface,
-                permissions: NavigationMenuPermissions.Interface
-            ) => {
+            dependencies: [ListSettingsFieldsUseCase],
+            resolver: (listSettingsFields: ListSettingsFieldsUseCase.Interface) => {
                 return async () => {
-                    if (
-                        !(await permissions.canRead("menu")) &&
-                        !(await permissions.canRead("settings"))
-                    ) {
-                        return new ErrorResponse(new NavigationMenuNotAuthorizedError());
+                    const result = await listSettingsFields.execute();
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
                     }
-                    const items = fields.list().map(field => ({
-                        key: field.key,
-                        label: field.label,
-                        group: field.group,
-                        description: field.description
-                    }));
-                    return new Response(items);
+                    return new Response(result.value);
                 };
             }
         });
 
-        builder.addResolver({
+        builder.addResolver<ListSettingPlaceholdersUseCase.Input>({
             path: "NavigationMenusQuery.listSettingPlaceholders",
-            dependencies: [SettingsFieldRegistry, NavigationMenuPermissions],
-            resolver: (
-                fields: SettingsFieldRegistry.Interface,
-                permissions: NavigationMenuPermissions.Interface
-            ) => {
-                return async ({ args }: ISettingKeyResolverParams<ISettingKeyArgs>) => {
-                    if (
-                        !(await permissions.canRead("menu")) &&
-                        !(await permissions.canRead("settings"))
-                    ) {
-                        return new ErrorResponse(new NavigationMenuNotAuthorizedError());
+            dependencies: [ListSettingPlaceholdersUseCase],
+            resolver: (listSettingPlaceholders: ListSettingPlaceholdersUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await listSettingPlaceholders.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
                     }
-                    const field = SettingsKey.isValid(args.key) ? fields.find(args.key) : undefined;
-                    if (!field?.placeholders) {
-                        return new ErrorResponse(new NavigationMenuNotFoundError(args.key));
-                    }
-                    try {
-                        const context = NavigationSettingsSchema_.toContext(args.context);
-                        const placeholders = await field.placeholders({ key: args.key, context });
-                        const items = placeholders.map(placeholder => ({
-                            key: placeholder.name,
-                            label: placeholder.label,
-                            kind: placeholder.kind,
-                            uniquePerEntry: placeholder.uniquePerEntry ?? false,
-                            warning: placeholder.warning ?? null
-                        }));
-                        return new Response(items);
-                    } catch (error) {
-                        return new ErrorResponse(error);
-                    }
+                    return new Response(result.value);
                 };
             }
         });
 
-        builder.addResolver({
+        builder.addResolver<PreviewSettingUseCase.Input>({
             path: "NavigationMenusQuery.previewSetting",
-            dependencies: [SettingsFieldRegistry, NavigationMenuPermissions],
-            resolver: (
-                fields: SettingsFieldRegistry.Interface,
-                permissions: NavigationMenuPermissions.Interface
-            ) => {
-                return async ({ args }: ISettingKeyResolverParams<IPreviewSettingArgs>) => {
-                    if (
-                        !(await permissions.canRead("menu")) &&
-                        !(await permissions.canRead("settings"))
-                    ) {
-                        return new ErrorResponse(new NavigationMenuNotAuthorizedError());
+            dependencies: [PreviewSettingUseCase],
+            resolver: (previewSetting: PreviewSettingUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await previewSetting.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
                     }
-                    const field = SettingsKey.isValid(args.key) ? fields.find(args.key) : undefined;
-                    if (!field?.preview) {
-                        return new ErrorResponse(new NavigationMenuNotFoundError(args.key));
-                    }
-                    const parsed = field.schema.safeParse(args.value);
-                    if (!parsed.success) {
-                        return new Response({
-                            reason: "invalidTemplate",
-                            errors: [parsed.error.issues[0]?.message ?? "Invalid value."],
-                            warnings: []
-                        });
-                    }
-                    if (typeof parsed.data !== "string") {
-                        return new Response({
-                            reason: "invalidTemplate",
-                            errors: ["Invalid value."],
-                            warnings: []
-                        });
-                    }
-                    try {
-                        const context = NavigationSettingsSchema_.toContext(args.context);
-                        const preview = await field.preview({
-                            key: args.key,
-                            value: parsed.data,
-                            context
-                        });
-                        return new Response(preview);
-                    } catch (error) {
-                        return new ErrorResponse(error);
-                    }
+                    return new Response(result.value);
                 };
             }
         });
@@ -327,17 +245,6 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
         });
 
         return builder;
-    }
-
-    private static toContext(context: unknown): Record<string, unknown> {
-        if (NavigationSettingsSchema_.isRecord(context)) {
-            return context;
-        }
-        return {};
-    }
-
-    private static isRecord(value: unknown): value is Record<string, unknown> {
-        return typeof value === "object" && value !== null && !Array.isArray(value);
     }
 }
 

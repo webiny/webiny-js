@@ -2,21 +2,10 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { Response } from "@webiny/api-graphql";
 import { ErrorResponse } from "@webiny/api-graphql";
-import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
-import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
-import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+import { ListNodeTypesUseCase } from "~/api/features/ListNodeTypes/abstractions.js";
+import { DescribeNodeTypeUseCase } from "~/api/features/DescribeNodeType/abstractions.js";
+import { ListNodeFieldsUseCase } from "~/api/features/ListNodeFields/abstractions.js";
 import { PreviewListNodesUseCase } from "~/api/features/PreviewListNodes/abstractions.js";
-import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
-import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
-
-interface DescribeNodeTypeArgs {
-    type: string;
-    input?: Record<string, unknown> | null;
-}
-
-interface DescribeNodeTypeResolverParams {
-    args: DescribeNodeTypeArgs;
-}
 
 interface PreviewListNodesArgs {
     input: PreviewListNodesUseCase.Input;
@@ -111,71 +100,42 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
 
         builder.addResolver({
             path: "NavigationMenusQuery.listNodeTypes",
-            dependencies: [NodeTypeRegistry, NavigationMenuPermissions],
-            resolver: (
-                nodeTypes: NodeTypeRegistry.Interface,
-                permissions: NavigationMenuPermissions.Interface
-            ) => {
+            dependencies: [ListNodeTypesUseCase],
+            resolver: (listNodeTypes: ListNodeTypesUseCase.Interface) => {
                 return async () => {
-                    if (!(await permissions.canRead("menu"))) {
-                        return new ErrorResponse(new NavigationMenuNotAuthorizedError());
+                    const result = await listNodeTypes.execute();
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
                     }
-                    const items = nodeTypes.list().map(nodeType => ({
-                        type: nodeType.type,
-                        label: nodeType.label,
-                        group: nodeType.group ?? null,
-                        languageAware: nodeType.languageAware,
-                        expands: nodeType.expands,
-                        overridableSettings: nodeType.overridableSettings ?? []
-                    }));
-                    return new Response(items);
+                    return new Response(result.value);
                 };
             }
         });
 
-        builder.addResolver({
+        builder.addResolver<DescribeNodeTypeUseCase.Input>({
             path: "NavigationMenusQuery.describeNodeType",
-            dependencies: [NodeTypeRegistry, NavigationMenuPermissions],
-            resolver: (
-                nodeTypes: NodeTypeRegistry.Interface,
-                permissions: NavigationMenuPermissions.Interface
-            ) => {
-                return async ({ args }: DescribeNodeTypeResolverParams) => {
-                    if (
-                        !(await permissions.canRead("menu")) &&
-                        !(await permissions.canRead("settings"))
-                    ) {
-                        return new ErrorResponse(new NavigationMenuNotAuthorizedError());
+            dependencies: [DescribeNodeTypeUseCase],
+            resolver: (describeNodeType: DescribeNodeTypeUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await describeNodeType.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
                     }
-                    const nodeType = nodeTypes.get(args.type);
-                    if (!nodeType?.describe) {
-                        return new ErrorResponse(new NavigationMenuNotFoundError(args.type));
-                    }
-                    try {
-                        const description = await nodeType.describe(args.input ?? {});
-                        return new Response(description);
-                    } catch (error) {
-                        return new ErrorResponse(error);
-                    }
+                    return new Response(result.value);
                 };
             }
         });
 
         builder.addResolver({
             path: "NavigationMenusQuery.listNodeFields",
-            dependencies: [NodeFieldRegistry, NavigationMenuPermissions],
-            resolver: (
-                nodeFields: NodeFieldRegistry.Interface,
-                permissions: NavigationMenuPermissions.Interface
-            ) => {
+            dependencies: [ListNodeFieldsUseCase],
+            resolver: (listNodeFields: ListNodeFieldsUseCase.Interface) => {
                 return async () => {
-                    if (!(await permissions.canRead("menu"))) {
-                        return new ErrorResponse(new NavigationMenuNotAuthorizedError());
+                    const result = await listNodeFields.execute();
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
                     }
-                    return new Response({
-                        fields: nodeFields.list(),
-                        layout: nodeFields.layout()
-                    });
+                    return new Response(result.value);
                 };
             }
         });
