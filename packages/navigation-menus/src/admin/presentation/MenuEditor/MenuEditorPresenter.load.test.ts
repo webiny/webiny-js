@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
+import { autorun } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -13,6 +14,7 @@ import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js"
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
+import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
@@ -54,6 +56,7 @@ import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { MenuEditorStatus } from "./MenuEditorStatus.js";
+import type { EditorNotifier } from "./EditorNotifier.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface IDeferred<T> {
@@ -611,6 +614,103 @@ describe("MenuEditorPresenter load", () => {
         expect(list?.description).toBeNull();
         expect(list?.expands).toBe(true);
         expect(list?.group).toBe("CMS");
+    });
+
+    describe("init", () => {
+        const createNotifier = (): EditorNotifier => ({
+            success: vi.fn(),
+            error: vi.fn(),
+            errorWithAction: vi.fn(),
+            info: vi.fn(),
+            infoWithAction: vi.fn(),
+            copyText: vi.fn(async () => undefined)
+        });
+        const TextInput = (): null => null;
+        const settingsField: SettingsFieldConfig = { key: "seo.title", input: TextInput };
+
+        it("hands over the notifier and the configs without a load", () => {
+            setup();
+            const notifier = createNotifier();
+            const openRevision = vi.fn();
+            const icon = React.createElement("span");
+            const config: NodeTypeConfig = { type: "external", icon, description: "Any URL." };
+
+            presenter.init({
+                notifier,
+                openRevision,
+                nodeTypeConfigs: [config],
+                settingsFieldConfigs: [settingsField]
+            });
+
+            expect(presenter.notifier).toBe(notifier);
+            expect(presenter.menuSettings.inputFor("seo.title")).toBe(TextInput);
+            expect(getMenu).not.toHaveBeenCalled();
+            expect(listNodeTypes).not.toHaveBeenCalled();
+        });
+
+        it("shows node type configs given by a later init to an observer", async () => {
+            setup();
+            const notifier = createNotifier();
+            const openRevision = vi.fn();
+            const settingsFieldConfigs = [settingsField];
+            presenter.init({ notifier, openRevision, nodeTypeConfigs: [], settingsFieldConfigs });
+            await presenter.load({ menuId: "main", revision: null });
+            const icons: unknown[] = [];
+            const dispose = autorun(() => {
+                const external = presenter.vm.nodeTypes.find(item => item.type === "external");
+                icons.push(external?.icon ?? null);
+            });
+
+            const icon = React.createElement("span");
+            const config: NodeTypeConfig = { type: "external", icon, description: "Any URL." };
+            presenter.init({
+                notifier,
+                openRevision,
+                nodeTypeConfigs: [config],
+                settingsFieldConfigs
+            });
+            dispose();
+
+            expect(icons).toEqual([null, icon]);
+            expect(getMenu).toHaveBeenCalledTimes(1);
+        });
+
+        it("sets the settings field configs again only when they change", () => {
+            setup();
+            const notifier = createNotifier();
+            const openRevision = vi.fn();
+            const nodeTypeConfigs: NodeTypeConfig[] = [];
+            const settingsFieldConfigs = [settingsField];
+            presenter.init({ notifier, openRevision, nodeTypeConfigs, settingsFieldConfigs });
+            let registryReads = 0;
+            const dispose = autorun(() => {
+                presenter.menuSettings.inputFor("seo.title");
+                registryReads++;
+            });
+
+            presenter.init({ notifier, openRevision, nodeTypeConfigs, settingsFieldConfigs });
+            expect(registryReads).toBe(1);
+
+            const nextOpener = vi.fn();
+            presenter.init({
+                notifier,
+                openRevision: nextOpener,
+                nodeTypeConfigs,
+                settingsFieldConfigs
+            });
+            expect(registryReads).toBe(1);
+
+            presenter.init({
+                notifier,
+                openRevision: nextOpener,
+                nodeTypeConfigs,
+                settingsFieldConfigs: [settingsField]
+            });
+            dispose();
+
+            expect(registryReads).toBe(2);
+            expect(getMenu).not.toHaveBeenCalled();
+        });
     });
 
     it("resets the state when another menu loads", async () => {

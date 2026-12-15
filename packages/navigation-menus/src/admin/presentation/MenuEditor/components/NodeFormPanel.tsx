@@ -1,6 +1,4 @@
 import React from "react";
-import { useCallback } from "react";
-import { useEffect } from "react";
 import { useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Card } from "@webiny/admin-ui";
@@ -10,29 +8,16 @@ import { Tag } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { SimpleForm } from "@webiny/app-admin/components/SimpleForm/index.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
-import { FieldErrorFocus } from "./FieldErrorFocus.js";
 import { HeaderActions } from "./HeaderActions.js";
 import { ListPreviewWidget } from "./ListPreviewWidget.js";
 import { NodeFormFields } from "./NodeFormFields.js";
 import type { NodeFormProps } from "./NodeFormProps.js";
+import { useFieldErrorFocus } from "./useFieldErrorFocus.js";
 
-// The DOM changes after which a pending focus is tried again: a field rendered or enabled.
-const FOCUS_RETRY_OPTIONS: MutationObserverInit = {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["disabled", "aria-disabled"]
-};
 const EMPTY_TEXT = "Select a node to edit it.";
 
 export interface NodeFormPanelProps {
     presenter: MenuEditorPresenter.Interface;
-}
-
-/** A focus request the form could not take yet, for the node it was made on. */
-interface PendingFocus {
-    nodeId: string;
-    request: number;
 }
 
 /**
@@ -44,69 +29,7 @@ export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPan
     const { node } = vm;
     const nodeId = node?.id ?? null;
     const fields = useRef<HTMLDivElement>(null);
-    const pending = useRef<PendingFocus | null>(null);
-    const focusErrorRequest = presenter.focusErrorRequest;
-    /*
-     * The request at mount counts as handled: selecting a node or a remount never moves the focus.
-     * A load that applied kept issues leaves its request open, so the first mount focuses them.
-     */
-    let initialRequest = focusErrorRequest;
-    if (presenter.openedWithIssues) {
-        initialRequest = focusErrorRequest - 1;
-    }
-    const handledRequest = useRef(initialRequest);
-    const focusPending = useCallback(() => {
-        const container = fields.current;
-        if (!pending.current || !container) {
-            return;
-        }
-        if (presenter.vm.readOnly) {
-            pending.current = null;
-            return;
-        }
-        const focus = new FieldErrorFocus(container);
-        if (focus.focus(presenter.nodeForm.vm.issueKeys)) {
-            pending.current = null;
-        }
-    }, [presenter]);
-    /*
-     * After a rejected save selected the first flagged node: its first wrapper with an issue, in
-     * DOM order, takes the focus. A form still loading takes it once its control is there.
-     */
-    useEffect(() => {
-        if (handledRequest.current === focusErrorRequest) {
-            return;
-        }
-        handledRequest.current = focusErrorRequest;
-        presenter.acknowledgeOpenedIssues();
-        if (presenter.vm.readOnly || nodeId === null) {
-            return;
-        }
-        pending.current = { nodeId, request: focusErrorRequest };
-        focusPending();
-    }, [presenter, focusErrorRequest, nodeId, focusPending]);
-    // Another node, any click or focus change, or unmounting ends a pending focus.
-    useEffect(() => {
-        if (pending.current && pending.current.nodeId !== nodeId) {
-            pending.current = null;
-        }
-        const container = fields.current;
-        if (!container) {
-            return;
-        }
-        const retry = new MutationObserver(() => focusPending());
-        retry.observe(container, FOCUS_RETRY_OPTIONS);
-        const drop = (): void => {
-            pending.current = null;
-        };
-        document.addEventListener("focusin", drop, true);
-        document.addEventListener("mousedown", drop, true);
-        return () => {
-            retry.disconnect();
-            document.removeEventListener("focusin", drop, true);
-            document.removeEventListener("mousedown", drop, true);
-        };
-    }, [nodeId, focusPending]);
+    useFieldErrorFocus({ presenter, fields, nodeId });
     if (!node) {
         return <EmptyState size={"sm"} title={EMPTY_TEXT} />;
     }
