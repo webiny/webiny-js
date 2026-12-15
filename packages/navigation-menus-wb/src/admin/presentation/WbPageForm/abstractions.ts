@@ -8,6 +8,13 @@ import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
  */
 export type WbPagePickedState = "none" | "loading" | "found" | "missing" | "failed";
 
+/** An admin-ui AutoComplete option; `item` is what `optionRenderer` gets. */
+export interface WbPageAutoCompleteOption {
+    label: string;
+    value: string;
+    item?: WbPageOption;
+}
+
 export interface WbPageFormVm {
     search: string;
     /** The last search's pages; empty after a failed search. */
@@ -17,6 +24,20 @@ export interface WbPageFormVm {
     searchError: string | null;
     picked: WbPageOption | null;
     pickedState: WbPagePickedState;
+    /**
+     * The field's value: the stored id, shown as its own label while the read-back runs. The
+     * AutoComplete takes the option's label again when the loading placeholder goes, so the title
+     * replaces the id once the page is read.
+     */
+    fieldValue: string | undefined;
+    /**
+     * The searched pages, with the stored page first so the field shows it: the read-back page, or
+     * the bare id when it cannot be read. Once the user searches, the stored page stays only when
+     * the search returned it, so a failed or empty search shows its message instead.
+     */
+    fieldOptions: WbPageAutoCompleteOption[];
+    /** The read-back or picked page; `null` unless `pickedState` is `"found"`. */
+    found: WbPageOption | null;
 }
 
 export interface WbPageFormInput {
@@ -35,6 +56,11 @@ export interface IWbPageFormPresenter {
     setSearch(text: string): void;
     /** Takes a searched page; returns the data to store. */
     pick(option: WbPageOption): WbPageData;
+    /**
+     * Takes the field's chosen value: picks its page, or stores no page when no option holds one.
+     * Returns the data to store; `null` when the value is the stored id.
+     */
+    select(value: string): Partial<WbPageData> | null;
     dispose(): void;
 }
 

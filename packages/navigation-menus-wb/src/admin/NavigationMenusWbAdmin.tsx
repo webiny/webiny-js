@@ -10,24 +10,18 @@ import { SearchPagesFeature } from "./features/SearchPages/index.js";
 import { GetPagesByEntryIdsFeature } from "./features/GetPagesByEntryIds/index.js";
 import { WbPageFormPresenterFeature } from "./presentation/WbPageForm/feature.js";
 import { WbPageListFormPresenterFeature } from "./presentation/WbPageListForm/feature.js";
+import { WbPageTitleDescription } from "./domain/WbPageTitleDescription.js";
+import { WbPageListTitleDescription } from "./domain/WbPageListTitleDescription.js";
 
 const pageTitleRequired = () => false;
 
-const pageTitleDescription = (node: NavigationMenuNode) => {
-    if (node.title) {
-        return undefined;
-    }
-    return "Empty, so it shows the page's title. Type to use a different one in this menu.";
-};
+const pageTitleDescription = (node: NavigationMenuNode) =>
+    WbPageTitleDescription.from(node).toText();
 
 const pageListTitleRequired = (node: NavigationMenuNode) => node.expandPlacement !== "inline";
 
-const pageListTitleDescription = (node: NavigationMenuNode) => {
-    if (node.expandPlacement === "inline") {
-        return undefined;
-    }
-    return "Shown only when pages appear as children.";
-};
+const pageListTitleDescription = (node: NavigationMenuNode) =>
+    WbPageListTitleDescription.from(node).toText();
 
 const createPageListData = () => ({ sort: ["publishedOn_DESC"], limit: 10 });
 

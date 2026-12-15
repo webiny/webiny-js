@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { reaction } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -378,6 +379,110 @@ describe("WbPageFormPresenter", () => {
 
             expect(presenter.vm.picked).toEqual(CONTACT);
             expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
+        });
+    });
+
+    describe("field", () => {
+        it("shows the stored id from its read on, and nothing once the stored id goes", async () => {
+            const { presenter, onTargetTitle } = setup();
+            const values: Array<string | undefined> = [];
+            const stop = reaction(
+                () => presenter.vm.fieldValue,
+                value => values.push(value)
+            );
+
+            presenter.init({ entryId: "about", language: "en", onTargetTitle });
+            await flush();
+            presenter.init({ entryId: null, language: "en", onTargetTitle });
+            stop();
+
+            expect(values).toEqual(["about", undefined]);
+        });
+
+        it("lists the stored page first until a search answers without it", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            search.mockResolvedValueOnce(Result.ok([CONTACT]));
+            const lists: string[] = [];
+            const stop = reaction(
+                () => presenter.vm.fieldOptions.map(option => option.label).join(","),
+                labels => lists.push(labels)
+            );
+
+            presenter.init({ entryId: "about", language: "en", onTargetTitle });
+            await flush();
+            presenter.setSearch("con");
+            await vi.advanceTimersByTimeAsync(300);
+            await flush();
+            stop();
+
+            expect(lists).toEqual(["about", "About", "", "Contact"]);
+            expect(presenter.vm.fieldOptions).toEqual([
+                { label: "Contact", value: "contact", item: CONTACT }
+            ]);
+        });
+
+        it("keeps the bare id as the option of a page the read does not return", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+            read.mockResolvedValueOnce(Result.ok([]));
+
+            presenter.init({ entryId: "gone", language: "en", onTargetTitle });
+            await flush();
+
+            expect(presenter.vm.fieldOptions).toEqual([{ label: "gone", value: "gone" }]);
+            expect(presenter.vm.found).toBeNull();
+        });
+
+        it("holds the found page only once it is read", async () => {
+            const { presenter, onTargetTitle } = setup();
+            const found: Array<WbPageOption | null> = [];
+            const stop = reaction(
+                () => presenter.vm.found,
+                item => found.push(item)
+            );
+
+            presenter.init({ entryId: "about", language: "en", onTargetTitle });
+            expect(presenter.vm.found).toBeNull();
+            await flush();
+            stop();
+
+            expect(found).toEqual([ABOUT]);
+        });
+    });
+
+    describe("select", () => {
+        it("returns nothing for the stored id", async () => {
+            const { presenter, onTargetTitle } = setup();
+            presenter.init({ entryId: "about", language: "en", onTargetTitle });
+            await flush();
+
+            expect(presenter.select("about")).toBeNull();
+        });
+
+        it("picks a searched page without a read", async () => {
+            const { presenter, read, search, onTargetTitle } = setup();
+            presenter.init({ entryId: null, language: "en", onTargetTitle });
+            presenter.setSearch("c");
+            await vi.advanceTimersByTimeAsync(300);
+            await flush();
+
+            const data = presenter.select("contact");
+            presenter.init({ entryId: "contact", language: "en", onTargetTitle });
+            await flush();
+
+            expect(data).toEqual({ entryId: "contact", rootEntryId: "root-contact" });
+            expect(presenter.vm.found).toEqual(CONTACT);
+            expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
+            expect(search).toHaveBeenCalledTimes(1);
+            expect(read).not.toHaveBeenCalled();
+        });
+
+        it("stores no page for a value no option holds", async () => {
+            const { presenter, onTargetTitle } = setup();
+            presenter.init({ entryId: "about", language: "en", onTargetTitle });
+            await flush();
+
+            expect(presenter.select("")).toEqual({});
+            expect(presenter.vm.found).toEqual(ABOUT);
         });
     });
 });

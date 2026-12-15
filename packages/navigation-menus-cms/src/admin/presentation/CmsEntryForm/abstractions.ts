@@ -8,6 +8,13 @@ import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
  */
 export type CmsEntryPickedState = "none" | "loading" | "found" | "missing" | "failed";
 
+/** An admin-ui AutoComplete option; `item` is what `optionRenderer` gets. */
+export interface CmsEntryAutoCompleteOption {
+    label: string;
+    value: string;
+    item?: CmsEntryOption;
+}
+
 export interface CmsEntryFormVm {
     search: string;
     /** The last search's entries; empty after a failed search. */
@@ -19,6 +26,20 @@ export interface CmsEntryFormVm {
     pickedState: CmsEntryPickedState;
     /** The stored model is not among the described models. */
     modelMissing: boolean;
+    /**
+     * The field's value: the stored id, shown as its own label while the read-back runs. The
+     * AutoComplete takes the option's label again when the loading placeholder goes, so the title
+     * replaces the id once the entry is read.
+     */
+    fieldValue: string | undefined;
+    /**
+     * The searched entries, with the stored entry first so the field shows it: the read-back entry,
+     * or the bare id when it cannot be read. Once the user searches, the stored entry stays only
+     * when the search returned it, so a failed or empty search shows its message instead.
+     */
+    fieldOptions: CmsEntryAutoCompleteOption[];
+    /** The read-back or picked entry; `null` unless `pickedState` is `"found"`. */
+    found: CmsEntryOption | null;
 }
 
 export interface CmsEntryFormInput {
@@ -37,6 +58,11 @@ export interface ICmsEntryFormPresenter {
     setSearch(text: string): void;
     /** Takes a searched entry; returns the data to store. */
     pick(option: CmsEntryOption): CmsEntryData;
+    /**
+     * Takes the field's chosen value: picks its entry, or keeps only the model when no option
+     * holds one. Returns the data to store; `null` when the value is the stored id.
+     */
+    select(value: string): Partial<CmsEntryData> | null;
     /** Takes another model: the entry and the search are cleared; returns the data to store. */
     setModel(modelId: string): CmsEntryData;
     /** Takes the form's finding on whether the stored model is gone. */

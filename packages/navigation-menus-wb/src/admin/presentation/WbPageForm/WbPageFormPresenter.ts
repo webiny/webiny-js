@@ -7,6 +7,7 @@ import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions/index.js";
 import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions/index.js";
 import { WbPageFormPresenter as Abstraction } from "./abstractions.js";
+import type { WbPageAutoCompleteOption } from "./abstractions.js";
 import type { WbPageFormInput } from "./abstractions.js";
 import type { WbPageFormVm } from "./abstractions.js";
 import type { WbPagePickedState } from "./abstractions.js";
@@ -62,7 +63,7 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
             searchError: true,
             picked: observableRef,
             pickedState: true,
-            entryId: false,
+            entryId: true,
             language: false,
             searched: false,
             onTargetTitle: false,
@@ -81,7 +82,10 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
             searching: this.searching,
             searchError: this.searchError,
             picked: this.picked,
-            pickedState: this.pickedState
+            pickedState: this.pickedState,
+            fieldValue: this.fieldValue(),
+            fieldOptions: this.fieldOptions(),
+            found: this.pickedState === "found" ? this.picked : null
         };
     }
 
@@ -135,6 +139,17 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
         return { entryId: option.entryId, rootEntryId: option.rootEntryId };
     }
 
+    select(value: string): Partial<WbPageData> | null {
+        if (value === this.entryId) {
+            return null;
+        }
+        const page = this.fieldOptions().find(option => option.value === value)?.item;
+        if (!page) {
+            return {};
+        }
+        return this.pick(page);
+    }
+
     dispose(): void {
         this.clearTimer();
         this.searchSequence += 1;
@@ -146,6 +161,25 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
          * it (a read cut off here is dropped).
          */
         this.entryId = undefined;
+    }
+
+    private fieldValue(): string | undefined {
+        if (!this.entryId || this.pickedState === "none") {
+            return undefined;
+        }
+        return this.entryId;
+    }
+
+    private fieldOptions(): WbPageAutoCompleteOption[] {
+        const options = this.options.map(WbPageFormPresenterImpl.toOption);
+        const value = this.fieldValue();
+        if (!value || this.search !== "" || this.options.some(page => page.entryId === value)) {
+            return options;
+        }
+        if (this.picked) {
+            return [WbPageFormPresenterImpl.toOption(this.picked), ...options];
+        }
+        return [{ label: value, value }, ...options];
     }
 
     private async runSearch(text: string): Promise<void> {
@@ -208,6 +242,10 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
             clearTimeout(this.timer);
             this.timer = null;
         }
+    }
+
+    private static toOption(page: WbPageOption): WbPageAutoCompleteOption {
+        return { label: page.title, value: page.entryId, item: page };
     }
 }
 

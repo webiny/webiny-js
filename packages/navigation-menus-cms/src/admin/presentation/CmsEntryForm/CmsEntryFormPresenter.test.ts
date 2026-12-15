@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { reaction } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -425,6 +426,117 @@ describe("CmsEntryFormPresenter", () => {
             await vi.advanceTimersByTimeAsync(300);
 
             expect(search).toHaveBeenCalledWith("page", "x");
+        });
+    });
+
+    describe("field", () => {
+        it("shows the stored id from its read on, and nothing once the stored id goes", async () => {
+            const { presenter, onTargetTitle } = setup();
+            const values: Array<string | undefined> = [];
+            const stop = reaction(
+                () => presenter.vm.fieldValue,
+                value => values.push(value)
+            );
+
+            presenter.init({ modelId: "article", entryId: "about", onTargetTitle });
+            await flush();
+            presenter.init({ modelId: "article", entryId: null, onTargetTitle });
+            stop();
+
+            expect(values).toEqual(["about", undefined]);
+        });
+
+        it("lists the stored entry first until a search answers without it", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            search.mockResolvedValueOnce(Result.ok([CONTACT]));
+            const lists: string[] = [];
+            const stop = reaction(
+                () => presenter.vm.fieldOptions.map(option => option.label).join(","),
+                labels => lists.push(labels)
+            );
+
+            presenter.init({ modelId: "article", entryId: "about", onTargetTitle });
+            await flush();
+            presenter.setSearch("con");
+            await vi.advanceTimersByTimeAsync(300);
+            await flush();
+            stop();
+
+            expect(lists).toEqual(["about", "About (draft)", "", "Contact"]);
+            expect(presenter.vm.fieldOptions).toEqual([
+                { label: "Contact", value: "contact", item: CONTACT }
+            ]);
+        });
+
+        it("keeps the bare id as the option of an entry the read does not return", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+            read.mockResolvedValueOnce(Result.ok([]));
+
+            presenter.init({ modelId: "article", entryId: "gone", onTargetTitle });
+            await flush();
+
+            expect(presenter.vm.fieldOptions).toEqual([{ label: "gone", value: "gone" }]);
+            expect(presenter.vm.found).toBeNull();
+        });
+
+        it("holds the found entry only once it is read", async () => {
+            const { presenter, onTargetTitle } = setup();
+            const found: Array<CmsEntryOption | null> = [];
+            const stop = reaction(
+                () => presenter.vm.found,
+                entry => found.push(entry)
+            );
+
+            presenter.init({ modelId: "article", entryId: "about", onTargetTitle });
+            expect(presenter.vm.found).toBeNull();
+            await flush();
+            stop();
+
+            expect(found).toEqual([ABOUT]);
+        });
+    });
+
+    describe("select", () => {
+        it("returns nothing for the stored id", async () => {
+            const { presenter, onTargetTitle } = setup();
+            presenter.init({ modelId: "article", entryId: "about", onTargetTitle });
+            await flush();
+
+            expect(presenter.select("about")).toBeNull();
+        });
+
+        it("picks a searched entry without a read", async () => {
+            const { presenter, read, search, onTargetTitle } = setup();
+            presenter.init({ modelId: "article", entryId: null, onTargetTitle });
+            presenter.setSearch("c");
+            await vi.advanceTimersByTimeAsync(300);
+            await flush();
+
+            const data = presenter.select("contact");
+            presenter.init({ modelId: "article", entryId: "contact", onTargetTitle });
+            await flush();
+
+            expect(data).toEqual({ modelId: "article", entryId: "contact" });
+            expect(presenter.vm.found).toEqual(CONTACT);
+            expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
+            expect(search).toHaveBeenCalledTimes(1);
+            expect(read).not.toHaveBeenCalled();
+        });
+
+        it("keeps only the model for a value no option holds", async () => {
+            const { presenter, onTargetTitle } = setup();
+            presenter.init({ modelId: "article", entryId: "about", onTargetTitle });
+            await flush();
+
+            expect(presenter.select("")).toEqual({ modelId: "article" });
+            expect(presenter.vm.found).toEqual(ABOUT);
+        });
+
+        it("stores nothing for a value no option holds without a model", () => {
+            const { presenter, onTargetTitle } = setup();
+            presenter.init({ modelId: null, entryId: null, onTargetTitle });
+
+            expect(presenter.select("x")).toEqual({});
         });
     });
 });
