@@ -15,28 +15,27 @@ State as of 2026-12-14, for the next session.
 - Not deployed from this branch yet. Before deploying: `yarn build`, `yarn link-workspaces`.
 - Not pushed. The owner pushes; never `git push`.
 
-## Next steps (state 2026-12-15, evening)
+## Next steps (state 2026-12-15, night)
 
-Done, committed on `bruno/refactor/workflow-consolidation-2026-12-14` (PR #6421), deployed to dev and UI-checked:
-C1, C2, C3, S6, S2 (+ fail-closed fix), O1, O2 (all 22 phases), O3, O6, O8 (comments removed, lint rules as errors),
-P4, P5 (notifications in a background task with continuation; verified on AWS: tasks run and delete themselves),
-P6 (P9 and P12 were already in), P14.
+Everything in the build order is built, committed on `bruno/refactor/workflow-consolidation-2026-12-14`
+(PR #6421, not pushed), deployed to dev and UI-checked: C1–C3, S2, S6, O1, O2, O3, O6, O8, O9 (static-only classes
+with a subject → instance value objects; 74 subject-less mappers/factories stay static), P4, P5, P6, P14, plus a
+picker typing fix. P3 dropped.
 
-Contract changes to mention in the PR: review actions moved to the `workflows` GraphQL root (O1); persistence and
-validation error codes end in `Error` (O8); notification handlers implement `ReviewNotificationHandler`, not
-`Review*EventHandler` (P5).
+Deep test pass after O9 (sql, pg via PGlite, ddb): workflows 402/5454, workflows-cms 100/959, workflows-wb 89/789,
+ai-powerups 42/564, activity-log 72/1162, notifications-integrations 3/18 — all green (ddb failures were the port
+8001 clash with another session; every one passes alone). OpenSearch runs only in CI.
 
-1. Owner decisions (2026-12-15 evening): P3 dropped entirely; convert O2's static-only classes that have a subject
-   into instance objects (plan O9, reviewed, then built; pure DTO mappers stay static); deep test pass (ddb, sql, pg)
-   after O9; create a reviewer test user on dev (Content Team) for UI checks; do NOT redact private task input in
-   background-tasks; fix the workflows picker typing (select text on focus) in the workflows pickers only.
-2. Open for the owner: convert O2's static-only classes (e.g. `RoutingRuleList`, `EditorStepDraft`) into instance
-   objects? Deep test pass (ddb/sql/pg/os). A second reviewer user on dev to UI-test approve/reject/restart and
-   notification delivery. Background-tasks `getTask`/`listTasks` could redact private tasks' input (P5 follow-up).
-   Picker comboboxes append typed text to the selected label (pre-existing component behaviour).
-   `yarn check:test:types` is red repo-wide (not compared to a baseline).
-3. Way of working: group plan phases into few commits; every plan is reviewed before building (never ask);
-   implementers run tests in the foreground only and leave nothing running.
+Two-user UI test on dev (admin requester, `reviewer@webiny.com` in Content Team): request → reviewer toast/inbox in
+~5 s (P5 task), start, approve, reject (requester notified live), cancel, reassign dialog — all pass. Restart is only
+for failed automated steps (none on dev), so it is UI-untested.
+
+Contract changes for the PR body: review actions on the `workflows` GraphQL root (O1); persistence/validation error
+codes end in `Error` (O8); notification handlers implement `ReviewNotificationHandler` (P5).
+
+Open (owner): push and update the PR body; the Cognito first-login "Set new password" screen got stuck in the
+automated browser (worked around by setting the reviewer's password in Cognito) — try it manually;
+`yarn check:test:types` is red repo-wide (no baseline compared).
 
 ## Owner decisions (2026-12-14)
 
