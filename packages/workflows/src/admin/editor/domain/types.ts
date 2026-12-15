@@ -199,7 +199,7 @@ export interface RoutingInspection {
     skipped: RoutingSkippedPerson[];
 }
 
-// The step config the inspector evaluates: exactly what `toStepInput` emits for a People step.
+// The step config the inspector evaluates: exactly what `EditorStepDraft.toInput` emits for a People step.
 export interface RoutingStepConfig {
     teams: string[];
     assignment: Record<string, unknown>;

@@ -2,7 +2,7 @@ import { ROOT_FOLDER } from "@webiny/app-aco/constants.js";
 import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import type { AppFolder } from "@webiny/workflows/admin/editor/domain/types.js";
-import { buildAppFolders } from "@webiny/workflows/admin/editor/folders/buildAppFolders.js";
+import { AppFolders } from "@webiny/workflows/admin/editor/folders/AppFolders.js";
 import type { EditorEnvelope } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { EditorErrorDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { EditorListMetaDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
@@ -139,7 +139,7 @@ class CmsWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
 
         const folders = await this.listFoldersGateway.execute(`cms:${params.modelId}`);
 
-        return { data: buildAppFolders(folders, ROOT_FOLDER), error: null };
+        return { data: AppFolders.build(folders, ROOT_FOLDER), error: null };
     }
 }
 

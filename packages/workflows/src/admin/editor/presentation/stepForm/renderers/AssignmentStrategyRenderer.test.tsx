@@ -10,15 +10,14 @@ import { screen } from "@testing-library/react";
 import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
-import { buildPeopleStepForm } from "../buildPeopleStepForm.js";
-import { getPeopleFormData } from "../getPeopleFormData.js";
+import { PeopleStepForm } from "../PeopleStepForm.js";
 import { ASSIGNMENT_STRATEGY_CARDS } from "../assignmentStrategyCards.js";
 import { AssignmentStrategyRenderer } from "./AssignmentStrategyRenderer.js";
 import { RequesterPickRenderer } from "./RequesterPickRenderer.js";
 
 const createForm = (strategy: string | null, readOnly = false) => {
-    const form = createTestFormModelFactory().create(buildPeopleStepForm({ readOnly }));
-    const values = getPeopleFormData(createReviewStep());
+    const form = createTestFormModelFactory().create(PeopleStepForm.build({ readOnly }));
+    const values = PeopleStepForm.toFormData(createReviewStep());
     form.setData({ ...values, assignment: { ...values.assignment, strategy } }, { dirty: false });
     return form;
 };

@@ -8,10 +8,7 @@ import type { PickerSize } from "~/admin/components/picker/PickerSize.js";
 import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
 import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../assignmentFormMessages.js";
-import { filterPickerOptions } from "../filterPickerOptions.js";
-import { getReferenceSelection } from "../getReferenceSelection.js";
-import { isRestrictedFolder } from "../isRestrictedFolder.js";
-import { toFolderPickerOption } from "../toFolderPickerOption.js";
+import { StepFormPickerOption } from "../StepFormPickerOption.js";
 import { PickerLoadFailed } from "./PickerLoadFailed.js";
 
 export interface FolderPickerControlProps {
@@ -60,16 +57,16 @@ export const FolderPickerControl = createReactiveComponent(function FolderPicker
         );
     }
 
-    const options = folders.items.map(toFolderPickerOption);
-    const shown = filterPickerOptions(options, query);
-    const selected = getReferenceSelection({
+    const options = folders.items.map(StepFormPickerOption.forFolder);
+    const shown = StepFormPickerOption.filter(options, query);
+    const selected = StepFormPickerOption.selection({
         id: value,
         kind: "folder",
         known: options,
         references,
         referencesStatus
     });
-    const restricted = isRestrictedFolder(value, folders, references);
+    const restricted = StepFormPickerOption.isRestrictedFolder(value, folders, references);
 
     const picker = (
         <WorkflowPicker

@@ -15,7 +15,7 @@ import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
 import type { AiTool } from "~/admin/editor/domain/types.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
-import { buildAiStepForm } from "../buildAiStepForm.js";
+import { AiStepForm } from "../AiStepForm.js";
 import { AiToolsRenderer } from "./AiToolsRenderer.js";
 
 interface ToolsSetup {
@@ -53,7 +53,7 @@ const tools = (overrides: Partial<ToolsSetup> = {}): ToolsSetup => {
 };
 
 const createForm = (stored: string[], readOnly = false) => {
-    const form = createTestFormModelFactory().create(buildAiStepForm({ readOnly }));
+    const form = createTestFormModelFactory().create(AiStepForm.build({ readOnly }));
     form.setData({ tools: stored }, { dirty: false });
     return form;
 };

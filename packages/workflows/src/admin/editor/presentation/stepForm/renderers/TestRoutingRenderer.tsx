@@ -13,8 +13,7 @@ import { TEST_ROUTING_TAB_MESSAGES } from "./testRouting/testRoutingMessages.js"
 import { useTestRoutingInputs } from "./testRouting/useTestRoutingInputs.js";
 import { TEST_ROUTING_MESSAGES } from "~/admin/editor/presentation/stepDrawer/testRoutingMessages.js";
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
-import { buildTestRoutingVm } from "~/admin/editor/presentation/stepDrawer/buildTestRoutingVm.js";
-import { createTestRoutingState } from "~/admin/editor/presentation/stepDrawer/TestRoutingState.js";
+import { TestRoutingState } from "~/admin/editor/presentation/stepDrawer/TestRoutingState.js";
 import "../stepFormRendererNames.js";
 
 export interface TestRoutingRendererProps {
@@ -34,8 +33,9 @@ export const TestRoutingRenderer = createReactiveComponent(function TestRoutingR
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
     const inputs = useTestRoutingInputs();
     // A read-only step has no Test routing state: the tab shows the idle one.
-    const idle = createTestRoutingState();
-    const vm = drawer.vm.testRouting ?? buildTestRoutingVm({ state: idle, currentSignature: "" });
+    const idle = TestRoutingState.initial();
+    const vm =
+        drawer.vm.testRouting ?? TestRoutingState.toVm({ state: idle, currentSignature: "" });
     const runTest = () => {
         void drawer.runTest();
     };

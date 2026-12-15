@@ -23,7 +23,7 @@ export interface StoreWorkflowParams {
 }
 
 export interface InspectRoutingParams {
-    // `{ teams, assignment }` exactly as `toStepInput` emits it for the draft step (R300).
+    // `{ teams, assignment }` exactly as `EditorStepDraft.toInput` emits it for the draft step (R300).
     stepConfig: RoutingStepConfig;
     requesterId: string;
     // `null` is the root. The CMS sends it as an omitted folder, the WB too.

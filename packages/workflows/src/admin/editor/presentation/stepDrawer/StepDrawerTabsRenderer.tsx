@@ -6,8 +6,8 @@ import { LayoutNodeRenderer } from "@webiny/app-admin";
 import type { TabsNodeRendererProps } from "@webiny/app-admin";
 import { PEOPLE_TAB } from "~/admin/editor/presentation/stepForm/peopleTabs.js";
 import { StepDrawerPresenterFeature } from "./feature.js";
-import { countRuleErrors } from "./countRuleErrors.js";
-import { countLayoutErrors } from "./countLayoutErrors.js";
+import { RuleIssues } from "./RuleIssues.js";
+import { StepDrawerLayout } from "./StepDrawerLayout.js";
 import { StepDrawerTabLabel } from "./StepDrawerTabLabel.js";
 
 /*
@@ -20,9 +20,9 @@ export const StepDrawerTabsRenderer = createReactiveComponent(function StepDrawe
     const { presenter } = useFeature(StepDrawerPresenterFeature);
     const { ruleErrors, ruleIssues } = presenter.vm;
     // The rule cards' live and server errors count on the Assignment tab, shown without a Save.
-    const ruleErrorCount = countRuleErrors(ruleErrors, ruleIssues);
+    const ruleErrorCount = RuleIssues.countErrors(ruleErrors, ruleIssues);
     const countTabErrors = (tab: TabsNodeRendererProps["node"]["tabs"][number]): number => {
-        let count = countLayoutErrors(tab.layout);
+        let count = StepDrawerLayout.countErrors(tab.layout);
         if (tab.id === PEOPLE_TAB.assignment) {
             count += ruleErrorCount;
         }

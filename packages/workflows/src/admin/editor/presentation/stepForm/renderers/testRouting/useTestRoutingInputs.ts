@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useFeature } from "@webiny/app";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
-import { toFolderPickerOption } from "../../toFolderPickerOption.js";
-import { toUserPickerOption } from "../../toUserPickerOption.js";
+import { StepFormPickerOption } from "../../StepFormPickerOption.js";
 import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
-import { filterPickerOptions } from "../../filterPickerOptions.js";
 import type { TestRoutingInputsProps } from "./TestRoutingInputs.js";
 
 /*
@@ -23,8 +21,8 @@ export const useTestRoutingInputs = (): TestRoutingInputsProps => {
     const [picked, setPicked] = useState<PickerOption | null>(null);
     const [folderQuery, setFolderQuery] = useState("");
 
-    const requesterOptions = users.items.map(user => toUserPickerOption(user));
-    const heldOptions = users.selected.map(user => toUserPickerOption(user));
+    const requesterOptions = users.items.map(user => StepFormPickerOption.forUser(user));
+    const heldOptions = users.selected.map(user => StepFormPickerOption.forUser(user));
     const requesterId = testRouting === null ? null : testRouting.requesterId;
     let requesterSelected: PickerOption | null = null;
     if (requesterId !== null) {
@@ -35,8 +33,8 @@ export const useTestRoutingInputs = (): TestRoutingInputsProps => {
         }
     }
 
-    const allFolders = folders.items.map(folder => toFolderPickerOption(folder));
-    const folderOptions = filterPickerOptions(allFolders, folderQuery);
+    const allFolders = folders.items.map(folder => StepFormPickerOption.forFolder(folder));
+    const folderOptions = StepFormPickerOption.filter(allFolders, folderQuery);
     const folderId = testRouting === null ? null : testRouting.folderId;
     let folderSelected: PickerOption | null = null;
     if (folderId !== null) {

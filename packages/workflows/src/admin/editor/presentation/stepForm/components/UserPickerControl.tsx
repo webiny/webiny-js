@@ -6,8 +6,7 @@ import type { PickerSize } from "~/admin/components/picker/PickerSize.js";
 import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
 import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
-import { getReferenceSelection } from "../getReferenceSelection.js";
-import { toUserPickerOption } from "../toUserPickerOption.js";
+import { StepFormPickerOption } from "../StepFormPickerOption.js";
 import { PickerLoadFailed } from "./PickerLoadFailed.js";
 
 export interface UserPickerControlProps {
@@ -57,11 +56,11 @@ export const UserPickerControl = createReactiveComponent(function UserPickerCont
         );
     }
 
-    const toOption = (user: WorkflowUserSummary) => toUserPickerOption(user, teamNames);
+    const toOption = (user: WorkflowUserSummary) => StepFormPickerOption.forUser(user, teamNames);
     const options = users.items.map(toOption);
     const chosen = users.selected.map(toOption);
     const known = [...chosen, ...options];
-    const selected = getReferenceSelection({
+    const selected = StepFormPickerOption.selection({
         id: value,
         kind: "user",
         known,

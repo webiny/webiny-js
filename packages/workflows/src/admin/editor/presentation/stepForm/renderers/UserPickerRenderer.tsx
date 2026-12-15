@@ -2,7 +2,7 @@ import React from "react";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../assignmentFormMessages.js";
 import { UserPickerControl } from "../components/UserPickerControl.js";
-import { getTeamNames } from "../getTeamNames.js";
+import { StepFormPickerOption } from "../StepFormPickerOption.js";
 import { useFeature } from "@webiny/app";
 import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
@@ -20,7 +20,11 @@ export const UserPickerRenderer = createFieldRenderer<"workflowUserPicker">(({ f
     const invalid = field.validation.isValid === false;
     const error = invalid ? (field.validation.message ?? null) : null;
     const value = typeof field.value === "string" && field.value !== "" ? field.value : null;
-    const teamNames = getTeamNames(teams.options, drawer.vm.selectedTeams, references);
+    const teamNames = StepFormPickerOption.teamNames(
+        teams.options,
+        drawer.vm.selectedTeams,
+        references
+    );
 
     return (
         <UserPickerControl

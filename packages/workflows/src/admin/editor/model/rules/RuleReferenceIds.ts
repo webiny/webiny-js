@@ -2,12 +2,11 @@ import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
-import { readAssignment } from "~/admin/editor/model/assignment/readAssignment.js";
+import { StepAssignment } from "~/admin/editor/model/assignment/StepAssignment.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
-import { getTeamSettingKeys } from "~/admin/editor/model/getTeamSettingKeys.js";
-import { getUserSettingKeys } from "~/admin/editor/model/getUserSettingKeys.js";
-import { readAutomationConfig } from "~/admin/editor/model/readAutomationConfig.js";
-import { readReviewConfig } from "~/admin/editor/model/readReviewConfig.js";
+import { SettingsSchema } from "~/admin/editor/model/SettingsSchema.js";
+import { AutomationConfig } from "~/admin/editor/model/AutomationConfig.js";
+import { ReviewConfig } from "~/admin/editor/model/ReviewConfig.js";
 
 // A folder a rule holds: the id and the folder `type` it was saved with (`folderExists` needs it).
 export interface RuleFolderRef {
@@ -40,8 +39,8 @@ export class RuleReferenceIds {
             if (step.type !== REVIEW_STEP_TYPE || !reviewAvailable) {
                 continue;
             }
-            const config = readReviewConfig(step.config);
-            const assignment = readAssignment(config.assignment);
+            const config = ReviewConfig.read(step.config);
+            const assignment = StepAssignment.read(config.assignment);
             for (const rule of assignment.rules) {
                 RuleReferenceIds.addRule(ids, rule);
             }
@@ -67,19 +66,19 @@ export class RuleReferenceIds {
 
     private static getStepTeamIds(step: EditorStep, automations: AutomationDefinition[]): string[] {
         if (step.type === REVIEW_STEP_TYPE) {
-            return readReviewConfig(step.config).teams;
+            return ReviewConfig.read(step.config).teams;
         }
         if (step.type !== AUTOMATION_STEP_TYPE) {
             return [];
         }
         // A `ui: "team"` setting holds one team id (R271, R284); its keys come from the definition.
-        const config = readAutomationConfig(step.config);
+        const config = AutomationConfig.read(step.config);
         const definition = automations.find(item => item.id === config.automationId);
         if (!definition) {
             return [];
         }
         const ids: string[] = [];
-        for (const key of getTeamSettingKeys(definition.settingsSchema)) {
+        for (const key of SettingsSchema.teamKeys(definition.settingsSchema)) {
             const value = config.settings[key];
             if (typeof value === "string" && value !== "") {
                 ids.push(value);
@@ -118,12 +117,12 @@ export class RuleReferenceIds {
         step: EditorStep,
         automations: AutomationDefinition[]
     ): void {
-        const config = readAutomationConfig(step.config);
+        const config = AutomationConfig.read(step.config);
         const definition = automations.find(item => item.id === config.automationId);
         if (!definition) {
             return;
         }
-        for (const key of getUserSettingKeys(definition.settingsSchema)) {
+        for (const key of SettingsSchema.userKeys(definition.settingsSchema)) {
             const value = config.settings[key];
             if (typeof value === "string") {
                 RuleReferenceIds.addUnique(ids.userIds, value);

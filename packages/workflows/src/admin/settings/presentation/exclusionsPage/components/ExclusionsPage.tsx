@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useWorkflowsPermission } from "~/admin/presentation/permissions/useWorkflowsPermission.js";
-import { resolveViewerTimeZone } from "~/admin/settings/model/time/resolveViewerTimeZone.js";
+import { ZonedDay } from "~/admin/settings/model/time/ZonedDay.js";
 import { ExclusionDialogHost } from "~/admin/settings/presentation/exclusionDialog/components/ExclusionDialogHost.js";
 import { RemoveExclusionDialogHost } from "~/admin/settings/presentation/removeDialog/components/RemoveExclusionDialogHost.js";
 import { SettingsLoadError } from "~/admin/settings/presentation/components/SettingsLoadError.js";
@@ -37,7 +37,7 @@ export const ExclusionsPage = createReactiveComponent(function ExclusionsPage() 
     const canManage = permission.editor;
 
     useEffect(() => {
-        const timeZone = resolveViewerTimeZone();
+        const timeZone = ZonedDay.resolveViewerTimeZone();
         void presenter.init({ canManage, timeZone });
         return () => {
             presenter.dispose();

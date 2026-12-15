@@ -5,7 +5,7 @@ import { FormComponentLabel } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
-import { STEP_COLOURS } from "~/admin/editor/domain/stepColours.js";
+import { StepColourRules } from "~/admin/editor/domain/StepColourRules.js";
 import "../stepFormRendererNames.js";
 
 // The hex box always starts with `#`; an empty box stays empty.
@@ -31,7 +31,7 @@ export const StepColourRenderer = createFieldRenderer<"workflowStepColour">(({ f
     const invalid = field.validation.isValid === false;
     // The picker shows the stored colour as it is; an empty field shows no colour.
     const pickerValue = value === "" ? undefined : value;
-    const isPreset = STEP_COLOURS.some(colour => colour.value === value);
+    const isPreset = StepColourRules.PALETTE.some(colour => colour.value === value);
     // A stored value that is neither a preset nor a hex shows no selection.
     let selectValue: string | undefined;
     if (isCustom) {
@@ -51,7 +51,7 @@ export const StepColourRenderer = createFieldRenderer<"workflowStepColour">(({ f
     };
 
     const options = [
-        ...STEP_COLOURS.map(colour => ({
+        ...StepColourRules.PALETTE.map(colour => ({
             label: colour.label,
             value: colour.value,
             separator: colour.label === "Ink",

@@ -6,7 +6,7 @@ import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import { GetBoundWorkflowUseCase } from "~/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/admin/review/useCases/getTargetReview/abstractions.js";
 import { ReviewChangedEvent } from "~/admin/review/events/ReviewChangedEvent.js";
-import { ForcePublishPermission } from "~/admin/domain/permissions/ForcePublishPermission.js";
+import { WorkflowsPermission } from "~/admin/domain/permissions/WorkflowsPermission.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 import { TargetReviewPresenter as Abstraction } from "./abstractions.js";
 import type { ReviewContentNoticeVm } from "./abstractions.js";
@@ -92,7 +92,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         const params = this.params;
         const identity = this.identityContext.getIdentity();
         const viewerTeamIds = identity.teams.map(team => team.id);
-        const forcePublish = ForcePublishPermission.fromIdentity(identity);
+        const forcePublish = WorkflowsPermission.fromIdentity(identity);
         return buildTargetReviewViewModel({
             status: this.status,
             failureKind: this.failureKind,
@@ -100,7 +100,9 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             canRequest: params ? params.canRequest : false,
             isPublished: params ? params.isPublished : false,
             isUnpublished: params ? params.isUnpublished : false,
-            canForcePublish: params ? forcePublish.allows(params.target.namespace) : false,
+            canForcePublish: params
+                ? forcePublish.allowsForcePublish(params.target.namespace)
+                : false,
             viewerTeamIds,
             namespace: params ? params.target.namespace : "",
             targetRevisionId: params ? params.target.targetRevisionId : "",

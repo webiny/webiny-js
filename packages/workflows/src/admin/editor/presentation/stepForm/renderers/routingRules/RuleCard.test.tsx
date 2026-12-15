@@ -10,7 +10,7 @@ import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
-import { describeRule } from "~/admin/editor/model/rules/describeRule.js";
+import { RoutingRuleDraft } from "~/admin/editor/model/rules/RoutingRuleDraft.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
 import { createPickerOption } from "~/admin/editor/testing/createPickerOption.js";
 import { createAppFolder } from "~/admin/editor/testing/editorFixtures.js";
@@ -190,7 +190,9 @@ describe("RuleCard: summary (R313)", () => {
         const rule = createRuleValue({ requesterTeamId: "team-2" });
         renderCard(createProps({ rule }), createKit({ references }));
 
-        expect(screen.getByTestId("rule-summary").textContent).toBe(describeRule(rule, references));
+        expect(screen.getByTestId("rule-summary").textContent).toBe(
+            RoutingRuleDraft.describe(rule, references)
+        );
         expect(screen.getByTestId("rule-summary").textContent).toContain("Marketing");
     });
 

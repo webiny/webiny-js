@@ -8,13 +8,9 @@ import { Text } from "@webiny/admin-ui";
 import type { SegmentedControlItemParams } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { usePermissionValue } from "@webiny/app-admin";
-import { changeWorkflowsAccessLevel } from "~/admin/domain/permissions/changeWorkflowsAccessLevel.js";
-import { getWorkflowsAccessNote } from "~/admin/domain/permissions/getWorkflowsAccessNote.js";
-import { readWorkflowsAccess } from "~/admin/domain/permissions/readWorkflowsAccess.js";
-import { writeWorkflowsAccess } from "~/admin/domain/permissions/writeWorkflowsAccess.js";
 import { ForcePublishAppsFeature } from "~/admin/settings/apps/feature.js";
 import { WORKFLOWS_ACCESS_COPY } from "~/admin/domain/permissions/workflowsAccessCopy.js";
-import type { WorkflowsAccess } from "~/admin/domain/permissions/WorkflowsAccess.js";
+import { WorkflowsAccess } from "~/admin/domain/permissions/WorkflowsAccess.js";
 import type { WorkflowsAccessLevel } from "~/admin/domain/permissions/WorkflowsAccessLevel.js";
 import type { WorkflowsForcePublishScopeData } from "~/shared/permissions/WorkflowsForcePublishScopeData.js";
 
@@ -51,16 +47,16 @@ export const WorkflowsRolePermissions = () => {
     const forcePublishDescriptionId = `${baseId}-force-publish-description`;
     const { apps } = useFeature(ForcePublishAppsFeature);
     const { value, onChange } = usePermissionValue();
-    const access = readWorkflowsAccess(value);
-    const note = getWorkflowsAccessNote(access);
+    const access = WorkflowsAccess.fromPermissions(value);
+    const note = access.note;
 
     const changeLevel = (selected: string): void => {
         const level = toAccessLevel(selected);
         if (level === null || access.locked || level === access.level) {
             return;
         }
-        const next = changeWorkflowsAccessLevel(access, level);
-        const permissions = writeWorkflowsAccess(value, next);
+        const next = access.withLevel(level);
+        const permissions = next.writeTo(value);
         onChange(permissions);
     };
 
@@ -68,8 +64,8 @@ export const WorkflowsRolePermissions = () => {
         if (access.locked) {
             return;
         }
-        const next: WorkflowsAccess = { ...access, editor: checked };
-        const permissions = writeWorkflowsAccess(value, next);
+        const next = access.with({ editor: checked });
+        const permissions = next.writeTo(value);
         onChange(permissions);
     };
 
@@ -77,8 +73,8 @@ export const WorkflowsRolePermissions = () => {
         if (access.locked) {
             return;
         }
-        const next: WorkflowsAccess = { ...access, reassign: checked };
-        const permissions = writeWorkflowsAccess(value, next);
+        const next = access.with({ reassign: checked });
+        const permissions = next.writeTo(value);
         onChange(permissions);
     };
 
@@ -91,8 +87,8 @@ export const WorkflowsRolePermissions = () => {
         if (checked) {
             forcePublish = apps.map(app => ({ app: app.id, targets: ["*"] }));
         }
-        const next: WorkflowsAccess = { ...access, forcePublish };
-        const permissions = writeWorkflowsAccess(value, next);
+        const next = access.with({ forcePublish });
+        const permissions = next.writeTo(value);
         onChange(permissions);
     };
 
@@ -103,8 +99,8 @@ export const WorkflowsRolePermissions = () => {
         }
         const forcePublish = access.forcePublish.filter(scope => scope.app !== appId);
         forcePublish.push({ app: appId, targets });
-        const next: WorkflowsAccess = { ...access, forcePublish };
-        const permissions = writeWorkflowsAccess(value, next);
+        const next = access.with({ forcePublish });
+        const permissions = next.writeTo(value);
         onChange(permissions);
     };
 

@@ -18,7 +18,7 @@ import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFor
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
 import { createRuleReferences } from "~/admin/editor/testing/ruleFixtures.js";
-import { buildAutomationStepForm } from "../buildAutomationStepForm.js";
+import { AutomationStepForm } from "../AutomationStepForm.js";
 import { STEP_FORM_RENDERER } from "../stepFormRendererNames.js";
 import { UserPickerRenderer } from "./UserPickerRenderer.js";
 
@@ -37,7 +37,7 @@ const ANA = createWorkflowUserSummary({ id: "user-2", displayName: "Ana Kovač" 
 
 const createForm = (owner: string | null) => {
     const definition = createWebhookAutomation({ settingsSchema: OWNER_SCHEMA });
-    const form = createTestFormModelFactory().create(buildAutomationStepForm({ definition }));
+    const form = createTestFormModelFactory().create(AutomationStepForm.build({ definition }));
     form.setData({ settings: { owner } }, { dirty: false });
     return form;
 };

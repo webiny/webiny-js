@@ -12,13 +12,13 @@ import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
-import { buildCommonFields } from "../buildCommonFields.js";
+import { CommonStepForm } from "../CommonStepForm.js";
 import { StepColourRenderer } from "./StepColourRenderer.js";
 
 const createColourForm = (colour: string, readOnly = false) => {
     const form = createTestFormModelFactory().create({
         fields: registry => {
-            const common = buildCommonFields({ registry, descriptionPlaceholder: "", readOnly });
+            const common = CommonStepForm.build({ registry, descriptionPlaceholder: "", readOnly });
             return { color: common.color };
         }
     });

@@ -7,12 +7,8 @@ import { ListWorkflowUsersUseCase } from "~/admin/config/useCases/listWorkflowUs
 import type { WorkflowExclusion } from "~/admin/settings/domain/types.js";
 import { normaliseReason } from "~/admin/settings/model/list/normaliseReason.js";
 import { upsertExclusion } from "~/admin/settings/model/list/upsertExclusion.js";
-import { getLocalDate } from "~/admin/settings/model/time/getLocalDate.js";
-import { getTodayLocalDate } from "~/admin/settings/model/time/getTodayLocalDate.js";
+import { ZonedDay } from "~/admin/settings/model/time/ZonedDay.js";
 import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
-import { isPastDate } from "~/admin/settings/model/time/isPastDate.js";
-import { resolveEndsOn } from "~/admin/settings/model/time/resolveEndsOn.js";
-import { toLocalMidnight } from "~/admin/settings/model/time/toLocalMidnight.js";
 import type { ExclusionsSource } from "~/admin/settings/presentation/exclusionsPage/ExclusionsSource.js";
 import { toUserNameOption } from "~/admin/settings/presentation/userNames/toUserNameOption.js";
 import { WorkflowUserSearch } from "~/admin/settings/presentation/userNames/WorkflowUserSearch.js";
@@ -95,16 +91,16 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
 
     get vm(): Abstraction.ViewModel {
         const now = Date.now();
-        const today = getTodayLocalDate(now, this.timeZone);
+        const today = ZonedDay.today(this.timeZone, now);
         // The earliest pickable day: today in the viewer's zone, as a local midnight (R337).
-        const minDate = toLocalMidnight(today);
+        const minDate = today.midnight();
         return {
             title: this.mode === "add" ? ADD_EXCLUSION : EDIT_EXCLUSION,
             user: this.buildUserVm(),
             reason: this.reason,
             date: this.date,
             minDate,
-            dateError: this.getDateError(today),
+            dateError: this.getDateError(now),
             dateHint: formatDateHint(this.timeZone),
             showClear: this.date !== null,
             note: this.buildNote(),
@@ -191,8 +187,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
             return;
         }
         const now = Date.now();
-        const today = getTodayLocalDate(now, this.timeZone);
-        if (this.getDateError(today) !== null) {
+        if (this.getDateError(now) !== null) {
             return;
         }
 
@@ -200,7 +195,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         if (this.original !== null) {
             originalEndsOn = this.original.endsOn;
         }
-        const endsOn = resolveEndsOn({
+        const endsOn = ZonedDay.resolveEndsOn({
             pickedDate: this.date,
             originalDate: this.originalDate,
             originalEndsOn,
@@ -290,7 +285,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         this.reason = entry.reason ?? "";
         let originalDate: string | null = null;
         if (entry.endsOn !== null) {
-            originalDate = getLocalDate(entry.endsOn, this.timeZone);
+            originalDate = ZonedDay.fromInstant(entry.endsOn, this.timeZone).localDate();
         }
         this.originalDate = originalDate;
         this.date = originalDate;
@@ -308,12 +303,12 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     }
 
     // Only a changed date can be in the past: an unchanged expired date stays allowed (QBZ-30).
-    private getDateError(today: string): string | null {
+    private getDateError(now: number): string | null {
         const date = this.date;
         if (date === null || date === this.originalDate) {
             return null;
         }
-        if (!isPastDate(date, today)) {
+        if (!ZonedDay.fromLocalDate(date, this.timeZone).isPast(now)) {
             return null;
         }
         return PAST_DATE;

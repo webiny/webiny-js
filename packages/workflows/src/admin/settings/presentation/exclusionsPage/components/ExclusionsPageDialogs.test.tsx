@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
+import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -18,6 +19,7 @@ import { createFakeExclusionsPagePresenter } from "~/admin/settings/testing/fake
 import { createFakeRemoveExclusionDialogPresenter } from "~/admin/settings/testing/fakeRemoveExclusionDialogPresenter.js";
 import type { ExclusionDialogRequest } from "../abstractions.js";
 import { ExclusionsPagePresenter } from "../abstractions.js";
+import { ZonedDay } from "~/admin/settings/model/time/ZonedDay.js";
 import { ExclusionsPage } from "./ExclusionsPage.js";
 
 vi.mock("~/admin/presentation/permissions/useWorkflowsPermission.js", () => {
@@ -28,12 +30,8 @@ vi.mock("~/admin/presentation/permissions/useWorkflowsPermission.js", () => {
     };
 });
 
-vi.mock("~/admin/settings/model/time/resolveViewerTimeZone.js", () => {
-    return {
-        resolveViewerTimeZone: () => {
-            return "Europe/Zagreb";
-        }
-    };
+beforeEach(() => {
+    vi.spyOn(ZonedDay, "resolveViewerTimeZone").mockReturnValue("Europe/Zagreb");
 });
 
 const renderPage = (dialog: ExclusionDialogRequest | null) => {

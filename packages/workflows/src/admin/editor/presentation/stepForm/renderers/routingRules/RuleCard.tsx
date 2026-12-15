@@ -9,14 +9,14 @@ import { ReactComponent as ArrowDownwardIcon } from "@webiny/icons/arrow_downwar
 import { ReactComponent as ArrowUpwardIcon } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
-import { describeRule } from "~/admin/editor/model/rules/describeRule.js";
+import { RoutingRuleDraft } from "~/admin/editor/model/rules/RoutingRuleDraft.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
 import type { RulePatch } from "~/admin/editor/model/rules/RulePatch.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../../assignmentFormMessages.js";
 import type { RuleErrorVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
-import { getRuleFieldMessages } from "./getRuleFieldMessages.js";
+import { RuleIssues } from "../../../stepDrawer/RuleIssues.js";
 import { RuleFields } from "./RuleFields.js";
 import { RuleSummary } from "./RuleSummary.js";
 import { RuleWarnings } from "./RuleWarnings.js";
@@ -47,8 +47,8 @@ export const RuleCard = createReactiveComponent(function RuleCard(props: RuleCar
     const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
     const { rule, index, total, readOnly } = props;
-    const messages = getRuleFieldMessages(props.issues, props.errors);
-    const summary = describeRule(
+    const messages = RuleIssues.fieldMessages(props.issues, props.errors);
+    const summary = RoutingRuleDraft.describe(
         rule,
         referenceOptions.vm.references,
         drawer.vm.assignment.stepTeamIds

@@ -2,7 +2,7 @@ import React from "react";
 import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
-import type { SwitchAutomationConfirmationVm } from "../buildSwitchConfirmation.js";
+import type { SwitchAutomationConfirmationVm } from "../AutomationStepForm.js";
 
 export interface SwitchAutomationDialogProps {
     confirmation: SwitchAutomationConfirmationVm;

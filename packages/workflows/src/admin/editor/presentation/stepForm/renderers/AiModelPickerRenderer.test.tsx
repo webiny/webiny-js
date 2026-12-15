@@ -14,7 +14,7 @@ import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFor
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import { createPickerOption } from "~/admin/editor/testing/createPickerOption.js";
-import { buildAiStepForm } from "../buildAiStepForm.js";
+import { AiStepForm } from "../AiStepForm.js";
 import { AiModelPickerRenderer } from "./AiModelPickerRenderer.js";
 
 interface ModelPickerStubProps {
@@ -110,7 +110,7 @@ const createKit = (setup: AiModelsSetup): StepFormKit => {
 };
 
 const renderModel = (model: string | null, setup: AiModelsSetup) => {
-    const form = createTestFormModelFactory().create(buildAiStepForm({ readOnly: false }));
+    const form = createTestFormModelFactory().create(AiStepForm.build({ readOnly: false }));
     form.setData({ model }, { dirty: false });
     const kit = createKit(setup);
     renderStepFormField({ form, name: "model", Renderer: AiModelPickerRenderer, kit });
@@ -166,7 +166,7 @@ describe("AiModelPickerRenderer (R275, QBZ-8, QBZ-89)", () => {
     });
 
     it("shows the no-model error under the field when validated", async () => {
-        const form = createTestFormModelFactory().create(buildAiStepForm({ readOnly: false }));
+        const form = createTestFormModelFactory().create(AiStepForm.build({ readOnly: false }));
         await form.field("model").validate({ force: true });
         renderStepFormField({
             form,

@@ -16,7 +16,7 @@ import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
 import type { AutomationCardVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
-import { buildAutomationStepForm } from "../buildAutomationStepForm.js";
+import { AutomationStepForm } from "../AutomationStepForm.js";
 import { AutomationCardsRenderer } from "./AutomationCardsRenderer.js";
 
 interface AutomationsSetup {
@@ -67,7 +67,7 @@ const createKit = (setup: AutomationsSetup): StepFormKit => {
 
 const renderCards = (automationId: string | null, setup: AutomationsSetup) => {
     const form = createTestFormModelFactory().create(
-        buildAutomationStepForm({ definition: createWebhookAutomation() })
+        AutomationStepForm.build({ definition: createWebhookAutomation() })
     );
     form.setData({ automationId }, { dirty: false });
     const kit = createKit(setup);
@@ -129,7 +129,7 @@ describe("AutomationCardsRenderer (R274)", () => {
         const { presenter, container } = createDrawerSetup([step]);
         presenter.open("step-1");
         const form = createTestFormModelFactory().create(
-            buildAutomationStepForm({ definition: createWebhookAutomation() })
+            AutomationStepForm.build({ definition: createWebhookAutomation() })
         );
         form.setData({ automationId: "send-webhook" }, { dirty: false });
         renderStepFormField({
@@ -195,7 +195,7 @@ describe("AutomationCardsRenderer (R274)", () => {
 
     it("shows a server error on the automation field", () => {
         const form = createTestFormModelFactory().create(
-            buildAutomationStepForm({ definition: createWebhookAutomation() })
+            AutomationStepForm.build({ definition: createWebhookAutomation() })
         );
         form.field("automationId").setValidation({
             isValid: false,

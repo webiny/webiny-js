@@ -1,17 +1,13 @@
 import { makeAutoObservable } from "mobx";
-import { validateWorkflowDraft } from "~/admin/editor/model/validateWorkflowDraft.js";
 import type { WorkflowDraftErrors } from "~/admin/editor/model/StepFieldError.js";
 import { WorkflowEditorToasts } from "~/admin/editor/toasts/abstractions.js";
 import type { DialogReviewVm } from "./abstractions.js";
 import type { SaveBannerVm } from "./abstractions.js";
-import { duplicateBannerMessage } from "./duplicateBannerMessage.js";
-import { formatAppliesTo } from "./formatAppliesTo.js";
-import { mapSaveError } from "./mapSaveError.js";
-import type { SaveFailure } from "./mapSaveError.js";
-import type { ValidationFailure } from "./mapSaveError.js";
-import { readBlockedDeleteData } from "./readBlockedDeleteData.js";
+import { WorkflowSaveFailure } from "./WorkflowSaveFailure.js";
+import { AppliesToLabel } from "./AppliesToLabel.js";
+import type { SaveFailure } from "./WorkflowSaveFailure.js";
+import type { ValidationFailure } from "./WorkflowSaveFailure.js";
 import type { SaveBannerState } from "./SaveBannerState.js";
-import { toMessageBanner } from "./toMessageBanner.js";
 import { observableRef } from "mobx";
 import { DomainError, Result } from "@webiny/feature/admin";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
@@ -25,7 +21,7 @@ import type { RoutingInspection } from "~/admin/editor/domain/types.js";
 import type { InspectionNames } from "~/admin/editor/model/testRouting/TestRoutingContext.js";
 import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { WorkflowDraft } from "~/admin/editor/model/WorkflowDraft.js";
-import { getWorkflowsPermissionSet } from "~/admin/review/domain/getWorkflowsPermissionSet.js";
+import { WorkflowsPermission } from "~/admin/domain/permissions/WorkflowsPermission.js";
 import { WorkflowEditorPresenter as Abstraction } from "./abstractions.js";
 import type { EmptyWorkflowVm } from "./abstractions.js";
 import type { OptionsBannerVm } from "./abstractions.js";
@@ -39,24 +35,20 @@ import { OPTIONS_FAILURE_MESSAGE } from "./constants.js";
 import type { PendingDialog } from "./PendingDialog.js";
 import { generateAlphaNumericId } from "@webiny/utils/generateId.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
-import { createNewStep } from "~/admin/editor/model/createNewStep.js";
+import { EditorStepDraft } from "~/admin/editor/model/EditorStepDraft.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
-import { getStepDetails } from "~/admin/editor/model/getStepDetails.js";
-import { getStepSummary } from "~/admin/editor/model/getStepSummary.js";
 import { StepType } from "~/admin/domain/workflow/StepType.js";
 import { getStepTypeOptions } from "~/admin/editor/model/getStepTypeOptions.js";
 import type { StepTypeOption } from "~/admin/editor/model/getStepTypeOptions.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
-import { getStepWarnings } from "~/admin/editor/model/getStepWarnings.js";
 import type { StepContext } from "~/admin/editor/model/StepContext.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
 import type { StepValidationErrors } from "~/admin/editor/model/StepFieldError.js";
 import type { ScrollRequestVm } from "./abstractions.js";
 import type { TypePickerVm } from "./abstractions.js";
 import type { WorkflowFlowVm } from "./abstractions.js";
-import { buildStepCardVm } from "./buildStepCardVm.js";
-import { getRuleErrorsFromSave } from "./getRuleErrorsFromSave.js";
-import { getStepRuleIds } from "~/admin/editor/model/getStepRuleIds.js";
+import { EditorStepCards } from "./EditorStepCards.js";
+import { RoutingRuleList } from "~/admin/editor/model/rules/RoutingRuleList.js";
 import { WorkflowEditorDialog } from "./WorkflowEditorDialog.js";
 import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
 import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
@@ -183,7 +175,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const token = this.runToken;
 
         const identity = this.identityContext.getIdentity();
-        const permissions = getWorkflowsPermissionSet(identity);
+        const permissions = WorkflowsPermission.fromIdentity(identity).toSet();
         if (!permissions.editor) {
             this.noAccess = true;
             return;
@@ -240,7 +232,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         this.saveBanner = null;
-        const errors = validateWorkflowDraft({
+        const errors = WorkflowDraft.validate({
             name: this.draft.name,
             steps: this.draft.steps,
             automations: this.options.vm.automations.items,
@@ -413,7 +405,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         if (!option || !option.addable || this.detail !== "workflow" || this.saving) {
             return null;
         }
-        const step = createNewStep({
+        const step = EditorStepDraft.create({
             id: generateAlphaNumericId(),
             type,
             transports: this.options.vm.transports.items
@@ -469,7 +461,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return [];
         }
         const context = this.getStepContext(step, this.options.isAiEditable());
-        return getStepWarnings(step, context);
+        return EditorStepDraft.warnings(step, context);
     }
 
     isStepReadOnly(stepId: string): boolean {
@@ -605,7 +597,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         return {
             name: this.draft.name,
             nameError: this.nameError,
-            appliesTo: formatAppliesTo({
+            appliesTo: AppliesToLabel.format({
                 modelName: row.name,
                 appLabel: params.app.appliesToLabel,
                 createdBy: this.draft.createdBy,
@@ -690,16 +682,16 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const steps = this.draft.steps.map((step, index) => {
             const context = this.getStepContext(step, aiEditable);
             const entry = this.stepErrors.find(item => item.stepId === step.id);
-            return buildStepCardVm({
+            return EditorStepCards.build({
                 step,
                 index,
                 count,
                 typeLabel: StepType.from(step.type, stepTypes).label,
-                summary: getStepSummary(step, context),
-                details: getStepDetails(step, context),
-                warnings: getStepWarnings(step, context),
+                summary: EditorStepDraft.summary(step, context),
+                details: EditorStepDraft.details(step, context),
+                warnings: EditorStepDraft.warnings(step, context),
                 errors: entry ? entry.errors : [],
-                ruleIds: getStepRuleIds(step),
+                ruleIds: RoutingRuleList.ruleIds(step),
                 readOnly: StepType.from(step.type, stepTypes).isReadOnly()
             });
         });
@@ -843,7 +835,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
                 if (token !== this.selectToken) {
                     return;
                 }
-                const failure = mapSaveError(result.error);
+                const failure = WorkflowSaveFailure.map(result.error);
                 await this.handleSaveFailure(failure, token);
             } finally {
                 // `saving` stays true until the failure is fully resolved, so no save overlaps it.
@@ -920,7 +912,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         if (failure.kind === "server") {
-            this.saveBanner = toMessageBanner(failure.message);
+            this.saveBanner = WorkflowSaveFailure.toBanner(failure.message);
             return;
         }
         await this.handleValidationFailure(failure, token);
@@ -949,7 +941,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         if (failure.field === "steps") {
             this.stepsError = failure.message;
         }
-        this.saveBanner = toMessageBanner(failure.message);
+        this.saveBanner = WorkflowSaveFailure.toBanner(failure.message);
     }
 
     private async resolveDuplicateBanner(
@@ -960,7 +952,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const row = this.panel.selectedRow;
         const workflowId = failure.workflowId;
         if (params === null || row === null || workflowId === null) {
-            return toMessageBanner(failure.message);
+            return WorkflowSaveFailure.toBanner(failure.message);
         }
         const other = await this.getWorkflowUseCase.execute({
             app: params.app.appKind,
@@ -972,9 +964,9 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             name = other.value.name;
         }
         if (name === null || token !== this.selectToken) {
-            return toMessageBanner(failure.message);
+            return WorkflowSaveFailure.toBanner(failure.message);
         }
-        const message = duplicateBannerMessage({
+        const message = WorkflowSaveFailure.duplicateMessage({
             appKind: params.app.appKind,
             modelName: row.name,
             workflowName: name
@@ -995,7 +987,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.nameError = null;
         this.stepsError = null;
         const step = this.draft.steps.find(item => item.id === stepId) ?? null;
-        const errors = getRuleErrorsFromSave(failure, step);
+        const errors = WorkflowSaveFailure.ruleErrors(failure, step);
         this.stepErrors = [{ stepId, errors }];
         this.requestScroll(stepId);
     }
@@ -1113,8 +1105,10 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
 
     // The API's data is read defensively: it may come from any server version.
     private showBlockedDelete(data: unknown, params: WorkflowEditorInitParams): void {
-        const blocked = readBlockedDeleteData(data);
-        const permissions = getWorkflowsPermissionSet(this.identityContext.getIdentity());
+        const blocked = WorkflowSaveFailure.blockedDelete(data);
+        const permissions = WorkflowsPermission.fromIdentity(
+            this.identityContext.getIdentity()
+        ).toSet();
         const reviews: DialogReviewVm[] = blocked.reviews.slice(0, 5).map(review => {
             return {
                 reviewId: review.reviewId,

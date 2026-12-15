@@ -17,15 +17,14 @@ import { ListStepTypesUseCase } from "~/admin/config/useCases/listStepTypes/abst
 import { EditorOptionsPresenter as Abstraction } from "./abstractions.js";
 import type { IEditorOptionsViewModel } from "./abstractions.js";
 import type { OptionList } from "./abstractions.js";
-import { createOptionList } from "./optionLists.js";
-import { toOptionList } from "./optionLists.js";
+import { EditorOptionList } from "./EditorOptionList.js";
 
 class EditorOptionsPresenterImpl implements Abstraction.Interface {
-    private stepTypes: OptionList<EditorStepType> = createOptionList("loading");
-    private automations: OptionList<AutomationDefinition> = createOptionList("loading");
-    private transports: OptionList<NotificationTransport> = createOptionList("loading");
-    private aiModels: OptionList<AiModel> = createOptionList("loading");
-    private aiTools: OptionList<AiTool> = createOptionList("loading");
+    private stepTypes: OptionList<EditorStepType> = EditorOptionList.create("loading");
+    private automations: OptionList<AutomationDefinition> = EditorOptionList.create("loading");
+    private transports: OptionList<NotificationTransport> = EditorOptionList.create("loading");
+    private aiModels: OptionList<AiModel> = EditorOptionList.create("loading");
+    private aiTools: OptionList<AiTool> = EditorOptionList.create("loading");
     // Every load and dispose starts a new generation and an older response is ignored.
     private optionsToken = 0;
 
@@ -121,11 +120,11 @@ class EditorOptionsPresenterImpl implements Abstraction.Interface {
     }
 
     private resetLists(): void {
-        this.stepTypes = createOptionList("loading");
-        this.automations = createOptionList("loading");
-        this.transports = createOptionList("loading");
-        this.aiModels = createOptionList("loading");
-        this.aiTools = createOptionList("loading");
+        this.stepTypes = EditorOptionList.create("loading");
+        this.automations = EditorOptionList.create("loading");
+        this.transports = EditorOptionList.create("loading");
+        this.aiModels = EditorOptionList.create("loading");
+        this.aiTools = EditorOptionList.create("loading");
     }
 
     private applyCoreOptions(
@@ -133,22 +132,22 @@ class EditorOptionsPresenterImpl implements Abstraction.Interface {
         automations: Result<AutomationDefinition[], unknown>,
         transports: Result<NotificationTransport[], unknown>
     ): void {
-        this.stepTypes = toOptionList(types);
-        this.automations = toOptionList(automations);
-        this.transports = toOptionList(transports);
+        this.stepTypes = EditorOptionList.fromResult(types);
+        this.automations = EditorOptionList.fromResult(automations);
+        this.transports = EditorOptionList.fromResult(transports);
     }
 
     private applyAiNotRequested(): void {
-        this.aiModels = createOptionList("ready");
-        this.aiTools = createOptionList("ready");
+        this.aiModels = EditorOptionList.create("ready");
+        this.aiTools = EditorOptionList.create("ready");
     }
 
     private applyAiOptions(
         models: Result<AiModel[], unknown>,
         tools: Result<AiTool[], unknown>
     ): void {
-        this.aiModels = toOptionList(models);
-        this.aiTools = toOptionList(tools);
+        this.aiModels = EditorOptionList.fromResult(models);
+        this.aiTools = EditorOptionList.fromResult(tools);
     }
 }
 

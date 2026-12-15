@@ -14,7 +14,7 @@ import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFor
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import { createPickerOption } from "~/admin/editor/testing/createPickerOption.js";
-import { buildPeopleStepForm } from "../buildPeopleStepForm.js";
+import { PeopleStepForm } from "../PeopleStepForm.js";
 import { STEP_FORM_RENDERER } from "../stepFormRendererNames.js";
 import { TeamsPickerRenderer } from "./TeamsPickerRenderer.js";
 
@@ -109,7 +109,7 @@ const createKit = (teams: KitTeams): StepFormKit => {
 };
 
 const createPeopleForm = (teams: string[]) => {
-    const form = createTestFormModelFactory().create(buildPeopleStepForm());
+    const form = createTestFormModelFactory().create(PeopleStepForm.build());
     form.setData({ teams }, { dirty: false });
     return form;
 };

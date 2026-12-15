@@ -14,16 +14,15 @@ import { ListAppFoldersUseCase } from "~/admin/editor/useCases/listAppFolders/ab
 import { ListWorkflowTeamsUseCase } from "~/admin/config/useCases/listWorkflowTeams/abstractions.js";
 import { ListWorkflowUsersUseCase } from "~/admin/config/useCases/listWorkflowUsers/abstractions.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
-import { buildInspectionNames } from "~/admin/editor/presentation/editor/buildInspectionNames.js";
+import { InspectionNameLookup } from "~/admin/editor/presentation/editor/InspectionNameLookup.js";
 import { chunkIds } from "~/admin/editor/presentation/editor/chunkIds.js";
-import { collectInspectionLookupIds } from "~/admin/editor/presentation/editor/collectInspectionLookupIds.js";
 import { SEARCH_DEBOUNCE_MS } from "~/admin/editor/presentation/editor/constants.js";
 import { TEAM_IDS_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import { TEAM_SEARCH_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import { USER_IDS_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import { USER_SEARCH_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 import { EditorOptionsPresenter } from "~/admin/editor/presentation/editorOptions/abstractions.js";
-import { toTeamPickerOption } from "~/admin/editor/presentation/stepForm/toTeamPickerOption.js";
+import { StepFormPickerOption } from "~/admin/editor/presentation/stepForm/StepFormPickerOption.js";
 import { ReferenceOptionsPresenter as Abstraction } from "./abstractions.js";
 import type { IReferenceOptionsViewModel } from "./abstractions.js";
 import type { ReferenceOptionsContext } from "./abstractions.js";
@@ -144,7 +143,7 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         return {
             teams: {
                 results: this.teamResults,
-                options: this.teamResults.map(toTeamPickerOption),
+                options: this.teamResults.map(StepFormPickerOption.forTeam),
                 known: this.teamsKnown,
                 loading: this.teamsLoading,
                 failed: this.teamSearchFailed
@@ -394,7 +393,7 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
     }
 
     async resolveInspectionNames(inspection: RoutingInspection): Promise<InspectionNames> {
-        const ids = collectInspectionLookupIds(inspection, this.references);
+        const ids = InspectionNameLookup.lookupIds(inspection, this.references);
         const userChunks = chunkIds(ids.userIds, USER_IDS_LIMIT);
         const userCalls = userChunks.map(chunk => {
             return this.listWorkflowUsersUseCase.execute({
@@ -423,7 +422,7 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         const foundUsers = users.values.flatMap(list => list.users);
         const foundTeams = teams.values.flatMap(list => list.teams);
 
-        return buildInspectionNames({
+        return InspectionNameLookup.build({
             references: this.references,
             users: foundUsers,
             teams: foundTeams

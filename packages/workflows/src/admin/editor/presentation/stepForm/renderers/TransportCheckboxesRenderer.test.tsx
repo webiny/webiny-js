@@ -12,14 +12,14 @@ import { StepFormKit } from "~/admin/editor/testing/stepFormKit.js";
 import type { NotificationTransport } from "~/admin/editor/domain/types.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { renderStepFormField } from "~/admin/editor/testing/renderStepFormField.js";
-import { buildPeopleStepForm } from "../buildPeopleStepForm.js";
+import { PeopleStepForm } from "../PeopleStepForm.js";
 import { TransportCheckboxesRenderer } from "./TransportCheckboxesRenderer.js";
 
 const HINT =
     "In-app notifications are always sent. Who gets notified is set automatically from the step.";
 
 const createForm = (notifications: string[]) => {
-    const form = createTestFormModelFactory().create(buildPeopleStepForm());
+    const form = createTestFormModelFactory().create(PeopleStepForm.build());
     form.setData({ notifications }, { dirty: false });
     return form;
 };

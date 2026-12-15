@@ -13,8 +13,7 @@ import { SwitchAutomationDialog } from "~/admin/editor/presentation/stepForm/com
 import { PEOPLE_TAB } from "~/admin/editor/presentation/stepForm/peopleTabs.js";
 import { STEP_FORM_RENDERER } from "~/admin/editor/presentation/stepForm/stepFormRendererNames.js";
 import { StepDrawerPresenterFeature } from "./feature.js";
-import { getActiveTabId } from "./getActiveTabId.js";
-import { getStepLevelWarnings } from "./getStepLevelWarnings.js";
+import { StepDrawerLayout } from "./StepDrawerLayout.js";
 import { StepDrawerBanners } from "./StepDrawerBanners.js";
 import { StepDrawerTabsRenderer } from "./StepDrawerTabsRenderer.js";
 import { StepDrawerWarnings } from "./StepDrawerWarnings.js";
@@ -59,12 +58,12 @@ export const StepDrawer = createReactiveComponent(function StepDrawer(props: Ste
         return null;
     }
 
-    const activeTabId = getActiveTabId(vm.form);
+    const activeTabId = StepDrawerLayout.activeTabId(vm.form);
 
     // The step's own warnings (team warnings) end the Assignment tab, after its last field.
     let tabWarnings: React.ReactNode = null;
     if (activeTabId === PEOPLE_TAB.assignment) {
-        tabWarnings = <StepDrawerWarnings warnings={getStepLevelWarnings(vm.warnings)} />;
+        tabWarnings = <StepDrawerWarnings warnings={StepDrawerLayout.levelWarnings(vm.warnings)} />;
     }
 
     return (

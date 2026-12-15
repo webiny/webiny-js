@@ -1,0 +1,493 @@
+// @vitest-environment jsdom
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { RoutingRuleDraft } from "../rules/RoutingRuleDraft.js";
+import { StepAssignment } from "./StepAssignment.js";
+import { createRuleValue } from "~/admin/editor/testing/ruleFixtures.js";
+import { createAssignmentValue } from "~/admin/editor/testing/ruleFixtures.js";
+
+const STORED = {
+    strategy: "roundRobin",
+    allowManualPick: true,
+    futureAssignmentKey: { nested: [1, 2] },
+    rules: [
+        {
+            id: "r1",
+            conditions: {
+                requesterUserId: "user-1",
+                requesterTeamId: "team-2",
+                folder: { id: "folder-1", type: "cms:article", includeDescendants: true },
+                modelId: "article",
+                futureCondition: "x"
+            },
+            target: { type: "user", id: "user-3" },
+            futureRuleKey: true
+        },
+        {
+            id: "r2",
+            conditions: {
+                folder: { id: "folder-9", type: "cms:other", includeDescendants: false }
+            },
+            target: { type: "team", id: "team-1" }
+        }
+    ]
+};
+
+describe("readAssignment: a step without an assignment", () => {
+    it("reads null as the review defaults", () => {
+        expect(StepAssignment.read(null)).toEqual({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [],
+            preserved: {}
+        });
+    });
+});
+
+describe("readAssignment: the typed value", () => {
+    it("reads the strategy, the pick toggle and every editable condition", () => {
+        const value = StepAssignment.read(STORED);
+
+        expect(value.strategy).toBe("roundRobin");
+        expect(value.allowManualPick).toBe(true);
+        expect(value.rules[0]).toEqual({
+            id: "r1",
+            requesterUserId: "user-1",
+            requesterTeamId: "team-2",
+            folder: { id: "folder-1", type: "cms:article", includeDescendants: true },
+            target: { type: "user", id: "user-3" },
+            preserved: {
+                conditions: { modelId: "article", futureCondition: "x" },
+                futureRuleKey: true
+            }
+        });
+    });
+
+    it("keeps a foreign folder type as stored", () => {
+        const value = StepAssignment.read(STORED);
+
+        expect(value.rules[1].folder).toEqual({
+            id: "folder-9",
+            type: "cms:other",
+            includeDescendants: false
+        });
+        expect(value.rules[1].requesterUserId).toBeNull();
+        expect(value.rules[1].requesterTeamId).toBeNull();
+    });
+
+    it("keeps an unknown assignment key under preserved", () => {
+        expect(StepAssignment.read(STORED).preserved).toEqual({
+            futureAssignmentKey: { nested: [1, 2] }
+        });
+    });
+
+    it("reads a rule without conditions and without preserved keys cleanly", () => {
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [{ id: "r1", conditions: {}, target: { type: "team", id: "team-1" } }]
+        });
+
+        expect(value.rules[0]).toEqual(createRuleValue({ id: "r1" }));
+    });
+
+    it("reads a non-boolean pick toggle as false", () => {
+        const value = StepAssignment.read({ strategy: "none", allowManualPick: "yes", rules: [] });
+
+        expect(value.allowManualPick).toBe(false);
+    });
+
+    it("treats rules that are not a list as no rules and drops entries that are not objects", () => {
+        const notAList = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: "x"
+        });
+
+        expect(notAList.rules).toEqual([]);
+
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [null, 3, { id: "r1", conditions: {}, target: { type: "team", id: "team-1" } }]
+        });
+
+        expect(value.rules.map(rule => rule.id)).toEqual(["r1"]);
+    });
+});
+
+describe("readAssignment: odd saved data (R314)", () => {
+    it("reads an unknown strategy as no strategy and keeps the raw value", () => {
+        const value = StepAssignment.read({
+            strategy: "weighted",
+            allowManualPick: false,
+            rules: []
+        });
+
+        expect(value.strategy).toBeNull();
+        expect(value.preserved).toEqual({ strategy: "weighted" });
+    });
+
+    it("reads a missing strategy as no strategy with nothing preserved", () => {
+        const value = StepAssignment.read({ allowManualPick: false, rules: [] });
+
+        expect(value.strategy).toBeNull();
+        expect(value.preserved).toEqual({});
+    });
+
+    it("reads a target of an unknown type as no target and keeps it raw", () => {
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [{ id: "r1", conditions: {}, target: { type: "role", id: "role-1" } }]
+        });
+
+        expect(value.rules[0].target).toBeNull();
+        expect(value.rules[0].preserved).toEqual({ target: { type: "role", id: "role-1" } });
+    });
+
+    it("reads a rule without a target as no target and nothing preserved", () => {
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [{ id: "r1", conditions: {} }]
+        });
+
+        expect(value.rules[0].target).toBeNull();
+        expect(value.rules[0].preserved).toEqual({});
+    });
+
+    it("keeps a malformed requester user and a malformed folder raw under the conditions", () => {
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [
+                {
+                    id: "r1",
+                    conditions: { requesterUserId: 5, folder: { id: "folder-1" } },
+                    target: { type: "team", id: "team-1" }
+                }
+            ]
+        });
+
+        expect(value.rules[0].requesterUserId).toBeNull();
+        expect(value.rules[0].folder).toBeNull();
+        expect(value.rules[0].preserved).toEqual({
+            conditions: { requesterUserId: 5, folder: { id: "folder-1" } }
+        });
+    });
+
+    it("gives a rule without an id and every duplicate id a new unique id, and keeps the first of a duplicate", () => {
+        const target = { type: "team", id: "team-1" };
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [
+                { conditions: {}, target },
+                { id: "dup", conditions: {}, target },
+                { id: "dup", conditions: {}, target },
+                { id: "", conditions: {}, target }
+            ]
+        });
+
+        const ids = value.rules.map(rule => rule.id);
+
+        expect(ids[1]).toBe("dup");
+        expect(ids[0]).toMatch(/^r[a-z0-9]{12}$/);
+        expect(ids[2]).toMatch(/^r[a-z0-9]{12}$/);
+        expect(ids[3]).toMatch(/^r[a-z0-9]{12}$/);
+        expect(new Set(ids).size).toBe(4);
+    });
+
+    it("does not reuse a stored id that appears later in the list for a generated one", () => {
+        const target = { type: "team", id: "team-1" };
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [
+                { conditions: {}, target },
+                { id: "kept", conditions: {}, target }
+            ]
+        });
+
+        expect(value.rules[0].id).not.toBe("kept");
+        expect(value.rules[1].id).toBe("kept");
+    });
+});
+
+describe("hasPreservedConditions (R313)", () => {
+    it("is true when a condition the editor cannot show is preserved", () => {
+        const rule = createRuleValue({ preserved: { conditions: { modelId: "article" } } });
+
+        expect(RoutingRuleDraft.hasPreservedConditions(rule)).toBe(true);
+    });
+
+    it("is true when the stored conditions were not an object", () => {
+        const read = StepAssignment.read({
+            rules: [{ id: "r1", conditions: "everyone", target: { type: "team", id: "t" } }]
+        });
+
+        expect(RoutingRuleDraft.hasPreservedConditions(read.rules[0])).toBe(true);
+    });
+
+    it("is false for no preserved keys, for preserved rule keys only and for an empty conditions record", () => {
+        const plain = createRuleValue();
+        const ruleKeysOnly = createRuleValue({ preserved: { futureRuleKey: 1 } });
+        const emptyConditions = createRuleValue({ preserved: { conditions: {} } });
+
+        expect(RoutingRuleDraft.hasPreservedConditions(plain)).toBe(false);
+        expect(RoutingRuleDraft.hasPreservedConditions(ruleKeysOnly)).toBe(false);
+        expect(RoutingRuleDraft.hasPreservedConditions(emptyConditions)).toBe(false);
+    });
+});
+
+const FULL = {
+    strategy: "leastLoaded",
+    allowManualPick: true,
+    futureAssignmentKey: { nested: [1, 2] },
+    rules: [
+        {
+            id: "r1",
+            conditions: {
+                requesterUserId: "user-1",
+                requesterTeamId: "team-2",
+                folder: { id: "folder-1", type: "cms:article", includeDescendants: true },
+                modelId: "article",
+                futureCondition: "x"
+            },
+            target: { type: "user", id: "user-3" },
+            futureRuleKey: true
+        },
+        {
+            id: "r2",
+            conditions: {
+                folder: { id: "folder-9", type: "wb:page", includeDescendants: false }
+            },
+            target: { type: "team", id: "team-1" }
+        },
+        { id: "r3", conditions: {}, target: { type: "team", id: "team-2" } }
+    ]
+};
+
+describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
+    it("writes a stored config with modelId, a foreign folder type, unknown rule, condition and assignment keys back unchanged", () => {
+        const value = StepAssignment.read(FULL);
+        const written = StepAssignment.toConfig(value);
+        const serialised = JSON.stringify(written);
+        const parsed = JSON.parse(serialised);
+
+        expect(written).toEqual(FULL);
+        expect(parsed).toEqual(FULL);
+    });
+
+    it("never emits null for an absent condition and always emits the conditions object", () => {
+        const value = StepAssignment.read(FULL);
+        const written = StepAssignment.toConfig(value);
+        const rules = written.rules as Record<string, unknown>[];
+
+        expect(rules[2].conditions).toEqual({});
+        expect(Object.keys(rules[1].conditions as Record<string, unknown>)).toEqual(["folder"]);
+    });
+
+    it("keeps an unknown strategy until the admin picks one", () => {
+        const stored = { strategy: "weighted", allowManualPick: false, rules: [] };
+        const value = StepAssignment.read(stored);
+
+        const picked = StepAssignment.toConfig({ ...value, strategy: "roundRobin" });
+
+        expect(StepAssignment.toConfig(value)).toEqual(stored);
+        expect(picked).toEqual({
+            strategy: "roundRobin",
+            allowManualPick: false,
+            rules: []
+        });
+    });
+
+    it("writes a missing strategy back as missing", () => {
+        const stored = { allowManualPick: false, rules: [] };
+        const value = StepAssignment.read(stored);
+
+        expect(StepAssignment.toConfig(value)).toEqual(stored);
+    });
+
+    it("keeps a target of an unknown type until the admin picks one", () => {
+        const stored = {
+            strategy: "none",
+            allowManualPick: false,
+            rules: [{ id: "r1", conditions: {}, target: { type: "role", id: "role-1" } }]
+        };
+        const value = StepAssignment.read(stored);
+
+        expect(StepAssignment.toConfig(value)).toEqual(stored);
+
+        const picked = {
+            ...value,
+            rules: [{ ...value.rules[0], target: { type: "team" as const, id: "team-1" } }]
+        };
+        const written = StepAssignment.toConfig(picked);
+        const rules = written.rules as Record<string, unknown>[];
+
+        expect(rules[0].target).toEqual({ type: "team", id: "team-1" });
+    });
+
+    it("writes a malformed condition back unchanged and lets a picked value replace it", () => {
+        const stored = {
+            strategy: "none",
+            allowManualPick: false,
+            rules: [
+                {
+                    id: "r1",
+                    conditions: { requesterUserId: 5 },
+                    target: { type: "team", id: "team-1" }
+                }
+            ]
+        };
+        const value = StepAssignment.read(stored);
+
+        expect(StepAssignment.toConfig(value)).toEqual(stored);
+
+        const picked = { ...value, rules: [{ ...value.rules[0], requesterUserId: "user-1" }] };
+        const rules = StepAssignment.toConfig(picked).rules as Record<string, unknown>[];
+
+        expect(rules[0].conditions).toEqual({ requesterUserId: "user-1" });
+    });
+
+    it.each([
+        ["a string", "everyone"],
+        ["a list", ["a", "b"]],
+        ["null", null]
+    ])("writes conditions that are %s back unchanged (final wave 7)", (_name, conditions) => {
+        const stored = {
+            strategy: "none",
+            allowManualPick: false,
+            rules: [{ id: "r1", conditions, target: { type: "team", id: "team-1" } }]
+        };
+
+        const written = StepAssignment.toConfig(StepAssignment.read(stored));
+
+        expect(JSON.parse(JSON.stringify(written))).toEqual(stored);
+    });
+
+    it("lets a condition picked on a rule with conditions that were not an object replace them", () => {
+        const stored = {
+            strategy: "none",
+            allowManualPick: false,
+            rules: [{ id: "r1", conditions: "everyone", target: { type: "team", id: "team-1" } }]
+        };
+        const value = StepAssignment.read(stored);
+
+        const picked = { ...value, rules: [{ ...value.rules[0], requesterUserId: "user-1" }] };
+        const rules = StepAssignment.toConfig(picked).rules as Record<string, unknown>[];
+
+        expect(rules[0].conditions).toEqual({ requesterUserId: "user-1" });
+    });
+
+    it.each([
+        ["a string", "oops"],
+        ["an object", { a: 1 }],
+        ["null", null]
+    ])("writes a `rules` value that is %s back unchanged (final wave 7)", (_name, rules) => {
+        const stored = { strategy: "none", allowManualPick: false, rules };
+
+        const written = StepAssignment.toConfig(StepAssignment.read(stored));
+
+        expect(JSON.parse(JSON.stringify(written))).toEqual(stored);
+    });
+
+    it("writes rule entries that are not objects back at their positions", () => {
+        const stored = {
+            strategy: "none",
+            allowManualPick: false,
+            rules: [
+                "junk",
+                { id: "r1", conditions: {}, target: { type: "team", id: "team-1" } },
+                null,
+                7,
+                { id: "r2", conditions: {}, target: { type: "team", id: "team-2" } }
+            ]
+        };
+
+        const written = StepAssignment.toConfig(StepAssignment.read(stored));
+
+        expect(JSON.parse(JSON.stringify(written))).toEqual(stored);
+    });
+
+    it("replaces a `rules` value that is not a list once a rule is added", () => {
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: "oops"
+        });
+        const added = { ...value, rules: [createRuleValue({ id: "r9" })] };
+        const rules = StepAssignment.toConfig(added).rules as Record<string, unknown>[];
+
+        expect(rules.map(rule => rule.id)).toEqual(["r9"]);
+    });
+
+    it("keeps the conditions the editor does not show when an editable one changes", () => {
+        const value = StepAssignment.read(FULL);
+        const edited = {
+            ...value,
+            rules: [
+                { ...value.rules[0], requesterTeamId: null, folder: null },
+                ...value.rules.slice(1)
+            ]
+        };
+        const rules = StepAssignment.toConfig(edited).rules as Record<string, unknown>[];
+
+        expect(rules[0].conditions).toEqual({
+            requesterUserId: "user-1",
+            modelId: "article",
+            futureCondition: "x"
+        });
+        expect(rules[0].futureRuleKey).toBe(true);
+    });
+
+    it("keeps ids stable and the order of the rules", () => {
+        const value = StepAssignment.read(FULL);
+        const reversed = { ...value, rules: [...value.rules].reverse() };
+        const rules = StepAssignment.toConfig(reversed).rules as Record<string, unknown>[];
+
+        expect(rules.map(rule => rule.id)).toEqual(["r3", "r2", "r1"]);
+    });
+});
+
+describe("assignmentToConfig: values built by the editor", () => {
+    it("writes the default assignment as the review defaults", () => {
+        const value = createAssignmentValue();
+
+        expect(StepAssignment.toConfig(value)).toEqual({
+            strategy: "none",
+            allowManualPick: false,
+            rules: []
+        });
+    });
+
+    it("writes a new rule with a team target and no condition keys", () => {
+        const value = createAssignmentValue({
+            rules: [createRuleValue({ id: "r9", target: { type: "team", id: "team-1" } })]
+        });
+
+        expect(StepAssignment.toConfig(value).rules).toEqual([
+            { id: "r9", conditions: {}, target: { type: "team", id: "team-1" } }
+        ]);
+    });
+
+    it("omits the target of a rule that has none and nothing preserved", () => {
+        const value = createAssignmentValue({
+            rules: [createRuleValue({ id: "r9", target: null })]
+        });
+
+        expect(StepAssignment.toConfig(value).rules).toEqual([{ id: "r9", conditions: {} }]);
+    });
+
+    it("does not mutate the value it writes", () => {
+        const value = StepAssignment.read(FULL);
+        const before = JSON.stringify(value);
+
+        StepAssignment.toConfig(value);
+
+        expect(JSON.stringify(value)).toBe(before);
+    });
+});

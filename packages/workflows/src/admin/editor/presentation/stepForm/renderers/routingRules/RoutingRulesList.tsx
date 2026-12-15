@@ -10,17 +10,12 @@ import type { FormModel } from "@webiny/app-admin";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
-import { addRule } from "~/admin/editor/model/rules/addRule.js";
-import { clearFolderCondition } from "~/admin/editor/model/rules/clearFolderCondition.js";
-import { createRule } from "~/admin/editor/model/rules/createRule.js";
-import { moveRule } from "~/admin/editor/model/rules/moveRule.js";
-import { removeRule } from "~/admin/editor/model/rules/removeRule.js";
+import { RoutingRuleList } from "~/admin/editor/model/rules/RoutingRuleList.js";
+import { RoutingRuleDraft } from "~/admin/editor/model/rules/RoutingRuleDraft.js";
 import type { RulePatch } from "~/admin/editor/model/rules/RulePatch.js";
-import { updateRule } from "~/admin/editor/model/rules/updateRule.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import { ASSIGNMENT_FORM_MESSAGES } from "../../assignmentFormMessages.js";
-import { readRules } from "./readRules.js";
 import type { RuleMoveRequest } from "./RuleMoveRequest.js";
 import { RuleCard } from "./RuleCard.js";
 import { RulesEmptyNote } from "./RulesEmptyNote.js";
@@ -42,7 +37,7 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
 }: RoutingRulesListProps) {
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
     const { assignment, ruleIssues, ruleErrors } = drawer.vm;
-    const rules = readRules(field.value);
+    const rules = RoutingRuleList.read(field.value);
     const readOnly = field.disabled;
     const rootRef = useRef<HTMLDivElement>(null);
     const moveRequestRef = useRef<RuleMoveRequest | null>(null);
@@ -113,8 +108,8 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
 
     const handleAdd = () => {
         const existingIds = rules.map(rule => rule.id);
-        const rule = createRule(assignment.stepTeamIds, existingIds);
-        const next = addRule(rules, rule);
+        const rule = RoutingRuleDraft.create(assignment.stepTeamIds, existingIds);
+        const next = RoutingRuleList.add(rules, rule);
         commit(next);
     };
 
@@ -123,7 +118,7 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
         if (direction === "up") {
             to = index - 1;
         }
-        const next = moveRule(rules, index, to);
+        const next = RoutingRuleList.move(rules, index, to);
         // Nothing moves, or the field ignores the write: there is no move to announce or follow.
         if (next === rules || readOnly) {
             moveRequestRef.current = null;
@@ -135,17 +130,19 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
 
     const handleDelete = (ruleId: string) => {
         drawer.clearRuleError(ruleId);
-        const next = removeRule(rules, ruleId);
+        const next = RoutingRuleList.remove(rules, ruleId);
         commit(next);
     };
 
     const handleChange = (ruleId: string, patch: RulePatch) => {
-        const next = updateRule(rules, ruleId, patch);
+        const next = RoutingRuleList.update(rules, ruleId, patch);
         commit(next);
     };
 
     const handleRemoveFolder = (ruleId: string) => {
-        const next = rules.map(rule => (rule.id === ruleId ? clearFolderCondition(rule) : rule));
+        const next = rules.map(rule =>
+            rule.id === ruleId ? RoutingRuleDraft.clearFolder(rule) : rule
+        );
         commit(next);
     };
 

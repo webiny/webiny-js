@@ -1,6 +1,6 @@
 import type { WorkflowExclusion } from "~/admin/settings/domain/types.js";
-import { formatUntilLabel } from "~/admin/settings/model/time/formatUntilLabel.js";
-import { formatUntilTitle } from "~/admin/settings/model/time/formatUntilTitle.js";
+import { UNTIL_REMOVED_LABEL } from "~/admin/settings/model/time/timeTexts.js";
+import { ZonedDay } from "~/admin/settings/model/time/ZonedDay.js";
 import { ExclusionPeriod } from "~/shared/settings/ExclusionPeriod.js";
 import type { ExclusionRowVm } from "./abstractions.js";
 import type { SettingsUserName } from "~/admin/settings/presentation/userNames/SettingsUserName.js";
@@ -27,8 +27,13 @@ export const buildExclusionRowVm = (
         reasonMuted = false;
     }
 
-    const untilLabel = formatUntilLabel(exclusion.endsOn, timeZone);
-    const untilTitle = formatUntilTitle(exclusion.endsOn, timeZone);
+    let untilLabel = UNTIL_REMOVED_LABEL;
+    let untilTitle = UNTIL_REMOVED_LABEL;
+    if (exclusion.endsOn !== null) {
+        const day = ZonedDay.fromInstant(exclusion.endsOn, timeZone);
+        untilLabel = day.untilLabel();
+        untilTitle = day.untilTitle();
+    }
 
     return {
         ...buildSettingsUserVm(exclusion.userId, name),

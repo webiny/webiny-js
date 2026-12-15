@@ -13,7 +13,7 @@ import type { ModelListStatus } from "./abstractions.js";
 import type { ModelRowVm } from "./abstractions.js";
 import type { ModelPanelContext } from "./abstractions.js";
 import type { ModelWorkflowFilter } from "./abstractions.js";
-import { buildModelRowVms } from "./buildModelRowVms.js";
+import { ModelRowVms } from "./ModelRowVms.js";
 
 class ModelPanelPresenterImpl implements Abstraction.Interface {
     private context: ModelPanelContext | null = null;
@@ -65,7 +65,7 @@ class ModelPanelPresenterImpl implements Abstraction.Interface {
         if (context !== null) {
             label = context.app.panelLabel;
             isCms = context.app.appKind === "cms";
-            rows = buildModelRowVms({
+            rows = ModelRowVms.build({
                 rows: this.rows,
                 activeModelId: selected ? selected.modelId : null,
                 draftOpen: context.draft.isOpen,

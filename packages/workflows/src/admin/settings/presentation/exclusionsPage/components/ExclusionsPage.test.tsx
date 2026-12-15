@@ -15,6 +15,7 @@ import { createExclusionsPageViewModel } from "~/admin/settings/testing/createEx
 import { createFakeExclusionsPagePresenter } from "~/admin/settings/testing/fakeExclusionsPagePresenter.js";
 import type { ExclusionsPageVm } from "../abstractions.js";
 import { ExclusionsPagePresenter } from "../abstractions.js";
+import { ZonedDay } from "~/admin/settings/model/time/ZonedDay.js";
 import { ExclusionsPage } from "./ExclusionsPage.js";
 
 const permission = vi.hoisted(() => {
@@ -29,12 +30,8 @@ vi.mock("~/admin/presentation/permissions/useWorkflowsPermission.js", () => {
     };
 });
 
-vi.mock("~/admin/settings/model/time/resolveViewerTimeZone.js", () => {
-    return {
-        resolveViewerTimeZone: () => {
-            return "Europe/Zagreb";
-        }
-    };
+beforeEach(() => {
+    vi.spyOn(ZonedDay, "resolveViewerTimeZone").mockReturnValue("Europe/Zagreb");
 });
 
 const renderPage = (vm: ExclusionsPageVm) => {

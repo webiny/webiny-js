@@ -12,12 +12,8 @@ import { ASSIGNMENT_FORM_MESSAGES } from "../../assignmentFormMessages.js";
 import { FolderPickerControl } from "../../components/FolderPickerControl.js";
 import { PickerLoadFailed } from "../../components/PickerLoadFailed.js";
 import { UserPickerControl } from "../../components/UserPickerControl.js";
-import { getReferenceSelection } from "../../getReferenceSelection.js";
-import { getRuleTargetOptions } from "../../getRuleTargetOptions.js";
-import { getTeamNames } from "../../getTeamNames.js";
-import { isRestrictedFolder } from "../../isRestrictedFolder.js";
-import { parseRuleTargetOptionId } from "../../parseRuleTargetOptionId.js";
-import { toRuleTargetOptionId } from "../../toRuleTargetOptionId.js";
+import { StepFormPickerOption } from "../../StepFormPickerOption.js";
+import { RuleTargetOption } from "../../RuleTargetOption.js";
 import type { RuleFieldMessages } from "./RuleFieldMessages.js";
 
 /*
@@ -47,9 +43,9 @@ export const RuleFields = createReactiveComponent(function RuleFields(props: Rul
     const { assignment, selectedTeams } = drawer.vm;
     const { teams, folders, references, referencesStatus, folderType } = referenceOptions.vm;
     const targetMembers = referenceOptions.getTargetMembers(assignment.stepTeamIds);
-    const teamNames = getTeamNames(teams.options, selectedTeams, references);
+    const teamNames = StepFormPickerOption.teamNames(teams.options, selectedTeams, references);
     const folderId = rule.folder === null ? null : rule.folder.id;
-    const restricted = isRestrictedFolder(folderId, folders, references);
+    const restricted = StepFormPickerOption.isRestrictedFolder(folderId, folders, references);
 
     const handleUserChange = (userId: string | null) => {
         props.onChange({ requesterUserId: userId });
@@ -85,7 +81,7 @@ export const RuleFields = createReactiveComponent(function RuleFields(props: Rul
             props.onChange({ target: null });
             return;
         }
-        const target = parseRuleTargetOptionId(optionId);
+        const target = RuleTargetOption.parse(optionId);
         props.onChange({ target });
     };
 
@@ -103,7 +99,7 @@ export const RuleFields = createReactiveComponent(function RuleFields(props: Rul
         );
     } else {
         const known = [...selectedTeams, ...teams.options];
-        const selected = getReferenceSelection({
+        const selected = StepFormPickerOption.selection({
             id: rule.requesterTeamId,
             kind: "team",
             known,
@@ -142,7 +138,7 @@ export const RuleFields = createReactiveComponent(function RuleFields(props: Rul
             />
         );
     } else {
-        const targetOptions = getRuleTargetOptions({
+        const targetOptions = RuleTargetOption.options({
             stepTeamIds: assignment.stepTeamIds,
             teamNames,
             members: targetMembers,
@@ -152,7 +148,7 @@ export const RuleFields = createReactiveComponent(function RuleFields(props: Rul
         });
         let targetValue: string | null = null;
         if (rule.target !== null) {
-            targetValue = toRuleTargetOptionId(rule.target);
+            targetValue = RuleTargetOption.toId(rule.target);
         }
         targetPicker = (
             <WorkflowPicker

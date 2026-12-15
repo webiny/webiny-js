@@ -3,7 +3,7 @@ import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders
 import { WB_PAGE_APP as WB_PAGE_FOLDER_TYPE } from "@webiny/app-website-builder/constants.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import type { AppFolder } from "@webiny/workflows/admin/editor/domain/types.js";
-import { buildAppFolders } from "@webiny/workflows/admin/editor/folders/buildAppFolders.js";
+import { AppFolders } from "@webiny/workflows/admin/editor/folders/AppFolders.js";
 import type { EditorEnvelope } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { EditorErrorDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
 import type { EditorWorkflowDto } from "@webiny/workflows/admin/editor/gateway/dto.js";
@@ -168,7 +168,7 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     async listFolders(_params: ListFoldersParams): Promise<EditorEnvelope<AppFolder[]>> {
         const folders = await this.listFoldersGateway.execute(WB_PAGE_FOLDER_TYPE);
 
-        return { data: buildAppFolders(folders, ROOT_FOLDER), error: null };
+        return { data: AppFolders.build(folders, ROOT_FOLDER), error: null };
     }
 }
 

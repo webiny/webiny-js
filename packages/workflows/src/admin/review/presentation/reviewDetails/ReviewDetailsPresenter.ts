@@ -5,7 +5,7 @@ import { ReviewActivity } from "~/admin/review/activity/abstractions.js";
 import type { BaseError } from "@webiny/feature/admin";
 import { GetReviewUseCase } from "~/admin/review/useCases/getReview/abstractions.js";
 import { GetStepRunUseCase } from "~/admin/review/useCases/getStepRun/abstractions.js";
-import { getWorkflowsPermissionSet } from "~/admin/review/domain/getWorkflowsPermissionSet.js";
+import { WorkflowsPermission } from "~/admin/domain/permissions/WorkflowsPermission.js";
 import type { ReviewWithFlags } from "~/admin/review/domain/types.js";
 import type { ReviewStepRunInfo } from "~/admin/review/domain/types.js";
 import { classifyReviewActionError } from "../actionDialog/classifyReviewActionError.js";
@@ -81,7 +81,7 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
 
     get vm(): Abstraction.ViewModel {
         const identity = this.identityContext.getIdentity();
-        const permissions = getWorkflowsPermissionSet(identity);
+        const permissions = WorkflowsPermission.fromIdentity(identity).toSet();
         const stepRun = getStepRunPanel({
             open: this.stepRunOpen,
             loading: this.stepRunLoading,

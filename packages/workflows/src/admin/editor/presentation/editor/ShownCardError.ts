@@ -1,4 +1,4 @@
-// The error the card strip shows, as `buildStepCardVm` composes it (R303).
+// The error the card strip shows, as `EditorStepCards.build` composes it (R303).
 export interface ShownCardError {
     // The strip text, `Rule {n}: {message}` for a rule error.
     text: string;

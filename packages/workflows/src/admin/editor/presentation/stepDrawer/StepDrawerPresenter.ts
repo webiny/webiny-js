@@ -7,46 +7,30 @@ import type { FormModel } from "@webiny/app-admin";
 import { jsonSchemaValueToFormData } from "@webiny/app-admin";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { RoutingStepConfig } from "~/admin/editor/domain/types.js";
-import { createDefaultAssignment } from "~/admin/editor/model/createDefaultAssignment.js";
-import { readReviewConfig } from "~/admin/editor/model/readReviewConfig.js";
-import { toStepInput } from "~/admin/editor/model/toStepInput.js";
-import { composeTestRoutingResult } from "~/admin/editor/model/testRouting/composeTestRoutingResult.js";
-import { getTestRoutingSignature } from "~/admin/editor/model/testRouting/getTestRoutingSignature.js";
+import { StepAssignment } from "~/admin/editor/model/assignment/StepAssignment.js";
+import { ReviewConfig } from "~/admin/editor/model/ReviewConfig.js";
+import { EditorStepDraft } from "~/admin/editor/model/EditorStepDraft.js";
+import { TestRoutingResult } from "~/admin/editor/model/testRouting/TestRoutingResult.js";
 import type { TestRoutingInput } from "~/admin/editor/model/testRouting/TestRoutingInput.js";
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 import { StepType } from "~/admin/domain/workflow/StepType.js";
-import { readAutomationConfig } from "~/admin/editor/model/readAutomationConfig.js";
+import { AutomationConfig } from "~/admin/editor/model/AutomationConfig.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
-import { getStepErrorTab } from "~/admin/editor/model/getStepErrorTab.js";
-import type { StepErrorTab } from "~/admin/editor/model/getStepErrorTab.js";
-import { isRecord } from "~/admin/editor/model/isRecord.js";
+import type { StepErrorTab } from "~/admin/editor/model/EditorStepDraft.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
-import { getRuleIssues } from "~/admin/editor/model/rules/getRuleIssues.js";
+import { RoutingRuleList } from "~/admin/editor/model/rules/RoutingRuleList.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
-import { hasUserSetting } from "~/admin/editor/presentation/stepForm/hasUserSetting.js";
 import { AI_FORM_MESSAGES } from "~/admin/editor/presentation/stepForm/aiFormMessages.js";
-import { buildAiStepForm } from "~/admin/editor/presentation/stepForm/buildAiStepForm.js";
-import { buildAutomationStepForm } from "~/admin/editor/presentation/stepForm/buildAutomationStepForm.js";
-import { buildPeopleStepForm } from "~/admin/editor/presentation/stepForm/buildPeopleStepForm.js";
-import { buildSwitchConfirmation } from "~/admin/editor/presentation/stepForm/buildSwitchConfirmation.js";
-import type { SwitchAutomationConfirmationVm } from "~/admin/editor/presentation/stepForm/buildSwitchConfirmation.js";
-import { getAiFormData } from "~/admin/editor/presentation/stepForm/getAiFormData.js";
-import { getAiModelOptions } from "~/admin/editor/presentation/stepForm/getAiModelOptions.js";
-import { getAiStepPatch } from "~/admin/editor/presentation/stepForm/getAiStepPatch.js";
-import { getAutomationCards } from "~/admin/editor/presentation/stepForm/getAutomationCards.js";
-import { getAutomationEmptyText } from "~/admin/editor/presentation/stepForm/getAutomationEmptyText.js";
-import { getAutomationFormData } from "~/admin/editor/presentation/stepForm/getAutomationFormData.js";
-import { getAutomationStepPatch } from "~/admin/editor/presentation/stepForm/getAutomationStepPatch.js";
-import { getAutomationWarnings } from "~/admin/editor/model/getAutomationWarnings.js";
-import type { AutomationWarnings } from "~/admin/editor/model/getAutomationWarnings.js";
-import { getPeopleFormData } from "~/admin/editor/presentation/stepForm/getPeopleFormData.js";
-import { hasTeamSetting } from "~/admin/editor/presentation/stepForm/hasTeamSetting.js";
-import { getPeopleStepPatch } from "~/admin/editor/presentation/stepForm/getPeopleStepPatch.js";
-import { isNonEmptySettings } from "~/admin/editor/model/isNonEmptySettings.js";
-import { toTeamPickerOption } from "~/admin/editor/presentation/stepForm/toTeamPickerOption.js";
+import { AiStepForm } from "~/admin/editor/presentation/stepForm/AiStepForm.js";
+import { AutomationStepForm } from "~/admin/editor/presentation/stepForm/AutomationStepForm.js";
+import { PeopleStepForm } from "~/admin/editor/presentation/stepForm/PeopleStepForm.js";
+import type { SwitchAutomationConfirmationVm } from "~/admin/editor/presentation/stepForm/AutomationStepForm.js";
+import type { AutomationWarnings } from "~/admin/editor/model/EditorStepDraft.js";
+import { SettingsSchema } from "~/admin/editor/model/SettingsSchema.js";
+import { StepFormPickerOption } from "~/admin/editor/presentation/stepForm/StepFormPickerOption.js";
 import type { AiFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
 import type { AutomationFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
 import type { CommonFormValues } from "~/admin/editor/presentation/stepForm/StepFormData.js";
@@ -60,17 +44,11 @@ import type { StepKind } from "~/admin/domain/workflow/StepType.js";
 import type { StepAiModelsVm } from "./abstractions.js";
 import type { StepAutomationsVm } from "./abstractions.js";
 import type { TestRoutingVm } from "./abstractions.js";
-import { buildTestRoutingVm } from "./buildTestRoutingVm.js";
-import { getTestRoutingFailureMessage } from "./getTestRoutingFailureMessage.js";
 import { TEST_ROUTING_MESSAGES } from "./testRoutingMessages.js";
-import { createTestRoutingState } from "./TestRoutingState.js";
-import type { TestRoutingState } from "./TestRoutingState.js";
+import { TestRoutingState } from "./TestRoutingState.js";
 import type { RuleErrorVm } from "./abstractions.js";
-import { dropOverriddenIssues } from "./dropOverriddenIssues.js";
-import { getFormFieldPath } from "./getFormFieldPath.js";
-import { getRuleErrorField } from "./getRuleErrorField.js";
-import { getRuleFieldJson } from "./getRuleFieldJson.js";
-import { getRuleLines } from "./getRuleLines.js";
+import { RuleIssues } from "./RuleIssues.js";
+import { StepDrawerLayout } from "./StepDrawerLayout.js";
 import { STEP_DRAWER_MESSAGES } from "./stepDrawerMessages.js";
 
 // The form field that carries the rule list and the Assignment tab's error mark (R293, R302).
@@ -111,7 +89,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
     // The step's errors whose field the form does not have yet (an automation's settings before its definition).
     private unplacedErrors: StepFieldError[] = [];
     // The Test routing state of the open step and the token of its latest run (R300).
-    private testRouting: TestRoutingState = createTestRoutingState();
+    private testRouting: TestRoutingState = TestRoutingState.initial();
     private testToken = 0;
 
     constructor(
@@ -194,7 +172,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
         const ruleErrors = this.getRuleErrors();
         const liveIssues = this.getLiveIssues();
-        const ruleIssues = dropOverriddenIssues(liveIssues, ruleErrors);
+        const ruleIssues = RuleIssues.dropOverridden(liveIssues, ruleErrors);
 
         return {
             open,
@@ -312,7 +290,9 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             return;
         }
         const marked = this.markedFields.find(item => {
-            return getStepErrorTab([{ field: item.field, message: "", ruleId: null }]) === tab;
+            return (
+                EditorStepDraft.errorTab([{ field: item.field, message: "", ruleId: null }]) === tab
+            );
         });
         if (marked !== undefined) {
             form.focusField(marked.path);
@@ -361,17 +341,17 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 return;
             }
             // The configuration on screen, as Save would send it (R300).
-            const patch = getPeopleStepPatch(step, values);
+            const patch = PeopleStepForm.toPatch(step, values);
             const draftStep: EditorStep = { ...step, ...patch };
-            const stepInput = toStepInput(draftStep);
-            const config = readReviewConfig(stepInput.config);
+            const stepInput = EditorStepDraft.toInput(draftStep);
+            const config = ReviewConfig.read(stepInput.config);
             const stepConfig: RoutingStepConfig = {
                 teams: config.teams,
                 // The spread gives a plain object type, which is assignable to the record.
-                assignment: config.assignment ?? { ...createDefaultAssignment() }
+                assignment: config.assignment ?? { ...StepAssignment.initial() }
             };
 
-            this.startTest(getTestRoutingSignature(input));
+            this.startTest(TestRoutingResult.signature(input));
             const inspected = await this.editor.inspectRouting({
                 stepConfig,
                 requesterId,
@@ -381,7 +361,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 return;
             }
             if (inspected.isFail()) {
-                this.failTest(getTestRoutingFailureMessage(inspected.error));
+                this.failTest(TestRoutingState.failureMessage(inspected.error));
                 return;
             }
             const inspection = inspected.value;
@@ -390,7 +370,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 return;
             }
             const references = this.referenceOptions.vm.references;
-            const result = composeTestRoutingResult(inspection, {
+            const result = TestRoutingResult.compose(inspection, {
                 rules: input.rules,
                 strategy: input.strategy,
                 stepTeamIds: input.teams,
@@ -446,7 +426,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.markedRules = [];
         this.unplacedErrors = [];
         this.testToken += 1;
-        this.testRouting = createTestRoutingState();
+        this.testRouting = TestRoutingState.initial();
         this.stepId = "";
         this.step = null;
         this.kind = "unknown";
@@ -603,7 +583,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         const unplaced: StepFieldError[] = [];
 
         for (const error of errors) {
-            const path = getFormFieldPath(error.field);
+            const path = StepDrawerLayout.formFieldPath(error.field);
             if (path === null || form === null) {
                 this.showTopError(error.message);
                 continue;
@@ -648,13 +628,13 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             return null;
         }
         // A card-level error (the rule itself) shows on the target field and the card's border.
-        const ruleField = getRuleErrorField(error.field) ?? "target";
+        const ruleField = RuleIssues.errorField(error.field) ?? "target";
         return {
             ruleId,
             ruleField,
             message: error.message,
             field: error.field,
-            value: getRuleFieldJson(rule, ruleField)
+            value: RuleIssues.fieldJson(rule, ruleField)
         };
     }
 
@@ -690,7 +670,10 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         const remaining: MarkedRule[] = [];
         for (const marked of this.markedRules) {
             const rule = rules.find(item => item.id === marked.ruleId);
-            if (rule !== undefined && getRuleFieldJson(rule, marked.ruleField) === marked.value) {
+            if (
+                rule !== undefined &&
+                RuleIssues.fieldJson(rule, marked.ruleField) === marked.value
+            ) {
                 remaining.push(marked);
             }
         }
@@ -725,7 +708,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         for (const marked of this.markedRules) {
             errors.push({ field: marked.field, message: marked.message, ruleId: marked.ruleId });
         }
-        const tab = getStepErrorTab(errors);
+        const tab = EditorStepDraft.errorTab(errors);
         // A read-only step has no Assignment tab to show.
         if (tab === "assignment" && this.isReadOnly()) {
             return null;
@@ -741,7 +724,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         const rules = this.getFormRules();
         const stepTeamIds = this.getSelectedTeamIds();
         const references = this.referenceOptions.vm.references;
-        return getRuleIssues(rules, { stepTeamIds, references });
+        return RoutingRuleList.issues(rules, { stepTeamIds, references });
     }
 
     // The live rule lines (by rule position, errors first), then the editor's lines minus its rule lines (they carry a `ruleId` and are rebuilt live).
@@ -756,7 +739,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         const sourceLines = this.editor.getStepWarnings(this.stepId);
         const base = sourceLines.filter(line => line.ruleId === undefined);
         const ruleIds = this.getFormRules().map(rule => rule.id);
-        const ruleLines = getRuleLines({ ruleIds, issues, errors });
+        const ruleLines = RuleIssues.lines({ ruleIds, issues, errors });
         return [...ruleLines, ...base];
     }
 
@@ -766,7 +749,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             return [];
         }
         const assignment = this.form.getData().assignment;
-        if (!isRecord(assignment) || !Array.isArray(assignment.rules)) {
+        if (!StepDrawerPresenterImpl.isRecord(assignment) || !Array.isArray(assignment.rules)) {
             return [];
         }
         const rules: RuleValue[] = assignment.rules;
@@ -801,7 +784,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         if (this.kind !== "review") {
             return null;
         }
-        const assignment = values.assignment ?? createDefaultAssignment();
+        const assignment = values.assignment ?? StepAssignment.initial();
         return {
             stepId: this.stepId,
             teams: values.teams ?? [],
@@ -825,8 +808,8 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         if (input === null) {
             return null;
         }
-        const currentSignature = getTestRoutingSignature(input);
-        return buildTestRoutingVm({ state: this.testRouting, currentSignature });
+        const currentSignature = TestRoutingResult.signature(input);
+        return TestRoutingState.toVm({ state: this.testRouting, currentSignature });
     }
 
     // The team set and whether the step can be edited: a flip to editable asks again.
@@ -881,7 +864,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
 
         if (this.kind === "automation") {
-            const config = readAutomationConfig(step.config);
+            const config = AutomationConfig.read(step.config);
             let automationId: string | null = null;
             if (config.automationId !== "") {
                 automationId = config.automationId;
@@ -894,13 +877,13 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         let values: CommonFormValues | null = null;
         let form: FormModel.Interface | null = null;
         if (this.kind === "review") {
-            values = getPeopleFormData(step);
-            const definition = buildPeopleStepForm({ readOnly });
+            values = PeopleStepForm.toFormData(step);
+            const definition = PeopleStepForm.build({ readOnly });
             form = this.formModelFactory.create(definition);
         }
         if (this.kind === "ai") {
-            values = getAiFormData(step);
-            const definition = buildAiStepForm({ readOnly });
+            values = AiStepForm.toFormData(step);
+            const definition = AiStepForm.build({ readOnly });
             form = this.formModelFactory.create(definition);
         }
         if (values === null || form === null) {
@@ -927,9 +910,9 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         // Typed settings whose definition is missing for now are held until a rebuild finds it again.
         this.heldSettings = definition === null ? typedSettings : null;
         const readOnly = this.isReadOnly();
-        const formDefinition = buildAutomationStepForm({ definition, readOnly });
+        const formDefinition = AutomationStepForm.build({ definition, readOnly });
         const form = this.formModelFactory.create(formDefinition);
-        const values: AutomationFormValues = getAutomationFormData(step, definition);
+        const values: AutomationFormValues = AutomationStepForm.toFormData(step, definition);
         if (this.form !== null) {
             const previous = this.form.getData() as AutomationFormValues;
             values.title = previous.title;
@@ -950,14 +933,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         form.setData(values, { dirty });
         if (
             definition !== null &&
-            hasTeamSetting(definition.settingsSchema) &&
+            AutomationStepForm.hasTeamSetting(definition.settingsSchema) &&
             this.step !== null
         ) {
             this.referenceOptions.searchTeams("");
         }
         if (
             definition !== null &&
-            hasUserSetting(definition.settingsSchema) &&
+            AutomationStepForm.hasUserSetting(definition.settingsSchema) &&
             this.step !== null
         ) {
             this.referenceOptions.searchUsers("");
@@ -999,14 +982,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         if (this.kind === "automation") {
             const values = form.getData() as AutomationFormValues;
             const definition = this.findDefinition(values.automationId);
-            return getAutomationStepPatch(step, values, definition);
+            return AutomationStepForm.toPatch(step, values, definition);
         }
         if (this.kind === "ai") {
             const values = form.getData() as AiFormValues;
-            return getAiStepPatch(step, values);
+            return AiStepForm.toPatch(step, values);
         }
         const values = form.getData() as PeopleFormValues;
-        return getPeopleStepPatch(step, values);
+        return PeopleStepForm.toPatch(step, values);
     }
 
     private getFieldString(name: string): string | null {
@@ -1074,7 +1057,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             return null;
         }
         const assignment = this.form.getData().assignment;
-        if (!isRecord(assignment)) {
+        if (!StepDrawerPresenterImpl.isRecord(assignment)) {
             return null;
         }
         const strategy = assignment.strategy;
@@ -1091,14 +1074,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         if (current) {
             currentName = current.name;
         }
-        return buildSwitchConfirmation({ nextName, currentName });
+        return AutomationStepForm.switchConfirmation({ nextName, currentName });
     }
 
     private requestAutomation(id: string): void {
         if (this.isReadOnly() || id === this.getFieldString("automationId")) {
             return;
         }
-        const hadSettings = isNonEmptySettings(this.storedSettings);
+        const hadSettings = SettingsSchema.isNonEmpty(this.storedSettings);
         const changed = this.getSettingsJson() !== this.settingsBaseline;
         if (hadSettings || changed) {
             this.setPendingAutomation(id);
@@ -1126,14 +1109,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
     private getSelectedTeams(): PickerOption[] {
         const heldIds = [...this.getSelectedTeamIds(), ...this.getSettingTeamIds()];
         const known = this.referenceOptions.vm.teams.known;
-        return known.filter(team => heldIds.includes(team.id)).map(toTeamPickerOption);
+        return known.filter(team => heldIds.includes(team.id)).map(StepFormPickerOption.forTeam);
     }
 
     private getAutomationsVm(): StepAutomationsVm {
         if (this.step === null) {
             return {
                 cards: [],
-                emptyText: getAutomationEmptyText(null),
+                emptyText: AutomationStepForm.emptyText(null),
                 warning: null,
                 settingsWarning: null
             };
@@ -1144,7 +1127,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
         let warnings: AutomationWarnings = { warning: null, settingsWarning: null };
         if (options.status === "ready") {
-            warnings = getAutomationWarnings({
+            warnings = EditorStepDraft.automationWarnings({
                 definitions: options.items,
                 selectedId,
                 storedSettings: this.storedSettings,
@@ -1153,8 +1136,8 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
 
         return {
-            cards: getAutomationCards({ definitions: options.items, namespace, selectedId }),
-            emptyText: getAutomationEmptyText(namespace),
+            cards: AutomationStepForm.cards({ definitions: options.items, namespace, selectedId }),
+            emptyText: AutomationStepForm.emptyText(namespace),
             warning: warnings.warning,
             settingsWarning: warnings.settingsWarning
         };
@@ -1162,12 +1145,16 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
     private getAiModelsVm(): StepAiModelsVm {
         const options = this.options.vm.aiModels;
-        return getAiModelOptions({
+        return AiStepForm.modelOptions({
             models: options.items,
             loaded: options.status === "ready" && !this.isReadOnly(),
             query: this.aiQuery,
             selectedId: this.getFieldString("model")
         });
+    }
+
+    private static isRecord(value: unknown): value is Record<string, unknown> {
+        return typeof value === "object" && value !== null && !Array.isArray(value);
     }
 }
 
