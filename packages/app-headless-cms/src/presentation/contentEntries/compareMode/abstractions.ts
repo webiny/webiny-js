@@ -23,8 +23,6 @@ export interface ICompareModeViewModel {
     diff: EntryDiff | null;
     /** True when both forms show only the fields that changed, and the containers above them. */
     changedOnly: boolean;
-    /** True when scrolling one form scrolls the other one to the same place. */
-    scrollTogether: boolean;
     /** Every change, in the order of the form. */
     changes: IEntryChange[];
     /** The change last gone to, when it is in `changes`. */
@@ -44,7 +42,6 @@ export interface ICompareModePresenter {
     toggle(): void;
     selectBaseline(revisionId: string): void;
     setChangedOnly(changedOnly: boolean): void;
-    setScrollTogether(scrollTogether: boolean): void;
     /** Makes the change the active one and moves the form to the field it is at. */
     goTo(changeId: string): void;
     /**

@@ -23,7 +23,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
     private loadingId: string | null = null;
     private error: string | null = null;
     private changedOnly = false;
-    private scrollTogether = true;
     private activeChangeId: string | null = null;
     /** Revisions other than the latest draft never change, so a loaded one is kept. */
     private baselineForms = new Map<string, FormModel.Interface>();
@@ -96,7 +95,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             baselineForm: (baselineId && this.baselineForms.get(baselineId)?.vm) || null,
             diff: this.diff,
             changedOnly: this.changedOnly,
-            scrollTogether: this.scrollTogether,
             changes,
             activeChangeId: activeIndex === -1 ? null : this.activeChangeId,
             activeIndex,
@@ -131,10 +129,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
 
     setChangedOnly(changedOnly: boolean): void {
         this.changedOnly = changedOnly;
-    }
-
-    setScrollTogether(scrollTogether: boolean): void {
-        this.scrollTogether = scrollTogether;
     }
 
     goTo(changeId: string): void {

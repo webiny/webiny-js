@@ -246,6 +246,7 @@ export type {
 } from "./features/formModel/abstractions.js";
 export {
     FormView,
+    FormViewRenderersProvider,
     LayoutNodeRenderer,
     useFormViewRenderers
 } from "./features/formModel/FormView.js";

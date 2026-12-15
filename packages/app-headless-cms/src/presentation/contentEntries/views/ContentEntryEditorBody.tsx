@@ -18,7 +18,6 @@ import { EntryFormHeaderLeft } from "./EntryFormHeaderLeft.js";
 import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
 import { LayoutPanel } from "./LayoutPanel.js";
 import { CompareModeFeature } from "../compareMode/feature.js";
-import { CurrentRevisionHighlight } from "../compareMode/CurrentRevisionHighlight.js";
 import { CompareView } from "../compareMode/CompareView.js";
 import { FormPaneHeader } from "./FormPaneHeader.js";
 import { hasLivePreview } from "../preview/hasLivePreview.js";
@@ -94,14 +93,8 @@ export const ContentEntryEditorBody = createReactiveComponent(
         } else {
             const notice = <OlderRevisionAlert />;
             content = (
-                // Compare mode gives the form half the width, so the form takes all of its pane.
-                <ContentEntryFormContent
-                    width={compareMode.vm.enabled ? "100%" : width}
-                    notice={notice}
-                >
-                    <CurrentRevisionHighlight>
-                        <ContentEntryForm />
-                    </CurrentRevisionHighlight>
+                <ContentEntryFormContent width={width} notice={notice}>
+                    <ContentEntryForm />
                 </ContentEntryFormContent>
             );
         }

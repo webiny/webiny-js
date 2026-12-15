@@ -4,9 +4,8 @@ import { useRef } from "react";
 import { reaction } from "mobx";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { FormView } from "@webiny/app-admin";
+import { FormErrors } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
-import { Button } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
@@ -16,15 +15,12 @@ import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as UpIcon } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as DownIcon } from "@webiny/icons/arrow_downward.svg";
-import { ReactComponent as SyncIcon } from "@webiny/icons/swap_vert.svg";
 import type { CmsContentEntryRevision } from "~/types.js";
-import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { CompareModeFeature } from "./feature.js";
 import { CompareModePanelActions } from "./CompareModePanelActions.js";
-import { CompareHighlightProvider } from "./CompareHighlightProvider.js";
+import { CompareSections } from "./sections/CompareSections.js";
 import type { CompareModePresenter } from "./abstractions.js";
-import { CHANGE_KIND_LABELS } from "./changes/ChangeKindTag.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
 import { baselineLabel, revisionLabel } from "./revisionLabel.js";
 
@@ -109,92 +105,6 @@ const useKeepFocus = (presenter: CompareModePresenter.Interface) => {
     return toolbarRef;
 };
 
-/**
- * Keeps the two forms at the same scroll position while "Scroll together" is on. The open form's
- * scroll container is found from the scroll events in its pane, since a live preview model puts
- * it inside its own split view.
- */
-const useScrollTogether = (presenter: CompareModePresenter.Interface) => {
-    const baselineRef = useRef<HTMLDivElement>(null);
-    const currentRef = useRef<HTMLDivElement>(null);
-    const currentScroller = useRef<HTMLElement | null>(null);
-    const pausedUntil = useRef(0);
-
-    useEffect(() => {
-        return reaction(
-            () => presenter.vm.activeChangeId,
-            () => {
-                pausedUntil.current = Date.now() + GO_TO_PAUSE;
-            }
-        );
-    }, [presenter]);
-
-    const linked = () => presenter.vm.scrollTogether && Date.now() > pausedUntil.current;
-
-    const copyScroll = (from: HTMLElement, to: HTMLElement | null) => {
-        if (to && Math.abs(to.scrollTop - from.scrollTop) > 1) {
-            to.scrollTop = from.scrollTop;
-        }
-    };
-
-    useEffect(() => {
-        const pane = currentRef.current;
-        if (!pane) {
-            return;
-        }
-        const onScroll = (event: Event) => {
-            const target = event.target;
-            // Only the container of the whole form counts, not a text area inside it.
-            if (!(target instanceof HTMLElement) || !target.querySelector("[data-compare-form]")) {
-                return;
-            }
-            currentScroller.current = target;
-            if (linked()) {
-                copyScroll(target, baselineRef.current);
-            }
-        };
-        pane.addEventListener("scroll", onScroll, true);
-        return () => pane.removeEventListener("scroll", onScroll, true);
-    }, []);
-
-    const onBaselineScroll = (event: React.UIEvent<HTMLDivElement>) => {
-        if (linked()) {
-            copyScroll(event.currentTarget, currentScroller.current);
-        }
-    };
-
-    return { baselineRef, currentRef, onBaselineScroll };
-};
-
-const KIND_SWATCHES: Record<EntryDiffKind, string> = {
-    changed: "bg-warning-subtle",
-    added: "bg-success-subtle",
-    removed: "bg-destructive-subtle",
-    moved: "bg-neutral-dimmed"
-};
-
-/** "19 edited · 3 added · 3 removed": the kinds that have changes. */
-const ChangeCounts = ({ counts }: { counts: Record<EntryDiffKind, number> }) => {
-    const kinds = (["changed", "added", "removed", "moved"] as const).filter(kind => {
-        return counts[kind] > 0;
-    });
-    return (
-        <div className={"flex shrink-0 items-center gap-md"}>
-            {kinds.map(kind => (
-                <span key={kind} className={"flex items-center gap-xs whitespace-nowrap"}>
-                    <span
-                        aria-hidden={true}
-                        className={`size-[12px] rounded-xs ${KIND_SWATCHES[kind]}`}
-                    />
-                    <Text size={"sm"} className={"text-neutral-strong"}>
-                        {`${counts[kind]} ${CHANGE_KIND_LABELS[kind].toLowerCase()}`}
-                    </Text>
-                </span>
-            ))}
-        </div>
-    );
-};
-
 const CompareToolbar = createReactiveComponent(() => {
     const { presenter } = useFeature(CompareModeFeature);
     const toolbarRef = useKeepFocus(presenter);
@@ -248,9 +158,6 @@ const CompareToolbar = createReactiveComponent(() => {
             }
             data-testid={"cms.compare.toolbar"}
         >
-            <Text size={"sm"} className={"font-semibold text-neutral-primary"}>
-                Compare
-            </Text>
             <SegmentedControl
                 variant={"dimmed"}
                 items={[
@@ -260,17 +167,7 @@ const CompareToolbar = createReactiveComponent(() => {
                 value={vm.changedOnly ? "changed" : "all"}
                 onChange={value => presenter.setChangedOnly(value === "changed")}
             />
-            {vm.diff ? <ChangeCounts counts={vm.diff.counts} /> : null}
             <div className={"flex-1"} />
-            <Button
-                variant={vm.scrollTogether ? "secondary" : "ghost"}
-                size={"sm"}
-                icon={<SyncIcon />}
-                text={"Scroll together"}
-                aria-pressed={vm.scrollTogether}
-                onClick={() => presenter.setScrollTogether(!vm.scrollTogether)}
-                data-testid={"cms.compare.scroll-together"}
-            />
             {navigation}
             {actions}
         </div>
@@ -287,126 +184,114 @@ const savedText = (revision: CmsContentEntryRevision): string => {
     return author ? `${date}, ${author}` : date;
 };
 
-const BaselinePane = createReactiveComponent(
-    ({
-        scrollRef,
-        onScroll
-    }: {
-        scrollRef: React.RefObject<HTMLDivElement | null>;
-        onScroll: (event: React.UIEvent<HTMLDivElement>) => void;
-    }) => {
-        const { presenter } = useFeature(CompareModeFeature);
-        const { vm } = presenter;
-        const baseline = vm.baselineOptions.find(revision => revision.id === vm.baselineRevisionId);
-
-        let picker: React.ReactNode = null;
-        if (vm.baselineOptions.length > 0) {
-            picker = (
-                <div className={"w-[200px] shrink-0"}>
-                    <Select
-                        size={"md"}
-                        variant={"secondary"}
-                        value={vm.baselineRevisionId ?? undefined}
-                        placeholder={"Pick a revision"}
-                        displayResetAction={false}
-                        onChange={value => presenter.selectBaseline(value)}
-                        options={vm.baselineOptions.map(revision => ({
-                            value: revision.id,
-                            label: revisionLabel(revision)
-                        }))}
-                        aria-label={"Baseline revision"}
-                    />
-                </div>
-            );
-        }
-
-        let content: React.ReactNode;
-        if (vm.error) {
-            content = <Alert type={"danger"}>{vm.error}</Alert>;
-        } else if (!vm.baselineRevisionId) {
-            content = (
-                <Text size={"sm"} className={"text-neutral-muted"}>
-                    This entry has no other revision to compare with.
-                </Text>
-            );
-        } else if (vm.loading || !vm.baselineForm || !vm.diff) {
-            content = <Loader size={"md"} />;
-        } else {
-            content = (
-                <>
-                    {!vm.diff.hasChanges ? (
-                        <Text size={"sm"} className={"mb-md block text-neutral-muted"}>
-                            The revisions have the same values.
-                        </Text>
-                    ) : null}
-                    {/* `inert`: the baseline is shown for reading. Its fields take no input. */}
-                    <div inert={true} data-testid={"cms.compare.baseline"}>
-                        <CompareHighlightProvider
-                            diff={vm.diff}
-                            side={"baseline"}
-                            activePath={vm.activeBaselinePath}
-                            changedOnly={vm.changedOnly}
-                            baselineLabel={baselineLabel(vm)}
-                        >
-                            <FormView name={"ContentEntryCompareBaseline"} form={vm.baselineForm} />
-                        </CompareHighlightProvider>
-                    </div>
-                </>
-            );
-        }
-
-        return (
-            <section
-                aria-label={"Baseline revision"}
-                className={"flex min-w-0 flex-1 flex-col border-r-sm border-neutral-dimmed"}
-            >
-                <div
-                    className={
-                        "flex h-[48px] shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-base px-md"
-                    }
-                >
-                    {picker}
-                    {baseline ? (
-                        <Text size={"sm"} className={"truncate text-neutral-strong"}>
-                            {`${savedText(baseline)} · read-only`}
-                        </Text>
-                    ) : null}
-                </div>
-                <div
-                    ref={scrollRef}
-                    onScroll={onScroll}
-                    className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}
-                >
-                    <div className={"flex justify-center px-lg pt-xl pb-xl"}>
-                        <div className={"w-full rounded-lg bg-neutral-base p-lg"}>{content}</div>
-                    </div>
-                </div>
-            </section>
-        );
-    }
-);
-
-/** "v2 · Draft  you are editing this" over the open revision. */
-const CurrentPaneHeader = createReactiveComponent(() => {
+/** The baseline picker over the left side, and the open revision over the right one. */
+const RevisionsHeader = createReactiveComponent(() => {
+    const { presenter } = useFeature(CompareModeFeature);
     const formPresenter = useContentEntryFormPresenter();
+    const { vm } = presenter;
+    const baseline = vm.baselineOptions.find(revision => revision.id === vm.baselineRevisionId);
     const { entry, isDirty } = formPresenter.vm;
     const meta = entry?.meta;
+
+    let picker: React.ReactNode = null;
+    if (vm.baselineOptions.length > 0) {
+        picker = (
+            <div className={"w-[200px] shrink-0"}>
+                <Select
+                    size={"md"}
+                    variant={"secondary"}
+                    value={vm.baselineRevisionId ?? undefined}
+                    placeholder={"Pick a revision"}
+                    displayResetAction={false}
+                    onChange={value => presenter.selectBaseline(value)}
+                    options={vm.baselineOptions.map(revision => ({
+                        value: revision.id,
+                        label: revisionLabel(revision)
+                    }))}
+                    aria-label={"Baseline revision"}
+                />
+            </div>
+        );
+    }
+
     return (
         <div
             className={
-                "flex h-[48px] shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-base px-md"
+                "grid h-[48px] shrink-0 grid-cols-2 gap-x-md border-b-sm border-neutral-dimmed bg-neutral-base px-md"
             }
         >
-            {meta ? (
-                <Tag
-                    variant={"neutral-light"}
-                    content={revisionLabel({ meta } as CmsContentEntryRevision)}
-                />
-            ) : null}
-            {isDirty ? <ChangeKindTag kind={"changed"} text={"Unsaved changes"} /> : null}
-            <Text size={"sm"} className={"truncate text-neutral-strong"}>
-                you are editing this
+            <div className={"flex min-w-0 items-center gap-sm"}>
+                {picker}
+                {baseline ? (
+                    <Text size={"sm"} className={"truncate text-neutral-strong"}>
+                        {`${savedText(baseline)} · read-only`}
+                    </Text>
+                ) : null}
+            </div>
+            <div className={"flex min-w-0 items-center gap-sm"}>
+                {meta ? (
+                    <Tag
+                        variant={"neutral-light"}
+                        content={revisionLabel({ meta } as CmsContentEntryRevision)}
+                    />
+                ) : null}
+                {isDirty ? <ChangeKindTag kind={"changed"} text={"Unsaved changes"} /> : null}
+                <Text size={"sm"} className={"truncate text-neutral-strong"}>
+                    you are editing this
+                </Text>
+            </div>
+        </div>
+    );
+});
+
+/** Both revisions as cards, or why there is nothing to compare yet. */
+const CompareBody = createReactiveComponent(() => {
+    const { presenter } = useFeature(CompareModeFeature);
+    const formPresenter = useContentEntryFormPresenter();
+    const { vm } = presenter;
+    const currentForm = formPresenter.vm.form;
+    const meta = formPresenter.vm.entry?.meta;
+
+    let content: React.ReactNode;
+    if (vm.error) {
+        content = <Alert type={"danger"}>{vm.error}</Alert>;
+    } else if (!vm.baselineRevisionId) {
+        content = (
+            <Text size={"sm"} className={"text-neutral-muted"}>
+                This entry has no other revision to compare with.
             </Text>
+        );
+    } else if (vm.loading || !vm.baselineForm || !vm.diff || !currentForm) {
+        content = <Loader size={"md"} />;
+    } else {
+        content = (
+            <>
+                <FormErrors form={currentForm} className={"mb-md"} />
+                {!vm.diff.hasChanges ? (
+                    <Text size={"sm"} className={"mb-md block text-neutral-muted"}>
+                        The revisions have the same values.
+                    </Text>
+                ) : null}
+                <CompareSections
+                    diff={vm.diff}
+                    baselineForm={vm.baselineForm}
+                    currentForm={currentForm}
+                    changedOnly={vm.changedOnly}
+                    activePath={vm.activePath}
+                    activeBaselinePath={vm.activeBaselinePath}
+                    baselineLabel={baselineLabel(vm)}
+                    currentLabel={meta ? `v${meta.version}` : ""}
+                />
+            </>
+        );
+    }
+
+    return (
+        <div
+            className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}
+            data-testid={"cms.compare.body"}
+        >
+            <div className={"p-md"}>{content}</div>
         </div>
     );
 });
@@ -418,36 +303,24 @@ interface CompareViewProps {
 }
 
 /**
- * The editor's form area. While compare mode is on, it puts the baseline revision, read-only, on
- * the left of the form and a toolbar over both. Both forms mark what changed. While it is off,
- * it shows the form alone. The form stays at the same place in the tree either way, so turning
- * compare mode on or off does not render it again from scratch.
+ * The editor's form area. While compare mode is on, it shows both revisions in one scrolling
+ * column of cards, the baseline read-only on the left and the open revision on the right, with a
+ * toolbar over them. While it is off, it shows the form alone.
  */
 export const CompareView = createReactiveComponent(({ children, className }: CompareViewProps) => {
     const { presenter } = useFeature(CompareModeFeature);
     const comparing = presenter.vm.enabled;
-    const { baselineRef, currentRef, onBaselineScroll } = useScrollTogether(presenter);
     useChangeShortcuts(presenter, comparing);
 
+    if (!comparing) {
+        return <div className={cn("flex min-w-0 flex-1 flex-col", className)}>{children}</div>;
+    }
+
     return (
-        <div
-            className={cn("flex min-w-0 flex-1 flex-col", className)}
-            data-compare-view={comparing || undefined}
-        >
-            {comparing ? <CompareToolbar /> : null}
-            <div className={"flex min-h-0 flex-1"}>
-                {comparing ? (
-                    <BaselinePane scrollRef={baselineRef} onScroll={onBaselineScroll} />
-                ) : null}
-                <section
-                    ref={currentRef}
-                    aria-label={comparing ? "Current revision" : undefined}
-                    className={"flex min-w-0 flex-1 flex-col"}
-                >
-                    {comparing ? <CurrentPaneHeader /> : null}
-                    {children}
-                </section>
-            </div>
+        <div className={cn("flex min-w-0 flex-1 flex-col", className)} data-compare-view={true}>
+            <CompareToolbar />
+            <RevisionsHeader />
+            <CompareBody />
         </div>
     );
 });

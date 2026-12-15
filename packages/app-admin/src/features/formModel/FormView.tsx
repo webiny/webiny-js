@@ -70,6 +70,24 @@ const useFormViewRenderers = (): FormViewRenderers => {
 
 export { useFormViewRenderers };
 
+/**
+ * Gives the default renderers to fields rendered outside a `FormView`, like a view that puts the
+ * fields of two forms side by side and renders each field on its own.
+ */
+export const FormViewRenderersProvider = ({ children }: { children: React.ReactNode }) => {
+    const fieldRenderers = useFieldRenderers();
+    const layoutRenderers = useLayoutRenderers();
+    const value = useMemo(
+        () => ({ fieldRenderers, layoutRenderers }),
+        [fieldRenderers, layoutRenderers]
+    );
+    return (
+        <FormViewRenderersContext.Provider value={value}>
+            {children}
+        </FormViewRenderersContext.Provider>
+    );
+};
+
 interface FormViewProps {
     name: string;
     form: IFormVM;
