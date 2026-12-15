@@ -12,7 +12,7 @@ import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared
 import { PageListCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import "~/admin/types.js";
-import { WbReviewPageCacheWriter as WriterAbstraction } from "./abstractions.js";
+import { ReviewCacheWriter as WriterAbstraction } from "@webiny/workflows/admin/review/cache/abstractions.js";
 import { WbReviewPageCacheWriter } from "./WbReviewPageCacheWriter.js";
 import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 import { StepState } from "@webiny/workflows/shared/review/StepState.js";

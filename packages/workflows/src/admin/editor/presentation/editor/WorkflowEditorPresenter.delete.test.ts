@@ -33,6 +33,8 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
 
         expect(presenter.vm.dialog).toMatchObject({
             kind: "deleteWorkflow",
+            testId: "delete-workflow-dialog",
+            dismissible: true,
             icon: "delete",
             title: "Delete workflow?",
             body: "“Article review” will be removed from Article. New revisions can then be published without a review. Finished reviews keep their history.",
@@ -110,6 +112,8 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
 
         expect(presenter.vm.dialog).toEqual({
             kind: "blockedDelete",
+            testId: "blocked-delete-dialog",
+            dismissible: true,
             icon: "block",
             title: "This workflow can't be deleted yet",
             body: "1 review using “Article review” is in progress. Wait for it to finish, or open it and cancel it. Then try again.",

@@ -10,7 +10,6 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
-import { createAbstraction } from "@webiny/feature/admin";
 import { CompositionProvider } from "@webiny/react-composition";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
@@ -22,6 +21,7 @@ import { TableRowMapper as TableRowMapperAbstraction } from "@webiny/app-website
 import { TableRowMapper as BaseTableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/TableRowMapper.js";
 import { SystemWorkflow } from "@webiny/workflows/shared/review/SystemWorkflow.js";
 import type { IReviewCacheWriter } from "@webiny/workflows/admin/review/cache/IReviewCacheWriter.js";
+import { ReviewCacheWriter } from "@webiny/workflows/admin/review/cache/abstractions.js";
 import { ReviewCacheSyncHandler } from "@webiny/workflows/admin/review/cache/ReviewCacheSyncHandler.js";
 import { ReviewChangedEvent } from "@webiny/workflows/admin/review/events/ReviewChangedEvent.js";
 import { ReviewChangedHandler } from "@webiny/workflows/admin/review/events/ReviewChangedHandler.js";
@@ -56,21 +56,6 @@ const createPage = (id: string, entryId: string): Page => {
     return Page.create({ id, entryId, status: WbPageStatus.Draft });
 };
 
-/*
- * Stands in for another app's cache sync: its own subclass of the shared handler (R237), bound to
- * its own writer token.
- */
-const OtherAppWriter = createAbstraction<IReviewCacheWriter>("Test/OtherAppReviewCacheWriter");
-
-class OtherAppCacheSyncHandlerImpl
-    extends ReviewCacheSyncHandler
-    implements ReviewChangedHandler.Interface {}
-
-const OtherAppCacheSyncHandler = ReviewChangedHandler.createImplementation({
-    implementation: OtherAppCacheSyncHandlerImpl,
-    dependencies: [OtherAppWriter]
-});
-
 const mountRoot = (enabled: boolean) => {
     flags.enabled = enabled;
     const listCache = new ListCache<Page>("entryId");
@@ -80,6 +65,8 @@ const mountRoot = (enabled: boolean) => {
 
     const container = new Container();
     container.register(BaseTableRowMapper);
+    // The workflows engine registers the shared handler once, outside the app.
+    container.register(ReviewCacheSyncHandler);
     container.registerInstance(PageListCache, listCache);
     container.registerInstance(FullPageCache, fullCache);
 
@@ -179,17 +166,16 @@ describe("Website Builder page list glue from the composition root", () => {
         expect(cleared?.system?.workflow).toBeNull();
     });
 
-    it("flag on: another app's subclass of the shared handler coexists with this app's (R237)", async () => {
+    it("flag on: the shared handler hands each namespace to the writer that handles it (R237)", async () => {
         const { container, listCache } = mountRoot(true);
         const otherWrite = vi.fn();
         const otherWriter: IReviewCacheWriter = {
             canHandle: namespace => namespace === "cms.article",
             write: otherWrite
         };
-        container.registerInstance(OtherAppWriter, otherWriter);
-        container.register(OtherAppCacheSyncHandler);
+        container.registerInstance(ReviewCacheWriter, otherWriter);
         const handlers = container.resolveAll(ReviewChangedHandler);
-        expect(handlers).toHaveLength(2);
+        expect(handlers).toHaveLength(1);
         const pageReview = createReview({
             namespace: "wb.page",
             targetId: "page-1",
@@ -259,7 +245,7 @@ describe("Website Builder page list glue from the composition root", () => {
 
         expect(container.resolveAll(ListPagesGraphQLFieldSelection)).toHaveLength(0);
         expect(container.resolveAll(GetPageGraphQLFieldSelection)).toHaveLength(0);
-        expect(container.resolveAll(ReviewChangedHandler)).toHaveLength(0);
+        expect(container.resolveAll(ReviewCacheWriter)).toHaveLength(0);
         const mapper = container.resolve(TableRowMapperAbstraction);
         const row = mapper.fromPage(createInProgressPage());
         expect(row.$selectable).toBe(true);

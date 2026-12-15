@@ -12,9 +12,6 @@ export interface EditorDialogProps {
 }
 
 export interface EditorConfirmDialogProps extends EditorDialogProps {
-    testId: string;
-    // False for a dialog whose buttons decide the draft: Escape and overlay do nothing.
-    dismissible?: boolean;
     // Content between the body and the note (the blocked dialog's review list).
     children?: React.ReactNode;
 }
@@ -26,8 +23,7 @@ export interface EditorConfirmDialogProps extends EditorDialogProps {
  * overlay; nothing closes while busy.
  */
 export const EditorConfirmDialog = (props: EditorConfirmDialogProps) => {
-    const { dialog, onConfirm, onCancel, testId, children } = props;
-    const dismissible = props.dismissible !== false;
+    const { dialog, onConfirm, onCancel, children } = props;
 
     let confirm: React.ReactNode = null;
     if (dialog.confirmLabel !== null) {
@@ -76,18 +72,18 @@ export const EditorConfirmDialog = (props: EditorConfirmDialogProps) => {
         <Dialog
             open={true}
             onOpenChange={open => {
-                if (!open && dismissible && !dialog.busy) {
+                if (!open && dialog.dismissible && !dialog.busy) {
                     onCancel();
                 }
             }}
             title={dialog.title}
             icon={<EditorDialogIconView name={dialog.icon} />}
-            dismissible={dismissible}
+            dismissible={dialog.dismissible}
             showCloseButton={false}
             loading={dialog.busy}
             actions={actions}
         >
-            <div data-testid={testId} className="flex flex-col gap-md">
+            <div data-testid={dialog.testId} className="flex flex-col gap-md">
                 <Text size="md">{dialog.body}</Text>
                 {children}
                 {note}

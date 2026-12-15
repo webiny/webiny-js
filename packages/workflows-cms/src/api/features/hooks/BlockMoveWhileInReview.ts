@@ -1,7 +1,5 @@
 import { EntryBeforeMoveEventHandler } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
-import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
-import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
-import { ReviewTargetLockedError } from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewTargetRemovalGuard } from "@webiny/workflows/api/features/review/ReviewTargetRemovalGuard/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
@@ -11,10 +9,7 @@ import { CmsNamespace } from "~/shared/CmsNamespace.js";
  * never look up reviews; lookup failures on bound models block.
  */
 class BlockMoveWhileInReviewImpl implements EntryBeforeMoveEventHandler.Interface {
-    public constructor(
-        private getBoundWorkflow: GetBoundWorkflowUseCase.Interface,
-        private listTargetReviews: ListTargetReviewsUseCase.Interface
-    ) {}
+    public constructor(private removalGuard: ReviewTargetRemovalGuard.Interface) {}
 
     public async handle(event: EntryBeforeMoveEventHandler.Event): Promise<void> {
         const { model, entry } = event.payload;
@@ -23,38 +18,18 @@ class BlockMoveWhileInReviewImpl implements EntryBeforeMoveEventHandler.Interfac
             return;
         }
 
-        const bound = await this.getBoundWorkflow.execute({ model: namespace });
-        if (bound.isFail()) {
-            throw bound.error;
-        }
-        if (!bound.value) {
-            return;
-        }
-
-        const reviews = await this.listTargetReviews.execute({
+        const checked = await this.removalGuard.check({
             model: namespace,
-            targetId: entry.entryId,
-            state: "inProgress"
-        });
-        if (reviews.isFail()) {
-            throw reviews.error;
-        }
-        const [inProgress] = reviews.value;
-        if (!inProgress) {
-            return;
-        }
-
-        throw new ReviewTargetLockedError({
-            reviewId: inProgress.id,
-            model: namespace,
-            targetRevisionId: inProgress.targetRevisionId,
-            reviewState: inProgress.state,
+            targetIds: [entry.entryId],
             action: "move"
         });
+        if (checked.isFail()) {
+            throw checked.error;
+        }
     }
 }
 
 export const BlockMoveWhileInReview = EntryBeforeMoveEventHandler.createImplementation({
     implementation: BlockMoveWhileInReviewImpl,
-    dependencies: [GetBoundWorkflowUseCase, ListTargetReviewsUseCase]
+    dependencies: [ReviewTargetRemovalGuard]
 });

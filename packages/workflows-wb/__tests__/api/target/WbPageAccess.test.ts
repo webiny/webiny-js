@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { CmsEntryReviewNamespace } from "@webiny/workflows/api/features/review/CmsEntryReviewNamespace/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createPage, getPageModel } from "~tests/api/__helpers/pages.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
 import {
     createApiKeyIdentity,
     NOBODY,
@@ -180,19 +179,5 @@ describe("WB page reading and access", () => {
 
         expect(target).not.toBeNull();
         expect(await access.canRead(target!)).toBe(true);
-    });
-
-    it("registers wb.page as the review namespace of pages (R51)", async () => {
-        const context = await createUserContext();
-        const namespaces = context.container.resolveAll(CmsEntryReviewNamespace);
-
-        const model = await getPageModel(context);
-        // The last registered non-null namespace wins (R51).
-        const resolved = [...namespaces]
-            .reverse()
-            .map(namespace => namespace.resolve(model))
-            .find(Boolean);
-
-        expect(resolved).toBe("wb.page");
     });
 });

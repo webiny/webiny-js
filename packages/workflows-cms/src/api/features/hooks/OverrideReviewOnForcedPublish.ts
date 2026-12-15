@@ -1,9 +1,5 @@
 import { EntryAfterPublishEventHandler } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
-import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
-import { OverrideReviewUseCase } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
-import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
-import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
+import { ForcedPublishReviewOverride } from "@webiny/workflows/api/features/review/ForcedPublishReviewOverride/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
@@ -12,54 +8,20 @@ import { CmsNamespace } from "~/shared/CmsNamespace.js";
  * or a throw, a fact subscriber's included) is logged, not thrown: the entry is already published.
  */
 class OverrideReviewOnForcedPublishImpl implements EntryAfterPublishEventHandler.Interface {
-    public constructor(
-        private markers: ForcePublishMarkers.Interface,
-        private viewer: CurrentReviewViewer.Interface,
-        private overrideReview: OverrideReviewUseCase.Interface,
-        private logger: Logger.Interface
-    ) {}
+    public constructor(private forcedOverride: ForcedPublishReviewOverride.Interface) {}
 
     public async handle(event: EntryAfterPublishEventHandler.Event): Promise<void> {
         const { model, entry } = event.payload;
         const namespace = CmsNamespace.forModel(model)?.toString();
-        if (!namespace || !this.markers.has({ namespace, revisionId: entry.id })) {
+        if (!namespace) {
             return;
         }
 
-        try {
-            const actor = this.viewer.getActor();
-            if (actor.isFail()) {
-                this.logger.error(
-                    { err: actor.error, model: namespace, targetRevisionId: entry.id },
-                    "Could not mark the review of a force published entry overridden."
-                );
-                return;
-            }
-            const overridden = await this.overrideReview.execute({
-                model: namespace,
-                targetRevisionId: entry.id,
-                actor: actor.value
-            });
-            if (overridden.isFail()) {
-                this.logger.error(
-                    {
-                        err: PersistenceError.sourceOf(overridden.error),
-                        model: namespace,
-                        targetRevisionId: entry.id
-                    },
-                    "Could not mark the review of a force published entry overridden."
-                );
-            }
-        } catch (error) {
-            this.logger.error(
-                { err: error, model: namespace, targetRevisionId: entry.id },
-                "Could not mark the review of a force published entry overridden."
-            );
-        }
+        await this.forcedOverride.override({ namespace, revisionId: entry.id, label: "entry" });
     }
 }
 
 export const OverrideReviewOnForcedPublish = EntryAfterPublishEventHandler.createImplementation({
     implementation: OverrideReviewOnForcedPublishImpl,
-    dependencies: [ForcePublishMarkers, CurrentReviewViewer, OverrideReviewUseCase, Logger]
+    dependencies: [ForcedPublishReviewOverride]
 });

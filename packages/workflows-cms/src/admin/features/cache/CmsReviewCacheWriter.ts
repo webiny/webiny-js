@@ -5,7 +5,7 @@ import { CachedSystemWorkflow } from "@webiny/workflows/admin/review/domain/Cach
 import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import type { ICmsEntryMetaWithReview } from "~/admin/types.js";
-import { CmsReviewCacheWriter as Abstraction } from "./abstractions.js";
+import { ReviewCacheWriter as Abstraction } from "@webiny/workflows/admin/review/cache/abstractions.js";
 
 class CmsReviewCacheWriterImpl implements Abstraction.Interface {
     constructor(private readonly cacheProvider: ContentEntriesCacheProvider.Interface) {}

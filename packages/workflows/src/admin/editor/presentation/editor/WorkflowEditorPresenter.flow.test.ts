@@ -332,6 +332,8 @@ describe("WorkflowEditorPresenter: move, update and delete a step", () => {
 
         expect(presenter.vm.dialog).toEqual({
             kind: "deleteStep",
+            testId: "delete-step-dialog",
+            dismissible: true,
             icon: "delete",
             title: "Delete step?",
             body: "“Second” is removed from this workflow when you save. Reviews already running are not affected.",

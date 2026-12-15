@@ -25,6 +25,8 @@ import { TableRowMapper } from "@webiny/app-headless-cms/exports/admin/cms/entry
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import { SystemWorkflow } from "@webiny/workflows/shared/review/SystemWorkflow.js";
 import { ReviewChangedEvent } from "@webiny/workflows/admin/review/events/ReviewChangedEvent.js";
+import { ReviewCacheWriter } from "@webiny/workflows/admin/review/cache/abstractions.js";
+import { ReviewCacheSyncHandler } from "@webiny/workflows/admin/review/cache/ReviewCacheSyncHandler.js";
 import { ReviewChangedHandler } from "@webiny/workflows/admin/review/events/ReviewChangedHandler.js";
 import { createReview } from "@webiny/workflows/admin/review/testing/reviewFixtures.js";
 import { CmsWorkflows } from "./index.js";
@@ -112,6 +114,8 @@ function mountRoot(isEnabled: boolean): Container {
     container.registerInstance(FeatureFlagsService, flagsService);
     container.register(ContentEntriesCacheProvider).inSingletonScope();
     container.register(BaseRowMapper);
+    // The workflows engine registers the shared handler once, outside the app.
+    container.register(ReviewCacheSyncHandler);
 
     render(
         <AdminUiProvider>
@@ -189,7 +193,7 @@ describe("CmsWorkflows list and cache wiring", () => {
 
         expect(container.resolveAll(ListEntriesGraphQLFieldSelection)).toHaveLength(0);
         expect(container.resolveAll(GetEntryGraphQLFieldSelection)).toHaveLength(0);
-        expect(container.resolveAll(ReviewChangedHandler)).toHaveLength(0);
+        expect(container.resolveAll(ReviewCacheWriter)).toHaveLength(0);
 
         const mapper = container.resolve(TableRowMapper);
         expect(mapper.fromEntry(createEntry("inProgress")).$selectable).toBe(true);

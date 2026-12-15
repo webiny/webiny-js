@@ -1,12 +1,7 @@
 import { EntryBeforeDeleteMultipleEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
-import { ListReviewsByTargetsUseCase } from "@webiny/workflows/api/features/review/ListReviewsByTargets/index.js";
-import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
-import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
-import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import { ReviewTargetRemovalGuard } from "@webiny/workflows/api/features/review/ReviewTargetRemovalGuard/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 /**
  * `deleteMultiple` (permanent, up to 50 entries) is refused while any entry it would delete has an
@@ -20,8 +15,7 @@ class BlockDeleteMultipleWhileInReviewImpl
 {
     public constructor(
         private accessControl: AccessControl.Interface,
-        private getBoundWorkflow: GetBoundWorkflowUseCase.Interface,
-        private listReviewsByTargets: ListReviewsByTargetsUseCase.Interface
+        private removalGuard: ReviewTargetRemovalGuard.Interface
     ) {}
 
     public async handle(event: EntryBeforeDeleteMultipleEventHandler.Event): Promise<void> {
@@ -31,15 +25,6 @@ class BlockDeleteMultipleWhileInReviewImpl
             return;
         }
 
-        const bound = await this.getBoundWorkflow.execute({ model: namespace });
-        if (bound.isFail()) {
-            throw bound.error;
-        }
-        if (!bound.value) {
-            return;
-        }
-
-        // In memory: the caller's permissions are already loaded.
         const entryIds: string[] = [];
         for (const entry of entries) {
             // oxlint-disable-next-line no-await-in-loop -- in memory: the caller's permissions are already loaded.
@@ -47,47 +32,20 @@ class BlockDeleteMultipleWhileInReviewImpl
                 entryIds.push(entry.entryId);
             }
         }
-        if (entryIds.length === 0) {
-            return;
-        }
 
-        // Any failure throws, so the delete is refused.
-        const listed = await this.listReviewsByTargets.execute({
+        const checked = await this.removalGuard.check({
             model: namespace,
             targetIds: entryIds,
-            state: "inProgress"
+            action: "delete"
         });
-        if (listed.isFail()) {
-            throw listed.error;
+        if (checked.isFail()) {
+            throw checked.error;
         }
-        const inProgress = new Map<string, ReviewData[]>();
-        for (const review of listed.value) {
-            const reviews = inProgress.get(review.targetId) ?? [];
-            reviews.push(review);
-            inProgress.set(review.targetId, reviews);
-        }
-        // In the order of the entries, each entry's reviews in list order.
-        const blocking: WorkflowBlockingReview[] = [];
-        for (const entryId of entryIds) {
-            const reviews = inProgress.get(entryId) ?? [];
-            for (const review of reviews) {
-                blocking.push(toBlockingReview(review));
-            }
-        }
-        if (blocking.length === 0) {
-            return;
-        }
-
-        throw new ReviewActiveOnTrashError({
-            model: namespace,
-            action: "delete",
-            reviews: blocking
-        });
     }
 }
 
 export const BlockDeleteMultipleWhileInReview =
     EntryBeforeDeleteMultipleEventHandler.createImplementation({
         implementation: BlockDeleteMultipleWhileInReviewImpl,
-        dependencies: [AccessControl, GetBoundWorkflowUseCase, ListReviewsByTargetsUseCase]
+        dependencies: [AccessControl, ReviewTargetRemovalGuard]
     });

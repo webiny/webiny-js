@@ -5,6 +5,9 @@ import { ReviewToasts as ReviewToastsAbstraction } from "./toasts/abstractions.j
 import { ReviewToasts } from "./toasts/ReviewToasts.js";
 import { ReviewNotificationService as ReviewNotificationServiceAbstraction } from "./notifications/abstractions.js";
 import { ReviewNotificationService } from "./notifications/ReviewNotificationService.js";
+import { ReviewCacheSyncHandler } from "./cache/ReviewCacheSyncHandler.js";
+import { ReviewChangeMessageHandler } from "./mounting/ReviewChangeMessageHandler.js";
+import { ReviewNotificationHandler } from "./mounting/ReviewNotificationHandler.js";
 import { ReviewRepositoryFeature } from "./repository/feature.js";
 import { GetBoundWorkflowFeature } from "./useCases/getBoundWorkflow/feature.js";
 import { BoundWorkflowFeature } from "./presentation/boundWorkflow/feature.js";
@@ -30,7 +33,9 @@ import { TakeOverReviewStepFeature } from "./useCases/takeOverReviewStep/feature
  * The app-neutral review services, registered once by `WorkflowsAdminApp` inside the feature flag
  * gate (R211): activity, toasts and notifications (singletons, R212), and the review data layer,
  * the routing gateway and the repository (singletons), one transient use case per operation
- * (R354), and the transient bound-workflow presenter the content lists' publish gates share.
+ * (R354), the transient bound-workflow presenter the content lists' publish gates share, and the
+ * handlers of the review change events and websocket messages, which pick the app's writer or
+ * adapter by namespace.
  */
 export const ReviewServicesFeature = createFeature({
     name: "Workflows/ReviewServices",
@@ -38,6 +43,9 @@ export const ReviewServicesFeature = createFeature({
         container.register(ReviewActivity).inSingletonScope();
         container.register(ReviewToasts).inSingletonScope();
         container.register(ReviewNotificationService).inSingletonScope();
+        container.register(ReviewCacheSyncHandler);
+        container.register(ReviewChangeMessageHandler);
+        container.register(ReviewNotificationHandler);
         ReviewRepositoryFeature.register(container);
         GetBoundWorkflowFeature.register(container);
         BoundWorkflowFeature.register(container);

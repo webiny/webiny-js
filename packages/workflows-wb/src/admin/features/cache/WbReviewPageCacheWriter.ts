@@ -7,7 +7,7 @@ import { PageListCache } from "@webiny/app-website-builder/features/pages/shared
 import type { WbPageSystem } from "@webiny/app-website-builder/types.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import "~/admin/types.js";
-import { WbReviewPageCacheWriter as Abstraction } from "./abstractions.js";
+import { ReviewCacheWriter as Abstraction } from "@webiny/workflows/admin/review/cache/abstractions.js";
 
 class WbReviewPageCacheWriterImpl implements Abstraction.Interface {
     constructor(

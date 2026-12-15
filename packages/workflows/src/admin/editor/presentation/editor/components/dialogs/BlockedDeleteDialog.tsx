@@ -41,9 +41,5 @@ export const BlockedDeleteDialog = (props: EditorDialogProps) => {
         );
     }
 
-    return (
-        <EditorConfirmDialog {...props} testId="blocked-delete-dialog">
-            {reviews}
-        </EditorConfirmDialog>
-    );
+    return <EditorConfirmDialog {...props}>{reviews}</EditorConfirmDialog>;
 };

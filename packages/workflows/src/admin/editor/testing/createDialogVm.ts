@@ -4,6 +4,8 @@ import type { WorkflowEditorDialogVm } from "~/admin/editor/presentation/editor/
 const DIALOGS: Record<WorkflowEditorDialogKind, WorkflowEditorDialogVm> = {
     discardChanges: {
         kind: "discardChanges",
+        testId: "discard-changes-dialog",
+        dismissible: true,
         icon: "warning",
         title: "Discard unsaved changes?",
         body: "You have unsaved changes to “Article review”. If you leave this workflow now, they are lost.",
@@ -17,6 +19,8 @@ const DIALOGS: Record<WorkflowEditorDialogKind, WorkflowEditorDialogVm> = {
     },
     conflict: {
         kind: "conflict",
+        testId: "conflict-dialog",
+        dismissible: true,
         icon: "sync_problem",
         title: "Someone else changed this workflow",
         body: "Ivan Horvat saved a newer version of “Article review” while you were editing, so your changes were not saved. Reload to get the latest version. Reloading discards your unsaved changes.",
@@ -30,6 +34,8 @@ const DIALOGS: Record<WorkflowEditorDialogKind, WorkflowEditorDialogVm> = {
     },
     deleted: {
         kind: "deleted",
+        testId: "deleted-dialog",
+        dismissible: false,
         icon: "delete_forever",
         title: "This workflow was deleted",
         body: "“Article review” was deleted while you were editing, so your changes were not saved. Save them as a new workflow for Article, or discard them.",
@@ -43,6 +49,8 @@ const DIALOGS: Record<WorkflowEditorDialogKind, WorkflowEditorDialogVm> = {
     },
     deleteWorkflow: {
         kind: "deleteWorkflow",
+        testId: "delete-workflow-dialog",
+        dismissible: true,
         icon: "delete",
         title: "Delete workflow?",
         body: "“Article review” will be removed from Article. New revisions can then be published without a review. Finished reviews keep their history.",
@@ -56,6 +64,8 @@ const DIALOGS: Record<WorkflowEditorDialogKind, WorkflowEditorDialogVm> = {
     },
     blockedDelete: {
         kind: "blockedDelete",
+        testId: "blocked-delete-dialog",
+        dismissible: true,
         icon: "block",
         title: "This workflow can't be deleted yet",
         body: "2 reviews using “Article review” are in progress. Wait for them to finish, or open each one and cancel it. Then try again.",
@@ -82,6 +92,8 @@ const DIALOGS: Record<WorkflowEditorDialogKind, WorkflowEditorDialogVm> = {
     },
     deleteStep: {
         kind: "deleteStep",
+        testId: "delete-step-dialog",
+        dismissible: true,
         icon: "delete",
         title: "Delete step?",
         body: "“Legal sign-off” is removed from this workflow when you save. Reviews already running are not affected.",
@@ -95,6 +107,8 @@ const DIALOGS: Record<WorkflowEditorDialogKind, WorkflowEditorDialogVm> = {
     },
     reloadWorkflow: {
         kind: "reloadWorkflow",
+        testId: "reload-workflow-dialog",
+        dismissible: true,
         icon: "refresh",
         title: "Reload workflow?",
         body: "Your unsaved draft for Article is lost, and the existing workflow “Article approval” opens.",

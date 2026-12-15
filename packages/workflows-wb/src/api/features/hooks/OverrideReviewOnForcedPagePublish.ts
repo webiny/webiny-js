@@ -1,9 +1,5 @@
 import { PageAfterPublishEventHandler } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
-import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
-import { OverrideReviewUseCase } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
-import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
-import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
+import { ForcedPublishReviewOverride } from "@webiny/workflows/api/features/review/ForcedPublishReviewOverride/index.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
@@ -13,53 +9,19 @@ import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
  * published.
  */
 class OverrideReviewOnForcedPagePublishImpl implements PageAfterPublishEventHandler.Interface {
-    public constructor(
-        private markers: ForcePublishMarkers.Interface,
-        private viewer: CurrentReviewViewer.Interface,
-        private overrideReview: OverrideReviewUseCase.Interface,
-        private logger: Logger.Interface
-    ) {}
+    public constructor(private forcedOverride: ForcedPublishReviewOverride.Interface) {}
 
     public async handle(event: PageAfterPublishEventHandler.Event): Promise<void> {
         const { page } = event.payload;
-        if (!this.markers.has({ namespace: WB_PAGE_NAMESPACE, revisionId: page.id })) {
-            return;
-        }
-
-        try {
-            const actor = this.viewer.getActor();
-            if (actor.isFail()) {
-                this.logger.error(
-                    { err: actor.error, model: WB_PAGE_NAMESPACE, targetRevisionId: page.id },
-                    "Could not mark the review of a force published page overridden."
-                );
-                return;
-            }
-            const overridden = await this.overrideReview.execute({
-                model: WB_PAGE_NAMESPACE,
-                targetRevisionId: page.id,
-                actor: actor.value
-            });
-            if (overridden.isFail()) {
-                this.logger.error(
-                    {
-                        err: PersistenceError.sourceOf(overridden.error),
-                        model: WB_PAGE_NAMESPACE,
-                        targetRevisionId: page.id
-                    },
-                    "Could not mark the review of a force published page overridden."
-                );
-            }
-        } catch (error) {
-            this.logger.error(
-                { err: error, model: WB_PAGE_NAMESPACE, targetRevisionId: page.id },
-                "Could not mark the review of a force published page overridden."
-            );
-        }
+        await this.forcedOverride.override({
+            namespace: WB_PAGE_NAMESPACE,
+            revisionId: page.id,
+            label: "page"
+        });
     }
 }
 
 export const OverrideReviewOnForcedPagePublish = PageAfterPublishEventHandler.createImplementation({
     implementation: OverrideReviewOnForcedPagePublishImpl,
-    dependencies: [ForcePublishMarkers, CurrentReviewViewer, OverrideReviewUseCase, Logger]
+    dependencies: [ForcedPublishReviewOverride]
 });

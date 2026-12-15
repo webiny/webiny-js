@@ -128,6 +128,9 @@ export type WorkflowEditorDialogKind =
  */
 export interface WorkflowEditorDialogVm {
     kind: WorkflowEditorDialogKind;
+    testId: string;
+    // False for a dialog whose buttons decide the draft: Escape and overlay do nothing.
+    dismissible: boolean;
     icon: EditorDialogIcon;
     title: string;
     body: string;

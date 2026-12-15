@@ -12,15 +12,13 @@ import { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.j
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
 import { FeatureFlags } from "@webiny/feature-flags";
-import { WebsocketEventHandler } from "@webiny/app-websockets/events/abstractions.js";
 import { FolderModelProvider } from "@webiny/app-aco/features/folders/abstractions.js";
 import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
 import { AppReviewRowProvider } from "@webiny/workflows/admin/review/mounting/AppReviewRowProvider.js";
-import { ReviewNotificationHandler } from "@webiny/workflows/admin/review/mounting/ReviewNotificationHandler.js";
+import { ReviewContentAdapter } from "@webiny/workflows/admin/review/content/abstractions.js";
 import { ReviewNotificationService } from "@webiny/workflows/admin/review/notifications/abstractions.js";
 import { ReviewActivity } from "@webiny/workflows/admin/review/activity/abstractions.js";
-import { ReviewChangeMessageHandler } from "@webiny/workflows/admin/review/mounting/ReviewChangeMessageHandler.js";
 import { CmsReviewGateway } from "~/admin/features/gateway/CmsReviewGateway/CmsReviewGateway.js";
 import { WorkflowEditorAppGateway } from "@webiny/workflows/admin/editor/appGateway/abstractions.js";
 import { WorkflowEditorGateway } from "@webiny/workflows/admin/editor/gateway/abstractions.js";
@@ -193,7 +191,7 @@ describe("CmsWorkflows composition", () => {
         expect(lastRequest.query).toContain("inspectCmsEntryRouting");
     });
 
-    it("registers the Content Reviews row provider and the notification handler with the flag on", () => {
+    it("registers the Content Reviews row provider and the content adapter under the shared token with the flag on", () => {
         const container = createContainer(true);
 
         render(
@@ -203,11 +201,10 @@ describe("CmsWorkflows composition", () => {
         );
 
         expect(container.resolve(CmsReviewRowProvider)).toBeInstanceOf(AppReviewRowProvider);
-        const handlers = container.resolveAll(WebsocketEventHandler);
-        expect(handlers.some(handler => handler instanceof ReviewNotificationHandler)).toBe(true);
+        expect(container.resolveAll(ReviewContentAdapter)).toHaveLength(1);
     });
 
-    it("registers neither the row provider nor the notification handler with the flag off", () => {
+    it("registers neither the row provider nor the content adapter with the flag off", () => {
         const container = createContainer(false);
 
         render(
@@ -217,34 +214,7 @@ describe("CmsWorkflows composition", () => {
         );
 
         expect(() => container.resolve(CmsReviewRowProvider)).toThrow("No registration found");
-        const handlers = container.resolveAll(WebsocketEventHandler);
-        expect(handlers.some(handler => handler instanceof ReviewNotificationHandler)).toBe(false);
-    });
-
-    it("registers the change message handler with the flag on", () => {
-        const container = createContainer(true);
-
-        render(
-            <DiContainerProvider container={container}>
-                <CmsWorkflows />
-            </DiContainerProvider>
-        );
-
-        const handlers = container.resolveAll(WebsocketEventHandler);
-        expect(handlers.some(handler => handler instanceof ReviewChangeMessageHandler)).toBe(true);
-    });
-
-    it("registers no change message handler with the flag off", () => {
-        const container = createContainer(false);
-
-        render(
-            <DiContainerProvider container={container}>
-                <CmsWorkflows />
-            </DiContainerProvider>
-        );
-
-        const handlers = container.resolveAll(WebsocketEventHandler);
-        expect(handlers.some(handler => handler instanceof ReviewChangeMessageHandler)).toBe(false);
+        expect(container.resolveAll(ReviewContentAdapter)).toHaveLength(0);
     });
 
     it("mounts the Content Reviews route and sidebar item and registers the presenter with the flag on", () => {

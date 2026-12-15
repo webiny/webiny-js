@@ -2,14 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
-import {
-    AUTHOR_NAMESPACE,
-    createAuthorEntry,
-    expectOk,
-    getAuthorModel
-} from "~tests/api/__helpers/entries.js";
+import { AUTHOR_NAMESPACE, createAuthorEntry } from "~tests/api/__helpers/entries.js";
 import {
     CMS_DELETER,
     CMS_OWN_WRITER,
@@ -24,7 +18,6 @@ import {
 } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
-import { CmsEntryReviewNamespace } from "@webiny/workflows/api/features/review/CmsEntryReviewNamespace/index.js";
 import { FakeGetFlp } from "~tests/api/__helpers/FakeGetFlp.js";
 
 const registerFakeFlp = (container: Container) => {
@@ -207,18 +200,6 @@ describe("CMS target reading and access", () => {
         });
 
         expect(await access.canRead(target!)).toBe(true);
-    });
-
-    it("resolves the review namespace of public models only (R51)", async () => {
-        const context = await createUserContext();
-        const namespaces = context.container.resolveAll(CmsEntryReviewNamespace);
-        const reviewModel = expectOk(
-            await context.container.resolve(GetModelUseCase).execute("wbyWorkflowReview")
-        );
-
-        expect(namespaces[0].resolve(await getAuthorModel(context))).toBe(AUTHOR_NAMESPACE);
-        // The workflows' own private models (and WB pages without the WB package) have none.
-        expect(namespaces[0].resolve(reviewModel)).toBeNull();
     });
 
     it("refuses a user who can read the model and entries but not the group (R72)", async () => {

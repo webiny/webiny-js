@@ -13,6 +13,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstra
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
+import { ReviewContentAdapter } from "@webiny/workflows/admin/review/content/abstractions.js";
 import { ReviewAppGateway } from "@webiny/workflows/admin/review/appGateway/abstractions.js";
 import { CmsReviewContentAdapter } from "./CmsReviewContentAdapter/abstractions.js";
 import { CmsReviewRowProvider } from "./CmsReviewRowProvider/abstractions.js";
@@ -48,6 +49,13 @@ describe("CmsReviewFeature", () => {
         expect(gateways).toHaveLength(1);
         expect(Object.getPrototypeOf(gateways[0])).toBe(CmsReviewGateway.prototype);
         expect(gateways[0].app).toBe("cms");
+    });
+
+    it("registers the content adapter once under the shared token", () => {
+        const adapters = container.resolveAll(ReviewContentAdapter);
+
+        expect(adapters).toHaveLength(1);
+        expect(adapters[0]).toBe(container.resolve(CmsReviewContentAdapter));
     });
 
     it("registers the gateway and the adapter as singletons", () => {

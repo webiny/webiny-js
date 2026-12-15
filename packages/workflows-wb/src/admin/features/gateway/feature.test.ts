@@ -6,6 +6,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { ReviewContentAdapter } from "@webiny/workflows/admin/review/content/abstractions.js";
 import { ReviewAppGateway } from "@webiny/workflows/admin/review/appGateway/abstractions.js";
 import { ReviewWidgetSource } from "@webiny/workflows/admin/review/widgetSource/abstractions.js";
 import { createFakeReviewAppGateway } from "@webiny/workflows/admin/review/testing/fakeReviewAppGateway.js";
@@ -41,6 +42,13 @@ describe("WbReviewFeature", () => {
         expect(gateways).toHaveLength(1);
         expect(Object.getPrototypeOf(gateways[0])).toBe(WbReviewGateway.prototype);
         expect(gateways[0].app).toBe("wb");
+    });
+
+    it("registers the content adapter once under the shared token", () => {
+        const adapters = container.resolveAll(ReviewContentAdapter);
+
+        expect(adapters).toHaveLength(1);
+        expect(adapters[0]).toBe(container.resolve(WbReviewContentAdapter));
     });
 
     it("registers the gateway and the adapter as singletons", () => {

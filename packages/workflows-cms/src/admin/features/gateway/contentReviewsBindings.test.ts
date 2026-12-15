@@ -24,7 +24,8 @@ const notify = vi.fn();
 
 // The leaf dependencies of Task 11's gateway and adapter (the `MainGraphQLClient` and `ModelsCache`
 // registrations its feature test also makes; here `ModelsCache` is a stub because only the handler
-// is under test) and the shared service the handler reports to.
+// is under test) and the shared services the handlers report to. The shared handlers are
+// registered once by the workflows engine, outside the app feature.
 const createContainer = (): Container => {
     const container = new Container();
     container.registerInstance(MainGraphQLClient, {
@@ -37,6 +38,8 @@ const createContainer = (): Container => {
     } as unknown as ModelsCache.Interface);
     container.registerInstance(ReviewNotificationService, { handle });
     container.registerInstance(ReviewActivity, { subscribe: vi.fn(), notify });
+    container.register(ReviewNotificationHandler);
+    container.register(ReviewChangeMessageHandler);
     return container;
 };
 

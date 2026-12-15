@@ -1,7 +1,7 @@
 import type { IncomingGenericData } from "@webiny/app-websockets/types.js";
-import type { WebsocketEventHandler } from "@webiny/app-websockets/events/abstractions.js";
-import type { IReviewContentAdapter } from "~/admin/review/content/IReviewContentAdapter.js";
-import type { ReviewNotificationService } from "~/admin/review/notifications/abstractions.js";
+import { WebsocketEventHandler } from "@webiny/app-websockets/events/abstractions.js";
+import { ReviewContentAdapter } from "~/admin/review/content/abstractions.js";
+import { ReviewNotificationService } from "~/admin/review/notifications/abstractions.js";
 import type { WorkflowsNotificationData } from "~/admin/review/notifications/abstractions.js";
 import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
@@ -10,14 +10,14 @@ interface WorkflowsNotificationMessage extends IncomingGenericData {
 }
 
 /*
- * Turns `workflows.notification` websocket messages of one app into toasts. Exported as a plain
- * class; each app subclasses it in its own file and binds the subclass to `WebsocketEventHandler`,
- * so the handler of one app ignores the namespaces of the other (R223).
+ * Turns `workflows.notification` websocket messages into toasts. Each app registers its content
+ * adapter under `ReviewContentAdapter`; messages of a namespace no adapter handles are ignored
+ * (R223).
  */
-export class ReviewNotificationHandler implements WebsocketEventHandler.Interface {
+class ReviewNotificationHandlerImpl implements WebsocketEventHandler.Interface {
     constructor(
         private service: ReviewNotificationService.Interface,
-        private adapter: IReviewContentAdapter
+        private adapters: ReviewContentAdapter.Interface[]
     ) {}
 
     async handle(event: WebsocketEventHandler.Event): Promise<void> {
@@ -32,13 +32,15 @@ export class ReviewNotificationHandler implements WebsocketEventHandler.Interfac
         if (!data || typeof data.namespace !== "string") {
             return;
         }
-        if (!this.adapter.canHandle(data.namespace)) {
+        const namespace = data.namespace;
+        const adapter = this.adapters.find(item => item.canHandle(namespace));
+        if (!adapter) {
             return;
         }
 
         // A toast must never break the event publisher: a failure is logged and dropped.
         try {
-            const url = this.adapter.getContentUrl({
+            const url = adapter.getContentUrl({
                 namespace: data.namespace,
                 targetId: data.targetId,
                 targetRevisionId: data.targetRevisionId,
@@ -50,3 +52,8 @@ export class ReviewNotificationHandler implements WebsocketEventHandler.Interfac
         }
     }
 }
+
+export const ReviewNotificationHandler = WebsocketEventHandler.createImplementation({
+    implementation: ReviewNotificationHandlerImpl,
+    dependencies: [ReviewNotificationService, [ReviewContentAdapter, { multiple: true }]]
+});

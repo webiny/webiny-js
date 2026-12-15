@@ -24,15 +24,22 @@ describe("ReviewCacheSyncHandler", () => {
         canHandle: vi.fn(),
         write: vi.fn()
     };
+    const otherWriter = {
+        canHandle: vi.fn(),
+        write: vi.fn()
+    };
 
     beforeEach(() => {
         writer.canHandle.mockReset();
         writer.write.mockReset();
         writer.canHandle.mockReturnValue(true);
+        otherWriter.canHandle.mockReset();
+        otherWriter.write.mockReset();
+        otherWriter.canHandle.mockReturnValue(false);
     });
 
     it("writes SystemWorkflow.fromReview(review) for the event target", async () => {
-        const handler = new ReviewCacheSyncHandler(writer);
+        const handler = new ReviewCacheSyncHandler([otherWriter, writer]);
 
         await handler.handle(createEvent(createReview()));
 
@@ -51,7 +58,7 @@ describe("ReviewCacheSyncHandler", () => {
     });
 
     it("writes null when the review is gone", async () => {
-        const handler = new ReviewCacheSyncHandler(writer);
+        const handler = new ReviewCacheSyncHandler([otherWriter, writer]);
 
         await handler.handle(createEvent(null));
 
@@ -62,7 +69,7 @@ describe("ReviewCacheSyncHandler", () => {
     });
 
     it("writes null for a cancelled review (the target is unlocked)", async () => {
-        const handler = new ReviewCacheSyncHandler(writer);
+        const handler = new ReviewCacheSyncHandler([otherWriter, writer]);
         const cancelled = createReview({
             state: ReviewState.Cancelled,
             isActive: false,
@@ -80,11 +87,22 @@ describe("ReviewCacheSyncHandler", () => {
 
     it("ignores a namespace the writer cannot handle", async () => {
         writer.canHandle.mockReturnValue(false);
-        const handler = new ReviewCacheSyncHandler(writer);
+        const handler = new ReviewCacheSyncHandler([otherWriter, writer]);
 
         await handler.handle(createEvent(createReview()));
 
         expect(writer.canHandle).toHaveBeenCalledWith("cms.article");
         expect(writer.write).not.toHaveBeenCalled();
+    });
+
+    it("writes through the writer that handles the namespace only", async () => {
+        const handler = new ReviewCacheSyncHandler([writer, otherWriter]);
+        writer.canHandle.mockReturnValue(false);
+        otherWriter.canHandle.mockReturnValue(true);
+
+        await handler.handle(createEvent(createReview()));
+
+        expect(writer.write).not.toHaveBeenCalled();
+        expect(otherWriter.write).toHaveBeenCalledTimes(1);
     });
 });

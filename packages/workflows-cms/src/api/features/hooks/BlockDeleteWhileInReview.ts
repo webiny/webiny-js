@@ -1,8 +1,5 @@
 import { EntryBeforeDeleteEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
-import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
-import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
-import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
-import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
+import { ReviewTargetRemovalGuard } from "@webiny/workflows/api/features/review/ReviewTargetRemovalGuard/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
@@ -11,10 +8,7 @@ import { CmsNamespace } from "~/shared/CmsNamespace.js";
  * calling `CancelCmsEntryReviewsForDelete` and repeating the action. Bound models only.
  */
 class BlockDeleteWhileInReviewImpl implements EntryBeforeDeleteEventHandler.Interface {
-    public constructor(
-        private getBoundWorkflow: GetBoundWorkflowUseCase.Interface,
-        private listTargetReviews: ListTargetReviewsUseCase.Interface
-    ) {}
+    public constructor(private removalGuard: ReviewTargetRemovalGuard.Interface) {}
 
     public async handle(event: EntryBeforeDeleteEventHandler.Event): Promise<void> {
         const { model, entry, permanent } = event.payload;
@@ -23,36 +17,18 @@ class BlockDeleteWhileInReviewImpl implements EntryBeforeDeleteEventHandler.Inte
             return;
         }
 
-        const bound = await this.getBoundWorkflow.execute({ model: namespace });
-        if (bound.isFail()) {
-            throw bound.error;
-        }
-        if (!bound.value) {
-            return;
-        }
-
-        const reviews = await this.listTargetReviews.execute({
+        const checked = await this.removalGuard.check({
             model: namespace,
-            targetId: entry.entryId,
-            state: "inProgress"
+            targetIds: [entry.entryId],
+            action: permanent ? "delete" : "trash"
         });
-        if (reviews.isFail()) {
-            throw reviews.error;
+        if (checked.isFail()) {
+            throw checked.error;
         }
-        const inProgress = reviews.value;
-        if (inProgress.length === 0) {
-            return;
-        }
-
-        throw new ReviewActiveOnTrashError({
-            model: namespace,
-            action: permanent ? "delete" : "trash",
-            reviews: inProgress.map(toBlockingReview)
-        });
     }
 }
 
 export const BlockDeleteWhileInReview = EntryBeforeDeleteEventHandler.createImplementation({
     implementation: BlockDeleteWhileInReviewImpl,
-    dependencies: [GetBoundWorkflowUseCase, ListTargetReviewsUseCase]
+    dependencies: [ReviewTargetRemovalGuard]
 });

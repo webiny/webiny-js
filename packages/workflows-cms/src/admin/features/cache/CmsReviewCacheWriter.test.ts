@@ -14,9 +14,8 @@ import { ReviewChangedEvent } from "@webiny/workflows/admin/review/events/Review
 import { ReviewChangedHandler } from "@webiny/workflows/admin/review/events/ReviewChangedHandler.js";
 import { ReviewCacheSyncHandler } from "@webiny/workflows/admin/review/cache/ReviewCacheSyncHandler.js";
 import { createReview } from "@webiny/workflows/admin/review/testing/reviewFixtures.js";
-import { CmsReviewCacheWriter as Abstraction } from "~/admin/features/cache/abstractions.js";
+import { ReviewCacheWriter as Abstraction } from "@webiny/workflows/admin/review/cache/abstractions.js";
 import { CmsReviewCacheWriter } from "~/admin/features/cache/CmsReviewCacheWriter.js";
-import { CmsReviewCacheSyncHandler } from "~/admin/features/cache/CmsReviewCacheSyncHandler.js";
 import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 import { StepState } from "@webiny/workflows/shared/review/StepState.js";
 
@@ -60,7 +59,7 @@ beforeEach(() => {
     container = new Container();
     container.register(ContentEntriesCacheProvider).inSingletonScope();
     container.register(CmsReviewCacheWriter);
-    container.register(CmsReviewCacheSyncHandler);
+    container.register(ReviewCacheSyncHandler);
 });
 
 describe("CmsReviewCacheWriter", () => {
@@ -155,19 +154,12 @@ describe("CmsReviewCacheWriter", () => {
     });
 });
 
-describe("CmsReviewCacheSyncHandler", () => {
+describe("ReviewCacheSyncHandler with the CMS writer", () => {
     function resolveHandler() {
         const handlers = container.resolveAll(ReviewChangedHandler);
         expect(handlers).toHaveLength(1);
         return handlers[0];
     }
-
-    it("is registered as a subclass of the shared handler", () => {
-        const handler = resolveHandler();
-
-        expect(handler).toBeInstanceOf(ReviewCacheSyncHandler);
-        expect(handler.constructor).not.toBe(ReviewCacheSyncHandler);
-    });
 
     it("stores SystemWorkflow.fromReview of the changed review", async () => {
         seedCache("article", [createEntry("entry-1", undefined)]);

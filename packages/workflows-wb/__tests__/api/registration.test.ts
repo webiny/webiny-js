@@ -10,7 +10,6 @@ import { ReviewTargetEditor } from "@webiny/workflows/api/features/review/Review
 import { ReviewTargetLink } from "@webiny/workflows/api/features/notifications/ReviewTargetLink/index.js";
 import { ReviewListReadFilterProvider } from "@webiny/workflows/api/features/review/ReviewListReadFilterProvider/index.js";
 import { WbPageFolderExistsService } from "~/api/features/target/WbPageFolderExistsService/index.js";
-import { CmsEntryReviewNamespace } from "@webiny/workflows/api/features/review/CmsEntryReviewNamespace/index.js";
 import { PageBeforePublishEventHandler } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
 import { PageBeforeMoveEventHandler } from "@webiny/api-website-builder/features/pages/MovePage/index.js";
 import { PageBeforeTrashEventHandler } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
@@ -20,8 +19,6 @@ import {
 } from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
 import { PageRevisionAfterDeleteEventHandler } from "@webiny/api-website-builder/features/pages/DeletePageRevision/index.js";
 import { PageRevisionBeforeDeleteEventHandler } from "@webiny/api-website-builder/features/pages/DeletePageRevision/index.js";
-import { PAGE_MODEL_ID } from "@webiny/api-website-builder/domain/page/page.model.js";
-import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { StoreWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/StoreWebsiteBuilderPageWorkflow/index.js";
 import { DeleteWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/DeleteWebsiteBuilderPageWorkflow/index.js";
@@ -78,7 +75,6 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
         ).toHaveLength(1);
         // One review list read filter per app (D1): Website Builder.
         expect(container.resolveAll(ReviewListReadFilterProvider)).toHaveLength(1);
-        expect(container.resolveAll(CmsEntryReviewNamespace)).toHaveLength(1);
         expect(
             container
                 .resolveAll(ReviewTargetLoader)
@@ -98,7 +94,7 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
         for (const abstraction of WRAPPERS) {
             expect(container.resolveAll(abstraction)).toHaveLength(0);
         }
-        // The engine's own ports, the page adapter and the page namespace are all gated.
+        // The engine's own ports, and the page adapter are all gated.
         expect(
             container
                 .resolveAll(ReviewTargetLoader)
@@ -109,14 +105,6 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
         expect(container.resolveAll(ReviewTargetFolderChain)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetEditor)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetLink)).toHaveLength(0);
-        expect(container.resolveAll(CmsEntryReviewNamespace)).toHaveLength(0);
-        const pageModel = { modelId: PAGE_MODEL_ID } as CmsModel;
-        expect(
-            container
-                .resolveAll(CmsEntryReviewNamespace)
-                .map((item: CmsEntryReviewNamespace.Interface) => item.resolve(pageModel))
-                .filter(Boolean)
-        ).toEqual([]);
         // This package's page handlers: one each, none left over without the license.
         const handlers: Abstraction<unknown>[] = [
             PageBeforePublishEventHandler,

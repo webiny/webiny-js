@@ -4,11 +4,6 @@ import type { WorkflowDraftErrors } from "~/admin/editor/model/StepFieldError.js
 import { WorkflowEditorToasts } from "~/admin/editor/toasts/abstractions.js";
 import type { DialogReviewVm } from "./abstractions.js";
 import type { SaveBannerVm } from "./abstractions.js";
-import { blockedDeleteDialog } from "./dialogs/blockedDeleteDialog.js";
-import { conflictDialog } from "./dialogs/conflictDialog.js";
-import { deleteWorkflowDialog } from "./dialogs/deleteWorkflowDialog.js";
-import { deletedDialog } from "./dialogs/deletedDialog.js";
-import { reloadWorkflowDialog } from "./dialogs/reloadWorkflowDialog.js";
 import { duplicateBannerMessage } from "./duplicateBannerMessage.js";
 import { formatAppliesTo } from "./formatAppliesTo.js";
 import { mapSaveError } from "./mapSaveError.js";
@@ -41,7 +36,6 @@ import type { WorkflowEditorStatus } from "./abstractions.js";
 import type { WorkflowHeaderVm } from "./abstractions.js";
 import type { DrawerInspectParams } from "./abstractions.js";
 import { OPTIONS_FAILURE_MESSAGE } from "./constants.js";
-import { discardChangesDialog } from "./dialogs/discardChangesDialog.js";
 import type { PendingDialog } from "./PendingDialog.js";
 import { generateAlphaNumericId } from "@webiny/utils/generateId.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
@@ -63,7 +57,7 @@ import type { WorkflowFlowVm } from "./abstractions.js";
 import { buildStepCardVm } from "./buildStepCardVm.js";
 import { getRuleErrorsFromSave } from "./getRuleErrorsFromSave.js";
 import { getStepRuleIds } from "~/admin/editor/model/getStepRuleIds.js";
-import { deleteStepDialog } from "./dialogs/deleteStepDialog.js";
+import { WorkflowEditorDialog } from "./WorkflowEditorDialog.js";
 import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
 import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
 import type { ModelPanelContext } from "~/admin/editor/presentation/modelPanel/abstractions.js";
@@ -290,7 +284,10 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         this.pending = {
-            vm: reloadWorkflowDialog({ modelName: row.name, workflowName: banner.workflowName }),
+            vm: WorkflowEditorDialog.reloadWorkflow({
+                modelName: row.name,
+                workflowName: banner.workflowName
+            }),
             action: { kind: "reloadDuplicate", workflowId: banner.workflowId }
         };
     }
@@ -308,7 +305,10 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         this.pending = {
-            vm: deleteWorkflowDialog({ workflowName: this.draft.name, modelName: row.name }),
+            vm: WorkflowEditorDialog.deleteWorkflow({
+                workflowName: this.draft.name,
+                modelName: row.name
+            }),
             action: { kind: "deleteWorkflow" }
         };
     }
@@ -348,7 +348,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             const row = this.panel.findRow(modelId);
             if (row) {
                 this.pending = {
-                    vm: discardChangesDialog(this.draft.name),
+                    vm: WorkflowEditorDialog.discardChanges(this.draft.name),
                     action: { kind: "switchModel", modelId }
                 };
             }
@@ -439,7 +439,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         this.pending = {
-            vm: deleteStepDialog(step.title),
+            vm: WorkflowEditorDialog.deleteStep(step.title),
             action: { kind: "removeStep", stepId }
         };
     }
@@ -896,7 +896,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     private async handleSaveFailure(failure: SaveFailure, token: number): Promise<void> {
         if (failure.kind === "conflict") {
             this.pending = {
-                vm: conflictDialog({
+                vm: WorkflowEditorDialog.conflict({
                     savedByName: failure.savedByName,
                     workflowName: this.draft.name
                 }),
@@ -907,7 +907,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         if (failure.kind === "notFound") {
             const row = this.panel.selectedRow;
             this.pending = {
-                vm: deletedDialog({
+                vm: WorkflowEditorDialog.deleted({
                     workflowName: this.draft.name,
                     modelName: row === null ? "" : row.name
                 }),
@@ -1129,7 +1129,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             };
         });
         this.pending = {
-            vm: blockedDeleteDialog({
+            vm: WorkflowEditorDialog.blockedDelete({
                 workflowName: this.draft.name,
                 count: blocked.count,
                 reviews,

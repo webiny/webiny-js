@@ -30,8 +30,14 @@ const setup = () => {
         getContentTypeLabel: () => null,
         renderContentTypeIcon: () => null
     };
-    const handler = new ReviewNotificationHandler(service, adapter);
-    return { handle, adapter, handler };
+    const otherAdapter: IReviewContentAdapter = {
+        canHandle: namespace => namespace.startsWith("wb."),
+        getContentUrl: vi.fn(ref => `/wb/pages?id=${ref.targetRevisionId}`),
+        getContentTypeLabel: () => null,
+        renderContentTypeIcon: () => null
+    };
+    const handler = new ReviewNotificationHandler(service, [adapter, otherAdapter]);
+    return { handle, adapter, otherAdapter, handler };
 };
 
 describe("ReviewNotificationHandler", () => {
@@ -59,17 +65,30 @@ describe("ReviewNotificationHandler", () => {
         expect(handle).not.toHaveBeenCalled();
     });
 
-    it("ignores a namespace its app cannot handle (each app ignores the other's messages)", async () => {
+    it("ignores a namespace no adapter can handle", async () => {
         const { handle, handler } = setup();
 
         await handler.handle(
             new WebsocketEvent({
                 action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION,
-                data: { ...data, namespace: "wb.page" }
+                data: { ...data, namespace: "other.page" }
             })
         );
 
         expect(handle).not.toHaveBeenCalled();
+    });
+
+    it("uses the adapter that handles the namespace", async () => {
+        const { handle, adapter, otherAdapter, handler } = setup();
+        const pageData = { ...data, namespace: "wb.page" };
+
+        await handler.handle(
+            new WebsocketEvent({ action: WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION, data: pageData })
+        );
+
+        expect(adapter.getContentUrl).not.toHaveBeenCalled();
+        expect(otherAdapter.getContentUrl).toHaveBeenCalledTimes(1);
+        expect(handle).toHaveBeenCalledWith({ data: pageData, url: "/wb/pages?id=entry-1#0002" });
     });
 
     it("passes a matching message to the service with the adapter's URL", async () => {

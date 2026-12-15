@@ -1,8 +1,5 @@
 import { PageRevisionBeforeDeleteEventHandler } from "@webiny/api-website-builder/features/pages/DeletePageRevision/index.js";
-import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
-import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
-import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
-import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
+import { ReviewTargetRemovalGuard } from "@webiny/workflows/api/features/review/ReviewTargetRemovalGuard/index.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /*
@@ -15,45 +12,24 @@ import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 class BlockPageRevisionDeleteWhileInReviewImpl
     implements PageRevisionBeforeDeleteEventHandler.Interface
 {
-    public constructor(
-        private getBoundWorkflow: GetBoundWorkflowUseCase.Interface,
-        private listTargetReviews: ListTargetReviewsUseCase.Interface
-    ) {}
+    public constructor(private removalGuard: ReviewTargetRemovalGuard.Interface) {}
 
     public async handle(event: PageRevisionBeforeDeleteEventHandler.Event): Promise<void> {
         const { page } = event.payload;
-        const bound = await this.getBoundWorkflow.execute({ model: WB_PAGE_NAMESPACE });
-        if (bound.isFail()) {
-            throw bound.error;
-        }
-        if (!bound.value) {
-            return;
-        }
-
-        const reviews = await this.listTargetReviews.execute({
+        const checked = await this.removalGuard.check({
             model: WB_PAGE_NAMESPACE,
-            targetId: page.entryId,
+            targetIds: [page.entryId],
             targetRevisionId: page.id,
-            state: "inProgress"
+            action: "delete"
         });
-        if (reviews.isFail()) {
-            throw reviews.error;
+        if (checked.isFail()) {
+            throw checked.error;
         }
-        const inProgress = reviews.value;
-        if (inProgress.length === 0) {
-            return;
-        }
-
-        throw new ReviewActiveOnTrashError({
-            model: WB_PAGE_NAMESPACE,
-            action: "delete",
-            reviews: inProgress.map(toBlockingReview)
-        });
     }
 }
 
 export const BlockPageRevisionDeleteWhileInReview =
     PageRevisionBeforeDeleteEventHandler.createImplementation({
         implementation: BlockPageRevisionDeleteWhileInReviewImpl,
-        dependencies: [GetBoundWorkflowUseCase, ListTargetReviewsUseCase]
+        dependencies: [ReviewTargetRemovalGuard]
     });

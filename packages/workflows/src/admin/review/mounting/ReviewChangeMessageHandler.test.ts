@@ -42,7 +42,7 @@ const createActivity = (): TestActivity => {
 const setup = () => {
     const activity = createActivity();
     const adapter = createAdapter("cms.");
-    const handler = new ReviewChangeMessageHandler(activity, adapter);
+    const handler = new ReviewChangeMessageHandler(activity, [adapter, createAdapter("wb.")]);
     return { activity, adapter, handler };
 };
 
@@ -74,7 +74,20 @@ describe("ReviewChangeMessageHandler", () => {
         expect(activity.notify).not.toHaveBeenCalled();
     });
 
-    it("ignores a namespace its app cannot handle (each app ignores the other's messages)", async () => {
+    it("ignores a namespace no adapter can handle", async () => {
+        const { activity, handler } = setup();
+
+        await handler.handle(
+            new WebsocketEvent({
+                action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION,
+                data: { ...data, namespace: "other.page" }
+            })
+        );
+
+        expect(activity.notify).not.toHaveBeenCalled();
+    });
+
+    it("handles a namespace the second adapter handles", async () => {
         const { activity, handler } = setup();
 
         await handler.handle(
@@ -84,7 +97,12 @@ describe("ReviewChangeMessageHandler", () => {
             })
         );
 
-        expect(activity.notify).not.toHaveBeenCalled();
+        expect(activity.notify).toHaveBeenCalledWith({
+            namespace: "wb.page",
+            source: "remote",
+            reviewId: "review-1",
+            targetRevisionId: "entry-1#0002"
+        });
     });
 
     it("signals the activity bus with a remote source and the review and revision ids (R260)", async () => {
