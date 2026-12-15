@@ -12,7 +12,7 @@ import { ReactComponent as LanguageIcon } from "@webiny/icons/language.svg";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { Routes } from "~/admin/routes.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { STATUS_TAGS } from "../../statusTag.js";
@@ -28,7 +28,7 @@ const LANGUAGE_COPIES_TEXT = "Language copies";
 const BACK_TO_LATEST_TEXT = "Back to latest";
 
 export interface EditorToolbarProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 const LanguageCopiesButton = createReactiveComponent(({ presenter }: EditorToolbarProps) => {

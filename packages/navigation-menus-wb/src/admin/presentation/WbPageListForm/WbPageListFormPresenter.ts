@@ -21,7 +21,6 @@ import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery
 import type { WbPageListSort } from "~/admin/domain/WbPageListStoredSort.js";
 import { WbPageListStoredSort } from "~/admin/domain/WbPageListStoredSort.js";
 import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
-import type { IWbPageListFormPresenter } from "./abstractions.js";
 import type { WbPageListErrors } from "./abstractions.js";
 import type { WbPageListFormVm } from "./abstractions.js";
 
@@ -30,7 +29,7 @@ const FOLDER_TYPE = "wb:page";
 const FOLDER_FIELD = "folderId";
 const ORDER_FIELD = "publishedOn";
 
-class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
+class WbPageListFormPresenterImpl implements Abstraction.Interface {
     private readonly query = new ListQueryState({
         extractFolder: true,
         matchFixed: "all",

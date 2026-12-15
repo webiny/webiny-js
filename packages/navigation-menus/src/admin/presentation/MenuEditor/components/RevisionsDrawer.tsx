@@ -15,7 +15,7 @@ import { TimeAgo } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { Routes } from "~/admin/routes.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { RevisionRow } from "../Revisions/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CURRENT_REVISION_VARIANT } from "../../statusTag.js";
@@ -35,7 +35,7 @@ const revisionTitle = (version: number): string => `Revision ${version}`;
 const confirmTitle = (version: number): string => `Delete revision ${version}?`;
 
 interface DrawerProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 interface ActionsProps extends DrawerProps {

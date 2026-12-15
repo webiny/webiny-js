@@ -1,13 +1,12 @@
 import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
 import { PendingRevisionIssues as Abstraction } from "./abstractions.js";
-import type { IPendingRevisionIssues } from "./abstractions.js";
 
 interface PendingEntry {
     revisionId: string;
     issues: NavigationMenuValidationIssue[];
 }
 
-class PendingRevisionIssuesImpl implements IPendingRevisionIssues {
+class PendingRevisionIssuesImpl implements Abstraction.Interface {
     private entry: PendingEntry | null = null;
 
     put(revisionId: string, issues: NavigationMenuValidationIssue[]): void {

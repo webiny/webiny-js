@@ -12,7 +12,7 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { CopyEditorVm } from "../CopyEditor/abstractions.js";
-import type { ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 
 import { CopyTreeFilterBar } from "./CopyTreeFilterBar.js";
@@ -58,7 +58,7 @@ const renderBar = (vm: CopyEditorVm) => {
     const presenter = { vm, setFilter: vi.fn(), selectAllShown: vi.fn() };
     render(
         <AdminUiProvider>
-            <CopyTreeFilterBar presenter={presenter as unknown as ICopyEditorPresenter} />
+            <CopyTreeFilterBar presenter={presenter as unknown as CopyEditorPresenter.Interface} />
         </AdminUiProvider>
     );
     return presenter;

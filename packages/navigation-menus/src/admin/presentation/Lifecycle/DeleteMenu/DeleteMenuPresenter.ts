@@ -6,7 +6,6 @@ import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermis
 import { DeleteMenuPresenter as Abstraction } from "./abstractions.js";
 import type { DeleteMenuOpenInput } from "./abstractions.js";
 import type { DeleteMenuVm } from "./abstractions.js";
-import type { IDeleteMenuPresenter } from "./abstractions.js";
 import type { MenuDeleteBlockedCopy } from "./abstractions.js";
 import type { MenuDeleteBlockedState } from "./abstractions.js";
 import type { MenuDeleteDialogState } from "./abstractions.js";
@@ -17,7 +16,7 @@ import { DeletedMenu } from "./DeletedMenu.js";
  * The delete dialogs of a menu: the confirm, and for an original with copies the
  * blocked dialog with each copy's own delete. The list and the editor each inject their own.
  */
-class DeleteMenuPresenterImpl implements IDeleteMenuPresenter {
+class DeleteMenuPresenterImpl implements Abstraction.Interface {
     private dialog: MenuDeleteDialogState | null = null;
     private input: DeleteMenuOpenInput | null = null;
     /** Bumped by `open` and `dispose`: a delete answering after either changes no dialog. */

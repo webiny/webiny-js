@@ -6,13 +6,13 @@ import { Dialog } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
-import type { IDuplicateMenuPresenter } from "../DuplicateMenu/abstractions.js";
+import type { DuplicateMenuPresenter } from "../DuplicateMenu/abstractions.js";
 
 const INFO =
     "Copies the original and all its language copies with their sync modes. Everything starts as a draft.";
 
 export interface DuplicateMenuDialogProps {
-    presenter: IDuplicateMenuPresenter;
+    presenter: DuplicateMenuPresenter.Interface;
     /** Called with the new group and its title after the dialog closed. */
     onDuplicated: (group: MenuGroupData, title: string) => void;
 }

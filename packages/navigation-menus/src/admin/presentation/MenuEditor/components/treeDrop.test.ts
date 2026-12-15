@@ -6,7 +6,7 @@ import type { NodeDto } from "@webiny/admin-ui";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { canDropOnRow } from "./treeDrop.js";
 import { dropIndex } from "./treeDrop.js";
 import { handleTreeDrop } from "./treeDrop.js";
@@ -50,8 +50,8 @@ const createDroppedTree = (): Row[] => [
     nodeRow("c", "0")
 ];
 
-const createPresenter = (applied: boolean): IMenuEditorPresenter =>
-    ({ moveNodeTo: vi.fn(() => applied) }) as unknown as IMenuEditorPresenter;
+const createPresenter = (applied: boolean): MenuEditorPresenter.Interface =>
+    ({ moveNodeTo: vi.fn(() => applied) }) as unknown as MenuEditorPresenter.Interface;
 
 describe("dropIndex", () => {
     it("counts only hand-made siblings before the dropped node", () => {

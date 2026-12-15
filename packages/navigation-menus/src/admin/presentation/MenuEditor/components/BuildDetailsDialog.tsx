@@ -7,7 +7,7 @@ import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { BuildLanguageLine } from "../BuildStatus/abstractions.js";
 import type { BuildLanguageState } from "../BuildStatus/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
@@ -34,7 +34,7 @@ const explanationText = (failedLabels: string[]): string =>
     )} and rebuilds the live languages.`;
 
 export interface BuildDetailsDialogProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 interface LanguageLineTextProps {

@@ -6,12 +6,11 @@ import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features
 import type { ModelOption } from "~/admin/domain/ModelOption.js";
 import { ModelListDescription } from "~/admin/domain/ModelListDescription.js";
 import { ModelOptionsPresenter as Abstraction } from "./abstractions.js";
-import type { IModelOptionsPresenter } from "./abstractions.js";
 import type { ModelOptionsVm } from "./abstractions.js";
 
 const NODE_TYPE = "cmsModel";
 
-class ModelOptionsPresenterImpl implements IModelOptionsPresenter {
+class ModelOptionsPresenterImpl implements Abstraction.Interface {
     private loading = false;
     private models: ModelOption[] = [];
     private error: string | null = null;

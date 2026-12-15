@@ -12,7 +12,7 @@ import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions.js";
 import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions.js";
 import { WbPageFormPresenterFeature } from "./feature.js";
-import type { IWbPageFormPresenter } from "./abstractions.js";
+import type { WbPageFormPresenter } from "./abstractions.js";
 
 type PagesResult = Result<WbPageOption[], DomainError>;
 
@@ -22,7 +22,7 @@ interface IDeferred {
 }
 
 interface ISetup {
-    presenter: IWbPageFormPresenter;
+    presenter: WbPageFormPresenter.Interface;
     search: ReturnType<typeof vi.fn>;
     read: ReturnType<typeof vi.fn>;
     onTargetTitle: Mock<(title: string | null) => void>;

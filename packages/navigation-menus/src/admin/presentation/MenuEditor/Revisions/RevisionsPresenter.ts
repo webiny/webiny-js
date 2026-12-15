@@ -8,7 +8,6 @@ import type { MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
-import type { IRevisionsPresenter } from "./abstractions.js";
 import type { RevisionRow } from "./abstractions.js";
 import type { RevisionsVm } from "./abstractions.js";
 import { RevisionRowStatus } from "./RevisionRowStatus.js";
@@ -20,7 +19,7 @@ const DELETE_PERMISSION_REASON = "You are not allowed to delete menu revisions."
 const DELETE_LIVE_REASON = "The live revision can't be deleted.";
 const DELETE_CURRENT_REASON = "You're editing this revision.";
 
-class RevisionsPresenterImpl implements IRevisionsPresenter {
+class RevisionsPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
     private open = false;
     private loading = false;

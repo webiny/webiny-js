@@ -12,7 +12,7 @@ import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { AddNodeDialogState } from "../abstractions.js";
 import type { EditorNodeType } from "../abstractions.js";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import { groupNodeTypes } from "../nodeTypeGroups.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
@@ -25,12 +25,12 @@ const listLimitText = (count: number): string =>
     `Unavailable: this menu has ${count} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
 
 export interface AddNodeDialogProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     dialog: AddNodeDialogState;
 }
 
 interface NodeTypeItemProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
     dialog: AddNodeDialogState;
     nodeType: EditorNodeType;
 }

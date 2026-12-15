@@ -6,7 +6,7 @@ import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as SiteWideIcon } from "@webiny/icons/table_chart.svg";
-import type { INavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "../abstractions.js";
 import { SettingsScopeItemTexts } from "../SettingsScopeItemTexts.js";
 
 const HEADER_TITLE = "Applies to";
@@ -15,7 +15,7 @@ const SITE_WIDE_DESCRIPTION = "Default for every language";
 const PRIORITY_TEXT = "The most specific wins: node, then menu, then language, then site-wide.";
 
 export interface SettingsScopeListProps {
-    presenter: INavigationSettingsPresenter;
+    presenter: NavigationSettingsPresenter.Interface;
 }
 
 /** Site-wide and the languages, each with "<n> set", and the note on which value wins. */

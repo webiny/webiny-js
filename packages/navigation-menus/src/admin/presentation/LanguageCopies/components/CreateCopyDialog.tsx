@@ -9,12 +9,12 @@ import { Text } from "@webiny/admin-ui";
 import { useToast } from "@webiny/admin-ui";
 import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import type { ILanguageCopiesPresenter } from "../abstractions.js";
+import type { LanguageCopiesPresenter } from "../abstractions.js";
 
 const NO_LANGUAGES = "There are no other languages to copy into.";
 
 export interface CreateCopyDialogProps {
-    presenter: ILanguageCopiesPresenter;
+    presenter: LanguageCopiesPresenter.Interface;
 }
 
 export const CreateCopyDialog = createReactiveComponent(({ presenter }: CreateCopyDialogProps) => {

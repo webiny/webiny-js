@@ -6,7 +6,7 @@ import { Tag } from "@webiny/admin-ui";
 import { Tooltip } from "@webiny/admin-ui";
 import type { ButtonProps } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
@@ -40,7 +40,7 @@ const REBUILD_VARIANTS: Record<TagKind, ButtonProps["variant"] | null> = {
 };
 
 export interface BuildStatusControlProps {
-    presenter: IMenuEditorPresenter;
+    presenter: MenuEditorPresenter.Interface;
 }
 
 interface BuildActionProps {

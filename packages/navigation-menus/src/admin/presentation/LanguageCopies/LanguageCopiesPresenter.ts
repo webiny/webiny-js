@@ -20,10 +20,6 @@ import { SHARED_REASONS } from "../sharedReasons.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
 import type { CopyLineVm } from "./abstractions.js";
 import type { CopyRootVm } from "./abstractions.js";
-import type { ILanguageCopiesPresenter } from "./abstractions.js";
-import type { LanguageCopiesListener } from "./abstractions.js";
-import type { LanguageCopiesOpenInput } from "./abstractions.js";
-import type { LanguageCopiesVm } from "./abstractions.js";
 import { CopyLine } from "./CopyLine.js";
 import type { CopyLineAction } from "./CopyLine.js";
 import type { SourceChangesState } from "./CopyLine.js";
@@ -50,10 +46,10 @@ interface CopyWritePatch {
  * else runs only on the user's request. An answer for a drawer that closed or opened another
  * menu meanwhile is dropped.
  */
-class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
+class LanguageCopiesPresenterImpl implements Abstraction.Interface {
     private isOpen = false;
     private menuId: string | null = null;
-    private listener: LanguageCopiesListener | null = null;
+    private listener: Abstraction.Listener | null = null;
     private loading = false;
     private loadError: string | null = null;
     private data: MenuCopiesData | null = null;
@@ -129,7 +125,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         });
     }
 
-    get vm(): LanguageCopiesVm {
+    get vm(): Abstraction.ViewModel {
         const form = this.createForm;
         return {
             open: this.isOpen,
@@ -142,7 +138,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         };
     }
 
-    open(input: LanguageCopiesOpenInput): void {
+    open(input: Abstraction.OpenInput): void {
         this.reset();
         this.session++;
         this.isOpen = true;
@@ -442,7 +438,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
     private async copyDetached(
         menuId: string,
         session: number,
-        listener: LanguageCopiesListener | null
+        listener: Abstraction.Listener | null
     ): Promise<void> {
         if (session === this.session) {
             await this.read(false);

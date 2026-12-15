@@ -11,7 +11,7 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "../abstractions.js";
 import type { BuildStatusVm } from "../BuildStatus/abstractions.js";
 import { BuildDetailsDialog } from "./BuildDetailsDialog.js";
 
@@ -38,7 +38,7 @@ const createVm = (overrides: Partial<BuildStatusVm> = {}): BuildStatusVm => ({
 const renderDialog = (vm: BuildStatusVm): void => {
     const presenter = {
         build: { vm, closeDetails: vi.fn(), rebuild: vi.fn() }
-    } as unknown as IMenuEditorPresenter;
+    } as unknown as MenuEditorPresenter.Interface;
     render(
         <AdminUiProvider>
             <BuildDetailsDialog presenter={presenter} />

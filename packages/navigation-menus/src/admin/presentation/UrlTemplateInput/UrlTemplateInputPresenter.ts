@@ -6,7 +6,6 @@ import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
 import { ListSettingPlaceholdersUseCase } from "~/admin/features/ListSettingPlaceholders/abstractions.js";
 import { PreviewSettingUseCase } from "~/admin/features/PreviewSetting/abstractions.js";
 import { UrlTemplateInputPresenter as Abstraction } from "./abstractions.js";
-import type { IUrlTemplateInputPresenter } from "./abstractions.js";
 import type { UrlTemplateInputInit } from "./abstractions.js";
 import type { UrlTemplateInputVm } from "./abstractions.js";
 import { PlaceholderToken } from "./PlaceholderToken.js";
@@ -22,7 +21,7 @@ const DEBOUNCE_MS = 600;
 
 type Context = Record<string, unknown> | null;
 
-class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
+class UrlTemplateInputPresenterImpl implements Abstraction.Interface {
     private settingKey = "";
     private value = "";
     private context: Context = null;

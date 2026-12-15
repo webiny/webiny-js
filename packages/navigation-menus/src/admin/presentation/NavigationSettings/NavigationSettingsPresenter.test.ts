@@ -27,7 +27,6 @@ import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigati
 import type { SettingRowVm } from "../Settings/SettingRowVm.js";
 import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
-import type { INavigationSettingsPresenter } from "./abstractions.js";
 import type { SettingsNotifier } from "./abstractions.js";
 import { NavigationSettingsPresenter } from "./NavigationSettingsPresenter.js";
 
@@ -98,14 +97,14 @@ const issue = (path: string, message = `Bad ${path}`): NavigationMenuValidationI
     message
 });
 
-const shapeScopes = (presenter: INavigationSettingsPresenter): IScopeShape[] =>
+const shapeScopes = (presenter: Abstraction.Interface): IScopeShape[] =>
     presenter.vm.scopes.map(scope => ({
         id: scope.id,
         label: scope.label,
         setCount: scope.setCount
     }));
 
-const findRow = (presenter: INavigationSettingsPresenter, key: string): SettingRowVm => {
+const findRow = (presenter: Abstraction.Interface, key: string): SettingRowVm => {
     for (const section of presenter.vm.sections) {
         const plain = section.rows.find(row => row.key === key);
         if (plain) {
@@ -135,7 +134,7 @@ const MODELS = [
     { value: "author", label: "Author" }
 ];
 
-const cmsSection = (presenter: INavigationSettingsPresenter): SettingsSectionVm => {
+const cmsSection = (presenter: Abstraction.Interface): SettingsSectionVm => {
     const section = presenter.vm.sections.find(item => item.title === "CMS");
     if (!section) {
         throw new Error("No CMS section.");
@@ -143,11 +142,11 @@ const cmsSection = (presenter: INavigationSettingsPresenter): SettingsSectionVm 
     return section;
 };
 
-const itemKeys = (presenter: INavigationSettingsPresenter): string[] =>
+const itemKeys = (presenter: Abstraction.Interface): string[] =>
     cmsSection(presenter).segmentGroups.flatMap(group => group.items.map(item => item.key));
 
 describe("NavigationSettingsPresenter", () => {
-    let presenter: INavigationSettingsPresenter;
+    let presenter: Abstraction.Interface;
     let loadSettings: Mock;
     let updateSettings: Mock;
     let getCodeChanges: Mock;

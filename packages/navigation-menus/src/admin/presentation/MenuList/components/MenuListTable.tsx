@@ -7,7 +7,7 @@ import { Text } from "@webiny/admin-ui";
 import type { DataTableColumns } from "@webiny/admin-ui";
 import type { OnDataTableExpandedChange } from "@webiny/admin-ui";
 import { useListViewTableProps } from "@webiny/app-admin/components/ListView/index.js";
-import type { IMenuListPresenter } from "../abstractions.js";
+import type { MenuListPresenter } from "../abstractions.js";
 import type { MenuListRow } from "../abstractions.js";
 import { MenuStatusCell } from "./MenuStatusCell.js";
 import { MenuBuildCell } from "./MenuBuildCell.js";
@@ -36,7 +36,7 @@ const TitleCell = ({ row }: TitleCellProps) => {
 };
 
 export interface MenuListTableProps {
-    presenter: IMenuListPresenter;
+    presenter: MenuListPresenter.Interface;
 }
 
 /** Roots with their copies as sub-rows (`getSubRows`), expanded state held by the presenter. */
