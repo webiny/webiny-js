@@ -246,11 +246,14 @@ export type {
 } from "./features/formModel/abstractions.js";
 export {
     FormView,
-    FormViewRenderersProvider,
     LayoutNodeRenderer,
     useFormViewRenderers
 } from "./features/formModel/FormView.js";
 export { FormErrors } from "./features/formModel/FormErrors.js";
+export { FormOpenStateContext, useOpenState } from "./features/formModel/FormOpenState.js";
+export type { IFormOpenState, IOpenStateKey } from "./features/formModel/FormOpenState.js";
+export { ListItemFrame } from "./features/formModel/ListSlots.js";
+export type { ListItemFrameProps } from "./features/formModel/ListSlots.js";
 export { FormLayoutTree } from "./features/formModel/layoutTree/FormLayoutTree.js";
 export { LayoutTreeFeature } from "./features/formModel/layoutTree/feature.js";
 export { LayoutTree } from "./features/formModel/layoutTree/LayoutTree.js";

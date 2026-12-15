@@ -1,3 +1,4 @@
+import React from "react";
 import { makeDecoratable } from "@webiny/react-composition";
 import type { IObjectFieldVM } from "./abstractions.js";
 
@@ -27,5 +28,23 @@ export const ListAfterItems = makeDecoratable(
     "FormListAfterItems",
     (_props: ListAfterItemsProps) => {
         return null;
+    }
+);
+
+export interface ListItemFrameProps {
+    field: IObjectFieldVM;
+    index: number;
+    children?: React.ReactNode;
+}
+
+/**
+ * Around each item of an object or dynamic zone list. It renders the item unchanged here: other
+ * apps decorate it to put something before or around the whole item, like the CMS does to line up
+ * the items of two revisions.
+ */
+export const ListItemFrame = makeDecoratable(
+    "FormListItemFrame",
+    ({ children }: ListItemFrameProps) => {
+        return <>{children}</>;
     }
 );

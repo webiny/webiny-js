@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useOpenState } from "~/features/formModel/FormOpenState.js";
 import { observer } from "mobx-react-lite";
 import { Accordion, Button, Tooltip, useToast } from "@webiny/admin-ui";
 import { useFeature, useContainer } from "@webiny/app";
@@ -22,7 +23,7 @@ import {
 } from "./abstractions.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
 import { Separator } from "@webiny/admin-ui";
-import { ListAfterItems, ListItemMeta } from "~/features/formModel/ListSlots.js";
+import { ListAfterItems, ListItemFrame, ListItemMeta } from "~/features/formModel/ListSlots.js";
 
 interface MultiValueDynamicZoneProps {
     field: IObjectFieldVM;
@@ -49,7 +50,7 @@ export const MultiValueDynamicZone = observer(
         // Force the DZ list container open when a focus request lands anywhere
         // in its subtree, so "jump to field" can cascade through collapsed levels.
         const focusInside = hasSubtreeFocusRequest(field.items.flatMap(i => i.fields));
-        const [containerOpen, setContainerOpen] = useState(true);
+        const [containerOpen, setContainerOpen] = useOpenState({ field, part: "container" }, true);
         useEffect(() => {
             if (focusInside) {
                 setContainerOpen(true);
@@ -179,7 +180,7 @@ const TemplatedListItem = observer(
 
         // Force this item open when a focus request lands anywhere in its subtree.
         const focusInside = hasSubtreeFocusRequest(item.fields);
-        const [open, setOpen] = useState(false);
+        const [open, setOpen] = useOpenState({ field, part: "item", index }, false);
         useEffect(() => {
             if (focusInside) {
                 setOpen(true);
@@ -224,34 +225,36 @@ const TemplatedListItem = observer(
         );
 
         return (
-            <div
-                ref={sortable.ref}
-                data-sortable-item=""
-                className={"relative"}
-                style={{ opacity: sortable.isDragging ? 0.4 : 1 }}
-            >
-                {sortable.closestEdge === "top" && (
-                    <DropIndicator position={"top"} isFirst={index === 0} />
-                )}
-                <Accordion.Item
-                    title={
-                        <span className={"flex items-center gap-sm"}>
-                            {title}
-                            <ListItemMeta field={field} index={index} />
-                        </span>
-                    }
-                    actions={disabled ? null : actions}
-                    open={open}
-                    onOpenChange={setOpen}
-                    draggable={!disabled}
-                    dragHandleRef={sortable.handleRef}
+            <ListItemFrame field={field} index={index}>
+                <div
+                    ref={sortable.ref}
+                    data-sortable-item=""
+                    className={"relative"}
+                    style={{ opacity: sortable.isDragging ? 0.4 : 1 }}
                 >
-                    <NestedLayout layout={item.layout} />
-                </Accordion.Item>
-                {sortable.closestEdge === "bottom" && (
-                    <DropIndicator position={"bottom"} isLast={index === total - 1} />
-                )}
-            </div>
+                    {sortable.closestEdge === "top" && (
+                        <DropIndicator position={"top"} isFirst={index === 0} />
+                    )}
+                    <Accordion.Item
+                        title={
+                            <span className={"flex items-center gap-sm"}>
+                                {title}
+                                <ListItemMeta field={field} index={index} />
+                            </span>
+                        }
+                        actions={disabled ? null : actions}
+                        open={open}
+                        onOpenChange={setOpen}
+                        draggable={!disabled}
+                        dragHandleRef={sortable.handleRef}
+                    >
+                        <NestedLayout layout={item.layout} />
+                    </Accordion.Item>
+                    {sortable.closestEdge === "bottom" && (
+                        <DropIndicator position={"bottom"} isLast={index === total - 1} />
+                    )}
+                </div>
+            </ListItemFrame>
         );
     }
 );

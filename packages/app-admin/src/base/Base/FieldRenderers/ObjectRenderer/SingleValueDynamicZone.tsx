@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useOpenState } from "~/features/formModel/FormOpenState.js";
 import { observer } from "mobx-react-lite";
 import { Accordion, Button, Tooltip, useToast } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
@@ -30,8 +31,8 @@ export const SingleValueDynamicZone = observer(
         // when a focus request lands anywhere in the subtree, so "jump to
         // field" can cascade through collapsed levels.
         const focusInside = hasSubtreeFocusRequest(field.fields);
-        const [containerOpen, setContainerOpen] = useState(true);
-        const [templateOpen, setTemplateOpen] = useState(false);
+        const [containerOpen, setContainerOpen] = useOpenState({ field, part: "container" }, true);
+        const [templateOpen, setTemplateOpen] = useOpenState({ field, part: "template" }, false);
         useEffect(() => {
             if (focusInside) {
                 setContainerOpen(true);

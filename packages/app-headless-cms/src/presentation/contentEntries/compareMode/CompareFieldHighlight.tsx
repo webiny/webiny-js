@@ -15,6 +15,8 @@ import { CompareModeFeature } from "./feature.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
 import { diffWords } from "./changes/wordDiff.js";
+import { Anchor } from "./align/Anchor.js";
+import { ViewedToggle } from "./ViewedToggle.js";
 import type { IWordDiffPart } from "./changes/wordDiff.js";
 
 interface WrapperProps {
@@ -49,26 +51,29 @@ const changeIdsAt = (context: ICompareHighlightContext, path: string): string | 
 /** Field types whose old value the baseline shows as text, with the removed words marked. */
 const TEXT_TYPES = ["text", "long-text"];
 
-/** "Restore v1" on an edited field of the open revision. */
-const RestoreButton = ({ context, path }: { context: ICompareHighlightContext; path: string }) => {
+/** "Viewed" and "Restore v1" under an edited field of the open revision. */
+const FieldActions = ({ context, path }: { context: ICompareHighlightContext; path: string }) => {
     const { presenter } = useFeature(CompareModeFeature);
     if (context.side !== "current" || context.diff.current.get(path) !== "changed") {
         return null;
     }
     const change = context.diff.changes.find(item => item.currentPath === path);
-    if (!change || !presenter.canRestore(change)) {
+    if (!change) {
         return null;
     }
     return (
-        <div className={"mt-xs flex justify-end"}>
-            <Button
-                variant={"ghost"}
-                size={"sm"}
-                icon={<RestoreIcon />}
-                text={`Restore ${context.baselineLabel || "baseline"}`}
-                onClick={() => presenter.restore(change.id)}
-                data-testid={"cms.compare.restore-field"}
-            />
+        <div className={"mt-xs flex items-center justify-end gap-sm"}>
+            <ViewedToggle change={change} />
+            {presenter.canRestore(change) ? (
+                <Button
+                    variant={"ghost"}
+                    size={"sm"}
+                    icon={<RestoreIcon />}
+                    text={`Restore ${context.baselineLabel || "baseline"}`}
+                    onClick={() => presenter.restore(change.id)}
+                    data-testid={"cms.compare.restore-field"}
+                />
+            ) : null}
         </div>
     );
 };
@@ -172,13 +177,15 @@ const MarkedText = ({ label, text, side, onEdit }: MarkedTextProps) => {
 };
 
 /**
- * Marks a field that changed, inside a `CompareHighlightProvider`, on either side of compare mode.
- * A changed field gets a bar on its left in the colour of the change. The field of the change last
- * gone to gets a light grey row. An edited text field shows its value as text with the words only
- * that side has marked: removed words on the baseline, added words on the open revision. A click
- * on the open revision's text puts the input back. An edited field there also gets a button that
- * restores it. With
- * "Changed" on, a field with no change at, inside or around it is not rendered.
+ * Marks a field on either side of compare mode, inside a `CompareHighlightProvider`. Every field
+ * is an anchor the two sides line up at.
+ *
+ * A changed field gets a bar on its left in the colour of the change, grey once it is viewed. The
+ * field of the change last gone to gets a light grey row. An edited text field shows its value as
+ * text with the words only that side has marked: removed words on the baseline, added words on
+ * the open revision. A click on the open revision's text puts the input back. A changed field
+ * there also gets "Viewed" and a button that restores it. With "Changed" on, a field with no
+ * change at, inside or around it is not rendered.
  */
 export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original => {
     return createReactiveComponent(function CompareFieldHighlightWrapper(props: WrapperProps) {
@@ -202,44 +209,50 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
 
         const change = context.diff.changeAt(context.side, path);
         const active = context.activePath === path;
+        const anchor = context.anchorKey(path);
         if (!change && !active) {
-            return <Original {...props} />;
+            return (
+                <Anchor anchor={anchor}>
+                    <Original {...props} />
+                </Anchor>
+            );
         }
 
         const marked = editing ? null : markedText(context, path);
 
         return (
-            <div
-                ref={ref}
-                className={cn(
-                    "relative -mx-sm rounded-md px-sm py-xs",
-                    active && "bg-neutral-light"
-                )}
-                data-compare-change={change ?? "none"}
-                data-compare-change-ids={changeIdsAt(context, path)}
-                data-compare-active={active || undefined}
-            >
-                {change ? (
-                    <div
-                        aria-hidden={true}
-                        className={cn(
-                            "absolute top-xs bottom-xs left-[-4px] w-[3px] rounded-full",
-                            context.isViewedAt?.(path) ? "bg-neutral-muted" : BAR_CLASSES[change]
-                        )}
-                    />
-                ) : null}
-                {marked ? (
-                    <MarkedText
-                        label={props.field.label}
-                        text={marked}
-                        side={context.side}
-                        onEdit={context.side === "current" ? () => setEditing(true) : undefined}
-                    />
-                ) : (
-                    <Original {...props} />
-                )}
-                <RestoreButton context={context} path={path} />
-            </div>
+            <Anchor anchor={anchor} data-compare-change-ids={changeIdsAt(context, path)}>
+                <div
+                    ref={ref}
+                    className={cn(
+                        "relative -mx-sm rounded-md px-sm py-xs",
+                        active && "bg-neutral-light"
+                    )}
+                    data-compare-change={change ?? "none"}
+                    data-compare-active={active || undefined}
+                >
+                    {change ? (
+                        <div
+                            aria-hidden={true}
+                            className={cn(
+                                "absolute top-xs bottom-xs left-[-4px] w-[3px] rounded-full",
+                                context.isViewedAt(path) ? "bg-neutral-muted" : BAR_CLASSES[change]
+                            )}
+                        />
+                    ) : null}
+                    {marked ? (
+                        <MarkedText
+                            label={props.field.label}
+                            text={marked}
+                            side={context.side}
+                            onEdit={context.side === "current" ? () => setEditing(true) : undefined}
+                        />
+                    ) : (
+                        <Original {...props} />
+                    )}
+                    <FieldActions context={context} path={path} />
+                </div>
+            </Anchor>
         );
     });
 });

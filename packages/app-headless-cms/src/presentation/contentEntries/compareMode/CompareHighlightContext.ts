@@ -18,7 +18,11 @@ export interface ICompareHighlightContext {
     /** The baseline revision, as "v1". */
     baselineLabel: string;
     /** True when the change at the field is marked as viewed. It gets a grey bar. */
-    isViewedAt?: (path: string) => boolean;
+    isViewedAt: (path: string) => boolean;
+    /** The key a field or list item of this side lines up at with the other side. */
+    anchorKey: (path: string) => string;
+    /** The values of each side, as the forms have them now. */
+    values: (side: EntryDiffSide) => Record<string, unknown>;
 }
 
 export const CompareHighlightContext = createContext<ICompareHighlightContext | null>(null);

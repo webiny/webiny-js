@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useOpenState } from "~/features/formModel/FormOpenState.js";
 import { observer } from "mobx-react-lite";
 import { Accordion, Button, IconButton } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
@@ -12,7 +13,7 @@ import { LayoutNodeRenderer } from "~/features/formModel/FormView.js";
 import { resolveItemTitle, resolveItemDescription } from "./resolveItemTitle.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
 import type { IObjectFieldVM } from "~/features/formModel/index.js";
-import { ListItemMeta } from "~/features/formModel/ListSlots.js";
+import { ListItemFrame, ListItemMeta } from "~/features/formModel/ListSlots.js";
 
 export const NestedLayout = observer(({ layout }: { layout: LayoutNodeVM[] }) => {
     return (
@@ -54,7 +55,7 @@ export const ListItemRenderer = observer(
         disabled,
         sortable
     }: ListItemRendererProps) => {
-        const [open, setOpen] = useState(false);
+        const [open, setOpen] = useOpenState({ field, part: "item", index }, false);
         const formatters = useFieldValueFormatters();
         const hasFocusRequest = hasSubtreeFocusRequest(item.fields);
 
@@ -133,10 +134,16 @@ export const ListItemRenderer = observer(
         );
 
         if (!sortable) {
-            return accordion;
+            return field ? (
+                <ListItemFrame field={field} index={index}>
+                    {accordion}
+                </ListItemFrame>
+            ) : (
+                accordion
+            );
         }
 
-        return (
+        const sortableItem = (
             <div
                 ref={sortable.ref}
                 data-sortable-item=""
@@ -151,6 +158,13 @@ export const ListItemRenderer = observer(
                     <DropIndicator position={"bottom"} isLast={index === total - 1} />
                 )}
             </div>
+        );
+        return field ? (
+            <ListItemFrame field={field} index={index}>
+                {sortableItem}
+            </ListItemFrame>
+        ) : (
+            sortableItem
         );
     }
 );

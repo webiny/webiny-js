@@ -5,7 +5,6 @@ import { useState } from "react";
 import { reaction } from "mobx";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { FormErrors } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
@@ -20,7 +19,7 @@ import type { CmsContentEntryRevision } from "~/types.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { CompareModeFeature } from "./feature.js";
 import { CompareModePanelActions } from "./CompareModePanelActions.js";
-import { CompareSections } from "./sections/CompareSections.js";
+import { CompareForms } from "./CompareForms.js";
 import { OverviewRuler } from "./OverviewRuler.js";
 import type { CompareModePresenter } from "./abstractions.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
@@ -256,7 +255,6 @@ const CompareBody = createReactiveComponent(() => {
     const formPresenter = useContentEntryFormPresenter();
     const { vm } = presenter;
     const currentForm = formPresenter.vm.form;
-    const meta = formPresenter.vm.entry?.meta;
 
     let content: React.ReactNode;
     if (vm.error) {
@@ -272,13 +270,12 @@ const CompareBody = createReactiveComponent(() => {
     } else {
         content = (
             <>
-                <FormErrors form={currentForm} className={"mb-md"} />
                 {!vm.diff.hasChanges ? (
                     <Text size={"sm"} className={"mb-md block text-neutral-muted"}>
                         The revisions have the same values.
                     </Text>
                 ) : null}
-                <CompareSections
+                <CompareForms
                     diff={vm.diff}
                     baselineForm={vm.baselineForm}
                     currentForm={currentForm}
@@ -286,7 +283,6 @@ const CompareBody = createReactiveComponent(() => {
                     activePath={vm.activePath}
                     activeBaselinePath={vm.activeBaselinePath}
                     baselineLabel={baselineLabel(vm)}
-                    currentLabel={meta ? `v${meta.version}` : ""}
                 />
             </>
         );
@@ -313,9 +309,9 @@ interface CompareViewProps {
 }
 
 /**
- * The editor's form area. While compare mode is on, it shows both revisions in one scrolling
- * column of cards, the baseline read-only on the left and the open revision on the right, with a
- * toolbar over them. While it is off, it shows the form alone.
+ * The editor's form area. While compare mode is on, it shows both revisions as the editor renders
+ * them, in one scroll: the baseline read-only on the left and the open revision on the right, with
+ * a toolbar over them. While it is off, it shows the form alone.
  */
 export const CompareView = createReactiveComponent(({ children, className }: CompareViewProps) => {
     const { presenter } = useFeature(CompareModeFeature);
