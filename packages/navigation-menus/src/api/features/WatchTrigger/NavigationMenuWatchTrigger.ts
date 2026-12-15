@@ -62,9 +62,8 @@ class NavigationMenuWatchTriggerImpl implements WatchTriggerAbstraction.Interfac
             if (groupIds.size === 0) {
                 return;
             }
-            const triggered = await this.triggerGroupBuild.execute({
-                groupKeys: Array.from(groupIds)
-            });
+            const groupKeys = Array.from(groupIds);
+            const triggered = await this.triggerGroupBuild.execute({ groupKeys });
             if (triggered.isFail()) {
                 this.logger.error(
                     { error: triggered.error },

@@ -40,7 +40,7 @@ export class SettingsSections {
         const plain = fields.filter(field => !field.key.includes(WILDCARD));
         const wildcard = fields.filter(field => field.key.includes(WILDCARD));
         const allPrefixes = wildcard.map(field => SettingsSections.prefixOf(field));
-        const prefixes = Array.from(new Set(allPrefixes));
+        const prefixes = [...new Set(allPrefixes)];
         const segmentGroups = prefixes.map(prefix => {
             const own = wildcard.filter(field => SettingsSections.prefixOf(field) === prefix);
             return this.segmentGroup(title, prefix, own);

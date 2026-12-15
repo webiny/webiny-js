@@ -119,7 +119,8 @@ export class NodeFieldBuilder implements INodeFieldsBuilder {
 
     public getLayout(): string[][] {
         if (!this.layoutRows) {
-            return Array.from(this.definitions.keys()).map(fieldId => [fieldId]);
+            const fieldIds = Array.from(this.definitions.keys());
+            return fieldIds.map(fieldId => [fieldId]);
         }
         for (const row of this.layoutRows) {
             for (const fieldId of row) {

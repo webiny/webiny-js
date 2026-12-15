@@ -230,12 +230,15 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
     }
 
     private static output(status: IStatus, progress: IProgress): SyncGroupCopiesAbstraction.Output {
+        const published = Array.from(progress.publishedById.values());
+        const latest = Array.from(progress.latestById.values());
+        const states = Array.from(progress.statesById.values());
         return {
             status,
-            published: Array.from(progress.publishedById.values()),
+            published,
             publishedMenuIds: progress.publishedMenuIds,
-            latest: Array.from(progress.latestById.values()),
-            states: Array.from(progress.statesById.values())
+            latest,
+            states
         };
     }
 }
