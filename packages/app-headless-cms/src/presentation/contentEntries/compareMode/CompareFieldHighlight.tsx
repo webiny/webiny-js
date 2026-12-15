@@ -1,4 +1,7 @@
 import React from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
@@ -25,6 +28,11 @@ const BAR_CLASSES: Record<EntryDiffKind, string> = {
     added: "bg-success",
     removed: "bg-destructive",
     moved: "bg-neutral-strong"
+};
+
+/** A red line under a removed word, drawn inside it so it does not shift the text. */
+const REMOVED_UNDERLINE: React.CSSProperties = {
+    boxShadow: "inset 0 -2px 0 var(--border-color-destructive-default)"
 };
 
 /** Field types whose old value the baseline shows as text, with the removed words marked. */
@@ -55,57 +63,98 @@ const RestoreButton = ({ context, path }: { context: ICompareHighlightContext; p
 };
 
 interface IMarkedText {
-    /** The baseline text in parts: kept words, and words the open revision no longer has. */
+    /**
+     * The text in parts. On the baseline: kept words and words the open revision no longer has.
+     * On the open revision: kept words and words it added.
+     */
     parts: IWordDiffPart[];
     empty: boolean;
 }
 
 /**
- * The baseline value of an edited text field, with the words the open revision no longer has
- * marked. `null` when the field is not an edited text field of the baseline.
+ * The value of an edited text field on one side, with the words only that side has marked.
+ * `null` when the field is not an edited text field on that side.
  */
-const markedBaselineText = (
-    context: ICompareHighlightContext,
-    path: string
-): IMarkedText | null => {
-    if (context.side !== "baseline" || context.diff.baseline.get(path) !== "changed") {
+const markedText = (context: ICompareHighlightContext, path: string): IMarkedText | null => {
+    const { side, diff } = context;
+    if (diff[side].get(path) !== "changed") {
         return null;
     }
-    const change = context.diff.changes.find(item => item.baselinePath === path);
+    const change = diff.changes.find(item => {
+        return (side === "baseline" ? item.baselinePath : item.currentPath) === path;
+    });
     if (!change || !TEXT_TYPES.includes(change.field.type) || change.field.list) {
         return null;
     }
     const before = typeof change.baselineValue === "string" ? change.baselineValue : "";
     const after = typeof change.currentValue === "string" ? change.currentValue : "";
-    const parts = diffWords(before, after).filter(part => part.kind !== "added");
-    return { parts, empty: before === "" };
+    const hidden = side === "baseline" ? "added" : "removed";
+    const parts = diffWords(before, after).filter(part => part.kind !== hidden);
+    return { parts, empty: (side === "baseline" ? before : after) === "" };
 };
 
-/** The baseline's old text, read-only, in place of the field's input. */
-const MarkedText = ({ label, text }: { label?: string; text: IMarkedText }) => {
+interface MarkedTextProps {
+    label?: string;
+    text: IMarkedText;
+    side: ICompareHighlightContext["side"];
+    /** On the open revision, a click puts the field's input in place of the text. */
+    onEdit?: () => void;
+}
+
+/**
+ * A changed text field's value as text, in place of its input. The baseline shows it grey, with
+ * the removed words underlined in red. The open revision shows it in an input's border, with the
+ * added words in green.
+ */
+const MarkedText = ({ label, text, side, onEdit }: MarkedTextProps) => {
+    const baseline = side === "baseline";
     return (
-        <div data-compare-marked-text={true}>
+        <div data-compare-marked-text={side}>
             <Text as={"div"} size={"sm"} className={"mb-xs font-semibold text-neutral-primary"}>
                 {label}
             </Text>
             <div
-                className={
-                    "min-h-[38px] whitespace-pre-wrap rounded-md border-sm border-neutral-muted bg-neutral-light px-sm-extra py-xs-plus text-md text-neutral-primary"
-                }
+                role={onEdit ? "button" : undefined}
+                tabIndex={onEdit ? 0 : undefined}
+                onClick={onEdit}
+                onKeyDown={event => {
+                    if (onEdit && (event.key === "Enter" || event.key === " ")) {
+                        event.preventDefault();
+                        onEdit();
+                    }
+                }}
+                className={cn(
+                    "min-h-[38px] whitespace-pre-wrap rounded-md px-sm-extra py-xs-plus text-md",
+                    baseline
+                        ? "bg-neutral-disabled text-neutral-strong"
+                        : "cursor-text border-sm border-neutral-muted bg-neutral-base text-neutral-primary"
+                )}
             >
                 {text.empty ? <span className={"text-neutral-muted"}>(empty)</span> : null}
-                {text.parts.map((part, index) =>
-                    part.kind === "removed" ? (
-                        <del
-                            key={index}
-                            className={"rounded-xs bg-destructive-subtle decoration-destructive"}
-                        >
-                            {part.text}
-                        </del>
-                    ) : (
-                        <span key={index}>{part.text}</span>
-                    )
-                )}
+                {text.parts.map((part, index) => {
+                    if (part.kind === "removed") {
+                        return (
+                            <del
+                                key={index}
+                                className={"rounded-xs bg-destructive-subtle px-[2px] no-underline"}
+                                style={REMOVED_UNDERLINE}
+                            >
+                                {part.text}
+                            </del>
+                        );
+                    }
+                    if (part.kind === "added") {
+                        return (
+                            <ins
+                                key={index}
+                                className={"rounded-xs bg-success-subtle px-[2px] no-underline"}
+                            >
+                                {part.text}
+                            </ins>
+                        );
+                    }
+                    return <span key={index}>{part.text}</span>;
+                })}
             </div>
         </div>
     );
@@ -114,13 +163,23 @@ const MarkedText = ({ label, text }: { label?: string; text: IMarkedText }) => {
 /**
  * Marks a field that changed, inside a `CompareHighlightProvider`, on either side of compare mode.
  * A changed field gets a bar on its left in the colour of the change. The field of the change last
- * gone to gets a light grey row. On the baseline, an edited text field shows its old value with the
- * removed words marked. On the open revision, an edited field gets a button that restores it. With
+ * gone to gets a light grey row. An edited text field shows its value as text with the words only
+ * that side has marked: removed words on the baseline, added words on the open revision. A click
+ * on the open revision's text puts the input back. An edited field there also gets a button that
+ * restores it. With
  * "Changed" on, a field with no change at, inside or around it is not rendered.
  */
 export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original => {
     return createReactiveComponent(function CompareFieldHighlightWrapper(props: WrapperProps) {
         const context = useCompareHighlight();
+        // An edited text field on the open revision shows its marked text until it is clicked.
+        const [editing, setEditing] = useState(false);
+        const ref = useRef<HTMLDivElement>(null);
+        useEffect(() => {
+            if (editing) {
+                ref.current?.querySelector<HTMLElement>("input, textarea")?.focus();
+            }
+        }, [editing]);
         if (!context) {
             return <Original {...props} />;
         }
@@ -136,10 +195,11 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
             return <Original {...props} />;
         }
 
-        const marked = markedBaselineText(context, path);
+        const marked = editing ? null : markedText(context, path);
 
         return (
             <div
+                ref={ref}
                 className={cn(
                     "relative -mx-sm rounded-md px-sm py-xs",
                     active && "bg-neutral-light"
@@ -157,7 +217,12 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                     />
                 ) : null}
                 {marked ? (
-                    <MarkedText label={props.field.label} text={marked} />
+                    <MarkedText
+                        label={props.field.label}
+                        text={marked}
+                        side={context.side}
+                        onEdit={context.side === "current" ? () => setEditing(true) : undefined}
+                    />
                 ) : (
                     <Original {...props} />
                 )}

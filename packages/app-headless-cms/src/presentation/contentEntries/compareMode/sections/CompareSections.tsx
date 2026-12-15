@@ -40,6 +40,12 @@ const useSections = (): ISections => {
     return sections;
 };
 
+const READ_ONLY = [
+    // A single line input draws its border on the element around it.
+    "[&_div:has(>input)]:!border-transparent [&_div:has(>input)]:!bg-neutral-disabled [&_input]:!text-neutral-strong",
+    "[&_textarea]:!border-transparent [&_textarea]:!bg-neutral-disabled [&_textarea]:!text-neutral-strong [&_textarea]:resize-none"
+].join(" ");
+
 /** Marks the changes in what it renders as one side of compare mode. */
 const Side = ({ side, children }: { side: EntryDiffSide; children: React.ReactNode }) => {
     const { sides } = useSections();
@@ -48,8 +54,15 @@ const Side = ({ side, children }: { side: EntryDiffSide; children: React.ReactNo
             {children}
         </CompareHighlightContext.Provider>
     );
-    // The baseline is shown for reading. Its fields take no input.
-    return side === "baseline" ? <div inert={true}>{content}</div> : content;
+    if (side === "current") {
+        return content;
+    }
+    // The baseline is shown for reading. Its fields take no input, and look it: grey, no border.
+    return (
+        <div inert={true} className={READ_ONLY}>
+            {content}
+        </div>
+    );
 };
 
 /** One field, with the renderer the form would use for it. */
