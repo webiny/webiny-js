@@ -1,16 +1,15 @@
 import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { CMS_ENTRY_SELECTION } from "~/admin/features/cmsEntrySelection.js";
-import { toCmsEntryOptions } from "~/admin/features/cmsEntrySelection.js";
-import type { CmsEntriesEnvelope } from "~/admin/features/cmsEntrySelection.js";
+import { CmsEntrySelection } from "~/admin/features/CmsEntrySelection.js";
+import type { CmsEntriesEnvelope } from "~/admin/features/CmsEntrySelection.js";
 import { SearchEntriesGateway as GatewayAbstraction } from "./abstractions.js";
 
 const SEARCH_ENTRIES = /* GraphQL */ `
     query NavigationMenusCmsSearchEntries($modelIds: [ID!]!, $query: String, $limit: Int) {
         searchContentEntries(modelIds: $modelIds, query: $query, limit: $limit) {
             data {
-                ${CMS_ENTRY_SELECTION}
+                ${CmsEntrySelection.FIELDS}
             }
             error {
                 code
@@ -53,7 +52,7 @@ class SearchEntriesGatewayImpl implements GatewayAbstraction.Interface {
             throw new GatewayError({ message: "Could not search the entries." });
         }
 
-        return toCmsEntryOptions(data);
+        return CmsEntrySelection.toOptions(data);
     }
 }
 

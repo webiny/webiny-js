@@ -1,16 +1,13 @@
 import { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
 import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
-import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
-import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
-import { cmsEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
-import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
-import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
-import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { readContextString } from "~/api/domain/readContextString.js";
-import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
+import { CmsUrlTemplateIssues } from "~/api/domain/CmsUrlTemplateIssues.js";
+import { CmsUrlTemplateSchema } from "~/api/domain/CmsUrlTemplateSchema.js";
+import { CmsUrlTemplateKeys } from "~/api/domain/CmsUrlTemplateKeys.js";
+import { CmsUrlTemplateValues } from "~/api/domain/CmsUrlTemplateValues.js";
+import { ContextString } from "~/api/domain/ContextString.js";
+import { CmsUrlTemplatePreview } from "~/api/domain/CmsUrlTemplatePreview.js";
+import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions.js";
 import { GetPreviewCmsEntryUseCase } from "~/api/features/GetPreviewCmsEntry/abstractions.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 
@@ -20,11 +17,11 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
     public readonly key = "cms.models.*.entryUrlTemplate";
     public readonly label = "Entry URL";
     public readonly group = "CMS URL patterns";
-    public readonly schema = cmsUrlTemplateSchema;
+    public readonly schema = CmsUrlTemplateSchema.schema;
 
     public constructor(
         private readonly listNavigationModels: ListNavigationModelsUseCase.Interface,
-        private readonly getModel: GetModelUseCase.Interface,
+        private readonly getNavigationModel: GetNavigationModelUseCase.Interface,
         private readonly getPreviewCmsEntry: GetPreviewCmsEntryUseCase.Interface
     ) {}
 
@@ -32,18 +29,12 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         key
     }: NavigationSettingsField.PlaceholdersInput): Promise<NavigationSettingsField.Placeholder[]> {
         const modelId = key.split(".")[MODEL_ID_SEGMENT];
-        const modelResult = await this.getModel.execute(modelId);
+        const modelResult = await this.getNavigationModel.execute(modelId);
         if (modelResult.isFail()) {
-            if (modelResult.error.code === CMS_MODEL_NOT_FOUND) {
-                throw new CmsNavigationModelNotFoundError(modelId);
-            }
             throw modelResult.error;
         }
-        if (!isNavigationModel(modelResult.value)) {
-            throw new CmsNavigationModelNotFoundError(modelId);
-        }
         const model = modelResult.value;
-        return cmsEntryUrlTemplateKeys(model);
+        return CmsUrlTemplateKeys.entry(model);
     }
 
     public async preview({
@@ -52,20 +43,14 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         context
     }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
         const modelId = key.split(".")[MODEL_ID_SEGMENT];
-        const modelResult = await this.getModel.execute(modelId);
+        const modelResult = await this.getNavigationModel.execute(modelId);
         if (modelResult.isFail()) {
-            if (modelResult.error.code === CMS_MODEL_NOT_FOUND) {
-                throw new CmsNavigationModelNotFoundError(modelId);
-            }
             throw modelResult.error;
-        }
-        if (!isNavigationModel(modelResult.value)) {
-            throw new CmsNavigationModelNotFoundError(modelId);
         }
         const model = modelResult.value;
 
         const validation = UrlTemplate.validate(value, {
-            keys: cmsEntryUrlTemplateKeys(model),
+            keys: CmsUrlTemplateKeys.entry(model),
             requireUniqueKey: true
         });
         if (validation.errors.length > 0) {
@@ -78,7 +63,7 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
 
         const entryResult = await this.getPreviewCmsEntry.execute({
             model,
-            entryId: readContextString(context, "entryId")
+            entryId: ContextString.read(context, "entryId")
         });
         if (entryResult.isFail()) {
             throw entryResult.error;
@@ -87,9 +72,9 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
             return { reason: "noEntry", errors: [], warnings: validation.warnings };
         }
 
-        const language = readContextString(context, "language");
-        const values = cmsEntryUrlTemplateValues(model, entryResult.value, language);
-        return renderCmsUrlTemplatePreview(value, values, validation.warnings);
+        const language = ContextString.read(context, "language");
+        const values = CmsUrlTemplateValues.forEntry(model, entryResult.value, language);
+        return CmsUrlTemplatePreview.render(value, values, validation.warnings);
     }
 
     public async validate(
@@ -117,8 +102,8 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
             if (typeof input.value !== "string") {
                 return [];
             }
-            return cmsUrlTemplateIssues(index, input.value, {
-                keys: cmsEntryUrlTemplateKeys(model),
+            return CmsUrlTemplateIssues.collect(index, input.value, {
+                keys: CmsUrlTemplateKeys.entry(model),
                 requireUniqueKey: true
             });
         });
@@ -127,5 +112,9 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
 
 export const ModelEntryUrlTemplateSettingsField = NavigationSettingsField.createImplementation({
     implementation: ModelEntryUrlTemplateSettingsFieldImpl,
-    dependencies: [ListNavigationModelsUseCase, GetModelUseCase, GetPreviewCmsEntryUseCase]
+    dependencies: [
+        ListNavigationModelsUseCase,
+        GetNavigationModelUseCase,
+        GetPreviewCmsEntryUseCase
+    ]
 });

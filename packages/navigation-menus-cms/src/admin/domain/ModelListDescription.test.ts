@@ -1,9 +1,9 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { parseModelListDescription } from "./parseModelListDescription.js";
+import { ModelListDescription } from "./ModelListDescription.js";
 
-describe("parseModelListDescription", () => {
+describe("ModelListDescription", () => {
     it("reads the listed models", () => {
         const data = {
             models: [
@@ -12,15 +12,15 @@ describe("parseModelListDescription", () => {
             ]
         };
 
-        expect(parseModelListDescription(data)).toEqual(data);
+        expect(ModelListDescription.parse(data)).toEqual(data);
     });
 
     it("fails closed on a wrong shape", () => {
-        expect(parseModelListDescription(null)).toEqual({ models: [] });
-        expect(parseModelListDescription("models")).toEqual({ models: [] });
-        expect(parseModelListDescription([])).toEqual({ models: [] });
-        expect(parseModelListDescription({})).toEqual({ models: [] });
-        expect(parseModelListDescription({ models: "article" })).toEqual({ models: [] });
+        expect(ModelListDescription.parse(null)).toEqual({ models: [] });
+        expect(ModelListDescription.parse("models")).toEqual({ models: [] });
+        expect(ModelListDescription.parse([])).toEqual({ models: [] });
+        expect(ModelListDescription.parse({})).toEqual({ models: [] });
+        expect(ModelListDescription.parse({ models: "article" })).toEqual({ models: [] });
     });
 
     it("leaves out a model that does not parse", () => {
@@ -35,7 +35,7 @@ describe("parseModelListDescription", () => {
             ]
         };
 
-        expect(parseModelListDescription(data)).toEqual({
+        expect(ModelListDescription.parse(data)).toEqual({
             models: [{ modelId: "article", name: "Article" }]
         });
     });
@@ -43,7 +43,7 @@ describe("parseModelListDescription", () => {
     it("copies only the known keys", () => {
         const data = { models: [{ modelId: "article", name: "Article", extra: true }] };
 
-        expect(parseModelListDescription(data)).toEqual({
+        expect(ModelListDescription.parse(data)).toEqual({
             models: [{ modelId: "article", name: "Article" }]
         });
     });

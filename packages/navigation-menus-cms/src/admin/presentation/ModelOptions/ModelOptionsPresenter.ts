@@ -4,7 +4,7 @@ import { observableRef } from "mobx";
 import { runInAction } from "mobx";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import type { ModelOption } from "~/admin/domain/ModelOption.js";
-import { parseModelListDescription } from "~/admin/domain/parseModelListDescription.js";
+import { ModelListDescription } from "~/admin/domain/ModelListDescription.js";
 import { ModelOptionsPresenter as Abstraction } from "./abstractions.js";
 import type { IModelOptionsPresenter } from "./abstractions.js";
 import type { ModelOptionsVm } from "./abstractions.js";
@@ -61,7 +61,7 @@ class ModelOptionsPresenterImpl implements IModelOptionsPresenter {
                 return;
             }
             this.error = null;
-            this.models = parseModelListDescription(result.value).models;
+            this.models = ModelListDescription.parse(result.value).models;
         });
     }
 }

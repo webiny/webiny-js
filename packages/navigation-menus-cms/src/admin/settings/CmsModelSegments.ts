@@ -2,7 +2,7 @@ import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { SettingKeySegments as Abstraction } from "@webiny/navigation-menus/admin/features/SettingKeySegments/abstractions.js";
-import { parseModelListDescription } from "~/admin/domain/parseModelListDescription.js";
+import { ModelListDescription } from "~/admin/domain/ModelListDescription.js";
 
 const NODE_TYPE = "cmsModel";
 
@@ -20,7 +20,7 @@ class CmsModelSegmentsImpl implements Abstraction.Interface {
         if (result.isFail()) {
             return Result.fail(DomainError.from(result.error));
         }
-        const { models } = parseModelListDescription(result.value);
+        const { models } = ModelListDescription.parse(result.value);
         return Result.ok(models.map(model => ({ value: model.modelId, label: model.name })));
     }
 }

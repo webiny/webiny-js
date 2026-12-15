@@ -4,12 +4,11 @@ import { it } from "vitest";
 import type { CmsListModel } from "~/api/domain/EntryListQuery.js";
 import type { CmsListModelField } from "~/api/domain/EntryListQuery.js";
 import type { EntryListQuery } from "~/api/domain/EntryListQuery.js";
-import { CMS_ENTRY_LIST_DEFAULT_LIMIT } from "~/api/domain/entryListQuerySchema.js";
-import { entryListQuerySchema } from "~/api/domain/entryListQuerySchema.js";
-import { cmsListFields } from "~/api/domain/cmsListFields.js";
-import { checkEntryListQuery } from "~/api/domain/checkEntryListQuery.js";
-import { parseWhereKey } from "~/api/domain/parseWhereKey.js";
-import { mapEntryListWhere } from "~/api/domain/mapEntryListWhere.js";
+import { EntryListQuerySchema } from "~/api/domain/EntryListQuerySchema.js";
+import { CmsListFields } from "~/api/domain/CmsListFields.js";
+import { EntryListQueryChecker } from "~/api/domain/EntryListQueryChecker.js";
+import { WhereKey } from "~/api/domain/WhereKey.js";
+import { EntryListWhereMapper } from "~/api/domain/EntryListWhereMapper.js";
 
 const field = (
     input: Partial<CmsListModelField> & Pick<CmsListModelField, "fieldId" | "type">
@@ -48,21 +47,21 @@ const article: CmsListModel = {
 };
 
 const check = (where?: EntryListQuery["where"], sort: string[] = []) => {
-    return checkEntryListQuery(article, { modelId: "article", where, sort, limit: 10 });
+    return EntryListQueryChecker.check(article, { modelId: "article", where, sort, limit: 10 });
 };
 
-describe("entryListQuerySchema", () => {
+describe("EntryListQuerySchema", () => {
     it("should apply the default limit and sort", () => {
-        const parsed = entryListQuerySchema.parse({ modelId: "article" });
+        const parsed = EntryListQuerySchema.schema.parse({ modelId: "article" });
         expect(parsed).toEqual({
             modelId: "article",
             sort: ["firstPublishedOn_DESC"],
-            limit: CMS_ENTRY_LIST_DEFAULT_LIMIT
+            limit: EntryListQuerySchema.DEFAULT_LIMIT
         });
     });
 
     it("should accept 50 conditions and 50 keys", () => {
-        const result = entryListQuerySchema.safeParse({
+        const result = EntryListQuerySchema.schema.safeParse({
             modelId: "article",
             where: {
                 OR: Array.from({ length: 50 }, () => ({ price: 1 })),
@@ -73,7 +72,7 @@ describe("entryListQuerySchema", () => {
     });
 
     it("should accept a nested query of depth 3", () => {
-        const result = entryListQuerySchema.safeParse({
+        const result = EntryListQuerySchema.schema.safeParse({
             modelId: "article",
             where: { price_gte: 10, OR: [{ AND: [{ title_contains: "x", tags_in: ["a"] }] }] }
         });
@@ -95,21 +94,23 @@ describe("entryListQuerySchema", () => {
             Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`field${i}`, i]))
         ]
     ])("should reject %s", (_, where) => {
-        expect(entryListQuerySchema.safeParse({ modelId: "article", where }).success).toBe(false);
+        expect(EntryListQuerySchema.schema.safeParse({ modelId: "article", where }).success).toBe(
+            false
+        );
     });
 
     it("should reject an empty sort", () => {
-        expect(entryListQuerySchema.safeParse({ modelId: "article", sort: [] }).success).toBe(
-            false
-        );
+        expect(
+            EntryListQuerySchema.schema.safeParse({ modelId: "article", sort: [] }).success
+        ).toBe(false);
     });
 
     it("should reject limit 101 and two sort keys", () => {
-        expect(entryListQuerySchema.safeParse({ modelId: "article", limit: 101 }).success).toBe(
-            false
-        );
         expect(
-            entryListQuerySchema.safeParse({
+            EntryListQuerySchema.schema.safeParse({ modelId: "article", limit: 101 }).success
+        ).toBe(false);
+        expect(
+            EntryListQuerySchema.schema.safeParse({
                 modelId: "article",
                 sort: ["title_ASC", "price_ASC"]
             }).success
@@ -117,9 +118,9 @@ describe("entryListQuerySchema", () => {
     });
 });
 
-describe("cmsListFields", () => {
+describe("CmsListFields", () => {
     it("should list the supported fields and the system fields", () => {
-        const fields = cmsListFields(article);
+        const fields = CmsListFields.from(article).toList();
         expect(fields.map(item => item.id)).toEqual([
             "title",
             "slug",
@@ -173,10 +174,12 @@ describe("cmsListFields", () => {
                 field({ fieldId: "published", type: "boolean" })
             ]
         };
-        const ids = cmsListFields(model).map(item => item.id);
+        const ids = CmsListFields.from(model)
+            .toList()
+            .map(item => item.id);
         expect(ids).not.toContain("location");
         expect(ids).not.toContain("published");
-        const issues = checkEntryListQuery(model, {
+        const issues = EntryListQueryChecker.check(model, {
             modelId: "m",
             where: { location: "x", AND: [{ published: true }] },
             sort: [],
@@ -189,15 +192,15 @@ describe("cmsListFields", () => {
     });
 
     it("should not list a model field that uses a system id", () => {
-        const fields = cmsListFields({
+        const fields = CmsListFields.from({
             fields: [field({ fieldId: "folderId", type: "text" })]
-        });
+        }).toList();
         expect(fields.filter(item => item.id === "folderId")).toHaveLength(1);
         expect(fields.find(item => item.id === "folderId")?.operators).toEqual(["eq"]);
     });
 });
 
-describe("checkEntryListQuery", () => {
+describe("EntryListQueryChecker", () => {
     it("should accept a valid query", () => {
         const issues = check(
             {
@@ -311,34 +314,34 @@ describe("checkEntryListQuery", () => {
     });
 });
 
-describe("parseWhereKey", () => {
+describe("WhereKey.parse", () => {
     const ids = new Set(["title", "price"]);
 
     it("should parse the longest operator suffix", () => {
-        expect(parseWhereKey("title_not_contains", ids)).toEqual({
+        expect(WhereKey.parse("title_not_contains", ids)).toEqual({
             fieldId: "title",
             operator: "not_contains"
         });
-        expect(parseWhereKey("price_not_in", ids)).toEqual({
+        expect(WhereKey.parse("price_not_in", ids)).toEqual({
             fieldId: "price",
             operator: "not_in"
         });
     });
 
     it("should treat an exact field id as equality", () => {
-        expect(parseWhereKey("title", ids)).toEqual({ fieldId: "title", operator: "eq" });
+        expect(WhereKey.parse("title", ids)).toEqual({ fieldId: "title", operator: "eq" });
     });
 
     it("should return null for an unknown key", () => {
-        expect(parseWhereKey("nope_gte", ids)).toBeNull();
-        expect(parseWhereKey("title_foo", ids)).toBeNull();
+        expect(WhereKey.parse("nope_gte", ids)).toBeNull();
+        expect(WhereKey.parse("title_foo", ids)).toBeNull();
     });
 });
 
-describe("mapEntryListWhere", () => {
+describe("EntryListWhereMapper", () => {
     it("should rewrite folderId at every level and keep the rest", () => {
         expect(
-            mapEntryListWhere(article, {
+            EntryListWhereMapper.map(article, {
                 price_gte: 1,
                 folderId: "f1",
                 OR: [{ folderId: "f2" }, { AND: [{ title: "x", folderId: "f3" }] }]
@@ -389,12 +392,12 @@ describe("mapEntryListWhere", () => {
         ["publishDate_gt", { AND: [{ publishDate_gte: "2026-02-11T00:00:00.000Z" }] }],
         ["publishDate_gte", { AND: [{ publishDate_gte: "2026-02-10T00:00:00.000Z" }] }]
     ])("should expand the date-only %s into day bounds", (key, expected) => {
-        expect(mapEntryListWhere(article, { [key]: "2026-02-10" })).toEqual(expected);
+        expect(EntryListWhereMapper.map(article, { [key]: "2026-02-10" })).toEqual(expected);
     });
 
     it("should expand across a month end and keep the other conditions", () => {
         expect(
-            mapEntryListWhere(article, {
+            EntryListWhereMapper.map(article, {
                 price: 1,
                 publishDate_lte: "2026-12-31",
                 AND: [{ title: "x" }],

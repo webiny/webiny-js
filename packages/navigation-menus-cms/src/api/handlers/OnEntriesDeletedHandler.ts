@@ -1,22 +1,21 @@
 import { EntryAfterDeleteMultipleEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
 import { parseIdentifier } from "@webiny/utils";
-import { cmsEntryWatchId } from "~/api/domain/cmsWatchIds.js";
-import { cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
+import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 
 class OnEntriesDeletedHandlerClass implements EntryAfterDeleteMultipleEventHandler.Interface {
     constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: EntryAfterDeleteMultipleEventHandler.Event): Promise<void> {
         const { ids, model } = event.payload;
-        if (!isNavigationModel(model)) {
+        if (!NavigationModel.isEligible(model)) {
             return;
         }
         const entryIds = ids.map(id => parseIdentifier(id).id);
-        const entryWatchIds = entryIds.map(cmsEntryWatchId);
+        const entryWatchIds = entryIds.map(entryId => CmsWatchIds.entry(entryId));
         const uniqueEntryWatchIds = new Set(entryWatchIds);
-        const modelWatchId = cmsModelWatchId(model.modelId);
+        const modelWatchId = CmsWatchIds.model(model.modelId);
         await this.watchTrigger.execute([...uniqueEntryWatchIds, modelWatchId]);
     }
 }

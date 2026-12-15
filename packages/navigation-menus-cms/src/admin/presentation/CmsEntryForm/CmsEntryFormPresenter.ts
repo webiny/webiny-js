@@ -4,6 +4,7 @@ import { observableRef } from "mobx";
 import { runInAction } from "mobx";
 import type { CmsEntryData } from "~/admin/domain/CmsEntryData.js";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
+import { CmsEntryTargetTitle } from "~/admin/domain/CmsEntryTargetTitle.js";
 import { SearchEntriesUseCase } from "~/admin/features/SearchEntries/abstractions.js";
 import { GetEntriesByIdsUseCase } from "~/admin/features/GetEntriesByIds/abstractions.js";
 import { CmsEntryFormPresenter as Abstraction } from "./abstractions.js";
@@ -13,16 +14,6 @@ import type { CmsEntryPickedState } from "./abstractions.js";
 import type { ICmsEntryFormPresenter } from "./abstractions.js";
 
 const DEBOUNCE_MS = 300;
-
-const noTitle = (): void => undefined;
-
-/** The published title where there is one, else the latest title; `null` when untitled. */
-const targetTitle = (entry: CmsEntryOption | null): string | null => {
-    if (!entry) {
-        return null;
-    }
-    return entry.publishedTitle || entry.title || null;
-};
 
 class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
     private search = "";
@@ -36,7 +27,7 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
     private modelId: string | null | undefined = undefined;
     /** The stored id the presenter follows; `undefined` until `init` (and after `dispose`). */
     private entryId: string | null | undefined = undefined;
-    private onTargetTitle: (title: string | null) => void = noTitle;
+    private onTargetTitle: (title: string | null) => void = () => undefined;
     /** Each search, keystroke and model change takes the next number; an older answer is dropped. */
     private searchSequence = 0;
     /** Each read, pick and stored id change takes the next number; an older read is dropped. */
@@ -146,7 +137,8 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
         this.entryId = option.entryId;
         this.picked = option;
         this.pickedState = "found";
-        this.onTargetTitle(targetTitle(option));
+        const title = CmsEntryTargetTitle.from(option).toTitle();
+        this.onTargetTitle(title);
         return { modelId: this.modelId ?? "", entryId: option.entryId };
     }
 
@@ -219,7 +211,8 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
             this.picked = entry;
             this.pickedState = entry ? "found" : "missing";
         });
-        this.onTargetTitle(targetTitle(entry));
+        const title = CmsEntryTargetTitle.from(entry).toTitle();
+        this.onTargetTitle(title);
     }
 
     /** Follows another model with no entry: the search, the read and the title are dropped. */

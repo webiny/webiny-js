@@ -1,5 +1,6 @@
 import { LIST_DEFAULT_SORT_DIRECTION } from "./listDefaultSort.js";
 import { LIST_DEFAULT_SORT_FIELD } from "./listDefaultSort.js";
+import { StoredModelId } from "./StoredModelId.js";
 
 const DEFAULT_SORT = `${LIST_DEFAULT_SORT_FIELD}_${LIST_DEFAULT_SORT_DIRECTION}`;
 
@@ -19,7 +20,7 @@ export class ListModelChange {
 
     /** The full next data; the same `data` when the model is the stored one. */
     next(): Record<string, unknown> {
-        const stored = typeof this.data.modelId === "string" ? this.data.modelId : "";
+        const stored = StoredModelId.from(this.data).toString();
         if (stored === this.modelId) {
             return this.data;
         }

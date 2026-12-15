@@ -77,7 +77,7 @@ const deferred = <T>(): IDeferred<T> => {
     return { promise, resolve };
 };
 
-/** As `CmsEntryListNodeType.describe()` answers (`cmsListFields`). */
+/** As `CmsEntryListNodeType.describe()` answers (`CmsListFields`). */
 const description = (
     patch: Partial<Record<string, Partial<IFieldFixture>>> = {},
     maxLimit = 100

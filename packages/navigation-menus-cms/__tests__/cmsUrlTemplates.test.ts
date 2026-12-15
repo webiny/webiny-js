@@ -7,13 +7,10 @@ import type { NavigationSettingsLevel } from "@webiny/navigation-menus/api/contr
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
 import type { CmsUrlTemplateField } from "~/api/domain/CmsUrlTemplateModel.js";
 import type { CmsUrlTemplateModel } from "~/api/domain/CmsUrlTemplateModel.js";
-import { CMS_MODEL_URL_TEMPLATE_KEYS } from "~/api/domain/cmsUrlTemplateKeys.js";
-import { cmsEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
-import { cmsGenericEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
-import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
-import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
-import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
-import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
+import { CmsUrlTemplateKeys } from "~/api/domain/CmsUrlTemplateKeys.js";
+import { CmsUrlTemplateValues } from "~/api/domain/CmsUrlTemplateValues.js";
+import { CmsUrlTemplatePicker } from "~/api/domain/CmsUrlTemplatePicker.js";
+import { CmsUrlTemplateSchema } from "~/api/domain/CmsUrlTemplateSchema.js";
 
 const field = (
     input: Partial<CmsUrlTemplateField> & Pick<CmsUrlTemplateField, "fieldId" | "type">
@@ -75,8 +72,8 @@ const createSettings = (levels: SettingsLevelFixture[]): NavigationResolvedSetti
     };
 };
 
-describe("cmsEntryUrlTemplateKeys", () => {
-    const keys = cmsEntryUrlTemplateKeys(article);
+describe("CmsUrlTemplateKeys.entry", () => {
+    const keys = CmsUrlTemplateKeys.entry(article);
     const names = keys.map(key => key.name);
 
     it("lists text, date and system keys only", () => {
@@ -116,13 +113,13 @@ describe("cmsEntryUrlTemplateKeys", () => {
     });
 
     it("lists the generic and model keys", () => {
-        expect(cmsGenericEntryUrlTemplateKeys().map(key => key.name)).toEqual(names.slice(0, 7));
-        expect(CMS_MODEL_URL_TEMPLATE_KEYS.map(key => key.label)).toEqual(["Model ID", "Language"]);
+        expect(CmsUrlTemplateKeys.genericEntry().map(key => key.name)).toEqual(names.slice(0, 7));
+        expect(CmsUrlTemplateKeys.MODEL.map(key => key.label)).toEqual(["Model ID", "Language"]);
     });
 });
 
-describe("cmsEntryUrlTemplateValues", () => {
-    const values = cmsEntryUrlTemplateValues(article, entry, "en");
+describe("CmsUrlTemplateValues.forEntry", () => {
+    const values = CmsUrlTemplateValues.forEntry(article, entry, "en");
     const render = (template: string) => UrlTemplate.render(template, values);
 
     it("renders listed keys", () => {
@@ -150,7 +147,7 @@ describe("cmsEntryUrlTemplateValues", () => {
     });
 
     it("gives a model template modelId and language", () => {
-        expect(cmsModelUrlTemplateValues("article", "en")).toEqual({
+        expect(CmsUrlTemplateValues.forModel("article", "en")).toEqual({
             modelId: "article",
             language: "en"
         });
@@ -158,7 +155,7 @@ describe("cmsEntryUrlTemplateValues", () => {
 
     it("accepts every listed key in validation", () => {
         const result = UrlTemplate.validate("/{entry.values.slug}", {
-            keys: cmsEntryUrlTemplateKeys(article),
+            keys: CmsUrlTemplateKeys.entry(article),
             requireUniqueKey: true
         });
         expect(result.errors).toEqual([]);
@@ -166,7 +163,7 @@ describe("cmsEntryUrlTemplateValues", () => {
     });
 });
 
-describe("pickCmsUrlTemplate", () => {
+describe("CmsUrlTemplatePicker", () => {
     const nodeLevel: SettingsLevelFixture = [
         "node",
         { "cms.entryUrlTemplate": "/node/{entry.id}" }
@@ -186,18 +183,18 @@ describe("pickCmsUrlTemplate", () => {
 
     it("prefers the node override", () => {
         const settings = createSettings([nodeLevel, menuLevel, languageLevel, globalLevel]);
-        expect(pickCmsUrlTemplate(settings, "entry", "article")).toBe("/node/{entry.id}");
+        expect(CmsUrlTemplatePicker.pick(settings, "entry", "article")).toBe("/node/{entry.id}");
     });
 
     it("prefers the menu level over deeper levels", () => {
         const settings = createSettings([menuLevel, languageLevel, globalLevel]);
-        expect(pickCmsUrlTemplate(settings, "entry", "article")).toBe("/menu/{entry.id}");
+        expect(CmsUrlTemplatePicker.pick(settings, "entry", "article")).toBe("/menu/{entry.id}");
     });
 
     it("lets a language default beat a global per-model template", () => {
         const settings = createSettings([languageLevel, globalLevel]);
-        expect(pickCmsUrlTemplate(settings, "entry", "article")).toBe("/lang/{entry.id}");
-        expect(pickCmsUrlTemplate(createSettings([globalLevel]), "entry", "article")).toBe(
+        expect(CmsUrlTemplatePicker.pick(settings, "entry", "article")).toBe("/lang/{entry.id}");
+        expect(CmsUrlTemplatePicker.pick(createSettings([globalLevel]), "entry", "article")).toBe(
             "/global-article/{entry.id}"
         );
     });
@@ -212,19 +209,19 @@ describe("pickCmsUrlTemplate", () => {
                 }
             ]
         ]);
-        expect(pickCmsUrlTemplate(settings, "entry", "article")).toBe("/model/{entry.id}");
-        expect(pickCmsUrlTemplate(settings, "entry", "product")).toBe("/default/{entry.id}");
+        expect(CmsUrlTemplatePicker.pick(settings, "entry", "article")).toBe("/model/{entry.id}");
+        expect(CmsUrlTemplatePicker.pick(settings, "entry", "product")).toBe("/default/{entry.id}");
     });
 
     it("reads the model kind and returns undefined when nothing is set", () => {
-        expect(pickCmsUrlTemplate(createSettings([]), "entry", "article")).toBeUndefined();
+        expect(CmsUrlTemplatePicker.pick(createSettings([]), "entry", "article")).toBeUndefined();
         const settings = createSettings([["menu", { "cms.modelUrlTemplate": "/m/{modelId}" }]]);
-        expect(pickCmsUrlTemplate(settings, "model", "article")).toBe("/m/{modelId}");
-        expect(pickCmsUrlTemplate(settings, "entry", "article")).toBeUndefined();
+        expect(CmsUrlTemplatePicker.pick(settings, "model", "article")).toBe("/m/{modelId}");
+        expect(CmsUrlTemplatePicker.pick(settings, "entry", "article")).toBeUndefined();
     });
 });
 
-describe("cmsUrlTemplateSchema", () => {
+describe("CmsUrlTemplateSchema", () => {
     it.each([
         "javascript:{entry.id}",
         "//host/{entry.id}",
@@ -234,7 +231,7 @@ describe("cmsUrlTemplateSchema", () => {
         `/${"a".repeat(500)}`,
         "   "
     ])("rejects %s", value => {
-        expect(cmsUrlTemplateSchema.safeParse(value).success).toBe(false);
+        expect(CmsUrlTemplateSchema.schema.safeParse(value).success).toBe(false);
     });
 
     it.each([
@@ -242,10 +239,10 @@ describe("cmsUrlTemplateSchema", () => {
         "https://shop.example.com/{entry.values.slug}",
         "HTTP://a.b/{modelId}"
     ])("accepts %s", value => {
-        expect(cmsUrlTemplateSchema.safeParse(value).success).toBe(true);
+        expect(CmsUrlTemplateSchema.schema.safeParse(value).success).toBe(true);
     });
 
     it("trims the value", () => {
-        expect(cmsUrlTemplateSchema.parse("  /x/{entry.id}  ")).toBe("/x/{entry.id}");
+        expect(CmsUrlTemplateSchema.schema.parse("  /x/{entry.id}  ")).toBe("/x/{entry.id}");
     });
 });

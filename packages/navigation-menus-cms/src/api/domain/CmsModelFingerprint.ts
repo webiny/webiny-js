@@ -22,20 +22,26 @@ interface CmsModelFingerprintShape {
  * (model `name` and `titleFieldId`; per field `fieldId`, `type`, `list`, `settingsType`,
  * `predefinedValues` and `unique`), or `"missing"` when the model is not among `models`.
  */
-export const cmsModelFingerprint = (
-    models: CmsModel[],
-    modelIds: string[]
-): Record<string, string> => {
-    const modelEntries: [string, CmsModel][] = models.map(model => [model.modelId, model]);
-    const modelsById = new Map(modelEntries);
-    const parts: Record<string, string> = {};
-    const distinctModelIds = new Set(modelIds);
-    for (const modelId of distinctModelIds) {
-        const model = modelsById.get(modelId);
-        if (!model) {
-            parts[`model:${modelId}`] = "missing";
-            continue;
+export class CmsModelFingerprint {
+    private constructor(private readonly parts: Record<string, string>) {}
+
+    static from(models: CmsModel[], modelIds: string[]): CmsModelFingerprint {
+        const modelEntries: [string, CmsModel][] = models.map(model => [model.modelId, model]);
+        const modelsById = new Map(modelEntries);
+        const parts: Record<string, string> = {};
+        const distinctModelIds = new Set(modelIds);
+        for (const modelId of distinctModelIds) {
+            const model = modelsById.get(modelId);
+            if (!model) {
+                parts[`model:${modelId}`] = "missing";
+                continue;
+            }
+            parts[`model:${modelId}`] = CmsModelFingerprint.hash(model);
         }
+        return new CmsModelFingerprint(parts);
+    }
+
+    private static hash(model: CmsModel): string {
         const shape: CmsModelFingerprintShape = {
             name: model.name,
             titleFieldId: model.titleFieldId,
@@ -49,10 +55,10 @@ export const cmsModelFingerprint = (
             }))
         };
         const serialized = stringify(shape);
-        parts[`model:${modelId}`] = createHash("sha256")
-            .update(serialized)
-            .digest("hex")
-            .slice(0, 16);
+        return createHash("sha256").update(serialized).digest("hex").slice(0, 16);
     }
-    return parts;
-};
+
+    toRecord(): Record<string, string> {
+        return this.parts;
+    }
+}

@@ -5,12 +5,12 @@ import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { cmsModelNodeDataSchema } from "~/api/domain/CmsModelNodeData.js";
 import type { CmsModelNodeData } from "~/api/domain/CmsModelNodeData.js";
-import { cmsModelFingerprint } from "~/api/domain/cmsModelFingerprint.js";
-import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
-import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
-import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
+import { CmsModelFingerprint } from "~/api/domain/CmsModelFingerprint.js";
+import { CmsUrlTemplateValues } from "~/api/domain/CmsUrlTemplateValues.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
+import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
+import { CmsUrlTemplateSchema } from "~/api/domain/CmsUrlTemplateSchema.js";
+import { CmsUrlTemplatePicker } from "~/api/domain/CmsUrlTemplatePicker.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 
 interface ParsedNode {
@@ -48,7 +48,7 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
         if (!parsed.success) {
             return [];
         }
-        return [cmsModelDefWatchId(parsed.data.modelId)];
+        return [CmsWatchIds.modelDef(parsed.data.modelId)];
     }
 
     public async resolve(
@@ -76,12 +76,16 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
             }
 
             const title = model.name;
-            const template = pickCmsUrlTemplate(context.settings(node.id), "model", data.modelId);
+            const template = CmsUrlTemplatePicker.pick(
+                context.settings(node.id),
+                "model",
+                data.modelId
+            );
             // Defence in depth: a stored template that fails the save-time schema gives no URL.
-            if (!template || !cmsUrlTemplateSchema.safeParse(template).success) {
+            if (!template || !CmsUrlTemplateSchema.schema.safeParse(template).success) {
                 return { nodeId: node.id, title, live: true };
             }
-            const values = cmsModelUrlTemplateValues(data.modelId, context.language);
+            const values = CmsUrlTemplateValues.forModel(data.modelId, context.language);
             const rendered = UrlTemplate.render(template, values);
             if (!rendered.url) {
                 return { nodeId: node.id, title, live: true };
@@ -105,7 +109,7 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
         if (modelsResult.isFail()) {
             throw modelsResult.error;
         }
-        return cmsModelFingerprint(modelsResult.value, modelIds);
+        return CmsModelFingerprint.from(modelsResult.value, modelIds).toRecord();
     }
 
     public async mapToLanguage(
@@ -121,7 +125,7 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
             throw result.error;
         }
         const models = result.value
-            .filter(isNavigationModel)
+            .filter(model => NavigationModel.isEligible(model))
             .map(model => ({ modelId: model.modelId, name: model.name }));
         return { models };
     }

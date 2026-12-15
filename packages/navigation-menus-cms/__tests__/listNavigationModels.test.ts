@@ -9,7 +9,7 @@ import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { ModelPersistenceError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { createModels } from "./helpers/createModels.js";
 import { publishSingletonEntry } from "./helpers/createEntry.js";
@@ -36,24 +36,29 @@ const FailingDecorator = createDecorator({
     dependencies: []
 });
 
-describe("isNavigationModel", () => {
+describe("NavigationModel.isEligible", () => {
     it("should exclude a singleton model, even when it publishes", () => {
         expect(
-            isNavigationModel({ isPrivate: false, tags: ["singleEntry", "$publishing:true"] })
+            NavigationModel.isEligible({
+                isPrivate: false,
+                tags: ["singleEntry", "$publishing:true"]
+            })
         ).toBe(false);
     });
 
     it("should exclude a private model", () => {
-        expect(isNavigationModel({ isPrivate: true, tags: [] })).toBe(false);
+        expect(NavigationModel.isEligible({ isPrivate: true, tags: [] })).toBe(false);
     });
 
     it("should exclude a model with publishing disabled", () => {
-        expect(isNavigationModel({ isPrivate: false, tags: ["$publishing:false"] })).toBe(false);
+        expect(NavigationModel.isEligible({ isPrivate: false, tags: ["$publishing:false"] })).toBe(
+            false
+        );
     });
 
     it("should include a regular model", () => {
-        expect(isNavigationModel({ isPrivate: false, tags: ["type:model"] })).toBe(true);
-        expect(isNavigationModel({ isPrivate: false })).toBe(true);
+        expect(NavigationModel.isEligible({ isPrivate: false, tags: ["type:model"] })).toBe(true);
+        expect(NavigationModel.isEligible({ isPrivate: false })).toBe(true);
     });
 });
 

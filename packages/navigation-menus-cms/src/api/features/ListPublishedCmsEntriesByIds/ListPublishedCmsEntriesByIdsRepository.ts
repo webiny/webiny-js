@@ -3,8 +3,8 @@ import { forEachWithConcurrency } from "@webiny/utils";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { toNavigationCmsEntry } from "~/api/domain/toNavigationCmsEntry.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
+import { NavigationCmsEntryMapper } from "~/api/domain/NavigationCmsEntryMapper.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { ListPublishedCmsEntriesByIdsRepository as RepositoryAbstraction } from "./abstractions.js";
 import type { CmsEntriesByIdsRequest } from "./abstractions.js";
@@ -21,7 +21,7 @@ class ListPublishedCmsEntriesByIdsRepositoryImpl implements RepositoryAbstractio
         requests: CmsEntriesByIdsRequest[]
     ): Promise<Result<NavigationCmsEntry[], CmsNavigationEntriesError>> {
         const nonEmpty = requests.filter(request => {
-            return request.entryIds.length > 0 && isNavigationModel(request.model);
+            return request.entryIds.length > 0 && NavigationModel.isEligible(request.model);
         });
         if (nonEmpty.length === 0) {
             return Result.ok([]);
@@ -47,7 +47,7 @@ class ListPublishedCmsEntriesByIdsRepositoryImpl implements RepositoryAbstractio
                     for (const entry of result.value) {
                         // Entry ids share a storage partition across models.
                         if (entry.modelId === request.model.modelId) {
-                            entries.push(toNavigationCmsEntry(entry));
+                            entries.push(NavigationCmsEntryMapper.fromCmsEntry(entry));
                         }
                     }
                 });
@@ -58,9 +58,7 @@ class ListPublishedCmsEntriesByIdsRepositoryImpl implements RepositoryAbstractio
             }
             return Result.ok(entries);
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            const failure = new CmsNavigationEntriesError(cause);
-            return Result.fail(failure);
+            return Result.fail(CmsNavigationEntriesError.from(error));
         }
     }
 }

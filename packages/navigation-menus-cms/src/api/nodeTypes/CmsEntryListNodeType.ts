@@ -6,23 +6,19 @@ import { type NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contr
 import { type NavigationNodeExpansion } from "@webiny/navigation-menus/api/contracts/index.js";
 import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import type { EntryListQuery } from "~/api/domain/EntryListQuery.js";
-import { CMS_ENTRY_LIST_MAX_LIMIT } from "~/api/domain/entryListQuerySchema.js";
-import { entryListQuerySchema } from "~/api/domain/entryListQuerySchema.js";
-import { checkEntryListQuery } from "~/api/domain/checkEntryListQuery.js";
-import { cmsListFields } from "~/api/domain/cmsListFields.js";
-import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
-import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
-import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
-import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
-import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
-import { cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
+import { EntryListQuerySchema } from "~/api/domain/EntryListQuerySchema.js";
+import { EntryListQueryChecker } from "~/api/domain/EntryListQueryChecker.js";
+import { CmsListFields } from "~/api/domain/CmsListFields.js";
+import { CmsEntryTitle } from "~/api/domain/CmsEntryTitle.js";
+import { CmsUrlTemplateValues } from "~/api/domain/CmsUrlTemplateValues.js";
+import { CmsUrlTemplateSchema } from "~/api/domain/CmsUrlTemplateSchema.js";
+import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
-import { cmsModelFingerprint } from "~/api/domain/cmsModelFingerprint.js";
+import { CmsUrlTemplatePicker } from "~/api/domain/CmsUrlTemplatePicker.js";
+import { CmsModelFingerprint } from "~/api/domain/CmsModelFingerprint.js";
+import { GetNavigationModelUseCase } from "~/api/features/GetNavigationModel/abstractions.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
 
@@ -40,7 +36,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly group = "CMS";
     public readonly languageAware = false;
     public readonly expands = true;
-    public readonly dataSchema = entryListQuerySchema;
+    public readonly dataSchema = EntryListQuerySchema.schema;
     public readonly overridableSettings = [
         { overrideKey: "entryUrlTemplate", settingKey: "cms.entryUrlTemplate" }
     ];
@@ -48,7 +44,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
     public constructor(
         private readonly listNavigationModels: ListNavigationModelsUseCase.Interface,
         private readonly listPublishedCmsEntries: ListPublishedCmsEntriesUseCase.Interface,
-        private readonly getModel: GetModelUseCase.Interface
+        private readonly getNavigationModel: GetNavigationModelUseCase.Interface
     ) {}
 
     public titleRequired(node: NavigationNodeType.Node): boolean {
@@ -61,11 +57,11 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
 
     public watchIds(node: NavigationNodeType.Node): string[] {
         // The builder does not validate before calling node types: corrupt data watches nothing.
-        const parsed = entryListQuerySchema.safeParse(node.data);
+        const parsed = EntryListQuerySchema.schema.safeParse(node.data);
         if (!parsed.success) {
             return [];
         }
-        return [cmsModelDefWatchId(parsed.data.modelId), cmsModelWatchId(parsed.data.modelId)];
+        return [CmsWatchIds.modelDef(parsed.data.modelId), CmsWatchIds.model(parsed.data.modelId)];
     }
 
     public async describe(input: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -75,18 +71,13 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         }
 
         // Runs with the caller identity: a model the caller cannot read has no fields.
-        const result = await this.getModel.execute(modelId);
+        const result = await this.getNavigationModel.execute(modelId);
         if (result.isFail()) {
-            if (result.error.code === CMS_MODEL_NOT_FOUND) {
-                throw new CmsNavigationModelNotFoundError(modelId);
-            }
             throw result.error;
         }
-        if (!isNavigationModel(result.value)) {
-            throw new CmsNavigationModelNotFoundError(modelId);
-        }
 
-        return { fields: cmsListFields(result.value), maxLimit: CMS_ENTRY_LIST_MAX_LIMIT };
+        const fields = CmsListFields.from(result.value).toList();
+        return { fields, maxLimit: EntryListQuerySchema.MAX_LIMIT };
     }
 
     public async resolve(
@@ -124,7 +115,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         if (modelsResult.isFail()) {
             throw modelsResult.error;
         }
-        return cmsModelFingerprint(modelsResult.value, modelIds);
+        return CmsModelFingerprint.from(modelsResult.value, modelIds).toRecord();
     }
 
     public async expand(
@@ -148,7 +139,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                 continue;
             }
 
-            const parsed = entryListQuerySchema.safeParse(node.data);
+            const parsed = EntryListQuerySchema.schema.safeParse(node.data);
             if (!parsed.success) {
                 const errorKey = ListQueryErrorKey.from(parsed.error.issues[0]?.path[0]);
                 expansions.set(node.id, {
@@ -166,7 +157,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
             }
 
             // Task writes skip `validate`: the stored query is checked again before any read.
-            const issues = checkEntryListQuery(model, parsed.data);
+            const issues = EntryListQueryChecker.check(model, parsed.data);
             if (issues.length > 0) {
                 expansions.set(node.id, { nodeId: node.id, nodes: [], error: issues[0].error });
                 continue;
@@ -185,10 +176,14 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                 throw result.error;
             }
 
-            const template = pickCmsUrlTemplate(context.settings(node.id), "entry", model.modelId);
+            const template = CmsUrlTemplatePicker.pick(
+                context.settings(node.id),
+                "entry",
+                model.modelId
+            );
             let safeTemplate: string | undefined;
             // Defence in depth: a stored template that fails the save-time schema gives no URL.
-            if (template && cmsUrlTemplateSchema.safeParse(template).success) {
+            if (template && CmsUrlTemplateSchema.schema.safeParse(template).success) {
                 safeTemplate = template;
             }
 
@@ -196,11 +191,11 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                 const generatedNode: NavigationGeneratedNode = {
                     key: entry.entryId,
                     type: "cmsEntry",
-                    title: cmsEntryTitle(model, entry),
+                    title: CmsEntryTitle.from(model, entry).toString(),
                     watchIds: []
                 };
                 if (safeTemplate) {
-                    const values = cmsEntryUrlTemplateValues(model, entry, context.language);
+                    const values = CmsUrlTemplateValues.forEntry(model, entry, context.language);
                     const rendered = UrlTemplate.render(safeTemplate, values);
                     if (rendered.url) {
                         generatedNode.url = rendered.url;
@@ -244,12 +239,12 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                 });
                 continue;
             }
-            const parsed = entryListQuerySchema.safeParse(node.data);
+            const parsed = EntryListQuerySchema.schema.safeParse(node.data);
             if (!parsed.success) {
                 continue;
             }
 
-            const queryIssues = checkEntryListQuery(model, parsed.data);
+            const queryIssues = EntryListQueryChecker.check(model, parsed.data);
             for (const issue of queryIssues) {
                 issues.push({
                     nodeId: node.id,
@@ -273,5 +268,9 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
 
 export const CmsEntryListNodeType = NavigationNodeType.createImplementation({
     implementation: CmsEntryListNodeTypeImpl,
-    dependencies: [ListNavigationModelsUseCase, ListPublishedCmsEntriesUseCase, GetModelUseCase]
+    dependencies: [
+        ListNavigationModelsUseCase,
+        ListPublishedCmsEntriesUseCase,
+        GetNavigationModelUseCase
+    ]
 });

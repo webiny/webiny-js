@@ -1,12 +1,12 @@
 import type { SettingContextInput } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import { parseCmsSettingKey } from "./parseCmsSettingKey.js";
+import { CmsSettingKey } from "./CmsSettingKey.js";
 
 /** The context a URL template of the CMS bridge is previewed and completed with. */
 export class CmsPreviewContext {
     private constructor(private readonly context: Record<string, unknown> | null) {}
 
     static from(input: SettingContextInput): CmsPreviewContext {
-        const key = parseCmsSettingKey(input.settingKey);
+        const key = CmsSettingKey.parse(input.settingKey);
         if (!key) {
             return new CmsPreviewContext(null);
         }

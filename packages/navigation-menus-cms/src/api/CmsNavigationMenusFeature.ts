@@ -2,6 +2,7 @@ import { createFeature } from "@webiny/feature/api";
 import { ListNavigationModelsFeature } from "./features/ListNavigationModels/feature.js";
 import { ListPublishedCmsEntriesFeature } from "./features/ListPublishedCmsEntries/feature.js";
 import { GetPreviewCmsEntryFeature } from "./features/GetPreviewCmsEntry/feature.js";
+import { GetNavigationModelFeature } from "./features/GetNavigationModel/feature.js";
 import { ListPublishedCmsEntriesByIdsFeature } from "./features/ListPublishedCmsEntriesByIds/feature.js";
 import { CmsEntryNodeType } from "./nodeTypes/CmsEntryNodeType.js";
 import { CmsEntryListNodeType } from "./nodeTypes/CmsEntryListNodeType.js";
@@ -30,6 +31,7 @@ export const CmsNavigationMenusFeature = createFeature({
         ListPublishedCmsEntriesByIdsFeature.register(container);
         ListPublishedCmsEntriesFeature.register(container);
         GetPreviewCmsEntryFeature.register(container);
+        GetNavigationModelFeature.register(container);
         container.register(CmsEntryNodeType);
         container.register(CmsModelNodeType);
         container.register(CmsEntryListNodeType);

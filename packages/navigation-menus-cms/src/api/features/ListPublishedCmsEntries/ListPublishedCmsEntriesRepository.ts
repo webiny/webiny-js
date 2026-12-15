@@ -4,9 +4,9 @@ import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abst
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import type { CmsEntryListSort } from "@webiny/api-headless-cms/types/index.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { mapEntryListWhere } from "~/api/domain/mapEntryListWhere.js";
-import { toNavigationCmsEntry } from "~/api/domain/toNavigationCmsEntry.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
+import { EntryListWhereMapper } from "~/api/domain/EntryListWhereMapper.js";
+import { NavigationCmsEntryMapper } from "~/api/domain/NavigationCmsEntryMapper.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { ListPublishedCmsEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { type ListPublishedCmsEntriesInput } from "./abstractions.js";
@@ -23,12 +23,12 @@ class ListPublishedCmsEntriesRepositoryImpl implements RepositoryAbstraction.Int
     async execute(
         input: ListPublishedCmsEntriesInput
     ): Promise<Result<ListPublishedCmsEntriesOutput, CmsNavigationEntriesError>> {
-        if (!isNavigationModel(input.model)) {
+        if (!NavigationModel.isEligible(input.model)) {
             return Result.ok({ entries: [], totalCount: 0 });
         }
 
         try {
-            const listWhere = mapEntryListWhere(input.model, input.where ?? {});
+            const listWhere = EntryListWhereMapper.map(input.model, input.where ?? {});
             const where = this.whereMapper.map({
                 fields: input.model.fields,
                 input: listWhere
@@ -51,13 +51,13 @@ class ListPublishedCmsEntriesRepositoryImpl implements RepositoryAbstraction.Int
             }
 
             return Result.ok({
-                entries: result.value.entries.map(toNavigationCmsEntry),
+                entries: result.value.entries.map(entry =>
+                    NavigationCmsEntryMapper.fromCmsEntry(entry)
+                ),
                 totalCount: result.value.meta.totalCount
             });
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            const failure = new CmsNavigationEntriesError(cause);
-            return Result.fail(failure);
+            return Result.fail(CmsNavigationEntriesError.from(error));
         }
     }
 }
