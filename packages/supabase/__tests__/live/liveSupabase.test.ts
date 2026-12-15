@@ -17,6 +17,14 @@ import {
     type ISqlSchemaSetupResult
 } from "@webiny/api-composition-aws-pg";
 import { getSchemaSetupPgConnectionOptions } from "@webiny/api-composition-aws-pg/connection/schemaSetupPgEnv.js";
+import { createAwsPgTenantStorages } from "@webiny/api-composition-aws-pg";
+// The runtime tests' probe: a mutation that creates a tenant on a storage, and one that writes
+// through every part of its storage. Shared by path: it's a test helper, not a package export.
+import {
+    createGraphql,
+    pgRowsMentioning,
+    storageProbe
+} from "../../../api-composition-aws-pg/__tests__/tenantStorages/pgTenantStorage.js";
 
 /* The Postgres modules `<Infra.Supabase />` adds with `<HeadlessCmsPg />` and `<AcoPg />`. */
 const postgresModules = [
@@ -580,6 +588,198 @@ describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
             expect(
                 read.listNotes.data.map((note: { values: { title: string } }) => note.values.title)
             ).toEqual(["Through Infra.Supabase"]);
+        }, 600_000);
+    }
+);
+
+/**
+ * A Supabase default storage and a `<Infra.TenantStorage.Supabase>` on the same Supabase project,
+ * each in its own schema with its own role pair, with the settings the package deploys and nothing
+ * injected: it runs only when `WEBINY_TEST_SUPABASE_TENANT_STORAGE` is set. The process env holds
+ * the default's (`toLambdaEnv` plus the schema-setup function's `toSchemaSetupEnv`) and
+ * `WEBINY_TENANT_STORAGES` with the storage's entry (`SupabaseTenantStorage.toEntry`), the CA at its
+ * local path. Both schemas must hold no Webiny tables when it starts.
+ */
+describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_TENANT_STORAGE)(
+    "Supabase: a tenant storage in its own schema next to the default",
+    () => {
+        const TENANT = "s1-tenant";
+
+        /* The storage's entry, as the deploy sets it in `WEBINY_TENANT_STORAGES`. */
+        const storageEntry = () => {
+            const [entry] = JSON.parse(process.env.WEBINY_TENANT_STORAGES || "[]") as Array<{
+                id: string;
+                connection: Record<string, string>;
+            }>;
+            return entry;
+        };
+
+        /* A connection the way the schema setup opens one, for the default or the storage. */
+        const setupConnection = (env: Env) =>
+            createLambdaPgConnection(getSchemaSetupPgConnectionOptions(env));
+
+        const handlerWith = (extensions: unknown[]) =>
+            createAwsPgApiHandler({
+                extensions: () => [...postgresModules, ...extensions] as never,
+                tenantStorages: createAwsPgTenantStorages()
+            });
+
+        afterEach(() => {
+            ServiceDiscovery.clear();
+        });
+
+        afterAll(async () => {
+            await getLambdaPgKnex().destroy();
+            await getLambdaPgKnex({ storage: storageEntry().id }).destroy();
+        });
+
+        it("sets both up on one schema-setup event, each in its schema as its own migrator", async () => {
+            const entry = storageEntry();
+            const handler = createAwsPgApiHandler({
+                extensions: () => postgresModules,
+                tenantStorages: createAwsPgTenantStorages()
+            });
+            const started = Date.now();
+            const result = (await handler({
+                [SQL_SCHEMA_SETUP_EVENT_IDENTIFIER]: {
+                    serviceManifests: Object.entries(MANIFESTS).map(([name, manifest]) => ({
+                        name,
+                        manifest
+                    }))
+                }
+            })) as ISqlSchemaSetupResult;
+            report("schema setup", { result, ms: Date.now() - started });
+
+            const steps = ["core", "auditLogs", "websockets", "cms", "aco"];
+            expect(result).toEqual({
+                ok: true,
+                // Neither runs as its API's user: neither changes a role's settings.
+                done: [
+                    ...steps,
+                    "service manifests: core, api",
+                    ...steps.map(step => `${entry.id}: ${step}`)
+                ]
+            });
+
+            for (const [name, env, role, schema] of [
+                ["default", process.env, "webiny_migrator", process.env.WEBINY_PG_SCHEMA],
+                [
+                    entry.id,
+                    entry.connection,
+                    entry.connection.WEBINY_PG_SETUP_USER?.split(".")[0],
+                    entry.connection.WEBINY_PG_SCHEMA
+                ]
+            ] as Array<[string, Env, string, string]>) {
+                const inspector = setupConnection(env);
+                try {
+                    const connection = await describeConnection(inspector);
+                    const tables = (await readCatalog(inspector)).filter(item =>
+                        item.startsWith("table ")
+                    );
+                    report(`${name} setup connection`, { ...connection, tables: tables.length });
+                    expect(connection.current_user).toBe(role);
+                    expect(connection.current_schema).toBe(schema);
+                    expect(connection.tls.authorized).toBe(true);
+                    expect(tables.length).toBeGreaterThan(10);
+                    expect(tables.filter(item => !item.endsWith(`owner=${role}`))).toEqual([]);
+                } finally {
+                    await inspector.destroy();
+                }
+            }
+        }, 600_000);
+
+        it("runs a tenant placed on the storage in the storage's schema, and root in the default's", async () => {
+            const entry = storageEntry();
+            // The API's functions don't get the default's setup settings.
+            for (const name of Object.keys(process.env)) {
+                if (name.startsWith("WEBINY_PG_SETUP_")) {
+                    delete process.env[name];
+                }
+            }
+
+            const graphql = createGraphql(handlerWith([grantFullAccess, storageProbe]));
+            const install = await graphql("root", INSTALL, { installationInput: [] });
+            expect(install.system.installSystem).toEqual({ data: true, error: null });
+
+            // Both pools exist from the first request on: record what runs on them from here.
+            const defaultKnex = getLambdaPgKnex();
+            const storageKnex = getLambdaPgKnex({ storage: entry.id });
+            const statements = recordStatements(defaultKnex);
+            const storageStatements = recordStatements(storageKnex);
+
+            await graphql(
+                "root",
+                `mutation { createStorageTenant(id: "${TENANT}", storage: "${entry.id}") }`
+            );
+            const scope = await graphql(TENANT, "{ probeScope }");
+            expect(scope.probeScope).toEqual({ tenant: TENANT, storage: entry.id });
+
+            const write = `mutation Write($titles: [String!]!) { writeTenantData(titles: $titles) }`;
+            await graphql("root", write, { titles: ["Root in webiny"] });
+            const written = await graphql(TENANT, write, { titles: ["Tenant in webiny_s1"] });
+            expect(written.writeTenantData).toEqual(["Tenant in webiny_s1"]);
+
+            const apiConnections = {
+                default: await describeConnection(defaultKnex),
+                [entry.id]: await describeConnection(storageKnex)
+            };
+            report("api connections", apiConnections);
+            expect(apiConnections.default).toMatchObject({
+                current_user: "webiny_app",
+                current_schema: "webiny"
+            });
+            expect(apiConnections[entry.id]).toMatchObject({
+                current_user: entry.connection.WEBINY_PG_USER.split(".")[0],
+                current_schema: entry.connection.WEBINY_PG_SCHEMA
+            });
+
+            // Read back as each schema's owner: where each tenant's rows are.
+            const inDefault = setupConnection(process.env);
+            const inStorage = setupConnection(entry.connection);
+            try {
+                const entries = "webiny_cms_entries";
+                const rows = {
+                    rootInDefault: (await pgRowsMentioning(inDefault, entries, "Root in webiny"))
+                        .length,
+                    rootInStorage: (await pgRowsMentioning(inStorage, entries, "Root in webiny"))
+                        .length,
+                    tenantInStorage: (
+                        await pgRowsMentioning(inStorage, entries, "Tenant in webiny_s1")
+                    ).length,
+                    tenantInDefault: (
+                        await pgRowsMentioning(inDefault, entries, "Tenant in webiny_s1")
+                    ).length,
+                    tenantRecordInDefault: (
+                        await pgRowsMentioning(inDefault, "webiny_core_tenants", TENANT)
+                    ).length,
+                    tenantRecordInStorage: (
+                        await pgRowsMentioning(inStorage, "webiny_core_tenants", TENANT)
+                    ).length,
+                    tenantRolesInStorage: (
+                        await pgRowsMentioning(inStorage, "webiny_core_roles", TENANT)
+                    ).length,
+                    tenantRolesInDefault: (
+                        await pgRowsMentioning(inDefault, "webiny_core_roles", TENANT)
+                    ).length
+                };
+                const ddl = [...statements, ...storageStatements].filter(sql => DDL.test(sql));
+                report("rows", { ...rows, ddl });
+                expect(rows).toEqual({
+                    rootInDefault: 1,
+                    rootInStorage: 0,
+                    tenantInStorage: 1,
+                    tenantInDefault: 0,
+                    tenantRecordInDefault: 1,
+                    tenantRecordInStorage: 0,
+                    tenantRolesInStorage: rows.tenantRolesInStorage,
+                    tenantRolesInDefault: 0
+                });
+                expect(rows.tenantRolesInStorage).toBeGreaterThan(0);
+                expect(ddl).toEqual([]);
+            } finally {
+                await inDefault.destroy();
+                await inStorage.destroy();
+            }
         }, 600_000);
     }
 );

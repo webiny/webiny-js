@@ -4,7 +4,7 @@ import type {
     CreateWebinyApiHandlerConfig as BaseConfig
 } from "@webiny/api-composition-aws";
 import { getSqlTablePrefix } from "@webiny/api-core-sql";
-import { createPgStorage } from "@webiny/api-storage-pg";
+import { createPgStorage, PgSchema } from "@webiny/api-storage-pg";
 import {
     createLambdaPgConnection,
     getLambdaPgKnex
@@ -91,6 +91,8 @@ export function storageConfig(
             container.registerInstance(SqlSchemaSetupConnection, {
                 storage: storage.id,
                 tableNamePrefix,
+                // The schema the connection's `search_path` names, which the setup checks first.
+                schema: PgSchema.parse(process.env.WEBINY_PG_SCHEMA),
                 open: config.createSetupKnex ?? openSchemaSetupConnection,
                 // An injected connection is taken to be the API's user, as before.
                 user: config.createSetupKnex

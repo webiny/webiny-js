@@ -14298,6 +14298,7 @@ __metadata:
     "@webiny/api-composition-aws-pg": "npm:0.0.0"
     "@webiny/api-core": "npm:0.0.0"
     "@webiny/api-headless-cms-pg": "npm:0.0.0"
+    "@webiny/api-storage-pg": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/handler": "npm:0.0.0"
     "@webiny/project": "npm:0.0.0"

@@ -1,7 +1,17 @@
 import { z } from "zod";
+import { tenantStorageIdentitySchema } from "@webiny/project/tenantStorages/index.js";
+// The module alone, not the package's index: a project's config loads no Postgres client.
+import { PgSchema } from "@webiny/api-storage-pg/PgSchema.js";
 
 /** The type `<Infra.Supabase />` records its params under in the project config. */
 export const SUPABASE_EXTENSION_TYPE = "Infra/Supabase";
+
+/** The type each `<Infra.TenantStorage.Supabase>` records its params under. */
+export const SUPABASE_TENANT_STORAGE_EXTENSION_TYPE = "Infra/TenantStorage/Supabase";
+
+/* How the two components are named in the deploy's messages. */
+export const SUPABASE_COMPONENT = "<Infra.Supabase />";
+export const SUPABASE_TENANT_STORAGE_COMPONENT = "<Infra.TenantStorage.Supabase>";
 
 /** How a deploy names the default storage, e.g. in its storages line. */
 export const SUPABASE_STORAGE_FAMILY = "Supabase Postgres";
@@ -13,6 +23,7 @@ export const SUPABASE_SESSION_POOLER_PORT = 5432;
 export const SUPABASE_DEFAULT_DATABASE = "postgres";
 export const SUPABASE_DEFAULT_APP_ROLE = "webiny_app";
 export const SUPABASE_DEFAULT_MIGRATOR_ROLE = "webiny_migrator";
+export const SUPABASE_DEFAULT_SCHEMA = "webiny";
 
 /*
  * Connections one execution environment of the API's web function keeps. Every environment's
@@ -39,7 +50,11 @@ const roleName = (defaultName: string, what: string) =>
         .optional()
         .describe(`${what} Default: \`${defaultName}\`.`);
 
-export const supabaseParamsSchema = z.object({
+/*
+ * How a Supabase database is reached and logged into: the default storage's (`<Infra.Supabase />`)
+ * and each extra storage's (`<Infra.TenantStorage.Supabase>`) alike.
+ */
+const supabaseConnectionShape = {
     poolerHost: z
         .string()
         .regex(
@@ -60,6 +75,16 @@ export const supabaseParamsSchema = z.object({
         .min(1)
         .optional()
         .describe(`The database. Default: \`${SUPABASE_DEFAULT_DATABASE}\`.`),
+    schema: z
+        .string()
+        .regex(
+            PgSchema.NAME_PATTERN,
+            "Must be a Postgres schema name in lowercase: letters, digits and underscores."
+        )
+        .optional()
+        .describe(
+            `The schema Webiny's tables live in, owned by \`migratorRole\`. Every connection sends it as its \`search_path\`, and the schema setup refuses to run if it doesn't exist. One Supabase project can hold several storages, each in a schema of its own with a role pair of its own. Default: \`${SUPABASE_DEFAULT_SCHEMA}\`.`
+        ),
     appRole: roleName(
         SUPABASE_DEFAULT_APP_ROLE,
         "The role the API runs as: it reads and writes rows and changes no schema."
@@ -67,9 +92,13 @@ export const supabaseParamsSchema = z.object({
     appPassword: rolePassword("API's", "SUPABASE_APP_PASSWORD"),
     migratorRole: roleName(
         SUPABASE_DEFAULT_MIGRATOR_ROLE,
-        "The role that owns the `webiny` schema, which every deploy's schema setup runs as."
+        "The role that owns the schema, which every deploy's schema setup runs as."
     ),
-    migratorPassword: rolePassword("schema setup's", "SUPABASE_MIGRATOR_PASSWORD"),
+    migratorPassword: rolePassword("schema setup's", "SUPABASE_MIGRATOR_PASSWORD")
+};
+
+export const supabaseParamsSchema = z.object({
+    ...supabaseConnectionShape,
     poolSize: z
         .number()
         .int()
@@ -77,8 +106,19 @@ export const supabaseParamsSchema = z.object({
         .max(SUPABASE_MAX_POOL_SIZE)
         .optional()
         .describe(
-            `The most connections one execution environment of the API's web function keeps open. The plain Lambda functions keep 1. Default: ${SUPABASE_DEFAULT_POOL_SIZE}.`
+            `The most connections one execution environment of the API's web function keeps open, to this database and to each extra storage. The plain Lambda functions keep 1. Default: ${SUPABASE_DEFAULT_POOL_SIZE}.`
         )
 });
 
 export type SupabaseParams = z.infer<typeof supabaseParamsSchema>;
+
+/*
+ * An extra storage's: its identity and its database. No pool size: the web function gives every
+ * storage the default storage's.
+ */
+export const tenantStorageSupabaseParamsSchema = z.object({
+    ...tenantStorageIdentitySchema,
+    ...supabaseConnectionShape
+});
+
+export type TenantStorageSupabaseParams = z.infer<typeof tenantStorageSupabaseParamsSchema>;

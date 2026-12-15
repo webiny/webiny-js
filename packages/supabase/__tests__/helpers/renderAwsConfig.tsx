@@ -2,6 +2,7 @@ import React from "react";
 import { renderExtensions } from "@webiny/project/services/GetProjectConfigService/renderExtensions.js";
 import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import path from "path";
+import type { z } from "zod";
 import type {
     IHydratedProjectConfig,
     IProjectConfigModel
@@ -35,14 +36,39 @@ export const renderAwsConfig = async (children: React.ReactNode) => {
     return (await renderExtensions({ Extensions, sdkParams })) as Record<string, any>;
 };
 
+interface Definition {
+    type: string;
+    paramsSchema?: unknown;
+}
+
 // The definitions the project SDK knows in an AWS project: what `ProjectAws` registers.
-const AWS_DEFINITION_TYPES = [...projectAwsDefinitions, ...awsExtensionDefinitions].map(
-    def => def.type
-);
+const AWS_DEFINITIONS: Definition[] = [...projectAwsDefinitions, ...awsExtensionDefinitions];
 
 // The `<ExtensionDefinitions src>` files this helper can load, by the path a config renders.
-const DEFINITION_FILES: Record<string, Array<{ type: string }>> = {
+const DEFINITION_FILES: Record<string, Definition[]> = {
     [path.join(SUPABASE_SRC, "definitions.js")]: supabaseDefinitions
+};
+
+/*
+ * Checks one entry against its definition's params schema, as the real reader does
+ * (`ExtensionInstanceModel.validateParams`), with the same message. Schemas that need the reader's
+ * context (a function) are left to it.
+ */
+const validateParams = (definition: Definition, params: unknown) => {
+    const schema = definition.paramsSchema as z.ZodTypeAny | undefined;
+    if (!schema || typeof schema !== "object") {
+        return;
+    }
+    const result = schema.safeParse(params);
+    if (!result.success) {
+        const messages = result.error.issues
+            .map(issue => {
+                const field = issue.path.length > 0 ? `[${issue.path.join(".")}] ` : "";
+                return `${field}${issue.message}`;
+            })
+            .join("; ");
+        throw new Error(`Validation failed for extension of type ${definition.type}: ${messages}`);
+    }
 };
 
 const asArray = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []);
@@ -51,16 +77,17 @@ const asArray = (value: unknown) => (Array.isArray(value) ? value : value ? [val
  * The rendered properties as the project config model the Pulumi apps read. Like the real reader,
  * it knows only the AWS definitions plus those the config registers with `<ExtensionDefinitions>`,
  * drops every other type, and throws when one of those is read back. So a component whose
- * definition is no longer registered fails the tests, as it failed the Phase 8 deploy.
+ * definition is no longer registered fails the tests, as it failed the Phase 8 deploy. It also checks
+ * each entry against its definition's params schema, as the real reader does before a deploy.
  */
 export const toProjectConfig = (config: Record<string, any>) => {
-    const known = new Set(AWS_DEFINITION_TYPES);
+    const known = new Map(AWS_DEFINITIONS.map(def => [def.type, def]));
     for (const { src } of asArray(config[ExtensionDefinitions.def.type])) {
         const definitions = DEFINITION_FILES[src];
         if (!definitions) {
             throw new Error(`The test helper can't load the extension definitions in "${src}".`);
         }
-        definitions.forEach(def => known.add(def.type));
+        definitions.forEach(def => known.set(def.type, def));
     }
 
     const hydrated: Record<string, unknown> = {};
@@ -69,11 +96,14 @@ export const toProjectConfig = (config: Record<string, any>) => {
         if (type === ExtensionDefinitions.def.type) {
             continue;
         }
-        if (!known.has(type)) {
+        const definition = known.get(type);
+        if (!definition) {
             undefinedTypes.push(type);
             continue;
         }
-        hydrated[type] = asArray(value).map(params => ({ params }));
+        const entries = asArray(value);
+        entries.forEach(params => validateParams(definition, params));
+        hydrated[type] = entries.map(params => ({ params }));
     }
 
     return ProjectConfigModel.create(hydrated as IHydratedProjectConfig, {

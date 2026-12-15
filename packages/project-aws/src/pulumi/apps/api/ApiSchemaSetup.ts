@@ -3,6 +3,7 @@ import * as aws from "@pulumi/aws";
 import type { PulumiApp, PulumiAppModule } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
 import type { PostgresOutputs, TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
+import { TenantStorage } from "~/pulumi/apps/extensions/TenantStorage.js";
 import type { ServiceManifest } from "~/pulumi/utils/addServiceManifestTableItem.js";
 import { ApiGraphql } from "./ApiGraphql.js";
 
@@ -90,38 +91,43 @@ export const TENANT_STORAGES_ENV = "WEBINY_TENANT_STORAGES";
  * The value of `WEBINY_TENANT_STORAGES` for the core's `storages` output: a JSON list of
  * `{ id, label, retired, type, connection }`, where `connection` holds the storage's `WEBINY_PG_*`
  * settings, as `getPostgresLambdaEnv` builds them for the default storage's cluster. Retired storages
- * are in it: tenants already on them keep running there.
+ * are in it: tenants already on them keep running there. External storages aren't: their provider's
+ * extension adds their entries (`addTenantStorageEntries`).
  */
 export const getTenantStoragesLambdaEnv = (storages: TenantStorageOutput[]): string => {
     return JSON.stringify(
-        storages.map(storage => {
-            // The CA bundle is the process's: the functions get it once, for every storage.
-            const { NODE_EXTRA_CA_CERTS, ...connection } = getPostgresLambdaEnv(storage);
-            void NODE_EXTRA_CA_CERTS;
-            return {
-                id: storage.id,
-                label: storage.label,
-                retired: storage.retired === true,
-                type: "postgres",
-                connection
-            };
-        })
+        storages
+            .filter(storage => TenantStorage.fromDeployed(storage).ownsCluster())
+            .map(storage => {
+                // The CA bundle is the process's: the functions get it once, for every storage.
+                const { NODE_EXTRA_CA_CERTS, ...connection } = getPostgresLambdaEnv(storage);
+                void NODE_EXTRA_CA_CERTS;
+                return {
+                    id: storage.id,
+                    label: storage.label,
+                    retired: storage.retired === true,
+                    type: "postgres",
+                    connection
+                };
+            })
     );
 };
 
 /**
- * The env an API function gets with a `<Infra.TenantStorage.AuroraPostgres>`: the storages'
- * connections, and the RDS certificates the plain Lambda functions verify every cluster with (the
- * web function's env replaces it with the bundle shipped in its code).
+ * The env an API function gets with extra storages: the core's clusters' connections (external
+ * storages' providers add theirs), and, with a `<Infra.TenantStorage.AuroraPostgres>`, the RDS
+ * certificates the plain Lambda functions verify every cluster with (the web function's env
+ * replaces it with the bundle shipped in its code).
  */
 export const getTenantStoragesLambdaEnvFromCore = (
-    core: pulumi.Output<{ storages: TenantStorageOutput[] | undefined }>
-) => {
+    core: pulumi.Output<{ storages: TenantStorageOutput[] | undefined }>,
+    options: { auroraStorages?: boolean } = {}
+): Record<string, pulumi.Input<string>> => {
     return {
         [TENANT_STORAGES_ENV]: core.apply(({ storages }) =>
             getTenantStoragesLambdaEnv(storages ?? [])
         ),
-        NODE_EXTRA_CA_CERTS: LAMBDA_RDS_CA_CERTS
+        ...(options.auroraStorages === false ? {} : { NODE_EXTRA_CA_CERTS: LAMBDA_RDS_CA_CERTS })
     };
 };
 
@@ -186,7 +192,10 @@ export interface ApiSchemaSetupParams {
      * and the API role the right to read its password.
      */
     postgres?: pulumi.Output<PostgresOutputs>;
-    /* The core stack's `storages`, with a `<Infra.TenantStorage.AuroraPostgres>`. */
+    /*
+     * The core stack's `storages`, with a `<Infra.TenantStorage.AuroraPostgres>`: the API role may
+     * read their clusters' secrets. Not with only external storages, whose providers grant that.
+     */
     tenantStorages?: pulumi.Output<TenantStorageOutput[] | undefined>;
     /*
      * Stored in the default storage's database by the setup, for service discovery. None on a
@@ -286,9 +295,11 @@ function createClusterSecretPolicy(
                 .apply(([postgres, storages]) => {
                     const arns = [
                         ...(postgres ? [getPostgresLambdaEnv(postgres).WEBINY_PG_SECRET_ARN] : []),
-                        ...(storages ?? []).map(storage => {
-                            return getPostgresLambdaEnv(storage).WEBINY_PG_SECRET_ARN;
-                        })
+                        ...(storages ?? [])
+                            .filter(storage => TenantStorage.fromDeployed(storage).ownsCluster())
+                            .map(storage => {
+                                return getPostgresLambdaEnv(storage).WEBINY_PG_SECRET_ARN;
+                            })
                     ];
                     return JSON.stringify(createPostgresSecretPolicy(arns));
                 })

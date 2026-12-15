@@ -24,7 +24,7 @@ export class RefuseApiWatchWithSupabaseImpl implements ApiBeforeWatch.Interface 
                 "the CA certificate in their deployed code, which isn't on your machine. To try",
                 "your changes, deploy them instead by running: %s."
             ].join(" "),
-            "<Infra.Supabase />",
+            "Supabase (<Infra.Supabase />, <Infra.TenantStorage.Supabase>)",
             cmd
         );
     }

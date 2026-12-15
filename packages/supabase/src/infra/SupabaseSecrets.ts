@@ -12,16 +12,26 @@ import type { SupabaseConfig } from "./SupabaseConfig.js";
  * - `supabase-migrator-pg`: the migrator role's, which only the schema setup reads
  *   (`WEBINY_PG_SETUP_SECRET_ARN`), with a role of its own.
  *
+ * An extra storage's two are named the same after its prefix (`storage-<id>-supabase-app-pg`), as
+ * an Aurora storage's resources are.
+ *
  * The passwords come from the component's params and are kept encrypted in the Pulumi state. A
  * changed password reaches the secret on the next deploy, and the functions read it again after
  * their next failed login.
  */
-export const createSupabaseSecrets = (app: PulumiApp, supabase: SupabaseConfig) => {
-    const createSecret = (name: string, role: string, password: string, what: string) => {
+export const createSupabaseSecrets = (
+    app: PulumiApp,
+    supabase: SupabaseConfig,
+    options: { namePrefix?: string; storage?: string } = {}
+) => {
+    const namePrefix = options.namePrefix ?? "";
+    const of = options.storage ? ` of the tenant storage "${options.storage}"` : "";
+    const createSecret = (suffix: string, role: string, password: string, what: string) => {
+        const name = `${namePrefix}${suffix}`;
         const secret = app.addResource(aws.secretsmanager.Secret, {
             name,
             config: {
-                description: `The Supabase password of ${what} (${role}).`,
+                description: `The Supabase password of ${what}${of} (${role}).`,
                 // Outside production, a destroyed project can be deployed again at once.
                 recoveryWindowInDays: app.env.isProduction ? 7 : 0
             }

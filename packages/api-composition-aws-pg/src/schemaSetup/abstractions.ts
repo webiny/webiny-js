@@ -2,6 +2,7 @@ import type { Knex } from "knex";
 import { createAbstraction } from "@webiny/feature/api";
 import type { InputHandler } from "@webiny/api-kernel-core";
 import type { IServiceManifest } from "@webiny/api-core/features/serviceDiscovery/index.js";
+import type { PgSchema } from "@webiny/api-storage-pg";
 import type { SchemaSetupUser } from "./SchemaSetupUser.js";
 
 export const SQL_SCHEMA_SETUP_EVENT_IDENTIFIER = "WebinySqlSchemaSetup";
@@ -53,6 +54,13 @@ export interface ISqlSchemaSetupConnection {
      * `service_manifests` table under it.
      */
     readonly tableNamePrefix?: string;
+    /**
+     * The schema `open`'s connection puts the storage's tables in (`WEBINY_PG_SCHEMA`, sent as its
+     * `search_path`). When set, the setup first checks that the schema exists and that the session's
+     * `current_schema()` is that schema, and refuses to create anything otherwise, so tables never
+     * land in another schema (e.g. `public`). Unset: the role's own `search_path`, unchecked.
+     */
+    readonly schema?: PgSchema | null;
     /** Opens the connection the setup runs on. The handler closes it when it's done. */
     open(): Knex;
     /** The user `open` logs in as, compared with the API's (`SchemaSetupUser`). */

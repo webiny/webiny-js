@@ -41,7 +41,7 @@ import {
     getSchemaSetupServiceManifests,
     getTenantStoragesLambdaEnvFromCore
 } from "./ApiSchemaSetup.js";
-import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getDeclaredTenantStorages } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { createApiServiceManifests } from "./apiServiceManifests.js";
 import { addDynamoDbOutputs, getDynamoDbLambdaEnv } from "./apiDynamoDb.js";
 import { handleGuardDutyEvents } from "./handleGuardDutyEvents.js";
@@ -72,8 +72,12 @@ export const createApiPulumiApp = () => {
             // The Aurora cluster the core app creates. Not an external database: its provider's
             // extension (an `ApiPulumi` one) gives the functions their connection.
             const usesCoreCluster = postgresConfig?.usesCoreCluster() === true;
-            // `<Infra.TenantStorage.AuroraPostgres>`: Postgres storages tenants can be placed on.
-            const hasTenantStorages = getTenantStoragesFromExtension(projectConfig).length > 0;
+            // Extra Postgres storages tenants can be placed on: `<Infra.TenantStorage.AuroraPostgres>`
+            // clusters the core creates, and external ones whose provider connects the API.
+            const tenantStorages = getDeclaredTenantStorages(projectConfig);
+            const hasTenantStorages = tenantStorages.length > 0;
+            // The clusters on Amazon RDS among them, verified with the RDS certificates.
+            const hasAuroraTenantStorages = tenantStorages.some(storage => storage.ownsCluster());
 
             let searchEngineParams: typeof openSearchExtensionConfig | null = null;
 
@@ -228,8 +232,13 @@ export const createApiPulumiApp = () => {
                 // background-task, fm-download and schema-setup functions copy this function's env.
                 ...(usesCoreCluster ? getPostgresLambdaEnvFromCore(core) : {}),
 
-                // With `<Infra.TenantStorage.AuroraPostgres>`: the clusters tenants can run on.
-                ...(hasTenantStorages ? getTenantStoragesLambdaEnvFromCore(core) : {})
+                // With extra storages: the core's clusters tenants can run on. External storages'
+                // providers add their own entries (`addTenantStorageEntries`).
+                ...(hasTenantStorages
+                    ? getTenantStoragesLambdaEnvFromCore(core, {
+                          auroraStorages: hasAuroraTenantStorages
+                      })
+                    : {})
             };
 
             const graphql = app.addModule(ApiGraphql, { env: graphqlEnv });
@@ -265,7 +274,8 @@ export const createApiPulumiApp = () => {
                     vpc: graphqlWebVpc,
                     // With Postgres, a bigger pool than the plain Lambdas' 1, for each Postgres storage.
                     env: PostgresDatabaseConfig.webFunctionEnv(postgresConfig, {
-                        tenantStorages: hasTenantStorages
+                        tenantStorages: hasTenantStorages,
+                        auroraTenantStorages: hasAuroraTenantStorages
                     }),
                     // With an external Postgres, no more requests per environment than its pool.
                     maxConcurrencyPerEnvironment:
@@ -299,14 +309,14 @@ export const createApiPulumiApp = () => {
 
             // With `<Infra.AuroraPostgres />`, every deploy sets the database up and stores the
             // service manifests: the core's (from its stack output), then the api's own: `api` and
-            // `scheduler` (see below) and any an extension adds with `addServiceManifest`. With a
-            // `<Infra.TenantStorage.AuroraPostgres>`, it sets every storage's cluster up too; on a
-            // DynamoDB default the manifests stay in DynamoDB.
+            // `scheduler` (see below) and any an extension adds with `addServiceManifest`. With extra
+            // storages, it sets every storage up too; on a DynamoDB default the manifests stay in
+            // DynamoDB.
             const schemaSetup =
                 usesPostgres || hasTenantStorages
                     ? app.addModule(ApiSchemaSetup, {
                           postgres: usesCoreCluster ? core : undefined,
-                          tenantStorages: hasTenantStorages
+                          tenantStorages: hasAuroraTenantStorages
                               ? core.apply(output => output.storages)
                               : undefined,
                           serviceManifests: usesPostgres

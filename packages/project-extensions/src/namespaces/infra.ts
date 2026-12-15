@@ -46,7 +46,7 @@ import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/index.js
 import { OpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
-import { Supabase } from "@webiny/supabase";
+import { Supabase, TenantStorageSupabase } from "@webiny/supabase";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/index.js";
 import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
@@ -146,6 +146,8 @@ export const Infra = {
     TenantStorage: {
         // AWS.
         AuroraPostgres: TenantStorageAuroraPostgres,
+        // A Supabase database, through its shared pooler.
+        Supabase: TenantStorageSupabase,
         // Standalone.
         Postgres: TenantStoragePostgres,
         Pglite: TenantStoragePglite

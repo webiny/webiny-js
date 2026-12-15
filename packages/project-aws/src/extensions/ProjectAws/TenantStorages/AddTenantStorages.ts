@@ -5,7 +5,10 @@ import { CorePulumi } from "@webiny/project-extensions-aws/abstractions/features
 import type { CorePulumiApp } from "~/pulumi/apps/core/createCorePulumiApp.js";
 import { CorePostgres } from "~/pulumi/apps/core/CorePostgres.js";
 import { getPostgresNetwork } from "~/extensions/Postgres/AddCorePostgres.js";
-import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import {
+    getExternalTenantStoragesFromExtension,
+    getTenantStoragesFromExtension
+} from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { getVpcConfigFromExtension } from "~/pulumi/apps/extensions/getVpcConfigFromExtension.js";
 
 /** The prefix of a storage's resource names. Part of their Pulumi names: it never changes. */
@@ -19,8 +22,12 @@ export interface AddTenantStorageClustersOptions {
 /**
  * Adds a cluster to the core app for every `<Infra.TenantStorage.AuroraPostgres>`, retired ones
  * included (a retired storage keeps its database), and writes the `storages` output: each storage's
- * id, label and `retired`, and its cluster's connection outputs. Without declarations it writes an
- * empty list.
+ * record (`TenantStorage.toOutput`: id, label, `retired`, family and component), and its cluster's
+ * connection outputs. Then every external
+ * storage (`ExternalTenantStorage`), with `external: true` and no connection: the core creates
+ * nothing for it, and its provider gives the API its connection. They are in the output so the next
+ * deploy refuses to drop one that wasn't retired (`EnsureStoragesNotRemoved`). Without declarations
+ * it writes an empty list.
  *
  * Each cluster is `CorePostgres` with the resource names prefixed by the storage's id, in the same
  * network as `<Infra.AuroraPostgres />` would use, and with the same production protections: Pulumi
@@ -33,20 +40,20 @@ export const addTenantStorageClusters = (
     options: AddTenantStorageClustersOptions = {}
 ) => {
     const storages = getTenantStoragesFromExtension(projectConfig);
+    const external = getExternalTenantStoragesFromExtension(projectConfig).map(storage =>
+        storage.toOutput()
+    );
     if (!storages.length) {
-        app.addOutputs({ storages: [] });
+        app.addOutputs({ storages: external });
         return;
     }
 
     const network = getPostgresNetwork(app, getVpcConfigFromExtension(projectConfig));
 
-    const outputs = storages.map(storage => {
+    const clusters = storages.map(storage => {
         // Not `app.addModule`: an app holds one instance of a module, and there is one per storage.
         const cluster = CorePostgres.run(app, {
-            minCapacity: storage.minCapacity,
-            maxCapacity: storage.maxCapacity,
-            readers: storage.readers,
-            rdsProxy: storage.rdsProxy,
+            ...storage.cluster,
             network,
             protect: app.env.isProduction,
             namePrefix: tenantStorageNamePrefix(storage.id),
@@ -55,14 +62,14 @@ export const addTenantStorageClusters = (
         });
         return pulumi.output({
             pgProxyHost: undefined,
-            id: storage.id,
-            label: storage.label,
-            retired: storage.retired,
+            ...storage.toOutput(),
             ...cluster.outputs
         });
     });
 
-    app.addOutputs({ storages: pulumi.all(outputs) });
+    app.addOutputs({
+        storages: pulumi.all([...clusters, ...external] as Array<pulumi.Input<object>>)
+    });
 };
 
 /**

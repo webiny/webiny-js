@@ -69,6 +69,8 @@ const LOGIN_REFUSED_CODES = new Set(["28P01", "28000"]);
  *   A connection that sat idle is checked before it's handed out, since the environment may have
  *   been frozen while the server ended it (see `checkIdleConnections`). A connection the pool drops
  *   is closed within a second, even when nothing answers its goodbye.
+ * - `WEBINY_PG_SCHEMA`: the schema the tables live in, sent at connect as the session's
+ *   `search_path` (see `readPgConnectionEnv`). Unset: the role's own `search_path`.
  * - `WEBINY_PG_RETRY_MS` (default 15,000; 0 = off): reads and transactions that lose their
  *   connection run again on a new one (see `withPgConnectionRetry`).
  * - `WEBINY_PG_APPLICATION_NAME` (default: the function's name), `WEBINY_PG_CONNECTION_TIMEOUT_MILLIS`

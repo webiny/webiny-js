@@ -17,6 +17,7 @@
   "dependencies": {
     "@webiny/api-aco-pg": "0.0.0",
     "@webiny/api-headless-cms-pg": "0.0.0",
+    "@webiny/api-storage-pg": "0.0.0",
     "@webiny/project": "0.0.0",
     "@webiny/project-extensions-aws": "0.0.0",
     "react": "19.3.1",

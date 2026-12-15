@@ -11,8 +11,11 @@ import { ApiFileManager } from "@webiny/project-aws/pulumi/apps/api/ApiFileManag
 import { ApiBackgroundTask } from "@webiny/project-aws/pulumi/apps/api/ApiBackgroundTask.js";
 import { CoreOutput } from "@webiny/project-aws/pulumi/apps/common/CoreOutput.js";
 import { VpcConfig } from "@webiny/project-aws/pulumi/apps/common/VpcConfig.js";
-import type { ExternalPostgresConfig } from "@webiny/project-aws/pulumi/apps/extensions/ExternalPostgresConfig.js";
-import { PostgresDatabaseConfig } from "@webiny/project-aws/pulumi/apps/extensions/PostgresDatabaseConfig.js";
+import type { ApiSchemaSetupParams } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetup.js";
+import {
+    PostgresDatabaseConfig,
+    type PostgresConfig
+} from "@webiny/project-aws/pulumi/apps/extensions/PostgresDatabaseConfig.js";
 
 export interface RecordedResource {
     type: unknown;
@@ -88,7 +91,23 @@ const createOutputs = (name: string, created: Promise<Record<string, any>>) => {
  * ones an `ApiPulumi` handler reads. `create()` then creates every resource, as the deploy does
  * after the handlers ran: outputs resolve only from then on.
  */
-export const createApiApp = (postgres: ExternalPostgresConfig, { isProduction = false } = {}) => {
+export interface CreateApiAppOptions {
+    isProduction?: boolean;
+    /*
+     * The `graphql` function's env from the api app itself. Default: none for the database (an
+     * external default database, or DynamoDB's table name).
+     */
+    graphqlEnv?: Record<string, pulumi.Input<string>>;
+    /* The web function's env from the api app. Default: the default database's. */
+    webEnv?: Record<string, string>;
+    /* What the api app passes `ApiSchemaSetup` besides the manifests (Aurora clusters). */
+    schemaSetup?: Partial<ApiSchemaSetupParams>;
+}
+
+export const createApiApp = (
+    postgres: PostgresConfig | undefined,
+    { isProduction = false, graphqlEnv, webEnv, schemaSetup = {} }: CreateApiAppOptions = {}
+) => {
     const resources: RecordedResource[] = [];
     const modules = new Map<unknown, unknown>();
     const creations: Array<() => void> = [];
@@ -148,13 +167,13 @@ export const createApiApp = (postgres: ExternalPostgresConfig, { isProduction = 
     };
 
     // As `createApiPulumiApp` with an external database: no `WEBINY_PG_*` env from the core app.
-    const graphqlEnv = { DB_TABLE: "" };
-    app.resources.graphql = app.addModule(ApiGraphql as never, { env: graphqlEnv });
-    app.resources.graphqlStream = app.addModule(ApiGraphqlStream as never, { env: graphqlEnv });
+    const env = graphqlEnv ?? { DB_TABLE: "" };
+    app.resources.graphql = app.addModule(ApiGraphql as never, { env });
+    app.resources.graphqlStream = app.addModule(ApiGraphqlStream as never, { env });
     app.resources.graphqlWeb = app.addModule(ApiGraphqlWeb as never, {
         namePrefix: "",
         vpc: null,
-        env: postgres.toWebFunctionEnv(),
+        env: webEnv ?? postgres?.toWebFunctionEnv() ?? {},
         maxConcurrencyPerEnvironment: PostgresDatabaseConfig.webFunctionConcurrency(postgres)
     });
     app.resources.fileManager = app.addModule(ApiFileManager as never, {
@@ -164,7 +183,8 @@ export const createApiApp = (postgres: ExternalPostgresConfig, { isProduction = 
     app.resources.backgroundTask = app.addModule(ApiBackgroundTask as never);
     app.resources.schemaSetup = app.addModule(ApiSchemaSetup as never, {
         serviceManifests: [],
-        trigger: "deploy-1"
+        trigger: "deploy-1",
+        ...schemaSetup
     });
 
     const one = (type: unknown, name: string) => {

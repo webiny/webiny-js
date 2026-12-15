@@ -76,14 +76,16 @@ export abstract class PostgresDatabaseConfig {
 
     /**
      * The web function's env (`toWebFunctionEnv`) for a project's default database, if any, and
-     * its `<Infra.TenantStorage.AuroraPostgres>` storages. Nothing without Postgres.
+     * its extra storages. Nothing without Postgres.
      *
-     * Aurora tenant storages need the RDS CA bundle whatever the default database is, and the pool
-     * size of each Postgres storage: the default's, else the Aurora default.
+     * Extra storages need the pool size of each Postgres storage: the default's, else the Aurora
+     * default. `<Infra.TenantStorage.AuroraPostgres>` storages also need the RDS CA bundle, whatever
+     * the default database is (`auroraTenantStorages`, assumed with `tenantStorages` unless it's
+     * `false`); an external storage's provider ships what its database is verified with.
      */
     public static webFunctionEnv(
         postgres: PostgresDatabaseConfig | undefined,
-        options: { tenantStorages?: boolean } = {}
+        options: { tenantStorages?: boolean; auroraTenantStorages?: boolean } = {}
     ): Record<string, string> {
         if (options.tenantStorages !== true) {
             return postgres?.toWebFunctionEnv() ?? {};
@@ -91,7 +93,9 @@ export abstract class PostgresDatabaseConfig {
         return {
             WEBINY_PG_POOL_MAX: String(postgres?.poolSize ?? POSTGRES_DEFAULT_POOL_SIZE),
             ...postgres?.toWebFunctionEnv(),
-            NODE_EXTRA_CA_CERTS: WEB_FUNCTION_RDS_CA_CERTS
+            ...(options.auroraTenantStorages === false
+                ? {}
+                : { NODE_EXTRA_CA_CERTS: WEB_FUNCTION_RDS_CA_CERTS })
         };
     }
 }

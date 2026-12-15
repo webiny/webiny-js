@@ -1,27 +1,17 @@
 import React from "react";
-import { createPathResolver } from "@webiny/project";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
-import {
-    ApiAfterBuild,
-    ApiBeforeWatch,
-    ExtensionDefinitions
-} from "@webiny/project/extensions/index.js";
-import {
-    ApiPulumi,
-    CoreBeforeDeploy,
-    ExternalPostgres
-} from "@webiny/project-extensions-aws/extensions/index.js";
+import { ExtensionDefinitions } from "@webiny/project/extensions/index.js";
+import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
 import {
+    SUPABASE_COMPONENT,
     SUPABASE_DEFAULT_POOL_SIZE,
     SUPABASE_EXTENSION_TYPE,
     SUPABASE_STORAGE_FAMILY,
     supabaseParamsSchema
 } from "./params.js";
-
-/* The deploy-time code: each file is loaded by path, by the deploy step it hooks into. */
-const infra = createPathResolver(import.meta.dirname, "infra");
+import { SupabaseHooks } from "./SupabaseHooks.js";
 
 /**
  * Postgres on AWS, in a Supabase project: the API, with the Postgres CMS storage and the ACO folder
@@ -37,7 +27,7 @@ const infra = createPathResolver(import.meta.dirname, "infra");
  *   prefix (e.g. `SUPABASE_APP_PASSWORD`): the deploy copies every `WEBINY_*` variable into the API
  *   functions' env, where anyone who can view the functions would read them.
  *
- * The roles and the `webiny` schema are created once, as `postgres`, with the SQL in
+ * The roles and the schema are created once, as `postgres`, with the SQL in
  * `@webiny/supabase/infra/supabase-roles.sql`. The deploy never connects as `postgres`.
  *
  * What it renders, each piece in this package (see its DEVELOPMENT.md):
@@ -45,12 +35,12 @@ const infra = createPathResolver(import.meta.dirname, "infra");
  *   reads the config, so the deploy steps below would find no Supabase settings;
  * - `ExternalPostgres`: what every Postgres database needs (the `pg` database setup, the Postgres
  *   handlers, knex + pg in the api bundles), and nothing in the core app;
- * - `infra/ValidateSupabaseBeforeCoreDeploy`: refuses settings Supabase can't run with;
- * - `infra/SupabaseApiPulumi`: the secrets, every API function's connection, and the schema setup's
- *   own role and connection;
- * - `infra/CopySupabaseCaAfterApiBuild`: Supabase's root CA into the api bundles;
- * - `infra/RefuseApiWatchWithSupabase`: watching the API isn't supported yet;
+ * - the package's deploy steps (`SupabaseHooks`): its deploy check, its Pulumi (the secrets, every
+ *   API function's connection, and the schema setup's own role and connection), Supabase's root CA
+ *   into the api bundles, and the refusal to watch the API;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.AuroraPostgres />` does.
+ *
+ * The tables live in `schema` (default `webiny`), which every connection sends as its `search_path`.
  */
 export const Supabase = defineExtension({
     type: SUPABASE_EXTENSION_TYPE,
@@ -63,13 +53,10 @@ export const Supabase = defineExtension({
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
                 <ExternalPostgres
                     storageFamily={SUPABASE_STORAGE_FAMILY}
-                    component="<Infra.Supabase />"
+                    component={SUPABASE_COMPONENT}
                     poolSize={params.poolSize ?? SUPABASE_DEFAULT_POOL_SIZE}
                 />
-                <CoreBeforeDeploy src={infra("ValidateSupabaseBeforeCoreDeploy.js")} />
-                <ApiPulumi src={infra("SupabaseApiPulumi.js")} />
-                <ApiAfterBuild src={infra("CopySupabaseCaAfterApiBuild.js")} />
-                <ApiBeforeWatch src={infra("RefuseApiWatchWithSupabase.js")} />
+                <SupabaseHooks />
                 <HeadlessCmsPg />
                 <AcoPg />
             </>

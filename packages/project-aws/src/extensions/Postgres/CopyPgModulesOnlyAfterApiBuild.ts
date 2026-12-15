@@ -4,7 +4,7 @@ import {
     GetProjectConfigService,
     UiService
 } from "@webiny/project/abstractions/index.js";
-import { hasTenantStorages } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
+import { hasAuroraTenantStorages } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 import { CopyPgModulesAfterApiBuildImpl } from "./CopyPgModulesAfterApiBuild.js";
 
 /**
@@ -27,7 +27,7 @@ export class CopyPgModulesOnlyAfterApiBuildImpl
     }
 
     protected override async shouldCopyRdsCaBundle(): Promise<boolean> {
-        return hasTenantStorages(await this.getProjectConfigService.execute());
+        return hasAuroraTenantStorages(await this.getProjectConfigService.execute());
     }
 }
 

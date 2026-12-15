@@ -9,6 +9,7 @@ export {
 export type { PgConnectionStringValues } from "./applyToPgConnectionString.js";
 export { readPgConnectionEnv, DEFAULT_PG_RETRY_MS } from "./readPgConnectionEnv.js";
 export type { PgConnectionEnv } from "./readPgConnectionEnv.js";
+export { PgSchema } from "./PgSchema.js";
 export {
     createPgTenantStorages,
     readTenantStoragesEnv,

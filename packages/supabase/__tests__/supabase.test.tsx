@@ -75,7 +75,9 @@ const API_ENV = {
     WEBINY_PG_USER: `webiny_app.${REF}`,
     WEBINY_PG_SECRET_ARN: APP_SECRET,
     WEBINY_PG_SSL: "true",
-    WEBINY_PG_SSL_CA: "/var/task/supabase-ca.pem"
+    WEBINY_PG_SSL_CA: "/var/task/supabase-ca.pem",
+    // The schema its tables live in, sent at connect as the `search_path`.
+    WEBINY_PG_SCHEMA: "webiny"
 };
 
 /* What only the schema-setup function gets on top: the session pooler, as the migrator role. */
@@ -349,15 +351,11 @@ describe("deploy core with <Infra.Supabase />", () => {
         expect(blueGreen.reason).toBe("Cannot deploy Postgres with blue-green deployments.");
     });
 
-    it("stops with a tenant storage, which isn't supported next to Supabase yet", async () => {
-        const result = await failure(() =>
-            validate([
-                SUPABASE_EXTENSION,
-                [TenantStorageAuroraPostgres, { id: "pg-eu", label: "EU" }]
-            ])
-        );
-        expect(result.reason).toBe("Cannot deploy Supabase with tenant storages.");
-        expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
+    it("passes with an Aurora tenant storage next to it", async () => {
+        await validate([
+            SUPABASE_EXTENSION,
+            [TenantStorageAuroraPostgres, { id: "pg-eu", label: "EU" }]
+        ]);
     });
 });
 

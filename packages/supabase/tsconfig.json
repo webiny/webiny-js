@@ -4,6 +4,7 @@
   "references": [
     { "path": "../api-aco-pg" },
     { "path": "../api-headless-cms-pg" },
+    { "path": "../api-storage-pg" },
     { "path": "../project" },
     { "path": "../project-extensions-aws" },
     { "path": "../api-composition-aws-pg" },
@@ -23,6 +24,8 @@
       "@webiny/api-aco-pg": ["../api-aco-pg/src"],
       "@webiny/api-headless-cms-pg/*": ["../api-headless-cms-pg/src/*"],
       "@webiny/api-headless-cms-pg": ["../api-headless-cms-pg/src"],
+      "@webiny/api-storage-pg/*": ["../api-storage-pg/src/*"],
+      "@webiny/api-storage-pg": ["../api-storage-pg/src"],
       "@webiny/project/*": ["../project/src/*"],
       "@webiny/project": ["../project/src"],
       "@webiny/project-extensions-aws/*": ["../project-extensions-aws/src/*"],
