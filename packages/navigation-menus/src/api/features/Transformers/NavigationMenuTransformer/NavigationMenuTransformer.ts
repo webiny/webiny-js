@@ -1,7 +1,7 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { NavigationMenuTransformer as TransformerAbstraction } from "./abstractions.js";
-import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStorageInput } from "~/api/domain/NavigationMenu.js";
@@ -13,6 +13,12 @@ const STATUSES: NavigationMenuStatus[] = ["draft", "published", "unpublished"];
 class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(entry: CmsEntry<NavigationMenuValues>): NavigationMenu {
         const status = STATUSES.find(item => item === entry.status) ?? "draft";
+        const tree = MenuStoredJson.parse<NavigationMenuNode[]>(entry.values.tree, "tree", []);
+        const settings = MenuStoredJson.parse<Record<string, unknown>>(
+            entry.values.settings,
+            "settings",
+            {}
+        );
 
         return {
             id: entry.id,
@@ -22,8 +28,8 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
             locked: entry.locked,
             title: entry.values.title,
             language: entry.values.language || undefined,
-            tree: this.parse<NavigationMenuNode[]>(entry.values.tree, "tree", []),
-            settings: this.parse<Record<string, unknown>>(entry.values.settings, "settings", {}),
+            tree,
+            settings,
             systemStamp: entry.values.systemStamp || null,
             savedOn: entry.savedOn,
             createdOn: entry.createdOn,
@@ -72,21 +78,6 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
         current: NavigationMenuValues
     ): NavigationMenuValues {
         return { ...current, ...this.toStorage(menu) };
-    }
-
-    private parse<T>(stored: string | null | undefined, field: string, fallback: T): T {
-        if (!stored) {
-            return fallback;
-        }
-        try {
-            const parsed: T = JSON.parse(stored);
-            return parsed;
-        } catch (error) {
-            const cause = new Error(`Stored navigation menu "${field}" is not valid JSON.`, {
-                cause: error
-            });
-            throw new NavigationMenuPersistenceError(cause);
-        }
     }
 }
 

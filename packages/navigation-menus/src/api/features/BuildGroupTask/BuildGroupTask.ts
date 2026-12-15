@@ -357,7 +357,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             record => !Object.hasOwn(deleted, record.menuId)
         );
         const recordMenuIds = records.map(record => record.menuId);
-        const menuIds = Array.from(new Set(recordMenuIds));
+        const menuIds = [...new Set(recordMenuIds)];
 
         const publishedResult = await this.publishedMenus.execute(menuIds);
         if (publishedResult.isFail()) {
@@ -368,7 +368,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
          * The build list can lag (OpenSearch): the keys of the group's menus that are not
          * published are read directly, so a stale build is found without the list.
          */
-        const publishedIds = new Set(publishedResult.value.map(menu => menu.menuId));
+        const publishedIdsList = publishedResult.value.map(menu => menu.menuId);
+        const publishedIds = new Set(publishedIdsList);
         const publishedKeyRecordIds = publishedResult.value.map(menu =>
             BuildRecordId.from({ slug: group.slug, language: menu.language }).toString()
         );
@@ -386,7 +387,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 candidateKeysById.set(id, key);
             }
         }
-        const candidateKeys = Array.from(candidateKeysById.values());
+        const candidateKeys = [...candidateKeysById.values()];
         const candidatesResult = await this.builds.getMany(candidateKeys);
         if (candidatesResult.isFail()) {
             return { status: "failed", error: candidatesResult.error };
@@ -398,10 +399,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 groupBuildsById.set(buildRecordId, build);
             }
         }
-        const groupBuilds = Array.from(groupBuildsById.values());
+        const groupBuilds = [...groupBuildsById.values()];
 
         const groupBuildMenuIds = groupBuilds.map(build => build.menuId);
-        const stateMenuIds = Array.from(new Set([...menuIds, ...groupBuildMenuIds]));
+        const stateMenuIds = [...new Set([...menuIds, ...groupBuildMenuIds])];
         const statesResult = await this.syncStates.getMany(stateMenuIds);
         if (statesResult.isFail()) {
             return { status: "failed", error: statesResult.error };
@@ -451,7 +452,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             const keyRecordId = BuildRecordId.from(key).toString();
             keysById.set(keyRecordId, key);
         }
-        const keys = Array.from(keysById.values());
+        const keys = [...keysById.values()];
 
         const heldResult = await this.builds.getMany(keys);
         if (heldResult.isFail()) {
@@ -566,7 +567,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                         );
                         watchIds.push(...copyWatchIds);
                     }
-                    const systemWatchIds = Array.from(new Set(watchIds));
+                    const systemWatchIds = [...new Set(watchIds)];
                     const stateResult = await this.syncStates.update(menu.menuId, {
                         systemWatchIds
                     });
@@ -621,7 +622,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const pending = PendingDeletions.of(request, owner);
 
         // A deleted menu loses its sync state before its builds.
-        const deletedStatesResult = await this.syncStates.deleteMany(Object.keys(pending));
+        const pendingMenuIds = Object.keys(pending);
+        const deletedStatesResult = await this.syncStates.deleteMany(pendingMenuIds);
         if (deletedStatesResult.isFail()) {
             return { status: "failed", error: deletedStatesResult.error };
         }
@@ -642,7 +644,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const publishedIds = new Set(publishedMenuIds);
         const existingIds = new Set(params.menuIds);
         const staleBuildMenuIds = staleBuilds.map(build => build.menuId);
-        const staleMenuIds = Array.from(new Set(staleBuildMenuIds));
+        const staleMenuIds = [...new Set(staleBuildMenuIds)];
         const unbuiltIds = staleMenuIds.filter(
             menuId =>
                 existingIds.has(menuId) &&
@@ -702,7 +704,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "finished" };
         }
 
-        const deletedStatesResult = await this.syncStates.deleteMany(Object.keys(pending));
+        const pendingMenuIds = Object.keys(pending);
+        const deletedStatesResult = await this.syncStates.deleteMany(pendingMenuIds);
         if (deletedStatesResult.isFail()) {
             return { status: "failed", error: deletedStatesResult.error };
         }
@@ -737,7 +740,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
 
         const groupBuildMenuIds = groupBuilds.map(build => build.menuId);
         const deletedMenuIds = Object.keys(request?.deletedMenuIds ?? {});
-        const menuIds = Array.from(new Set([...groupBuildMenuIds, ...deletedMenuIds]));
+        const menuIds = [...new Set([...groupBuildMenuIds, ...deletedMenuIds])];
 
         const deletedStatesResult = await this.syncStates.deleteMany(menuIds);
         if (deletedStatesResult.isFail()) {

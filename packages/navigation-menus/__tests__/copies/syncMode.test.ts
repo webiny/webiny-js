@@ -3,7 +3,6 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
-import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -136,7 +135,7 @@ const setup = async () => {
     ).value!.menu;
     await publishLatest(container, root.menuId);
     return {
-        container: container as Container,
+        container,
         root,
         groupId: root.menuId,
         trigger: container.resolve(TriggerGroupBuild),
@@ -173,10 +172,10 @@ const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu> =
 const publishedOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> =>
     (await ctx.publishedMenus.execute([menuId])).value![0] ?? null;
 
-const changeMode = (ctx: Context, menuId: string, syncMode: string) =>
-    ctx.container
-        .resolve(ChangeMenuSyncModeUseCase)
-        .execute({ menuId, syncMode: syncMode as NavigationMenuSyncMode });
+const changeMode = (ctx: Context, menuId: string, syncMode: string) => {
+    const mode = syncMode as NavigationMenuSyncMode;
+    return ctx.container.resolve(ChangeMenuSyncModeUseCase).execute({ menuId, syncMode: mode });
+};
 
 const modeOf = async (ctx: Context, menuId: string) =>
     (await ctx.records.get(menuId)).value!.syncMode;

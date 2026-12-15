@@ -5,20 +5,21 @@ import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";
 /**
  * Only deleting the published revision changes what menus see.
  */
-class OnPageRevisionDeletedHandlerClass implements PageRevisionAfterDeleteEventHandler.Interface {
-    constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
+class OnPageRevisionDeletedHandlerImpl implements PageRevisionAfterDeleteEventHandler.Interface {
+    constructor(private readonly watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: PageRevisionAfterDeleteEventHandler.Event): Promise<void> {
         const { page } = event.payload;
         if (page.status !== "published") {
             return;
         }
-        await this.watchTrigger.execute(WbPageWatchIds.event(page));
+        const watchIds = WbPageWatchIds.event(page);
+        await this.watchTrigger.execute(watchIds);
     }
 }
 
 export const OnPageRevisionDeletedHandler =
     PageRevisionAfterDeleteEventHandler.createImplementation({
-        implementation: OnPageRevisionDeletedHandlerClass,
+        implementation: OnPageRevisionDeletedHandlerImpl,
         dependencies: [NavigationMenuWatchTrigger]
     });

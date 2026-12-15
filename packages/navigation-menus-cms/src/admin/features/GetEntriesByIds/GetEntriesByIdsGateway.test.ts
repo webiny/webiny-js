@@ -14,7 +14,8 @@ interface IFakeClient extends CmsGraphQLClient.Interface {
 
 const createGateway = (execute: ReturnType<typeof vi.fn>): GatewayAbstraction.Interface => {
     const container = new Container();
-    container.registerInstance(CmsGraphQLClient, { execute } as IFakeClient);
+    const client = { execute } as IFakeClient;
+    container.registerInstance(CmsGraphQLClient, client);
     container.register(GetEntriesByIdsGateway);
     return container.resolve(GatewayAbstraction);
 };

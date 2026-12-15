@@ -20,6 +20,7 @@ import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
 import { NAVIGATION_MENU_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
@@ -66,14 +67,14 @@ describe("record ids", () => {
 });
 
 describe("NavigationMenuTransformer", () => {
-    const tree = [
+    const tree: NavigationMenuNode[] = [
         {
             id: "node-aaa1",
             type: "group",
             title: "Parent",
             children: [{ id: "node-bbb2", type: "external", title: "Child", children: [] }]
         }
-    ] as any;
+    ];
 
     it("round trips a menu with a 2-level tree", () => {
         const values = menus.toCreateValues({ title: "Main", tree, settings: { a: 1 } });
@@ -120,8 +121,10 @@ describe("NavigationMenuTransformer", () => {
         try {
             read();
         } catch (error) {
-            const persistenceError = error as NavigationMenuPersistenceError;
-            expect(persistenceError.code).toBe("NavigationMenus/Menu/PersistenceError");
+            expect(error).toBeInstanceOf(NavigationMenuPersistenceError);
+            if (error instanceof NavigationMenuPersistenceError) {
+                expect(error.code).toBe("NavigationMenus/Menu/PersistenceError");
+            }
         }
     });
 });
@@ -135,7 +138,9 @@ describe("NavigationMenuGroupTransformer", () => {
             duplicating: false
         };
         const values = groups.toStorage(group);
-        expect(groups.fromStorage(createEntry(values as NavigationMenuGroupValues))).toEqual(group);
+        const stored = values as NavigationMenuGroupValues;
+        const entry = createEntry(stored);
+        expect(groups.fromStorage(entry)).toEqual(group);
     });
 
     it("round trips the duplicate fields", () => {
@@ -148,12 +153,16 @@ describe("NavigationMenuGroupTransformer", () => {
             duplicateTaskId: "task-1"
         };
         const values = groups.toStorage(group);
-        expect(groups.fromStorage(createEntry(values as NavigationMenuGroupValues))).toEqual(group);
+        const stored = values as NavigationMenuGroupValues;
+        const entry = createEntry(stored);
+        expect(groups.fromStorage(entry)).toEqual(group);
     });
 
     it("reads a group stored without the duplicate fields as not duplicating", () => {
         const values = groups.toStorage({ groupId: "abc123", rootMenuId: "abc123", slug: "main" });
-        const group = groups.fromStorage(createEntry(values as NavigationMenuGroupValues));
+        const stored = values as NavigationMenuGroupValues;
+        const entry = createEntry(stored);
+        const group = groups.fromStorage(entry);
         expect(group.duplicating).toBe(false);
         expect(group.duplicateOf).toBeUndefined();
         expect(group.duplicateTaskId).toBeUndefined();
@@ -163,7 +172,9 @@ describe("NavigationMenuGroupTransformer", () => {
 describe("NavigationMenuSettingsTransformer", () => {
     it("round trips a settings record with editorWatchIds defaulting to []", () => {
         const values = settings.toStorage({ menuId: "abc123", groupId: "g1", syncMode: "draft" });
-        const record = settings.fromStorage(createEntry(values as NavigationMenuSettingsValues));
+        const stored = values as NavigationMenuSettingsValues;
+        const entry = createEntry(stored);
+        const record = settings.fromStorage(entry);
         expect(record).toEqual({
             menuId: "abc123",
             groupId: "g1",
@@ -208,9 +219,8 @@ describe("NavigationMenuSyncStateTransformer", () => {
             systemWrites: { "abc123#0002": "2026-01-02T00:00:00.000Z" }
         };
         const values = syncStates.toStorage(state);
-        expect(
-            syncStates.fromStorage(createEntry(values as NavigationMenuSyncStateValues))
-        ).toEqual(state);
+        const entry = createEntry(values);
+        expect(syncStates.fromStorage(entry)).toEqual(state);
     });
 
     it("reads cleared and missing values as undefined", () => {
@@ -264,9 +274,9 @@ describe("NavigationMenuGroupRequestTransformer", () => {
             syncRequestedAt: { c1: at },
             syncSuggestedAt: { c2: at }
         });
-        const record = requests.fromStorage(
-            createEntry(values as NavigationMenuGroupRequestValues)
-        );
+        const stored = values as NavigationMenuGroupRequestValues;
+        const entry = createEntry(stored);
+        const record = requests.fromStorage(entry);
         expect(record.syncRequestedAt).toEqual({ c1: at });
         expect(record.syncSuggestedAt).toEqual({ c2: at });
 
@@ -286,7 +296,9 @@ describe("NavigationMenuGroupOwnerTransformer", () => {
             syncHandledAt: { c1: at },
             syncErrors: { c1: { message: "boom", at } }
         });
-        const record = owners.fromStorage(createEntry(values as NavigationMenuGroupOwnerValues));
+        const stored = values as NavigationMenuGroupOwnerValues;
+        const entry = createEntry(stored);
+        const record = owners.fromStorage(entry);
         expect(record.syncHandledAt).toEqual({ c1: at });
         expect(record.syncErrors).toEqual({ c1: { message: "boom", at } });
 

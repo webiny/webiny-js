@@ -101,7 +101,7 @@ const setup = (options: ISetupOptions = {}): ISetup => {
 };
 
 const modelSelect = (): HTMLButtonElement =>
-    screen.getByRole("combobox", { name: /Model/ }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("combobox", { name: /Model/ });
 
 const pickModel = async (label: string): Promise<void> => {
     await waitFor(() => expect(modelSelect().disabled).toBe(false));

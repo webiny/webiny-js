@@ -7,6 +7,7 @@ import { CMS_ENTRY_NOT_AUTHORIZED } from "~/api/domain/cmsErrorCodes.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { GetPreviewCmsEntryRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import type { GetPreviewCmsEntryParams } from "./abstractions/index.js";
+import type { GetPreviewCmsEntryError } from "./abstractions/index.js";
 
 class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -18,10 +19,7 @@ class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interfac
         model,
         entryId
     }: GetPreviewCmsEntryParams): Promise<
-        Result<
-            NavigationCmsEntry | null,
-            GetPublishedEntriesByIdsUseCase.Error | CmsNavigationEntriesError
-        >
+        Result<NavigationCmsEntry | null, GetPreviewCmsEntryError>
     > {
         try {
             if (entryId) {

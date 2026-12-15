@@ -44,7 +44,13 @@ class MenuLanguageMapperImpl implements MenuLanguageMapperAbstraction.Interface 
                     typeNodes,
                     language
                 );
-                const byId = new Map(mappings.map(mapping => [mapping.nodeId, mapping.data]));
+                const byIdEntries = mappings.map(
+                    (mapping): [string, Record<string, unknown> | null] => [
+                        mapping.nodeId,
+                        mapping.data
+                    ]
+                );
+                const byId = new Map(byIdEntries);
                 for (const node of typeNodes) {
                     mapped.set(node.id, byId.get(node.id) ?? null);
                 }

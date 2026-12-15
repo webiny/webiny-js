@@ -255,12 +255,13 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 const page = pageResult.value;
 
                 const buildGroupIds = page.items.map(build => build.groupId);
-                const groupIds = Array.from(new Set(buildGroupIds));
+                const groupIds = [...new Set(buildGroupIds)];
                 const groupsResult = await this.groups.getMany(groupIds);
                 if (groupsResult.isFail()) {
                     return { status: "failed", error: groupsResult.error };
                 }
-                const existing = new Set(groupsResult.value.map(group => group.groupId));
+                const existingList = groupsResult.value.map(group => group.groupId);
+                const existing = new Set(existingList);
 
                 // No deletes while paging: list cursors are offsets.
                 const orphans = page.items
@@ -325,7 +326,7 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
          * too, when it has no settings record any more.
          */
         const orphanBuildMenuIds = state.orphanBuilds.map(build => build.menuId);
-        const orphanMenuIds = Array.from(new Set(orphanBuildMenuIds));
+        const orphanMenuIds = [...new Set(orphanBuildMenuIds)];
         let recordsResult: Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError> =
             Result.ok([]);
         if (orphanMenuIds.length > 0) {
@@ -334,13 +335,14 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         if (recordsResult.isFail()) {
             return { status: "failed", error: recordsResult.error };
         }
-        const recordedIds = new Set(recordsResult.value.map(record => record.menuId));
+        const recordedIdsList = recordsResult.value.map(record => record.menuId);
+        const recordedIds = new Set(recordedIdsList);
 
         // A sync state goes before the builds of its menu.
         const stillOrphanedMenuIds = stillOrphaned.map(build => build.menuId);
         const unrecordedMenuIds = orphanMenuIds.filter(menuId => !recordedIds.has(menuId));
         const menuIdsToDelete = [...stillOrphanedMenuIds, ...unrecordedMenuIds];
-        const statesToDelete = Array.from(new Set(menuIdsToDelete));
+        const statesToDelete = [...new Set(menuIdsToDelete)];
         const deletedStatesResult = await this.syncStates.deleteMany(statesToDelete);
         if (deletedStatesResult.isFail()) {
             return { status: "failed", error: deletedStatesResult.error };

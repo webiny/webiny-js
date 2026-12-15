@@ -18,7 +18,8 @@ export class CopyTreeRemapper {
     static candidates(input: CopyTreeRemapperInput): NavigationMenuNode[] {
         const dead = new Set(input.deadNodeIds);
         const sourceNodes = CopyTreeRemapper.liveSourceNodes(input);
-        const live = new Set(sourceNodes.map(node => node.id));
+        const liveList = sourceNodes.map(node => node.id);
+        const live = new Set(liveList);
         const linked = new Set<string>();
         for (const node of MenuTree.flatten(input.copyTree)) {
             if (node.sourceNodeId !== undefined && CopyTreeRemapper.isCandidate(node, dead, live)) {
@@ -32,7 +33,8 @@ export class CopyTreeRemapper {
     static remap(input: CopyTreeRemapperInput, mapped: MappedNodeData): CopyTreeChange {
         const dead = new Set(input.deadNodeIds);
         const sourceNodes = CopyTreeRemapper.liveSourceNodes(input);
-        const live = new Set(sourceNodes.map(node => node.id));
+        const liveList = sourceNodes.map(node => node.id);
+        const live = new Set(liveList);
         const remap = (nodes: NavigationMenuNode[]): NavigationMenuNode[] =>
             nodes.map(node => {
                 const children = remap(node.children);

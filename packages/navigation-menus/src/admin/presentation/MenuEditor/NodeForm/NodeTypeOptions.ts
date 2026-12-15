@@ -7,9 +7,10 @@ export class NodeTypeOptions {
     /** "Provided by <group>" for a type outside the basic group. */
     public static providedBy(options: NodeTypeOption[], type: string): string | undefined {
         const group = options.find(option => option.value === type)?.group;
-        return group && group !== EditorNodeTypeGroups.BASIC_GROUP
-            ? `Provided by ${group}`
-            : undefined;
+        if (!group || group === EditorNodeTypeGroups.BASIC_GROUP) {
+            return undefined;
+        }
+        return `Provided by ${group}`;
     }
 
     /** The options under one heading per group, in the order the groups first appear. */

@@ -152,7 +152,7 @@ const setup = async (lagging = false) => {
             .execute({ title: "Main", slug: "main", language: "en", tree })
     ).value!.menu;
     return {
-        container: container as Container,
+        container,
         root,
         created,
         tasks: container.resolve(TaskService) as unknown as NoopTaskService

@@ -289,7 +289,7 @@ describe("UpdateMenuUseCase", () => {
             overrides: { label: "Boo" },
             extensions: { colour: "white" },
             children: []
-        } as NavigationMenuNode;
+        };
 
         const result = await container
             .resolve(UpdateMenuUseCase)
@@ -442,7 +442,7 @@ const setupCopy = async (syncMode: "publishWhenTranslated" | "draft") => {
             .execute({ menuId: root.menuId, language: "de", syncMode })
     ).value!.menu;
     const tasks = container.resolve(TaskService) as unknown as NoopTaskService;
-    return { container: container as Container, root, copy, tasks };
+    return { container, root, copy, tasks };
 };
 
 /** When the group request last recorded the menu as touched. */

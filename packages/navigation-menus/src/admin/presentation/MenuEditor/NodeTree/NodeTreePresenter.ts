@@ -144,7 +144,8 @@ export class NodeTreePresenter implements Abstraction.Interface {
     }
 
     changeOpen(openIds: string[]): void {
-        const shownIds = new Set(this.rows.map(row => row.id));
+        const shownIdsList = this.rows.map(row => row.id);
+        const shownIds = new Set(shownIdsList);
         const hiddenOpenIds = this.editor.vm.expandedIds.filter(id => !shownIds.has(id));
         this.editor.setExpandedIds([...hiddenOpenIds, ...openIds]);
     }
@@ -258,7 +259,8 @@ export class NodeTreePresenter implements Abstraction.Interface {
                 }
             }
         }
-        const parentIds = new Set(rows.map(row => row.parentId));
+        const parentIdsList = rows.map(row => row.parentId);
+        const parentIds = new Set(parentIdsList);
         return rows
             .filter(row => !parentIds.has(row.id) && !listIds.has(row.id))
             .map(row => row.id);

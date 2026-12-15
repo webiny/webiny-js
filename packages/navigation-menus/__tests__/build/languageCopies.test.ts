@@ -93,7 +93,7 @@ const setup = async () => {
         }
     }).handle();
     return {
-        container: container as Container,
+        container,
         tasks: container.resolve(TaskService) as unknown as NoopTaskService,
         records: container.resolve(MenuSettingsRecordRepository),
         latestMenus: container.resolve(ListLatestMenusRepository),
@@ -106,7 +106,8 @@ type Context = Awaited<ReturnType<typeof setup>>;
 /** Runs every task started from `from` on. */
 const runTriggered = async (ctx: Context, from: number) => {
     for (const task of ctx.tasks.triggered.slice(from)) {
-        await runBuildTask(ctx.container, { input: task.input as BuildGroupTaskInput });
+        const input = task.input as BuildGroupTaskInput;
+        await runBuildTask(ctx.container, { input });
     }
 };
 

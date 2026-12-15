@@ -4,8 +4,8 @@ import { NavigationModel } from "~/api/domain/NavigationModel.js";
 import { parseIdentifier } from "@webiny/utils";
 import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 
-class OnEntriesDeletedHandlerClass implements EntryAfterDeleteMultipleEventHandler.Interface {
-    constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
+class OnEntriesDeletedHandlerImpl implements EntryAfterDeleteMultipleEventHandler.Interface {
+    constructor(private readonly watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: EntryAfterDeleteMultipleEventHandler.Event): Promise<void> {
         const { ids, model } = event.payload;
@@ -21,6 +21,6 @@ class OnEntriesDeletedHandlerClass implements EntryAfterDeleteMultipleEventHandl
 }
 
 export const OnEntriesDeletedHandler = EntryAfterDeleteMultipleEventHandler.createImplementation({
-    implementation: OnEntriesDeletedHandlerClass,
+    implementation: OnEntriesDeletedHandlerImpl,
     dependencies: [NavigationMenuWatchTrigger]
 });

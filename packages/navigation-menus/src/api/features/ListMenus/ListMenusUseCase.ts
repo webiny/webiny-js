@@ -9,6 +9,8 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { MenuGroupRoot } from "~/api/domain/MenuGroupRoot.js";
 import type { NavigationMenuListItem } from "./abstractions/index.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 
 class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -51,14 +53,22 @@ class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
         if (recordsResult.isFail()) {
             return Result.fail(recordsResult.error);
         }
-        const recordsByMenuId = new Map(recordsResult.value.map(record => [record.menuId, record]));
+        const recordsByMenuIdEntries = recordsResult.value.map(
+            (record): [string, NavigationMenuSettingsRecord] => [record.menuId, record]
+        );
+        const recordsByMenuId = new Map(recordsByMenuIdEntries);
 
-        const groupIds = [...new Set(recordsResult.value.map(record => record.groupId))];
+        const recordGroupIds = recordsResult.value.map(record => record.groupId);
+        const groupIds = [...new Set(recordGroupIds)];
         const groupsResult = await this.groups.listByGroupIds(groupIds);
         if (groupsResult.isFail()) {
             return Result.fail(groupsResult.error);
         }
-        const groupsById = new Map(groupsResult.value.map(group => [group.groupId, group]));
+        const groupsByIdEntries = groupsResult.value.map((group): [string, NavigationMenuGroup] => [
+            group.groupId,
+            group
+        ]);
+        const groupsById = new Map(groupsByIdEntries);
 
         const listItems = items.map(({ menu, publishedRevisionId }): NavigationMenuListItem => {
             const record = recordsByMenuId.get(menu.menuId);

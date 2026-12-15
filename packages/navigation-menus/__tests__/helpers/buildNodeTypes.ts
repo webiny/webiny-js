@@ -170,7 +170,8 @@ class TestListNodeTypeImpl implements NavigationNodeType.Interface {
             if (error) {
                 return { nodeId: node.id, nodes: [], error };
             }
-            const items = (node.data.items as TestListItem[] | undefined) ?? [];
+            const listedItems = node.data.items as TestListItem[] | undefined;
+            const items = listedItems ?? [];
             const generated: NavigationGeneratedNode[] = items.map(item => ({
                 key: item.key,
                 type: "testLink",

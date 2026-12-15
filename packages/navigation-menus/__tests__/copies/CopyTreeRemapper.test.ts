@@ -60,7 +60,8 @@ describe("CopyTreeRemapper", () => {
         const copyTree = [node("c1", { page: "de-1" }, { sourceNodeId: "s1" })];
         const input = buildInput(copyTree, ["c1"]);
 
-        for (const mapped of [new Map([["s1", null]]), new Map()] as MappedNodeData[]) {
+        const mappings: MappedNodeData[] = [new Map([["s1", null]]), new Map()];
+        for (const mapped of mappings) {
             const { tree, changed } = CopyTreeRemapper.remap(input, mapped);
             expect(changed).toBe(false);
             expect(tree).toEqual(copyTree);

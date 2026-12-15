@@ -73,16 +73,18 @@ class TestOverrideListNodeTypeImpl implements NavigationNodeType.Interface {
         context: NavigationNodeTypeContext
     ): Promise<NavigationNodeExpansion[]> {
         overrideListContexts.push(context);
-        return nodes.map(node => ({
-            nodeId: node.id,
-            nodes: ((node.data.items as TestListItem[] | undefined) ?? []).map(entry => ({
+        return nodes.map(node => {
+            const listedItems = node.data.items as TestListItem[] | undefined;
+            const items = listedItems ?? [];
+            const generated = items.map(entry => ({
                 key: entry.key,
                 type: "testLink",
                 title: entry.title,
                 url: entry.url,
                 watchIds: entry.watchIds
-            }))
-        }));
+            }));
+            return { nodeId: node.id, nodes: generated };
+        });
     }
 }
 

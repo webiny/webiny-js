@@ -97,7 +97,8 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
         for (const menu of menus) {
             menusById.set(menu.menuId, menu);
         }
-        const recordedIds = new Set(records.map(record => record.menuId));
+        const recordedIdsList = records.map(record => record.menuId);
+        const recordedIds = new Set(recordedIdsList);
 
         const copyIds: string[] = [];
         const pending: IPendingCopy[] = [];

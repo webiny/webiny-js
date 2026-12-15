@@ -104,12 +104,14 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
          * The copy's tree synced from its source and re-mapped, in the copy's language: one
          * mapping call per turn.
          */
-        const sync: CopyTreeSync | null = plan
-            ? { sourceTree: plan.source.tree, previousSourceTree: plan.previousSourceTree }
-            : null;
-        const remapping: CopyTreeRemap | null = remap
-            ? { sourceTree: remap.source.tree, deadNodeIds: remap.deadNodeIds }
-            : null;
+        let sync: CopyTreeSync | null = null;
+        if (plan) {
+            sync = { sourceTree: plan.source.tree, previousSourceTree: plan.previousSourceTree };
+        }
+        let remapping: CopyTreeRemap | null = null;
+        if (remap) {
+            remapping = { sourceTree: remap.source.tree, deadNodeIds: remap.deadNodeIds };
+        }
         let change: CopyTreeChange | null = null;
         const canMap = turn.state && failure === null;
         const toMap = canMap ? CopyTreeUpdater.nodesToMap(latest.tree, sync, remapping) : null;
