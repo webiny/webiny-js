@@ -63,6 +63,7 @@ export const Supabase = defineExtension({
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
                 <ExternalPostgres
                     storageFamily={SUPABASE_STORAGE_FAMILY}
+                    component="<Infra.Supabase />"
                     poolSize={params.poolSize ?? SUPABASE_DEFAULT_POOL_SIZE}
                 />
                 <CoreBeforeDeploy src={infra("ValidateSupabaseBeforeCoreDeploy.js")} />

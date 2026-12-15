@@ -10,6 +10,13 @@ export const externalPostgresParamsSchema = z.object({
         .describe(
             "How the deploy names the default storage, e.g. in its storages line. A Postgres provider's own name, like `Acme Postgres`."
         ),
+    component: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+            "How a project config adds the provider, e.g. `<Infra.Acme />`, for the deploy's messages about the default storage."
+        ),
     poolSize: z
         .number()
         .int()

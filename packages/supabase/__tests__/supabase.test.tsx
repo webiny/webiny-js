@@ -20,7 +20,7 @@ import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/TenantStorageAuroraPostgres.js";
 import { ExternalPostgresConfig } from "@webiny/project-aws/pulumi/apps/extensions/ExternalPostgresConfig.js";
 import { PostgresDatabaseConfig } from "@webiny/project-aws/pulumi/apps/extensions/PostgresDatabaseConfig.js";
-import { getDefaultStorageFamily } from "@webiny/project-aws/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { DefaultStorage } from "@webiny/project-aws/pulumi/apps/extensions/DefaultStorage.js";
 import { createPostgresSecretPolicy } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetup.js";
 import { AddCorePostgresImpl } from "@webiny/project-aws/extensions/Postgres/AddCorePostgres.js";
 import { RefuseApiWatchWithPostgresImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseApiWatchWithPostgres.js";
@@ -149,6 +149,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         expect(config[SUPABASE_EXTENSION_TYPE]).toEqual(PARAMS);
         expect(config["Infra/ExternalPostgres"]).toEqual({
             storageFamily: "Supabase Postgres",
+            component: "<Infra.Supabase />",
             poolSize: 8
         });
         expect(config["Infra/AuroraPostgresCluster"]).toBeUndefined();
@@ -178,6 +179,18 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         const skipped = Object.keys(config).filter(type => !known.has(type));
         expect(skipped.filter(type => !wrappers.includes(type))).toEqual([]);
         expect(known.has(SUPABASE_EXTENSION_TYPE)).toBe(true);
+    });
+
+    it("fails to read its settings, instead of finding none, if its definition isn't registered", async () => {
+        const config = await renderAwsConfig(<Supabase {...PARAMS} />);
+        expect(SupabaseConfig.fromProjectConfig(toProjectConfig(config))).toBeDefined();
+
+        // What broke the first Phase 8 deploy: nothing registered the package's definitions, so the
+        // SDK dropped `Infra/Supabase`, and its Pulumi found no settings and connected nothing.
+        const { ["Project/ExtensionDefinitions"]: _definitions, ...unregistered } = config;
+        expect(() => SupabaseConfig.fromProjectConfig(toProjectConfig(unregistered))).toThrow(
+            /Infra\/Supabase.*no definition is registered for it/
+        );
     });
 
     it("hooks its own deploy check, Pulumi, build step and watch refusal, and nothing into the core app", async () => {
@@ -228,7 +241,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         expect(PostgresDatabaseConfig.fromExtension(custom)).toEqual(
             new ExternalPostgresConfig({ storageFamily: "Supabase Postgres", poolSize: 4 })
         );
-        expect(getDefaultStorageFamily(defaults)).toBe("Supabase Postgres");
+        expect(DefaultStorage.fromProjectConfig(defaults).family).toBe("Supabase Postgres");
     });
 
     it("gives its own Pulumi its settings, with the defaults filled in", async () => {
@@ -467,6 +480,22 @@ describe("the API's functions on <Infra.Supabase />", () => {
         for (const name of PLAIN_LAMBDAS) {
             expect(envs[name], name).not.toHaveProperty("WEBINY_PG_POOL_MAX");
         }
+    });
+
+    it("let one web function environment serve as many requests at once as its pool has connections", async () => {
+        const concurrency = async (params: typeof PARAMS & { poolSize?: number }) => {
+            // The database the deploy reads from the rendered config, as `createApiPulumiApp` does.
+            const restore = useHostingType("aws");
+            const rendered = await renderAwsConfig(<Supabase {...params} />).finally(restore);
+            const postgres = PostgresDatabaseConfig.fromExtension(toProjectConfig(rendered));
+            expect(postgres?.isExternal()).toBe(true);
+            const api = createApiApp(postgres as ExternalPostgresConfig);
+            const revision = api.one(aws.lambdaweb.FunctionRevision, "graphql-web-revision");
+            return revision.raw.serviceConfig.maxConcurrencyPerEnvironment;
+        };
+
+        await expect(concurrency(PARAMS)).resolves.toBe(8);
+        await expect(concurrency({ ...PARAMS, poolSize: 4 })).resolves.toBe(4);
     });
 
     it("let the shared API role read only the app's secret", async () => {

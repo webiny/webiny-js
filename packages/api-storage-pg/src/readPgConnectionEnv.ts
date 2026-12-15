@@ -128,6 +128,7 @@ export function readPgConnectionEnv(env: Env = process.env): PgConnectionEnv {
         }
     }
 
+    // Connection poolers such as Supabase's Supavisor drop it at connect, so behind one it has no effect.
     const applicationName = env.WEBINY_PG_APPLICATION_NAME;
     if (applicationName) {
         connection.application_name = applicationName;

@@ -31,4 +31,13 @@ export class ExternalPostgresConfig implements PostgresDatabaseConfig {
     public toWebFunctionEnv(): Record<string, string> {
         return { WEBINY_PG_POOL_MAX: String(this.poolSize) };
     }
+
+    /**
+     * The pool size: an environment takes no more requests than it has connections, so none waits
+     * for one. An external database usually sits behind a connection pooler with a client limit
+     * (Supabase's is 200), so its pool stays small.
+     */
+    public toWebFunctionConcurrency(): number {
+        return this.poolSize;
+    }
 }

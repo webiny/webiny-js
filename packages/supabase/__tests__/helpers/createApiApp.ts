@@ -12,6 +12,7 @@ import { ApiBackgroundTask } from "@webiny/project-aws/pulumi/apps/api/ApiBackgr
 import { CoreOutput } from "@webiny/project-aws/pulumi/apps/common/CoreOutput.js";
 import { VpcConfig } from "@webiny/project-aws/pulumi/apps/common/VpcConfig.js";
 import type { ExternalPostgresConfig } from "@webiny/project-aws/pulumi/apps/extensions/ExternalPostgresConfig.js";
+import { PostgresDatabaseConfig } from "@webiny/project-aws/pulumi/apps/extensions/PostgresDatabaseConfig.js";
 
 export interface RecordedResource {
     type: unknown;
@@ -83,7 +84,7 @@ const createOutputs = (name: string, created: Promise<Record<string, any>>) => {
 /**
  * A stand-in for the api Pulumi app with an external Postgres database, as `createApiPulumiApp`
  * builds it: a core stack with no Postgres outputs, the API's functions with no database env, the
- * web function's pool, and the schema-setup function with no cluster secrets. `resources` are the
+ * web function's pool and concurrency, and the schema-setup function with no cluster secrets. `resources` are the
  * ones an `ApiPulumi` handler reads. `create()` then creates every resource, as the deploy does
  * after the handlers ran: outputs resolve only from then on.
  */
@@ -153,7 +154,8 @@ export const createApiApp = (postgres: ExternalPostgresConfig, { isProduction = 
     app.resources.graphqlWeb = app.addModule(ApiGraphqlWeb as never, {
         namePrefix: "",
         vpc: null,
-        env: postgres.toWebFunctionEnv()
+        env: postgres.toWebFunctionEnv(),
+        maxConcurrencyPerEnvironment: PostgresDatabaseConfig.webFunctionConcurrency(postgres)
     });
     app.resources.fileManager = app.addModule(ApiFileManager as never, {
         env: {},

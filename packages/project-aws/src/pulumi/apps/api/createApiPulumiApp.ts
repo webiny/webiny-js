@@ -266,7 +266,10 @@ export const createApiPulumiApp = () => {
                     // With Postgres, a bigger pool than the plain Lambdas' 1, for each Postgres storage.
                     env: PostgresDatabaseConfig.webFunctionEnv(postgresConfig, {
                         tenantStorages: hasTenantStorages
-                    })
+                    }),
+                    // With an external Postgres, no more requests per environment than its pool.
+                    maxConcurrencyPerEnvironment:
+                        PostgresDatabaseConfig.webFunctionConcurrency(postgresConfig)
                 });
                 app.addOutputs({
                     graphqlWebFunctionName: graphqlWeb.fn.output.functionName,

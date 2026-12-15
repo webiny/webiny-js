@@ -11,10 +11,10 @@ import {
     formatStoragesLine
 } from "@webiny/project/tenantStorages/index.js";
 import {
-    getDefaultStorageFamily,
     getTenantStoragesFromExtension,
     type AuroraPostgresTenantStorage
 } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 import { assertPostgresNetwork } from "~/extensions/Postgres/assertPostgresNetwork.js";
 
 /**
@@ -116,7 +116,7 @@ export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDep
 
         this.ui.info(
             formatStoragesLine({
-                defaultFamily: getDefaultStorageFamily(projectConfig),
+                defaultFamily: DefaultStorage.fromProjectConfig(projectConfig).family,
                 storages
             })
         );

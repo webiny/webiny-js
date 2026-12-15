@@ -17,10 +17,8 @@ import {
 } from "@webiny/project-extensions-aws/extensions/index.js";
 import { OpenSearch } from "~/extensions/OpenSearch.js";
 import { CoreVpc } from "~/pulumi/apps/core/CoreVpc.js";
-import {
-    getDefaultStorageFamily,
-    getTenantStoragesFromExtension
-} from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 import {
     estimateTenantStoragesEnvSize,
     TENANT_STORAGES_ENV_BUDGET,
@@ -140,13 +138,12 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
         });
 
         it("names the default storage by the database setup the config picks", async () => {
-            expect(getDefaultStorageFamily(await render(null))).toBe("DynamoDB");
-            expect(getDefaultStorageFamily(await render(<OpenSearch enabled />))).toBe(
-                "DynamoDB + OpenSearch"
-            );
-            expect(getDefaultStorageFamily(await render(<AuroraPostgres />))).toBe(
-                "Aurora Postgres"
-            );
+            const familyOf = (config: Awaited<ReturnType<typeof render>>) =>
+                DefaultStorage.fromProjectConfig(config).family;
+
+            expect(familyOf(await render(null))).toBe("DynamoDB");
+            expect(familyOf(await render(<OpenSearch enabled />))).toBe("DynamoDB + OpenSearch");
+            expect(familyOf(await render(<AuroraPostgres />))).toBe("Aurora Postgres");
         });
     });
 

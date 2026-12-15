@@ -16,7 +16,7 @@ import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/Exte
 import { AuroraPostgresConfig } from "~/pulumi/apps/extensions/AuroraPostgresConfig.js";
 import { ExternalPostgresConfig } from "~/pulumi/apps/extensions/ExternalPostgresConfig.js";
 import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
-import { getDefaultStorageFamily } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 import { ApiSchemaSetup } from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
 import { AddCorePostgresImpl } from "~/extensions/Postgres/AddCorePostgres.js";
@@ -78,7 +78,7 @@ describe("an external Postgres database in the project config", () => {
         expect(postgres).toEqual(EXTERNAL);
         expect(postgres?.isExternal()).toBe(true);
         expect(postgres?.usesCoreCluster()).toBe(false);
-        expect(getDefaultStorageFamily(config)).toBe("Acme Postgres");
+        expect(DefaultStorage.fromProjectConfig(config).family).toBe("Acme Postgres");
     });
 
     it("leaves Aurora reported as before", () => {

@@ -51,4 +51,12 @@ export class AuroraPostgresConfig implements PostgresDatabaseConfig {
             NODE_EXTRA_CA_CERTS: WEB_FUNCTION_RDS_CA_CERTS
         };
     }
+
+    /*
+     * The web function's default (16), whatever the pool size: the RDS Proxy, or the cluster's own
+     * connection limit, takes the requests' connections.
+     */
+    public toWebFunctionConcurrency(): number | undefined {
+        return undefined;
+    }
 }

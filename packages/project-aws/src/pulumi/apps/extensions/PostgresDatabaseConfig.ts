@@ -40,6 +40,12 @@ export abstract class PostgresDatabaseConfig {
     public abstract toWebFunctionEnv(): Record<string, string>;
 
     /**
+     * How many requests one web function environment serves at once, or `undefined` for the web
+     * function's default (`WEB_FUNCTION_DEFAULT_CONCURRENCY`).
+     */
+    public abstract toWebFunctionConcurrency(): number | undefined;
+
+    /**
      * The database the project's extensions render, or `undefined` when the project doesn't use
      * Postgres on AWS. `<Infra.AuroraPostgres />` wins over an `ExternalPostgres`.
      */
@@ -55,6 +61,17 @@ export abstract class PostgresDatabaseConfig {
         }
 
         return undefined;
+    }
+
+    /**
+     * How many requests one web function environment serves at once for a project's default
+     * database (`toWebFunctionConcurrency`); `undefined` without Postgres, for the web function's
+     * default.
+     */
+    public static webFunctionConcurrency(
+        postgres: PostgresDatabaseConfig | undefined
+    ): number | undefined {
+        return postgres?.toWebFunctionConcurrency();
     }
 
     /**
