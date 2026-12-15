@@ -5,10 +5,11 @@ import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListT
 import type { ListTeamsInput } from "@webiny/api-core/features/security/teams/shared/types.js";
 import { TeamFactory } from "@webiny/api-core/features/security/teams/shared/abstractions.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
+import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { RoutingEvaluatorService } from "@webiny/workflows/api/features/routing/RoutingEvaluatorService/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createPage } from "~tests/api/__helpers/pages.js";
-import { ADMIN, WB_READER } from "~tests/api/__helpers/identities.js";
+import { ADMIN, WB_OWN_WRITER, WB_READER } from "~tests/api/__helpers/identities.js";
 import { folderLevels, folderTeams } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
 import { folderRecordReads, folderTeamLevels } from "~tests/api/__helpers/FakeGetFlp.js";
 import { FakeListUsers, type TestUser } from "~tests/api/__helpers/FakeListUsers.js";
@@ -126,5 +127,115 @@ describe("WB candidate read checks with teams on (Q79)", () => {
         ]);
         expect(fewRecordReads).toBe(1);
         expect(folderRecordReads.count).toBe(1);
+    });
+});
+
+interface TeamCheckParams {
+    members: TestUser[];
+    teamPermissions: SecurityPermission[];
+    ownPermissions?: Record<string, SecurityPermission[]>;
+}
+
+const teamMembers = (ids: string[], teams: string[] = [STEP_TEAM]): TestUser[] => {
+    return ids.map(id => {
+        return { identity: { id, type: "admin", displayName: id }, teams };
+    });
+};
+
+/**
+ * Members of the step team with no permissions of their own, unless `ownPermissions` gives them
+ * some. A member is readable through the team's own grant (`permissionsByTeam`) or not at all.
+ */
+const filterReadableThroughTeam = async (params: TeamCheckParams): Promise<string[]> => {
+    const context = await createUserContext({
+        permissionsByIdentity: params.ownPermissions ?? {},
+        permissionsByTeam: { [STEP_TEAM]: params.teamPermissions },
+        legacyPlugins: [
+            (container: Container) => {
+                container.registerInstance(TeamFactory, new TestTeamFactory());
+                container.registerInstance(ListUsersUseCase, new FakeListUsers(params.members));
+            }
+        ]
+    });
+    const page = await createPage(context, { title: "Page A", folderId: "folder-1" });
+    const adapters = context.container.resolveAll(ReviewTargetReadAccess);
+    const adapter = adapters.find(candidate => candidate.canHandle("wb.page"));
+    return adapter!.filterReadableUsers({
+        model: "wb.page",
+        read: { type: "target", targetId: page.entryId, targetRevisionId: page.id },
+        users: params.members.map(member => {
+            return {
+                id: member.identity.id,
+                displayName: member.identity.displayName,
+                teams: member.teams
+            };
+        })
+    });
+};
+
+describe("WB candidate team-level read check (P14)", () => {
+    beforeEach(() => {
+        folderTeams.enabled = true;
+        folderTeamLevels.set("folder-1", new Map([[STEP_TEAM, "viewer"]]));
+    });
+
+    afterEach(() => {
+        folderTeams.enabled = false;
+        folderLevels.clear();
+        folderTeamLevels.clear();
+    });
+
+    it("reads members without a permission of their own through the team's grant", async () => {
+        const readable = await filterReadableThroughTeam({
+            members: teamMembers(["m-0", "m-1", "m-2"]),
+            teamPermissions: WB_READER
+        });
+
+        expect(readable).toEqual(["m-0", "m-1", "m-2"]);
+    });
+
+    it("checks a member with a no-access of their own on the folder as themselves", async () => {
+        folderLevels.set("folder-1", new Map([["m-1", "no-access"]]));
+
+        const readable = await filterReadableThroughTeam({
+            members: teamMembers(["m-0", "m-1", "m-2"]),
+            teamPermissions: WB_READER,
+            ownPermissions: { "m-1": WB_READER }
+        });
+
+        expect(readable).toEqual(["m-0", "m-2"]);
+    });
+
+    it("checks a member whose other team has a no-access on the folder as themselves", async () => {
+        folderTeamLevels.set(
+            "folder-1",
+            new Map([
+                [STEP_TEAM, "viewer"],
+                [OTHER_TEAM, "no-access"]
+            ])
+        );
+        const members = [
+            ...teamMembers(["m-0", "m-1"]),
+            ...teamMembers(["m-2"], [STEP_TEAM, OTHER_TEAM])
+        ];
+
+        const readable = await filterReadableThroughTeam({
+            members,
+            teamPermissions: WB_READER,
+            ownPermissions: { "m-2": WB_READER }
+        });
+
+        expect(readable).toEqual(["m-0", "m-1"]);
+    });
+
+    it("falls back to each member when the team's role is own-only, keeping the author", async () => {
+        // The page is created by the request identity, who is also a member.
+        const readable = await filterReadableThroughTeam({
+            members: teamMembers([ADMIN.id, "m-1", "m-2"]),
+            teamPermissions: WB_OWN_WRITER,
+            ownPermissions: { [ADMIN.id]: WB_OWN_WRITER, "m-1": WB_READER }
+        });
+
+        expect(readable).toEqual([ADMIN.id, "m-1"]);
     });
 });

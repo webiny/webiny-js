@@ -73,7 +73,9 @@ class WbPageReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interfa
         return this.candidates.filterReadable({
             users: params.users,
             check: () => check(folderRule),
-            limit: params.limit
+            limit: params.limit,
+            folderRule,
+            teamCheck: true
         });
     }
 

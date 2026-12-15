@@ -59,6 +59,7 @@ import { CurrentUserTeamsFeature } from "~/api/features/identity/CurrentUserTeam
 import { CurrentReviewViewerFeature } from "~/api/features/identity/CurrentReviewViewer/feature.js";
 import { CandidateReadAccessFeature } from "~/api/features/identity/CandidateReadAccess/feature.js";
 import { CandidateFolderReadRulesFeature } from "~/api/features/identity/CandidateFolderReadRules/feature.js";
+import { TeamReadShortcutFeature } from "~/api/features/identity/TeamReadShortcut/feature.js";
 import { ReviewTeamLoaderFeature } from "~/api/features/identity/ReviewTeamLoader/feature.js";
 import { WorkflowBypassServiceFeature } from "~/api/features/bypass/WorkflowBypassService/feature.js";
 import { ReviewTaskAbortServiceFeature } from "~/api/features/stepRun/ReviewTaskAbortService/feature.js";
@@ -189,6 +190,7 @@ export const WorkflowsFeature = createFeature({
         CurrentReviewViewerFeature.register(container);
         CandidateReadAccessFeature.register(container);
         CandidateFolderReadRulesFeature.register(container);
+        TeamReadShortcutFeature.register(container);
         ReviewTeamLoaderFeature.register(container);
 
         // Bypass context for the automation run (D36, D62, R150); only the save block reads it

@@ -22,6 +22,7 @@ export interface UserContextParams {
     /** Defaults to `*`. */
     permissions?: SecurityPermission[];
     permissionsByIdentity?: Record<string, SecurityPermission[]>;
+    permissionsByTeam?: Record<string, SecurityPermission[]>;
     legacyPlugins?: unknown[];
     /** Defaults to the test license (every feature on). */
     testProjectLicense?: DecryptedWcpProjectLicense;
@@ -33,6 +34,7 @@ export const createUserHandler = (params: UserContextParams = {}) => {
         identity: params.identity,
         permissions: params.permissions,
         permissionsByIdentity: params.permissionsByIdentity,
+        permissionsByTeam: params.permissionsByTeam,
         testProjectLicense: params.testProjectLicense,
         legacyPlugins: [
             (container: Container) => {

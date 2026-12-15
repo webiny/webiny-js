@@ -1,4 +1,5 @@
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { TeamIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
 import { GetDefaultPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/useCases/index.js";
 import { GetFlpUseCase } from "@webiny/api-aco/features/flp/GetFlp/index.js";
@@ -8,6 +9,8 @@ import type { FolderReadRule } from "../FolderReadRule.js";
 import { CandidateFolderReadRules as Abstraction } from "./abstractions.js";
 
 const TEAM_TARGET_PREFIX = "team:";
+const ADMIN_TARGET_PREFIX = "admin:";
+const NO_ACCESS = "no-access";
 
 class CandidateFolderReadRulesImpl implements Abstraction.Interface {
     public constructor(
@@ -43,6 +46,30 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
         };
 
         return {
+            deniesIndividually: async (user: Abstraction.User): Promise<boolean> => {
+                if (!this.getFlp) {
+                    return false;
+                }
+                const stored = await loadStored();
+                const noAccessTargets = stored
+                    .filter(permission => permission.level === NO_ACCESS)
+                    .map(permission => permission.target);
+                if (noAccessTargets.includes(`${ADMIN_TARGET_PREFIX}${user.id}`)) {
+                    return true;
+                }
+                const hasTeamNoAccess = noAccessTargets.some(target => {
+                    return target.startsWith(TEAM_TARGET_PREFIX);
+                });
+                if (!hasTeamNoAccess) {
+                    return false;
+                }
+                const slugs = await loadTeamSlugs();
+                return (user.teams ?? []).some(teamId => {
+                    const slug = slugs.get(teamId);
+                    // A team that did not load cannot be told apart from a denying one.
+                    return !slug || noAccessTargets.includes(`${TEAM_TARGET_PREFIX}${slug}`);
+                });
+            },
             canReadFolder: async (folderId: string): Promise<boolean> => {
                 if (folderId !== params.folderId) {
                     return false;
@@ -74,7 +101,10 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
                     const hasTeamGrants = stored.some(permission => {
                         return permission.target.startsWith(TEAM_TARGET_PREFIX);
                     });
-                    const teamIds = usersById.get(identity.id)?.teams ?? [];
+                    const teamIds =
+                        identity instanceof TeamIdentity
+                            ? [identity.teamId]
+                            : (usersById.get(identity.id)?.teams ?? []);
                     if (hasTeamGrants && teamIds.length > 0) {
                         const slugs = await loadTeamSlugs();
                         for (const teamId of teamIds) {

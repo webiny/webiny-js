@@ -1,4 +1,5 @@
 import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import { ModelAccessGuard } from "@webiny/api-headless-cms/features/contentModel/ModelAccessGuard/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
 import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
@@ -16,6 +17,8 @@ interface CandidateReadSubject {
     check: (folderRule: FolderReadRule | undefined) => Promise<boolean>;
     /** The folder a rule is needed for; `null` for the root folder. */
     folderId: string | null;
+    /** The model the check reads, to find a guard that handles it. */
+    model: Pick<CmsModel, "modelId">;
 }
 
 /**
@@ -39,7 +42,8 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
         private candidates: CandidateReadAccess.Interface,
         private getModel: GetModelUseCase.Interface,
         private modelGroups: CmsModelGroupService.Interface,
-        private folderRules: CandidateFolderReadRules.Interface
+        private folderRules: CandidateFolderReadRules.Interface,
+        private modelAccessGuards: ModelAccessGuard.Interface[]
     ) {}
 
     public canHandle(model: string): boolean {
@@ -70,16 +74,21 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
         if (!subject) {
             return [];
         }
-        const { check, folderId } = subject;
+        const { check, folderId, model } = subject;
         let folderRule: FolderReadRule | undefined;
         if (folderId && folderId !== ROOT_FOLDER) {
             folderRule = this.folderRules.create({ folderId, users: params.users });
         }
 
+        // A guard decides from the request, so it cannot vouch for a team's members.
+        const isGuarded = this.modelAccessGuards.some(guard => guard.canHandle(model));
+
         return this.candidates.filterReadable({
             users: params.users,
             check: () => check(folderRule),
-            limit: params.limit
+            limit: params.limit,
+            folderRule,
+            teamCheck: !isGuarded
         });
     }
 
@@ -101,7 +110,8 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
             }
             return {
                 check: folderRule => this.access.canRead(target, folderRule),
-                folderId: target.entry.location?.folderId ?? null
+                folderId: target.entry.location?.folderId ?? null,
+                model: target.model
             };
         }
 
@@ -125,7 +135,8 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
         return {
             check: folderRule =>
                 this.access.canReadInFolder({ model, group, folderId, folderRule }),
-            folderId
+            folderId,
+            model
         };
     }
 }
@@ -138,6 +149,7 @@ export const CmsEntryReviewTargetReadAccess = ReviewTargetReadAccess.createImple
         CandidateReadAccess,
         GetModelUseCase,
         CmsModelGroupService,
-        CandidateFolderReadRules
+        CandidateFolderReadRules,
+        [ModelAccessGuard, { multiple: true }]
     ]
 });

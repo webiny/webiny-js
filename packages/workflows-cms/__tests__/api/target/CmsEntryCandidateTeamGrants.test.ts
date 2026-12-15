@@ -5,11 +5,13 @@ import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListT
 import type { ListTeamsInput } from "@webiny/api-core/features/security/teams/shared/types.js";
 import { TeamFactory } from "@webiny/api-core/features/security/teams/shared/abstractions.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
+import { ModelAccessGuard } from "@webiny/api-headless-cms/features/contentModel/ModelAccessGuard/index.js";
+import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { RoutingEvaluatorService } from "@webiny/workflows/api/features/routing/RoutingEvaluatorService/index.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
 import { AUTHOR_NAMESPACE, createAuthorEntry } from "~tests/api/__helpers/entries.js";
 import { ADMIN } from "~tests/api/__helpers/identities.js";
-import { CMS_READER } from "~tests/api/__helpers/permissions.js";
+import { CMS_OWN_WRITER, CMS_READER } from "~tests/api/__helpers/permissions.js";
 import {
     FakeFolderLevelPermissions,
     folderLevels,
@@ -141,5 +143,161 @@ describe("CMS candidate read checks with teams on (Q79)", () => {
         ]);
         expect(fewRecordReads).toBe(1);
         expect(folderRecordReads.count).toBe(1);
+    });
+});
+
+const TEAM_ID = STEP_TEAM;
+
+const teamMembers = (ids: string[], teams: string[] = [TEAM_ID]): TestUser[] => {
+    return ids.map(id => {
+        return { identity: { id, type: "admin", displayName: id }, teams };
+    });
+};
+
+interface TeamCheckParams {
+    members: TestUser[];
+    teamPermissions: SecurityPermission[];
+    ownPermissions?: Record<string, SecurityPermission[]>;
+    setup?: (container: Container) => void;
+    withoutFlp?: boolean;
+}
+
+/**
+ * Members of the step team with no permissions of their own, unless `ownPermissions` gives them
+ * some. A member is readable through the team's own grant (`permissionsByTeam`) or not at all.
+ */
+const filterReadableThroughTeam = async (params: TeamCheckParams): Promise<string[]> => {
+    const registerFakes = (container: Container) => {
+        if (!params.withoutFlp) {
+            container.register(FakeFolderLevelPermissions);
+            container.register(FakeGetFlp);
+        }
+        container.registerInstance(TeamFactory, new TestTeamFactory());
+        container.registerInstance(ListUsersUseCase, new FakeListUsers(params.members));
+        params.setup?.(container);
+    };
+    const { context } = createContextHandler({
+        legacyPlugins: [registerFakes],
+        permissionsByIdentity: params.ownPermissions ?? {},
+        permissionsByTeam: { [TEAM_ID]: params.teamPermissions }
+    });
+    const cmsContext = await context();
+    const entry = await createAuthorEntry(cmsContext, { name: "Ann", folderId: "folder-1" });
+    const adapters = cmsContext.container.resolveAll(ReviewTargetReadAccess);
+    const adapter = adapters.find(candidate => candidate.canHandle(AUTHOR_NAMESPACE));
+    const readable = await adapter!.filterReadableUsers({
+        model: AUTHOR_NAMESPACE,
+        read: { type: "target", targetId: entry.entryId, targetRevisionId: entry.id },
+        users: params.members.map(member => {
+            return {
+                id: member.identity.id,
+                displayName: member.identity.displayName,
+                teams: member.teams
+            };
+        })
+    });
+    return readable;
+};
+
+class AuthorModelGuardImpl implements ModelAccessGuard.Interface {
+    public canHandle(): boolean {
+        return true;
+    }
+
+    public async canAccess(): Promise<boolean> {
+        return true;
+    }
+}
+
+const AuthorModelGuard = ModelAccessGuard.createImplementation({
+    implementation: AuthorModelGuardImpl,
+    dependencies: []
+});
+
+describe("CMS candidate team-level read check (P14)", () => {
+    beforeEach(() => {
+        folderTeams.enabled = true;
+        folderTeamLevels.set("folder-1", new Map([[STEP_TEAM, "viewer"]]));
+    });
+
+    afterEach(() => {
+        folderTeams.enabled = false;
+        folderLevels.clear();
+        folderTeamLevels.clear();
+    });
+
+    it("reads members without a permission of their own through the team's grant", async () => {
+        const readable = await filterReadableThroughTeam({
+            members: teamMembers(["m-0", "m-1", "m-2"]),
+            teamPermissions: CMS_READER
+        });
+
+        expect(readable).toEqual(["m-0", "m-1", "m-2"]);
+    });
+
+    it("checks a member with a no-access of their own on the folder as themselves", async () => {
+        folderLevels.set("folder-1", new Map([["m-1", "no-access"]]));
+
+        const readable = await filterReadableThroughTeam({
+            members: teamMembers(["m-0", "m-1", "m-2"]),
+            teamPermissions: CMS_READER,
+            ownPermissions: { "m-1": CMS_READER }
+        });
+
+        expect(readable).toEqual(["m-0", "m-2"]);
+    });
+
+    it("checks a member whose other team has a no-access on the folder as themselves", async () => {
+        folderTeamLevels.set(
+            "folder-1",
+            new Map([
+                [STEP_TEAM, "viewer"],
+                [OTHER_TEAM, "no-access"]
+            ])
+        );
+        const members = [
+            ...teamMembers(["m-0", "m-1"]),
+            ...teamMembers(["m-2"], [STEP_TEAM, OTHER_TEAM])
+        ];
+
+        const readable = await filterReadableThroughTeam({
+            members,
+            teamPermissions: CMS_READER,
+            ownPermissions: { "m-2": CMS_READER }
+        });
+
+        expect(readable).toEqual(["m-0", "m-1"]);
+    });
+
+    it("falls back to each member when the team's role is own-only, keeping the author", async () => {
+        // The entry is created by the request identity, who is also a member.
+        const readable = await filterReadableThroughTeam({
+            members: teamMembers([ADMIN.id, "m-1", "m-2"]),
+            teamPermissions: CMS_OWN_WRITER,
+            ownPermissions: { [ADMIN.id]: CMS_OWN_WRITER, "m-1": CMS_READER }
+        });
+
+        expect(readable).toEqual([ADMIN.id, "m-1"]);
+    });
+
+    it("reads through the team when folder permissions are not in use", async () => {
+        const readable = await filterReadableThroughTeam({
+            members: teamMembers(["m-0", "m-1"]),
+            teamPermissions: CMS_READER,
+            withoutFlp: true
+        });
+
+        expect(readable).toEqual(["m-0", "m-1"]);
+    });
+
+    it("checks every member as themselves when a model access guard handles the model", async () => {
+        const readable = await filterReadableThroughTeam({
+            members: teamMembers(["m-0", "m-1"]),
+            teamPermissions: CMS_READER,
+            ownPermissions: { "m-1": CMS_READER },
+            setup: container => container.register(AuthorModelGuard)
+        });
+
+        expect(readable).toEqual(["m-1"]);
     });
 });

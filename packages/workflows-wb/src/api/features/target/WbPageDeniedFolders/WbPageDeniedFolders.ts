@@ -53,7 +53,9 @@ class WbPageDeniedFoldersImpl implements Abstraction.Interface {
         const deniedIds = await this.listDeniedFolderIds();
         const denied = new Set(deniedIds);
         return {
-            canReadFolder: async (folderId: string): Promise<boolean> => !denied.has(folderId)
+            canReadFolder: async (folderId: string): Promise<boolean> => !denied.has(folderId),
+            // A rule for the current identity cannot speak for a user: fail closed.
+            deniesIndividually: async (): Promise<boolean> => true
         };
     }
 }

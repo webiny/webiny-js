@@ -22,7 +22,8 @@ export interface ICandidateFolderReadRules {
      * a team grant on the folder); each candidate's access is then evaluated in memory as
      * `FolderLevelPermissions.getFolderLevelPermissions` and `canAccessFolderContent` evaluate it
      * for that user: the team grants of the user's teams, then the defaults (full access is
-     * owner, a folder without permissions is public). Another folder answers `false`.
+     * owner, a folder without permissions is public). Another folder answers `false`. A rule run
+     * as a `TeamIdentity` evaluates the team's own grant.
      */
     create(params: CandidateFolderReadRuleParams): FolderReadRule;
 }
