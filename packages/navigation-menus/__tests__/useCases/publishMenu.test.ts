@@ -82,7 +82,7 @@ const writeTree = async (
     ).value!;
     const values = container
         .resolve(NavigationMenuTransformer)
-        .toStorage({ tree }) as NavigationMenuValues;
+        .toUpdateValues({ tree }, latest.values);
     const { entry } = (
         await container
             .resolve(UpdateEntryDataFactory)

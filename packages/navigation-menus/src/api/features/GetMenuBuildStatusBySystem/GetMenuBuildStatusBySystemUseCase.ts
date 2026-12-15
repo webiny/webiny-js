@@ -1,7 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { GetMenuBuildStatusBySystemUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { MenuBuildLanguageStatus } from "~/api/features/GetMenuBuildStatus/abstractions.js";
-import type { MenuBuildStopReason } from "~/api/features/GetMenuBuildStatus/abstractions.js";
+import type { MenuBuildLanguageStatus, MenuBuildStopReason } from "~/api/domain/MenuBuildStatus.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
@@ -13,7 +12,7 @@ import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
 import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import { GroupOwnerLiveness } from "~/api/domain/GroupOwnerLiveness.js";
-import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
+import type { FingerprintChange } from "~/api/domain/FingerprintChange.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 
 class GetMenuBuildStatusBySystemUseCaseImpl implements UseCaseAbstraction.Interface {

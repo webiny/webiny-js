@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
+import type { FingerprintChange } from "~/api/domain/FingerprintChange.js";
 import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 

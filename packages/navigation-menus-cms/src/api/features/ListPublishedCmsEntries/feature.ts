@@ -5,7 +5,7 @@ import { ListPublishedCmsEntriesUseCase } from "./ListPublishedCmsEntriesUseCase
 export const ListPublishedCmsEntriesFeature = createFeature({
     name: "NavigationMenusCms/ListPublishedCmsEntries",
     register(container) {
-        container.register(ListPublishedCmsEntriesRepository);
+        container.register(ListPublishedCmsEntriesRepository).inSingletonScope();
         container.register(ListPublishedCmsEntriesUseCase);
     }
 });

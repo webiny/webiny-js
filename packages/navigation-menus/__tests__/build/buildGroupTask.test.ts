@@ -40,6 +40,7 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -234,6 +235,45 @@ const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createD
     dependencies: []
 });
 
+interface SyncStateFailures {
+    /** Every `updateMany` with menu ids fails without writing. */
+    updateMany: boolean;
+}
+
+const syncStateFailures: SyncStateFailures = { updateMany: false };
+
+class FailingSyncStates implements SyncStateRepository.Interface {
+    constructor(private readonly decoratee: SyncStateRepository.Interface) {}
+
+    getMany(menuIds: string[]) {
+        return this.decoratee.getMany(menuIds);
+    }
+
+    listByWatchIds(watchIds: string[]) {
+        return this.decoratee.listByWatchIds(watchIds);
+    }
+
+    update(menuId: string, patch: NavigationMenuSyncStatePatch) {
+        return this.decoratee.update(menuId, patch);
+    }
+
+    async updateMany(menuIds: string[], patch: NavigationMenuSyncStatePatch) {
+        if (syncStateFailures.updateMany && menuIds.length > 0) {
+            return Result.fail(NavigationMenuPersistenceError.from(new Error("State failed.")));
+        }
+        return this.decoratee.updateMany(menuIds, patch);
+    }
+
+    deleteMany(menuIds: string[]) {
+        return this.decoratee.deleteMany(menuIds);
+    }
+}
+
+const FailingSyncStatesDecorator = SyncStateRepository.createDecorator({
+    decorator: FailingSyncStates,
+    dependencies: []
+});
+
 /** Records every message; throws on the next call when `nextFailure` is set. */
 class FakeNotifyRecordChange implements NotifyRecordChangeUseCase.Interface {
     public readonly calls: NotifyRecordChangeUseCase.Params[] = [];
@@ -278,6 +318,7 @@ const setup = async () => {
             c.registerDecorator(FailingMenuBuildRepository);
             c.registerDecorator(HookedGroupOwnerRepository);
             c.registerDecorator(LaggingMenuSettingsRecordRepository);
+            c.registerDecorator(FailingSyncStatesDecorator);
         }
     }).handle();
     return {
@@ -358,6 +399,7 @@ describe("BuildGroupTask", () => {
         failures.listByGroupLags = false;
         releaseHooks.afterRelease = null;
         listLag.stale = [];
+        syncStateFailures.updateMany = false;
         resetBuildNodeTypeCalls();
     });
 
@@ -418,6 +460,36 @@ describe("BuildGroupTask", () => {
         expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
         const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
         expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [], systemWrites: {} }]);
+    });
+
+    it("continues without clearing the watch ids of an unpublished menu when the sync state write fails", async () => {
+        const ctx = await setup();
+        const { copy, groupId } = await createGroup(ctx);
+        await build(ctx, { groupKeys: [groupId] });
+
+        const unpublished = await ctx.container.resolve(UnpublishMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(ctx.container, copy.menuId)
+        });
+        expect(unpublished.isOk()).toBe(true);
+        const input = await startBuild(ctx, { groupKeys: [groupId] });
+
+        syncStateFailures.updateMany = true;
+        const responses = await runBuildTask(ctx.container, { input });
+
+        const first = responses[0];
+        if (first.status !== TaskResultStatus.CONTINUE) {
+            throw new Error("Expected a continue response.");
+        }
+        expect(first.input).toEqual({
+            groupKey: groupId,
+            ownerToken: input.ownerToken,
+            requestId: await requestIdOf(ctx, groupId),
+            doneMenuIds: [groupId],
+            released: false
+        });
+        const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
+        expect(after[0].systemWatchIds).toEqual(["testLink:link-de"]);
     });
 
     it("deletes the build of an unpublished menu when the group's build list lags", async () => {
