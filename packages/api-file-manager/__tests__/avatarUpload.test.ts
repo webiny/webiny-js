@@ -4,46 +4,90 @@ import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
+import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { UserAfterUpdateEvent } from "@webiny/api-core/features/users/UpdateUser/index.js";
 import { UserAfterUpdateEventHandler } from "@webiny/api-core/features/users/UpdateUser/index.js";
+import { UserAfterDeleteEvent } from "@webiny/api-core/features/users/DeleteUser/index.js";
+import { UserAfterDeleteEventHandler } from "@webiny/api-core/features/users/DeleteUser/index.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
 import type { FolderPrefix } from "~/domain/file/FolderPrefix.js";
+import { UserUploadOwner } from "~/domain/userUpload/UserUploadOwner.js";
 import { FileContentsStorage } from "~/features/file/FileContentsStorage/index.js";
 import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index.js";
-import { UserUploadDeliveryMetadata } from "~/features/userUpload/DeliveryMetadata/abstractions.js";
-import { AvatarUploadPurpose } from "~/features/userUpload/Avatar/AvatarUploadPurpose.js";
-import { DeleteReplacedAvatarHandler } from "~/features/userUpload/Avatar/DeleteReplacedAvatarHandler.js";
+import { UserUploadDeliveryMetadataImplementation } from "~/features/userUpload/DeliveryMetadata/UserUploadDeliveryMetadata.js";
+import { DeletePermanentUserUploadUseCaseImplementation } from "~/features/userUpload/DeletePermanentUserUpload/DeletePermanentUserUploadUseCase.js";
+import { AvatarUploadFeature } from "~/features/userUpload/Avatar/feature.js";
 
-const UPLOADED = "uploads/0123456789abcdef/avatar/abc123/me.png";
-const UPLOADED_AGAIN = "uploads/0123456789abcdef/avatar/def456/me-too.png";
+const USER_ID = "user-1";
+const ADMIN_ID = "admin-1";
+const OTHER_ID = "user-2";
+
+const ownerOf = (identityId: string) => {
+    const owner = UserUploadOwner.fromIdentityId(identityId);
+    return owner.toString();
+};
+
+const USER = ownerOf(USER_ID);
+const UPLOADED = `uploads/${USER}/avatar/abc123/me.png`;
+const UPLOADED_AGAIN = `uploads/${USER}/avatar/def456/me-too.png`;
+const FILE_MANAGER_ID = "65a1b2c3d4e5f6a7b8c9d0e1";
 
 const userWith = (avatarId: string | null): AdminUser => {
     const avatar = avatarId
         ? { id: avatarId, src: `https://example.test/files/${avatarId}` }
         : null;
-    return { id: "user-1", email: "user@example.test", avatar } as AdminUser;
+    return { id: USER_ID, email: "user@example.test", avatar } as AdminUser;
 };
 
-const createSetup = (params: { deleteFails?: boolean } = {}) => {
+interface StoredMetadata {
+    id: string;
+    tenant: string;
+    bucketKey: string;
+}
+
+const metadataFor = (id: string, key: string, tenant = "root"): StoredMetadata => {
+    return { id, tenant, bucketKey: `tenants/${tenant}/files/${key}` };
+};
+
+const createSetup = (params: { deleteFails?: boolean; actingAs?: string } = {}) => {
     const deleted: string[] = [];
-    const unregistered: string[] = [];
     const errors: unknown[] = [];
+    const metadata = new Map<string, StoredMetadata>();
 
     const storage = {
         async deletePrefix(prefix: FolderPrefix) {
-            const key = prefix.toString();
             if (params.deleteFails) {
-                return Result.fail(new FilePersistenceError(new Error("S3 is down")));
+                const error = new Error("S3 is down");
+                return Result.fail(new FilePersistenceError(error));
             }
-            deleted.push(key);
+            deleted.push(prefix.toString());
             return Result.ok();
         }
     };
-    const deliveryMetadata = {
-        async delete(fileId: string) {
-            unregistered.push(fileId);
+    const keyValueStore = {
+        async get(key: string) {
+            return Result.ok(metadata.get(key) ?? null);
+        },
+        async set(key: string, value: StoredMetadata) {
+            metadata.set(key, value);
             return Result.ok();
+        },
+        async delete(key: string) {
+            metadata.delete(key);
+            return Result.ok();
+        }
+    };
+    const tenantContext = {
+        getTenant() {
+            return { id: "root" };
+        }
+    };
+    const identityContext = {
+        getIdentity() {
+            return { id: params.actingAs ?? USER_ID };
         }
     };
     const logger = {
@@ -58,28 +102,49 @@ const createSetup = (params: { deleteFails?: boolean } = {}) => {
         storage as unknown as FileContentsStorage.Interface
     );
     container.registerInstance(
-        UserUploadDeliveryMetadata,
-        deliveryMetadata as unknown as UserUploadDeliveryMetadata.Interface
+        GlobalKeyValueStore,
+        keyValueStore as unknown as GlobalKeyValueStore.Interface
+    );
+    container.registerInstance(TenantContext, tenantContext as unknown as TenantContext.Interface);
+    container.registerInstance(
+        IdentityContext,
+        identityContext as unknown as IdentityContext.Interface
     );
     container.registerInstance(Logger, logger as unknown as Logger.Interface);
-    container.register(AvatarUploadPurpose);
-    container.register(DeleteReplacedAvatarHandler);
+    container.register(UserUploadDeliveryMetadataImplementation);
+    container.register(DeletePermanentUserUploadUseCaseImplementation);
+    AvatarUploadFeature.register(container);
 
-    const [handler] = container.resolveAll(UserAfterUpdateEventHandler);
+    const store = (id: string, key: string, tenant?: string) => {
+        const record = metadataFor(id, key, tenant);
+        metadata.set(`FileManager/File/${id}/Metadata`, record);
+    };
+    const hasMetadata = (id: string) => metadata.has(`FileManager/File/${id}/Metadata`);
+
+    const [updateHandler] = container.resolveAll(UserAfterUpdateEventHandler);
     const update = async (from: string | null, to: string | null) => {
         const event = new UserAfterUpdateEvent({
             originalUser: userWith(from),
             updatedUser: userWith(to),
             input: {}
         });
-        await handler.handle(event);
+        await updateHandler.handle(event);
+    };
+
+    const [deleteHandler] = container.resolveAll(UserAfterDeleteEventHandler);
+    const deleteUser = async (avatarId: string | null) => {
+        const user = userWith(avatarId);
+        const event = new UserAfterDeleteEvent({ user });
+        await deleteHandler.handle(event);
     };
 
     return {
         deleted,
-        unregistered,
         errors,
+        store,
+        hasMetadata,
         update,
+        deleteUser,
         purpose: container.resolve(UserUploadPurpose)
     };
 };
@@ -108,26 +173,39 @@ describe("Avatar upload purpose", () => {
 
 describe("Deleting a replaced avatar", () => {
     it("deletes the old uploaded avatar when a new one is saved", async () => {
-        const { deleted, unregistered, update } = createSetup();
+        const { deleted, hasMetadata, store, update } = createSetup();
+        store("abc123", UPLOADED);
 
         await update(UPLOADED, UPLOADED_AGAIN);
 
         // The file's whole folder, with the resized copies asset delivery wrote beside it.
-        expect(deleted).toEqual(["uploads/0123456789abcdef/avatar/abc123/"]);
+        expect(deleted).toEqual([`uploads/${USER}/avatar/abc123/`]);
         // Its delivery metadata goes too, by the file id in the key.
-        expect(unregistered).toEqual(["abc123"]);
+        expect(hasMetadata("abc123")).toBe(false);
     });
 
     it("deletes the old uploaded avatar when the avatar is removed", async () => {
-        const { deleted, update } = createSetup();
+        const { deleted, store, update } = createSetup();
+        store("abc123", UPLOADED);
 
         await update(UPLOADED, null);
 
-        expect(deleted).toEqual(["uploads/0123456789abcdef/avatar/abc123/"]);
+        expect(deleted).toEqual([`uploads/${USER}/avatar/abc123/`]);
+    });
+
+    it("deletes an avatar an admin uploaded, when that admin replaces it", async () => {
+        const key = `uploads/${ownerOf(ADMIN_ID)}/avatar/abc123/me.png`;
+        const { deleted, store, update } = createSetup({ actingAs: ADMIN_ID });
+        store("abc123", key);
+
+        await update(key, UPLOADED_AGAIN);
+
+        expect(deleted).toEqual([`uploads/${ownerOf(ADMIN_ID)}/avatar/abc123/`]);
     });
 
     it("keeps the avatar when it did not change", async () => {
-        const { deleted, update } = createSetup();
+        const { deleted, store, update } = createSetup();
+        store("abc123", UPLOADED);
 
         await update(UPLOADED, UPLOADED);
 
@@ -135,30 +213,89 @@ describe("Deleting a replaced avatar", () => {
     });
 
     it("leaves an avatar picked from File Manager alone", async () => {
-        const { deleted, unregistered, update } = createSetup();
+        const { deleted, hasMetadata, store, update } = createSetup();
+        store(FILE_MANAGER_ID, `${FILE_MANAGER_ID}/me.png`);
 
-        await update("65a1b2c3d4e5f6a7b8c9d0e1", UPLOADED);
+        await update(FILE_MANAGER_ID, UPLOADED);
 
         expect(deleted).toEqual([]);
-        expect(unregistered).toEqual([]);
+        expect(hasMetadata(FILE_MANAGER_ID)).toBe(true);
     });
 
     it("leaves another purpose's upload alone", async () => {
-        const { deleted, update } = createSetup();
+        const key = `uploads/${USER}/photo/abc123/me.png`;
+        const { deleted, store, update } = createSetup();
+        store("abc123", key);
 
-        await update("uploads/0123456789abcdef/photo/abc123/me.png", UPLOADED);
+        await update(key, UPLOADED);
 
         expect(deleted).toEqual([]);
     });
 
+    // The `avatar` field takes any value, so a user can copy someone else's avatar key into it.
+    it("leaves another user's avatar alone", async () => {
+        const key = `uploads/${ownerOf(OTHER_ID)}/avatar/abc123/them.png`;
+        const { deleted, hasMetadata, store, update } = createSetup();
+        store("abc123", key);
+
+        await update(key, null);
+
+        expect(deleted).toEqual([]);
+        expect(hasMetadata("abc123")).toBe(true);
+    });
+
+    // A key in the user's own folder, but carrying a File Manager file's id.
+    it("leaves a File Manager file alone when its id is put in an avatar key", async () => {
+        const forged = `uploads/${USER}/avatar/${FILE_MANAGER_ID}/a.png`;
+        const { deleted, errors, hasMetadata, store, update } = createSetup();
+        store(FILE_MANAGER_ID, `${FILE_MANAGER_ID}/report.pdf`);
+
+        await update(forged, null);
+
+        expect(deleted).toEqual([]);
+        expect(hasMetadata(FILE_MANAGER_ID)).toBe(true);
+        expect(errors).toHaveLength(1);
+    });
+
+    it("leaves another tenant's metadata alone", async () => {
+        const { deleted, hasMetadata, store, update } = createSetup();
+        store("abc123", UPLOADED, "other-tenant");
+
+        await update(UPLOADED, null);
+
+        expect(deleted).toEqual([]);
+        expect(hasMetadata("abc123")).toBe(true);
+    });
+
     it("logs a failed delete instead of failing the update", async () => {
-        const { deleted, unregistered, errors, update } = createSetup({ deleteFails: true });
+        const { deleted, errors, hasMetadata, store, update } = createSetup({ deleteFails: true });
+        store("abc123", UPLOADED);
 
         await update(UPLOADED, UPLOADED_AGAIN);
 
         expect(deleted).toEqual([]);
         // The file is still there, so its metadata stays too.
-        expect(unregistered).toEqual([]);
+        expect(hasMetadata("abc123")).toBe(true);
         expect(errors).toHaveLength(1);
+    });
+});
+
+describe("Deleting a deleted user's avatar", () => {
+    it("deletes the uploaded avatar, when an admin deletes the user", async () => {
+        const { deleted, hasMetadata, store, deleteUser } = createSetup({ actingAs: ADMIN_ID });
+        store("abc123", UPLOADED);
+
+        await deleteUser(UPLOADED);
+
+        expect(deleted).toEqual([`uploads/${USER}/avatar/abc123/`]);
+        expect(hasMetadata("abc123")).toBe(false);
+    });
+
+    it("leaves an avatar picked from File Manager alone", async () => {
+        const { deleted, deleteUser } = createSetup({ actingAs: ADMIN_ID });
+
+        await deleteUser(FILE_MANAGER_ID);
+
+        expect(deleted).toEqual([]);
     });
 });

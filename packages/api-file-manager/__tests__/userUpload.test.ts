@@ -149,6 +149,23 @@ describe("getUserUploadPayload", () => {
         expect(response.data.file.url.endsWith(key)).toBe(true);
     });
 
+    // Asset delivery decodes the path with `decodeURI`, which leaves `%23` and `%3F` encoded.
+    it("keeps `#`, `?` and `%` out of a permanent upload's key and URL", async () => {
+        const { getUserUploadPayload } = setup();
+
+        const response = await getUserUploadPayload({
+            purpose: "photo",
+            name: "me#1?v=2%.png",
+            type: "image/png",
+            size: 500
+        });
+
+        const file = response.data.file;
+        expect(file.key).toMatch(/\/me1v=2\.png$/);
+        expect(file.url).not.toMatch(/[#?%]/);
+        expect(file.name).toBe("me#1?v=2%.png");
+    });
+
     // Asset delivery finds a file by URL only through its metadata.
     it("writes the delivery metadata of a permanent upload, and not of a temporary one", async () => {
         const { deliveryMetadata, getUserUploadPayload } = setup();

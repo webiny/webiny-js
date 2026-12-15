@@ -42,8 +42,14 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
         // Only registered when private files are licensed (register-time gate in AssetDeliveryFeature),
         // so no per-request license guard is needed here.
 
-        // A user's permanent upload, such as an avatar, has no File Manager record. It is public.
-        const isUserUpload = UserUploadFolder.permanentFileId(assetRequest.getKey()) !== null;
+        /*
+         * A user's permanent upload, such as an avatar, has no File Manager record. It is public.
+         * The resolved key decides it, never the requested one: a request can put any file's id in
+         * a key shaped like an upload, and that would skip the check on a private file.
+         */
+        const relativeKey = this.relativeKeyOf(asset);
+        const uploadId = UserUploadFolder.permanentFileId(relativeKey);
+        const isUserUpload = uploadId !== null;
         const file = isUserUpload ? null : await this.loadFile(asset.getId());
         const isPrivateFile = file ? this.isPrivate(file) : false;
 
@@ -86,6 +92,16 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
             }
             return fileResult.value;
         });
+    }
+
+    // The asset's storage key without `tenants/<tenant>/files/`, as File Manager stores it.
+    private relativeKeyOf(asset: Asset): string {
+        const prefix = `tenants/${asset.getTenant()}/files/`;
+        const key = asset.getKey();
+        if (!key.startsWith(prefix)) {
+            return key;
+        }
+        return key.slice(prefix.length);
     }
 
     private isPrivate(file: File) {

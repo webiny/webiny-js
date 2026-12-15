@@ -105,7 +105,8 @@ export class UserUploadFolder {
             return null;
         }
         const segments = key.split("/").slice(0, 4);
-        return FolderPrefix.from(`${segments.join("/")}/`);
+        const folder = `${segments.join("/")}/`;
+        return FolderPrefix.from(folder);
     }
 
     /** Whether the key is a file this owner uploaded, permanent or temporary. */

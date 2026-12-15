@@ -75,9 +75,15 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
         const owner = UserUploadOwner.fromIdentityId(identity.id);
         const folder = UserUploadFolder.for({ owner, purpose, now: new Date() });
         const id = mdbid();
+        /*
+         * A permanent upload's key ends up in its URL as is. Asset delivery decodes the path with
+         * `decodeURI`, which leaves `%23` and `%3F` encoded, so `#`, `?` and `%` are dropped from
+         * the key. The file keeps its name.
+         */
+        const keyName = input.name.replace(/[#?%]/g, "");
         const fileKey = new FileKey({
             id,
-            name: input.name,
+            name: keyName,
             type,
             size: input.size,
             keyPrefix: folder.toString()
