@@ -29,12 +29,13 @@ import projectAwsDefinitions from "@webiny/project-aws/extensions/ProjectAws/def
 import awsExtensionDefinitions from "@webiny/project-aws/extensions/definitions.js";
 import { Supabase } from "~/Supabase.js";
 import { SUPABASE_EXTENSION_TYPE, supabaseParamsSchema } from "~/params.js";
-import { SupabaseConfig } from "~/infra/SupabaseConfig.js";
+import { SupabaseConfig, SupabaseTenantStorage } from "~/infra/SupabaseConfig.js";
 import { addSupabaseToApi, SupabaseApiPulumiImpl } from "~/infra/SupabaseApiPulumi.js";
 import { ValidateSupabaseBeforeCoreDeployImpl } from "~/infra/ValidateSupabaseBeforeCoreDeploy.js";
 import { CopySupabaseCaAfterApiBuildImpl } from "~/infra/CopySupabaseCaAfterApiBuild.js";
-import { RefuseApiWatchWithSupabaseImpl } from "~/infra/RefuseApiWatchWithSupabase.js";
-import { SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
+import { UseLocalSupabaseCaInApiWatchImpl } from "~/infra/UseLocalSupabaseCaInApiWatch.js";
+import { LAMBDA_SUPABASE_CA, SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
+import { DefaultWatchLocalFilesService } from "@webiny/project-aws/services/WatchLocalFilesService/WatchLocalFilesService.js";
 import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/renderAwsConfig.js";
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
@@ -195,7 +196,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         );
     });
 
-    it("hooks its own deploy check, Pulumi, build step and watch refusal, and nothing into the core app", async () => {
+    it("hooks its own deploy check, Pulumi, build step and watch step, and nothing into the core app", async () => {
         const config = await renderAwsConfig(<Supabase {...PARAMS} />);
 
         expect(fileNames(config, "Core/BeforeDeploy")).toEqual([
@@ -204,7 +205,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         // No cluster, no RDS Proxy: no core Pulumi module at all.
         expect(fileNames(config, "Core/Pulumi")).toEqual([]);
         expect(fileNames(config, "Api/Pulumi")).toEqual(["SupabaseApiPulumi.js"]);
-        expect(fileNames(config, "Api/BeforeWatch")).toEqual(["RefuseApiWatchWithSupabase.js"]);
+        expect(fileNames(config, "Api/BeforeWatch")).toEqual(["UseLocalSupabaseCaInApiWatch.js"]);
 
         // Every hook of its own is in this package.
         for (const type of ["Core/BeforeDeploy", "Api/Pulumi", "Api/BeforeWatch"]) {
@@ -641,13 +642,35 @@ describe("watching the API with <Infra.Supabase />", () => {
         get: () => ({ env: "dev" })
     } as unknown as ProjectSdkParamsService.Interface;
 
-    it("is refused, naming <Infra.Supabase /> and the CA certificate in the deployed code", async () => {
-        const hook: ApiBeforeWatch.Interface = new RefuseApiWatchWithSupabaseImpl(sdkParams);
+    it("verifies the pooler with the package's CA, in the default storage's settings and every Supabase storage's entry", async () => {
+        const watchLocalFiles = new DefaultWatchLocalFilesService();
+        const hook: ApiBeforeWatch.Interface = new UseLocalSupabaseCaInApiWatchImpl(
+            watchLocalFiles
+        );
+        await hook.execute({ app: "api" } as ApiBeforeWatch.Params);
 
-        const result = await failure(() => hook.execute({ app: "api" } as ApiBeforeWatch.Params));
-        expect(result.reason).toBe("Cannot watch the API of a project that uses Supabase.");
-        expect(result.message).toContain("<Infra.Supabase />");
-        expect(result.message).toContain("CA certificate");
+        // What a deployed function forwards: the CA path in its code, as SupabaseConfig sets it.
+        const deployed = SupabaseConfig.fromParams({ ...PARAMS }).toLambdaEnv("app.arn");
+        expect(deployed.WEBINY_PG_SSL_CA).toBe(LAMBDA_SUPABASE_CA);
+        const storage = SupabaseTenantStorage.fromParams({
+            ...PARAMS,
+            id: "s1",
+            label: "S1",
+            schema: "webiny_s1"
+        }).toEntry("s1-app.arn", "s1-migrator.arn");
+        const storages = JSON.stringify([storage]);
+
+        const local = watchLocalFiles.toLocalEnv({
+            WEBINY_PG_SSL_CA: deployed.WEBINY_PG_SSL_CA as string,
+            WEBINY_TENANT_STORAGES: storages
+        });
+
+        expect(local.WEBINY_PG_SSL_CA).toBe(SUPABASE_CA_SOURCE);
+        expect(JSON.parse(local.WEBINY_TENANT_STORAGES)[0].connection.WEBINY_PG_SSL_CA).toBe(
+            SUPABASE_CA_SOURCE
+        );
+        // And the file is there, so the local invocation's TLS setup can read it.
+        expect(fs.existsSync(local.WEBINY_PG_SSL_CA)).toBe(true);
     });
 
     it("isn't refused by the Aurora check, which leaves an external database to its provider", async () => {

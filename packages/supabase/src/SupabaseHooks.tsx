@@ -15,7 +15,8 @@ const infra = createPathResolver(import.meta.dirname, "infra");
  * - `infra/SupabaseApiPulumi`: the secrets, the API functions' connections, every storage's entry,
  *   and the schema setup's own role and connection;
  * - `infra/CopySupabaseCaAfterApiBuild`: Supabase's root CA into the api bundles;
- * - `infra/RefuseApiWatchWithSupabase`: watching the API isn't supported yet.
+ * - `infra/UseLocalSupabaseCaInApiWatch`: `webiny watch api` verifies the pooler with this
+ *   package's copy of the CA, which stands for the one in the deployed functions' code.
  */
 export const SupabaseHooks = () => {
     return (
@@ -23,7 +24,7 @@ export const SupabaseHooks = () => {
             <CoreBeforeDeploy src={infra("ValidateSupabaseBeforeCoreDeploy.js")} />
             <ApiPulumi src={infra("SupabaseApiPulumi.js")} />
             <ApiAfterBuild src={infra("CopySupabaseCaAfterApiBuild.js")} />
-            <ApiBeforeWatch src={infra("RefuseApiWatchWithSupabase.js")} />
+            <ApiBeforeWatch src={infra("UseLocalSupabaseCaInApiWatch.js")} />
         </>
     );
 };

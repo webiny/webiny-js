@@ -10,6 +10,8 @@ import { configureMcp } from "@webiny/mcp";
 import type { IUi } from "@webiny/mcp";
 import { SetupBaseWebinyProject } from "./CreateWebinyProject/projects/base/SetupBaseWebinyProject.js";
 import { SetupAwsWebinyProject } from "./CreateWebinyProject/projects/aws/SetupAwsWebinyProject.js";
+import { AwsStorage } from "./CreateWebinyProject/projects/aws/AwsStorage.js";
+import { supabaseNextSteps } from "./CreateWebinyProject/projects/aws/supabaseNextSteps.js";
 import { SetupStandaloneWebinyProject } from "./CreateWebinyProject/projects/standalone/SetupStandaloneWebinyProject.js";
 import {
     runHostingTypePrompt,
@@ -97,6 +99,7 @@ export class CreateWebinyProject {
 
         // AI agent selected during the hosting-type prompt (used for MCP setup + final messages).
         let aiAgent: string = "other";
+        let awsStorage: AwsStorage | undefined;
 
         // Hosting type. Resolved interactively below, or taken from `--hosting-type` in non-interactive
         // mode (defaults to "aws").
@@ -160,6 +163,7 @@ export class CreateWebinyProject {
                 const setupAwsWebinyProject = new SetupAwsWebinyProject();
                 const awsProjectParams = await setupAwsWebinyProject.execute(cliArgs);
                 aiAgent = awsProjectParams.aiAgent;
+                awsStorage = AwsStorage.from(awsProjectParams.storageOps);
             }
 
             const setWebinyPackageVersions = new SetWebinyPackageVersions();
@@ -273,6 +277,29 @@ export class CreateWebinyProject {
                 ].join("\n")
             );
 
+            return;
+        }
+
+        // Supabase: the database is the user's own, so the deploy can't succeed until it's set up.
+        if (awsStorage?.isSupabase()) {
+            console.log(`🎉 Your new Webiny project ${green(projectName)} has been created!`);
+            console.log();
+            console.log(supabaseNextSteps(projectName).join("\n"));
+            console.log();
+
+            if (aiAgent === "other") {
+                await configureMcp({ instructions: true });
+            }
+
+            console.log(
+                [
+                    `To see all of the available CLI commands, run ${green(
+                        "yarn webiny --help"
+                    )} in your ${green(projectName)} directory.`,
+                    "",
+                    "🚀 Happy coding!"
+                ].join("\n")
+            );
             return;
         }
 

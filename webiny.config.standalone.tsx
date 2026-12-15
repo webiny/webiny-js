@@ -17,9 +17,20 @@ export const StandaloneExtensions = () => {
                 - "pglite": PGlite (Postgres compiled to WebAssembly), which `webiny watch` starts next to
                   the api, nothing to install
                 - "postgres": a Postgres server you run, configured with WEBINY_PG_*
+                - "supabase": a Supabase project, through its shared pooler, configured with
+                  SUPABASE_POOLER_HOST, SUPABASE_PROJECT_REF, SUPABASE_APP_PASSWORD and
+                  SUPABASE_MIGRATOR_PASSWORD (its roles set up once with
+                  @webiny/supabase/infra/supabase-roles.sql)
                 Relative paths resolve against the project root (not the disposable app
                 workspace), so data persists across builds/watch restarts. */}
-            {process.env.WEBINY_DB === "pglite" ? (
+            {process.env.WEBINY_DB === "supabase" ? (
+                <Infra.Supabase
+                    poolerHost={process.env.SUPABASE_POOLER_HOST || ""}
+                    projectRef={process.env.SUPABASE_PROJECT_REF || ""}
+                    appPassword={process.env.SUPABASE_APP_PASSWORD || ""}
+                    migratorPassword={process.env.SUPABASE_MIGRATOR_PASSWORD || ""}
+                />
+            ) : process.env.WEBINY_DB === "pglite" ? (
                 <Infra.Pglite
                     dataDir={process.env.WEBINY_PGLITE_DIR || "./.webiny/postgres"}
                     // Unset: the first free port from 54320. Passed only when set, as an

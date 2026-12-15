@@ -40,7 +40,7 @@ const rolePassword = (role: string, envVar: string) =>
         .string()
         .min(1, "Must be the role's password.")
         .describe(
-            `The password of the ${role} role, as set by the one-time role setup. The deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: the deploy copies every \`WEBINY_*\` variable into the API functions' env.`
+            `The password of the ${role} role, as set by the one-time role setup. On AWS, the deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. In a standalone project, it goes into the server's env, as \`<Infra.Postgres>\`'s password does. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: an AWS deploy copies every \`WEBINY_*\` variable into the API functions' env.`
         );
 
 const roleName = (defaultName: string, what: string) =>
@@ -92,7 +92,7 @@ const supabaseConnectionShape = {
     appPassword: rolePassword("API's", "SUPABASE_APP_PASSWORD"),
     migratorRole: roleName(
         SUPABASE_DEFAULT_MIGRATOR_ROLE,
-        "The role that owns the schema, which every deploy's schema setup runs as."
+        "The role that owns the schema, which the schema setup runs as: every AWS deploy's, and a standalone server's at start."
     ),
     migratorPassword: rolePassword("schema setup's", "SUPABASE_MIGRATOR_PASSWORD")
 };
@@ -106,7 +106,7 @@ export const supabaseParamsSchema = z.object({
         .max(SUPABASE_MAX_POOL_SIZE)
         .optional()
         .describe(
-            `The most connections one execution environment of the API's web function keeps open, to this database and to each extra storage. The plain Lambda functions keep 1. Default: ${SUPABASE_DEFAULT_POOL_SIZE}.`
+            `The most connections one execution environment of the API's web function keeps open, to this database and to each extra storage; the plain Lambda functions keep 1. In a standalone project, the most the server keeps open. Default: ${SUPABASE_DEFAULT_POOL_SIZE}.`
         )
 });
 

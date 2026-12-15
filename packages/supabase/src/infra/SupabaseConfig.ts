@@ -104,6 +104,23 @@ export class SupabaseConfig {
             WEBINY_PG_SETUP_SECRET_ARN: migratorSecretArn
         };
     }
+
+    /**
+     * The settings a standalone server's Postgres connection reads on top of `<Infra.Postgres>`'s:
+     * the schema, the pool size, and the schema setup's own connection (`WEBINY_PG_SETUP_*`, read by
+     * `createPgStorage` in `@webiny/api-storage-pg`), through the session pooler (5432) as
+     * `<migratorRole>.<ref>`. A standalone server has no secrets to read, so the migrator's password
+     * goes into its env, as `<Infra.Postgres>`'s does.
+     */
+    toStandaloneEnv(): Record<string, string> {
+        return {
+            WEBINY_PG_SCHEMA: this.schema,
+            WEBINY_PG_POOL_MAX: String(this.poolSize),
+            WEBINY_PG_SETUP_PORT: String(SUPABASE_SESSION_POOLER_PORT),
+            WEBINY_PG_SETUP_USER: this.poolerUser(this.migratorRole),
+            WEBINY_PG_SETUP_PASSWORD: this.migratorPassword
+        };
+    }
 }
 
 /**

@@ -20,6 +20,7 @@
     "@webiny/api-storage-pg": "0.0.0",
     "@webiny/project": "0.0.0",
     "@webiny/project-extensions-aws": "0.0.0",
+    "@webiny/project-extensions-standalone": "0.0.0",
     "react": "19.3.1",
     "zod": "4.6.7"
   },
@@ -52,6 +53,7 @@
     "@webiny/build-tools": "0.0.0",
     "@webiny/handler": "0.0.0",
     "@webiny/project-aws": "0.0.0",
+    "@webiny/project-standalone": "0.0.0",
     "@webiny/pulumi": "0.0.0",
     "knex": "^3.3.0",
     "rimraf": "^6.1.4",

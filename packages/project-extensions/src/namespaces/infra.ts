@@ -109,7 +109,7 @@ export const Infra = {
     Vpc,
     // Postgres on AWS: an Aurora cluster Webiny creates. Standalone connects with `Infra.Postgres`.
     AuroraPostgres,
-    // Postgres on AWS, in a Supabase project: through its shared pooler, with no VPC.
+    // Postgres in a Supabase project, through its shared pooler: AWS (no VPC) and standalone.
     Supabase,
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
