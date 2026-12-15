@@ -21,6 +21,7 @@ import type { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.j
 import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { NodeTreePresenter } from "./NodeTree/abstractions.js";
 import type { AddNodeDialogPresenter } from "./AddNodeDialog/abstractions.js";
+import type { NodeFormFocusPresenter } from "./NodeFormFocus/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { RevisionOpener } from "./RevisionOpener.js";
@@ -33,6 +34,14 @@ import type { StaleSaveText } from "./staleSaveText.js";
 export interface MenuEditorLoadInput {
     menuId: string;
     revision: string | null;
+}
+
+/** What the view supplies the editor: its toasts, the revision route and the registered configs. */
+export interface MenuEditorInitInput {
+    notifier: EditorNotifier;
+    openRevision: RevisionOpener;
+    nodeTypeConfigs: NodeTypeConfig[];
+    settingsFieldConfigs: SettingsFieldConfig[];
 }
 
 export interface EditorNodeType {
@@ -207,9 +216,8 @@ export interface MenuEditorVm {
 export interface IMenuEditorPresenter extends EditorHost {
     vm: MenuEditorVm;
     /**
-     * Bumped when a rejected save or publish selects the first flagged node: the node form then
-     * focuses its first field in error. Apart from `vm`, so the form does not render
-     * on every vm change.
+     * Bumped when a rejected save or publish selects the first flagged node, with a new
+     * `nodeFormFocus` request.
      */
     readonly focusErrorRequest: number;
     /** Bumped by every save, for the selected node's data form (`NodeDataFormProps.saveAttempt`). */
@@ -225,11 +233,11 @@ export interface IMenuEditorPresenter extends EditorHost {
     /** The `state` the node's data form last kept, `null` when none (`NodeDataFormProps.kept`). */
     keptState(nodeId: string): unknown;
     /**
-     * The load applied the issues kept for the opened revision: the node form, mounted after the
-     * load, focuses the first field in error once.
+     * The load applied the issues kept for the opened revision; its `nodeFormFocus` request is
+     * open until the node form, mounted after the load, handled it.
      */
     readonly openedWithIssues: boolean;
-    /** The node form handled the focus request of an opened revision; later mounts stay put. */
+    /** The node form handled the focus request of an opened revision. */
     acknowledgeOpenedIssues(): void;
     readonly build: BuildStatusPresenter.Interface;
     readonly revisions: RevisionsPresenter.Interface;
@@ -245,6 +253,8 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly nodeTree: NodeTreePresenter.Interface;
     /** The add node dialog's search; cleared when the dialog opens or closes. */
     readonly addNodeDialog: AddNodeDialogPresenter.Interface;
+    /** The node form's focus on its first field in error after a rejected write. */
+    readonly nodeFormFocus: NodeFormFocusPresenter.Interface;
     /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void;
     /**
@@ -262,6 +272,11 @@ export interface IMenuEditorPresenter extends EditorHost {
     setRevisionOpener(open: RevisionOpener): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
     setSettingsFieldConfigs(configs: SettingsFieldConfig[]): void;
+    /**
+     * The four setters above, in that order, each only for a value that differs from the one it
+     * last set; never loads.
+     */
+    init(input: MenuEditorInitInput): void;
     load(input: MenuEditorLoadInput): Promise<void>;
     /** Opens the node's ancestors. */
     select(nodeId: string | null): void;

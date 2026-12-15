@@ -1,4 +1,5 @@
 import React from "react";
+import { useCallback } from "react";
 import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
@@ -31,6 +32,7 @@ import { useEditorHotkeys } from "./useEditorHotkeys.js";
 import { useEditorLeaveGuard } from "./useEditorLeaveGuard.js";
 import { useEditorNotifier } from "./useEditorNotifier.js";
 import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
+import type { RevisionOpener } from "../RevisionOpener.js";
 
 const LOAD_ERROR_TITLE = "This menu couldn't be loaded.";
 const BACK_TEXT = "Back to menus";
@@ -48,27 +50,26 @@ export const MenuEditorContent = createReactiveComponent(
         const { goToRoute } = useRouter();
         const { replaceRouteParams } = useRoute(Routes.Editor);
 
-        useEffect(() => {
-            presenter.setNotifier(notifier);
-        }, [presenter, notifier]);
-
-        useEffect(() => {
-            presenter.setRevisionOpener(revisionId => {
+        const openRevision = useCallback<RevisionOpener>(
+            revisionId => {
                 if (revisionId === null) {
                     goToRoute(Routes.Editor, { menuId });
                     return;
                 }
                 goToRoute(Routes.Editor, { menuId, revision: revisionId });
+            },
+            [goToRoute, menuId]
+        );
+
+        // A changed value calls only its own setter; a config change does not load again.
+        useEffect(() => {
+            presenter.init({
+                notifier,
+                openRevision,
+                nodeTypeConfigs: nodeTypes,
+                settingsFieldConfigs: settingsFields
             });
-        }, [presenter, goToRoute, menuId]);
-
-        useEffect(() => {
-            presenter.setNodeTypeConfigs(nodeTypes);
-        }, [presenter, nodeTypes]);
-
-        useEffect(() => {
-            presenter.setSettingsFieldConfigs(settingsFields);
-        }, [presenter, settingsFields]);
+        }, [presenter, notifier, openRevision, nodeTypes, settingsFields]);
 
         // One presenter per route: the scope's key mounts a new one on a new route.
         useEffect(() => {
