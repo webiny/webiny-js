@@ -4,7 +4,7 @@ import { MenuTree } from "./MenuTree.js";
 import { MenuValue } from "./MenuValue.js";
 import { MovedNodeIds } from "~/shared/MovedNodeIds.js";
 
-export interface MergeEditorSyncFieldsInput {
+export interface EditorSyncFieldsMergerInput {
     tree: NavigationMenuNode[];
     previousTree: NavigationMenuNode[];
     isCopy: boolean;
@@ -24,7 +24,7 @@ export class EditorSyncFieldsMerger {
      * previous latest tree; the client can only clear flags; tombstones are kept at the end of the
      * root level. Roots and detached menus (`isCopy: false`) lose every sync field and tombstone.
      */
-    static merge(input: MergeEditorSyncFieldsInput): NavigationMenuNode[] {
+    static merge(input: EditorSyncFieldsMergerInput): NavigationMenuNode[] {
         const previous = EditorSyncFieldsMerger.indexPrevious(input.previousTree);
         const tree = EditorSyncFieldsMerger.withoutTombstones(input.tree, previous);
 

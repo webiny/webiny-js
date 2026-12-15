@@ -4,7 +4,7 @@ import type { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions.js";
 import { ListPageTranslationsRepository } from "./abstractions.js";
 import { ListPageTranslationsUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { type ListPageTranslationsInput } from "./abstractions.js";
+import type { ListPageTranslationsInput } from "./abstractions.js";
 
 class ListPageTranslationsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

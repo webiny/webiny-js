@@ -5,7 +5,7 @@ import { MenuNodeSyncFields } from "./MenuNodeSyncFields.js";
 import { MenuTree } from "./MenuTree.js";
 import { NodeTextHash } from "./NodeTextHash.js";
 
-export interface CloneMenuTreeInput {
+export interface MenuTreeClonerInput {
     sourceTree: NavigationMenuNode[];
     mapped: MappedNodeData;
     getType: NodeTypeLookup;
@@ -14,12 +14,12 @@ export interface CloneMenuTreeInput {
 
 /** Clones a source menu tree, or one of its nodes, into a language copy. */
 export class MenuTreeCloner {
-    static cloneTree(input: CloneMenuTreeInput): NavigationMenuNode[] {
+    static cloneTree(input: MenuTreeClonerInput): NavigationMenuNode[] {
         const sourceNodes = MenuTree.toSourceTree(input.sourceTree);
         return MenuTreeCloner.cloneNodes(sourceNodes, input);
     }
 
-    static cloneNode(node: NavigationMenuNode, input: CloneMenuTreeInput): NavigationMenuNode {
+    static cloneNode(node: NavigationMenuNode, input: MenuTreeClonerInput): NavigationMenuNode {
         const clone: NavigationMenuNode = {
             ...MenuNodeSyncFields.strip(node),
             children: [],
@@ -43,7 +43,7 @@ export class MenuTreeCloner {
 
     private static cloneNodes(
         nodes: NavigationMenuNode[],
-        input: CloneMenuTreeInput
+        input: MenuTreeClonerInput
     ): NavigationMenuNode[] {
         return nodes.map(node => ({
             ...MenuTreeCloner.cloneNode(node, input),
@@ -51,7 +51,7 @@ export class MenuTreeCloner {
         }));
     }
 
-    private static needsTranslation(node: NavigationMenuNode, input: CloneMenuTreeInput): boolean {
+    private static needsTranslation(node: NavigationMenuNode, input: MenuTreeClonerInput): boolean {
         if (node.title) {
             return true;
         }

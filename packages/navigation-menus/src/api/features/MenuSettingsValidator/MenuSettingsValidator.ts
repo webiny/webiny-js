@@ -158,6 +158,7 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
             return { ...rest, overrides: cleaned, children };
         });
     }
+
     private static ownOverrides(node: NavigationMenuNode): NavigationSettingsValues | undefined {
         return Object.hasOwn(node, "overrides") ? node.overrides : undefined;
     }

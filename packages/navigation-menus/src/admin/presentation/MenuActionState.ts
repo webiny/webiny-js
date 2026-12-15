@@ -20,52 +20,24 @@ export interface MenuActionSubject {
     viewingRevision?: boolean;
 }
 
-interface MenuActionStateFields {
-    /** The duplicate stopped before it finished: only Retry and Delete apply. */
-    stoppedDuplicate: boolean;
-    /** Set while a duplicate still runs, on the original and on every copy of the group. */
-    duplicatingDisabledReason: string | null;
-    canDuplicate: boolean;
-    duplicateDisabledReason: string | null;
-    /** Copies only; an original has nothing to detach. */
-    canDetach: boolean;
-    detachDisabledReason: string | null;
-    /** A stopped duplicate can be deleted; a running one can't. */
-    canDelete: boolean;
-    deleteDisabledReason: string | null;
-    canRetryDuplicate: boolean;
-    retryDisabledReason: string | null;
-}
-
 /** What the menu actions (duplicate, detach, delete, retry) allow, and why one is off. */
 export class MenuActionState {
-    /** The duplicate stopped before it finished: only Retry and Delete apply. */
-    readonly stoppedDuplicate: boolean;
-    /** Set while a duplicate still runs, on the original and on every copy of the group. */
-    readonly duplicatingDisabledReason: string | null;
-    readonly canDuplicate: boolean;
-    readonly duplicateDisabledReason: string | null;
-    /** Copies only; an original has nothing to detach. */
-    readonly canDetach: boolean;
-    readonly detachDisabledReason: string | null;
-    /** A stopped duplicate can be deleted; a running one can't. */
-    readonly canDelete: boolean;
-    readonly deleteDisabledReason: string | null;
-    readonly canRetryDuplicate: boolean;
-    readonly retryDisabledReason: string | null;
-
-    private constructor(fields: MenuActionStateFields) {
-        this.stoppedDuplicate = fields.stoppedDuplicate;
-        this.duplicatingDisabledReason = fields.duplicatingDisabledReason;
-        this.canDuplicate = fields.canDuplicate;
-        this.duplicateDisabledReason = fields.duplicateDisabledReason;
-        this.canDetach = fields.canDetach;
-        this.detachDisabledReason = fields.detachDisabledReason;
-        this.canDelete = fields.canDelete;
-        this.deleteDisabledReason = fields.deleteDisabledReason;
-        this.canRetryDuplicate = fields.canRetryDuplicate;
-        this.retryDisabledReason = fields.retryDisabledReason;
-    }
+    private constructor(
+        /** The duplicate stopped before it finished: only Retry and Delete apply. */
+        readonly stoppedDuplicate: boolean,
+        /** Set while a duplicate still runs, on the original and on every copy of the group. */
+        readonly duplicatingDisabledReason: string | null,
+        readonly canDuplicate: boolean,
+        readonly duplicateDisabledReason: string | null,
+        /** Copies only; an original has nothing to detach. */
+        readonly canDetach: boolean,
+        readonly detachDisabledReason: string | null,
+        /** A stopped duplicate can be deleted; a running one can't. */
+        readonly canDelete: boolean,
+        readonly deleteDisabledReason: string | null,
+        readonly canRetryDuplicate: boolean,
+        readonly retryDisabledReason: string | null
+    ) {}
 
     static from(summary: MenuActionSubject, permissions: MenuActionPermissions): MenuActionState {
         const stoppedDuplicate =
@@ -120,18 +92,21 @@ export class MenuActionState {
             retryDisabledReason = SHARED_REASONS.notAllowedToCreate;
         }
 
-        const fields: MenuActionStateFields = {
+        const canDuplicate = duplicateDisabledReason === null;
+        const canDetach = isCopy && detachDisabledReason === null;
+        const canDelete = deleteDisabledReason === null;
+        const canRetryDuplicate = stoppedDuplicate && retryDisabledReason === null;
+        return new MenuActionState(
             stoppedDuplicate,
             duplicatingDisabledReason,
-            canDuplicate: duplicateDisabledReason === null,
+            canDuplicate,
             duplicateDisabledReason,
-            canDetach: isCopy && detachDisabledReason === null,
+            canDetach,
             detachDisabledReason,
-            canDelete: deleteDisabledReason === null,
+            canDelete,
             deleteDisabledReason,
-            canRetryDuplicate: stoppedDuplicate && retryDisabledReason === null,
+            canRetryDuplicate,
             retryDisabledReason
-        };
-        return new MenuActionState(fields);
+        );
     }
 }

@@ -3,7 +3,7 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { CopyTreeRemapper } from "~/api/domain/CopyTreeRemapper.js";
-import type { RemapCopyTreeInput } from "~/api/domain/CopyTreeRemapper.js";
+import type { CopyTreeRemapperInput } from "~/api/domain/CopyTreeRemapper.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 
@@ -22,7 +22,7 @@ const sourceTree = [node("s1", { page: "en-1" }), node("s2", { page: "en-2" }), 
 const buildInput = (
     copyTree: NavigationMenuNode[],
     deadNodeIds: string[] = []
-): RemapCopyTreeInput => ({
+): CopyTreeRemapperInput => ({
     copyTree,
     sourceTree,
     deadNodeIds
@@ -105,7 +105,7 @@ describe("CopyTreeRemapper", () => {
         const copyTree = [
             node("c1", { page: "en-9" }, { sourceNodeId: "s9", missingTranslation: true })
         ];
-        const input: RemapCopyTreeInput = { copyTree, sourceTree: tombstoned, deadNodeIds: [] };
+        const input: CopyTreeRemapperInput = { copyTree, sourceTree: tombstoned, deadNodeIds: [] };
         expect(CopyTreeRemapper.candidates(input)).toEqual([]);
 
         const mapped: MappedNodeData = new Map([["s9", { page: "de-9" }]]);

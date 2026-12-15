@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { UpdateNavigationSettingsGateway } from "./abstractions.js";
 import { UpdateNavigationSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type UpdateNavigationSettingsInput } from "./abstractions.js";
+import type { UpdateNavigationSettingsInput } from "./abstractions.js";
 
 class UpdateNavigationSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: UpdateNavigationSettingsGateway.Interface) {}

@@ -18,7 +18,7 @@ export interface CopyTreeRemap {
     deadNodeIds: string[];
 }
 
-export interface UpdateCopyTreeInput {
+export interface CopyTreeUpdaterInput {
     copyTree: NavigationMenuNode[];
     sync: CopyTreeSync | null;
     remap: CopyTreeRemap | null;
@@ -51,7 +51,7 @@ export class CopyTreeUpdater {
     }
 
     /** The copy's tree synced from its source, then re-mapped. */
-    static update(input: UpdateCopyTreeInput): CopyTreeChange {
+    static update(input: CopyTreeUpdaterInput): CopyTreeChange {
         const { sync, remap, mapped } = input;
         let change: CopyTreeChange = { tree: input.copyTree, changed: false };
         if (sync) {
