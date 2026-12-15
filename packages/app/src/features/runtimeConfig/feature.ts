@@ -1,17 +1,13 @@
 import { RuntimeConfig } from "./abstractions.js";
-import { DefaultRuntimeConfig } from "./RuntimeConfig.js";
 import { createFeature } from "~/shared/di/createFeature.js";
 
+/*
+    Registers the values the app loaded from `config.json` before it built its container. They
+    exist only here: nothing else holds them, and code reaches them by injecting `RuntimeConfig`.
+*/
 export const RuntimeConfigFeature = createFeature({
     name: "RuntimeConfig",
-    register(container, values?: RuntimeConfig.Values) {
-        if (values) {
-            const runtimeConfig = new DefaultRuntimeConfig(values);
-            container.registerInstance(RuntimeConfig, runtimeConfig);
-            return;
-        }
-
-        const runtimeConfig = DefaultRuntimeConfig.fromWindow();
+    register(container, runtimeConfig: RuntimeConfig.Interface) {
         container.registerInstance(RuntimeConfig, runtimeConfig);
     },
     resolve(container) {

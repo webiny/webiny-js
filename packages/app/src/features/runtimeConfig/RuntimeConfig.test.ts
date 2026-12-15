@@ -5,7 +5,11 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { DefaultRuntimeConfig } from "./RuntimeConfig.js";
 
-const values = (config: DefaultRuntimeConfig) => config.getAll();
+const respondWith = (response: Partial<Response>) => {
+    const fetchMock = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+};
 
 describe("RuntimeConfig", () => {
     afterEach(() => {
@@ -27,17 +31,21 @@ describe("RuntimeConfig", () => {
         expect(config.get("B")).toBeUndefined();
     });
 
-    it("reads what the bootstrap stored, and nothing when it stored nothing", () => {
-        // Outside a browser.
-        expect(values(DefaultRuntimeConfig.fromWindow())).toEqual({});
+    it("loads config.json with the default cache mode, so the browser can revalidate it", async () => {
+        const values = { WEBINY_ADMIN_API_URL: "https://api.example.com" };
+        const fetchMock = respondWith({ ok: true, json: async () => values });
 
-        vi.stubGlobal("window", {});
-        expect(values(DefaultRuntimeConfig.fromWindow())).toEqual({});
+        const config = await DefaultRuntimeConfig.load();
 
-        vi.stubGlobal("window", {
-            __WEBINY_CONFIG__: { WEBINY_ADMIN_API_URL: "https://api.example.com" }
-        });
-        const config = DefaultRuntimeConfig.fromWindow();
+        expect(fetchMock).toHaveBeenCalledWith("/config.json");
         expect(config.get("WEBINY_ADMIN_API_URL")).toBe("https://api.example.com");
+    });
+
+    it("rejects when config.json can't be loaded", async () => {
+        respondWith({ ok: false, status: 404 });
+
+        await expect(DefaultRuntimeConfig.load()).rejects.toThrow(
+            "Loading /config.json failed with HTTP 404."
+        );
     });
 });

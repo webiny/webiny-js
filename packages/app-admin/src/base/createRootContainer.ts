@@ -6,6 +6,7 @@ import { RouterFeature } from "@webiny/app/features/router/feature.js";
 import { HistoryRouterGateway } from "@webiny/app/features/router/HistoryRouterGateway.js";
 import { EnvConfigFeature } from "@webiny/app/features/envConfig/feature.js";
 import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/feature.js";
+import type { RuntimeConfig } from "@webiny/app/features/runtimeConfig/index.js";
 import { GraphQLClientFeature } from "@webiny/app/features/graphqlClient/feature.js";
 import { MainGraphQLClientFeature } from "@webiny/app/features/mainGraphQLClient/feature.js";
 import { ApiRequestHeadersFeature } from "@webiny/app/features/apiRequestHeaders/feature.js";
@@ -26,12 +27,14 @@ import { ConfirmationFeature } from "~/features/confirmation/feature.js";
 import { ClipboardFeature } from "~/features/clipboard/feature.js";
 import { resolveApiUrl, resolveGraphqlUrl, resolveWebsocketUrl } from "./resolveApiUrl.js";
 
-export function createRootContainer() {
+/**
+ * Builds the admin's root container from the values in `config.json`, which the admin loaded
+ * before calling this. Everything that needs them injects `RuntimeConfig` or `EnvConfig`.
+ */
+export function createRootContainer(config: RuntimeConfig.Interface) {
     const container = new Container();
 
-    // The values in `config.json`, which the bootstrap entry loaded before importing the app.
-    RuntimeConfigFeature.register(container);
-    const config = RuntimeConfigFeature.resolve(container);
+    RuntimeConfigFeature.register(container, config);
 
     const trashBinRetention = config.get("WEBINY_ADMIN_TRASH_BIN_RETENTION_PERIOD_DAYS");
     // Kept as the string "undefined" when unset: it has always been the local storage prefix.

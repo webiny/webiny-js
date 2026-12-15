@@ -1,4 +1,5 @@
 import http from "node:http";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +37,8 @@ const MIME = {
   The admin loads `/config.json` before it starts: the API URL and the other values that differ per
   environment. The build wrote one from its own env. Admin env vars set when the server starts
   (`REACT_APP_*`, `WEBINY_ADMIN_*`) replace its values, so one build can serve any environment.
-  Never cached: the URL stays the same while the values change.
+  Sent with `no-cache` and an ETag: the browser keeps its copy and gets an empty 304 until the
+  values change.
 */
 const RUNTIME_CONFIG_PATH = "/config.json";
 /*
@@ -45,7 +47,7 @@ const RUNTIME_CONFIG_PATH = "/config.json";
 */
 const isAdminEnvVar = key => /^REACT_APP_/i.test(key) || /^WEBINY_ADMIN_/i.test(key);
 
-function sendRuntimeConfig(res) {
+function sendRuntimeConfig(req, res) {
   let config = {};
   try {
     const filePath = path.join(root, RUNTIME_CONFIG_PATH);
@@ -62,11 +64,18 @@ function sendRuntimeConfig(res) {
     }
   }
 
-  res.writeHead(200, {
-    "Content-Type": MIME[".json"],
-    "Cache-Control": "no-store"
-  });
   const body = JSON.stringify(config);
+  const hash = crypto.createHash("sha1").update(body).digest("hex");
+  const etag = `"${hash}"`;
+  const headers = { "Cache-Control": "no-cache", ETag: etag };
+
+  if (req.headers["if-none-match"] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+
+  res.writeHead(200, { ...headers, "Content-Type": MIME[".json"] });
   res.end(body);
 }
 
@@ -85,7 +94,7 @@ function send(res, status, filePath) {
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
   if (pathname === RUNTIME_CONFIG_PATH) {
-    sendRuntimeConfig(res);
+    sendRuntimeConfig(req, res);
     return;
   }
 

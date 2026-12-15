@@ -1,6 +1,5 @@
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 import { getRuntimeConfig } from "./getRuntimeConfig.js";
 import { RUNTIME_CONFIG_PATH } from "./getRuntimeConfig.js";
 import { pluginReact } from "@rsbuild/plugin-react";
@@ -17,16 +16,10 @@ export const createRsbuildConfig = ({ cwd }) => {
 
     return /** @type {import("@rsbuild/core").RsbuildConfig} */ ({
         source: {
-            // The bootstrap loads `config.json`, then imports the project's entry.
             entry: {
-                index: BOOTSTRAP_FILE_PATH
+                index: paths.admin.entryFile
             },
             define: envVars
-        },
-        resolve: {
-            alias: {
-                __webiny_admin_entry__: paths.admin.entryFile
-            }
         },
         output: { distPath: { root: paths.admin.outputFolder } },
         mode,
@@ -83,7 +76,24 @@ export const createRsbuildConfig = ({ cwd }) => {
             }
         },
         html: {
-            template: paths.projectRootFolder + "/public/index.html"
+            template: paths.projectRootFolder + "/public/index.html",
+            /*
+                The admin fetches `config.json` before it starts. Preloading it lets the browser
+                fetch (or revalidate) it while the bundle downloads, not after. `crossorigin`
+                matches the credentials mode of the admin's own `fetch`, so the preload is reused.
+            */
+            tags: [
+                {
+                    tag: "link",
+                    attrs: {
+                        rel: "preload",
+                        href: RUNTIME_CONFIG_PATH,
+                        as: "fetch",
+                        crossorigin: "anonymous"
+                    },
+                    head: true
+                }
+            ]
         },
         plugins: [
             createImportValidatorPlugin(),
@@ -178,9 +188,6 @@ const createStripTailwindSourceLeftoverPlugin = () => ({
         root.walkAtRules("source", node => node.remove());
     }
 });
-
-const currentFolderPath = path.dirname(fileURLToPath(import.meta.url));
-const BOOTSTRAP_FILE_PATH = path.join(currentFolderPath, "bootstrap.js");
 
 /*
     Only NODE_ENV is baked into the bundle: it switches React into the right mode and lets the

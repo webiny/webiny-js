@@ -1,25 +1,25 @@
 import { RuntimeConfig as Abstraction } from "./abstractions.js";
 
-declare global {
-    interface Window {
-        /* Set by the admin's bootstrap entry, from `config.json`, before the app is imported. */
-        __WEBINY_CONFIG__?: Abstraction.Values;
-    }
-}
+/* Where the admin's `config.json` is served from, next to `index.html`. */
+const RUNTIME_CONFIG_PATH = "/config.json";
 
 export class DefaultRuntimeConfig implements Abstraction.Interface {
     private readonly values: Abstraction.Values;
 
     /**
-     * The values the bootstrap loaded. Empty outside a browser (tests), so every reader falls back
-     * to its default.
+     * Fetches `config.json`. Rejects when the file can't be loaded or isn't JSON: the app can't
+     * know its API URL without it.
+     *
+     * The default cache mode lets the browser keep the file and revalidate it with its ETag, so a
+     * load where nothing changed gets an empty 304 back. The servers send it with `no-cache`.
      */
-    static fromWindow(): DefaultRuntimeConfig {
-        if (typeof window === "undefined") {
-            return new DefaultRuntimeConfig({});
+    static async load(): Promise<DefaultRuntimeConfig> {
+        const response = await fetch(RUNTIME_CONFIG_PATH);
+        if (!response.ok) {
+            throw new Error(`Loading ${RUNTIME_CONFIG_PATH} failed with HTTP ${response.status}.`);
         }
 
-        const values = window.__WEBINY_CONFIG__ ?? {};
+        const values: Abstraction.Values = await response.json();
         return new DefaultRuntimeConfig(values);
     }
 

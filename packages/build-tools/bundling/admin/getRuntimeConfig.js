@@ -1,6 +1,7 @@
 /*
-    Where the bootstrap fetches the config from, where `watch` serves it, and where `build` writes
-    it, relative to the admin's root.
+    Where the admin fetches the config from, where `watch` serves it, and where `build` writes it,
+    relative to the admin's root. Same path as `RUNTIME_CONFIG_PATH` in @webiny/app's
+    `DefaultRuntimeConfig`.
 */
 export const RUNTIME_CONFIG_PATH = "/config.json";
 
