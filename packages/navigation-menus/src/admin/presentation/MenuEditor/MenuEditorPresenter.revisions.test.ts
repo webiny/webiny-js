@@ -1416,6 +1416,27 @@ describe("MenuEditorPresenter revisions", () => {
         });
     });
 
+    describe("revision delete confirm", () => {
+        it("closes on a load and on dispose", async () => {
+            await setup();
+            const [row] = presenter.revisions.vm.rows;
+            expect(row).toBeDefined();
+
+            presenter.revisions.askDelete(row);
+            expect(presenter.revisions.vm.deleteConfirm?.revisionId).toBe(row.id);
+            await presenter.load({ menuId: "main", revision: null });
+            expect(presenter.revisions.vm.deleteConfirm).toBeNull();
+
+            await presenter.revisions.show();
+            const [shown] = presenter.revisions.vm.rows;
+            presenter.revisions.askDelete(shown);
+            expect(presenter.revisions.vm.deleteConfirm).not.toBeNull();
+            presenter.dispose();
+            expect(presenter.revisions.vm.deleteConfirm).toBeNull();
+            expect(presenter.revisions.vm.open).toBe(false);
+        });
+    });
+
     describe("deleteRevision", () => {
         it("resolves the new latest after deleting the latest revision from a revision view", async () => {
             await setup({ revision: "main#0005" });

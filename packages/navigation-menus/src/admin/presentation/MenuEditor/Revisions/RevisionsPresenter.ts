@@ -8,6 +8,7 @@ import type { MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
+import type { RevisionDeleteConfirm } from "./abstractions.js";
 import type { RevisionRow } from "./abstractions.js";
 import type { RevisionsVm } from "./abstractions.js";
 import { RevisionRowStatus } from "./RevisionRowStatus.js";
@@ -25,17 +26,19 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
     private loading = false;
     private items: MenuRevisionItem[] = [];
     private error: string | null = null;
+    private pendingDelete: RevisionRow | null = null;
     /** Each `reload` and `reset` takes the next number; an older read is dropped. */
     private sequence = 0;
 
     constructor(private readonly listMenuRevisions: ListMenuRevisionsUseCase.Interface) {
         makeAutoObservable<
             RevisionsPresenterImpl,
-            "host" | "items" | "sequence" | "listMenuRevisions"
+            "host" | "items" | "pendingDelete" | "sequence" | "listMenuRevisions"
         >(this, {
             vm: computed,
             host: false,
             items: observableRef,
+            pendingDelete: observableRef,
             sequence: false,
             listMenuRevisions: false
         });
@@ -47,7 +50,18 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
             open: this.open,
             loading: this.loading,
             rows: editor ? this.items.map(item => this.row(item, editor)) : [],
-            error: this.error
+            error: this.error,
+            deleteConfirm: this.deleteConfirm
+        };
+    }
+
+    private get deleteConfirm(): RevisionDeleteConfirm | null {
+        if (!this.pendingDelete) {
+            return null;
+        }
+        return {
+            revisionId: this.pendingDelete.id,
+            title: `Delete revision ${this.pendingDelete.version}?`
         };
     }
 
@@ -96,12 +110,21 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         this.error = message;
     }
 
+    askDelete(row: RevisionRow): void {
+        this.pendingDelete = row;
+    }
+
+    closeDeleteConfirm(): void {
+        this.pendingDelete = null;
+    }
+
     reset(): void {
         this.sequence += 1;
         this.open = false;
         this.loading = false;
         this.items = [];
         this.error = null;
+        this.pendingDelete = null;
     }
 
     private row(item: MenuRevisionItem, editor: MenuEditorVm): RevisionRow {

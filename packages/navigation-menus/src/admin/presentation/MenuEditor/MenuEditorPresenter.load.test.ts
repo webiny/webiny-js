@@ -53,7 +53,7 @@ import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.j
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
-import { editorStatus } from "./editorStatus.js";
+import { MenuEditorStatus } from "./MenuEditorStatus.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface IDeferred<T> {
@@ -440,23 +440,34 @@ describe("MenuEditorPresenter load", () => {
         ]);
     });
 
-    describe("editorStatus", () => {
+    describe("MenuEditorStatus.ofMenu", () => {
         it("is published when the published revision is the latest", () => {
             const token = createToken({ publishedRevisionId: "main#0002" });
-            expect(editorStatus(token, "published")).toBe("published");
+            expect(MenuEditorStatus.ofMenu(token, "published")).toBe("published");
         });
 
         it("is changesPending when the published revision is not the latest", () => {
             const token = createToken({ publishedRevisionId: "main#0001" });
-            expect(editorStatus(token, "draft")).toBe("changesPending");
+            expect(MenuEditorStatus.ofMenu(token, "draft")).toBe("changesPending");
         });
 
         it("is unpublished when nothing is published and the latest was unpublished", () => {
-            expect(editorStatus(createToken({}), "unpublished")).toBe("unpublished");
+            expect(MenuEditorStatus.ofMenu(createToken({}), "unpublished")).toBe("unpublished");
         });
 
         it("is draft when nothing is published", () => {
-            expect(editorStatus(createToken({}), "draft")).toBe("draft");
+            expect(MenuEditorStatus.ofMenu(createToken({}), "draft")).toBe("draft");
+        });
+    });
+
+    describe("MenuEditorStatus.ofRevision", () => {
+        it("keeps published and unpublished", () => {
+            expect(MenuEditorStatus.ofRevision("published")).toBe("published");
+            expect(MenuEditorStatus.ofRevision("unpublished")).toBe("unpublished");
+        });
+
+        it("is draft for any other status", () => {
+            expect(MenuEditorStatus.ofRevision("draft")).toBe("draft");
         });
     });
 
