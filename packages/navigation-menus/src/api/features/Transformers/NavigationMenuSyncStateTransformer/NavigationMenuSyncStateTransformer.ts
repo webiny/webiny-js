@@ -19,10 +19,8 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
     }
 
     /** undefined = not updated, null = clear. */
-    public toStorage(
-        record: NavigationMenuSyncStateStorageInput
-    ): Partial<NavigationMenuSyncStateValues> {
-        const values: Partial<NavigationMenuSyncStateValues> = { menuId: record.menuId };
+    public toStorage(record: NavigationMenuSyncStateStorageInput): NavigationMenuSyncStateValues {
+        const values: NavigationMenuSyncStateValues = { menuId: record.menuId };
 
         if (record.systemWatchIds !== undefined) {
             values.systemWatchIds = record.systemWatchIds;

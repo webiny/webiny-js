@@ -1,4 +1,4 @@
-import { isSafeMenuUrl } from "~/api/contracts/index.js";
+import { MenuUrlSafety } from "~/api/contracts/index.js";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { MenuUrl } from "~/shared/MenuUrl.js";
 import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
@@ -19,7 +19,7 @@ export class NodeUrl {
             return undefined;
         }
         const trimmed = value.trim();
-        if (!trimmed || !isSafeMenuUrl(trimmed)) {
+        if (!trimmed || !MenuUrlSafety.isSafe(trimmed)) {
             return undefined;
         }
 
@@ -27,7 +27,7 @@ export class NodeUrl {
         const baseUrl = typeof rawBaseUrl === "string" ? rawBaseUrl : undefined;
         const trailingSlash = NodeUrl.trailingSlash(settings);
         const url = MenuUrl.build(trimmed, { baseUrl, trailingSlash });
-        if (url === undefined || !isSafeMenuUrl(url)) {
+        if (url === undefined || !MenuUrlSafety.isSafe(url)) {
             return undefined;
         }
 

@@ -1,9 +1,9 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { isSafeMenuUrl } from "~/api/contracts/isSafeMenuUrl.js";
+import { MenuUrlSafety } from "~/api/contracts/MenuUrlSafety.js";
 
-describe("isSafeMenuUrl", () => {
+describe("MenuUrlSafety", () => {
     it.each([
         "https://webiny.com",
         "HTTP://X.Y",
@@ -15,7 +15,7 @@ describe("isSafeMenuUrl", () => {
         "?q=1",
         "  /padded  "
     ])("accepts %j", url => {
-        expect(isSafeMenuUrl(url)).toBe(true);
+        expect(MenuUrlSafety.isSafe(url)).toBe(true);
     });
 
     it.each([
@@ -31,6 +31,6 @@ describe("isSafeMenuUrl", () => {
         "products/x",
         "/a\nb"
     ])("rejects %j", url => {
-        expect(isSafeMenuUrl(url)).toBe(false);
+        expect(MenuUrlSafety.isSafe(url)).toBe(false);
     });
 });
