@@ -35,6 +35,7 @@ vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }
 vi.mock("@webiny/icons/check_circle.svg", () => ({ ReactComponent: () => null }));
 
 const OVERRIDE_KEY = "entryUrlTemplate";
+const SETTING_KEY = "cms.entryUrlTemplate";
 
 /** Renders its label and error, as a registered input does. */
 const TemplateInput = ({
@@ -247,7 +248,7 @@ describe("NodeOverridesSection", () => {
         expect(nodeForm.inputFor).toHaveBeenCalledWith(OVERRIDE_KEY);
         expect(nodeForm.contextFor).toHaveBeenCalledWith(OVERRIDE_KEY);
 
-        fireEvent.change(screen.getByLabelText(`input ${OVERRIDE_KEY}`), {
+        fireEvent.change(screen.getByLabelText(`input ${SETTING_KEY}`), {
             target: { value: "/x/{slug}" }
         });
         expect(nodeForm.setOverride).toHaveBeenCalledWith(OVERRIDE_KEY, "/x/{slug}");
@@ -271,7 +272,7 @@ describe("NodeOverridesSection", () => {
 
         expect(screen.getByText("The template is invalid.")).not.toBeNull();
         expect(screen.queryByText("The template looks wrong.")).toBeNull();
-        fireEvent.focus(screen.getByLabelText(`input ${OVERRIDE_KEY}`));
+        fireEvent.focus(screen.getByLabelText(`input ${SETTING_KEY}`));
         expect(screen.getByText("The template looks wrong.")).not.toBeNull();
     });
 
@@ -341,7 +342,7 @@ describe("NodeOverridesSection", () => {
     it("disables the input and the action on a read-only row", () => {
         setup(createVm({ rows: [createRow({ own: "/node", readOnly: true })] }));
 
-        expect(screen.getByLabelText(`input ${OVERRIDE_KEY}`)).toHaveProperty("disabled", true);
+        expect(screen.getByLabelText(`input ${SETTING_KEY}`)).toHaveProperty("disabled", true);
         expect(screen.getByRole("button", { name: "Use inherited" })).toHaveProperty(
             "disabled",
             true

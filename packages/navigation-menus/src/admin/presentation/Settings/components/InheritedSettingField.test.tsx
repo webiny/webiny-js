@@ -74,6 +74,7 @@ const threeLevelChain: SettingChainEntry[] = [
 
 const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     key: "baseUrl",
+    settingKey: "baseUrl",
     label: "Base URL",
     fieldLabel: "Base URL",
     description: null,
@@ -205,6 +206,16 @@ describe("InheritedSettingField", () => {
         expect(props.onChange).toHaveBeenCalledWith("baseUrl", "z");
         fireEvent.click(screen.getByRole("button", { name: "Reset" }));
         expect(props.onReset).toHaveBeenCalledWith("baseUrl");
+    });
+
+    it("gives the input the settings key and reports changes with the row key", () => {
+        const props = setup(
+            createRow({ key: "entryUrlTemplate", settingKey: "cms.entryUrlTemplate", set: true })
+        );
+        fireEvent.change(screen.getByLabelText("input cms.entryUrlTemplate"), {
+            target: { value: "z" }
+        });
+        expect(props.onChange).toHaveBeenCalledWith("entryUrlTemplate", "z");
     });
 
     it("renders a site-wide row without tag or action", () => {
