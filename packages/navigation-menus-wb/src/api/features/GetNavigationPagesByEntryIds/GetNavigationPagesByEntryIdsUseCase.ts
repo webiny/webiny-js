@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { WbNavigationPagesValidationError } from "~/api/domain/errors.js";
+import { OptionalText } from "~/api/domain/OptionalText.js";
 import { GetNavigationPagesByEntryIdsRepository } from "./abstractions.js";
 import { GetNavigationPagesByEntryIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -21,11 +22,11 @@ class GetNavigationPagesByEntryIdsUseCaseImpl implements UseCaseAbstraction.Inte
                 )
             );
         }
-        const language = input.language?.trim() ?? "";
+        const language = OptionalText.from(input.language);
 
         return this.repository.execute({
             entryIds,
-            language: language === "" ? null : language
+            language: language.value
         });
     }
 }

@@ -3,7 +3,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
-import { toNavigationPage } from "~/api/domain/toNavigationPage.js";
+import { NavigationPageMapper } from "~/api/domain/NavigationPageMapper.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { ListPublishedPagesByEntryIdsRepository as RepositoryAbstraction } from "./abstractions.js";
 
@@ -28,7 +28,7 @@ class ListPublishedPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
                 return Result.fail(new WbNavigationPagesError(result.error));
             }
 
-            return Result.ok(result.value.map(toNavigationPage));
+            return Result.ok(result.value.map(entry => NavigationPageMapper.fromCmsEntry(entry)));
         } catch (error) {
             const cause = error instanceof Error ? error : new Error(String(error));
             return Result.fail(new WbNavigationPagesError(cause));

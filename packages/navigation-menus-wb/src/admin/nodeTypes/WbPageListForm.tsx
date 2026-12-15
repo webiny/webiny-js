@@ -17,7 +17,7 @@ import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/
 import { ROOT_FOLDER_ID } from "~/admin/domain/ROOT_FOLDER_ID.js";
 import { WbPageListFormPresenterFeature } from "~/admin/presentation/WbPageListForm/feature.js";
 import type { WbPageListFormVm } from "~/admin/presentation/WbPageListForm/abstractions.js";
-import type { WbPageListSort } from "~/admin/presentation/WbPageListForm/abstractions.js";
+import type { WbPageListSort } from "~/admin/domain/WbPageListStoredSort.js";
 
 /** The "All folders" option; a Select option cannot have an empty value. */
 const ALL_FOLDERS = "__all__";
