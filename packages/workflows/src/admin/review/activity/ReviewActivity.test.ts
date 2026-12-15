@@ -42,6 +42,34 @@ describe("ReviewActivity", () => {
         });
     });
 
+    it("delivers the signals of every namespace to a subscribeAll listener until it unsubscribes", () => {
+        const listener = vi.fn();
+        const unsubscribe = activity.subscribeAll(listener);
+
+        activity.notify({
+            namespace: "cms.article",
+            source: "own",
+            reviewId: null,
+            targetRevisionId: null
+        });
+        activity.notify({
+            namespace: "wb.page",
+            source: "remote",
+            reviewId: null,
+            targetRevisionId: null
+        });
+        expect(listener).toHaveBeenCalledTimes(2);
+
+        unsubscribe();
+        activity.notify({
+            namespace: "cms.article",
+            source: "own",
+            reviewId: null,
+            targetRevisionId: null
+        });
+        expect(listener).toHaveBeenCalledTimes(2);
+    });
+
     it("delivers the review id and the target revision id untouched (R260)", () => {
         const listener = vi.fn();
         activity.subscribe(["cms.article"], listener);

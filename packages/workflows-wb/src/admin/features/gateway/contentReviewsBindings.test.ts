@@ -46,7 +46,11 @@ const createContainer = (): Container => {
     const container = new Container();
     container.registerInstance(MainGraphQLClient, { execute: vi.fn() });
     container.registerInstance(ReviewNotificationService, { handle });
-    container.registerInstance(ReviewActivity, { subscribe: vi.fn(), notify });
+    container.registerInstance(ReviewActivity, {
+        subscribe: vi.fn(),
+        subscribeAll: vi.fn(),
+        notify
+    });
     container.register(ReviewNotificationHandler);
     container.register(ReviewChangeMessageHandler);
     return container;

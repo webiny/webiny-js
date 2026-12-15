@@ -113,7 +113,11 @@ describe("WebsiteBuilderWorkflows composition", () => {
         container.registerInstance(FeatureFlagsService, flagsService);
         container.registerInstance(MainGraphQLClient, { execute: vi.fn() });
         container.registerInstance(ReviewNotificationService, { handle: vi.fn() });
-        container.registerInstance(ReviewActivity, { subscribe: vi.fn(), notify: vi.fn() });
+        container.registerInstance(ReviewActivity, {
+            subscribe: vi.fn(),
+            subscribeAll: vi.fn(),
+            notify: vi.fn()
+        });
         // app-aco's module registers the folder model provider in the real admin.
         container.registerInstance(FolderModelProvider, {
             getModel: vi.fn().mockRejectedValue(new Error("The folder model is not needed here.")),

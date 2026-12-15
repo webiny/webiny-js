@@ -81,14 +81,8 @@ const mount = (ui: React.ReactElement, listReviews: ListReviewsFake, teamCount =
     const container = new Container();
     container.registerInstance(ListReviewsAcrossAppsUseCase, listReviews);
     container.register(ReviewActivity).inSingletonScope();
-    container.registerInstance(
-        ReviewWidgetSource,
-        createReviewWidgetSource(cmsRowProvider, ["cms.article"])
-    );
-    container.registerInstance(
-        ReviewWidgetSource,
-        createReviewWidgetSource(wbRowProvider, ["wb.page"])
-    );
+    container.registerInstance(ReviewWidgetSource, createReviewWidgetSource(cmsRowProvider));
+    container.registerInstance(ReviewWidgetSource, createReviewWidgetSource(wbRowProvider));
     const teams = Array.from({ length: teamCount }, (_, index) => {
         return { id: `team-${index}`, slug: `team-${index}`, name: `Team ${index}` };
     });

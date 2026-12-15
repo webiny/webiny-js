@@ -97,11 +97,10 @@ describe("WbReviewFeature", () => {
         expect(client.execute.mock.calls[0][0].variables).toEqual({ revisionId: "page-1#0001" });
     });
 
-    it("registers the Website Builder widget source: its row provider and the page namespace (D1)", async () => {
+    it("registers the Website Builder widget source: its row provider (D1)", () => {
         const sources = container.resolveAll(ReviewWidgetSource);
 
         expect(sources).toHaveLength(1);
         expect(sources[0].rowProvider).toBe(container.resolve(WbReviewRowProvider));
-        expect(await sources[0].listNamespaces()).toEqual(["wb.page"]);
     });
 });

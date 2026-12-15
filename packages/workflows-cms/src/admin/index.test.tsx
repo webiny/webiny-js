@@ -125,7 +125,11 @@ describe("CmsWorkflows composition", () => {
             hasItems: () => true
         } as unknown as ModelsCache.Interface);
         container.registerInstance(ReviewNotificationService, { handle: vi.fn() });
-        container.registerInstance(ReviewActivity, { subscribe: vi.fn(), notify: vi.fn() });
+        container.registerInstance(ReviewActivity, {
+            subscribe: vi.fn(),
+            subscribeAll: vi.fn(),
+            notify: vi.fn()
+        });
         container.registerInstance(ListModelsUseCase, {
             execute: async () => Result.ok([])
         } as unknown as ListModelsUseCase.Interface);

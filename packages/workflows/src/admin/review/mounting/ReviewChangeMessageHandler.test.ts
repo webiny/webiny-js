@@ -36,7 +36,11 @@ interface TestActivity extends ReviewActivity.Interface {
 }
 
 const createActivity = (): TestActivity => {
-    return { subscribe: vi.fn(), notify: vi.fn<(signal: ReviewActivitySignal) => void>() };
+    return {
+        subscribe: vi.fn(),
+        subscribeAll: vi.fn(),
+        notify: vi.fn<(signal: ReviewActivitySignal) => void>()
+    };
 };
 
 const setup = () => {

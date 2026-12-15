@@ -3,7 +3,8 @@ import type { ReviewActivityListener } from "./abstractions.js";
 import type { ReviewActivitySignal } from "./abstractions.js";
 
 interface ReviewActivitySubscription {
-    namespaces: string[];
+    // `null` follows every namespace.
+    namespaces: string[] | null;
     listener: ReviewActivityListener;
 }
 
@@ -25,6 +26,14 @@ class ReviewActivityImpl implements Abstraction.Interface {
         };
     }
 
+    subscribeAll(listener: ReviewActivityListener): () => void {
+        const subscription: ReviewActivitySubscription = { namespaces: null, listener };
+        this.subscriptions.add(subscription);
+        return () => {
+            this.subscriptions.delete(subscription);
+        };
+    }
+
     /*
      * Delivery iterates a snapshot of the subscriptions taken when `notify` starts: a listener
      * added during delivery only sees later signals, one removed during delivery may still
@@ -32,7 +41,8 @@ class ReviewActivityImpl implements Abstraction.Interface {
      */
     notify(signal: ReviewActivitySignal): void {
         for (const subscription of [...this.subscriptions]) {
-            if (!subscription.namespaces.includes(signal.namespace)) {
+            const { namespaces } = subscription;
+            if (namespaces !== null && !namespaces.includes(signal.namespace)) {
                 continue;
             }
             try {

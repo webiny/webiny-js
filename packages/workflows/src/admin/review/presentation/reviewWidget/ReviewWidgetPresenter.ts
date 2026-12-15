@@ -24,9 +24,7 @@ import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
 /*
  * One dashboard widget over the reviews of every app (D1): one list call across apps, rows bound
- * by the app that claims their namespace, live updates for the namespaces every app's
- * `ReviewWidgetSource` lists. An app whose namespaces load late is followed once they
- * arrive; the rows do not wait for them.
+ * by the app that claims their namespace, live updates from every namespace.
  */
 class ReviewWidgetPresenterImpl implements Abstraction.Interface {
     private _kind: ReviewWidgetKind = "forMe";
@@ -36,11 +34,7 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
     // Between `init` and `dispose`.
     private active = false;
     private readonly rowProvider: CombinedReviewRowProvider;
-    // The namespaces followed so far; every source that resolves adds its own and resubscribes.
-    private followed: string[] = [];
     private unsubscribe: (() => void) | null = null;
-    // Every init and dispose starts a new one; a source that resolves for an older one is ignored.
-    private followToken = 0;
     // A generation: every load, tab switch and dispose starts a new one, and a response of an
     // older generation is ignored. An in-flight refresh only counts for the generation it started in.
     private loadToken = 0;
@@ -67,9 +61,7 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             | "sources"
             | "active"
             | "rowProvider"
-            | "followed"
             | "unsubscribe"
-            | "followToken"
             | "loadToken"
             | "refreshingToken"
             | "refreshQueued"
@@ -81,9 +73,7 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             sources: false,
             active: false,
             rowProvider: false,
-            followed: false,
             unsubscribe: false,
-            followToken: false,
             loadToken: false,
             refreshingToken: false,
             refreshQueued: false,
@@ -116,10 +106,9 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         this.active = true;
         this._kind = params.kind;
         this._tab = "assignedToMe";
-        const followToken = this.followToken;
-        for (const source of this.sources) {
-            void this.follow(source, followToken);
-        }
+        this.unsubscribe = this.activity.subscribeAll(() => {
+            void this.refresh();
+        });
 
         const token = this.beginLoad();
         const result = await this.listReviewsAcrossAppsUseCase.execute({
@@ -230,8 +219,6 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             this.unsubscribe();
             this.unsubscribe = null;
         }
-        this.followed = [];
-        this.followToken += 1;
         this.loadToken += 1;
         this.refreshingToken = null;
         this.refreshQueued = false;
@@ -241,30 +228,6 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         this._tab = "assignedToMe";
         this._status = "loading";
         this._rows = [];
-    }
-
-    // Adds the source's namespaces to the followed ones once they are listed, and resubscribes.
-    private async follow(source: ReviewWidgetSource.Interface, followToken: number): Promise<void> {
-        let namespaces: string[] = [];
-        try {
-            namespaces = await source.listNamespaces();
-        } catch {
-            // A source that fails to list its namespaces counts as having none.
-        }
-        if (followToken !== this.followToken) {
-            return;
-        }
-        const added = namespaces.filter(namespace => !this.followed.includes(namespace));
-        if (added.length === 0) {
-            return;
-        }
-        this.followed = [...this.followed, ...added];
-        if (this.unsubscribe) {
-            this.unsubscribe();
-        }
-        this.unsubscribe = this.activity.subscribe(this.followed, () => {
-            void this.refresh();
-        });
     }
 
     // Starts a new generation and shows the skeleton.
