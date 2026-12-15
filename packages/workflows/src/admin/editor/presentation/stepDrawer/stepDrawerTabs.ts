@@ -1,5 +1,5 @@
 import { PEOPLE_TAB } from "~/admin/editor/presentation/stepForm/peopleTabs.js";
-import type { StepErrorTab } from "~/admin/editor/model/EditorStepDraft.js";
+import type { StepErrorTab } from "./StepDrawerLayout.js";
 
 export type { StepErrorTab };
 

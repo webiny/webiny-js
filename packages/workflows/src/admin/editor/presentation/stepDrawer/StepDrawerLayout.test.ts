@@ -127,3 +127,54 @@ describe("getFormFieldPath", () => {
         );
     });
 });
+
+describe("getStepErrorTab", () => {
+    const error = (field: string) => {
+        return { field, message: "Wrong.", ruleId: null };
+    };
+
+    it("sends rule and assignment fields to the Assignment tab", () => {
+        expect(StepDrawerLayout.errorTab([error("config.assignment.rules.target")])).toBe(
+            "assignment"
+        );
+        expect(StepDrawerLayout.errorTab([error("config.assignment.strategy")])).toBe("assignment");
+        expect(StepDrawerLayout.errorTab([error("config.assignment.allowManualPick")])).toBe(
+            "assignment"
+        );
+    });
+
+    it("sends the other fields that have a form field to the General tab", () => {
+        for (const field of [
+            "title",
+            "color",
+            "notifications",
+            "config.teams",
+            "config.teams.0",
+            "config.automationId",
+            "config.settings.url",
+            "config.instructions",
+            "config.model",
+            "config.tools"
+        ]) {
+            expect(StepDrawerLayout.errorTab([error(field)])).toBe("general");
+        }
+    });
+
+    it("names no tab for an error shown at the top and for no error", () => {
+        expect(StepDrawerLayout.errorTab([error("")])).toBeNull();
+        expect(StepDrawerLayout.errorTab([error("id")])).toBeNull();
+        expect(StepDrawerLayout.errorTab([error("config.settings")])).toBeNull();
+        expect(StepDrawerLayout.errorTab([error("config.assignment")])).toBeNull();
+        expect(StepDrawerLayout.errorTab([error("config.assignment.somethingElse")])).toBeNull();
+        expect(StepDrawerLayout.errorTab([])).toBeNull();
+    });
+
+    it("takes the tab of the first error that has one", () => {
+        expect(
+            StepDrawerLayout.errorTab([error(""), error("config.assignment.rules.target")])
+        ).toBe("assignment");
+        expect(
+            StepDrawerLayout.errorTab([error("title"), error("config.assignment.rules.target")])
+        ).toBe("general");
+    });
+});

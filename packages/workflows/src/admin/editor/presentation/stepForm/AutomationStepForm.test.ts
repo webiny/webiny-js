@@ -10,7 +10,6 @@ import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createTestFormModelFactory } from "~/admin/editor/testing/createTestFormModelFactory.js";
 import { AutomationStepForm } from "./AutomationStepForm.js";
 import { STEP_FORM_RENDERER } from "./stepFormRendererNames.js";
-import type { JsonSchema } from "@webiny/app-admin";
 
 const WEBHOOK = createWebhookAutomation();
 
@@ -254,41 +253,6 @@ const PAGES_ONLY = createAutomationDefinition({
     settingsSchema: null
 });
 
-describe("getSchemaDescription", () => {
-    it("reads the top-level description", () => {
-        expect(AutomationStepForm.schemaDescription(WEBHOOK.settingsSchema)).toBe(
-            "Sends the review and content to a URL when this step is reached."
-        );
-    });
-
-    it("is null for no schema, no description or a blank one", () => {
-        expect(AutomationStepForm.schemaDescription(null)).toBeNull();
-        expect(AutomationStepForm.schemaDescription({ type: "object" })).toBeNull();
-        expect(
-            AutomationStepForm.schemaDescription({ type: "object", description: "" })
-        ).toBeNull();
-    });
-});
-
-describe("hasTeamSetting", () => {
-    it("is true when a top-level setting carries the team ui hint", () => {
-        const schema: JsonSchema = {
-            type: "object",
-            properties: { owner: { type: "string", ui: "team" }, url: { type: "string" } }
-        };
-
-        expect(AutomationStepForm.hasTeamSetting(schema)).toBe(true);
-    });
-
-    it("is false for a schema without it, no schema or an odd schema", () => {
-        expect(AutomationStepForm.hasTeamSetting(createWebhookAutomation().settingsSchema)).toBe(
-            false
-        );
-        expect(AutomationStepForm.hasTeamSetting(null)).toBe(false);
-        expect(AutomationStepForm.hasTeamSetting({ type: "string" })).toBe(false);
-    });
-});
-
 describe("getAutomationCards", () => {
     it("lists the definitions covering the model, with the schema description", () => {
         const cards = AutomationStepForm.cards({
@@ -367,26 +331,5 @@ describe("buildSwitchConfirmation", () => {
             cancelLabel: "Cancel",
             confirmLabel: "Switch automation"
         });
-    });
-});
-
-describe("hasUserSetting", () => {
-    it("is true when a top-level setting carries the user ui hint", () => {
-        const schema: JsonSchema = {
-            type: "object",
-            properties: { owner: { type: "string", ui: "user" } }
-        };
-
-        expect(AutomationStepForm.hasUserSetting(schema)).toBe(true);
-    });
-
-    it("is false for no schema and for settings without the hint", () => {
-        const teamOnly: JsonSchema = {
-            type: "object",
-            properties: { owner: { type: "string", ui: "team" } }
-        };
-
-        expect(AutomationStepForm.hasUserSetting(null)).toBe(false);
-        expect(AutomationStepForm.hasUserSetting(teamOnly)).toBe(false);
     });
 });

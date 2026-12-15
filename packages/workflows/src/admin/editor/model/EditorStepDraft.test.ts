@@ -23,20 +23,22 @@ import type { StepWarningLine } from "./StepWarningLine.js";
 import { TEAMS_OFF_STEP_MESSAGE } from "./teamsOffMessage.js";
 import { createAutomationDefinition } from "~/admin/editor/testing/editorFixtures.js";
 import { createNotificationTransport } from "~/admin/editor/testing/editorFixtures.js";
+import { createRoutingStep } from "~/admin/editor/testing/routingStepFixtures.js";
+import { createStoredRule } from "~/admin/editor/testing/routingStepFixtures.js";
 
 describe("toStepInput: common keys", () => {
     it("maps notification ids to objects and keeps ids no transport lists", () => {
-        const input = EditorStepDraft.toInput(
+        const input = EditorStepDraft.from(
             createReviewStep({ notificationIds: ["e-mail", "retired-channel"] })
-        );
+        ).toInput();
 
         expect(input.notifications).toEqual([{ id: "e-mail" }, { id: "retired-channel" }]);
     });
 
     it("carries id, title, colour, description and type", () => {
-        const input = EditorStepDraft.toInput(
+        const input = EditorStepDraft.from(
             createReviewStep({ id: "s", title: "T", color: "#3B6FD4", description: "D" })
-        );
+        ).toInput();
 
         expect(input).toMatchObject({
             id: "s",
@@ -50,7 +52,7 @@ describe("toStepInput: common keys", () => {
 
 describe("toStepInput: review config", () => {
     it("emits exactly teams and assignment", () => {
-        const input = EditorStepDraft.toInput(createReviewStep());
+        const input = EditorStepDraft.from(createReviewStep()).toInput();
 
         expect(input.config).toEqual({
             teams: ["team-1"],
@@ -71,17 +73,17 @@ describe("toStepInput: review config", () => {
             ]
         };
 
-        const input = EditorStepDraft.toInput(
+        const input = EditorStepDraft.from(
             createReviewStep({ config: { teams: ["team-1"], assignment } })
-        );
+        ).toInput();
 
         expect(input.config).toEqual({ teams: ["team-1"], assignment });
     });
 
     it("emits the review defaults for a step that has no assignment", () => {
-        const input = EditorStepDraft.toInput(
+        const input = EditorStepDraft.from(
             createReviewStep({ config: { teams: ["team-1", "team-2"] } })
-        );
+        ).toInput();
 
         expect(input.config).toEqual({
             teams: ["team-1", "team-2"],
@@ -90,11 +92,11 @@ describe("toStepInput: review config", () => {
     });
 
     it("drops editor-only keys from the stored config", () => {
-        const input = EditorStepDraft.toInput(
+        const input = EditorStepDraft.from(
             createReviewStep({
                 config: { teams: ["team-1"], assignment: null, _templateId: "review", extra: 1 }
             })
-        );
+        ).toInput();
 
         expect(Object.keys(input.config as object).sort()).toEqual(["assignment", "teams"]);
     });
@@ -102,7 +104,7 @@ describe("toStepInput: review config", () => {
 
 describe("toStepInput: automation config", () => {
     it("emits exactly automationId and settings", () => {
-        const input = EditorStepDraft.toInput(createAutomationStep());
+        const input = EditorStepDraft.from(createAutomationStep()).toInput();
 
         expect(input.config).toEqual({
             automationId: "send-webhook",
@@ -111,9 +113,9 @@ describe("toStepInput: automation config", () => {
     });
 
     it("defaults settings to an empty object", () => {
-        const input = EditorStepDraft.toInput(
+        const input = EditorStepDraft.from(
             createAutomationStep({ config: { automationId: "send-webhook" } })
-        );
+        ).toInput();
 
         expect(input.config).toEqual({ automationId: "send-webhook", settings: {} });
     });
@@ -121,7 +123,7 @@ describe("toStepInput: automation config", () => {
 
 describe("toStepInput: AI config", () => {
     it("emits exactly instructions, model and tools", () => {
-        const input = EditorStepDraft.toInput(createAiStep());
+        const input = EditorStepDraft.from(createAiStep()).toInput();
 
         expect(input.config).toEqual({
             instructions: "Check the tone of voice.",
@@ -131,12 +133,12 @@ describe("toStepInput: AI config", () => {
     });
 
     it("keeps tool names no tool lists and defaults tools to an empty list", () => {
-        const kept = EditorStepDraft.toInput(
+        const kept = EditorStepDraft.from(
             createAiStep({ config: { instructions: "i", model: "m", tools: ["gone-tool"] } })
-        );
-        const defaulted = EditorStepDraft.toInput(
+        ).toInput();
+        const defaulted = EditorStepDraft.from(
             createAiStep({ config: { instructions: "i", model: "m" } })
-        );
+        ).toInput();
 
         expect((kept.config as { tools: string[] }).tools).toEqual(["gone-tool"]);
         expect((defaulted.config as { tools: string[] }).tools).toEqual([]);
@@ -147,7 +149,7 @@ describe("toStepInput: unknown type", () => {
     it("keeps the stored config untouched", () => {
         const config = { anything: { nested: [1, 2, 3] } };
 
-        const input = EditorStepDraft.toInput(createEditorStep({ type: "custom", config }));
+        const input = EditorStepDraft.from(createEditorStep({ type: "custom", config })).toInput();
 
         expect(input.type).toBe("custom");
         expect(input.config).toBe(config);
@@ -179,7 +181,9 @@ describe("getStepSummary", () => {
                 config: { teams: ["team-2", "team-1"], assignment: null }
             });
 
-            expect(EditorStepDraft.summary(step, context())).toBe("Editors + Legal · Team pool");
+            expect(EditorStepDraft.from(step).summary(context())).toBe(
+                "Editors + Legal · Team pool"
+            );
         });
 
         it("names a team that is not known as Unknown item", () => {
@@ -187,7 +191,7 @@ describe("getStepSummary", () => {
                 config: { teams: ["team-1", "gone"], assignment: null }
             });
 
-            expect(EditorStepDraft.summary(step, context())).toBe(
+            expect(EditorStepDraft.from(step).summary(context())).toBe(
                 "Legal + Unknown item · Team pool"
             );
         });
@@ -195,15 +199,17 @@ describe("getStepSummary", () => {
         it("is empty without a team", () => {
             const step = createReviewStep({ config: { teams: [], assignment: null } });
 
-            expect(EditorStepDraft.summary(step, context())).toBe("");
+            expect(EditorStepDraft.from(step).summary(context())).toBe("");
         });
 
         it("names each strategy", () => {
             const summary = (strategy: "none" | "roundRobin" | "leastLoaded"): string => {
-                const assignment = StepAssignment.toConfig(createAssignmentValue({ strategy }));
+                const assignment = StepAssignment.from(
+                    createAssignmentValue({ strategy })
+                ).toConfig();
                 const step = createReviewStep({ config: { teams: ["team-1"], assignment } });
 
-                return EditorStepDraft.summary(step, context());
+                return EditorStepDraft.from(step).summary(context());
             };
 
             expect(summary("none")).toBe("Legal · Team pool");
@@ -216,10 +222,10 @@ describe("getStepSummary", () => {
                 const rules = Array.from({ length: count }, (_, index) => {
                     return createRuleValue({ id: `rule-${index}` });
                 });
-                const assignment = StepAssignment.toConfig(createAssignmentValue({ rules }));
+                const assignment = StepAssignment.from(createAssignmentValue({ rules })).toConfig();
                 const step = createReviewStep({ config: { teams: ["team-1"], assignment } });
 
-                return EditorStepDraft.summary(step, context());
+                return EditorStepDraft.from(step).summary(context());
             };
 
             expect(withRules(0)).toBe("Legal · Team pool");
@@ -228,16 +234,16 @@ describe("getStepSummary", () => {
         });
 
         it("says requester can pick, after the rules", () => {
-            const assignment = StepAssignment.toConfig(
+            const assignment = StepAssignment.from(
                 createAssignmentValue({
                     strategy: "leastLoaded",
                     allowManualPick: true,
                     rules: [createRuleValue({ id: "a" }), createRuleValue({ id: "b" })]
                 })
-            );
+            ).toConfig();
             const step = createReviewStep({ config: { teams: ["team-1", "team-2"], assignment } });
 
-            expect(EditorStepDraft.summary(step, context())).toBe(
+            expect(EditorStepDraft.from(step).summary(context())).toBe(
                 "Legal + Editors · Least-loaded · 2 routing rules · requester can pick"
             );
         });
@@ -250,31 +256,35 @@ describe("getStepSummary", () => {
                 }
             });
 
-            expect(EditorStepDraft.summary(step, context())).toBe("Legal");
+            expect(EditorStepDraft.from(step).summary(context())).toBe("Legal");
         });
 
         it("is empty while the review step type is unavailable (teams off)", () => {
             const step = createReviewStep({ config: { teams: ["team-1"], assignment: null } });
 
-            expect(EditorStepDraft.summary(step, context({ reviewAvailable: false }))).toBe("");
+            expect(EditorStepDraft.from(step).summary(context({ reviewAvailable: false }))).toBe(
+                ""
+            );
         });
     });
 
     describe("getStepSummary: Automation", () => {
         it("shows the automation's name", () => {
-            expect(EditorStepDraft.summary(createAutomationStep(), context())).toBe("Send webhook");
+            expect(EditorStepDraft.from(createAutomationStep()).summary(context())).toBe(
+                "Send webhook"
+            );
         });
 
         it("shows the id when the definition is not listed", () => {
             const step = createAutomationStep({ config: { automationId: "gone", settings: {} } });
 
-            expect(EditorStepDraft.summary(step, context())).toBe("gone");
+            expect(EditorStepDraft.from(step).summary(context())).toBe("gone");
         });
 
         it("is empty before an automation is chosen", () => {
             const step = createAutomationStep({ config: { automationId: "", settings: {} } });
 
-            expect(EditorStepDraft.summary(step, context())).toBe("");
+            expect(EditorStepDraft.from(step).summary(context())).toBe("");
         });
     });
 
@@ -290,15 +300,15 @@ describe("getStepSummary", () => {
                 config: { instructions: "i", model: "openai/gpt-4o", tools: [] }
             });
 
-            expect(EditorStepDraft.summary(one, context())).toBe("GPT-4o · 1 tool");
-            expect(EditorStepDraft.summary(three, context())).toBe("GPT-4o · 3 tools");
-            expect(EditorStepDraft.summary(none, context())).toBe("GPT-4o · 0 tools");
+            expect(EditorStepDraft.from(one).summary(context())).toBe("GPT-4o · 1 tool");
+            expect(EditorStepDraft.from(three).summary(context())).toBe("GPT-4o · 3 tools");
+            expect(EditorStepDraft.from(none).summary(context())).toBe("GPT-4o · 0 tools");
         });
 
         it("says no model chosen for a step without a model", () => {
             const step = createAiStep({ config: { instructions: "i", model: "", tools: [] } });
 
-            expect(EditorStepDraft.summary(step, context())).toBe("No model chosen · 0 tools");
+            expect(EditorStepDraft.from(step).summary(context())).toBe("No model chosen · 0 tools");
         });
 
         it("marks a retired model with its id as the name", () => {
@@ -306,7 +316,7 @@ describe("getStepSummary", () => {
                 config: { instructions: "i", model: "openai/old-model", tools: ["a", "b"] }
             });
 
-            expect(EditorStepDraft.summary(step, context())).toBe(
+            expect(EditorStepDraft.from(step).summary(context())).toBe(
                 "openai/old-model (no longer offered) · 2 tools"
             );
         });
@@ -316,10 +326,10 @@ describe("getStepSummary", () => {
                 config: { instructions: "i", model: "openai/old-model", tools: [] }
             });
 
-            expect(EditorStepDraft.summary(step, context({ aiModels: null }))).toBe(
+            expect(EditorStepDraft.from(step).summary(context({ aiModels: null }))).toBe(
                 "openai/old-model · 0 tools"
             );
-            expect(EditorStepDraft.summary(step, context({ aiModels: [] }))).toBe(
+            expect(EditorStepDraft.from(step).summary(context({ aiModels: [] }))).toBe(
                 "openai/old-model · 0 tools"
             );
         });
@@ -335,7 +345,7 @@ describe("getStepSummary", () => {
         it("appends can change content when a chosen tool changes content", () => {
             const step = withTools(["readContent", "updateFields"]);
 
-            expect(EditorStepDraft.summary(step, context({ aiTools: [reader, writer] }))).toBe(
+            expect(EditorStepDraft.from(step).summary(context({ aiTools: [reader, writer] }))).toBe(
                 "GPT-4o · 2 tools · can change content"
             );
         });
@@ -343,7 +353,7 @@ describe("getStepSummary", () => {
         it("does not when no chosen tool changes content", () => {
             const step = withTools(["readContent"]);
 
-            expect(EditorStepDraft.summary(step, context({ aiTools: [reader, writer] }))).toBe(
+            expect(EditorStepDraft.from(step).summary(context({ aiTools: [reader, writer] }))).toBe(
                 "GPT-4o · 1 tool"
             );
         });
@@ -351,7 +361,7 @@ describe("getStepSummary", () => {
         it("ignores a kept tool name no tool lists", () => {
             const step = withTools(["gone-tool"]);
 
-            expect(EditorStepDraft.summary(step, context({ aiTools: [reader, writer] }))).toBe(
+            expect(EditorStepDraft.from(step).summary(context({ aiTools: [reader, writer] }))).toBe(
                 "GPT-4o · 1 tool"
             );
         });
@@ -359,10 +369,12 @@ describe("getStepSummary", () => {
         it("never appends while the tool list is not loaded or is empty", () => {
             const step = withTools(["updateFields"]);
 
-            expect(EditorStepDraft.summary(step, context({ aiTools: null }))).toBe(
+            expect(EditorStepDraft.from(step).summary(context({ aiTools: null }))).toBe(
                 "GPT-4o · 1 tool"
             );
-            expect(EditorStepDraft.summary(step, context({ aiTools: [] }))).toBe("GPT-4o · 1 tool");
+            expect(EditorStepDraft.from(step).summary(context({ aiTools: [] }))).toBe(
+                "GPT-4o · 1 tool"
+            );
         });
 
         it("appends to the retired model and the no model forms too", () => {
@@ -370,10 +382,10 @@ describe("getStepSummary", () => {
             const none = withTools(["updateFields"], "");
             const tools = [reader, writer];
 
-            expect(EditorStepDraft.summary(retired, context({ aiTools: tools }))).toBe(
+            expect(EditorStepDraft.from(retired).summary(context({ aiTools: tools }))).toBe(
                 "openai/old-model (no longer offered) · 2 tools · can change content"
             );
-            expect(EditorStepDraft.summary(none, context({ aiTools: tools }))).toBe(
+            expect(EditorStepDraft.from(none).summary(context({ aiTools: tools }))).toBe(
                 "No model chosen · 1 tool · can change content"
             );
         });
@@ -383,7 +395,7 @@ describe("getStepSummary", () => {
         it("is empty", () => {
             const step = createReviewStep({ type: "custom", config: {} });
 
-            expect(EditorStepDraft.summary(step, context())).toBe("");
+            expect(EditorStepDraft.from(step).summary(context())).toBe("");
         });
     });
 });
@@ -409,12 +421,12 @@ describe("getStepDetails", () => {
 
     describe("getStepDetails", () => {
         it("lists the reviewing teams and the assignment of a People step", () => {
-            const assignment = StepAssignment.toConfig(
+            const assignment = StepAssignment.from(
                 createAssignmentValue({ strategy: "roundRobin" })
-            );
+            ).toConfig();
             const step = createReviewStep({ config: { teams: ["team-2", "team-1"], assignment } });
 
-            expect(EditorStepDraft.details(step, context())).toEqual([
+            expect(EditorStepDraft.from(step).details(context())).toEqual([
                 { label: "Reviewing teams", value: "Editors, Legal" },
                 { label: "Assignment", value: "Round-robin" }
             ]);
@@ -424,8 +436,10 @@ describe("getStepDetails", () => {
             const empty = createReviewStep({ config: { teams: [], assignment: null } });
             const step = createReviewStep({ config: { teams: ["team-1"], assignment: null } });
 
-            expect(EditorStepDraft.details(empty, context())).toEqual([]);
-            expect(EditorStepDraft.details(step, context({ reviewAvailable: false }))).toEqual([]);
+            expect(EditorStepDraft.from(empty).details(context())).toEqual([]);
+            expect(EditorStepDraft.from(step).details(context({ reviewAvailable: false }))).toEqual(
+                []
+            );
         });
 
         it("lists the model and the tools of an AI step", () => {
@@ -437,7 +451,7 @@ describe("getStepDetails", () => {
                 }
             });
 
-            expect(EditorStepDraft.details(step, context())).toEqual([
+            expect(EditorStepDraft.from(step).details(context())).toEqual([
                 { label: "Model", value: "GPT-4o" },
                 { label: "Tools", value: "Read content, gone" }
             ]);
@@ -454,10 +468,10 @@ describe("getStepDetails", () => {
                 }
             });
 
-            expect(EditorStepDraft.details(plain, context())).toEqual([
+            expect(EditorStepDraft.from(plain).details(context())).toEqual([
                 { label: "Automation", value: "Send webhook" }
             ]);
-            expect(EditorStepDraft.details(withUrl, context())).toEqual([
+            expect(EditorStepDraft.from(withUrl).details(context())).toEqual([
                 { label: "Automation", value: "Send webhook" },
                 { label: "URL", value: "https://hooks.example/x" }
             ]);
@@ -470,11 +484,13 @@ describe("getStepDetails", () => {
             const titled = createWebhookAutomation({ keySetting: "timeout" });
             const untitled = createWebhookAutomation({ keySetting: "mode" });
 
-            expect(EditorStepDraft.details(step, context({ automations: [titled] }))).toEqual([
+            expect(EditorStepDraft.from(step).details(context({ automations: [titled] }))).toEqual([
                 { label: "Automation", value: "Send webhook" },
                 { label: "Timeout (seconds)", value: "30" }
             ]);
-            expect(EditorStepDraft.details(step, context({ automations: [untitled] }))).toEqual([
+            expect(
+                EditorStepDraft.from(step).details(context({ automations: [untitled] }))
+            ).toEqual([
                 { label: "Automation", value: "Send webhook" },
                 { label: "mode", value: "fast" }
             ]);
@@ -482,10 +498,11 @@ describe("getStepDetails", () => {
 
         it("shows booleans and arrays of scalars, and no row for other values", () => {
             const make = (value: unknown) => {
-                return EditorStepDraft.details(
+                return EditorStepDraft.from(
                     createAutomationStep({
                         config: { automationId: "send-webhook", settings: { flag: value } }
-                    }),
+                    })
+                ).details(
                     context({ automations: [createWebhookAutomation({ keySetting: "flag" })] })
                 );
             };
@@ -512,8 +529,7 @@ describe("getStepDetails", () => {
             });
 
             expect(
-                EditorStepDraft.details(
-                    step,
+                EditorStepDraft.from(step).details(
                     context({ automations: [createWebhookAutomation({ keySetting: null })] })
                 )
             ).toEqual([{ label: "Automation", value: "Send webhook" }]);
@@ -543,7 +559,7 @@ describe("getStepWarnings", () => {
 
     describe("getStepWarnings: People", () => {
         it("is clean when every team has members", () => {
-            const lines = EditorStepDraft.warnings(createReviewStep(), context());
+            const lines = EditorStepDraft.from(createReviewStep()).warnings(context());
 
             expect(lines).toEqual([]);
         });
@@ -558,7 +574,7 @@ describe("getStepWarnings", () => {
                 createWorkflowTeamSummary({ id: "team-3", name: "Press", memberCount: 0 })
             ];
 
-            const lines = EditorStepDraft.warnings(step, context({ teams }));
+            const lines = EditorStepDraft.from(step).warnings(context({ teams }));
 
             expect(lines).toEqual([
                 warning("Legal has no members."),
@@ -569,7 +585,7 @@ describe("getStepWarnings", () => {
         it("does not warn about a team that is not known", () => {
             const step = createReviewStep({ config: { teams: ["gone"], assignment: null } });
 
-            const lines = EditorStepDraft.warnings(step, context());
+            const lines = EditorStepDraft.from(step).warnings(context());
 
             expect(lines).toEqual([]);
         });
@@ -577,7 +593,7 @@ describe("getStepWarnings", () => {
 
     describe("getStepWarnings: Automation", () => {
         it("is clean for a listed automation with valid settings", () => {
-            const lines = EditorStepDraft.warnings(createAutomationStep(), context());
+            const lines = EditorStepDraft.from(createAutomationStep()).warnings(context());
 
             expect(lines).toEqual([]);
         });
@@ -585,7 +601,7 @@ describe("getStepWarnings", () => {
         it("warns when the stored automation no longer exists", () => {
             const step = createAutomationStep({ config: { automationId: "gone", settings: {} } });
 
-            const lines = EditorStepDraft.warnings(step, context());
+            const lines = EditorStepDraft.from(step).warnings(context());
 
             expect(lines).toEqual([warning("The automation “gone” no longer exists.")]);
         });
@@ -594,7 +610,7 @@ describe("getStepWarnings", () => {
             const step = createAutomationStep({ config: { automationId: "gone", settings: {} } });
             const notLoaded = context({ automationsLoaded: false, automations: [] });
 
-            const lines = EditorStepDraft.warnings(step, notLoaded);
+            const lines = EditorStepDraft.from(step).warnings(notLoaded);
 
             expect(lines).toEqual([]);
         });
@@ -602,7 +618,7 @@ describe("getStepWarnings", () => {
         it("does not warn before an automation is chosen", () => {
             const step = createAutomationStep({ config: { automationId: "", settings: {} } });
 
-            const lines = EditorStepDraft.warnings(step, context());
+            const lines = EditorStepDraft.from(step).warnings(context());
 
             expect(lines).toEqual([]);
         });
@@ -612,7 +628,7 @@ describe("getStepWarnings", () => {
                 config: { automationId: "send-webhook", settings: { url: 5 } }
             });
 
-            const lines = EditorStepDraft.warnings(stored, context({ baselineStep: stored }));
+            const lines = EditorStepDraft.from(stored).warnings(context({ baselineStep: stored }));
 
             expect(lines).toHaveLength(1);
             expect(lines[0].severity).toBe("warning");
@@ -630,7 +646,7 @@ describe("getStepWarnings", () => {
                 config: { automationId: "send-webhook", settings: { url: 6 } }
             });
 
-            const lines = EditorStepDraft.warnings(edited, context({ baselineStep: stored }));
+            const lines = EditorStepDraft.from(edited).warnings(context({ baselineStep: stored }));
 
             expect(lines).toEqual([]);
         });
@@ -640,7 +656,7 @@ describe("getStepWarnings", () => {
                 config: { automationId: "send-webhook", settings: { url: 5 } }
             });
 
-            const lines = EditorStepDraft.warnings(step, context({ baselineStep: null }));
+            const lines = EditorStepDraft.from(step).warnings(context({ baselineStep: null }));
 
             expect(lines).toEqual([]);
         });
@@ -648,7 +664,7 @@ describe("getStepWarnings", () => {
         it("says nothing when the stored settings still validate", () => {
             const stored = createAutomationStep();
 
-            const lines = EditorStepDraft.warnings(stored, context({ baselineStep: stored }));
+            const lines = EditorStepDraft.from(stored).warnings(context({ baselineStep: stored }));
 
             expect(lines).toEqual([]);
         });
@@ -656,7 +672,7 @@ describe("getStepWarnings", () => {
 
     describe("getStepWarnings: AI", () => {
         it("is clean for an offered model", () => {
-            const lines = EditorStepDraft.warnings(createAiStep(), context());
+            const lines = EditorStepDraft.from(createAiStep()).warnings(context());
 
             expect(lines).toEqual([]);
         });
@@ -667,7 +683,7 @@ describe("getStepWarnings", () => {
             });
             const noEditor = context({ aiEditable: false, aiModels: null });
 
-            const lines = EditorStepDraft.warnings(step, noEditor);
+            const lines = EditorStepDraft.from(step).warnings(noEditor);
 
             expect(lines).toEqual([
                 warning(
@@ -681,7 +697,7 @@ describe("getStepWarnings", () => {
                 config: { instructions: "i", model: "openai/old-model", tools: [] }
             });
 
-            const lines = EditorStepDraft.warnings(step, context());
+            const lines = EditorStepDraft.from(step).warnings(context());
 
             expect(lines).toEqual([
                 warning(
@@ -696,9 +712,9 @@ describe("getStepWarnings", () => {
             });
             const fresh = createAiStep({ config: { instructions: "", model: "", tools: [] } });
 
-            const notLoaded = EditorStepDraft.warnings(stored, context({ aiModels: null }));
-            const emptyList = EditorStepDraft.warnings(stored, context({ aiModels: [] }));
-            const noModelChosen = EditorStepDraft.warnings(fresh, context());
+            const notLoaded = EditorStepDraft.from(stored).warnings(context({ aiModels: null }));
+            const emptyList = EditorStepDraft.from(stored).warnings(context({ aiModels: [] }));
+            const noModelChosen = EditorStepDraft.from(fresh).warnings(context());
 
             expect(notLoaded).toEqual([]);
             expect(emptyList).toEqual([]);
@@ -710,7 +726,7 @@ describe("getStepWarnings", () => {
         it("has none", () => {
             const step = createReviewStep({ type: "custom", config: {} });
 
-            const lines = EditorStepDraft.warnings(step, context());
+            const lines = EditorStepDraft.from(step).warnings(context());
 
             expect(lines).toEqual([]);
         });
@@ -726,7 +742,7 @@ describe("getStepWarnings", () => {
         });
 
         const stepWith = (rules: RuleValue[]) => {
-            const assignment = StepAssignment.toConfig(createAssignmentValue({ rules }));
+            const assignment = StepAssignment.from(createAssignmentValue({ rules })).toConfig();
 
             return createReviewStep({ config: { teams: ["team-1"], assignment } });
         };
@@ -734,7 +750,7 @@ describe("getStepWarnings", () => {
         it("is clean for rules without an issue", () => {
             const step = stepWith([createRuleValue({ id: "a" })]);
 
-            const lines = EditorStepDraft.warnings(step, context({ references }));
+            const lines = EditorStepDraft.from(step).warnings(context({ references }));
 
             expect(lines).toEqual([]);
         });
@@ -748,7 +764,7 @@ describe("getStepWarnings", () => {
                 })
             ]);
 
-            const lines = EditorStepDraft.warnings(step, context({ references }));
+            const lines = EditorStepDraft.from(step).warnings(context({ references }));
 
             expect(lines).toEqual([
                 {
@@ -765,7 +781,7 @@ describe("getStepWarnings", () => {
                 createRuleValue({ id: "b", target: { type: "user", id: "user-out" } })
             ]);
 
-            const lines = EditorStepDraft.warnings(step, context({ references }));
+            const lines = EditorStepDraft.from(step).warnings(context({ references }));
 
             expect(lines).toEqual([
                 {
@@ -787,7 +803,7 @@ describe("getStepWarnings", () => {
                 createWorkflowTeamSummary({ id: "team-1", name: "Legal", memberCount: 0 })
             ];
 
-            const lines = EditorStepDraft.warnings(step, context({ teams, references }));
+            const lines = EditorStepDraft.from(step).warnings(context({ teams, references }));
 
             expect(lines.map(line => line.text)).toEqual([
                 "Rule 1: Choose who this rule assigns to.",
@@ -807,7 +823,7 @@ describe("getStepWarnings", () => {
                 createWorkflowTeamSummary({ id: "team-1", name: "Legal", memberCount: 0 })
             ];
 
-            const lines = EditorStepDraft.warnings(step, context({ teams, references }));
+            const lines = EditorStepDraft.from(step).warnings(context({ teams, references }));
 
             expect(lines.map(line => `${line.severity}: ${line.text}`)).toEqual([
                 "warning: Rule 1: The folder no longer exists.",
@@ -821,8 +837,8 @@ describe("getStepWarnings", () => {
             const first = createRuleValue({ id: "a", target: null });
             const second = createRuleValue({ id: "b" });
 
-            const before = EditorStepDraft.warnings(stepWith([first, second]), context());
-            const after = EditorStepDraft.warnings(stepWith([second, first]), context());
+            const before = EditorStepDraft.from(stepWith([first, second])).warnings(context());
+            const after = EditorStepDraft.from(stepWith([second, first])).warnings(context());
 
             expect(before.map(line => line.text)).toEqual([
                 "Rule 1: Choose who this rule assigns to."
@@ -835,16 +851,15 @@ describe("getStepWarnings", () => {
 
     describe("getStepWarnings: teams off", () => {
         it("has the single teams-off line for a People step, whatever else is wrong", () => {
-            const assignment = StepAssignment.toConfig(
+            const assignment = StepAssignment.from(
                 createAssignmentValue({ rules: [createRuleValue({ id: "a", target: null })] })
-            );
+            ).toConfig();
             const step = createReviewStep({ config: { teams: ["team-1"], assignment } });
             const teams = [
                 createWorkflowTeamSummary({ id: "team-1", name: "Legal", memberCount: 0 })
             ];
 
-            const lines = EditorStepDraft.warnings(
-                step,
+            const lines = EditorStepDraft.from(step).warnings(
                 context({ teams, reviewAvailable: false })
             );
 
@@ -857,8 +872,8 @@ describe("getStepWarnings", () => {
         it("leaves the Automation and AI steps alone", () => {
             const off = context({ reviewAvailable: false });
 
-            const automation = EditorStepDraft.warnings(createAutomationStep(), off);
-            const ai = EditorStepDraft.warnings(createAiStep(), off);
+            const automation = EditorStepDraft.from(createAutomationStep()).warnings(off);
+            const ai = EditorStepDraft.from(createAiStep()).warnings(off);
 
             expect(automation).toEqual([]);
             expect(ai).toEqual([]);
@@ -1025,5 +1040,26 @@ describe("createNewStep", () => {
         const second = EditorStepDraft.create({ id: "b", type: "review", transports: [] });
 
         expect(first.config).not.toBe(second.config);
+    });
+});
+
+describe("ruleIds", () => {
+    const step = () => {
+        return createRoutingStep([
+            createStoredRule({ id: "r-a" }),
+            createStoredRule({ id: "r-b" }),
+            createStoredRule({ id: "r-c" })
+        ]);
+    };
+
+    it("lists the stored rule ids in order, one entry per rule", () => {
+        expect(EditorStepDraft.from(step()).ruleIds()).toEqual(["r-a", "r-b", "r-c"]);
+    });
+
+    it("keeps the positions of rules without an id and is empty for other steps", () => {
+        const odd = createRoutingStep([createStoredRule({ id: "r-a" }), { target: null }]);
+
+        expect(EditorStepDraft.from(odd).ruleIds()).toEqual(["r-a", ""]);
+        expect(EditorStepDraft.from(createAiStep()).ruleIds()).toEqual([]);
     });
 });

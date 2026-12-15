@@ -18,7 +18,7 @@ import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 import { StepType } from "~/admin/domain/workflow/StepType.js";
 import { AutomationConfig } from "~/admin/editor/model/AutomationConfig.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
-import type { StepErrorTab } from "~/admin/editor/model/EditorStepDraft.js";
+import type { StepErrorTab } from "./StepDrawerLayout.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import { RoutingRuleList } from "~/admin/editor/model/rules/RoutingRuleList.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
@@ -165,7 +165,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
         const ruleErrors = this.getRuleErrors();
         const liveIssues = this.getLiveIssues();
-        const ruleIssues = RuleIssues.dropOverridden(liveIssues, ruleErrors);
+        const ruleIssues = RuleIssues.of(liveIssues, ruleErrors).withoutOverridden();
 
         return {
             open,
@@ -282,7 +282,8 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
         const marked = this.markedFields.find(item => {
             return (
-                EditorStepDraft.errorTab([{ field: item.field, message: "", ruleId: null }]) === tab
+                StepDrawerLayout.errorTab([{ field: item.field, message: "", ruleId: null }]) ===
+                tab
             );
         });
         if (marked !== undefined) {
@@ -333,7 +334,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             }
             const patch = PeopleStepForm.toPatch(step, values);
             const draftStep: EditorStep = { ...step, ...patch };
-            const stepInput = EditorStepDraft.toInput(draftStep);
+            const stepInput = EditorStepDraft.from(draftStep).toInput();
             const config = ReviewConfig.read(stepInput.config);
             const stepConfig: RoutingStepConfig = {
                 teams: config.teams,
@@ -667,7 +668,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         for (const marked of this.markedRules) {
             errors.push({ field: marked.field, message: marked.message, ruleId: marked.ruleId });
         }
-        const tab = EditorStepDraft.errorTab(errors);
+        const tab = StepDrawerLayout.errorTab(errors);
         if (tab === "assignment" && this.isReadOnly()) {
             return null;
         }
@@ -681,7 +682,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         const rules = this.getFormRules();
         const stepTeamIds = this.getSelectedTeamIds();
         const references = this.referenceOptions.vm.references;
-        return RoutingRuleList.issues(rules, { stepTeamIds, references });
+        return RoutingRuleList.from(rules).issues({ stepTeamIds, references });
     }
 
     private getWarnings(
@@ -695,7 +696,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         const sourceLines = this.editor.getStepWarnings(this.stepId);
         const base = sourceLines.filter(line => line.ruleId === undefined);
         const ruleIds = this.getFormRules().map(rule => rule.id);
-        const ruleLines = RuleIssues.lines({ ruleIds, issues, errors });
+        const ruleLines = RuleIssues.of(issues, errors).lines(ruleIds);
         return [...ruleLines, ...base];
     }
 
@@ -884,14 +885,14 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         form.setData(values, { dirty });
         if (
             definition !== null &&
-            AutomationStepForm.hasTeamSetting(definition.settingsSchema) &&
+            SettingsSchema.read(definition.settingsSchema).hasTeamSetting() &&
             this.step !== null
         ) {
             this.referenceOptions.searchTeams("");
         }
         if (
             definition !== null &&
-            AutomationStepForm.hasUserSetting(definition.settingsSchema) &&
+            SettingsSchema.read(definition.settingsSchema).hasUserSetting() &&
             this.step !== null
         ) {
             this.referenceOptions.searchUsers("");

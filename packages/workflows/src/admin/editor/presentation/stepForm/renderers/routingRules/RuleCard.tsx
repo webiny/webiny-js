@@ -39,9 +39,8 @@ export const RuleCard = createReactiveComponent(function RuleCard(props: RuleCar
     const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
     const { rule, index, total, readOnly } = props;
-    const messages = RuleIssues.fieldMessages(props.issues, props.errors);
-    const summary = RoutingRuleDraft.describe(
-        rule,
+    const messages = RuleIssues.of(props.issues, props.errors).fieldMessages();
+    const summary = RoutingRuleDraft.from(rule).describe(
         referenceOptions.vm.references,
         drawer.vm.assignment.stepTeamIds
     );

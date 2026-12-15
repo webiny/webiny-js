@@ -49,7 +49,6 @@ import type { ScrollRequestVm } from "./abstractions.js";
 import type { TypePickerVm } from "./abstractions.js";
 import type { WorkflowFlowVm } from "./abstractions.js";
 import { EditorStepCards } from "./EditorStepCards.js";
-import { RoutingRuleList } from "~/admin/editor/model/rules/RoutingRuleList.js";
 import { WorkflowEditorDialog } from "./WorkflowEditorDialog.js";
 import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
 import { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel/abstractions.js";
@@ -452,7 +451,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return [];
         }
         const context = this.getStepContext(step, this.options.isAiEditable());
-        return EditorStepDraft.warnings(step, context);
+        return EditorStepDraft.from(step).warnings(context);
     }
 
     isStepReadOnly(stepId: string): boolean {
@@ -667,17 +666,18 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const count = this.draft.steps.length;
         const steps = this.draft.steps.map((step, index) => {
             const context = this.getStepContext(step, aiEditable);
+            const draft = EditorStepDraft.from(step);
             const entry = this.stepErrors.find(item => item.stepId === step.id);
             return EditorStepCards.build({
                 step,
                 index,
                 count,
                 typeLabel: StepType.from(step.type, stepTypes).label,
-                summary: EditorStepDraft.summary(step, context),
-                details: EditorStepDraft.details(step, context),
-                warnings: EditorStepDraft.warnings(step, context),
+                summary: draft.summary(context),
+                details: draft.details(context),
+                warnings: draft.warnings(context),
                 errors: entry ? entry.errors : [],
-                ruleIds: RoutingRuleList.ruleIds(step),
+                ruleIds: draft.ruleIds(),
                 readOnly: StepType.from(step.type, stepTypes).isReadOnly()
             });
         });

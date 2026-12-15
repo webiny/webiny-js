@@ -11,6 +11,12 @@ export class RoutingRuleDraft {
 
     private static readonly UNKNOWN_ITEM = "Unknown item";
 
+    private constructor(private readonly rule: RuleValue) {}
+
+    public static from(rule: RuleValue): RoutingRuleDraft {
+        return new RoutingRuleDraft(rule);
+    }
+
     public static create(teamIds: string[], existingIds: string[]): RuleValue {
         const id = RoutingRuleDraft.newId(existingIds);
         const firstTeamId = teamIds[0];
@@ -33,20 +39,20 @@ export class RoutingRuleDraft {
         return id;
     }
 
-    public static clearFolder(rule: RuleValue): RuleValue {
-        return { ...rule, folder: null };
-    }
-
-    public static describe(
-        rule: RuleValue,
-        references: RuleReferences,
-        stepTeamIds?: string[]
-    ): string {
-        const conditions = RoutingRuleDraft.describeConditions(rule, references);
-        const prefix = RoutingRuleDraft.describePrefix(rule, conditions);
-        const target = RoutingRuleDraft.describeTarget(rule.target, references, stepTeamIds);
+    public describe(references: RuleReferences, stepTeamIds?: string[]): string {
+        const conditions = this.describeConditions(references);
+        const prefix = this.describePrefix(conditions);
+        const target = RoutingRuleDraft.describeTarget(this.rule.target, references, stepTeamIds);
 
         return `${prefix} → ${target}`;
+    }
+
+    public hasPreservedConditions(): boolean {
+        const conditions = this.rule.preserved.conditions;
+        if (conditions === undefined) {
+            return false;
+        }
+        return !RoutingRuleDraft.isRecord(conditions) || Object.keys(conditions).length > 0;
     }
 
     public static isTargetOutsideTeams(
@@ -70,14 +76,6 @@ export class RoutingRuleDraft {
             return false;
         }
         return !stepTeamIds.includes(target.id);
-    }
-
-    public static hasPreservedConditions(rule: RuleValue): boolean {
-        const conditions = rule.preserved.conditions;
-        if (conditions === undefined) {
-            return false;
-        }
-        return !RoutingRuleDraft.isRecord(conditions) || Object.keys(conditions).length > 0;
     }
 
     private static createSuffix(): string {
@@ -111,7 +109,8 @@ export class RoutingRuleDraft {
         return `content is in ${text}${subfolders}`;
     }
 
-    private static describeConditions(rule: RuleValue, references: RuleReferences): string[] {
+    private describeConditions(references: RuleReferences): string[] {
+        const rule = this.rule;
         const conditions: string[] = [];
         if (rule.requesterUserId !== null) {
             const name = RoutingRuleDraft.getLabel(references.users, rule.requesterUserId);
@@ -149,8 +148,8 @@ export class RoutingRuleDraft {
         return text;
     }
 
-    private static describePrefix(rule: RuleValue, conditions: string[]): string {
-        const hasOthers = RoutingRuleDraft.hasPreservedConditions(rule);
+    private describePrefix(conditions: string[]): string {
+        const hasOthers = this.hasPreservedConditions();
         if (conditions.length > 0) {
             const others = hasOthers ? " and other conditions" : "";
             return `If ${conditions.join(" and ")}${others}`;

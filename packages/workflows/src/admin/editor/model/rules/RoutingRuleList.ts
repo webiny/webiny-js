@@ -3,9 +3,6 @@ import type { RulePatch } from "./RulePatch.js";
 import type { RuleTargetValue } from "~/admin/editor/model/assignment/RuleTargetValue.js";
 import type { RuleIssue } from "./RuleIssue.js";
 import type { RuleIssueContext } from "./RuleIssueContext.js";
-import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
-import type { EditorStep } from "~/admin/editor/domain/types.js";
-import { ReviewConfig } from "../ReviewConfig.js";
 import { toJS } from "mobx";
 
 export class RoutingRuleList {
@@ -17,69 +14,65 @@ export class RoutingRuleList {
 
     private static readonly FOLDER_DELETED = "The folder no longer exists.";
 
-    public static add(rules: RuleValue[], rule: RuleValue): RuleValue[] {
-        return [...rules, rule];
+    private constructor(private readonly rules: RuleValue[]) {}
+
+    public static from(rules: RuleValue[]): RoutingRuleList {
+        const copy: RuleValue[] = toJS(rules);
+        return new RoutingRuleList(copy);
     }
 
-    public static update(rules: RuleValue[], ruleId: string, patch: RulePatch): RuleValue[] {
-        return rules.map(rule => {
+    public static read(value: unknown): RoutingRuleList {
+        if (!Array.isArray(value)) {
+            return new RoutingRuleList([]);
+        }
+        const rules: RuleValue[] = toJS(value);
+        return new RoutingRuleList(rules);
+    }
+
+    public add(rule: RuleValue): RoutingRuleList {
+        return new RoutingRuleList([...this.rules, rule]);
+    }
+
+    public update(ruleId: string, patch: RulePatch): RoutingRuleList {
+        const next = this.rules.map(rule => {
             if (rule.id !== ruleId) {
                 return rule;
             }
             return RoutingRuleList.applyPatch(rule, patch);
         });
+        return new RoutingRuleList(next);
     }
 
-    public static remove(rules: RuleValue[], ruleId: string): RuleValue[] {
-        return rules.filter(rule => rule.id !== ruleId);
+    public remove(ruleId: string): RoutingRuleList {
+        return new RoutingRuleList(this.rules.filter(rule => rule.id !== ruleId));
     }
 
-    public static move(rules: RuleValue[], from: number, to: number): RuleValue[] {
-        const last = rules.length - 1;
+    public move(from: number, to: number): RoutingRuleList {
+        const last = this.rules.length - 1;
         if (!Number.isInteger(from) || !Number.isInteger(to)) {
-            return rules;
+            return this;
         }
         if (from === to || from < 0 || to < 0 || from > last || to > last) {
-            return rules;
+            return this;
         }
 
-        const next = [...rules];
+        const next = [...this.rules];
         const moved = next.splice(from, 1);
         next.splice(to, 0, ...moved);
-        return next;
+        return new RoutingRuleList(next);
     }
 
-    public static issues(rules: RuleValue[], context: RuleIssueContext): RuleIssue[] {
+    public issues(context: RuleIssueContext): RuleIssue[] {
         const issues: RuleIssue[] = [];
-        rules.forEach((rule, index) => {
+        this.rules.forEach((rule, index) => {
             const ruleIssues = RoutingRuleList.getIssuesOfRule(rule, index, context);
             issues.push(...ruleIssues);
         });
         return issues;
     }
 
-    public static ruleIds(step: EditorStep): string[] {
-        if (step.type !== REVIEW_STEP_TYPE) {
-            return [];
-        }
-        const assignment = ReviewConfig.read(step.config).assignment;
-        if (assignment === null || !Array.isArray(assignment.rules)) {
-            return [];
-        }
-        const ids: string[] = [];
-        for (const rule of assignment.rules) {
-            const id = RoutingRuleList.isRecord(rule) ? rule.id : undefined;
-            ids.push(typeof id === "string" ? id : "");
-        }
-        return ids;
-    }
-
-    public static read(value: unknown): RuleValue[] {
-        if (!Array.isArray(value)) {
-            return [];
-        }
-        const rules: RuleValue[] = toJS(value);
-        return rules;
+    public toArray(): RuleValue[] {
+        return [...this.rules];
     }
 
     private static applyPatch(rule: RuleValue, patch: RulePatch): RuleValue {
@@ -210,9 +203,5 @@ export class RoutingRuleList {
         }
 
         return issues;
-    }
-
-    private static isRecord(value: unknown): value is Record<string, unknown> {
-        return typeof value === "object" && value !== null && !Array.isArray(value);
     }
 }

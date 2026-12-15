@@ -529,7 +529,7 @@ const references = createRuleReferences({
 });
 
 const stepWithRules = (rules: RuleValue[], teams: string[] = ["team-1"]): EditorStep => {
-    const assignment = StepAssignment.toConfig(createAssignmentValue({ rules }));
+    const assignment = StepAssignment.from(createAssignmentValue({ rules })).toConfig();
 
     return createReviewStep({ config: { teams, assignment } });
 };
@@ -716,7 +716,7 @@ describe("validateWorkflowDraft: teams off", () => {
         );
 
         expect(errors.stepErrors).toEqual([]);
-        expect(draft.toInput().steps[0]).toEqual(EditorStepDraft.toInput(stored));
+        expect(draft.toInput().steps[0]).toEqual(EditorStepDraft.from(stored).toInput());
         expect(draft.toInput().steps[0].config).toEqual(stored.config);
     });
 

@@ -184,7 +184,7 @@ export class WorkflowDraft {
             id: this._id,
             name: this._name,
             models: [...this._models],
-            steps: this._steps.map(EditorStepDraft.toInput)
+            steps: this._steps.map(step => EditorStepDraft.from(step).toInput())
         };
     }
 
@@ -227,7 +227,7 @@ export class WorkflowDraft {
         }
 
         const assignment = StepAssignment.read(config.assignment);
-        const issues = RoutingRuleList.issues(assignment.rules, {
+        const issues = RoutingRuleList.from(assignment.rules).issues({
             stepTeamIds: config.teams,
             references: params.references
         });
@@ -256,7 +256,9 @@ export class WorkflowDraft {
 
         const errors: StepFieldError[] = [];
         const reported = new Set<string>();
-        const missing = SettingsSchema.missingRequired(definition.settingsSchema, config.settings);
+        const missing = SettingsSchema.read(definition.settingsSchema).missingRequired(
+            config.settings
+        );
         for (const setting of missing) {
             reported.add(setting.key);
             errors.push({

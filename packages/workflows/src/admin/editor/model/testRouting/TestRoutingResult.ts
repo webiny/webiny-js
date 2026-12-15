@@ -315,7 +315,7 @@ export class TestRoutingResult {
 
         let label = `Rule ${position}`;
         if (rule !== null) {
-            const summary = RoutingRuleDraft.describe(rule, context.references);
+            const summary = RoutingRuleDraft.from(rule).describe(context.references);
             label = `Rule ${position}: ${summary}`;
         }
 

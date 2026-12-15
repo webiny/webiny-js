@@ -10,9 +10,6 @@ import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { StepAssignment } from "~/admin/editor/model/assignment/StepAssignment.js";
 import { ReviewConfig } from "~/admin/editor/model/ReviewConfig.js";
 import type { PeopleFormValues } from "./StepFormData.js";
-import { toJS } from "mobx";
-import type { AssignmentValue } from "~/admin/editor/model/assignment/AssignmentValue.js";
-import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 
 export interface PeopleStepFormParams {
@@ -116,14 +113,7 @@ export class PeopleStepForm {
         const stored = StepAssignment.read(assignment);
         const common = CommonStepForm.toPatch(step, values);
 
-        const rules: RuleValue[] = toJS(values.assignment.rules);
-        const edited: AssignmentValue = {
-            ...stored,
-            strategy: values.assignment.strategy,
-            allowManualPick: values.assignment.allowManualPick,
-            rules
-        };
-        const config = StepAssignment.toConfig(edited);
+        const config = stored.withEdits(values.assignment).toConfig();
 
         return { ...common, config: { teams: values.teams ?? [], assignment: config } };
     }

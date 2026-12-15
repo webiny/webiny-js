@@ -3,6 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { JsonSchema } from "@webiny/app-admin/features/formModel/jsonSchema/JsonSchema.js";
+import { createWebhookAutomation } from "~/admin/editor/testing/draftFixtures.js";
 import { SettingsSchema } from "./SettingsSchema.js";
 
 describe("getUserSettingKeys", () => {
@@ -16,18 +17,17 @@ describe("getUserSettingKeys", () => {
             }
         };
 
-        expect(SettingsSchema.userKeys(schema)).toEqual(["owner", "backup"]);
+        expect(SettingsSchema.read(schema).userKeys()).toEqual(["owner", "backup"]);
     });
 
     it("is empty for no schema, no properties and other hints", () => {
-        expect(SettingsSchema.userKeys(null)).toEqual([]);
-        expect(SettingsSchema.userKeys({ type: "object" })).toEqual([]);
-        expect(
-            SettingsSchema.userKeys({
-                type: "object",
-                properties: { who: { type: "string", ui: "team" } }
-            })
-        ).toEqual([]);
+        expect(SettingsSchema.read(null).userKeys()).toEqual([]);
+        expect(SettingsSchema.read({ type: "object" }).userKeys()).toEqual([]);
+        const teamOnly: JsonSchema = {
+            type: "object",
+            properties: { who: { type: "string", ui: "team" } }
+        };
+        expect(SettingsSchema.read(teamOnly).userKeys()).toEqual([]);
     });
 });
 
@@ -42,18 +42,17 @@ describe("getTeamSettingKeys", () => {
             }
         };
 
-        expect(SettingsSchema.teamKeys(schema)).toEqual(["owner", "backup"]);
+        expect(SettingsSchema.read(schema).teamKeys()).toEqual(["owner", "backup"]);
     });
 
     it("is empty for no schema, no properties and other hints", () => {
-        expect(SettingsSchema.teamKeys(null)).toEqual([]);
-        expect(SettingsSchema.teamKeys({ type: "object" })).toEqual([]);
-        expect(
-            SettingsSchema.teamKeys({
-                type: "object",
-                properties: { who: { type: "string", ui: "user" } }
-            })
-        ).toEqual([]);
+        expect(SettingsSchema.read(null).teamKeys()).toEqual([]);
+        expect(SettingsSchema.read({ type: "object" }).teamKeys()).toEqual([]);
+        const userOnly: JsonSchema = {
+            type: "object",
+            properties: { who: { type: "string", ui: "user" } }
+        };
+        expect(SettingsSchema.read(userOnly).teamKeys()).toEqual([]);
     });
 });
 
@@ -70,5 +69,61 @@ describe("isNonEmptySettings", () => {
         expect(SettingsSchema.isNonEmpty({ enabled: false })).toBe(true);
         expect(SettingsSchema.isNonEmpty({ timeout: 0 })).toBe(true);
         expect(SettingsSchema.isNonEmpty({ nested: { a: ["x"] } })).toBe(true);
+    });
+});
+
+describe("description", () => {
+    it("reads the top-level description", () => {
+        const schema = createWebhookAutomation().settingsSchema;
+
+        expect(SettingsSchema.read(schema).description()).toBe(
+            "Sends the review and content to a URL when this step is reached."
+        );
+    });
+
+    it("is null for no schema, no description or a blank one", () => {
+        expect(SettingsSchema.read(null).description()).toBeNull();
+        expect(SettingsSchema.read({ type: "object" }).description()).toBeNull();
+        expect(SettingsSchema.read({ type: "object", description: "" }).description()).toBeNull();
+    });
+});
+
+describe("hasTeamSetting", () => {
+    it("is true when a top-level setting carries the team ui hint", () => {
+        const schema: JsonSchema = {
+            type: "object",
+            properties: { owner: { type: "string", ui: "team" }, url: { type: "string" } }
+        };
+
+        expect(SettingsSchema.read(schema).hasTeamSetting()).toBe(true);
+    });
+
+    it("is false for a schema without it, no schema or an odd schema", () => {
+        const webhook = createWebhookAutomation().settingsSchema;
+
+        expect(SettingsSchema.read(webhook).hasTeamSetting()).toBe(false);
+        expect(SettingsSchema.read(null).hasTeamSetting()).toBe(false);
+        expect(SettingsSchema.read({ type: "string" }).hasTeamSetting()).toBe(false);
+    });
+});
+
+describe("hasUserSetting", () => {
+    it("is true when a top-level setting carries the user ui hint", () => {
+        const schema: JsonSchema = {
+            type: "object",
+            properties: { owner: { type: "string", ui: "user" } }
+        };
+
+        expect(SettingsSchema.read(schema).hasUserSetting()).toBe(true);
+    });
+
+    it("is false for no schema and for settings without the hint", () => {
+        const teamOnly: JsonSchema = {
+            type: "object",
+            properties: { owner: { type: "string", ui: "team" } }
+        };
+
+        expect(SettingsSchema.read(null).hasUserSetting()).toBe(false);
+        expect(SettingsSchema.read(teamOnly).hasUserSetting()).toBe(false);
     });
 });

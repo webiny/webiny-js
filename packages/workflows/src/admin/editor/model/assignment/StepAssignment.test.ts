@@ -2,7 +2,6 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { RoutingRuleDraft } from "../rules/RoutingRuleDraft.js";
 import { StepAssignment } from "./StepAssignment.js";
 import { createRuleValue } from "~/admin/editor/testing/ruleFixtures.js";
 import { createAssignmentValue } from "~/admin/editor/testing/ruleFixtures.js";
@@ -36,7 +35,7 @@ const STORED = {
 
 describe("readAssignment: a step without an assignment", () => {
     it("reads null as the review defaults", () => {
-        expect(StepAssignment.read(null)).toEqual({
+        expect(StepAssignment.read(null).toValue()).toEqual({
             strategy: "none",
             allowManualPick: false,
             rules: [],
@@ -47,7 +46,7 @@ describe("readAssignment: a step without an assignment", () => {
 
 describe("readAssignment: the typed value", () => {
     it("reads the strategy, the pick toggle and every editable condition", () => {
-        const value = StepAssignment.read(STORED);
+        const value = StepAssignment.read(STORED).toValue();
 
         expect(value.strategy).toBe("roundRobin");
         expect(value.allowManualPick).toBe(true);
@@ -65,7 +64,7 @@ describe("readAssignment: the typed value", () => {
     });
 
     it("keeps a foreign folder type as stored", () => {
-        const value = StepAssignment.read(STORED);
+        const value = StepAssignment.read(STORED).toValue();
 
         expect(value.rules[1].folder).toEqual({
             id: "folder-9",
@@ -77,7 +76,7 @@ describe("readAssignment: the typed value", () => {
     });
 
     it("keeps an unknown assignment key under preserved", () => {
-        expect(StepAssignment.read(STORED).preserved).toEqual({
+        expect(StepAssignment.read(STORED).toValue().preserved).toEqual({
             futureAssignmentKey: { nested: [1, 2] }
         });
     });
@@ -87,13 +86,17 @@ describe("readAssignment: the typed value", () => {
             strategy: "none",
             allowManualPick: false,
             rules: [{ id: "r1", conditions: {}, target: { type: "team", id: "team-1" } }]
-        });
+        }).toValue();
 
         expect(value.rules[0]).toEqual(createRuleValue({ id: "r1" }));
     });
 
     it("reads a non-boolean pick toggle as false", () => {
-        const value = StepAssignment.read({ strategy: "none", allowManualPick: "yes", rules: [] });
+        const value = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: "yes",
+            rules: []
+        }).toValue();
 
         expect(value.allowManualPick).toBe(false);
     });
@@ -103,7 +106,7 @@ describe("readAssignment: the typed value", () => {
             strategy: "none",
             allowManualPick: false,
             rules: "x"
-        });
+        }).toValue();
 
         expect(notAList.rules).toEqual([]);
 
@@ -111,7 +114,7 @@ describe("readAssignment: the typed value", () => {
             strategy: "none",
             allowManualPick: false,
             rules: [null, 3, { id: "r1", conditions: {}, target: { type: "team", id: "team-1" } }]
-        });
+        }).toValue();
 
         expect(value.rules.map(rule => rule.id)).toEqual(["r1"]);
     });
@@ -123,14 +126,14 @@ describe("readAssignment: odd saved data", () => {
             strategy: "weighted",
             allowManualPick: false,
             rules: []
-        });
+        }).toValue();
 
         expect(value.strategy).toBeNull();
         expect(value.preserved).toEqual({ strategy: "weighted" });
     });
 
     it("reads a missing strategy as no strategy with nothing preserved", () => {
-        const value = StepAssignment.read({ allowManualPick: false, rules: [] });
+        const value = StepAssignment.read({ allowManualPick: false, rules: [] }).toValue();
 
         expect(value.strategy).toBeNull();
         expect(value.preserved).toEqual({});
@@ -141,7 +144,7 @@ describe("readAssignment: odd saved data", () => {
             strategy: "none",
             allowManualPick: false,
             rules: [{ id: "r1", conditions: {}, target: { type: "role", id: "role-1" } }]
-        });
+        }).toValue();
 
         expect(value.rules[0].target).toBeNull();
         expect(value.rules[0].preserved).toEqual({ target: { type: "role", id: "role-1" } });
@@ -152,7 +155,7 @@ describe("readAssignment: odd saved data", () => {
             strategy: "none",
             allowManualPick: false,
             rules: [{ id: "r1", conditions: {} }]
-        });
+        }).toValue();
 
         expect(value.rules[0].target).toBeNull();
         expect(value.rules[0].preserved).toEqual({});
@@ -169,7 +172,7 @@ describe("readAssignment: odd saved data", () => {
                     target: { type: "team", id: "team-1" }
                 }
             ]
-        });
+        }).toValue();
 
         expect(value.rules[0].requesterUserId).toBeNull();
         expect(value.rules[0].folder).toBeNull();
@@ -189,7 +192,7 @@ describe("readAssignment: odd saved data", () => {
                 { id: "dup", conditions: {}, target },
                 { id: "", conditions: {}, target }
             ]
-        });
+        }).toValue();
 
         const ids = value.rules.map(rule => rule.id);
 
@@ -209,36 +212,10 @@ describe("readAssignment: odd saved data", () => {
                 { conditions: {}, target },
                 { id: "kept", conditions: {}, target }
             ]
-        });
+        }).toValue();
 
         expect(value.rules[0].id).not.toBe("kept");
         expect(value.rules[1].id).toBe("kept");
-    });
-});
-
-describe("hasPreservedConditions", () => {
-    it("is true when a condition the editor cannot show is preserved", () => {
-        const rule = createRuleValue({ preserved: { conditions: { modelId: "article" } } });
-
-        expect(RoutingRuleDraft.hasPreservedConditions(rule)).toBe(true);
-    });
-
-    it("is true when the stored conditions were not an object", () => {
-        const read = StepAssignment.read({
-            rules: [{ id: "r1", conditions: "everyone", target: { type: "team", id: "t" } }]
-        });
-
-        expect(RoutingRuleDraft.hasPreservedConditions(read.rules[0])).toBe(true);
-    });
-
-    it("is false for no preserved keys, for preserved rule keys only and for an empty conditions record", () => {
-        const plain = createRuleValue();
-        const ruleKeysOnly = createRuleValue({ preserved: { futureRuleKey: 1 } });
-        const emptyConditions = createRuleValue({ preserved: { conditions: {} } });
-
-        expect(RoutingRuleDraft.hasPreservedConditions(plain)).toBe(false);
-        expect(RoutingRuleDraft.hasPreservedConditions(ruleKeysOnly)).toBe(false);
-        expect(RoutingRuleDraft.hasPreservedConditions(emptyConditions)).toBe(false);
     });
 });
 
@@ -272,8 +249,8 @@ const FULL = {
 
 describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
     it("writes a stored config with modelId, a foreign folder type, unknown rule, condition and assignment keys back unchanged", () => {
-        const value = StepAssignment.read(FULL);
-        const written = StepAssignment.toConfig(value);
+        const value = StepAssignment.read(FULL).toValue();
+        const written = StepAssignment.from(value).toConfig();
         const serialised = JSON.stringify(written);
         const parsed = JSON.parse(serialised);
 
@@ -282,8 +259,8 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
     });
 
     it("never emits null for an absent condition and always emits the conditions object", () => {
-        const value = StepAssignment.read(FULL);
-        const written = StepAssignment.toConfig(value);
+        const value = StepAssignment.read(FULL).toValue();
+        const written = StepAssignment.from(value).toConfig();
         const rules = written.rules as Record<string, unknown>[];
 
         expect(rules[2].conditions).toEqual({});
@@ -292,11 +269,11 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
 
     it("keeps an unknown strategy until the admin picks one", () => {
         const stored = { strategy: "weighted", allowManualPick: false, rules: [] };
-        const value = StepAssignment.read(stored);
+        const value = StepAssignment.read(stored).toValue();
 
-        const picked = StepAssignment.toConfig({ ...value, strategy: "roundRobin" });
+        const picked = StepAssignment.from({ ...value, strategy: "roundRobin" }).toConfig();
 
-        expect(StepAssignment.toConfig(value)).toEqual(stored);
+        expect(StepAssignment.from(value).toConfig()).toEqual(stored);
         expect(picked).toEqual({
             strategy: "roundRobin",
             allowManualPick: false,
@@ -306,9 +283,9 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
 
     it("writes a missing strategy back as missing", () => {
         const stored = { allowManualPick: false, rules: [] };
-        const value = StepAssignment.read(stored);
+        const value = StepAssignment.read(stored).toValue();
 
-        expect(StepAssignment.toConfig(value)).toEqual(stored);
+        expect(StepAssignment.from(value).toConfig()).toEqual(stored);
     });
 
     it("keeps a target of an unknown type until the admin picks one", () => {
@@ -317,15 +294,15 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
             allowManualPick: false,
             rules: [{ id: "r1", conditions: {}, target: { type: "role", id: "role-1" } }]
         };
-        const value = StepAssignment.read(stored);
+        const value = StepAssignment.read(stored).toValue();
 
-        expect(StepAssignment.toConfig(value)).toEqual(stored);
+        expect(StepAssignment.from(value).toConfig()).toEqual(stored);
 
         const picked = {
             ...value,
             rules: [{ ...value.rules[0], target: { type: "team" as const, id: "team-1" } }]
         };
-        const written = StepAssignment.toConfig(picked);
+        const written = StepAssignment.from(picked).toConfig();
         const rules = written.rules as Record<string, unknown>[];
 
         expect(rules[0].target).toEqual({ type: "team", id: "team-1" });
@@ -343,12 +320,12 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
                 }
             ]
         };
-        const value = StepAssignment.read(stored);
+        const value = StepAssignment.read(stored).toValue();
 
-        expect(StepAssignment.toConfig(value)).toEqual(stored);
+        expect(StepAssignment.from(value).toConfig()).toEqual(stored);
 
         const picked = { ...value, rules: [{ ...value.rules[0], requesterUserId: "user-1" }] };
-        const rules = StepAssignment.toConfig(picked).rules as Record<string, unknown>[];
+        const rules = StepAssignment.from(picked).toConfig().rules as Record<string, unknown>[];
 
         expect(rules[0].conditions).toEqual({ requesterUserId: "user-1" });
     });
@@ -364,7 +341,7 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
             rules: [{ id: "r1", conditions, target: { type: "team", id: "team-1" } }]
         };
 
-        const written = StepAssignment.toConfig(StepAssignment.read(stored));
+        const written = StepAssignment.read(stored).toConfig();
 
         expect(JSON.parse(JSON.stringify(written))).toEqual(stored);
     });
@@ -375,10 +352,10 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
             allowManualPick: false,
             rules: [{ id: "r1", conditions: "everyone", target: { type: "team", id: "team-1" } }]
         };
-        const value = StepAssignment.read(stored);
+        const value = StepAssignment.read(stored).toValue();
 
         const picked = { ...value, rules: [{ ...value.rules[0], requesterUserId: "user-1" }] };
-        const rules = StepAssignment.toConfig(picked).rules as Record<string, unknown>[];
+        const rules = StepAssignment.from(picked).toConfig().rules as Record<string, unknown>[];
 
         expect(rules[0].conditions).toEqual({ requesterUserId: "user-1" });
     });
@@ -390,7 +367,7 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
     ])("writes a `rules` value that is %s back unchanged (final wave 7)", (_name, rules) => {
         const stored = { strategy: "none", allowManualPick: false, rules };
 
-        const written = StepAssignment.toConfig(StepAssignment.read(stored));
+        const written = StepAssignment.read(stored).toConfig();
 
         expect(JSON.parse(JSON.stringify(written))).toEqual(stored);
     });
@@ -408,7 +385,7 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
             ]
         };
 
-        const written = StepAssignment.toConfig(StepAssignment.read(stored));
+        const written = StepAssignment.read(stored).toConfig();
 
         expect(JSON.parse(JSON.stringify(written))).toEqual(stored);
     });
@@ -418,15 +395,15 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
             strategy: "none",
             allowManualPick: false,
             rules: "oops"
-        });
+        }).toValue();
         const added = { ...value, rules: [createRuleValue({ id: "r9" })] };
-        const rules = StepAssignment.toConfig(added).rules as Record<string, unknown>[];
+        const rules = StepAssignment.from(added).toConfig().rules as Record<string, unknown>[];
 
         expect(rules.map(rule => rule.id)).toEqual(["r9"]);
     });
 
     it("keeps the conditions the editor does not show when an editable one changes", () => {
-        const value = StepAssignment.read(FULL);
+        const value = StepAssignment.read(FULL).toValue();
         const edited = {
             ...value,
             rules: [
@@ -434,7 +411,7 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
                 ...value.rules.slice(1)
             ]
         };
-        const rules = StepAssignment.toConfig(edited).rules as Record<string, unknown>[];
+        const rules = StepAssignment.from(edited).toConfig().rules as Record<string, unknown>[];
 
         expect(rules[0].conditions).toEqual({
             requesterUserId: "user-1",
@@ -445,9 +422,9 @@ describe("assignmentToConfig: the client round trip (Review Focus 2)", () => {
     });
 
     it("keeps ids stable and the order of the rules", () => {
-        const value = StepAssignment.read(FULL);
+        const value = StepAssignment.read(FULL).toValue();
         const reversed = { ...value, rules: [...value.rules].reverse() };
-        const rules = StepAssignment.toConfig(reversed).rules as Record<string, unknown>[];
+        const rules = StepAssignment.from(reversed).toConfig().rules as Record<string, unknown>[];
 
         expect(rules.map(rule => rule.id)).toEqual(["r3", "r2", "r1"]);
     });
@@ -457,7 +434,7 @@ describe("assignmentToConfig: values built by the editor", () => {
     it("writes the default assignment as the review defaults", () => {
         const value = createAssignmentValue();
 
-        expect(StepAssignment.toConfig(value)).toEqual({
+        expect(StepAssignment.from(value).toConfig()).toEqual({
             strategy: "none",
             allowManualPick: false,
             rules: []
@@ -469,7 +446,7 @@ describe("assignmentToConfig: values built by the editor", () => {
             rules: [createRuleValue({ id: "r9", target: { type: "team", id: "team-1" } })]
         });
 
-        expect(StepAssignment.toConfig(value).rules).toEqual([
+        expect(StepAssignment.from(value).toConfig().rules).toEqual([
             { id: "r9", conditions: {}, target: { type: "team", id: "team-1" } }
         ]);
     });
@@ -479,15 +456,69 @@ describe("assignmentToConfig: values built by the editor", () => {
             rules: [createRuleValue({ id: "r9", target: null })]
         });
 
-        expect(StepAssignment.toConfig(value).rules).toEqual([{ id: "r9", conditions: {} }]);
+        expect(StepAssignment.from(value).toConfig().rules).toEqual([{ id: "r9", conditions: {} }]);
     });
 
     it("does not mutate the value it writes", () => {
-        const value = StepAssignment.read(FULL);
+        const value = StepAssignment.read(FULL).toValue();
         const before = JSON.stringify(value);
 
-        StepAssignment.toConfig(value);
+        StepAssignment.from(value).toConfig();
 
         expect(JSON.stringify(value)).toBe(before);
+    });
+});
+
+describe("StepAssignment accessors", () => {
+    it("exposes the strategy, the pick toggle and the rules of what it read", () => {
+        const assignment = StepAssignment.read(STORED);
+
+        expect(assignment.strategy).toBe("roundRobin");
+        expect(assignment.allowManualPick).toBe(true);
+        expect(assignment.rules.map(rule => rule.id)).toEqual(["r1", "r2"]);
+        expect(assignment.unreadRules).toEqual([]);
+    });
+
+    it("lists the entries of `rules` that were not objects with their positions", () => {
+        const assignment = StepAssignment.read({
+            strategy: "none",
+            allowManualPick: false,
+            rules: ["junk", { id: "r1", conditions: {}, target: { type: "team", id: "team-1" } }]
+        });
+
+        expect(assignment.unreadRules).toEqual([{ index: 0, value: "junk" }]);
+    });
+
+    it("hands back the value it was built from", () => {
+        const value = createAssignmentValue({ allowManualPick: true });
+
+        expect(StepAssignment.from(value).toValue()).toEqual(value);
+    });
+});
+
+describe("withEdits", () => {
+    it("replaces the strategy, the pick toggle and the rules and keeps what the editor cannot show", () => {
+        const assignment = StepAssignment.read(FULL);
+
+        const edited = assignment.withEdits({
+            strategy: "none",
+            allowManualPick: false,
+            rules: [createRuleValue({ id: "r9" })]
+        });
+        const written = edited.toConfig();
+
+        expect(written.strategy).toBe("none");
+        expect(written.allowManualPick).toBe(false);
+        expect(written.futureAssignmentKey).toEqual({ nested: [1, 2] });
+        expect((written.rules as Record<string, unknown>[]).map(rule => rule.id)).toEqual(["r9"]);
+    });
+
+    it("leaves the assignment it was called on unchanged", () => {
+        const assignment = StepAssignment.read(FULL);
+        const before = JSON.stringify(assignment.toConfig());
+
+        assignment.withEdits({ strategy: "none", allowManualPick: false, rules: [] });
+
+        expect(JSON.stringify(assignment.toConfig())).toBe(before);
     });
 });

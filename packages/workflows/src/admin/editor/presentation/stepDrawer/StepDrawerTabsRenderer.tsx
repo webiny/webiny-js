@@ -15,7 +15,7 @@ export const StepDrawerTabsRenderer = createReactiveComponent(function StepDrawe
 }: TabsNodeRendererProps) {
     const { presenter } = useFeature(StepDrawerPresenterFeature);
     const { ruleErrors, ruleIssues } = presenter.vm;
-    const ruleErrorCount = RuleIssues.countErrors(ruleErrors, ruleIssues);
+    const ruleErrorCount = RuleIssues.of(ruleIssues, ruleErrors).countErrors();
     const countTabErrors = (tab: TabsNodeRendererProps["node"]["tabs"][number]): number => {
         let count = StepDrawerLayout.countErrors(tab.layout);
         if (tab.id === PEOPLE_TAB.assignment) {

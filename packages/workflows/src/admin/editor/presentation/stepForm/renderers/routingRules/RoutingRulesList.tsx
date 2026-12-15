@@ -31,7 +31,8 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
 }: RoutingRulesListProps) {
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
     const { assignment, ruleIssues, ruleErrors } = drawer.vm;
-    const rules = RoutingRuleList.read(field.value);
+    const list = RoutingRuleList.read(field.value);
+    const rules = list.toArray();
     const readOnly = field.disabled;
     const rootRef = useRef<HTMLDivElement>(null);
     const moveRequestRef = useRef<RuleMoveRequest | null>(null);
@@ -100,8 +101,8 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
     const handleAdd = () => {
         const existingIds = rules.map(rule => rule.id);
         const rule = RoutingRuleDraft.create(assignment.stepTeamIds, existingIds);
-        const next = RoutingRuleList.add(rules, rule);
-        commit(next);
+        const next = list.add(rule);
+        commit(next.toArray());
     };
 
     const handleMove = (index: number, direction: "up" | "down") => {
@@ -109,31 +110,29 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
         if (direction === "up") {
             to = index - 1;
         }
-        const next = RoutingRuleList.move(rules, index, to);
-        if (next === rules || readOnly) {
+        const next = list.move(index, to);
+        if (next === list || readOnly) {
             moveRequestRef.current = null;
             return;
         }
         moveRequestRef.current = { ruleId: rules[index].id, direction };
-        commit(next);
+        commit(next.toArray());
     };
 
     const handleDelete = (ruleId: string) => {
         drawer.clearRuleError(ruleId);
-        const next = RoutingRuleList.remove(rules, ruleId);
-        commit(next);
+        const next = list.remove(ruleId);
+        commit(next.toArray());
     };
 
     const handleChange = (ruleId: string, patch: RulePatch) => {
-        const next = RoutingRuleList.update(rules, ruleId, patch);
-        commit(next);
+        const next = list.update(ruleId, patch);
+        commit(next.toArray());
     };
 
     const handleRemoveFolder = (ruleId: string) => {
-        const next = rules.map(rule =>
-            rule.id === ruleId ? RoutingRuleDraft.clearFolder(rule) : rule
-        );
-        commit(next);
+        const next = list.update(ruleId, { folder: null });
+        commit(next.toArray());
     };
 
     return (

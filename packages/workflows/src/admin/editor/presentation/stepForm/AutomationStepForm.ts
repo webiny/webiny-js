@@ -166,7 +166,7 @@ export class AutomationStepForm {
             cards.push({
                 id: definition.id,
                 name: definition.name,
-                description: AutomationStepForm.schemaDescription(definition.settingsSchema)
+                description: SettingsSchema.read(definition.settingsSchema).description()
             });
         }
 
@@ -180,26 +180,6 @@ export class AutomationStepForm {
         return AUTOMATION_FORM_MESSAGES.noAutomationsForModel;
     }
 
-    public static schemaDescription(schema: JsonSchema | null): string | null {
-        const record: unknown = schema;
-        if (!AutomationStepForm.isRecord(record)) {
-            return null;
-        }
-        const description = record.description;
-        if (typeof description === "string" && description !== "") {
-            return description;
-        }
-        return null;
-    }
-
-    public static hasTeamSetting(schema: JsonSchema | null): boolean {
-        return SettingsSchema.teamKeys(schema).length > 0;
-    }
-
-    public static hasUserSetting(schema: JsonSchema | null): boolean {
-        return SettingsSchema.userKeys(schema).length > 0;
-    }
-
     public static switchConfirmation(
         params: SwitchConfirmationParams
     ): SwitchAutomationConfirmationVm {
@@ -209,9 +189,5 @@ export class AutomationStepForm {
             cancelLabel: AUTOMATION_FORM_MESSAGES.switchCancel,
             confirmLabel: AUTOMATION_FORM_MESSAGES.switchConfirm
         };
-    }
-
-    private static isRecord(value: unknown): value is Record<string, unknown> {
-        return typeof value === "object" && value !== null && !Array.isArray(value);
     }
 }

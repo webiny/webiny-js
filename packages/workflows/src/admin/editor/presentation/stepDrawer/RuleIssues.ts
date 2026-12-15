@@ -4,14 +4,17 @@ import type { RuleErrorVm } from "./abstractions.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import type { RuleFieldMessages } from "../stepForm/renderers/routingRules/RuleFieldMessages.js";
 
-export interface RuleLinesParams {
-    ruleIds: string[];
-    issues: RuleIssue[];
-    errors: RuleErrorVm[];
-}
-
 export class RuleIssues {
     private static readonly PREFIX = "config.assignment.rules.";
+
+    private constructor(
+        private readonly issues: RuleIssue[],
+        private readonly errors: RuleErrorVm[]
+    ) {}
+
+    public static of(issues: RuleIssue[], errors: RuleErrorVm[]): RuleIssues {
+        return new RuleIssues(issues, errors);
+    }
 
     public static errorField(field: string): RuleIssue["field"] | null {
         if (!field.startsWith(RuleIssues.PREFIX)) {
@@ -46,12 +49,12 @@ export class RuleIssues {
         return JSON.stringify(rule.target);
     }
 
-    public static countErrors(errors: RuleErrorVm[], issues: RuleIssue[]): number {
+    public countErrors(): number {
         const keys = new Set<string>();
-        for (const error of errors) {
+        for (const error of this.errors) {
             keys.add(`${error.ruleId}:${error.field}`);
         }
-        for (const issue of issues) {
+        for (const issue of this.issues) {
             if (issue.kind === "error") {
                 keys.add(`${issue.ruleId}:${issue.field}`);
             }
@@ -59,11 +62,12 @@ export class RuleIssues {
         return keys.size;
     }
 
-    public static dropOverridden(issues: RuleIssue[], errors: RuleErrorVm[]): RuleIssue[] {
+    public withoutOverridden(): RuleIssue[] {
+        const errors = this.errors;
         if (errors.length === 0) {
-            return issues;
+            return this.issues;
         }
-        return issues.filter(issue => {
+        return this.issues.filter(issue => {
             if (issue.kind !== "error") {
                 return true;
             }
@@ -73,16 +77,16 @@ export class RuleIssues {
         });
     }
 
-    public static lines(params: RuleLinesParams): StepWarningLine[] {
+    public lines(ruleIds: string[]): StepWarningLine[] {
         const lines: StepWarningLine[] = [];
-        for (const [index, ruleId] of params.ruleIds.entries()) {
+        for (const [index, ruleId] of ruleIds.entries()) {
             const prefix = `Rule ${index + 1}: `;
-            for (const error of params.errors) {
+            for (const error of this.errors) {
                 if (error.ruleId === ruleId) {
                     lines.push({ text: `${prefix}${error.message}`, severity: "error", ruleId });
                 }
             }
-            const ruleIssues = params.issues.filter(issue => issue.ruleId === ruleId);
+            const ruleIssues = this.issues.filter(issue => issue.ruleId === ruleId);
             const ordered = [
                 ...ruleIssues.filter(issue => issue.kind === "error"),
                 ...ruleIssues.filter(issue => issue.kind === "warning")
@@ -94,12 +98,12 @@ export class RuleIssues {
         return lines;
     }
 
-    public static fieldMessages(issues: RuleIssue[], errors: RuleErrorVm[]): RuleFieldMessages {
-        const target = RuleIssues.getFieldMessage("target", issues, errors);
-        const requesterUser = RuleIssues.getFieldMessage("requesterUser", issues, errors);
-        const requesterTeam = RuleIssues.getFieldMessage("requesterTeam", issues, errors);
-        const folder = RuleIssues.getFieldMessage("folder", issues, errors);
-        const warnings = issues
+    public fieldMessages(): RuleFieldMessages {
+        const target = this.getFieldMessage("target");
+        const requesterUser = this.getFieldMessage("requesterUser");
+        const requesterTeam = this.getFieldMessage("requesterTeam");
+        const folder = this.getFieldMessage("folder");
+        const warnings = this.issues
             .filter(issue => issue.kind === "warning")
             .map(issue => issue.message);
         const hasError =
@@ -108,16 +112,14 @@ export class RuleIssues {
         return { target, requesterUser, requesterTeam, folder, hasError, warnings };
     }
 
-    private static getFieldMessage(
-        field: RuleIssue["field"],
-        issues: RuleIssue[],
-        errors: RuleErrorVm[]
-    ): string | null {
-        const serverError = errors.find(error => error.field === field);
+    private getFieldMessage(field: RuleIssue["field"]): string | null {
+        const serverError = this.errors.find(error => error.field === field);
         if (serverError !== undefined) {
             return serverError.message;
         }
-        const liveError = issues.find(issue => issue.kind === "error" && issue.field === field);
+        const liveError = this.issues.find(
+            issue => issue.kind === "error" && issue.field === field
+        );
         if (liveError !== undefined) {
             return liveError.message;
         }

@@ -1,36 +1,42 @@
-import type { JsonSchema } from "@webiny/app-admin/features/formModel/jsonSchema/JsonSchema.js";
-
 export interface MissingSetting {
     key: string;
     label: string;
 }
 
 export class SettingsSchema {
-    public static userKeys(schema: JsonSchema | null): string[] {
-        const record: unknown = schema;
-        if (!SettingsSchema.isRecord(record) || !SettingsSchema.isRecord(record.properties)) {
-            return [];
-        }
-        return Object.entries(record.properties)
-            .filter(([, property]) => SettingsSchema.isRecord(property) && property.ui === "user")
-            .map(([key]) => key);
+    private constructor(private readonly schema: Record<string, unknown> | null) {}
+
+    public static read(schema: unknown): SettingsSchema {
+        return new SettingsSchema(SettingsSchema.isRecord(schema) ? schema : null);
     }
 
-    public static teamKeys(schema: JsonSchema | null): string[] {
-        const record: unknown = schema;
-        if (!SettingsSchema.isRecord(record) || !SettingsSchema.isRecord(record.properties)) {
-            return [];
-        }
-        return Object.entries(record.properties)
-            .filter(([, property]) => SettingsSchema.isRecord(property) && property.ui === "team")
-            .map(([key]) => key);
+    public userKeys(): string[] {
+        return this.keysWithUi("user");
     }
 
-    public static missingRequired(
-        schema: unknown,
-        settings: Record<string, unknown>
-    ): MissingSetting[] {
-        if (!SettingsSchema.isRecord(schema) || !Array.isArray(schema.required)) {
+    public teamKeys(): string[] {
+        return this.keysWithUi("team");
+    }
+
+    public hasUserSetting(): boolean {
+        return this.userKeys().length > 0;
+    }
+
+    public hasTeamSetting(): boolean {
+        return this.teamKeys().length > 0;
+    }
+
+    public description(): string | null {
+        const description = this.schema?.description;
+        if (typeof description === "string" && description !== "") {
+            return description;
+        }
+        return null;
+    }
+
+    public missingRequired(settings: Record<string, unknown>): MissingSetting[] {
+        const schema = this.schema;
+        if (schema === null || !Array.isArray(schema.required)) {
             return [];
         }
         const properties = SettingsSchema.isRecord(schema.properties) ? schema.properties : {};
@@ -64,6 +70,16 @@ export class SettingsSchema {
             return Object.values(value).some(SettingsSchema.isNonEmpty);
         }
         return true;
+    }
+
+    private keysWithUi(ui: string): string[] {
+        const properties = this.schema?.properties;
+        if (!SettingsSchema.isRecord(properties)) {
+            return [];
+        }
+        return Object.entries(properties)
+            .filter(([, property]) => SettingsSchema.isRecord(property) && property.ui === ui)
+            .map(([key]) => key);
     }
 
     private static isMissing(value: unknown): boolean {

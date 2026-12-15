@@ -65,7 +65,7 @@ export class RuleReferenceIds {
             return [];
         }
         const ids: string[] = [];
-        for (const key of SettingsSchema.teamKeys(definition.settingsSchema)) {
+        for (const key of SettingsSchema.read(definition.settingsSchema).teamKeys()) {
             const value = config.settings[key];
             if (typeof value === "string" && value !== "") {
                 ids.push(value);
@@ -108,7 +108,7 @@ export class RuleReferenceIds {
         if (!definition) {
             return;
         }
-        for (const key of SettingsSchema.userKeys(definition.settingsSchema)) {
+        for (const key of SettingsSchema.read(definition.settingsSchema).userKeys()) {
             const value = config.settings[key];
             if (typeof value === "string") {
                 RuleReferenceIds.addUnique(ids.userIds, value);

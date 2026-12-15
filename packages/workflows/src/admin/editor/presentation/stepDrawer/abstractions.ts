@@ -2,7 +2,7 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { FormModel } from "@webiny/app-admin";
 import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
-import type { StepErrorTab } from "~/admin/editor/model/EditorStepDraft.js";
+import type { StepErrorTab } from "./StepDrawerLayout.js";
 import type { RuleIssue } from "~/admin/editor/model/rules/RuleIssue.js";
 import type { SwitchAutomationConfirmationVm } from "~/admin/editor/presentation/stepForm/AutomationStepForm.js";
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";

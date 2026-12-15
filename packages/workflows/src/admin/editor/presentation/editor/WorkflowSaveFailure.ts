@@ -101,7 +101,7 @@ export class WorkflowSaveFailure {
         if (ruleId === null && step !== null) {
             const config = ReviewConfig.read(step.config);
             const assignment = StepAssignment.read(config.assignment);
-            const unreadRules = assignment.unreadRules ?? [];
+            const unreadRules = assignment.unreadRules;
             const pointsAtUnread = unreadRules.some(unread => unread.index === index);
             const unreadBefore = unreadRules.filter(unread => unread.index < index).length;
             const rule = pointsAtUnread ? undefined : assignment.rules[index - unreadBefore];

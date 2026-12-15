@@ -1,4 +1,5 @@
 import { RoutingRuleDraft } from "~/admin/editor/model/rules/RoutingRuleDraft.js";
+import { toJS } from "mobx";
 import { ASSIGNMENT_STRATEGIES } from "./AssignmentStrategy.js";
 import type { AssignmentValue } from "./AssignmentValue.js";
 import type { RuleFolderValue } from "./RuleFolderValue.js";
@@ -19,6 +20,12 @@ interface ReadRules {
     unreadRules: UnreadRule[];
 }
 
+export interface AssignmentEdits {
+    strategy: RoutingStrategy | null;
+    allowManualPick: boolean;
+    rules: RuleValue[];
+}
+
 export interface DefaultAssignment {
     strategy: "none";
     allowManualPick: false;
@@ -32,7 +39,69 @@ export class StepAssignment {
 
     private static readonly KNOWN_CONDITION_KEYS = ["requesterUserId", "requesterTeamId", "folder"];
 
-    public static read(assignment: Record<string, unknown> | null): AssignmentValue {
+    private constructor(private readonly value: AssignmentValue) {}
+
+    public static read(assignment: Record<string, unknown> | null): StepAssignment {
+        return new StepAssignment(StepAssignment.parse(assignment));
+    }
+
+    public static from(value: AssignmentValue): StepAssignment {
+        return new StepAssignment(value);
+    }
+
+    public get strategy(): RoutingStrategy | null {
+        return this.value.strategy;
+    }
+
+    public get allowManualPick(): boolean {
+        return this.value.allowManualPick;
+    }
+
+    public get rules(): RuleValue[] {
+        return this.value.rules;
+    }
+
+    public get unreadRules(): UnreadRule[] {
+        return this.value.unreadRules ?? [];
+    }
+
+    public withEdits(edits: AssignmentEdits): StepAssignment {
+        const rules: RuleValue[] = toJS(edits.rules);
+        return new StepAssignment({
+            ...this.value,
+            strategy: edits.strategy,
+            allowManualPick: edits.allowManualPick,
+            rules
+        });
+    }
+
+    public toValue(): AssignmentValue {
+        return this.value;
+    }
+
+    public toConfig(): Record<string, unknown> {
+        const value = this.value;
+        const config: Record<string, unknown> = {};
+        Object.assign(config, value.preserved);
+        if (value.strategy !== null) {
+            config.strategy = value.strategy;
+        }
+        config.allowManualPick = value.allowManualPick;
+        const keepRawRules =
+            value.preserved.rules !== undefined &&
+            value.rules.length === 0 &&
+            this.unreadRules.length === 0;
+        if (!keepRawRules) {
+            config.rules = this.rulesToConfig();
+        }
+        return config;
+    }
+
+    public static initial(): DefaultAssignment {
+        return { strategy: "none", allowManualPick: false, rules: [] };
+    }
+
+    private static parse(assignment: Record<string, unknown> | null): AssignmentValue {
         if (assignment === null) {
             return { strategy: "none", allowManualPick: false, rules: [], preserved: {} };
         }
@@ -64,27 +133,6 @@ export class StepAssignment {
             value.unreadRules = read.unreadRules;
         }
         return value;
-    }
-
-    public static toConfig(value: AssignmentValue): Record<string, unknown> {
-        const config: Record<string, unknown> = {};
-        Object.assign(config, value.preserved);
-        if (value.strategy !== null) {
-            config.strategy = value.strategy;
-        }
-        config.allowManualPick = value.allowManualPick;
-        const keepRawRules =
-            value.preserved.rules !== undefined &&
-            value.rules.length === 0 &&
-            (value.unreadRules ?? []).length === 0;
-        if (!keepRawRules) {
-            config.rules = StepAssignment.rulesToConfig(value);
-        }
-        return config;
-    }
-
-    public static initial(): DefaultAssignment {
-        return { strategy: "none", allowManualPick: false, rules: [] };
     }
 
     private static isAssignmentStrategy(value: unknown): value is RoutingStrategy {
@@ -264,9 +312,9 @@ export class StepAssignment {
         return conditions;
     }
 
-    private static rulesToConfig(value: AssignmentValue): unknown[] {
-        const rules: unknown[] = value.rules.map(StepAssignment.ruleToConfig);
-        const unread = [...(value.unreadRules ?? [])].sort((a, b) => a.index - b.index);
+    private rulesToConfig(): unknown[] {
+        const rules: unknown[] = this.value.rules.map(StepAssignment.ruleToConfig);
+        const unread = [...this.unreadRules].sort((a, b) => a.index - b.index);
         for (const entry of unread) {
             const position = Math.min(entry.index, rules.length);
             rules.splice(position, 0, entry.value);

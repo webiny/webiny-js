@@ -24,7 +24,7 @@ describe("countRuleErrors", () => {
 
     describe("countRuleErrors", () => {
         it("is zero without errors", () => {
-            expect(RuleIssues.countErrors([], [])).toBe(0);
+            expect(RuleIssues.of([], []).countErrors()).toBe(0);
         });
 
         it("counts the live errors of every rule, and never a warning", () => {
@@ -34,23 +34,23 @@ describe("countRuleErrors", () => {
                 issue({ ruleId: "r-2", kind: "warning", field: "folder" })
             ];
 
-            expect(RuleIssues.countErrors([], issues)).toBe(2);
+            expect(RuleIssues.of(issues, []).countErrors()).toBe(2);
         });
 
         it("counts a server error and the live error of the same rule and field once", () => {
-            expect(RuleIssues.countErrors([serverError({})], [issue({})])).toBe(1);
+            expect(RuleIssues.of([issue({})], [serverError({})]).countErrors()).toBe(1);
         });
 
         it("counts a server error and a live error of another field of the rule apart", () => {
             const issues = [issue({ field: "requesterTeam" })];
 
-            expect(RuleIssues.countErrors([serverError({})], issues)).toBe(2);
+            expect(RuleIssues.of(issues, [serverError({})]).countErrors()).toBe(2);
         });
 
         it("counts each rule's server error", () => {
             const errors = [serverError({ ruleId: "r-1" }), serverError({ ruleId: "r-2" })];
 
-            expect(RuleIssues.countErrors(errors, [])).toBe(2);
+            expect(RuleIssues.of([], errors).countErrors()).toBe(2);
         });
     });
 });
@@ -73,7 +73,7 @@ describe("getRuleFieldMessages", () => {
 
     describe("getRuleFieldMessages", () => {
         it("has no message, no error and no warning for a clean rule", () => {
-            expect(RuleIssues.fieldMessages([], [])).toEqual({
+            expect(RuleIssues.of([], []).fieldMessages()).toEqual({
                 target: null,
                 requesterUser: null,
                 requesterTeam: null,
@@ -84,7 +84,7 @@ describe("getRuleFieldMessages", () => {
         });
 
         it("puts a live error on its field and marks the rule as holding an error", () => {
-            const messages = RuleIssues.fieldMessages([issue({})], []);
+            const messages = RuleIssues.of([issue({})], []).fieldMessages();
 
             expect(messages.target).toBe("Choose who this rule assigns to.");
             expect(messages.requesterUser).toBeNull();
@@ -92,19 +92,19 @@ describe("getRuleFieldMessages", () => {
         });
 
         it("lets a server error replace the live error of the same field instead of doubling it", () => {
-            const messages = RuleIssues.fieldMessages(
+            const messages = RuleIssues.of(
                 [issue({ message: "Ivan Horvat is no longer in the reviewing teams." })],
                 [serverError({ message: "The target user is not a member of the step's teams." })]
-            );
+            ).fieldMessages();
 
             expect(messages.target).toBe("The target user is not a member of the step's teams.");
         });
 
         it("keeps a live error of one field next to a server error of another", () => {
-            const messages = RuleIssues.fieldMessages(
+            const messages = RuleIssues.of(
                 [issue({ field: "requesterTeam", message: "The team was deleted." })],
                 [serverError({ field: "folder", message: "The folder is invalid." })]
-            );
+            ).fieldMessages();
 
             expect(messages.requesterTeam).toBe("The team was deleted.");
             expect(messages.folder).toBe("The folder is invalid.");
@@ -113,7 +113,7 @@ describe("getRuleFieldMessages", () => {
         });
 
         it("lists the warnings in order without a prefix and does not mark them as an error", () => {
-            const messages = RuleIssues.fieldMessages(
+            const messages = RuleIssues.of(
                 [
                     issue({
                         kind: "warning",
@@ -127,7 +127,7 @@ describe("getRuleFieldMessages", () => {
                     })
                 ],
                 []
-            );
+            ).fieldMessages();
 
             expect(messages.warnings).toEqual([
                 "The team was deleted.",
@@ -169,9 +169,9 @@ describe("drawerRuleLines", () => {
                 issue({ ruleId: "r-2", field: "target", message: "Other rule." })
             ];
 
-            const kept = RuleIssues.dropOverridden(issues, [
+            const kept = RuleIssues.of(issues, [
                 serverError({ ruleId: "r-1", field: "target" })
-            ]);
+            ]).withoutOverridden();
 
             expect(kept.map(item => item.message)).toEqual(["Live warning.", "Other rule."]);
         });
@@ -179,7 +179,10 @@ describe("drawerRuleLines", () => {
         it("never drops a warning, even for the same rule and field", () => {
             const warning = issue({ kind: "warning", field: "folder", message: "Folder is gone." });
 
-            const kept = RuleIssues.dropOverridden([warning], [serverError({ field: "folder" })]);
+            const kept = RuleIssues.of(
+                [warning],
+                [serverError({ field: "folder" })]
+            ).withoutOverridden();
 
             expect(kept).toEqual([warning]);
         });
@@ -187,20 +190,19 @@ describe("drawerRuleLines", () => {
         it("returns the issues as they are when there is no server error", () => {
             const issues = [issue({})];
 
-            expect(RuleIssues.dropOverridden(issues, [])).toEqual(issues);
+            expect(RuleIssues.of(issues, []).withoutOverridden()).toEqual(issues);
         });
     });
 
     describe("getRuleLines", () => {
         it("prefixes every line with the rule's position, server errors before live issues, with severity and rule id", () => {
-            const lines = RuleIssues.lines({
-                ruleIds: ["r-a", "r-b", "r-c"],
-                issues: [
+            const lines = RuleIssues.of(
+                [
                     issue({ ruleId: "r-c", message: "Third." }),
                     issue({ ruleId: "r-b", kind: "warning", message: "Second warning." })
                 ],
-                errors: [serverError({ ruleId: "r-b", message: "Second error." })]
-            });
+                [serverError({ ruleId: "r-b", message: "Second error." })]
+            ).lines(["r-a", "r-b", "r-c"]);
 
             expect(lines).toEqual([
                 { text: "Rule 2: Second error.", severity: "error", ruleId: "r-b" },
@@ -210,14 +212,13 @@ describe("drawerRuleLines", () => {
         });
 
         it("puts a rule's errors before its warnings, whatever the order of the issues", () => {
-            const lines = RuleIssues.lines({
-                ruleIds: ["r-1"],
-                issues: [
+            const lines = RuleIssues.of(
+                [
                     issue({ kind: "warning", field: "folder", message: "Folder gone." }),
                     issue({ kind: "error", field: "target", message: "Target gone." })
                 ],
-                errors: []
-            });
+                []
+            ).lines(["r-1"]);
 
             expect(lines.map(line => line.text)).toEqual([
                 "Rule 1: Target gone.",
@@ -226,14 +227,13 @@ describe("drawerRuleLines", () => {
         });
 
         it("skips a rule that is not in the list and gives nothing for no rules", () => {
-            expect(
-                RuleIssues.lines({
-                    ruleIds: ["r-a"],
-                    issues: [issue({ ruleId: "r-gone" })],
-                    errors: [serverError({ ruleId: "r-gone" })]
-                })
-            ).toEqual([]);
-            expect(RuleIssues.lines({ ruleIds: [], issues: [], errors: [] })).toEqual([]);
+            const gone = RuleIssues.of(
+                [issue({ ruleId: "r-gone" })],
+                [serverError({ ruleId: "r-gone" })]
+            );
+
+            expect(gone.lines(["r-a"])).toEqual([]);
+            expect(RuleIssues.of([], []).lines([])).toEqual([]);
         });
     });
 });

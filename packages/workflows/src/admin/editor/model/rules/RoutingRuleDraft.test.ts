@@ -3,6 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { RoutingRuleDraft } from "./RoutingRuleDraft.js";
+import { StepAssignment } from "../assignment/StepAssignment.js";
 import { afterEach } from "vitest";
 import { vi } from "vitest";
 import { createReferenceLabel } from "~/admin/editor/testing/ruleFixtures.js";
@@ -96,7 +97,7 @@ describe("describeRule: the design's summary", () => {
             target: { type: "user", id: "user-iv" }
         });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe(
             "If requester is in Marketing and content is in /Campaigns (incl. subfolders) → Ivan Horvat"
         );
     });
@@ -104,7 +105,7 @@ describe("describeRule: the design's summary", () => {
     it("says Always for a rule without conditions and names a team pool target", () => {
         const rule = createRuleValue({ target: { type: "team", id: "team-l" } });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe("Always → Legal team pool");
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe("Always → Legal team pool");
     });
 
     it("joins the three conditions in the order requester, team, folder", () => {
@@ -115,13 +116,13 @@ describe("describeRule: the design's summary", () => {
             target: { type: "team", id: "team-l" }
         });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe(
             "If requester is Ivan Horvat and requester is in Marketing and content is in /Campaigns → Legal team pool"
         );
     });
 
     it("says (no target) for a rule without a target", () => {
-        expect(RoutingRuleDraft.describe(createRuleValue({ target: null }), references)).toBe(
+        expect(RoutingRuleDraft.from(createRuleValue({ target: null })).describe(references)).toBe(
             "Always → (no target)"
         );
     });
@@ -136,10 +137,10 @@ describe("describeRule: the design's summary", () => {
             target: { type: "team", id: "team-l" }
         });
 
-        expect(RoutingRuleDraft.describe(deleted, references)).toBe(
+        expect(RoutingRuleDraft.from(deleted).describe(references)).toBe(
             "If content is in a deleted folder → Legal team pool"
         );
-        expect(RoutingRuleDraft.describe(restricted, references)).toBe(
+        expect(RoutingRuleDraft.from(restricted).describe(references)).toBe(
             "If content is in a restricted folder (incl. subfolders) → Legal team pool"
         );
     });
@@ -151,7 +152,7 @@ describe("describeRule: the design's summary", () => {
             target: { type: "user", id: "user-gone" }
         });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe(
             "If requester is Deleted user and requester is in Deleted team → Deleted user"
         );
     });
@@ -162,7 +163,7 @@ describe("describeRule: the design's summary", () => {
             target: { type: "user", id: "user-new" }
         });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe(
             "If requester is Unknown item → Unknown item"
         );
     });
@@ -175,7 +176,7 @@ describe("describeRule: a folder that is not resolved", () => {
             target: { type: "team", id: "team-l" }
         });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe(
             "If content is in Unknown item → Legal team pool"
         );
     });
@@ -189,7 +190,7 @@ describe("describeRule: conditions the editor cannot show", () => {
             preserved: { conditions: { modelId: "article" } }
         });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe(
             "If requester is in Marketing and other conditions → Ivan Horvat"
         );
     });
@@ -200,7 +201,7 @@ describe("describeRule: conditions the editor cannot show", () => {
             preserved: { conditions: { modelId: "article" } }
         });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe(
             "If other conditions match → Legal team pool"
         );
     });
@@ -211,7 +212,7 @@ describe("describeRule: conditions the editor cannot show", () => {
             preserved: { futureRuleKey: true }
         });
 
-        expect(RoutingRuleDraft.describe(rule, references)).toBe("Always → Legal team pool");
+        expect(RoutingRuleDraft.from(rule).describe(references)).toBe("Always → Legal team pool");
     });
 });
 
@@ -231,16 +232,18 @@ describe("describeRule: a target outside the reviewing teams", () => {
     it("marks a person who is no longer in the reviewing teams, as the design does", () => {
         const rule = createRuleValue({ target: { type: "user", id: "user-mb" } });
 
-        expect(RoutingRuleDraft.describe(rule, withTeams, ["team-m"])).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(withTeams, ["team-m"])).toBe(
             "Always → Marko Babić (not in reviewing teams)"
         );
-        expect(RoutingRuleDraft.describe(rule, withTeams, ["team-l"])).toBe("Always → Marko Babić");
+        expect(RoutingRuleDraft.from(rule).describe(withTeams, ["team-l"])).toBe(
+            "Always → Marko Babić"
+        );
     });
 
     it("marks a team pool outside the reviewing teams", () => {
         const rule = createRuleValue({ target: { type: "team", id: "team-l" } });
 
-        expect(RoutingRuleDraft.describe(rule, withTeams, ["team-m"])).toBe(
+        expect(RoutingRuleDraft.from(rule).describe(withTeams, ["team-m"])).toBe(
             "Always → Legal team pool (not in reviewing teams)"
         );
     });
@@ -248,7 +251,7 @@ describe("describeRule: a target outside the reviewing teams", () => {
     it("does not mark anything without the step's teams", () => {
         const rule = createRuleValue({ target: { type: "user", id: "user-mb" } });
 
-        expect(RoutingRuleDraft.describe(rule, withTeams)).toBe("Always → Marko Babić");
+        expect(RoutingRuleDraft.from(rule).describe(withTeams)).toBe("Always → Marko Babić");
     });
 });
 
@@ -323,5 +326,31 @@ describe("isTargetOutsideTeams", () => {
                 teamReferences
             )
         ).toBe(false);
+    });
+});
+
+describe("hasPreservedConditions", () => {
+    it("is true when a condition the editor cannot show is preserved", () => {
+        const rule = createRuleValue({ preserved: { conditions: { modelId: "article" } } });
+
+        expect(RoutingRuleDraft.from(rule).hasPreservedConditions()).toBe(true);
+    });
+
+    it("is true when the stored conditions were not an object", () => {
+        const read = StepAssignment.read({
+            rules: [{ id: "r1", conditions: "everyone", target: { type: "team", id: "t" } }]
+        });
+
+        expect(RoutingRuleDraft.from(read.rules[0]).hasPreservedConditions()).toBe(true);
+    });
+
+    it("is false for no preserved keys, for preserved rule keys only and for an empty conditions record", () => {
+        const plain = createRuleValue();
+        const ruleKeysOnly = createRuleValue({ preserved: { futureRuleKey: 1 } });
+        const emptyConditions = createRuleValue({ preserved: { conditions: {} } });
+
+        expect(RoutingRuleDraft.from(plain).hasPreservedConditions()).toBe(false);
+        expect(RoutingRuleDraft.from(ruleKeysOnly).hasPreservedConditions()).toBe(false);
+        expect(RoutingRuleDraft.from(emptyConditions).hasPreservedConditions()).toBe(false);
     });
 });

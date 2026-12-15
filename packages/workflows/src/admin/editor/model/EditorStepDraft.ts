@@ -17,7 +17,6 @@ import type { StepWarningLine } from "./StepWarningLine.js";
 import { TEAMS_OFF_STEP_MESSAGE } from "./teamsOffMessage.js";
 import { createJsonSchemaValidator } from "@webiny/app-admin/features/formModel/jsonSchema/createJsonSchemaValidator.js";
 import { SettingsSchema } from "./SettingsSchema.js";
-import type { StepFieldError } from "./StepFieldError.js";
 import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 import { StepColourRules } from "~/admin/editor/domain/StepColourRules.js";
 import type { NotificationTransport } from "~/admin/editor/domain/types.js";
@@ -34,8 +33,6 @@ export interface AutomationWarnings {
     settingsWarning: string | null;
 }
 
-export type StepErrorTab = "general" | "assignment";
-
 export interface NewStepParams {
     id: string;
     type: string;
@@ -45,24 +42,6 @@ export interface NewStepParams {
 export class EditorStepDraft {
     private static readonly LICENCE_WARNING =
         "AI Power-Ups licence missing. This step fails when reached and can be restarted once the licence is back.";
-
-    private static readonly GENERAL_FIELDS = new Set([
-        "title",
-        "color",
-        "notifications",
-        "config.teams",
-        "config.automationId",
-        "config.instructions",
-        "config.model",
-        "config.tools"
-    ]);
-
-    private static readonly ASSIGNMENT_FIELDS = new Set([
-        "config.assignment.strategy",
-        "config.assignment.allowManualPick"
-    ]);
-
-    private static readonly RULES_FIELD = "config.assignment.rules";
 
     private static readonly UNKNOWN_ITEM = "Unknown item";
 
@@ -74,9 +53,16 @@ export class EditorStepDraft {
 
     private static readonly EMAIL_TRANSPORT_ID = "e-mail";
 
-    public static toInput(step: EditorStep): EditorStepInput {
+    private constructor(private readonly step: EditorStep) {}
+
+    public static from(step: EditorStep): EditorStepDraft {
+        return new EditorStepDraft(step);
+    }
+
+    public toInput(): EditorStepInput {
+        const step = this.step;
         const notifications = step.notificationIds.map(id => ({ id }));
-        const config = EditorStepDraft.toStepConfig(step);
+        const config = this.toStepConfig();
 
         return {
             id: step.id,
@@ -89,42 +75,45 @@ export class EditorStepDraft {
         };
     }
 
-    public static summary(step: EditorStep, context: StepContext): string {
+    public summary(context: StepContext): string {
+        const step = this.step;
         if (step.type === REVIEW_STEP_TYPE) {
-            return EditorStepDraft.getReviewSummary(step, context);
+            return this.getReviewSummary(context);
         }
         if (step.type === AUTOMATION_STEP_TYPE) {
-            return EditorStepDraft.getAutomationSummary(step, context);
+            return this.getAutomationSummary(context);
         }
         if (step.type === AI_STEP_TYPE) {
-            return EditorStepDraft.getAiSummary(step, context);
+            return this.getAiSummary(context);
         }
         return "";
     }
 
-    public static details(step: EditorStep, context: StepContext): StepDetailRow[] {
+    public details(context: StepContext): StepDetailRow[] {
+        const step = this.step;
         if (step.type === REVIEW_STEP_TYPE) {
-            return EditorStepDraft.getReviewDetails(step, context);
+            return this.getReviewDetails(context);
         }
         if (step.type === AUTOMATION_STEP_TYPE) {
-            return EditorStepDraft.getAutomationDetails(step, context);
+            return this.getAutomationDetails(context);
         }
         if (step.type === AI_STEP_TYPE) {
-            return EditorStepDraft.getAiDetails(step, context);
+            return this.getAiDetails(context);
         }
         return [];
     }
 
-    public static warnings(step: EditorStep, context: StepContext): StepWarningLine[] {
+    public warnings(context: StepContext): StepWarningLine[] {
+        const step = this.step;
         if (step.type === REVIEW_STEP_TYPE) {
-            return EditorStepDraft.getReviewWarnings(step, context);
+            return this.getReviewWarnings(context);
         }
         if (step.type === AUTOMATION_STEP_TYPE) {
-            const texts = EditorStepDraft.getAutomationStepWarnings(step, context);
+            const texts = this.getAutomationStepWarnings(context);
             return EditorStepDraft.toWarningLines(texts);
         }
         if (step.type === AI_STEP_TYPE) {
-            const texts = EditorStepDraft.getAiWarnings(step, context);
+            const texts = this.getAiWarnings(context);
             return EditorStepDraft.toWarningLines(texts);
         }
         return [];
@@ -157,26 +146,32 @@ export class EditorStepDraft {
         return warnings;
     }
 
-    public static errorTab(errors: StepFieldError[]): StepErrorTab | null {
-        for (const error of errors) {
-            const tab = EditorStepDraft.getTab(error.field);
-            if (tab !== null) {
-                return tab;
-            }
+    public ruleIds(): string[] {
+        if (this.step.type !== REVIEW_STEP_TYPE) {
+            return [];
         }
-        return null;
+        const assignment = ReviewConfig.read(this.step.config).assignment;
+        if (assignment === null || !Array.isArray(assignment.rules)) {
+            return [];
+        }
+        const ids: string[] = [];
+        for (const rule of assignment.rules) {
+            const id = EditorStepDraft.isRecord(rule) ? rule.id : undefined;
+            ids.push(typeof id === "string" ? id : "");
+        }
+        return ids;
     }
 
-    private static teamNames(step: EditorStep, context: StepContext): string[] {
-        const config = ReviewConfig.read(step.config);
+    private teamNames(context: StepContext): string[] {
+        const config = ReviewConfig.read(this.step.config);
         return config.teams.map(id => {
             const team = context.teams.find(item => item.id === id);
             return team ? team.name : EditorStepDraft.UNKNOWN_ITEM;
         });
     }
 
-    private static assignmentSummary(step: EditorStep): string {
-        const config = ReviewConfig.read(step.config);
+    private assignmentSummary(): string {
+        const config = ReviewConfig.read(this.step.config);
         const assignment = StepAssignment.read(config.assignment);
         const parts: string[] = [];
         if (assignment.strategy !== null) {
@@ -210,34 +205,34 @@ export class EditorStepDraft {
         };
     }
 
-    private static toStepConfig(step: EditorStep): unknown {
-        if (step.type === REVIEW_STEP_TYPE) {
-            const config = ReviewConfig.read(step.config);
+    private toStepConfig(): unknown {
+        if (this.step.type === REVIEW_STEP_TYPE) {
+            const config = ReviewConfig.read(this.step.config);
             const assignment = config.assignment ?? StepAssignment.initial();
             return { teams: config.teams, assignment };
         }
-        if (step.type === AUTOMATION_STEP_TYPE) {
-            const config = AutomationConfig.read(step.config);
+        if (this.step.type === AUTOMATION_STEP_TYPE) {
+            const config = AutomationConfig.read(this.step.config);
             return { automationId: config.automationId, settings: config.settings };
         }
-        if (step.type === AI_STEP_TYPE) {
-            const config = AiConfig.read(step.config);
+        if (this.step.type === AI_STEP_TYPE) {
+            const config = AiConfig.read(this.step.config);
             return { instructions: config.instructions, model: config.model, tools: config.tools };
         }
-        return step.config;
+        return this.step.config;
     }
 
-    private static getReviewSummary(step: EditorStep, context: StepContext): string {
+    private getReviewSummary(context: StepContext): string {
         if (!context.reviewAvailable) {
             return "";
         }
-        const config = ReviewConfig.read(step.config);
+        const config = ReviewConfig.read(this.step.config);
         if (config.teams.length === 0) {
             return "";
         }
 
-        const parts = [EditorStepDraft.teamNames(step, context).join(" + ")];
-        const assignment = EditorStepDraft.assignmentSummary(step);
+        const parts = [this.teamNames(context).join(" + ")];
+        const assignment = this.assignmentSummary();
         if (assignment !== "") {
             parts.push(assignment);
         }
@@ -245,8 +240,8 @@ export class EditorStepDraft {
         return parts.join(" · ");
     }
 
-    private static getAutomationSummary(step: EditorStep, context: StepContext): string {
-        const config = AutomationConfig.read(step.config);
+    private getAutomationSummary(context: StepContext): string {
+        const config = AutomationConfig.read(this.step.config);
         const definition = context.automations.find(item => item.id === config.automationId);
         return definition ? definition.name : config.automationId;
     }
@@ -260,8 +255,8 @@ export class EditorStepDraft {
         });
     }
 
-    private static getAiSummary(step: EditorStep, context: StepContext): string {
-        const config = AiConfig.read(step.config);
+    private getAiSummary(context: StepContext): string {
+        const config = AiConfig.read(this.step.config);
         const count = config.tools.length;
         const tools = `${count} ${count === 1 ? "tool" : "tools"}`;
         const changes = EditorStepDraft.anyToolChangesContent(config.tools, context.aiTools);
@@ -279,18 +274,18 @@ export class EditorStepDraft {
         return `${name} · ${tools}${suffix}`;
     }
 
-    private static getReviewDetails(step: EditorStep, context: StepContext): StepDetailRow[] {
+    private getReviewDetails(context: StepContext): StepDetailRow[] {
         if (!context.reviewAvailable) {
             return [];
         }
-        const config = ReviewConfig.read(step.config);
+        const config = ReviewConfig.read(this.step.config);
         if (config.teams.length === 0) {
             return [];
         }
         const rows: StepDetailRow[] = [
-            { label: "Reviewing teams", value: EditorStepDraft.teamNames(step, context).join(", ") }
+            { label: "Reviewing teams", value: this.teamNames(context).join(", ") }
         ];
-        const assignment = EditorStepDraft.assignmentSummary(step);
+        const assignment = this.assignmentSummary();
         if (assignment !== "") {
             rows.push({ label: "Assignment", value: assignment });
         }
@@ -330,8 +325,8 @@ export class EditorStepDraft {
         return { label: typeof title === "string" && title !== "" ? title : key, value };
     }
 
-    private static getAutomationDetails(step: EditorStep, context: StepContext): StepDetailRow[] {
-        const config = AutomationConfig.read(step.config);
+    private getAutomationDetails(context: StepContext): StepDetailRow[] {
+        const config = AutomationConfig.read(this.step.config);
         const definition = context.automations.find(item => item.id === config.automationId);
         const rows: StepDetailRow[] = [
             { label: "Automation", value: definition ? definition.name : config.automationId }
@@ -343,8 +338,8 @@ export class EditorStepDraft {
         return rows;
     }
 
-    private static getAiDetails(step: EditorStep, context: StepContext): StepDetailRow[] {
-        const config = AiConfig.read(step.config);
+    private getAiDetails(context: StepContext): StepDetailRow[] {
+        const config = AiConfig.read(this.step.config);
         const rows: StepDetailRow[] = [];
         if (config.model !== "") {
             const models = context.aiModels;
@@ -372,15 +367,15 @@ export class EditorStepDraft {
         });
     }
 
-    private static getReviewWarnings(step: EditorStep, context: StepContext): StepWarningLine[] {
+    private getReviewWarnings(context: StepContext): StepWarningLine[] {
         if (!context.reviewAvailable) {
             return [{ text: TEAMS_OFF_STEP_MESSAGE, severity: "warning" }];
         }
 
-        const config = ReviewConfig.read(step.config);
+        const config = ReviewConfig.read(this.step.config);
 
         const assignment = StepAssignment.read(config.assignment);
-        const issues = RoutingRuleList.issues(assignment.rules, {
+        const issues = RoutingRuleList.from(assignment.rules).issues({
             stepTeamIds: config.teams,
             references: context.references
         });
@@ -406,11 +401,11 @@ export class EditorStepDraft {
         return lines;
     }
 
-    private static getAutomationStepWarnings(step: EditorStep, context: StepContext): string[] {
+    private getAutomationStepWarnings(context: StepContext): string[] {
         if (!context.automationsLoaded) {
             return [];
         }
-        const current = AutomationConfig.read(step.config);
+        const current = AutomationConfig.read(this.step.config);
         let baseline: ReturnType<typeof AutomationConfig.read> | null = null;
         if (context.baselineStep !== null) {
             baseline = AutomationConfig.read(context.baselineStep.config);
@@ -430,11 +425,11 @@ export class EditorStepDraft {
         );
     }
 
-    private static getAiWarnings(step: EditorStep, context: StepContext): string[] {
+    private getAiWarnings(context: StepContext): string[] {
         if (!context.aiEditable) {
             return [EditorStepDraft.LICENCE_WARNING];
         }
-        const config = AiConfig.read(step.config);
+        const config = AiConfig.read(this.step.config);
         const models = context.aiModels;
         if (config.model === "" || models === null || models.length === 0) {
             return [];
@@ -447,21 +442,8 @@ export class EditorStepDraft {
         ];
     }
 
-    private static getTab(field: string): StepErrorTab | null {
-        if (
-            EditorStepDraft.ASSIGNMENT_FIELDS.has(field) ||
-            field === EditorStepDraft.RULES_FIELD ||
-            field.startsWith(`${EditorStepDraft.RULES_FIELD}.`)
-        ) {
-            return "assignment";
-        }
-        if (EditorStepDraft.GENERAL_FIELDS.has(field)) {
-            return "general";
-        }
-        if (field.startsWith("config.teams.") || field.startsWith("config.settings.")) {
-            return "general";
-        }
-        return null;
+    private static isRecord(value: unknown): value is Record<string, unknown> {
+        return typeof value === "object" && value !== null && !Array.isArray(value);
     }
 
     private static createConfig(type: string): unknown {

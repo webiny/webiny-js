@@ -2,6 +2,9 @@ import type { IFieldVM } from "@webiny/app-admin";
 import type { LayoutNodeVM } from "@webiny/app-admin";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import type { FormModel } from "@webiny/app-admin";
+import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
+
+export type StepErrorTab = "general" | "assignment";
 
 interface ObjectFieldItemLike {
     fields: IFieldVM[];
@@ -32,6 +35,22 @@ export class StepDrawerLayout {
     };
 
     private static readonly STEP_FIELDS = new Set(["title", "color", "notifications"]);
+
+    private static readonly GENERAL_FIELDS = new Set([
+        "title",
+        "color",
+        "notifications",
+        "config.teams",
+        "config.automationId",
+        "config.instructions",
+        "config.model",
+        "config.tools"
+    ]);
+
+    private static readonly ASSIGNMENT_FIELDS = new Set([
+        "config.assignment.strategy",
+        "config.assignment.allowManualPick"
+    ]);
 
     public static countErrors(layout: LayoutNodeVM[]): number {
         let count = 0;
@@ -87,6 +106,36 @@ export class StepDrawerLayout {
             return "assignment.rules";
         }
         return StepDrawerLayout.CONFIG_FIELDS[field] ?? null;
+    }
+
+    public static errorTab(errors: StepFieldError[]): StepErrorTab | null {
+        for (const error of errors) {
+            const tab = StepDrawerLayout.getTab(error.field);
+            if (tab !== null) {
+                return tab;
+            }
+        }
+        return null;
+    }
+
+    private static getTab(field: string): StepErrorTab | null {
+        if (
+            StepDrawerLayout.ASSIGNMENT_FIELDS.has(field) ||
+            field === StepDrawerLayout.RULES_FIELD ||
+            field.startsWith(`${StepDrawerLayout.RULES_FIELD}.`)
+        ) {
+            return "assignment";
+        }
+        if (StepDrawerLayout.GENERAL_FIELDS.has(field)) {
+            return "general";
+        }
+        if (
+            field.startsWith(StepDrawerLayout.TEAMS_PREFIX) ||
+            field.startsWith(StepDrawerLayout.SETTINGS_PREFIX)
+        ) {
+            return "general";
+        }
+        return null;
     }
 
     private static countFieldErrors(field: ObjectFieldLike): number {

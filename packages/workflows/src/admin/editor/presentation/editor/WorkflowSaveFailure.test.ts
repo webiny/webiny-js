@@ -6,12 +6,9 @@ import { it } from "vitest";
 import type { DomainErrorData } from "@webiny/feature/admin";
 import { WorkflowSaveFailure } from "./WorkflowSaveFailure.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
-import { createAiStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
 import { createRoutingStep } from "~/admin/editor/testing/routingStepFixtures.js";
 import { createStoredRule } from "~/admin/editor/testing/routingStepFixtures.js";
-import { EditorStepDraft } from "~/admin/editor/model/EditorStepDraft.js";
-import { RoutingRuleList } from "~/admin/editor/model/rules/RoutingRuleList.js";
 import { RuleIssues } from "~/admin/editor/presentation/stepDrawer/RuleIssues.js";
 import type { ValidationFailure } from "./WorkflowSaveFailure.js";
 
@@ -429,57 +426,6 @@ describe("getRuleErrorsFromSave", () => {
     });
 });
 
-describe("getStepErrorTab", () => {
-    const error = (field: string) => {
-        return { field, message: "Wrong.", ruleId: null };
-    };
-
-    it("sends rule and assignment fields to the Assignment tab", () => {
-        expect(EditorStepDraft.errorTab([error("config.assignment.rules.target")])).toBe(
-            "assignment"
-        );
-        expect(EditorStepDraft.errorTab([error("config.assignment.strategy")])).toBe("assignment");
-        expect(EditorStepDraft.errorTab([error("config.assignment.allowManualPick")])).toBe(
-            "assignment"
-        );
-    });
-
-    it("sends the other fields that have a form field to the General tab", () => {
-        for (const field of [
-            "title",
-            "color",
-            "notifications",
-            "config.teams",
-            "config.teams.0",
-            "config.automationId",
-            "config.settings.url",
-            "config.instructions",
-            "config.model",
-            "config.tools"
-        ]) {
-            expect(EditorStepDraft.errorTab([error(field)])).toBe("general");
-        }
-    });
-
-    it("names no tab for an error shown at the top and for no error", () => {
-        expect(EditorStepDraft.errorTab([error("")])).toBeNull();
-        expect(EditorStepDraft.errorTab([error("id")])).toBeNull();
-        expect(EditorStepDraft.errorTab([error("config.settings")])).toBeNull();
-        expect(EditorStepDraft.errorTab([error("config.assignment")])).toBeNull();
-        expect(EditorStepDraft.errorTab([error("config.assignment.somethingElse")])).toBeNull();
-        expect(EditorStepDraft.errorTab([])).toBeNull();
-    });
-
-    it("takes the tab of the first error that has one", () => {
-        expect(EditorStepDraft.errorTab([error(""), error("config.assignment.rules.target")])).toBe(
-            "assignment"
-        );
-        expect(
-            EditorStepDraft.errorTab([error("title"), error("config.assignment.rules.target")])
-        ).toBe("general");
-    });
-});
-
 describe("getRuleErrorField", () => {
     it("names the rule field of a normalised path", () => {
         expect(RuleIssues.errorField("config.assignment.rules.target")).toBe("target");
@@ -505,18 +451,5 @@ describe("getRuleErrorField", () => {
         expect(RuleIssues.errorField("config.assignment.rules.id")).toBeNull();
         expect(RuleIssues.errorField("config.assignment.rules.conditions.modelId")).toBeNull();
         expect(RuleIssues.errorField("title")).toBeNull();
-    });
-});
-
-describe("getStepRuleIds", () => {
-    it("lists the stored rule ids in order, one entry per rule", () => {
-        expect(RoutingRuleList.ruleIds(step())).toEqual(["r-a", "r-b", "r-c"]);
-    });
-
-    it("keeps the positions of rules without an id and is empty for other steps", () => {
-        const odd = createRoutingStep([createStoredRule({ id: "r-a" }), { target: null }]);
-
-        expect(RoutingRuleList.ruleIds(odd)).toEqual(["r-a", ""]);
-        expect(RoutingRuleList.ruleIds(createAiStep())).toEqual([]);
     });
 });

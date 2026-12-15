@@ -190,7 +190,7 @@ describe("RuleCard: summary", () => {
         renderCard(createProps({ rule }), createKit({ references }));
 
         expect(screen.getByTestId("rule-summary").textContent).toBe(
-            RoutingRuleDraft.describe(rule, references)
+            RoutingRuleDraft.from(rule).describe(references)
         );
         expect(screen.getByTestId("rule-summary").textContent).toContain("Marketing");
     });
