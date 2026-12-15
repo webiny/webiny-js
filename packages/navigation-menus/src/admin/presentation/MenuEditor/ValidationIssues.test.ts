@@ -1,8 +1,8 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import type { GatewayValidationIssue } from "./mapValidationIssues.js";
-import { mapValidationIssues } from "./mapValidationIssues.js";
+import type { GatewayValidationIssue } from "./ValidationIssues.js";
+import { ValidationIssues } from "./ValidationIssues.js";
 
 const issue = (path: string, message: string, nodeId?: string): GatewayValidationIssue => {
     const result: GatewayValidationIssue = { path, code: "invalid", message };
@@ -12,9 +12,9 @@ const issue = (path: string, message: string, nodeId?: string): GatewayValidatio
     return result;
 };
 
-describe("mapValidationIssues", () => {
+describe("ValidationIssues.map", () => {
     it("maps the menu title and settings issues to the menu bucket", () => {
-        const mapped = mapValidationIssues([
+        const mapped = ValidationIssues.map([
             issue("title", "The menu needs a title."),
             issue("title", "A second title message."),
             issue("settings.baseUrl", "Base URL is invalid."),
@@ -34,7 +34,7 @@ describe("mapValidationIssues", () => {
     });
 
     it("keeps a settings issue without a key and other paths general", () => {
-        const mapped = mapValidationIssues([
+        const mapped = ValidationIssues.map([
             issue("settings", "Settings are invalid."),
             issue("tree", "Too many nodes.")
         ]);
@@ -44,7 +44,7 @@ describe("mapValidationIssues", () => {
     });
 
     it("maps a node override issue to the node's overrides by override key", () => {
-        const mapped = mapValidationIssues([
+        const mapped = ValidationIssues.map([
             issue("nodes.n1.overrides.entryUrlTemplate", "Template is invalid."),
             issue("nodes.n1.overrides.entryUrlTemplate", "A second message.", "n1"),
             issue("nodes.n1.title", "Title is required.", "n1")
@@ -63,7 +63,9 @@ describe("mapValidationIssues", () => {
     });
 
     it("keeps an overrides issue without a key on the node's other issues", () => {
-        const mapped = mapValidationIssues([issue("nodes.n1.overrides", "Overrides are invalid.")]);
+        const mapped = ValidationIssues.map([
+            issue("nodes.n1.overrides", "Overrides are invalid.")
+        ]);
 
         expect(mapped.byNode.n1.other).toEqual(["Overrides are invalid."]);
         expect(mapped.byNode.n1.overrides).toEqual({});

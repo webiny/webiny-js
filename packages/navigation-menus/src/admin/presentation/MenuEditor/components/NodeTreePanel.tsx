@@ -20,6 +20,7 @@ import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
+import { ListUsageText } from "../NodeTree/ListUsageText.js";
 import { TreeDrop } from "../NodeTree/TreeDrop.js";
 import { CopySelectionBar } from "./CopySelectionBar.js";
 import { CopyTreeFilterBar } from "./CopyTreeFilterBar.js";
@@ -40,8 +41,6 @@ type Row = NodeDto<EditorTreeRowData>;
 export interface NodeTreePanelProps {
     presenter: MenuEditorPresenter.Interface;
 }
-
-const listUsageText = (count: number, max: number): string => `${count} of ${max} in this menu`;
 
 /**
  * The content of the editor's left panel: header, validation
@@ -190,7 +189,7 @@ export const NodeTreePanel = createReactiveComponent(({ presenter }: NodeTreePan
                     <ProgressBar
                         value={vm.listNodeCount}
                         max={MAX_LIST_NODES}
-                        getValueLabel={listUsageText}
+                        getValueLabel={ListUsageText.of}
                         valuePosition={"end"}
                     />
                 </div>

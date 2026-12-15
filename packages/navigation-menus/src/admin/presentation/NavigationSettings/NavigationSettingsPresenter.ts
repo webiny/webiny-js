@@ -242,7 +242,7 @@ class NavigationSettingsPresenterImpl implements Abstraction.Interface {
             language: SettingsScopeId.languageCode(this.selectedScopeId),
             values: draft.values(this.selectedScopeId)
         };
-        const global = this.globalLevel(draft);
+        const global = draft.globalLevel();
         const resolved = SettingsLevelChain.from([own, global]).resolve(this.cascadeKeys(key));
         const value = resolved ? resolved.value : this.registry.emptyValue(key);
         draft.set(this.selectedScopeId, key, value);
@@ -524,14 +524,6 @@ class NavigationSettingsPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    private globalLevel(draft: SettingsDraft): SettingsLevelValues {
-        return {
-            level: "global",
-            language: null,
-            values: draft.values(SettingsScopeId.GLOBAL)
-        };
-    }
-
     private languageName(code: string): string {
         return this.languages?.find(language => language.code === code)?.name ?? code;
     }
@@ -591,7 +583,7 @@ class NavigationSettingsPresenterImpl implements Abstraction.Interface {
             return [];
         }
         const scope = this.selectedScope();
-        const inherited = scope.level === "language" ? [this.globalLevel(draft)] : [];
+        const inherited = scope.level === "language" ? [draft.globalLevel()] : [];
         return SettingsSections.from({
             scope,
             fields: state.fields,

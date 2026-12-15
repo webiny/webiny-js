@@ -33,7 +33,7 @@ export class CodeChangedText {
         for (const item of PART_LABELS) {
             const change = this.changes.changes.find(entry => entry.part === item.part);
             if (change) {
-                lines.push(this.partLine(item, change));
+                lines.push(CodeChangedText.partLine(item, change));
             }
         }
         const { outdatedMenus, builtMenus } = this.changes;
@@ -50,7 +50,7 @@ export class CodeChangedText {
         return `Rebuild all ${this.changes.outdatedMenus} menus`;
     }
 
-    private partLine(item: PartLabel, change: CodeChangePart): string {
+    private static partLine(item: PartLabel, change: CodeChangePart): string {
         if (!item.withNames || change.names.length === 0) {
             return item.label;
         }

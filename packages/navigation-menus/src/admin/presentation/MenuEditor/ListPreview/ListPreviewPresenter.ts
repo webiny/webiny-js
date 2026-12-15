@@ -13,7 +13,7 @@ import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions/index.js";
 import type { EditorHost } from "../EditorHost.js";
 import { PREVIEW_ROWS } from "../GeneratedRows/abstractions.js";
-import { mapValidationIssues } from "../mapValidationIssues.js";
+import { ValidationIssues } from "../ValidationIssues.js";
 import { ListPreviewPresenter as Abstraction } from "./abstractions.js";
 import type { ListPreviewNotReady } from "./abstractions.js";
 import type { ListPreviewRow } from "./abstractions.js";
@@ -436,7 +436,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
     /** The messages of issues that map to no field. */
     private static generalIssuesOf(nodeId: string, issues: ListNodePreviewIssue[]): string[] {
         const withNode = issues.map(item => ({ ...item, nodeId }));
-        const mapped = mapValidationIssues(withNode);
+        const mapped = ValidationIssues.map(withNode);
         return mapped.byNode[nodeId]?.other ?? [];
     }
 

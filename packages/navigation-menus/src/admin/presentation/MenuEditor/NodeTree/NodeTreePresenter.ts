@@ -12,7 +12,7 @@ import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.j
 import type { ListPreviewState } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
 import type { MoveDirection } from "../abstractions.js";
-import { createNodeKinds } from "../editorNodeKinds.js";
+import { EditorNodeKindResolver } from "../EditorNodeKindResolver.js";
 import { ListPreviewStates } from "../GeneratedRows/ListPreviewStates.js";
 import { RowFlags } from "../RowFlags.js";
 import { NodeSearch } from "../NodeSearch.js";
@@ -214,7 +214,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
     }
 
     private get kinds(): NodeKindResolver {
-        return createNodeKinds(this.editor.vm.nodeTypes);
+        return EditorNodeKindResolver.of(this.editor.vm.nodeTypes);
     }
 
     private get previewStates(): Record<string, ListPreviewState> {

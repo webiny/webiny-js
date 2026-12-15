@@ -1,8 +1,8 @@
 import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
-import { mapValidationIssues } from "../mapValidationIssues.js";
+import { ValidationIssues } from "../ValidationIssues.js";
 
 /**
- * The node's preview issues through the save issue rule (`mapValidationIssues`):
+ * The node's preview issues through the save issue rule (`ValidationIssues.map`):
  * the `title` and `data.*` tails; the rest is the preview widget's.
  */
 export class PreviewFieldErrors {
@@ -14,7 +14,7 @@ export class PreviewFieldErrors {
 
     public static of(nodeId: string, issues: ListNodePreviewIssue[]): PreviewFieldErrors {
         const withNode = issues.map(issue => ({ ...issue, nodeId }));
-        const mapped = mapValidationIssues(withNode);
+        const mapped = ValidationIssues.map(withNode);
         const nodeIssues = mapped.byNode[nodeId];
         return new PreviewFieldErrors(nodeIssues?.title ?? null, nodeIssues?.data ?? {});
     }

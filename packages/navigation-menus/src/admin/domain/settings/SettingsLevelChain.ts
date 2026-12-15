@@ -12,7 +12,7 @@ export class SettingsLevelChain {
 
     resolve(keys: string[]): ResolvedSetting | null {
         for (const level of this.levels) {
-            const key = this.ownedKey(level, keys);
+            const key = SettingsLevelChain.ownedKey(level, keys);
             if (key !== null) {
                 return { key, value: level.values[key], level };
             }
@@ -23,7 +23,7 @@ export class SettingsLevelChain {
     entries(keys: string[]): SettingChainEntry[] {
         const winner = this.resolve(keys);
         return this.levels.map(level => {
-            const key = this.ownedKey(level, keys);
+            const key = SettingsLevelChain.ownedKey(level, keys);
             return {
                 level,
                 key,
@@ -33,7 +33,7 @@ export class SettingsLevelChain {
         });
     }
 
-    private ownedKey(level: SettingsLevelValues, keys: string[]): string | null {
+    private static ownedKey(level: SettingsLevelValues, keys: string[]): string | null {
         const key = keys.find(candidate => Object.hasOwn(level.values, candidate));
         return key === undefined ? null : key;
     }

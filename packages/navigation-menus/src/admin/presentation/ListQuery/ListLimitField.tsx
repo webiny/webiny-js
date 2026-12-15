@@ -3,7 +3,7 @@ import { Input } from "@webiny/admin-ui";
 import { ListLimit } from "./ListLimit.js";
 
 export interface ListLimitFieldProps {
-    /** The text as typed; `parseLimitText` turns it into the stored limit. */
+    /** The text as typed; `ListLimit.parse` turns it into the stored limit. */
     value: string;
     maxLimit: number;
     error: string | null;

@@ -5,13 +5,9 @@ import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { DeleteNodeDialogState } from "../abstractions.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
+import { DeleteNodeDialogText } from "../DeleteNodeDialogText.js";
 
 const DELETE_TEXT = "Delete";
-
-const titleText = (title: string): string => `Delete ${title}?`;
-
-const bodyText = (descendants: number): string =>
-    `It has ${descendants} nodes under it. They are deleted too.`;
 
 export interface DeleteNodeDialogProps {
     presenter: MenuEditorPresenter.Interface;
@@ -28,7 +24,7 @@ export const DeleteNodeDialog = createReactiveComponent(
                         presenter.cancelDialog();
                     }
                 }}
-                title={titleText(dialog.title)}
+                title={DeleteNodeDialogText.title(dialog.title)}
                 actions={
                     <>
                         <Dialog.CancelAction />
@@ -40,7 +36,7 @@ export const DeleteNodeDialog = createReactiveComponent(
                     </>
                 }
             >
-                <Text as={"div"}>{bodyText(dialog.descendants)}</Text>
+                <Text as={"div"}>{DeleteNodeDialogText.body(dialog.descendants)}</Text>
             </Dialog>
         );
     }

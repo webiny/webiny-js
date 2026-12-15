@@ -44,7 +44,7 @@ import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions/i
 import type { StaleDialogState } from "./abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
-import type { GatewayValidationIssue } from "./mapValidationIssues.js";
+import type { GatewayValidationIssue } from "./ValidationIssues.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
 import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";

@@ -3,6 +3,7 @@ import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import type { NavigationSettingsData } from "~/admin/domain/settings/NavigationSettingsData.js";
 import type { UpdateNavigationSettingsInput } from "~/admin/features/UpdateNavigationSettings/abstractions/index.js";
+import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 
 type SettingsMap = Record<string, unknown>;
@@ -43,6 +44,15 @@ export class SettingsDraft {
             return this.working.global;
         }
         return this.working.languages[code] ?? {};
+    }
+
+    /** The site-wide level of the working maps, the one a language level inherits from. */
+    globalLevel(): SettingsLevelValues {
+        return {
+            level: "global",
+            language: null,
+            values: this.values(SettingsScopeId.GLOBAL)
+        };
     }
 
     set(scopeId: string, key: string, value: unknown): void {

@@ -56,7 +56,7 @@ import { MenuEditorPresenter as EditorAbstraction } from "../abstractions.js";
 import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
 import { ListPreviewPresenter } from "../ListPreview/ListPreviewPresenter.js";
-import type { GatewayValidationIssue } from "../mapValidationIssues.js";
+import type { GatewayValidationIssue } from "../ValidationIssues.js";
 import { MenuEditorPresenter } from "../MenuEditorPresenter.js";
 import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
 import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";

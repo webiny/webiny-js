@@ -4,9 +4,8 @@ import { Dialog } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
 import type { ListPreviewVm } from "../ListPreview/abstractions.js";
+import { ListPreviewDialogTitle } from "../ListPreview/ListPreviewDialogTitle.js";
 import { ListPreviewRowItem } from "./ListPreviewRowItem.js";
-
-const titleText = (title: string): string => `${title} · preview`;
 
 export interface ListPreviewDialogProps {
     preview: ListPreviewPresenter.Interface;
@@ -24,7 +23,7 @@ export const ListPreviewDialog = createReactiveComponent(
                         preview.closeDialog();
                     }
                 }}
-                title={titleText(vm.title)}
+                title={ListPreviewDialogTitle.of(vm.title)}
             >
                 <List>
                     {vm.allRows.map(row => (

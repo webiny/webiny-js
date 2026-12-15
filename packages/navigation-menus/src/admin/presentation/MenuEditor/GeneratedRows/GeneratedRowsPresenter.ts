@@ -7,7 +7,7 @@ import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions/index.js";
-import { sameListPreviewInput } from "../sameListPreviewInput.js";
+import { ListPreviewInput } from "../ListPreviewInput.js";
 import { GeneratedRowsPresenter as Abstraction } from "./abstractions.js";
 import { PREVIEW_ROWS } from "./abstractions.js";
 import type { GeneratedRowsLoadInput } from "./abstractions.js";
@@ -178,7 +178,7 @@ class GeneratedRowsPresenterImpl implements Abstraction.Interface {
 
     previewFor(node: EditorNode): ListNodePreview | null {
         const entry = this.entries.find(item => item.nodeId === node.id);
-        return entry && sameListPreviewInput(entry.sent, node) ? entry.preview : null;
+        return entry && ListPreviewInput.same(entry.sent, node) ? entry.preview : null;
     }
 
     reset(): void {

@@ -20,6 +20,8 @@ export interface BuildLanguageLine {
     state: BuildLanguageState;
     builtAt: string | null;
     errorMessage: string | null;
+    /** The line's text; a live line's is followed by `builtAt`. */
+    text: string;
     /** Why a not-built line is not built; null for other states and unknown members. */
     reason: string | null;
 }

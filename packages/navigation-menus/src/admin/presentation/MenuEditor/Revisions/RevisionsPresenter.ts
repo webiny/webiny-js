@@ -49,7 +49,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         return {
             open: this.open,
             loading: this.loading,
-            rows: editor ? this.items.map(item => this.row(item, editor)) : [],
+            rows: editor ? this.items.map(item => RevisionsPresenterImpl.row(item, editor)) : [],
             error: this.error,
             deleteConfirm: this.deleteConfirm
         };
@@ -127,7 +127,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         this.pendingDelete = null;
     }
 
-    private row(item: MenuRevisionItem, editor: MenuEditorVm): RevisionRow {
+    private static row(item: MenuRevisionItem, editor: MenuEditorVm): RevisionRow {
         const isLatest = item.id === editor.latestRevisionId;
         const isPublished = item.id === editor.publishedRevisionId;
         const isCurrent = editor.viewingRevision ? item.id === editor.viewingRevision.id : isLatest;
@@ -149,14 +149,18 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
             statusTag: status.tag,
             isCurrent,
             publishAction: status.publishAction,
-            publishDisabledReason: this.rollbackDisabledReason(editor),
+            publishDisabledReason: RevisionsPresenterImpl.rollbackDisabledReason(editor),
             unpublishVisible: isPublished,
-            unpublishDisabledReason: this.unpublishDisabledReason(editor),
-            deleteDisabledReason: this.deleteDisabledReason(isPublished, isCurrent, editor)
+            unpublishDisabledReason: RevisionsPresenterImpl.unpublishDisabledReason(editor),
+            deleteDisabledReason: RevisionsPresenterImpl.deleteDisabledReason(
+                isPublished,
+                isCurrent,
+                editor
+            )
         };
     }
 
-    private rollbackDisabledReason(editor: MenuEditorVm): string | null {
+    private static rollbackDisabledReason(editor: MenuEditorVm): string | null {
         if (!editor.canPublish) {
             return SHARED_REASONS.notAllowedToPublish;
         }
@@ -172,7 +176,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         return null;
     }
 
-    private unpublishDisabledReason(editor: MenuEditorVm): string | null {
+    private static unpublishDisabledReason(editor: MenuEditorVm): string | null {
         if (!editor.canUnpublish) {
             return UNPUBLISH_PERMISSION_REASON;
         }
@@ -185,7 +189,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         return null;
     }
 
-    private deleteDisabledReason(
+    private static deleteDisabledReason(
         isPublished: boolean,
         isCurrent: boolean,
         editor: MenuEditorVm

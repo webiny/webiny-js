@@ -19,7 +19,7 @@ import { SettingRow } from "../../Settings/SettingRow.js";
 import type { SettingRowVm } from "../../Settings/SettingRowVm.js";
 import type { EditorNodeType } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
-import type { NodeValidationIssues } from "../mapValidationIssues.js";
+import type { NodeValidationIssues } from "../ValidationIssues.js";
 import { EditorNodeTypeGroups } from "../EditorNodeTypeGroups.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
 import type { NodeFormKind } from "./abstractions.js";
@@ -27,13 +27,13 @@ import type { NodeFormVm } from "./abstractions.js";
 import type { NodePlacement } from "./abstractions.js";
 import type { NodePlacementVm } from "./abstractions.js";
 import type { NodeTypeOption } from "./abstractions.js";
-import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
+import { ExtensionValue } from "./ExtensionValue.js";
 import { FlaggedText } from "./FlaggedText.js";
 import { NodeCopy } from "./NodeCopy.js";
+import { NodeFieldsForm } from "./NodeFieldsForm.js";
 import type { NodeCopyVm } from "./NodeCopyVm.js";
 import type { MissingSetting } from "./MissingSetting.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
-import { writeExtensionValue } from "./nodeFieldValues.js";
 import { PreviewFieldErrors } from "./PreviewFieldErrors.js";
 import { QueryInvalidState } from "./QueryInvalidState.js";
 
@@ -152,7 +152,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         const nodeType = this.nodeType(node.type);
         const config = nodeType?.config ?? null;
         const kind = this.kind(nodeType);
-        const issues = this.issues(host, node);
+        const issues = NodeFormPresenterImpl.issues(host, node);
         const dataKeys = Object.keys(issues.data)
             .filter(key => issues.data[key] !== undefined)
             .map(key => key.split(".")[0])
@@ -172,6 +172,20 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         if (host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)) {
             copyNote = NodeFormPresenterImpl.copyNoteText(host.vm.sourceLanguageLabel ?? "");
         }
+        const buildIssues = host.nodeBuildIssues(node.id);
+        const dataUnchanged = host.isNodeDataUnchanged(node.id);
+        const queryInvalid = QueryInvalidState.of({
+            buildIssues,
+            // Kept while a newer request loads and after a failed request.
+            preview: host.listPreview.vm.signal,
+            publishedIsLatest:
+                host.vm.publishedRevisionId !== null &&
+                host.vm.publishedRevisionId === host.vm.latestRevisionId,
+            dataUnchanged,
+            placement: node.expandPlacement === "inline" ? "inline" : "children",
+            itemNoun: config?.itemNoun ?? ITEM_NOUN,
+            previewAvailable: host.listPreview.vm.visible
+        });
         const breadcrumb = EditorTree.nodePath(host.vm.tree, node.id)
             .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
             .join(PATH_SEPARATOR);
@@ -190,28 +204,23 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             showOpenIn: !(config?.linkless ?? false),
             issues,
             issueKeys,
-            queryInvalid: QueryInvalidState.of({
-                buildIssues: host.nodeBuildIssues(node.id),
-                // Kept while a newer request loads and after a failed request.
-                preview: host.listPreview.vm.signal,
-                publishedIsLatest:
-                    host.vm.publishedRevisionId !== null &&
-                    host.vm.publishedRevisionId === host.vm.latestRevisionId,
-                dataUnchanged: host.isNodeDataUnchanged(node.id),
-                placement: node.expandPlacement === "inline" ? "inline" : "children",
-                itemNoun: config?.itemNoun ?? ITEM_NOUN,
-                previewAvailable: host.listPreview.vm.visible
-            }),
+            queryInvalid,
             customFieldsForm: this.form,
             customFieldsCount: host.vm.nodeFields.fields.length,
-            placement: this.placement(node, nodeType),
+            placement: NodeFormPresenterImpl.placement(node, nodeType),
             titleTag: config?.titleFallbackTag && !node.title ? config.titleFallbackTag : null,
             titlePlaceholder: config?.titleFallbackTag ? this.targetTitle(node) : "",
             titleDescription: copy?.wasText ?? config?.titleDescription?.(node),
             copyNote,
             copy,
             flaggedText,
-            overrides: this.overrides(host, node, nodeType, kind === "readOnly", issues)
+            overrides: NodeFormPresenterImpl.overrides(
+                host,
+                node,
+                nodeType,
+                kind === "readOnly",
+                issues
+            )
         };
     }
 
@@ -417,15 +426,14 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             this.form = null;
             return;
         }
-        this.form = this.formModelFactory.create(
-            buildNodeFieldsForm(
-                nodeFields,
-                key.extensions ?? {},
-                key.readOnly,
-                (fieldId, value) => this.writeField(nodeId, fieldId, value),
-                key.lock
-            )
+        const config = NodeFieldsForm.config(
+            nodeFields,
+            key.extensions ?? {},
+            key.readOnly,
+            (fieldId, value) => this.writeField(nodeId, fieldId, value),
+            key.lock
         );
+        this.form = this.formModelFactory.create(config);
     }
 
     /** Server issues of `extensions.<fieldId>`; the keys stay whole (a nested path included). */
@@ -455,7 +463,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         if (!definition || !node) {
             return;
         }
-        const extensions = writeExtensionValue(definition, value, node.extensions);
+        const extensions = ExtensionValue.write(definition, value, node.extensions);
         this.lastWritten = extensions;
         host.updateNode(nodeId, { extensions });
     }
@@ -464,7 +472,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
      * The save issues, with the selected node's preview field errors under them (save issues win
      * per key); nothing from a preview that is not ready.
      */
-    private issues(host: EditorHost, node: EditorNode): NodeValidationIssues {
+    private static issues(host: EditorHost, node: EditorNode): NodeValidationIssues {
         let saved = NO_ISSUES;
         if (Object.hasOwn(host.vm.nodeIssues, node.id)) {
             saved = host.vm.nodeIssues[node.id];
@@ -481,7 +489,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         };
     }
 
-    private overrides(
+    private static overrides(
         host: EditorHost,
         node: EditorNode,
         nodeType: EditorNodeType | null,
@@ -504,7 +512,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             };
         }
         const rows = settings.map(setting =>
-            this.overrideRow(host, node, setting, readOnly, issues)
+            NodeFormPresenterImpl.overrideRow(host, node, setting, readOnly, issues)
         );
         const missingSettings = settings.filter((_, index) => {
             const row = rows[index];
@@ -527,7 +535,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
      * A node row (node scope): the node's own entry, keyed by `overrideKey`, goes in
      * front of the inherited chain and wins when the node owns the key.
      */
-    private overrideRow(
+    private static overrideRow(
         host: EditorHost,
         node: EditorNode,
         setting: OverridableSetting,
@@ -599,7 +607,10 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         return settings.length > 0;
     }
 
-    private placement(node: EditorNode, nodeType: EditorNodeType | null): NodePlacementVm | null {
+    private static placement(
+        node: EditorNode,
+        nodeType: EditorNodeType | null
+    ): NodePlacementVm | null {
         if (!nodeType?.expands) {
             return null;
         }

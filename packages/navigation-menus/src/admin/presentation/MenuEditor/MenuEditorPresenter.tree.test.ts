@@ -56,7 +56,7 @@ import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.j
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
-import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
+import { MoveInCopyPreference } from "./MoveInCopyPreference.js";
 import { NodeSearch } from "./NodeSearch.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
@@ -611,7 +611,9 @@ describe("MenuEditorPresenter tree commands", () => {
             presenter.confirmMoveInCopy(true);
 
             expect(storage.get("navigationMenus.moveInCopy.main-de")).toBe("1");
-            expect(moveInCopyStorageKey("main-de")).toBe("navigationMenus.moveInCopy.main-de");
+            expect(MoveInCopyPreference.storageKey("main-de")).toBe(
+                "navigationMenus.moveInCopy.main-de"
+            );
             expect(childIds(null)).toEqual(["b", "a", "c"]);
 
             expect(presenter.moveNodeTo("a", { parentId: null, index: 2 })).toBe(true);

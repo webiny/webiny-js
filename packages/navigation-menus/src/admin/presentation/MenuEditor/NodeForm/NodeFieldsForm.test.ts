@@ -6,9 +6,9 @@ import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
 import type { NodeFieldDefinition } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
-import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
-import type { NodeFieldChangeHandler } from "./buildNodeFieldsForm.js";
-import { writeExtensionValue } from "./nodeFieldValues.js";
+import { ExtensionValue } from "./ExtensionValue.js";
+import { NodeFieldsForm } from "./NodeFieldsForm.js";
+import type { NodeFieldChangeHandler } from "./NodeFieldsForm.js";
 
 const definition = (
     fieldId: string,
@@ -49,10 +49,10 @@ const createForm = (
     lockNonTranslatable = false
 ): IFormModel =>
     createTestFormModelFactory().create(
-        buildNodeFieldsForm(fields, values, readOnly, onChange, lockNonTranslatable)
+        NodeFieldsForm.config(fields, values, readOnly, onChange, lockNonTranslatable)
     );
 
-describe("buildNodeFieldsForm", () => {
+describe("NodeFieldsForm.config", () => {
     it("builds one field per definition with the mapped renderer", () => {
         const form = createForm();
 
@@ -158,11 +158,11 @@ describe("buildNodeFieldsForm", () => {
     });
 });
 
-describe("writeExtensionValue", () => {
+describe("ExtensionValue.write", () => {
     const extensions: Record<string, unknown> = { badge: "New", legacy: "kept" };
 
     it("writes a number for a number field", () => {
-        expect(writeExtensionValue(definition("priority", "number"), "5", extensions)).toEqual({
+        expect(ExtensionValue.write(definition("priority", "number"), "5", extensions)).toEqual({
             badge: "New",
             legacy: "kept",
             priority: 5
@@ -170,10 +170,10 @@ describe("writeExtensionValue", () => {
     });
 
     it("writes a boolean for a boolean field", () => {
-        expect(writeExtensionValue(definition("featured", "boolean"), true, {})).toEqual({
+        expect(ExtensionValue.write(definition("featured", "boolean"), true, {})).toEqual({
             featured: true
         });
-        expect(writeExtensionValue(definition("featured", "boolean"), false, {})).toEqual({
+        expect(ExtensionValue.write(definition("featured", "boolean"), false, {})).toEqual({
             featured: false
         });
     });
@@ -181,8 +181,8 @@ describe("writeExtensionValue", () => {
     it("writes YYYY-MM-DD for a date field", () => {
         const since = definition("since", "date");
 
-        expect(writeExtensionValue(since, "2026-12-05", {})).toEqual({ since: "2026-12-05" });
-        expect(writeExtensionValue(since, "2026-12-05T10:30:00.000Z", {})).toEqual({
+        expect(ExtensionValue.write(since, "2026-12-05", {})).toEqual({ since: "2026-12-05" });
+        expect(ExtensionValue.write(since, "2026-12-05T10:30:00.000Z", {})).toEqual({
             since: "2026-12-05"
         });
     });
@@ -190,15 +190,15 @@ describe("writeExtensionValue", () => {
     it("removes the key on an empty value", () => {
         const badge = definition("badge", "text");
 
-        expect(writeExtensionValue(badge, "", extensions)).toEqual({ legacy: "kept" });
-        expect(writeExtensionValue(badge, null, extensions)).toEqual({ legacy: "kept" });
-        expect(writeExtensionValue(definition("priority", "number"), "", { priority: 3 })).toEqual(
+        expect(ExtensionValue.write(badge, "", extensions)).toEqual({ legacy: "kept" });
+        expect(ExtensionValue.write(badge, null, extensions)).toEqual({ legacy: "kept" });
+        expect(ExtensionValue.write(definition("priority", "number"), "", { priority: 3 })).toEqual(
             {}
         );
     });
 
     it("keeps an unknown key and leaves the input as it was", () => {
-        const result = writeExtensionValue(definition("badge", "text"), "Hot", extensions);
+        const result = ExtensionValue.write(definition("badge", "text"), "Hot", extensions);
 
         expect(result).toEqual({ badge: "Hot", legacy: "kept" });
         expect(extensions).toEqual({ badge: "New", legacy: "kept" });
