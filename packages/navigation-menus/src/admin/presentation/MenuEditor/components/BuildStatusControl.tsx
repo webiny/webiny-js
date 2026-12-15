@@ -8,7 +8,7 @@ import type { ButtonProps } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
 import type { MenuEditorPresenter } from "../abstractions.js";
 import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { BuildAction } from "./BuildAction.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
 
 const BUILDING_TEXT = "Building…";
@@ -42,19 +42,6 @@ const REBUILD_VARIANTS: Record<TagKind, ButtonProps["variant"] | null> = {
 export interface BuildStatusControlProps {
     presenter: MenuEditorPresenter.Interface;
 }
-
-interface BuildActionProps {
-    enabled: boolean;
-    reason: string | null;
-    children: React.ReactElement;
-}
-
-const BuildAction = ({ enabled, reason, children }: BuildActionProps) => {
-    if (enabled || !reason) {
-        return children;
-    }
-    return <DisabledWithReason reason={reason}>{children}</DisabledWithReason>;
-};
 
 export const BuildStatusControl = createReactiveComponent(
     ({ presenter }: BuildStatusControlProps) => {

@@ -2,22 +2,20 @@ import React from "react";
 import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
-import { Label } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import { ConditionBuilder } from "@webiny/navigation-menus/admin/presentation/ListQuery/ConditionBuilder.js";
 import { FilterModeSwitch } from "@webiny/navigation-menus/admin/presentation/ListQuery/FilterModeSwitch.js";
 import { ListLimitField } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListLimitField.js";
-import { RawWhereEditor } from "@webiny/navigation-menus/admin/presentation/ListQuery/RawWhereEditor.js";
 import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
 import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
 import { ROOT_FOLDER_ID } from "~/admin/domain/ROOT_FOLDER_ID.js";
 import { WbPageListFormPresenterFeature } from "~/admin/presentation/WbPageListForm/feature.js";
 import type { WbPageListFormVm } from "~/admin/presentation/WbPageListForm/abstractions.js";
 import type { WbPageListSort } from "~/admin/domain/WbPageListStoredSort.js";
+import { WbPageListWhere } from "./WbPageListWhere.js";
 
 /** The "All folders" option; a Select option cannot have an empty value. */
 const ALL_FOLDERS = "__all__";
@@ -98,50 +96,7 @@ export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps)
                 readOnly={readOnly}
                 onChange={onMode}
             />
-            {query.mode === "conditions" ? (
-                <div data-node-field={"where"} className={"flex flex-col gap-sm"}>
-                    <Label text={"Conditions"} description={"Pages matching all of these"} />
-                    <ConditionBuilder
-                        fields={vm.fields}
-                        rows={query.rows}
-                        unfinished={query.unfinished}
-                        errors={vm.errors.conditions}
-                        readOnly={readOnly || vm.loading}
-                        onAdd={() => query.addRow()}
-                        onRemove={key => {
-                            query.removeRow(key);
-                            presenter.writeQuery();
-                        }}
-                        onField={(key, fieldId) => {
-                            query.setField(key, fieldId);
-                            presenter.writeQuery();
-                        }}
-                        onOperator={(key, operator) => {
-                            query.setOperator(key, operator);
-                            presenter.writeQuery();
-                        }}
-                        onValue={(key, input) => {
-                            query.setValue(key, input);
-                            presenter.writeQuery();
-                        }}
-                    />
-                </div>
-            ) : (
-                <div data-node-field={"where"}>
-                    <RawWhereEditor
-                        text={query.rawText}
-                        error={query.rawError}
-                        serverErrors={vm.errors.raw}
-                        readOnly={readOnly}
-                        note={query.rawNote}
-                        onChange={text => query.setRawText(text)}
-                        onBlur={() => {
-                            query.commitRaw();
-                            presenter.writeQuery();
-                        }}
-                    />
-                </div>
-            )}
+            <WbPageListWhere presenter={presenter} readOnly={readOnly} />
             <div data-node-field={"sort"}>
                 <SegmentedControl
                     label={"Order"}

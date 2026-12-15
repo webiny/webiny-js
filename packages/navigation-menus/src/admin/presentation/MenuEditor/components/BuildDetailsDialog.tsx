@@ -5,12 +5,11 @@ import { Dialog } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import { TimeAgo } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
 import type { MenuEditorPresenter } from "../abstractions.js";
-import type { BuildLanguageLine } from "../BuildStatus/abstractions.js";
 import type { BuildLanguageState } from "../BuildStatus/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { LanguageLineText } from "./LanguageLineText.js";
 
 const TITLE = "Build details";
 const REBUILD_TEXT = "Rebuild menu";
@@ -36,34 +35,6 @@ const explanationText = (failedLabels: string[]): string =>
 export interface BuildDetailsDialogProps {
     presenter: MenuEditorPresenter.Interface;
 }
-
-interface LanguageLineTextProps {
-    line: BuildLanguageLine;
-}
-
-const LanguageLineText = ({ line }: LanguageLineTextProps) => {
-    if (line.state === "failed") {
-        return <>{`Failed: ${line.errorMessage ?? ""} The previous version stays live.`}</>;
-    }
-    if (line.state === "live") {
-        return (
-            <>
-                {"Live · built "}
-                {line.builtAt ? <TimeAgo datetime={line.builtAt} /> : null}
-            </>
-        );
-    }
-    return (
-        <>
-            {TAGS.notBuilt}
-            {line.reason ? (
-                <Text as={"div"} size={"sm"}>
-                    {line.reason}
-                </Text>
-            ) : null}
-        </>
-    );
-};
 
 /**
  * The build status per group language; "Rebuild menu" (tertiary) closes it and rebuilds.

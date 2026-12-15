@@ -1,28 +1,16 @@
 import React from "react";
 import { AdminConfig } from "@webiny/app-admin/exports/admin.js";
 import { AdminLayout } from "@webiny/app-admin/exports/admin/ui.js";
-import { useRoute } from "@webiny/app/exports/admin/router.js";
 import { useRouter } from "@webiny/app/exports/admin/router.js";
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { HasPermission } from "./presentation/security/HasPermission.js";
 import { MenuListView } from "./presentation/MenuList/components/MenuListView.js";
-import { MenuEditorView } from "./presentation/MenuEditor/components/MenuEditorView.js";
+import { MenuEditorRoute } from "./MenuEditorRoute.js";
 import { NavigationBreadcrumbsRoot } from "./NavigationBreadcrumbsRoot.js";
 import { NavigationSettingsRoute } from "./NavigationSettingsRoute.js";
 import { Routes } from "./routes.js";
 
 const { Menu, Route } = AdminConfig;
-
-const MenuEditorRoute = () => {
-    const { route } = useRoute(Routes.Editor);
-    return (
-        <MenuEditorView
-            menuId={route.params.menuId}
-            revision={route.params.revision ?? null}
-            drawer={route.params.drawer ?? null}
-        />
-    );
-};
 
 export const NavigationMenusRoutes = () => {
     const { getLink } = useRouter();

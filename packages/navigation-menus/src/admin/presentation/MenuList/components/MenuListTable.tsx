@@ -14,6 +14,7 @@ import { MenuBuildCell } from "./MenuBuildCell.js";
 import { MenuTranslationCell } from "./MenuTranslationCell.js";
 import { MenuModifiedCell } from "./MenuModifiedCell.js";
 import { MenuRowActions } from "./MenuRowActions.js";
+import { TitleCell } from "./TitleCell.js";
 
 const NAMESPACE = "navigationMenus.menuList";
 
@@ -25,15 +26,6 @@ interface MenuListTableRow extends MenuListRow {
 const MUTED = "text-neutral-strong";
 
 const getSubRows = (row: MenuListTableRow): MenuListTableRow[] => row.copies;
-
-interface TitleCellProps {
-    row: MenuListRow;
-}
-
-const TitleCell = ({ row }: TitleCellProps) => {
-    const title = row.summary.isRoot ? <strong>{row.title}</strong> : row.title;
-    return <Text className={row.context ? MUTED : undefined}>{title}</Text>;
-};
 
 export interface MenuListTableProps {
     presenter: MenuListPresenter.Interface;
