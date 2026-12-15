@@ -28,10 +28,10 @@ describe("createEmptyStepFormOptions (the 9b slices)", () => {
             folderType: ""
         });
         expect(options.references).toMatchObject({ loading: false, failed: false });
-        expect(options.references.users.size).toBe(0);
-        expect(options.references.teams.size).toBe(0);
-        expect(options.references.folders.size).toBe(0);
-        expect(options.references.userTeamIds.size).toBe(0);
+        expect(options.references.references.users.size).toBe(0);
+        expect(options.references.references.teams.size).toBe(0);
+        expect(options.references.references.folders.size).toBe(0);
+        expect(options.references.references.userTeamIds.size).toBe(0);
         expect(options.ruleErrors.items).toEqual([]);
         expect(options.ruleIssues.items).toEqual([]);
         expect(options.testRouting.vm).toMatchObject({

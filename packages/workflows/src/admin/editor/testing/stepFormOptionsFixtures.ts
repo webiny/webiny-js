@@ -41,7 +41,7 @@ export const createReferencesSlice = (
 ): StepFormReferencesOptions => {
     return {
         ...createEmptyStepFormOptions().references,
-        ...createRuleReferences(entries),
+        references: createRuleReferences(entries),
         ...state
     };
 };

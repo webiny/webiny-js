@@ -14,7 +14,7 @@ import { createRuleValue } from "~/admin/editor/testing/ruleFixtures.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import { assignmentToConfig } from "./assignment/assignmentToConfig.js";
 import type { RuleValue } from "./assignment/RuleValue.js";
-import { createEmptyRuleReferences } from "./rules/createEmptyRuleReferences.js";
+import { RuleReferences } from "./rules/RuleReferences.js";
 import { toStepInput } from "./toStepInput.js";
 import { validateWorkflowDraft } from "./validateWorkflowDraft.js";
 import type { ValidateWorkflowDraftParams } from "./validateWorkflowDraft.js";
@@ -28,7 +28,7 @@ const params = (
         steps: [createReviewStep()],
         automations: [createWebhookAutomation()],
         aiEditable: true,
-        references: createEmptyRuleReferences(),
+        references: RuleReferences.empty(),
         reviewAvailable: true,
         baselineSteps: [],
         ...overrides
@@ -407,7 +407,7 @@ describe("validateWorkflowDraft: People rules (R299, R304)", () => {
         const rule = createRuleValue({ id: "a", target: { type: "user", id: "user-unknown" } });
 
         const errors = validateWorkflowDraft(
-            params({ steps: [stepWithRules([rule])], references: createEmptyRuleReferences() })
+            params({ steps: [stepWithRules([rule])], references: RuleReferences.empty() })
         );
 
         expect(errors.stepErrors).toEqual([]);

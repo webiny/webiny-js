@@ -41,9 +41,10 @@ import type { EditorStepType } from "~/admin/editor/domain/types.js";
 import type { NotificationTransport } from "~/admin/editor/domain/types.js";
 import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
-import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import { RuleReferenceIds } from "~/admin/editor/model/rules/RuleReferenceIds.js";
+import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import type { ResolveRuleReferencesParams } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
-import { createEmptyRuleReferences } from "~/admin/editor/model/rules/createEmptyRuleReferences.js";
 import { WorkflowDraft } from "~/admin/editor/model/WorkflowDraft.js";
 import { ListAiModelsUseCase } from "~/admin/config/useCases/listAiModels/abstractions.js";
 import { ListAiToolsUseCase } from "~/admin/config/useCases/listAiTools/abstractions.js";
@@ -66,8 +67,6 @@ import type { WorkflowEditorOptions } from "./abstractions.js";
 import type { WorkflowEditorStatus } from "./abstractions.js";
 import type { WorkflowHeaderVm } from "./abstractions.js";
 import type { ReferencesStatus } from "./abstractions.js";
-import { addFoundTeams } from "./addFoundTeams.js";
-import { addFoundUsers } from "./addFoundUsers.js";
 import { getMemberKey } from "./getMemberKey.js";
 import { USER_SEARCH_LIMIT } from "./constants.js";
 import type { DrawerInspectParams } from "./abstractions.js";
@@ -76,12 +75,7 @@ import type { UserOptionsState } from "./abstractions.js";
 import { buildInspectionNames } from "./buildInspectionNames.js";
 import { chunkIds } from "./chunkIds.js";
 import { collectInspectionLookupIds } from "./collectInspectionLookupIds.js";
-import { collectRuleReferenceIds } from "./collectRuleReferenceIds.js";
-import { findUnresolvedReferenceIds } from "./findUnresolvedReferenceIds.js";
 import { partitionResults } from "./partitionResults.js";
-import { pruneRuleReferences } from "./pruneRuleReferences.js";
-import { resolveRuleReferences } from "./resolveRuleReferences.js";
-import type { ResolveRuleReferencesParams } from "./resolveRuleReferences.js";
 import { USER_IDS_LIMIT } from "./constants.js";
 import { buildModelRowVms } from "./buildModelRowVms.js";
 import { collectTeamIds } from "./collectTeamIds.js";
@@ -189,7 +183,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     private teamsToken = 0;
     private teamSearchTimer: ReturnType<typeof setTimeout> | null = null;
     // The users, rule teams and folders the rules reference, by id (R298).
-    private references: RuleReferences = createEmptyRuleReferences();
+    private references: RuleReferences = RuleReferences.empty();
     private referencesFailed = false;
     private referencesLoading = false;
     private referencesToken = 0;
@@ -990,7 +984,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.teamsLoading = false;
         this.teamSearchFailed = false;
         this.lastTeamSearch = "";
-        this.references = createEmptyRuleReferences();
+        this.references = RuleReferences.empty();
         this.referencesFailed = false;
         this.referencesLoading = false;
         this.folders = [];
@@ -1361,7 +1355,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.resolveToken += 1;
         this.referencesToken += 1;
         this.foldersToken += 1;
-        this.references = createEmptyRuleReferences();
+        this.references = RuleReferences.empty();
         this.referencesFailed = false;
         this.referencesLoading = false;
         this.folders = [];
@@ -1450,7 +1444,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     private applyResolvedTeams(teams: WorkflowTeamSummary[]): void {
         this.teamsFailed = false;
         this.teamsKnown = mergeTeams(this.teamsKnown, teams);
-        this.references = addFoundTeams(this.references, teams);
+        this.references = this.references.withFoundTeams(teams);
     }
 
     private cancelTeamSearchTimer(): void {
@@ -1537,12 +1531,12 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.nameError = null;
         this.stepsError = null;
         this.stepErrors = [];
-        const wanted = collectRuleReferenceIds(
+        const wanted = RuleReferenceIds.collect(
             this.draft.steps,
             this.isReviewAvailable(),
             this.automations.items
         );
-        this.references = pruneRuleReferences(this.references, wanted);
+        this.references = this.references.pruned(wanted);
         void this.resolveReferences();
     }
 
@@ -1869,13 +1863,13 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         if (params === null) {
             return;
         }
-        this.references = addFoundTeams(this.references, this.teamsKnown);
-        const wanted = collectRuleReferenceIds(
+        this.references = this.references.withFoundTeams(this.teamsKnown);
+        const wanted = RuleReferenceIds.collect(
             this.draft.steps,
             this.isReviewAvailable(),
             this.automations.items
         );
-        const missing = findUnresolvedReferenceIds(wanted, this.references);
+        const missing = this.references.unresolvedIds(wanted);
         const nothing =
             missing.userIds.length === 0 &&
             missing.teamIds.length === 0 &&
@@ -1976,7 +1970,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
 
     // One action for both writes: this runs after awaits, outside the action of `resolveReferences`.
     private applyResolvedReferences(params: ResolveRuleReferencesParams, failed: boolean): void {
-        this.references = resolveRuleReferences(params);
+        this.references = RuleReferences.resolve(params);
         this.referencesFailed = failed;
         this.referencesLoading = false;
     }
@@ -2032,7 +2026,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
 
     private applyUserResults(users: WorkflowUserSummary[]): void {
         this.userResults = users;
-        this.references = addFoundUsers(this.references, users);
+        this.references = this.references.withFoundUsers(users);
         this.usersLoading = false;
     }
 
@@ -2071,7 +2065,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
 
     private applyMemberResults(users: WorkflowUserSummary[]): void {
         this.memberResults = users;
-        this.references = addFoundUsers(this.references, users);
+        this.references = this.references.withFoundUsers(users);
         this.membersLoading = false;
     }
 
@@ -2104,7 +2098,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     private applyTeamResults(teams: WorkflowTeamSummary[]): void {
         this.teamResults = teams;
         this.teamsKnown = mergeTeams(this.teamsKnown, teams);
-        this.references = addFoundTeams(this.references, teams);
+        this.references = this.references.withFoundTeams(teams);
         this.teamsLoading = false;
     }
 

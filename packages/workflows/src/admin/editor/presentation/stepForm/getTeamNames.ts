@@ -13,7 +13,7 @@ export const getTeamNames = (
     for (const option of teams.options) {
         names.set(option.id, option.label);
     }
-    references.teams.forEach((label, id) => {
+    references.references.teams.forEach((label, id) => {
         if (label.state === "found") {
             names.set(id, label.label);
         }

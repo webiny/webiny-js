@@ -15,7 +15,7 @@ import { createRuleValue } from "~/admin/editor/testing/ruleFixtures.js";
 import { assignmentToConfig } from "./assignment/assignmentToConfig.js";
 import type { RuleValue } from "./assignment/RuleValue.js";
 import { getStepWarnings } from "./getStepWarnings.js";
-import { createEmptyRuleReferences } from "./rules/createEmptyRuleReferences.js";
+import { RuleReferences } from "./rules/RuleReferences.js";
 import type { StepContext } from "./StepContext.js";
 import type { StepWarningLine } from "./StepWarningLine.js";
 import { TEAMS_OFF_STEP_MESSAGE } from "./teamsOffMessage.js";
@@ -29,7 +29,7 @@ const context = (overrides: Partial<StepContext> = {}): StepContext => {
         aiTools: [],
         aiEditable: true,
         baselineStep: null,
-        references: createEmptyRuleReferences(),
+        references: RuleReferences.empty(),
         reviewAvailable: true,
         ...overrides
     };

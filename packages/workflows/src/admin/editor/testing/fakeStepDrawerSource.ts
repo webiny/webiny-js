@@ -9,8 +9,7 @@ import type { EditorStep } from "~/admin/editor/domain/types.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
-import { createEmptyRuleReferences } from "~/admin/editor/model/rules/createEmptyRuleReferences.js";
-import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { DrawerInspectParams } from "~/admin/editor/presentation/editor/abstractions.js";
 import type { FolderOptionsState } from "~/admin/editor/presentation/editor/abstractions.js";
 import type { UserOptionsState } from "~/admin/editor/presentation/editor/abstractions.js";
@@ -33,7 +32,7 @@ export class FakeStepDrawerSource implements StepDrawerSource {
     saving = false;
     errors: StepFieldError[] = [];
     namespace: string | null = "cms.article";
-    references: RuleReferences = createEmptyRuleReferences();
+    references: RuleReferences = RuleReferences.empty();
     warnings: StepWarningLine[] = [];
     referencesStatus: ReferencesStatus = { loading: false, failed: false };
     retryReferences: Mock<() => void> = vi.fn();

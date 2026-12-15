@@ -104,7 +104,9 @@ export interface StepFormFoldersOptions extends StepFormListState {
 }
 
 // Saved user, team and folder ids resolved to labels (R298); `loading` and `failed` describe the resolution.
-export interface StepFormReferencesOptions extends StepFormListState, RuleReferences {}
+export interface StepFormReferencesOptions extends StepFormListState {
+    references: RuleReferences;
+}
 
 // A server rule error, mapped to its rule and field by the drawer (R303).
 export interface StepFormRuleError {

@@ -343,7 +343,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 folderType: source.getFolderType()
             },
             references: {
-                ...references,
+                references,
                 loading: referencesStatus.loading,
                 failed: referencesStatus.failed,
                 retry: () => source.retryReferences()

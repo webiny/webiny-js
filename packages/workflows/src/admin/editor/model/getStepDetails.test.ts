@@ -12,7 +12,7 @@ import { createWorkflowTeamSummary } from "~/admin/editor/testing/editorFixtures
 import { createAssignmentValue } from "~/admin/editor/testing/ruleFixtures.js";
 import { assignmentToConfig } from "./assignment/assignmentToConfig.js";
 import { getStepDetails } from "./getStepDetails.js";
-import { createEmptyRuleReferences } from "./rules/createEmptyRuleReferences.js";
+import { RuleReferences } from "./rules/RuleReferences.js";
 import type { StepContext } from "./StepContext.js";
 
 const context = (overrides: Partial<StepContext> = {}): StepContext => {
@@ -27,7 +27,7 @@ const context = (overrides: Partial<StepContext> = {}): StepContext => {
         aiTools: [createAiTool()],
         aiEditable: true,
         baselineStep: null,
-        references: createEmptyRuleReferences(),
+        references: RuleReferences.empty(),
         reviewAvailable: true,
         ...overrides
     };

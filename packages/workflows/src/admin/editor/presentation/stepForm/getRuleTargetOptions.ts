@@ -65,7 +65,7 @@ function getSelectedTeamTarget(
 ): PickerOption | null {
     const { stepTeamIds, teamNames, references } = params;
     const optionId = toRuleTargetOptionId(target);
-    const label = references.teams.get(target.id);
+    const label = references.references.teams.get(target.id);
     // A deleted team is shown as deleted even while its id is still in the step's teams (Q59.1).
     if (label !== undefined && label.state === "deleted") {
         return { ...toReferencePickerOption(label, "team"), id: optionId };
@@ -100,7 +100,7 @@ function getSelectedUserTarget(
         return toStaleOption(option);
     }
 
-    const label = references.users.get(target.id);
+    const label = references.references.users.get(target.id);
     if (label === undefined) {
         return getUnresolvedReferenceOption(optionId, references);
     }
@@ -111,7 +111,7 @@ function getSelectedUserTarget(
     }
 
     // A user whose teams are unknown (the lookup failed) is not flagged.
-    const teamIds = references.userTeamIds.get(target.id);
+    const teamIds = references.references.userTeamIds.get(target.id);
     if (teamIds === undefined || isInSomeTeam(teamIds, stepTeamIds)) {
         return option;
     }
@@ -132,7 +132,7 @@ export const getRuleTargetOptions = (params: RuleTargetOptionsParams): RuleTarge
     const options: PickerOption[] = [];
     for (const teamId of stepTeamIds) {
         // A deleted team cannot be chosen: its saved target shows as Deleted team.
-        if (params.references.teams.get(teamId)?.state === "deleted") {
+        if (params.references.references.teams.get(teamId)?.state === "deleted") {
             continue;
         }
         const pool = toPoolOption(teamId, teamNames);

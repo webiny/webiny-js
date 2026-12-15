@@ -21,7 +21,7 @@ import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import type { RoutingInspection } from "~/admin/editor/domain/types.js";
 import type { RuleTargetValue } from "~/admin/editor/model/assignment/RuleTargetValue.js";
 import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
-import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
 import { createReviewStep } from "~/admin/editor/testing/draftFixtures.js";
 import { FakeStepDrawerSource } from "~/admin/editor/testing/fakeStepDrawerSource.js";
@@ -111,12 +111,12 @@ const createPeopleStep = (target: RuleTargetValue = { type: "team", id: "team-1"
     });
 };
 
-const REFERENCES: RuleReferences = {
+const REFERENCES: RuleReferences = RuleReferences.create({
     users: new Map(),
     teams: new Map([["team-1", { id: "team-1", label: "Editors", state: "found" }]]),
     folders: new Map([["f1", { id: "f1", label: "Deleted folder", state: "deleted" }]]),
     userTeamIds: new Map()
-};
+});
 
 const INSPECTION: RoutingInspection = {
     owner: { id: "user-1", displayName: "Ivan Horvat" },

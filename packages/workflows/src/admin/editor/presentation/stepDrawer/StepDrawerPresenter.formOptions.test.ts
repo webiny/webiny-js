@@ -95,8 +95,8 @@ describe("StepDrawerPresenter: the source-backed form options (controller ruling
         const { references } = presenter.formOptions;
         references.retry();
 
-        expect(references.users.get("user-1")?.label).toBe("Ada Lovelace");
-        expect(references.userTeamIds.get("user-1")).toEqual(["team-1"]);
+        expect(references.references.users.get("user-1")?.label).toBe("Ada Lovelace");
+        expect(references.references.userTeamIds.get("user-1")).toEqual(["team-1"]);
         expect(references.loading).toBe(true);
         expect(references.failed).toBe(false);
         expect(source.retryReferences).toHaveBeenCalledTimes(1);
@@ -105,7 +105,7 @@ describe("StepDrawerPresenter: the source-backed form options (controller ruling
     it("reacts to a reference that resolves while the drawer is open", () => {
         const { presenter, source } = createDrawerSetup([createTwoRulesStep()]);
         presenter.open(source, "step-1");
-        expect(presenter.formOptions.references.users.size).toBe(0);
+        expect(presenter.formOptions.references.references.users.size).toBe(0);
 
         source.setReferences(
             createRuleReferences({
@@ -113,7 +113,9 @@ describe("StepDrawerPresenter: the source-backed form options (controller ruling
             })
         );
 
-        expect(presenter.formOptions.references.users.get("user-2")?.label).toBe("Grace Hopper");
+        expect(presenter.formOptions.references.references.users.get("user-2")?.label).toBe(
+            "Grace Hopper"
+        );
     });
 
     it("keeps the defaults for the slices the drawer view fills later", () => {

@@ -28,12 +28,12 @@ export const getReferenceSelection = (params: ReferenceSelectionParams): PickerO
         return option;
     }
 
-    let labels = references.users;
+    let labels = references.references.users;
     if (kind === "team") {
-        labels = references.teams;
+        labels = references.references.teams;
     }
     if (kind === "folder") {
-        labels = references.folders;
+        labels = references.references.folders;
     }
     const label = labels.get(id);
     if (label !== undefined) {

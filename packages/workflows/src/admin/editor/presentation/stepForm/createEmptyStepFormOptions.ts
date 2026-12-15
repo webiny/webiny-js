@@ -1,4 +1,4 @@
-import { createEmptyRuleReferences } from "~/admin/editor/model/rules/createEmptyRuleReferences.js";
+import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { StepFormOptions } from "./StepFormOptions.js";
 
 const noop = (): void => undefined;
@@ -53,7 +53,12 @@ export const createEmptyStepFormOptions = (): StepFormOptions => {
             searchTargetMembers: noop
         },
         folders: { loading: false, failed: false, retry: noop, items: [], folderType: "" },
-        references: { loading: false, failed: false, retry: noop, ...createEmptyRuleReferences() },
+        references: {
+            loading: false,
+            failed: false,
+            retry: noop,
+            references: RuleReferences.empty()
+        },
         ruleErrors: { items: [], clearRuleError: noop },
         ruleIssues: { items: [] },
         testRouting: {

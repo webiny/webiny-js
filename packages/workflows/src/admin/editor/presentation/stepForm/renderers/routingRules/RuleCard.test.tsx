@@ -182,7 +182,7 @@ describe("RuleCard: summary (R313)", () => {
         renderCard(createProps({ rule, options }));
 
         expect(screen.getByTestId("rule-summary").textContent).toBe(
-            describeRule(rule, options.references)
+            describeRule(rule, options.references.references)
         );
         expect(screen.getByTestId("rule-summary").textContent).toContain("Marketing");
     });

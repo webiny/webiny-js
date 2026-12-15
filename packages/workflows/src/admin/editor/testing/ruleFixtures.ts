@@ -1,7 +1,7 @@
 import type { AssignmentValue } from "~/admin/editor/model/assignment/AssignmentValue.js";
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import type { ReferenceLabel } from "~/admin/editor/model/rules/ReferenceLabel.js";
-import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
+import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 
 // A rule with no conditions that assigns to the pool of `team-1`.
 export const createRuleValue = (overrides: Partial<RuleValue> = {}): RuleValue => {
@@ -51,10 +51,10 @@ export const createRuleReferences = (entries: RuleReferenceEntries = {}): RuleRe
 
     const userTeamEntries = Object.entries(userTeamIds);
 
-    return {
+    return RuleReferences.create({
         users: new Map<string, ReferenceLabel>(users.map(item => [item.id, item])),
         teams: new Map<string, ReferenceLabel>(teams.map(item => [item.id, item])),
         folders: new Map<string, ReferenceLabel>(folders.map(item => [item.id, item])),
         userTeamIds: new Map<string, string[]>(userTeamEntries)
-    };
+    });
 };

@@ -44,7 +44,11 @@ export interface RuleCardProps {
 export const RuleCard = (props: RuleCardProps) => {
     const { rule, index, total, readOnly, options } = props;
     const messages = getRuleFieldMessages(props.issues, props.errors);
-    const summary = describeRule(rule, options.references, options.assignment.stepTeamIds);
+    const summary = describeRule(
+        rule,
+        options.references.references,
+        options.assignment.stepTeamIds
+    );
     const title = ASSIGNMENT_FORM_MESSAGES.ruleTitle(index + 1);
     // Every warning of the rule shows, also next to a field error (design: Rule 2 has both).
     const warnings = messages.warnings;

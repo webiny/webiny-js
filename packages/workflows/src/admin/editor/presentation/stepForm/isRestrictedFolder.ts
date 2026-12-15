@@ -18,6 +18,6 @@ export const isRestrictedFolder = (
     if (listed) {
         return false;
     }
-    const reference = references.folders.get(folderId);
+    const reference = references.references.folders.get(folderId);
     return reference !== undefined && reference.state === "restricted";
 };
