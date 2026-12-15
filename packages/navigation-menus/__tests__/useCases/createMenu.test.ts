@@ -8,8 +8,8 @@ import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/ab
 import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import { NavigationMenuAfterCreateEventHandler } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { NavigationMenuAfterCreateEventHandler } from "~/api/features/CreateMenu/abstractions/index.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";

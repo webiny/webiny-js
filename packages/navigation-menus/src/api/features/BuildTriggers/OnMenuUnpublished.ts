@@ -1,5 +1,5 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { NavigationMenuAfterUnpublishEventHandler } from "~/api/features/UnpublishMenu/abstractions.js";
+import { NavigationMenuAfterUnpublishEventHandler } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { GetMenuSettingsRecordBySystemUseCase } from "~/api/features/GetMenuSettingsRecordBySystem/abstractions.js";
 

@@ -12,12 +12,12 @@ import { groupNode } from "~tests/helpers/menus.js";
 import { publishLatest } from "~tests/helpers/menus.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { NoopTaskService } from "~/testing/index.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
 import { SystemPublishMenuUseCase } from "~/api/features/SystemPublishMenu/abstractions.js";
-import { NavigationMenuAfterPublishEventHandler } from "~/api/features/PublishMenu/abstractions.js";
-import type { NavigationMenuAfterPublishPayload } from "~/api/features/PublishMenu/abstractions.js";
+import { NavigationMenuAfterPublishEventHandler } from "~/api/features/PublishMenu/abstractions/index.js";
+import type { NavigationMenuAfterPublishPayload } from "~/api/features/PublishMenu/abstractions/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 
 class ListNodeType implements NavigationNodeType.Interface {

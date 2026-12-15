@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { SystemPublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { PublishMenuRepository } from "~/api/features/PublishMenu/abstractions.js";
+import { PublishMenuRepository } from "~/api/features/PublishMenu/abstractions/index.js";
 import { NavigationMenuAfterPublishEvent } from "~/api/features/PublishMenu/events.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 

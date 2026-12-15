@@ -17,13 +17,13 @@ import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
-import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions.js";
-import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions/index.js";
+import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
-import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
+import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions/index.js";
 import { GetWebsiteMenuUseCase } from "~/api/features/GetWebsiteMenu/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";

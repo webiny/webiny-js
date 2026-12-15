@@ -2,8 +2,8 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { Response } from "@webiny/api-graphql";
 import { ErrorResponse } from "@webiny/api-graphql";
-import { SearchNavigationPagesUseCase } from "~/api/features/SearchNavigationPages/abstractions.js";
-import { GetNavigationPagesByEntryIdsUseCase } from "~/api/features/GetNavigationPagesByEntryIds/abstractions.js";
+import { SearchNavigationPagesUseCase } from "~/api/features/SearchNavigationPages/abstractions/index.js";
+import { GetNavigationPagesByEntryIdsUseCase } from "~/api/features/GetNavigationPagesByEntryIds/abstractions/index.js";
 
 interface SearchPagesArgs {
     search?: string | null;

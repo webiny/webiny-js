@@ -3,9 +3,9 @@ import { GetMenuSourceChangesUseCase as UseCaseAbstraction } from "./abstraction
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
-import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { MenuLanguageMapper } from "~/api/features/MenuLanguageMapper/abstractions.js";
-import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";

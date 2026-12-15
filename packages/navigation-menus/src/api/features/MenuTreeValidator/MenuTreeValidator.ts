@@ -3,7 +3,7 @@ import type { INavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuTreeValidator as ValidatorAbstraction } from "./abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
-import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import { MAX_LIST_NODES } from "~/api/domain/constants.js";
 import { MAX_NODE_DEPTH } from "~/api/domain/constants.js";

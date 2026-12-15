@@ -30,12 +30,12 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
 import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
-import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
-import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions.js";
-import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions/index.js";
+import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions/index.js";
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { NodeTextHash } from "~/api/domain/NodeTextHash.js";

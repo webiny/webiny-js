@@ -16,7 +16,7 @@ import { CheckMenuSlugUseCase } from "~/api/features/CheckMenuSlug/abstractions.
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { PreviewMenuCopyUseCase } from "~/api/features/PreviewMenuCopy/abstractions.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetCodeChangesUseCase } from "~/api/features/GetCodeChanges/abstractions.js";
 import { ListMenuSummariesUseCase } from "~/api/features/ListMenuSummaries/abstractions.js";

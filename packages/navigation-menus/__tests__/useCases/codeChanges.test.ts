@@ -12,7 +12,7 @@ import { buildFingerprintFailure } from "~tests/helpers/buildNodeTypes.js";
 import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { publishLatest } from "~tests/helpers/menus.js";
-import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";

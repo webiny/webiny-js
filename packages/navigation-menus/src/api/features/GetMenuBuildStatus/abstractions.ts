@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
-import type { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import type { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import type { NavigationNodeIssues } from "~/api/domain/resolvedMenu.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";

@@ -12,7 +12,7 @@ import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
-import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
+import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions/index.js";
 import { MenuBuilder } from "~/api/features/MenuBuilder/abstractions.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";

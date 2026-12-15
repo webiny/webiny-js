@@ -2,8 +2,8 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { Response } from "@webiny/api-graphql";
 import { ErrorResponse } from "@webiny/api-graphql";
-import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions.js";
-import { UpdateNavigationSettingsUseCase } from "~/api/features/UpdateNavigationSettings/abstractions.js";
+import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions/index.js";
+import { UpdateNavigationSettingsUseCase } from "~/api/features/UpdateNavigationSettings/abstractions/index.js";
 import { GetMenuEffectiveSettingsUseCase } from "~/api/features/GetMenuEffectiveSettings/abstractions.js";
 import { ListSettingsFieldsUseCase } from "~/api/features/ListSettingsFields/abstractions.js";
 import { ListSettingPlaceholdersUseCase } from "~/api/features/ListSettingPlaceholders/abstractions.js";

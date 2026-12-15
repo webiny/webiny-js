@@ -7,7 +7,7 @@ import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/content
 import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { NavigationSettingsTransformer } from "~/api/features/Transformers/NavigationSettingsTransformer/abstractions.js";
-import { UpdateNavigationSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateNavigationSettingsRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";

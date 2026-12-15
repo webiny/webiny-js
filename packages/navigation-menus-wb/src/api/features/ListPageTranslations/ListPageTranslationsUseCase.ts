@@ -1,10 +1,10 @@
 import { Result } from "@webiny/feature/api";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import type { WbNavigationPagesError } from "~/api/domain/errors.js";
-import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions.js";
-import { ListPageTranslationsRepository } from "./abstractions.js";
-import { ListPageTranslationsUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { ListPageTranslationsInput } from "./abstractions.js";
+import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions/index.js";
+import { ListPageTranslationsRepository } from "./abstractions/index.js";
+import { ListPageTranslationsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import type { ListPageTranslationsInput } from "./abstractions/index.js";
 
 class ListPageTranslationsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

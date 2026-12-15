@@ -1,12 +1,12 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { PublishMenuRepository } from "./abstractions.js";
-import { PublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PublishMenuRepository } from "./abstractions/index.js";
+import { PublishMenuUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { PublishMenuInputSchema } from "./schema.js";
 import { NavigationMenuAfterPublishEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
-import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";

@@ -9,12 +9,12 @@ import type { NavigationMenuNode } from "@webiny/navigation-menus/api/contracts/
 import { CreateModelUseCase } from "@webiny/api-headless-cms/features/contentModel/CreateModel/index.js";
 import { UpdateModelUseCase } from "@webiny/api-headless-cms/features/contentModel/UpdateModel/index.js";
 import { UnpublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/index.js";
-import { CreateMenuUseCase } from "@webiny/navigation-menus/api/features/CreateMenu/abstractions.js";
-import { PublishMenuUseCase } from "@webiny/navigation-menus/api/features/PublishMenu/abstractions.js";
+import { CreateMenuUseCase } from "@webiny/navigation-menus/api/features/CreateMenu/abstractions/index.js";
+import { PublishMenuUseCase } from "@webiny/navigation-menus/api/features/PublishMenu/abstractions/index.js";
 import { GetWebsiteMenuUseCase } from "@webiny/navigation-menus/api/features/GetWebsiteMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "@webiny/navigation-menus/api/features/GetMenuBuildStatus/abstractions.js";
-import { GetNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/GetNavigationSettings/abstractions.js";
-import { UpdateNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/UpdateNavigationSettings/abstractions.js";
+import { GetNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/GetNavigationSettings/abstractions/index.js";
+import { UpdateNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/UpdateNavigationSettings/abstractions/index.js";
 import type { BuildGroupTaskInput } from "@webiny/navigation-menus/api/features/BuildGroupTask/types.js";
 import { runBuildTask } from "@webiny/navigation-menus/testing/index.js";
 import type { NoopTaskService } from "@webiny/navigation-menus/testing/index.js";

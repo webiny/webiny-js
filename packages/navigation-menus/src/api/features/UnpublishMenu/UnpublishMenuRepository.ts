@@ -4,7 +4,7 @@ import { GetRevisionByIdRepository } from "@webiny/api-headless-cms/features/con
 import { UnpublishEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/index.js";
 import { CreateUnpublishEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
-import { UnpublishMenuRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UnpublishMenuRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
