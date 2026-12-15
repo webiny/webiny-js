@@ -158,3 +158,62 @@ describe("SyncStateRepository.update", () => {
         expect(systemWrites[revisionIdOf(52)]).toBe(savedOnOf(52));
     });
 });
+
+describe("SyncStateRepository.updateMany", () => {
+    it("patches every stored state and keeps their untouched fields", async () => {
+        const syncStates = await setup();
+        await syncStates.update("menu-gggggg", {
+            systemWatchIds: ["wbPage:7"],
+            lastSyncedSourceHash: "hash-7"
+        });
+        await syncStates.update("menu-hhhhhh", {
+            systemWatchIds: ["wbPage:8"],
+            pendingStamp: "stamp-8"
+        });
+
+        const result = await syncStates.updateMany(["menu-gggggg", "menu-hhhhhh"], {
+            systemWatchIds: []
+        });
+
+        expect(result.isOk()).toBe(true);
+        const stored = await syncStates.getMany(["menu-gggggg", "menu-hhhhhh"]);
+        const storedById = new Map(stored.value?.map(state => [state.menuId, state]));
+        expect(storedById.get("menu-gggggg")).toMatchObject({
+            systemWatchIds: [],
+            lastSyncedSourceHash: "hash-7"
+        });
+        expect(storedById.get("menu-hhhhhh")).toMatchObject({
+            systemWatchIds: [],
+            pendingStamp: "stamp-8"
+        });
+    });
+
+    it("creates the missing states", async () => {
+        const syncStates = await setup();
+        await syncStates.update("menu-iiiiii", { systemWatchIds: ["wbPage:9"] });
+
+        const result = await syncStates.updateMany(["menu-iiiiii", "menu-jjjjjj"], {
+            pendingStamp: "stamp-9"
+        });
+
+        expect(result.isOk()).toBe(true);
+        const stored = await syncStates.getMany(["menu-iiiiii", "menu-jjjjjj"]);
+        const storedById = new Map(stored.value?.map(state => [state.menuId, state]));
+        expect(storedById.get("menu-iiiiii")).toMatchObject({
+            systemWatchIds: ["wbPage:9"],
+            pendingStamp: "stamp-9"
+        });
+        expect(storedById.get("menu-jjjjjj")).toMatchObject({
+            systemWatchIds: [],
+            pendingStamp: "stamp-9"
+        });
+    });
+
+    it("does nothing for no menu ids", async () => {
+        const syncStates = await setup();
+
+        const result = await syncStates.updateMany([], { systemWatchIds: [] });
+
+        expect(result.isOk()).toBe(true);
+    });
+});
