@@ -38,7 +38,7 @@ export const InheritanceLabel = ({
     const icon = useMemo(() => {
         const bp = inheritedFrom ?? baseBreakpoint.name;
         return getBreakpointIcon(breakpoints, bp);
-    }, [inheritedFrom, breakpoint.name, breakpoints.length]);
+    }, [inheritedFrom, breakpoints]);
 
     if (isBaseBreakpoint) {
         return <FormComponentLabel className={"mb-0"} text={text} />;

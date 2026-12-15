@@ -13,6 +13,7 @@ import { useInputValue } from "./useInputValue.js";
 
 const ELEMENT_ID = "heading";
 const BREAKPOINTS = [{ name: "desktop" }, { name: "tablet" }, { name: "mobile" }];
+const BREAKPOINT_NAMES = BREAKPOINTS.map(bp => bp.name);
 
 const textInput = createTextInput({ name: "text" });
 const inputsAst = ComponentManifestToAstConverter.convert([textInput]);
@@ -38,7 +39,8 @@ vi.mock("~/BaseEditor/index.js", () => ({
 vi.mock("~/BaseEditor/hooks/useBreakpoint.js", () => ({
     useBreakpoint: () => ({
         breakpoint: { name: state.breakpoint },
-        breakpoints: BREAKPOINTS
+        breakpoints: BREAKPOINTS,
+        breakpointNames: BREAKPOINT_NAMES
     })
 }));
 

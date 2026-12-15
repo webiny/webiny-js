@@ -6,7 +6,7 @@ import { useElementInputsAst } from "~/BaseEditor/hooks/useElementInputsAst.js";
 import { InheritanceProcessor } from "@webiny/website-builder-sdk";
 
 export const useBindingsForElement = (elementId: string) => {
-    const { breakpoint, breakpoints } = useBreakpoint();
+    const { breakpoint, breakpointNames } = useBreakpoint();
     const inputsAst = useElementInputsAst(elementId);
 
     return useSelectFromDocument(
@@ -14,7 +14,6 @@ export const useBindingsForElement = (elementId: string) => {
             const bindings = toJS(document.bindings[elementId]) ?? {};
 
             // Merge element bindings.
-            const breakpointNames = breakpoints.map(bp => bp.name);
             const bindingsProcessor = new BindingsProcessor(breakpointNames);
             const inheritanceProcessor = new InheritanceProcessor(breakpointNames, inputsAst);
 
@@ -24,6 +23,6 @@ export const useBindingsForElement = (elementId: string) => {
                 inheritanceMap: inheritanceProcessor.getInheritanceMap(bindings, breakpoint.name)
             };
         },
-        [elementId, breakpoint.name, breakpoints.length]
+        [elementId, breakpoint.name, breakpointNames]
     );
 };

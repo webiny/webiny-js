@@ -17,7 +17,8 @@ vi.mock("~/DocumentEditor/index.js", () => ({
 vi.mock("~/BaseEditor/hooks/useBreakpoint.js", () => ({
     useBreakpoint: () => ({
         breakpoint: state.breakpoints[0],
-        breakpoints: state.breakpoints
+        breakpoints: state.breakpoints,
+        breakpointNames: state.breakpoints.map(bp => bp.name)
     })
 }));
 
