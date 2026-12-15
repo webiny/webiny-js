@@ -134,3 +134,47 @@ Identity: `RoutingRuleList.test.ts:311-324` `toBe(rules)` → `toBe(list)`; `Exc
 Build the three packages after each batch; batch test files by path (B1/B2 API tests also on ddb); `yarn lint`;
 CLAUDE.md pre-commit list; full sql suites before each commit. After B5 a scan lists only the 74 kept classes plus
 `ReviewDetailsViewModel` (`build`, `stepRunPanel`, `expandedStepId`).
+
+## Review corrections (2026-12-15; apply these; they override the text above)
+
+Blocking:
+
+1. **`StepAssignment` API:** add `static from(value: AssignmentValue)` (tests build plain values via
+   `createAssignmentValue`: `EditorStepDraft.test.ts:203,219,231,412,729,838`, `WorkflowDraft.test.ts:532`,
+   `StepAssignment.test.ts:460-482`) and an `unreadRules` getter (`WorkflowSaveFailure.ts:103-107`); `withEdits` keeps
+   the `toJS(values.assignment.rules)` from `PeopleStepForm.ts:118` (guarded by `PeopleStepForm.test.ts:95`).
+2. **`ReviewDetailsStep` split range:** also move `toIssueVm` (`:646`), `getFieldName` (`:638`), `getSeverityLabel`/
+   `getSeverityVariant` (`:615,:628`), constants `WHOLE_CONTENT`/`NO_SUGGESTION` (`:88-90`), `isSameDay` (`:668`).
+   Keep `getCancelledText`/`getOverriddenText` (`:419,:434`) in `ReviewDetailsViewModel` (review-level). Also move
+   `getStepVm` (`:484`) to `ReviewDetailsStep#vm({ now, canViewStepRun, fieldLabels, expandedStepId, cancelled })`;
+   `build` creates one instance per step.
+3. **`UserNames.withAnswers`** returns `{ names: UserNames; failed; noAccess }` (`ExclusionsPagePresenter.ts:225-232`).
+
+Other:
+
+4. Missed callers: `WorkflowDraft.ts:187`; `StepDrawerPresenter.ts:887,894`; `AutomationStepForm.ts:169`;
+   `RoutingRulesList.tsx:132-135`; `EditorStepDraft.ts:180,382,383`.
+5. Drop `withoutFolder()`: `handleRemoveFolder` calls `list.update(ruleId, { folder: null })`; delete `clearFolder`;
+   move its test (`RoutingRuleList.test.ts:424-435`) to the `update` tests.
+6. Missed tests: `WorkflowSaveFailure.test.ts:438-478` (`errorTab` → `StepDrawerLayout.test.ts`), `:513-520` (`ruleIds` →
+   `EditorStepDraft.test.ts`); `StepAssignment.test.ts:219-241`; admin `overriddenState.test.ts:72,115,186`;
+   `ReviewTime.test.ts:14-16` (`startOfDay` private: delete or test via `lastChange`/`formatted`);
+   `__tests__/api/assignment/AssignmentRecords.test.ts:34-125` (fixtures typed `AssignmentRecord`);
+   `__tests__/api/workflow/StoreWorkflowAutomationSteps.test.ts:89`; `CmsEntryEditorFields.test.ts:283-366`;
+   `WbPageEditorFields.test.ts` (10 `toProperties` calls).
+7. Move the `StepErrorTab` type with `errorTab` to `StepDrawerLayout` (importers `StepDrawerPresenter.ts:21`,
+   `stepDrawer/abstractions.ts:5`, `stepDrawerTabs.ts:2`).
+8. Plain returns: `RuleIssues#withoutOverridden(): RuleIssue[]`; `PickerOptions#resolve(): PickerOption[]`
+   (`WorkflowPicker.tsx:47-58`); `ReviewListSorting#toValue(): ReviewListSort`; delete dead `RuleLinesParams`.
+9. `from()` copies (`toJS`) only in collection objects that hand their list back (`RoutingRuleList`, `ExclusionList`,
+   `PickerOptions`); read-only views (`EditorStepDraft`, `TargetReviewStep`, `ReviewListRowView`, `RuleIssues`,
+   `TargetReviewFacts`) keep the reference (inputs are already plain; `toJS` in computed VMs would run per keystroke).
+10. `RoutingRulesList.tsx`: local `const rules = list.toArray()` for render and the `[orderKey]` effect; `commit()`
+    receives `next.toArray()` via a separate const. `RoutingRulesRenderer.test.tsx:572-582` is the regression gate.
+11. **Keep `AutomationSettings` static** (a `(schema, settings)` pair wrapping one `safeParse`, like the kept
+    validators). B1 = `AssignmentRecords` + `RoutingCandidateOrder` only.
+12. **Split B3:** B3a `StepAssignment` + `SettingsSchema`; B3b `RoutingRuleList` + `RoutingRuleDraft` + `RuleIssues`;
+    B3c `EditorStepDraft` (gains `ruleIds`, loses `errorTab`).
+
+Verified: no converted class is used outside the three workflows packages; MobX (only `ExclusionsPagePresenter.names`
+holds an instance, `observableRef`), serialization and batch order hold; keep verdicts confirmed.
