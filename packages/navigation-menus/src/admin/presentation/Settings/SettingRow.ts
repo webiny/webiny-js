@@ -22,6 +22,7 @@ export class SettingRow {
         const source = set ? texts.setTag : this.inheritedSource(texts, winner);
         return {
             key: input.key,
+            settingKey: input.field.key,
             label: input.field.label,
             fieldLabel: input.field.label,
             description: input.field.description,

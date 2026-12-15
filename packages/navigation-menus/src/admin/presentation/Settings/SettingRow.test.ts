@@ -189,6 +189,7 @@ describe("SettingRow", () => {
             chain
         }).toVm();
         expect(vm.key).toBe(overrideKey);
+        expect(vm.settingKey).toBe(KEY);
         expect(vm.source?.text).toBe("Overridden on this node");
         expect(vm.chain).toBe(chain);
     });

@@ -33,6 +33,7 @@ const FakeInput = ({ settingKey, value, label }: SettingInputProps) => (
 
 const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     key,
+    settingKey: key,
     label: `Label ${key}`,
     fieldLabel: `Label ${key}`,
     description: null,
