@@ -4,16 +4,13 @@ import { Icon } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
-import { MAX_LIST_NODES } from "~/shared/menuTree.js";
+import { ListLimitReachedText } from "../AddNodeDialog/ListLimitReachedText.js";
 import type { AddNodeDialogState } from "../abstractions.js";
 import type { EditorNodeType } from "../abstractions.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
 const TURNED_OFF_TEXT = "Turned off";
-
-const listLimitText = (count: number): string =>
-    `Unavailable: this menu has ${count} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
 
 interface NodeTypeItemProps {
     presenter: MenuEditorPresenter.Interface;
@@ -33,7 +30,7 @@ export const NodeTypeItem = createReactiveComponent(
                 <List.Item
                     title={nodeType.label}
                     icon={icon}
-                    description={listLimitText(vm.listNodeCount)}
+                    description={ListLimitReachedText.of(vm.listNodeCount)}
                     disabled={true}
                     aria-disabled={true}
                     actions={

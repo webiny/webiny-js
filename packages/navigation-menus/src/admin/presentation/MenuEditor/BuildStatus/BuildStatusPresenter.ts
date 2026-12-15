@@ -18,6 +18,7 @@ import type { BuildLanguageState } from "./abstractions.js";
 import type { BuildStatusKind } from "./abstractions.js";
 import type { BuildStatusStartInput } from "./abstractions.js";
 import type { BuildStatusVm } from "./abstractions.js";
+import { BuildLanguageLineText } from "./BuildLanguageLineText.js";
 import { BuildStatusState } from "./BuildStatusState.js";
 
 /** The build message reads the status back; this read only covers a message that never came. */
@@ -26,8 +27,6 @@ const REBUILD_UNPUBLISHED_REASON = "Publish the menu first.";
 const IDENTIFIER_IN_USE_TEXT = "Identifier in use";
 const STOPPED_TEXT = "Stopped · live menu not updated";
 const INTERRUPTED_TEXT = "Build didn't finish · live menu not updated";
-const NOT_BUILT_TEXT = "Not built";
-const LIVE_BEFORE_TEXT = "Live · built ";
 const LABEL_SEPARATOR = ", ";
 
 class BuildStatusPresenterImpl implements Abstraction.Interface {
@@ -86,7 +85,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         const permission = {
             canRebuild: canEdit && hasPublished,
             canStop: canEdit,
-            rebuildDisabledReason: this.rebuildDisabledReason(input)
+            rebuildDisabledReason: BuildStatusPresenterImpl.rebuildDisabledReason(input)
         };
         if (!input || !status) {
             return {
@@ -106,12 +105,14 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         }
         const languages: BuildLanguageLine[] = status.languages.map(language => {
             const state = BuildStatusPresenterImpl.languageState(language);
+            const errorMessage = language.error?.message ?? null;
             return {
                 menuId: language.menuId,
                 label: input.languageLabel(language.language),
                 state,
                 builtAt: language.builtAt,
-                errorMessage: language.error?.message ?? null,
+                errorMessage,
+                text: BuildLanguageLineText.of(state, errorMessage),
                 reason: state === "notBuilt" ? this.reason(language.menuId, status) : null
             };
         });
@@ -133,7 +134,14 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         return {
             kind,
             notBuiltReason: kind === "notBuilt" ? this.reason(input.menuId, status) : null,
-            tag: this.tag(kind, status, input.menuId, failedLabels, liveCount, totalCount),
+            tag: BuildStatusPresenterImpl.tag(
+                kind,
+                status,
+                input.menuId,
+                failedLabels,
+                liveCount,
+                totalCount
+            ),
             building: status.building,
             languages,
             failedLabels,
@@ -268,7 +276,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
     }
 
     /** The permission first, then a menu with nothing published (a build builds only that). */
-    private rebuildDisabledReason(input: BuildStatusStartInput | null): string | null {
+    private static rebuildDisabledReason(input: BuildStatusStartInput | null): string | null {
         if (!input) {
             return null;
         }
@@ -309,7 +317,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    private tag(
+    private static tag(
         kind: BuildStatusKind,
         status: MenuBuildStatus,
         menuId: string,
@@ -333,10 +341,14 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
             }
             case "live": {
                 const own = status.languages.find(language => language.menuId === menuId);
-                return { before: LIVE_BEFORE_TEXT, time: own?.builtAt ?? null, after: "" };
+                return {
+                    before: BuildLanguageLineText.LIVE_BEFORE,
+                    time: own?.builtAt ?? null,
+                    after: ""
+                };
             }
             case "notBuilt":
-                return text(NOT_BUILT_TEXT);
+                return text(BuildLanguageLineText.NOT_BUILT);
         }
     }
 

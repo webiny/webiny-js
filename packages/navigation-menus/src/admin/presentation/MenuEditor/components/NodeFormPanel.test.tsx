@@ -47,7 +47,7 @@ import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions/in
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions/index.js";
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions/index.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions/index.js";
-import type { GatewayValidationIssue } from "../mapValidationIssues.js";
+import type { GatewayValidationIssue } from "../ValidationIssues.js";
 import { ExternalNodeForm } from "~/admin/nodeTypes/ExternalNodeForm.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";

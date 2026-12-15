@@ -70,6 +70,7 @@ describe("BuildDetailsDialog", () => {
                         state: "notBuilt",
                         builtAt: null,
                         errorMessage: null,
+                        text: "Not built",
                         reason: "Only published menus are built. Publish this menu."
                     },
                     {
@@ -78,6 +79,7 @@ describe("BuildDetailsDialog", () => {
                         state: "live",
                         builtAt: "2026-12-04T10:00:00.000Z",
                         errorMessage: null,
+                        text: "Live · built ",
                         reason: null
                     }
                 ]
@@ -101,6 +103,7 @@ describe("BuildDetailsDialog", () => {
                         state: "notBuilt",
                         builtAt: null,
                         errorMessage: null,
+                        text: "Not built",
                         reason: null
                     }
                 ]

@@ -54,10 +54,6 @@ interface LoadMenuSettingsResponse {
     navigationMenus: LoadMenuSettingsNavigationMenus;
 }
 
-const isInheritedLevel = (level: EffectiveSettingsLevel): level is MenuSettingsLevel => {
-    return level.level === "language" || level.level === "global";
-};
-
 class LoadMenuSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
@@ -81,10 +77,14 @@ class LoadMenuSettingsGatewayImpl implements GatewayAbstraction.Interface {
         }
 
         const context: MenuSettingsContext = {
-            levels: effective.levels.filter(isInheritedLevel),
+            levels: effective.levels.filter(LoadMenuSettingsGatewayImpl.isInheritedLevel),
             fields: list
         };
         return context;
+    }
+
+    private static isInheritedLevel(level: EffectiveSettingsLevel): level is MenuSettingsLevel {
+        return level.level === "language" || level.level === "global";
     }
 }
 

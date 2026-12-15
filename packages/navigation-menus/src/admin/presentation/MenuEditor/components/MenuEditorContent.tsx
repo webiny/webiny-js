@@ -33,12 +33,11 @@ import { useEditorLeaveGuard } from "./useEditorLeaveGuard.js";
 import { useEditorNotifier } from "./useEditorNotifier.js";
 import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 import type { RevisionOpener } from "../RevisionOpener.js";
+import { DuplicatingMenuText } from "../DuplicatingMenuText.js";
 
 const LOAD_ERROR_TITLE = "This menu couldn't be loaded.";
 const BACK_TEXT = "Back to menus";
 const SPLIT_VIEW_NAMESPACE = "navigationMenus.editor";
-const duplicatedText = (title: string): string =>
-    `${title} is being duplicated. It opens from the menu list once it's ready.`;
 
 type EditorRouteParams = Record<string, string>;
 
@@ -154,7 +153,10 @@ export const MenuEditorContent = createReactiveComponent(
                     {/* "Duplicate as new menu" of the locked identifier and the menu actions. */}
                     <DuplicateMenuDialog
                         presenter={presenter.duplicate}
-                        onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
+                        onDuplicated={(_group, title) => {
+                            const text = DuplicatingMenuText.of(title);
+                            notifier.success(text);
+                        }}
                     />
                     <DetachCopyDialog presenter={presenter.detach} />
                     <DeleteDialogs presenter={presenter} />

@@ -165,7 +165,7 @@ export class CopyTreeReview {
         if (mode === "all") {
             return null;
         }
-        const matches = this.entries.map(entry => this.matchesMode(entry, mode));
+        const matches = this.entries.map(entry => CopyTreeReview.matchesMode(entry, mode));
         const hasMatchingDescendant = this.entries.map(() => false);
         // Parents come before their children, so one backwards pass reaches every ancestor.
         for (let index = this.entries.length - 1; index >= 0; index--) {
@@ -192,7 +192,7 @@ export class CopyTreeReview {
         return result;
     }
 
-    private matchesMode(entry: ReviewEntry, mode: CopyTreeFilter): boolean {
+    private static matchesMode(entry: ReviewEntry, mode: CopyTreeFilter): boolean {
         if (mode === "flagged") {
             return entry.flagged;
         }

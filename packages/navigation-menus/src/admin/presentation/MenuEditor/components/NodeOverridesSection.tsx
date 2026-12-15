@@ -10,14 +10,12 @@ import { Routes } from "~/admin/routes.js";
 import { InheritedSettingField } from "../../Settings/components/InheritedSettingField.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import type { NodeFormPresenter } from "../NodeForm/abstractions.js";
-import type { MissingSetting } from "../NodeForm/MissingSetting.js";
+import { MissingSettingText } from "../NodeForm/MissingSettingText.js";
 import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
 const SECTION_TEXT = "URL";
 const OPEN_SETTINGS_TEXT = "Open settings";
 const TRY_AGAIN_TEXT = "Try again";
-const missingText = (missing: MissingSetting): string =>
-    `${missing.segment} has no ${missing.field} set, so this node has no URL. Set one in navigation settings or override it here.`;
 
 export interface NodeOverridesSectionProps {
     nodeForm: NodeFormPresenter.Interface;
@@ -69,7 +67,7 @@ export const NodeOverridesSection = createReactiveComponent(
                         ) : null}
                         {vm.missing.map(missing => (
                             <Alert key={`${missing.segment}/${missing.field}`} type={"warning"}>
-                                {missingText(missing)} {openSettings}
+                                {MissingSettingText.of(missing)} {openSettings}
                             </Alert>
                         ))}
                         {vm.rows.map(row => (

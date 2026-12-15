@@ -52,7 +52,7 @@ import type { EditorNotifier } from "./EditorNotifier.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
-import type { GatewayValidationIssue } from "./mapValidationIssues.js";
+import type { GatewayValidationIssue } from "./ValidationIssues.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";

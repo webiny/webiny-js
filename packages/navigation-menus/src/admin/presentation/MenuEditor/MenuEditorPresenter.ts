@@ -90,14 +90,14 @@ import { AddNodeDialogPresenter } from "./AddNodeDialog/AddNodeDialogPresenter.j
 import { EditorCopies } from "./EditorCopies.js";
 import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
-import { createNodeKinds } from "./editorNodeKinds.js";
-import type { MenuIssues } from "./mapValidationIssues.js";
-import type { NodeValidationIssues } from "./mapValidationIssues.js";
-import { mapValidationIssues } from "./mapValidationIssues.js";
+import { EditorNodeKindResolver } from "./EditorNodeKindResolver.js";
+import type { MenuIssues } from "./ValidationIssues.js";
+import type { NodeValidationIssues } from "./ValidationIssues.js";
+import { ValidationIssues } from "./ValidationIssues.js";
 import { MenuDraft } from "./MenuDraft.js";
 import { MenuEditorStatus } from "./MenuEditorStatus.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
-import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
+import { MoveInCopyPreference } from "./MoveInCopyPreference.js";
 import { NotBuiltMembers } from "./NotBuiltMembers.js";
 import { NodeTreePresenter } from "./NodeTree/NodeTreePresenter.js";
 import { NodeFormFocusPresenter } from "./NodeFormFocus/NodeFormFocusPresenter.js";
@@ -433,7 +433,7 @@ class MenuEditorPresenterImpl
             syncMode: record?.syncMode ?? null,
             readOnly: readOnlyReason !== null,
             readOnlyReason,
-            readOnlyActionReason: this.readOnlyActionReason(readOnlyReason),
+            readOnlyActionReason: MenuEditorPresenterImpl.readOnlyActionReason(readOnlyReason),
             viewingRevision: this.viewingRevision,
             dirty: this.isDirty(),
             saving: this.saving,
@@ -799,11 +799,8 @@ class MenuEditorPresenterImpl
         }
         const isCopy = this.record !== null && this.record.source !== null;
         const menuId = this.lastLoadInput?.menuId ?? "";
-        if (
-            isCopy &&
-            node.sourceNodeId &&
-            this.localStorage.get(moveInCopyStorageKey(menuId)) !== DONT_ASK_AGAIN
-        ) {
+        const storageKey = MoveInCopyPreference.storageKey(menuId);
+        if (isCopy && node.sourceNodeId && this.localStorage.get(storageKey) !== DONT_ASK_AGAIN) {
             this.dialog = {
                 kind: "moveInCopy",
                 nodeId: id,
@@ -964,7 +961,8 @@ class MenuEditorPresenterImpl
         this.dialog = null;
         if (dontAskAgain) {
             const menuId = this.lastLoadInput?.menuId ?? "";
-            this.localStorage.set(moveInCopyStorageKey(menuId), DONT_ASK_AGAIN);
+            const storageKey = MoveInCopyPreference.storageKey(menuId);
+            this.localStorage.set(storageKey, DONT_ASK_AGAIN);
         }
         if (this.editingBlocked() || this.moveDisabledReason() !== null) {
             return;
@@ -1704,7 +1702,7 @@ class MenuEditorPresenterImpl
      * node for the node form to focus.
      */
     private applyIssues(issues: NavigationMenuValidationIssue[]): string | null {
-        const mapped = mapValidationIssues(issues);
+        const mapped = ValidationIssues.map(issues);
         this.nodeIssues = mapped.byNode;
         this.generalIssues = mapped.general;
         this.menuIssues = mapped.menu;
@@ -1798,7 +1796,8 @@ class MenuEditorPresenterImpl
     }
 
     kinds(): NodeKindResolver {
-        return createNodeKinds(this.nodeTypes());
+        const nodeTypes = this.nodeTypes();
+        return EditorNodeKindResolver.of(nodeTypes);
     }
 
     typeLabel(type: string): string {
@@ -1962,7 +1961,7 @@ class MenuEditorPresenterImpl
         return MenuEditorStatus.ofMenu(this.token, this.menu.status);
     }
 
-    private readOnlyActionReason(reason: EditorReadOnlyReason | null): string | null {
+    private static readOnlyActionReason(reason: EditorReadOnlyReason | null): string | null {
         switch (reason) {
             case "permission":
                 return SHARED_REASONS.notAllowedToEdit;

@@ -5,13 +5,11 @@ import { Separator } from "@webiny/admin-ui";
 import { Switch } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { FormView } from "@webiny/app-admin/features/formModel/index.js";
+import { CustomFieldsText } from "../NodeForm/CustomFieldsText.js";
 import type { NodeFormProps } from "./NodeFormProps.js";
 
 const MUTED = "text-neutral-strong";
 const CUSTOM_FIELDS_FORM_NAME = "Navigation menu node fields";
-
-const customFieldsText = (count: number): string =>
-    count === 1 ? "1 field added by your developers" : `${count} fields added by your developers`;
 
 /**
  * The fields of every node type after Title, as `Grid` columns: the switches side by side.
@@ -48,7 +46,7 @@ export const CommonFields = createReactiveComponent(({ presenter, node, vm }: No
                         {"Custom fields"}
                     </Separator>
                     <Text size={"sm"} className={MUTED}>
-                        {customFieldsText(vm.customFieldsCount)}
+                        {CustomFieldsText.of(vm.customFieldsCount)}
                     </Text>
                     <FormView name={CUSTOM_FIELDS_FORM_NAME} form={vm.customFieldsForm.vm} />
                 </Grid.Column>
