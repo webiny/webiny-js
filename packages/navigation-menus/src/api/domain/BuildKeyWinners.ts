@@ -8,7 +8,7 @@ import type { NavigationMenuGroup } from "./NavigationMenuGroup.js";
  */
 export class BuildKeyWinners {
     private constructor(
-        /** The winning menus, by menu id. */
+        /** The winning menus, in menu id order. */
         readonly winners: NavigationMenu[],
         /** The menus that lost their key to another menu, in rank order. */
         readonly losers: NavigationMenu[]

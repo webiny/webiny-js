@@ -5,7 +5,7 @@ import { ListNavigationModelsUseCase } from "./ListNavigationModelsUseCase.js";
 export const ListNavigationModelsFeature = createFeature({
     name: "NavigationMenusCms/ListNavigationModels",
     register(container) {
-        container.register(ListNavigationModelsRepository);
+        container.register(ListNavigationModelsRepository).inSingletonScope();
         container.register(ListNavigationModelsUseCase);
     }
 });

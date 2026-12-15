@@ -76,11 +76,11 @@ describe("NavigationMenuTransformer", () => {
     ] as any;
 
     it("round trips a menu with a 2-level tree", () => {
-        const values = menus.toStorage({ title: "Main", tree, settings: { a: 1 } });
+        const values = menus.toCreateValues({ title: "Main", tree, settings: { a: 1 } });
         expect(typeof values.tree).toBe("string");
         expect(values).not.toHaveProperty("systemStamp");
 
-        const menu = menus.fromStorage(createEntry(values as NavigationMenuValues));
+        const menu = menus.fromStorage(createEntry(values));
         expect(menu.id).toBe("abc123#0002");
         expect(menu.menuId).toBe("abc123");
         expect(menu.version).toBe(2);
