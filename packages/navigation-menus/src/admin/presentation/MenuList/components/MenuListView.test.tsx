@@ -359,6 +359,17 @@ const describedReason = (element: HTMLElement): string | null => {
     return id ? (document.getElementById(id)?.textContent ?? null) : null;
 };
 
+/** Opens a filter Select by its label and picks the option. */
+const pickFilterOption = async (filter: RegExp, option: string | RegExp): Promise<void> => {
+    act(() => {
+        fireEvent.keyDown(screen.getByRole("combobox", { name: filter }), { key: "Enter" });
+    });
+    const item = await screen.findByRole("option", { name: option });
+    act(() => {
+        fireEvent.keyDown(item, { key: "Enter" });
+    });
+};
+
 const openRowMenu = async (title: string): Promise<HTMLElement[]> => {
     const trigger = within(rowOf(title)).getByRole("button", { name: "Menu actions" });
     fireEvent.keyDown(trigger, { key: "Enter" });
@@ -458,6 +469,36 @@ describe("MenuListView", () => {
         await screen.findByText("Footer");
         expect(screen.queryByText("No menus match your search or filters.")).toBeNull();
         expect(screen.getByPlaceholderText<HTMLInputElement>("Search menus").value).toBe("");
+    });
+
+    it("Clear filters resets the Status select to All", async () => {
+        await renderView({ summaries: [publishedFooter, main] });
+
+        await pickFilterOption(/Status/, "Draft");
+        await screen.findByText("No menus match your search or filters.");
+
+        fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+        await screen.findByText("Footer");
+        expect(screen.getByText("Main menu")).toBeTruthy();
+        const status = screen.getByRole("combobox", { name: /Status/ });
+        expect(within(status).getByText("All")).toBeTruthy();
+        expect(within(status).queryByText("Draft")).toBeNull();
+    });
+
+    it("does not apply the cleared Status again when a Language is chosen after Clear filters", async () => {
+        await renderView({ summaries: [publishedFooter, main] });
+
+        await pickFilterOption(/Status/, "Draft");
+        await screen.findByText("No menus match your search or filters.");
+        fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+        await screen.findByText("Main menu");
+
+        await pickFilterOption(/Language/, /en-US/);
+
+        await waitFor(() => expect(screen.queryByText("Footer")).toBeNull());
+        expect(screen.getByText("Main menu")).toBeTruthy();
+        expect(screen.queryByText("No menus match your search or filters.")).toBeNull();
     });
 
     it("shows the truncation alert above the table", async () => {
