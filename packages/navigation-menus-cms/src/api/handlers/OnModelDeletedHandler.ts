@@ -1,17 +1,17 @@
 import { ModelAfterDeleteEventHandler } from "@webiny/api-headless-cms/features/contentModel/DeleteModel/index.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
+import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 
 class OnModelDeletedHandlerClass implements ModelAfterDeleteEventHandler.Interface {
     constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: ModelAfterDeleteEventHandler.Event): Promise<void> {
         const { model } = event.payload;
-        if (!isNavigationModel(model)) {
+        if (!NavigationModel.isEligible(model)) {
             return;
         }
-        await this.watchTrigger.execute([cmsModelDefWatchId(model.modelId)]);
+        await this.watchTrigger.execute([CmsWatchIds.modelDef(model.modelId)]);
     }
 }
 

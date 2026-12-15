@@ -1,17 +1,17 @@
 import { ModelAfterCreateFromEventHandler } from "@webiny/api-headless-cms/features/contentModel/CreateModelFrom/index.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
+import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 
 class OnModelCreatedFromHandlerClass implements ModelAfterCreateFromEventHandler.Interface {
     constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: ModelAfterCreateFromEventHandler.Event): Promise<void> {
         const { model } = event.payload;
-        if (!isNavigationModel(model)) {
+        if (!NavigationModel.isEligible(model)) {
             return;
         }
-        await this.watchTrigger.execute([cmsModelDefWatchId(model.modelId)]);
+        await this.watchTrigger.execute([CmsWatchIds.modelDef(model.modelId)]);
     }
 }
 

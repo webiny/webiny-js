@@ -1,16 +1,16 @@
 import type { SettingContextInput } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import { parseCmsSettingKey } from "./parseCmsSettingKey.js";
+import { CmsSettingKey } from "./CmsSettingKey.js";
 
 /**
  * The keys a CMS URL template row checks at each level, most specific first: the model's template,
- * then the default (the API's rule, `pickCmsUrlTemplate`).
+ * then the default (the API's rule, `CmsUrlTemplatePicker`).
  */
 export class CmsCascadeKeys {
     private constructor(private readonly keys: string[]) {}
 
     static from(input: SettingContextInput): CmsCascadeKeys {
         const { settingKey } = input;
-        const key = parseCmsSettingKey(settingKey);
+        const key = CmsSettingKey.parse(settingKey);
         if (!key) {
             return new CmsCascadeKeys([settingKey]);
         }

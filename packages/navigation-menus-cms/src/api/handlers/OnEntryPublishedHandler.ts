@@ -1,20 +1,19 @@
 import { EntryAfterPublishEventHandler } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
-import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { cmsEntryWatchId } from "~/api/domain/cmsWatchIds.js";
-import { cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
+import { NavigationModel } from "~/api/domain/NavigationModel.js";
+import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 
 class OnEntryPublishedHandlerClass implements EntryAfterPublishEventHandler.Interface {
     constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
 
     async handle(event: EntryAfterPublishEventHandler.Event): Promise<void> {
         const { entry, model } = event.payload;
-        if (!isNavigationModel(model)) {
+        if (!NavigationModel.isEligible(model)) {
             return;
         }
         await this.watchTrigger.execute([
-            cmsEntryWatchId(entry.entryId),
-            cmsModelWatchId(model.modelId)
+            CmsWatchIds.entry(entry.entryId),
+            CmsWatchIds.model(model.modelId)
         ]);
     }
 }
