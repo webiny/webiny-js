@@ -1120,7 +1120,7 @@ describe("NodeFormPanel", () => {
 
             expect(formHeading().textContent).toBe("Contact");
             expect(document.activeElement).toBe(textInput(/URL/));
-            expect(presenter.openedWithIssues).toBe(false);
+            expect(presenter.nodeFormFocus.focusRequest).toBeNull();
         });
 
         it("does not move the focus again when the panel remounts after the opened focus", async () => {
@@ -1144,7 +1144,7 @@ describe("NodeFormPanel", () => {
         it("moves no focus when mounted after a load without kept issues", async () => {
             const { presenter } = await renderPanels();
 
-            expect(presenter.openedWithIssues).toBe(false);
+            expect(presenter.nodeFormFocus.focusRequest).toBeNull();
             expect(document.activeElement).toBe(document.body);
         });
 

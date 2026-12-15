@@ -198,8 +198,6 @@ class MenuEditorPresenterImpl
     private keptForms: Record<string, KeptFormState> = {};
     /** The nodes a refused save found with unfinished keys, until their form reports none. */
     private fixErrorIds: string[] = [];
-    /** The last load applied the issues kept for its revision; the node form focuses them once. */
-    private openedWithStoredIssues = false;
     menuIssues: MenuIssues = NO_MENU_ISSUES;
     saveWarnings: SettingsWarning[] = [];
     readonly draft: MenuDraft;
@@ -254,7 +252,7 @@ class MenuEditorPresenterImpl
         this.editorCopies = new EditorCopies(this);
         this.nodeTree = new NodeTreePresenter(this);
         this.addNodeDialog = new AddNodeDialogPresenter(this);
-        this.nodeFormFocus = new NodeFormFocusPresenter(this);
+        this.nodeFormFocus = new NodeFormFocusPresenter();
         makeAutoObservable<
             MenuEditorPresenterImpl,
             | "configs"
@@ -410,14 +408,6 @@ class MenuEditorPresenterImpl
         if (!state || state.unfinished.length === 0) {
             this.dropFixErrors([nodeId]);
         }
-    }
-
-    get openedWithIssues(): boolean {
-        return this.openedWithStoredIssues;
-    }
-
-    acknowledgeOpenedIssues(): void {
-        this.openedWithStoredIssues = false;
     }
 
     get vm(): MenuEditorVm {
@@ -1487,7 +1477,6 @@ class MenuEditorPresenterImpl
         this.fixErrorIds = [];
         this.menuIssues = NO_MENU_ISSUES;
         this.saveWarnings = [];
-        this.openedWithStoredIssues = false;
         this.nodeFormFocus.reset();
         this.draft.reset();
     }
@@ -1678,7 +1667,6 @@ class MenuEditorPresenterImpl
             const issues = error.data?.issues;
             const revisionIssues = Array.isArray(issues) ? issues : [];
             this.applyIssues(revisionIssues);
-            this.openedWithStoredIssues = false;
             if (this.hasMenuIssues()) {
                 // The drawer does not open by itself: the toast offers it.
                 this.notifier?.errorWithAction(FIX_SETTINGS_ERRORS_TEXT, {
@@ -1738,7 +1726,6 @@ class MenuEditorPresenterImpl
     private openWithIssues(issues: NavigationMenuValidationIssue[]): void {
         const firstNode = this.applyIssues(issues);
         const hasNodeIssues = firstNode !== null;
-        this.openedWithStoredIssues = hasNodeIssues;
         if (!this.hasMenuIssues()) {
             return;
         }

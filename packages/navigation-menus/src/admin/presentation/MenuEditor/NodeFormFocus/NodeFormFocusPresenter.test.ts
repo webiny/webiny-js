@@ -1,16 +1,10 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { vi } from "vitest";
 import { autorun } from "mobx";
-import type { MenuEditorPresenter } from "../abstractions.js";
 import { NodeFormFocusPresenter } from "./NodeFormFocusPresenter.js";
 
-const createPresenter = () => {
-    const acknowledgeOpenedIssues = vi.fn();
-    const editor = { acknowledgeOpenedIssues } as unknown as MenuEditorPresenter.Interface;
-    return { presenter: new NodeFormFocusPresenter(editor), acknowledgeOpenedIssues };
-};
+const createPresenter = () => ({ presenter: new NodeFormFocusPresenter() });
 
 describe("NodeFormFocusPresenter", () => {
     it("holds no request until a rejected write makes one", () => {
@@ -33,7 +27,7 @@ describe("NodeFormFocusPresenter", () => {
         });
 
         presenter.request("contact", 1);
-        presenter.focusTaken();
+        presenter.focusAttempted();
         presenter.focusHandled();
         presenter.request("contact", 2);
         dispose();
@@ -41,24 +35,24 @@ describe("NodeFormFocusPresenter", () => {
         expect(tokens).toEqual([null, 1, null, 2]);
     });
 
-    it("ends the request once the form took the focus and acknowledges the opened issues", () => {
-        const { presenter, acknowledgeOpenedIssues } = createPresenter();
+    it("ends the request once the form took the focus", () => {
+        const { presenter } = createPresenter();
         presenter.request("contact", 1);
-        presenter.focusTaken();
+        presenter.focusAttempted();
+        expect(presenter.focusTried).toBe(true);
 
         presenter.focusHandled();
 
         expect(presenter.focusRequest).toBeNull();
         expect(presenter.focusTried).toBe(false);
-        expect(acknowledgeOpenedIssues).toHaveBeenCalledTimes(1);
     });
 
     it("does nothing on focusHandled without a request", () => {
-        const { presenter, acknowledgeOpenedIssues } = createPresenter();
+        const { presenter } = createPresenter();
 
         presenter.focusHandled();
 
-        expect(acknowledgeOpenedIssues).not.toHaveBeenCalled();
+        expect(presenter.focusRequest).toBeNull();
     });
 
     it("keeps an untried request on a click or a focus change", () => {
@@ -71,20 +65,20 @@ describe("NodeFormFocusPresenter", () => {
     });
 
     it("ends a tried request on a click or a focus change", () => {
-        const { presenter, acknowledgeOpenedIssues } = createPresenter();
+        const { presenter } = createPresenter();
         presenter.request("contact", 1);
-        presenter.focusTaken();
+        presenter.focusAttempted();
 
         presenter.focusInterrupted();
 
         expect(presenter.focusRequest).toBeNull();
-        expect(acknowledgeOpenedIssues).toHaveBeenCalledTimes(1);
+        expect(presenter.focusTried).toBe(false);
     });
 
     it("marks nothing tried without a request", () => {
         const { presenter } = createPresenter();
 
-        presenter.focusTaken();
+        presenter.focusAttempted();
 
         expect(presenter.focusTried).toBe(false);
     });
@@ -92,7 +86,7 @@ describe("NodeFormFocusPresenter", () => {
     it("a new request is untried again", () => {
         const { presenter } = createPresenter();
         presenter.request("contact", 1);
-        presenter.focusTaken();
+        presenter.focusAttempted();
 
         presenter.request("news", 2);
 
@@ -101,15 +95,16 @@ describe("NodeFormFocusPresenter", () => {
     });
 
     it("keeps the request while the form shows its node and ends it on another node", () => {
-        const { presenter, acknowledgeOpenedIssues } = createPresenter();
+        const { presenter } = createPresenter();
         presenter.request("contact", 1);
+        presenter.focusAttempted();
 
         presenter.nodeShown("contact");
         expect(presenter.focusRequest).toEqual({ target: "contact", token: 1 });
 
         presenter.nodeShown("news");
         expect(presenter.focusRequest).toBeNull();
-        expect(acknowledgeOpenedIssues).toHaveBeenCalledTimes(1);
+        expect(presenter.focusTried).toBe(false);
     });
 
     it("ends the request when the form shows no node", () => {
@@ -121,15 +116,16 @@ describe("NodeFormFocusPresenter", () => {
         expect(presenter.focusRequest).toBeNull();
     });
 
-    it("drops the request on reset without acknowledging", () => {
-        const { presenter, acknowledgeOpenedIssues } = createPresenter();
+    it("drops the request on reset", () => {
+        const { presenter } = createPresenter();
         presenter.request("contact", 1);
-        presenter.focusTaken();
+        presenter.focusAttempted();
 
         presenter.reset();
 
         expect(presenter.focusRequest).toBeNull();
         expect(presenter.focusTried).toBe(false);
-        expect(acknowledgeOpenedIssues).not.toHaveBeenCalled();
+        presenter.focusInterrupted();
+        expect(presenter.focusRequest).toBeNull();
     });
 });

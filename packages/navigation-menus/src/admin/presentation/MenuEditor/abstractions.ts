@@ -232,13 +232,6 @@ export interface IMenuEditorPresenter extends EditorHost {
     showsUnfinished(nodeId: string): boolean;
     /** The `state` the node's data form last kept, `null` when none (`NodeDataFormProps.kept`). */
     keptState(nodeId: string): unknown;
-    /**
-     * The load applied the issues kept for the opened revision; its `nodeFormFocus` request is
-     * open until the node form, mounted after the load, handled it.
-     */
-    readonly openedWithIssues: boolean;
-    /** The node form handled the focus request of an opened revision. */
-    acknowledgeOpenedIssues(): void;
     readonly build: BuildStatusPresenter.Interface;
     readonly revisions: RevisionsPresenter.Interface;
     readonly generated: GeneratedRowsPresenter.Interface;

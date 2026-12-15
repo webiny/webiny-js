@@ -1298,7 +1298,10 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.menuIssues.title).toBe("Needs a title.");
             expect(presenter.vm.selectedId).toBe("b");
             expect(presenter.focusErrorRequest).toBe(focusBefore + 1);
-            expect(presenter.openedWithIssues).toBe(true);
+            expect(presenter.nodeFormFocus.focusRequest).toEqual({
+                target: "b",
+                token: presenter.focusErrorRequest
+            });
             expect(presenter.menuSettings.vm.open).toBe(false);
             expect(notifier.error).not.toHaveBeenCalled();
             expect(store.take("main#0006")).toBeNull();
@@ -1332,26 +1335,29 @@ describe("MenuEditorPresenter revisions", () => {
             });
         });
 
-        it("acknowledges the opened issues when the node form handled the focus request", async () => {
+        it("keeps the opened focus request on a click before the node form tried it", async () => {
             await setup({ publishedRevisionId: "main#0004" });
             store.put("main#0006", VALIDATION_ISSUES);
             await presenter.load({ menuId: "main", revision: null });
-            presenter.nodeFormFocus.focusTaken();
 
+            presenter.nodeFormFocus.focusInterrupted();
+
+            expect(presenter.nodeFormFocus.focusTried).toBe(false);
+            expect(presenter.nodeFormFocus.focusRequest).toEqual({
+                target: "b",
+                token: presenter.focusErrorRequest
+            });
+        });
+
+        it("ends the opened focus request once the node form handled it", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0006", VALIDATION_ISSUES);
+            await presenter.load({ menuId: "main", revision: null });
+
+            presenter.nodeFormFocus.focusAttempted();
             presenter.nodeFormFocus.focusHandled();
 
             expect(presenter.nodeFormFocus.focusRequest).toBeNull();
-            expect(presenter.openedWithIssues).toBe(false);
-        });
-
-        it("acknowledges the opened issues once the node form handled them", async () => {
-            await setup({ publishedRevisionId: "main#0004" });
-            store.put("main#0006", VALIDATION_ISSUES);
-            await presenter.load({ menuId: "main", revision: null });
-
-            presenter.acknowledgeOpenedIssues();
-
-            expect(presenter.openedWithIssues).toBe(false);
         });
 
         it("shows the kept issues of an older revision read-only", async () => {
@@ -1374,7 +1380,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.nodeIssues).toEqual({});
             expect(presenter.vm.menuIssues.title).toBe("Needs a title.");
             expect(presenter.menuSettings.vm.open).toBe(true);
-            expect(presenter.openedWithIssues).toBe(false);
+            expect(presenter.nodeFormFocus.focusRequest).toBeNull();
             expect(notifier.errorWithAction).not.toHaveBeenCalled();
         });
 
@@ -1388,7 +1394,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.nodeIssues).toEqual({});
             expect(presenter.vm.menuIssues.title).toBeNull();
             expect(presenter.focusErrorRequest).toBe(focusBefore);
-            expect(presenter.openedWithIssues).toBe(false);
+            expect(presenter.nodeFormFocus.focusRequest).toBeNull();
             expect(store.take("main#0005")).toBeNull();
         });
 
@@ -1399,7 +1405,7 @@ describe("MenuEditorPresenter revisions", () => {
 
             await presenter.load({ menuId: "main", revision: null });
 
-            expect(presenter.openedWithIssues).toBe(false);
+            expect(presenter.nodeFormFocus.focusRequest).toBeNull();
             expect(presenter.vm.nodeIssues).toEqual({});
         });
     });

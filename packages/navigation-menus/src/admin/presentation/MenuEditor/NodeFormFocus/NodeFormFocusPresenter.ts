@@ -1,6 +1,5 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import type { MenuEditorPresenter } from "../abstractions.js";
 import type { NodeFormFocusPresenter as Abstraction } from "./abstractions.js";
 import type { NodeFormFocusRequest } from "./abstractions.js";
 
@@ -10,9 +9,8 @@ export class NodeFormFocusPresenter implements Abstraction.Interface {
     /** The node form tried `pending`: from then on a click or a focus change ends it. */
     private tried = false;
 
-    constructor(private readonly editor: MenuEditorPresenter.Interface) {
-        makeAutoObservable<NodeFormFocusPresenter, "editor" | "pending">(this, {
-            editor: false,
+    constructor() {
+        makeAutoObservable<NodeFormFocusPresenter, "pending">(this, {
             pending: observableRef
         });
     }
@@ -30,7 +28,7 @@ export class NodeFormFocusPresenter implements Abstraction.Interface {
         this.tried = false;
     }
 
-    focusTaken(): void {
+    focusAttempted(): void {
         this.tried = this.pending !== null;
     }
 
@@ -47,7 +45,6 @@ export class NodeFormFocusPresenter implements Abstraction.Interface {
         }
         this.pending = null;
         this.tried = false;
-        this.editor.acknowledgeOpenedIssues();
     }
 
     nodeShown(nodeId: string | null): void {
