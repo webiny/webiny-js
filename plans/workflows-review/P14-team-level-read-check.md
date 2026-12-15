@@ -109,3 +109,44 @@ team that does not grant (then its members fall back).
 ## 7. Verification
 
 Builds of api-core, workflows, workflows-cms, workflows-wb; the test files above by path on `ddb` and `sql`.
+
+## Review corrections (apply these; they override the text above)
+
+0. **Condition 8 (blocking).** The shortcut assumes members' permissions come from `RolesTeamsAuthorizer` →
+   `GetPermissionsFromIdentity`, narrowed only by `AssumedPermissions`. A project `Authorizer` or `PermissionsProcessor`
+   registered with `registerInstance` or in a parent container resolves first (`@webiny/di` order: parent, instances,
+   registrations, factories, `node_modules/@webiny/di/dist/index.js:216-235`; `RolesTeamsAuthorizer` uses `register`,
+   `GroupsTeamsAuthorizer/feature.ts:9`). State this assumption on the `Authorizer` and `PermissionsProcessor`
+   abstractions, and give workflows a switch to turn the shortcut off (an abstraction with a default "on"
+   implementation that a project can override). Core alone is safe: only `ApiKeyAuthorizer` (null for non-API-key
+   identities) and `RolesTeamsAuthorizer` exist.
+1. **Separate map.** Cache team identities in their own `teamIdentities` map, not in `identities` (a user id may be
+   `team:<id>`; ids are any non-empty string).
+2. **Unforgeable id.** `TeamIdentity.id` is `team:<teamId>:<randomUUID()>`, created once per `CandidateReadAccessImpl`.
+   `CandidateFolderReadRules` uses `identity.teamId`, never the id. Tests grant teams through a new
+   `TestPermissionsHolder.byTeam` map in `api-core-testing/src/mocks/TestAuthorizer.ts` (matched with
+   `instanceof TeamIdentity`), not `byIdentity["team:<id>"]`.
+3. **Preview check.** Inject `[RawAssumePermissions, { optional: true }]` (exported from
+   `@webiny/api-core/features/requestContext/index.js`); missing means no preview.
+4. **No FLP is not a denial.** `deniesIndividually` returns **false** when there is no `getFlp` or FLP is off (the
+   access checks return before the folder rule then: `CmsEntryAccess.ts:46-48`, `WbPageAccess.ts:41-43,64-66`).
+5. **Step 2 API.** Load the team with `teamsRepository.get({ id })` (as `AssumedPermissions.ts:70`), then
+   `rolesRepository.list({ where: { id_in } })` (`GetPermissionsFromIdentity.ts:42-46`); unwrap both `Result`s; `[]` on
+   failure or no roles. No nested call arguments.
+6. **Condition 7 reason.** Tenant and language guards are additive/always-allow for reads; keep the opt-out because
+   `ModelAccessGuard` is an open extension point. CMS adapter injects `[ModelAccessGuard, { multiple: true }]` and
+   tests `canHandle(model)` in `readSubject` (`CmsEntryReviewTargetReadAccess.ts:102-129`).
+7. **Types.** Add `deniesIndividually(user: CandidateFolderReadRules.User)` to `FolderReadRule`
+   (`identity/FolderReadRule.ts:6-9`); `CandidateReadParams` gets `folderRule?: FolderReadRule` and `teamCheck: boolean`
+   (no three-state union). `ReviewTargetReadUser` already has `teams?`.
+8. **Teams are available without reads** (`RoutingEvaluatorService.ts:604-619`, `NotificationRecipientService.ts:88-93`);
+   same stored `user.teams` as permissions. DDB lists via an eventually consistent GSI: a user removed from a team a
+   moment ago may still pass, as FLP team grants already do (`CandidateFolderReadRules.ts:77`). Accepted.
+9. **Disabled users:** no disabled flag exists; deleted users are not listed. No change.
+10. **§6 "Not verified" is resolved** by 0 and by: no identity-id cache on the `CmsEntryAccess`/`WbPageAccess` path.
+11. **Extra tests:** api-core — `TeamIdentity` under a preview; sub-tenant team without roles → `[]`, no parent read.
+    workflows — preview active, teams flag off, guarded CMS model → no team check; no-op FLP → shortcut used; a user
+    whose id equals a team key is still checked as a user.
+12. **Reads are not batched:** each team check does two reads, in parallel batches of 10 (as P4). Say so.
+
+Style: team counting is a private method of `CandidateReadAccessImpl`; keep the `instanceof` ternary on one line.
