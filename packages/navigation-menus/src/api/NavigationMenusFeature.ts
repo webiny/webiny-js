@@ -68,6 +68,12 @@ import { GetNavigationSettingsFeature } from "./features/GetNavigationSettings/f
 import { UpdateNavigationSettingsFeature } from "./features/UpdateNavigationSettings/feature.js";
 import { GetMenuEffectiveSettingsFeature } from "./features/GetMenuEffectiveSettings/feature.js";
 import { PreviewListNodesFeature } from "./features/PreviewListNodes/feature.js";
+import { ListNodeTypesFeature } from "./features/ListNodeTypes/feature.js";
+import { DescribeNodeTypeFeature } from "./features/DescribeNodeType/feature.js";
+import { ListNodeFieldsFeature } from "./features/ListNodeFields/feature.js";
+import { ListSettingsFieldsFeature } from "./features/ListSettingsFields/feature.js";
+import { ListSettingPlaceholdersFeature } from "./features/ListSettingPlaceholders/feature.js";
+import { PreviewSettingFeature } from "./features/PreviewSetting/feature.js";
 import { NavigationSettingsModel } from "./models/NavigationSettingsModel.js";
 import { GetWebsiteMenuFeature } from "./features/GetWebsiteMenu/feature.js";
 import { NavigationMenuModel } from "./models/NavigationMenuModel.js";
@@ -173,6 +179,12 @@ export const NavigationMenusFeature = createFeature({
         UpdateNavigationSettingsFeature.register(container);
         GetMenuEffectiveSettingsFeature.register(container);
         PreviewListNodesFeature.register(container);
+        ListNodeTypesFeature.register(container);
+        DescribeNodeTypeFeature.register(container);
+        ListNodeFieldsFeature.register(container);
+        ListSettingsFieldsFeature.register(container);
+        ListSettingPlaceholdersFeature.register(container);
+        PreviewSettingFeature.register(container);
         GetWebsiteMenuFeature.register(container);
         container.register(NavigationMenuSchema);
         container.register(NavigationNodeTypesSchema);
