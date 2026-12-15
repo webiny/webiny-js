@@ -320,7 +320,8 @@ class MyFederationConfig implements CognitoSignInConfig.Interface {
   async getConfig() {
     let allowCredentials = false;
 
-    // Admin code reads env values from `config.json` at runtime, not from `process.env`.
+    // `RuntimeConfig` reads `config.json` when the page loads. `process.env.REACT_APP_STAGE` also
+    // works, but has the value of the build, so changing it needs a rebuild.
     if (this.runtimeConfig.get("REACT_APP_STAGE") !== "prod") {
       const ip = await fetchUserIP();
       allowCredentials = ALLOWED_IPS.includes(ip);

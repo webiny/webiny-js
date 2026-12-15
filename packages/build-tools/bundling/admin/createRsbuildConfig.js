@@ -190,17 +190,27 @@ const createStripTailwindSourceLeftoverPlugin = () => ({
 });
 
 /*
-    Only NODE_ENV is baked into the bundle: it switches React into the right mode and lets the
-    minifier drop development-only code. Every other value comes from `config.json` at runtime, so
-    `process.env.*` is empty in admin code.
+    Bakes the same values that go into `config.json` into the bundle as `process.env.*`, plus
+    NODE_ENV, which switches React into the right mode and lets the minifier drop development-only
+    code.
+
+    Webiny's own admin code never reads them here: it reads `RuntimeConfig`, so one build can run on
+    any environment. They stay available for project code that prefers `process.env`, which then
+    has the values of the build and needs a rebuild to change them.
 */
 const getEnvVars = () => {
     const nodeEnv = process.env.NODE_ENV || "development";
-
-    return {
+    const envVars = {
         "process.env": "{}",
         "process.env.NODE_ENV": JSON.stringify(nodeEnv)
     };
+
+    const runtimeConfig = getRuntimeConfig();
+    for (const key of Object.keys(runtimeConfig)) {
+        envVars[`process.env.${key}`] = JSON.stringify(runtimeConfig[key]);
+    }
+
+    return envVars;
 };
 
 const getMode = () => {
