@@ -273,3 +273,12 @@ seconds later; request latency no longer grows with pool size.
     does not resend; max-iterations guard errors and deletes); definition test `maxIterations: 10`, no `selfCleanup`;
     note inline mode shares request caches (read counts differ from production); error code
     `Workflows/ReviewNotifications/Timeout` (three parts); step 3 bodies change `event.payload` → params.
+
+## Owner decisions on review findings (2026-12-15)
+
+- **Bulk saves use one task.** `CancelTargetReviews` (and any other multi-review save path) collects all saved
+  reviews and their facts and triggers ONE task; task input becomes a list of `{ review, facts }` items processed
+  sequentially, with the cursor `{ nextItem, nextFact }` and the same continuation rules. Single saves send a list of
+  one. The trigger must not run once per review inside a loop.
+- **Task input stays the review snapshot**; the GraphQL `getTask`/`listTasks` exposure (correction 7) is accepted and
+  documented as a known risk.
