@@ -18,3 +18,19 @@ describe("MenuSlug.fromTitle", () => {
         expect(MenuSlug.fromTitle("a".repeat(100))).toHaveLength(64);
     });
 });
+
+describe("MenuSlug.isValid", () => {
+    it("takes 2 to 64 lowercase letters, digits and single inner hyphens", () => {
+        expect(MenuSlug.isValid("ab")).toBe(true);
+        expect(MenuSlug.isValid("main-menu-2")).toBe(true);
+        expect(MenuSlug.isValid("a".repeat(64))).toBe(true);
+    });
+
+    it("refuses a value out of bounds or with other characters", () => {
+        expect(MenuSlug.isValid("a")).toBe(false);
+        expect(MenuSlug.isValid("a".repeat(65))).toBe(false);
+        expect(MenuSlug.isValid("Main")).toBe(false);
+        expect(MenuSlug.isValid("main--menu")).toBe(false);
+        expect(MenuSlug.isValid("-main")).toBe(false);
+    });
+});

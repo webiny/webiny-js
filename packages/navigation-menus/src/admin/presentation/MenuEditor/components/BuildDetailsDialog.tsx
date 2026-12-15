@@ -8,12 +8,11 @@ import { Text } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
 import type { MenuEditorPresenter } from "../abstractions.js";
 import type { BuildLanguageState } from "../BuildStatus/abstractions.js";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { BuildAction } from "./BuildAction.js";
 import { LanguageLineText } from "./LanguageLineText.js";
 
 const TITLE = "Build details";
 const REBUILD_TEXT = "Rebuild menu";
-const LABEL_SEPARATOR = ", ";
 
 const TAGS: Record<BuildLanguageState, string> = {
     live: "Live",
@@ -26,11 +25,6 @@ const TAG_VARIANTS: Record<BuildLanguageState, TagProps["variant"]> = {
     failed: "destructive-light",
     notBuilt: "neutral-muted"
 };
-
-const explanationText = (failedLabels: string[]): string =>
-    `Rebuild runs the whole menu: it retries ${failedLabels.join(
-        LABEL_SEPARATOR
-    )} and rebuilds the live languages.`;
 
 export interface BuildDetailsDialogProps {
     presenter: MenuEditorPresenter.Interface;
@@ -67,13 +61,9 @@ export const BuildDetailsDialog = createReactiveComponent(
                 }}
                 title={TITLE}
                 actions={
-                    vm.canRebuild || !vm.rebuildDisabledReason ? (
-                        rebuild
-                    ) : (
-                        <DisabledWithReason reason={vm.rebuildDisabledReason}>
-                            {rebuild}
-                        </DisabledWithReason>
-                    )
+                    <BuildAction enabled={vm.canRebuild} reason={vm.rebuildDisabledReason}>
+                        {rebuild}
+                    </BuildAction>
                 }
             >
                 <List>
@@ -91,9 +81,9 @@ export const BuildDetailsDialog = createReactiveComponent(
                         />
                     ))}
                 </List>
-                {vm.failedLabels.length > 0 ? (
+                {vm.failedExplanation ? (
                     <Text as={"div"} size={"sm"}>
-                        {explanationText(vm.failedLabels)}
+                        {vm.failedExplanation}
                     </Text>
                 ) : null}
             </Dialog>

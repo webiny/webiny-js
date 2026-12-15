@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import { afterEach } from "vitest";
 import type { Mock } from "vitest";
+import { reaction } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -321,6 +322,36 @@ describe("BuildStatusPresenter", () => {
                     errorMessage: null,
                     reason: null
                 }
+            ]);
+        });
+
+        it("explains the rebuild while languages fail and follows a refreshed status", async () => {
+            const error = { message: "Timed out.", at: BUILT_AT };
+            setup(createStatus());
+            presenter.start(
+                startInput(
+                    createStatus({
+                        languages: [
+                            language("main", "en-US", { builtAt: BUILT_AT }),
+                            language("main-de", "de-DE", { builtAt: BUILT_AT, error }),
+                            language("main-fr", "fr-FR", { builtAt: BUILT_AT, error })
+                        ]
+                    })
+                )
+            );
+            const seen: Array<string | null> = [];
+            const dispose = reaction(
+                () => presenter.vm.failedExplanation,
+                value => seen.push(value),
+                { fireImmediately: true }
+            );
+
+            await presenter.refresh();
+            dispose();
+
+            expect(seen).toEqual([
+                "Rebuild runs the whole menu: it retries Deutsch, Français and rebuilds the live languages.",
+                null
             ]);
         });
 

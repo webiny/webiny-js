@@ -5,57 +5,26 @@ import { MultiAutoComplete } from "@webiny/admin-ui";
 import { MultiSelect } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
-import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
-import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
-import { ConditionInput } from "~/admin/domain/listQuery/ConditionInput.js";
-import { notAvailableOptions } from "./notAvailableOptions.js";
+import type { ConditionValueVm } from "./ConditionValueVm.js";
 
 const MAX_TEXT_LENGTH = 200;
 const VALUE_LABEL = "Value";
-const NOT_AVAILABLE_TEXT = "(not available)";
 const BOOLEAN_OPTIONS: SelectOptionDto[] = [
     { label: "Yes", value: "true" },
     { label: "No", value: "false" }
 ];
 
 export interface ConditionValueInputProps {
-    field: QueryField;
-    row: QueryRow;
-    error: string | null;
+    vm: ConditionValueVm;
     readOnly: boolean;
     onChange(input: unknown): void;
 }
 
-const asText = (value: unknown): string => (typeof value === "string" ? value : "");
-
-const asTexts = (value: unknown): string[] => {
-    if (!Array.isArray(value)) {
-        return [];
-    }
-    return value.map(String);
-};
-
-const fieldOptions = (field: QueryField): SelectOptionDto[] => {
-    const options = field.options ?? [];
-    return options.map(option => ({ label: option.label, value: String(option.value) }));
-};
-
 /** The value input for a field and operator; none for "is empty" / "is not empty". */
-export const ConditionValueInput = ({
-    field,
-    row,
-    error,
-    readOnly,
-    onChange
-}: ConditionValueInputProps) => {
-    const kind = ConditionInput.kindOf(field, row.operator);
-    let input = row.input;
-    if (input === undefined) {
-        input = ConditionInput.fromValue(field, row.operator, row.value);
-    }
-    const validation = error ? { isValid: false, message: error } : undefined;
+export const ConditionValueInput = ({ vm, readOnly, onChange }: ConditionValueInputProps) => {
+    const validation = vm.validation;
 
-    switch (kind) {
+    switch (vm.kind) {
         case "none":
             return null;
         case "number":
@@ -63,7 +32,7 @@ export const ConditionValueInput = ({
                 <Input
                     label={VALUE_LABEL}
                     type={"number"}
-                    value={asText(input)}
+                    value={vm.text}
                     validation={validation}
                     disabled={readOnly}
                     onChange={(value: string) => onChange(value)}
@@ -75,47 +44,37 @@ export const ConditionValueInput = ({
                     label={VALUE_LABEL}
                     displayResetAction={false}
                     options={BOOLEAN_OPTIONS}
-                    value={asText(input)}
+                    value={vm.text}
                     validation={validation}
                     disabled={readOnly}
                     onChange={(value: string) => onChange(value)}
                 />
             );
-        case "choice": {
-            const text = asText(input);
-            const options = notAvailableOptions(fieldOptions(field), [text]);
+        case "choice":
             return (
                 <Select
                     label={VALUE_LABEL}
                     displayResetAction={false}
-                    options={options}
-                    value={text}
-                    note={field.note}
+                    options={vm.choiceOptions}
+                    value={vm.text}
+                    note={vm.note}
                     validation={validation}
                     disabled={readOnly}
                     onChange={(value: string) => onChange(value)}
                 />
             );
-        }
-        case "choiceList": {
-            const values = asTexts(input);
-            const options = notAvailableOptions(fieldOptions(field), values);
-            const items = options.map(option => ({
-                label: option.label,
-                value: String(option.value)
-            }));
+        case "choiceList":
             return (
                 <MultiSelect
                     label={VALUE_LABEL}
-                    options={items}
-                    value={values}
-                    note={field.note}
+                    options={vm.choiceListOptions}
+                    value={vm.texts}
+                    note={vm.note}
                     validation={validation}
                     disabled={readOnly}
                     onChange={(value: string[]) => onChange(value)}
                 />
             );
-        }
         case "textList":
         case "numberList":
             return (
@@ -124,59 +83,50 @@ export const ConditionValueInput = ({
                     allowFreeInput={true}
                     uniqueValues={true}
                     options={[]}
-                    values={asTexts(input)}
+                    values={vm.texts}
                     validation={validation}
                     disabled={readOnly}
                     onValuesChange={(values: string[]) => onChange(values)}
                 />
             );
-        case "numberPair": {
-            const pair = asTexts(input);
-            const from = pair[0] ?? "";
-            const to = pair[1] ?? "";
+        case "numberPair":
             return (
                 <div className={"flex gap-sm"}>
                     <Input
                         label={"From"}
                         type={"number"}
-                        value={from}
+                        value={vm.pairFrom}
                         validation={validation}
                         disabled={readOnly}
-                        onChange={(value: string) => onChange([value, to])}
+                        onChange={(value: string) => onChange([value, vm.pairTo])}
                     />
                     <Input
                         label={"To"}
                         type={"number"}
-                        value={to}
+                        value={vm.pairTo}
                         disabled={readOnly}
-                        onChange={(value: string) => onChange([from, value])}
+                        onChange={(value: string) => onChange([vm.pairFrom, value])}
                     />
                 </div>
             );
-        }
         case "date":
-        case "dateTime": {
-            // The picker throws on a date it cannot parse: such a kept value shows as text only.
-            const text = asText(input);
-            const parses = text !== "" && !Number.isNaN(Date.parse(text));
-            const kept = text !== "" && !parses ? `${text} ${NOT_AVAILABLE_TEXT}` : undefined;
+        case "dateTime":
             return (
                 <DatePicker
                     label={VALUE_LABEL}
-                    type={kind === "date" ? "date" : "dateTimeLocal"}
-                    value={parses ? text : undefined}
-                    description={kept}
+                    type={vm.dateType}
+                    value={vm.dateValue}
+                    description={vm.dateDescription}
                     validation={validation}
                     disabled={readOnly}
                     onChange={(value: string | undefined) => onChange(value ?? "")}
                 />
             );
-        }
         default:
             return (
                 <Input
                     label={VALUE_LABEL}
-                    value={asText(input)}
+                    value={vm.text}
                     maxLength={MAX_TEXT_LENGTH}
                     validation={validation}
                     disabled={readOnly}
