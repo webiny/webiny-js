@@ -1,10 +1,11 @@
 import React from "react";
 import { useEffect } from "react";
-import { useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
 import { FileManager } from "@webiny/app-admin";
 import type { FileManagerFileItem } from "@webiny/app-admin";
+import { BrowserFilePicker } from "@webiny/app-admin/presentation/browserFilePicker/index.js";
+import type { SelectedFile } from "@webiny/app-admin/presentation/browserFilePicker/index.js";
 import { DropdownMenu } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
@@ -22,6 +23,12 @@ const ACCEPT = [
     "application/json",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 ];
+
+// The API's limit for a chat attachment, in `ChatAttachmentPurpose`. The picker defaults to 2 MB.
+const MAX_FILE_SIZE = "10mb";
+
+// Ten files of 10 MB each: the most files one question carries.
+const MAX_TOTAL_SIZE = "100mb";
 
 const CHIP =
     "inline-flex h-[24px] max-w-full items-center gap-xs rounded-full border-sm border-solid " +
@@ -141,7 +148,15 @@ const AttachmentChip = ({ file, onRemove }: AttachmentChipProps) => {
 export const PromptContextChips = observer(() => {
     const { promptContext } = useFeature(PromptContextFeature);
     const vm = promptContext.vm;
-    const fileInput = useRef<HTMLInputElement>(null);
+
+    /*
+     * A file the picker rejects is sent too. The server checks the same type and size before any
+     * bytes go up, and its reason shows on the file's chip. Otherwise the file would vanish silently.
+     */
+    const upload = (files: SelectedFile[]) => {
+        const browserFiles = files.map(file => file.src.file);
+        void promptContext.uploadFiles(browserFiles);
+    };
 
     useEffect(() => {
         promptContext.load();
@@ -221,28 +236,26 @@ export const PromptContextChips = observer(() => {
                     onRemove={() => promptContext.removeFile(file.id)}
                 />
             ))}
-            <input
-                ref={fileInput}
-                type="file"
+            <BrowserFilePicker
                 multiple
-                accept={ACCEPT.join(",")}
-                className="hidden"
-                onChange={event => {
-                    const files = Array.from(event.target.files ?? []);
-                    // Cleared, so choosing the same file again uploads it again.
-                    event.target.value = "";
-                    void promptContext.uploadFiles(files);
-                }}
-            />
-            <button
-                type="button"
-                className={CHIP}
-                title="Or drop files on the question box, or paste them into it"
-                onClick={() => fileInput.current?.click()}
+                accept={ACCEPT}
+                maxSize={MAX_FILE_SIZE}
+                multipleMaxSize={MAX_TOTAL_SIZE}
+                onSuccess={upload}
+                onError={(_errors, files) => upload(files)}
             >
-                <AttachIcon />
-                <span>Upload files</span>
-            </button>
+                {({ browseFiles }) => (
+                    <button
+                        type="button"
+                        className={CHIP}
+                        title="Or drop files on the question box, or paste them into it"
+                        onClick={() => browseFiles()}
+                    >
+                        <AttachIcon />
+                        <span>Upload files</span>
+                    </button>
+                )}
+            </BrowserFilePicker>
         </>
     );
 });
