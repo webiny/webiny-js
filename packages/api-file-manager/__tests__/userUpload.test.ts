@@ -8,6 +8,8 @@ import { GetUploadPayloadUseCase } from "~/features/upload/GetUploadPayload/inde
 import type { FileData } from "~/features/upload/types.js";
 import type { FileManagerSettings } from "~/domain/settings/types.js";
 import type { GetUploadPayloadUseCase as Payload } from "~/features/upload/GetUploadPayload/index.js";
+import { UserUploadDeliveryMetadata } from "~/features/userUpload/DeliveryMetadata/abstractions.js";
+import { Result } from "@webiny/feature/api";
 
 const GET_USER_UPLOAD_PAYLOAD = /* GraphQL */ `
     query GetUserUploadPayload($data: FmUserUploadInput!) {
@@ -65,6 +67,7 @@ interface PayloadCall {
  */
 const setup = (params: HandlerParams = {}) => {
     const calls: PayloadCall[] = [];
+    const deliveryMetadata: FileData[] = [];
 
     const register = (container: Container) => {
         container.register(
@@ -79,6 +82,15 @@ const setup = (params: HandlerParams = {}) => {
                 dependencies: []
             })
         );
+        container.registerInstance(UserUploadDeliveryMetadata, {
+            async write(file: FileData) {
+                deliveryMetadata.push(file);
+                return Result.ok();
+            },
+            async delete() {
+                return Result.ok();
+            }
+        });
         container.registerInstance(GetUploadPayloadUseCase, {
             async execute(
                 file: FileData,
@@ -102,6 +114,7 @@ const setup = (params: HandlerParams = {}) => {
 
     return {
         calls,
+        deliveryMetadata,
         getUserUploadPayload,
         invoke: handler.invoke,
         updateSettings: handler.updateSettings
@@ -134,6 +147,26 @@ describe("getUserUploadPayload", () => {
         expect(calls[0].file.key).toBe(key);
         // Delivered like any other file: File Manager's URL prefix, then the key.
         expect(response.data.file.url.endsWith(key)).toBe(true);
+    });
+
+    // Asset delivery finds a file by URL only through its metadata.
+    it("writes the delivery metadata of a permanent upload, and not of a temporary one", async () => {
+        const { deliveryMetadata, getUserUploadPayload } = setup();
+
+        const photo = await getUserUploadPayload({
+            purpose: "photo",
+            name: "me.png",
+            type: "image/png",
+            size: 500
+        });
+        await getUserUploadPayload({
+            purpose: "notes",
+            name: "notes.txt",
+            type: "text/plain",
+            size: 500
+        });
+
+        expect(deliveryMetadata.map(file => file.key)).toEqual([photo.data.file.key]);
     });
 
     it("puts a temporary upload in the caller's folder for the day", async () => {

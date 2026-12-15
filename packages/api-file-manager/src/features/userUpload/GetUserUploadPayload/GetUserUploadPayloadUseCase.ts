@@ -4,6 +4,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { GetSettingsUseCase } from "~/features/settings/GetSettings/abstractions.js";
 import { GetUploadPayloadUseCase } from "~/features/upload/GetUploadPayload/index.js";
 import { FileUrlPrefixProvider } from "~/features/file/FileUrlGenerator/abstractions.js";
+import { UserUploadDeliveryMetadata } from "~/features/userUpload/DeliveryMetadata/abstractions.js";
 import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index.js";
 import { FileKey } from "~/features/upload/utils/FileKey.js";
 import type { FileData } from "~/features/upload/types.js";
@@ -22,7 +23,8 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
         private purposes: UserUploadPurpose.Interface[],
         private getSettings: GetSettingsUseCase.Interface,
         private getUploadPayload: GetUploadPayloadUseCase.Interface,
-        private urlPrefix: FileUrlPrefixProvider.Interface
+        private urlPrefix: FileUrlPrefixProvider.Interface,
+        private deliveryMetadata: UserUploadDeliveryMetadata.Interface
     ) {}
 
     async execute(input: Abstraction.Input): Abstraction.Return {
@@ -92,9 +94,16 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
             const payload = await this.getUploadPayload.execute(file, settings, {
                 maxFileSize: purpose.maxFileSize
             });
-            // Asset delivery serves a permanent upload by its key, the way it serves any file.
+            /*
+             * A permanent upload is delivered by URL like any other file. Asset delivery finds it
+             * through its metadata, written now, before the bytes arrive: until then it answers 404.
+             */
             let url: string | null = null;
             if (!purpose.temporary) {
+                const written = await this.deliveryMetadata.write(payload.file);
+                if (written.isFail()) {
+                    return Result.fail(written.error);
+                }
                 const prefix = await this.urlPrefix.getPrefix();
                 url = prefix + payload.file.key;
             }
@@ -123,6 +132,7 @@ export const GetUserUploadPayloadUseCaseImplementation = Abstraction.createImple
         [UserUploadPurpose, { multiple: true }],
         GetSettingsUseCase,
         GetUploadPayloadUseCase,
-        FileUrlPrefixProvider
+        FileUrlPrefixProvider,
+        UserUploadDeliveryMetadata
     ]
 });

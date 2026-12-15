@@ -8,8 +8,10 @@ import { UserAfterUpdateEvent } from "@webiny/api-core/features/users/UpdateUser
 import { UserAfterUpdateEventHandler } from "@webiny/api-core/features/users/UpdateUser/index.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
+import type { FolderPrefix } from "~/domain/file/FolderPrefix.js";
 import { FileContentsStorage } from "~/features/file/FileContentsStorage/index.js";
 import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index.js";
+import { UserUploadDeliveryMetadata } from "~/features/userUpload/DeliveryMetadata/abstractions.js";
 import { AvatarUploadPurpose } from "~/features/userUpload/Avatar/AvatarUploadPurpose.js";
 import { DeleteReplacedAvatarHandler } from "~/features/userUpload/Avatar/DeleteReplacedAvatarHandler.js";
 
@@ -25,14 +27,22 @@ const userWith = (avatarId: string | null): AdminUser => {
 
 const createSetup = (params: { deleteFails?: boolean } = {}) => {
     const deleted: string[] = [];
+    const unregistered: string[] = [];
     const errors: unknown[] = [];
 
     const storage = {
-        async delete(key: string) {
+        async deletePrefix(prefix: FolderPrefix) {
+            const key = prefix.toString();
             if (params.deleteFails) {
                 return Result.fail(new FilePersistenceError(new Error("S3 is down")));
             }
             deleted.push(key);
+            return Result.ok();
+        }
+    };
+    const deliveryMetadata = {
+        async delete(fileId: string) {
+            unregistered.push(fileId);
             return Result.ok();
         }
     };
@@ -46,6 +56,10 @@ const createSetup = (params: { deleteFails?: boolean } = {}) => {
     container.registerInstance(
         FileContentsStorage,
         storage as unknown as FileContentsStorage.Interface
+    );
+    container.registerInstance(
+        UserUploadDeliveryMetadata,
+        deliveryMetadata as unknown as UserUploadDeliveryMetadata.Interface
     );
     container.registerInstance(Logger, logger as unknown as Logger.Interface);
     container.register(AvatarUploadPurpose);
@@ -63,6 +77,7 @@ const createSetup = (params: { deleteFails?: boolean } = {}) => {
 
     return {
         deleted,
+        unregistered,
         errors,
         update,
         purpose: container.resolve(UserUploadPurpose)
@@ -93,11 +108,14 @@ describe("Avatar upload purpose", () => {
 
 describe("Deleting a replaced avatar", () => {
     it("deletes the old uploaded avatar when a new one is saved", async () => {
-        const { deleted, update } = createSetup();
+        const { deleted, unregistered, update } = createSetup();
 
         await update(UPLOADED, UPLOADED_AGAIN);
 
-        expect(deleted).toEqual([UPLOADED]);
+        // The file's whole folder, with the resized copies asset delivery wrote beside it.
+        expect(deleted).toEqual(["uploads/0123456789abcdef/avatar/abc123/"]);
+        // Its delivery metadata goes too, by the file id in the key.
+        expect(unregistered).toEqual(["abc123"]);
     });
 
     it("deletes the old uploaded avatar when the avatar is removed", async () => {
@@ -105,7 +123,7 @@ describe("Deleting a replaced avatar", () => {
 
         await update(UPLOADED, null);
 
-        expect(deleted).toEqual([UPLOADED]);
+        expect(deleted).toEqual(["uploads/0123456789abcdef/avatar/abc123/"]);
     });
 
     it("keeps the avatar when it did not change", async () => {
@@ -117,11 +135,12 @@ describe("Deleting a replaced avatar", () => {
     });
 
     it("leaves an avatar picked from File Manager alone", async () => {
-        const { deleted, update } = createSetup();
+        const { deleted, unregistered, update } = createSetup();
 
         await update("65a1b2c3d4e5f6a7b8c9d0e1", UPLOADED);
 
         expect(deleted).toEqual([]);
+        expect(unregistered).toEqual([]);
     });
 
     it("leaves another purpose's upload alone", async () => {
@@ -133,11 +152,13 @@ describe("Deleting a replaced avatar", () => {
     });
 
     it("logs a failed delete instead of failing the update", async () => {
-        const { deleted, errors, update } = createSetup({ deleteFails: true });
+        const { deleted, unregistered, errors, update } = createSetup({ deleteFails: true });
 
         await update(UPLOADED, UPLOADED_AGAIN);
 
         expect(deleted).toEqual([]);
+        // The file is still there, so its metadata stays too.
+        expect(unregistered).toEqual([]);
         expect(errors).toHaveLength(1);
     });
 });

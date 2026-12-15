@@ -3,6 +3,7 @@ import type { Asset } from "~/delivery/AssetDelivery/Asset.js";
 import type { AssetRequest } from "~/delivery/AssetDelivery/AssetRequest.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetFileUseCase } from "~/features/file/GetFile/index.js";
+import { UserUploadFolder } from "~/domain/userUpload/UserUploadFolder.js";
 import { NotAuthorizedOutputStrategy } from "./NotAuthorizedOutputStrategy.js";
 import { RedirectToPublicUrlOutputStrategy } from "./RedirectToPublicUrlOutputStrategy.js";
 import { RedirectToPrivateUrlOutputStrategy } from "./RedirectToPrivateUrlOutputStrategy.js";
@@ -40,17 +41,11 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
     async process(assetRequest: AssetRequest, asset: Asset): Promise<Asset> {
         // Only registered when private files are licensed (register-time gate in AssetDeliveryFeature),
         // so no per-request license guard is needed here.
-        const id = asset.getId();
 
-        const file = await this.identityContext.withoutAuthorization(async () => {
-            const fileResult = await this.getFile.execute(id);
-            if (fileResult.isFail()) {
-                throw fileResult.error;
-            }
-            return fileResult.value;
-        });
-
-        const isPrivateFile = this.isPrivate(file);
+        // A user's permanent upload, such as an avatar, has no File Manager record. It is public.
+        const isUserUpload = UserUploadFolder.permanentFileId(assetRequest.getKey()) !== null;
+        const file = isUserUpload ? null : await this.loadFile(asset.getId());
+        const isPrivateFile = file ? this.isPrivate(file) : false;
 
         if (!isPrivateFile && this.requestedViaPrivateEndpoint(assetRequest)) {
             asset.setOutputStrategy(new RedirectToPublicUrlOutputStrategy(assetRequest));
@@ -63,7 +58,9 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
         }
 
         try {
-            await this.assetAuthorizer.authorize(file);
+            if (file) {
+                await this.assetAuthorizer.authorize(file);
+            }
         } catch {
             asset.setOutputStrategy(new NotAuthorizedOutputStrategy());
             return asset;
@@ -79,6 +76,16 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
         });
 
         return processedAsset;
+    }
+
+    private async loadFile(id: string): Promise<File> {
+        return this.identityContext.withoutAuthorization(async () => {
+            const fileResult = await this.getFile.execute(id);
+            if (fileResult.isFail()) {
+                throw fileResult.error;
+            }
+            return fileResult.value;
+        });
     }
 
     private isPrivate(file: File) {

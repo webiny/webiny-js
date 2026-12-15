@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { UserUploadFolder } from "~/domain/userUpload/UserUploadFolder.js";
 import { UserUploadOwner } from "~/domain/userUpload/UserUploadOwner.js";
+import { Container } from "@webiny/di";
+import { ObjectKey } from "~/features/assetDelivery/ObjectKey/abstractions.js";
+import { ObjectKey as ObjectKeyImplementation } from "~/features/assetDelivery/ObjectKey/ObjectKey.js";
 
 const me = UserUploadOwner.fromIdentityId("auth0|me");
 const someoneElse = UserUploadOwner.fromIdentityId("auth0|someone-else");
@@ -60,5 +63,36 @@ describe("UserUploadFolder", () => {
         expect(folders).toHaveLength(30);
         expect(folders[0]).toBe("tmp/2026-12-07/");
         expect(folders[29]).toBe("tmp/2026-11-08/");
+    });
+});
+
+// Asset delivery finds a file's metadata by the id in its key.
+describe("The file id in a delivery key", () => {
+    const container = new Container();
+    container.register(ObjectKeyImplementation);
+    const objectKey = container.resolve(ObjectKey);
+
+    it("is the first segment of a File Manager key", () => {
+        const key = objectKey.from("tenants/root/files/65a1b2c3d4e5f6a7/me.png");
+
+        expect(key.id()).toBe("65a1b2c3d4e5f6a7");
+    });
+
+    it("is the fourth segment of a permanent upload's key", () => {
+        const key = objectKey.from(
+            "tenants/root/files/uploads/0123456789abcdef/avatar/abc123/me.png"
+        );
+
+        expect(key.id()).toBe("abc123");
+    });
+
+    it("is read the same from a key relative to the tenant's files", () => {
+        expect(
+            UserUploadFolder.permanentFileId("uploads/0123456789abcdef/avatar/abc123/me.png")
+        ).toBe("abc123");
+        expect(
+            UserUploadFolder.permanentFileId("tmp/2026-12-09/0123456789abcdef/abc123/a.txt")
+        ).toBe(null);
+        expect(UserUploadFolder.permanentFileId("65a1b2c3d4e5f6a7/me.png")).toBe(null);
     });
 });

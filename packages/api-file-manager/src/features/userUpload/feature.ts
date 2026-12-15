@@ -2,6 +2,7 @@ import { createFeature } from "@webiny/feature/api";
 import { GetUserUploadPayloadUseCaseImplementation } from "./GetUserUploadPayload/GetUserUploadPayloadUseCase.js";
 import { GetUserUploadContentsUseCaseImplementation } from "./GetUserUploadContents/GetUserUploadContentsUseCase.js";
 import { DeleteTemporaryUploadsTaskDefinition } from "./DeleteTemporaryUploads/DeleteTemporaryUploadsTask.js";
+import { UserUploadDeliveryMetadataImplementation } from "./DeliveryMetadata/UserUploadDeliveryMetadata.js";
 import { AvatarUploadPurpose } from "./Avatar/AvatarUploadPurpose.js";
 import { DeleteReplacedAvatarHandler } from "./Avatar/DeleteReplacedAvatarHandler.js";
 import { UserUploadGraphQLSchema } from "~/graphql/UserUploadGraphQLSchema.js";
@@ -15,6 +16,7 @@ export const UserUploadFeature = createFeature({
     name: "FileManager/UserUpload",
     register(container) {
         container.register(GetUserUploadPayloadUseCaseImplementation);
+        container.register(UserUploadDeliveryMetadataImplementation);
         container.register(GetUserUploadContentsUseCaseImplementation);
         container.register(UserUploadGraphQLSchema);
         container.register(DeleteTemporaryUploadsTaskDefinition);

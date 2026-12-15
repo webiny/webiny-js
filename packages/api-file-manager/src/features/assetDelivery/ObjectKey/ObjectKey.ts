@@ -3,6 +3,7 @@ import {
     type IObjectKey,
     type IObjectKeyInstance
 } from "./abstractions.js";
+import { UserUploadFolder } from "~/domain/userUpload/UserUploadFolder.js";
 
 class ObjectKeyInstance implements IObjectKeyInstance {
     public static create(bucketKey: string) {
@@ -11,8 +12,17 @@ class ObjectKeyInstance implements IObjectKeyInstance {
 
     private constructor(private readonly bucketKey: string) {}
 
+    /*
+     * A File Manager file's key starts with its id: `<id>/<name>`. A user's permanent upload
+     * carries it deeper: `uploads/<owner>/<purpose>/<id>/<name>`.
+     */
     public id(): string {
-        const [id] = this.relativeKey().split("/");
+        const relativeKey = this.relativeKey();
+        const uploadId = UserUploadFolder.permanentFileId(relativeKey);
+        if (uploadId) {
+            return uploadId;
+        }
+        const [id] = relativeKey.split("/");
         return id;
     }
 
