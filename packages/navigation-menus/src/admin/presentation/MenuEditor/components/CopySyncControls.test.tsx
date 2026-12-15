@@ -48,6 +48,7 @@ const syncModeOf = (overrides: Partial<CopySyncModeVm> = {}): CopySyncModeVm => 
     syncNowDisabledReason: null,
     busy: false,
     syncing: false,
+    syncNowText: overrides.syncing ? "Syncing…" : "Sync now",
     ...overrides
 });
 

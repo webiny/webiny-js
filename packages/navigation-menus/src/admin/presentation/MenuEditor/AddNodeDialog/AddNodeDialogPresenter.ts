@@ -1,7 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { computed } from "mobx";
 import type { MenuEditorPresenter } from "../abstractions.js";
-import { groupNodeTypes } from "../nodeTypeGroups.js";
+import { EditorNodeTypeGroups } from "../EditorNodeTypeGroups.js";
 import type { AddNodeDialogPresenter as Abstraction } from "./abstractions.js";
 import type { AddNodeDialogVm } from "./abstractions.js";
 
@@ -23,7 +23,7 @@ export class AddNodeDialogPresenter implements Abstraction.Interface {
         return {
             search: this.search,
             placeholder: `Search ${nodeTypes.length} types`,
-            groups: groupNodeTypes(matches)
+            groups: EditorNodeTypeGroups.of(matches)
         };
     }
 

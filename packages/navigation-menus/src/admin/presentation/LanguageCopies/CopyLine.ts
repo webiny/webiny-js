@@ -19,6 +19,7 @@ import type { SyncModeSelectOptionVm } from "./abstractions.js";
 const SYNC_PENDING_REASON = "A sync is already requested.";
 const SYNC_NOW_TEXT = "Sync now";
 const SYNCING_TEXT = "Syncing…";
+const TRY_AGAIN_TEXT = "Try again";
 
 const CHANGE_KINDS: Record<MenuSourceChangeKind, CopyTagVm> = {
     added: { text: "Added", variant: "success-light", tooltip: null },
@@ -120,6 +121,7 @@ export class CopyLine {
             busy: action.busy,
             syncing: action.syncing,
             syncNowText: action.syncing ? SYNCING_TEXT : SYNC_NOW_TEXT,
+            retryText: action.syncing ? SYNCING_TEXT : TRY_AGAIN_TEXT,
             actionError: action.error,
             syncError: copy.syncError,
             changes: this.changes()

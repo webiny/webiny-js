@@ -109,6 +109,8 @@ export interface CopyLineVm {
     syncing: boolean;
     /** The "Sync now" button text: "Syncing…" while it runs. */
     syncNowText: string;
+    /** The sync error's retry text: "Syncing…" while "Sync now" runs. */
+    retryText: string;
     actionError: string | null;
     syncError: SyncErrorVm | null;
     /** `null` when the original has no changes for this copy. */

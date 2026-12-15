@@ -22,12 +22,11 @@ export const CopySyncControls = createReactiveComponent(({ presenter }: CopySync
         return null;
     }
 
-    const syncNowText = syncMode.syncing ? "Syncing…" : "Sync now";
     const syncNow = (
         <Button
             variant={"ghost"}
             size={"sm"}
-            text={syncNowText}
+            text={syncMode.syncNowText}
             disabled={!vm.editable || syncMode.syncNowDisabledReason !== null || syncMode.busy}
             onClick={() => void presenter.syncNow()}
         />

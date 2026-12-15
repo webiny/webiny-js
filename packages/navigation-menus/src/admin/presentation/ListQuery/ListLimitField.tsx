@@ -1,6 +1,6 @@
 import React from "react";
 import { Input } from "@webiny/admin-ui";
-import { limitNote } from "./limitNote.js";
+import { ListLimit } from "./ListLimit.js";
 
 export interface ListLimitFieldProps {
     /** The text as typed; `parseLimitText` turns it into the stored limit. */
@@ -19,7 +19,7 @@ export const ListLimitField = (props: ListLimitFieldProps) => {
             label={"Limit"}
             type={"number"}
             value={props.value}
-            note={limitNote(props.maxLimit)}
+            note={ListLimit.note(props.maxLimit)}
             validation={validation}
             disabled={props.readOnly}
             onChange={(value: string) => props.onChange(value)}
