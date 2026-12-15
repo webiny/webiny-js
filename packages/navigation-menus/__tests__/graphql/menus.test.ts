@@ -87,6 +87,10 @@ class FailingSyncStateReads implements SyncStateRepository.Interface {
         return this.decoratee.update(menuId, patch);
     }
 
+    updateMany(menuIds: string[], patch: NavigationMenuSyncStatePatch) {
+        return this.decoratee.updateMany(menuIds, patch);
+    }
+
     deleteMany(menuIds: string[]) {
         return this.decoratee.deleteMany(menuIds);
     }
