@@ -154,11 +154,10 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
             const values = this.transformer.toStorage(merged);
 
             if (!entryResult.isOk()) {
-                const createValues = values as NavigationMenuSyncStateValues;
                 const { entry } =
                     await this.createEntryDataFactory.create<NavigationMenuSyncStateValues>(
                         modelResult.value,
-                        { id, values: createValues }
+                        { id, values }
                     );
                 const createResult = await this.createEntryRepository.execute(
                     modelResult.value,

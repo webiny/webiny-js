@@ -6,7 +6,7 @@ import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuS
 
 export interface INavigationMenuSyncStateTransformer {
     fromStorage(entry: CmsEntry<NavigationMenuSyncStateValues>): NavigationMenuSyncState;
-    toStorage(record: NavigationMenuSyncStateStorageInput): Partial<NavigationMenuSyncStateValues>;
+    toStorage(record: NavigationMenuSyncStateStorageInput): NavigationMenuSyncStateValues;
 }
 
 export const NavigationMenuSyncStateTransformer =

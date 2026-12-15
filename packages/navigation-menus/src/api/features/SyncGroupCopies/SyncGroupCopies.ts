@@ -34,24 +34,6 @@ interface ISyncingCopy {
     forcedAt?: string;
 }
 
-/** Node ids of a build with a `notLive` issue. */
-const notLiveNodeIds = (build: NavigationMenuBuild | undefined): string[] => {
-    if (!build) {
-        return [];
-    }
-    return Object.keys(build.nodeIssues).filter(nodeId =>
-        build.nodeIssues[nodeId].some(issue => issue.code === "notLive")
-    );
-};
-
-const output = (status: IStatus, progress: IProgress): SyncGroupCopiesAbstraction.Output => ({
-    status,
-    published: Array.from(progress.publishedById.values()),
-    publishedMenuIds: progress.publishedMenuIds,
-    latest: Array.from(progress.latestById.values()),
-    states: Array.from(progress.statesById.values())
-});
-
 class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
     constructor(
         private readonly latestMenus: ListLatestMenusRepository.Interface,
@@ -83,7 +65,8 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             .filter(record => !!record.source && record.groupId === groupKey)
             .sort((a, b) => a.menuId.localeCompare(b.menuId));
         if (copies.length === 0) {
-            return Result.ok(output("finished", progress));
+            const output = SyncGroupCopiesImpl.output("finished", progress);
+            return Result.ok(output);
         }
 
         const copyMenuIds = copies.map(copy => copy.menuId);
@@ -140,7 +123,8 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             }
             if (forcedAt || record.syncMode !== "manual") {
                 const build = input.builds.find(item => item.menuId === menuId);
-                remapById.set(menuId, { source, deadNodeIds: notLiveNodeIds(build) });
+                const deadNodeIds = SyncGroupCopiesImpl.notLiveNodeIds(build);
+                remapById.set(menuId, { source, deadNodeIds });
             }
         }
 
@@ -217,19 +201,41 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 progress.publishedMenuIds.push(menuId);
             }
             if (turn.status === "released" || turn.status === "continue") {
-                return Result.ok(output(turn.status, progress));
+                const output = SyncGroupCopiesImpl.output(turn.status, progress);
+                return Result.ok(output);
             }
             if (turn.status === "changed") {
                 unhandled = true;
             }
 
             if (input.isCloseToTimeout()) {
-                return Result.ok(output("continue", progress));
+                const output = SyncGroupCopiesImpl.output("continue", progress);
+                return Result.ok(output);
             }
         }
 
         const finalStatus: IStatus = unhandled ? "continue" : "finished";
-        return Result.ok(output(finalStatus, progress));
+        const output = SyncGroupCopiesImpl.output(finalStatus, progress);
+        return Result.ok(output);
+    }
+    /** Node ids of a build with a `notLive` issue. */
+    private static notLiveNodeIds(build: NavigationMenuBuild | undefined): string[] {
+        if (!build) {
+            return [];
+        }
+        return Object.keys(build.nodeIssues).filter(nodeId =>
+            build.nodeIssues[nodeId].some(issue => issue.code === "notLive")
+        );
+    }
+
+    private static output(status: IStatus, progress: IProgress): SyncGroupCopiesAbstraction.Output {
+        return {
+            status,
+            published: Array.from(progress.publishedById.values()),
+            publishedMenuIds: progress.publishedMenuIds,
+            latest: Array.from(progress.latestById.values()),
+            states: Array.from(progress.statesById.values())
+        };
     }
 }
 

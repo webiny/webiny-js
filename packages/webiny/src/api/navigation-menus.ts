@@ -9,7 +9,7 @@ export { NavigationMenuGroupAfterSlugChangeEventHandler } from "@webiny/navigati
 export { NavigationSettingsAfterUpdateEventHandler } from "@webiny/navigation-menus/api/features/UpdateNavigationSettings/abstractions.js";
 export {
     NavigationNodeType,
-    isSafeMenuUrl,
+    MenuUrlSafety,
     NavigationSettingsField,
     UrlTemplate,
     NavigationMenuWatchTrigger

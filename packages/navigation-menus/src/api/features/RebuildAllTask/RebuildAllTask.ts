@@ -60,10 +60,6 @@ interface IPassFailed {
 
 type IPassOutcome = IPassFinished | IPassContinue | IPassReleased | IPassFailed;
 
-const now = (): string => new Date().toISOString();
-
-const unique = (values: string[]): string[] => Array.from(new Set(values));
-
 class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
     RebuildAllTaskInput,
     RebuildAllTaskOutput
@@ -113,7 +109,7 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
 
             const ownerResult = await this.owners.update(
                 groupKey,
-                { heartbeatAt: now() },
+                { heartbeatAt: new Date().toISOString() },
                 ownerToken
             );
             if (ownerResult.isFail()) {
@@ -232,7 +228,7 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
 
                 const heartbeat = await this.owners.update(
                     groupKey,
-                    { heartbeatAt: now() },
+                    { heartbeatAt: new Date().toISOString() },
                     ownerToken
                 );
                 if (heartbeat.isFail()) {
@@ -259,7 +255,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 const page = pageResult.value;
 
                 const buildGroupIds = page.items.map(build => build.groupId);
-                const groupsResult = await this.groups.getMany(unique(buildGroupIds));
+                const groupIds = Array.from(new Set(buildGroupIds));
+                const groupsResult = await this.groups.getMany(groupIds);
                 if (groupsResult.isFail()) {
                     return { status: "failed", error: groupsResult.error };
                 }
@@ -283,7 +280,7 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
 
                 const heartbeat = await this.owners.update(
                     groupKey,
-                    { heartbeatAt: now() },
+                    { heartbeatAt: new Date().toISOString() },
                     ownerToken
                 );
                 if (heartbeat.isFail()) {
@@ -328,7 +325,7 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
          * too, when it has no settings record any more.
          */
         const orphanBuildMenuIds = state.orphanBuilds.map(build => build.menuId);
-        const orphanMenuIds = unique(orphanBuildMenuIds);
+        const orphanMenuIds = Array.from(new Set(orphanBuildMenuIds));
         let recordsResult: Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError> =
             Result.ok([]);
         if (orphanMenuIds.length > 0) {
@@ -342,7 +339,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         // A sync state goes before the builds of its menu.
         const stillOrphanedMenuIds = stillOrphaned.map(build => build.menuId);
         const unrecordedMenuIds = orphanMenuIds.filter(menuId => !recordedIds.has(menuId));
-        const statesToDelete = unique([...stillOrphanedMenuIds, ...unrecordedMenuIds]);
+        const menuIdsToDelete = [...stillOrphanedMenuIds, ...unrecordedMenuIds];
+        const statesToDelete = Array.from(new Set(menuIdsToDelete));
         const deletedStatesResult = await this.syncStates.deleteMany(statesToDelete);
         if (deletedStatesResult.isFail()) {
             return { status: "failed", error: deletedStatesResult.error };
@@ -359,7 +357,11 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
 
         state.orphanBuilds = [];
 
-        const heartbeat = await this.owners.update(groupKey, { heartbeatAt: now() }, ownerToken);
+        const heartbeat = await this.owners.update(
+            groupKey,
+            { heartbeatAt: new Date().toISOString() },
+            ownerToken
+        );
         if (heartbeat.isFail()) {
             return { status: "failed", error: heartbeat.error };
         }

@@ -25,11 +25,8 @@ import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
-
-const now = (): string => new Date().toISOString();
-
-const unique = (values: string[]): string[] => Array.from(new Set(values));
 
 interface ISystemWriteInput {
     latest: NavigationMenu;
@@ -49,44 +46,6 @@ interface ISystemWrite {
     /** The stamp pending, the adopt and the sync handled. */
     done: NavigationMenuSyncStatePatch;
 }
-
-const systemWrite = (input: ISystemWriteInput): ISystemWrite => {
-    const { latest, stamp, tree } = input;
-    const write: WriteMenuBySystemUseCase.Input = { menuId: latest.menuId, systemStamp: stamp };
-    const done: NavigationMenuSyncStatePatch = {};
-    if (input.publishing) {
-        done.pendingStamp = stamp;
-        done.nextStamp = null;
-    }
-    if (input.adoptRequestedAt) {
-        done.adoptHandledAt = input.adoptRequestedAt;
-    }
-    if (input.sourceHash) {
-        done.lastSyncedSourceHash = input.sourceHash;
-    }
-    if (tree) {
-        write.content = { tree, base: { revisionId: latest.id, savedOn: latest.savedOn } };
-        done.systemWatchIds = input.systemWatchIds;
-    }
-    return { write, done };
-};
-
-/** The owner record after the turn; an unhandled copy keeps its `syncErrors` entry. */
-const ownerPatch = (
-    menuId: string,
-    failure: string | null,
-    editorChanged: boolean,
-    handledAt: string | undefined
-): NavigationMenuGroupOwnerPatch => {
-    const patch: NavigationMenuGroupOwnerPatch = { heartbeatAt: now() };
-    if (!editorChanged) {
-        patch.syncErrors = { [menuId]: failure === null ? null : { message: failure, at: now() } };
-    }
-    if (handledAt !== undefined) {
-        patch.syncHandledAt = { [menuId]: handledAt };
-    }
-    return patch;
-};
 
 class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
     constructor(
@@ -200,9 +159,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             if (tree) {
                 const builtWatchIds = input.hasBuild ? turn.state.systemWatchIds : [];
                 const treeWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
-                systemWatchIds = unique([...builtWatchIds, ...treeWatchIds]);
+                const watchIds = [...builtWatchIds, ...treeWatchIds];
+                systemWatchIds = Array.from(new Set(watchIds));
             }
-            const { write, done } = systemWrite({
+            const { write, done } = SyncCopyInBuildImpl.systemWrite({
                 latest,
                 stamp: randomUUID(),
                 publishing,
@@ -377,7 +337,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         // The owner record follows the turn; an unhandled copy keeps its `syncErrors` entry.
         const hasError = !editorChanged && Object.hasOwn(turn.owner.syncErrors, menuId);
         if (changed || failure !== null || hasError || handledAt !== undefined) {
-            const patch = ownerPatch(menuId, failure, editorChanged, handledAt);
+            const patch = SyncCopyInBuildImpl.ownerPatch(menuId, failure, editorChanged, handledAt);
             const ownerResult = await this.owners.update(groupKey, patch, ownerToken);
             if (ownerResult.isFail()) {
                 if (input.wroteBefore || turn.wrote) {
@@ -393,6 +353,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
 
         return Result.ok({ ...turn, status: editorChanged ? "changed" : "done" });
     }
+
     /**
      * Re-reads the group owner before a write. Returns the turn's result when the task lost the
      * group (or could not read the owner); `null` when it still owns it.
@@ -413,6 +374,47 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         }
         turn.owner = ownerResult.value;
         return null;
+    }
+    private static systemWrite(input: ISystemWriteInput): ISystemWrite {
+        const { latest, stamp, tree } = input;
+        const write: WriteMenuBySystemUseCase.Input = { menuId: latest.menuId, systemStamp: stamp };
+        const done: NavigationMenuSyncStatePatch = {};
+        if (input.publishing) {
+            done.pendingStamp = stamp;
+            done.nextStamp = null;
+        }
+        if (input.adoptRequestedAt) {
+            done.adoptHandledAt = input.adoptRequestedAt;
+        }
+        if (input.sourceHash) {
+            done.lastSyncedSourceHash = input.sourceHash;
+        }
+        if (tree) {
+            write.content = { tree, base: { revisionId: latest.id, savedOn: latest.savedOn } };
+            done.systemWatchIds = input.systemWatchIds;
+        }
+        return { write, done };
+    }
+
+    /** The owner record after the turn; an unhandled copy keeps its `syncErrors` entry. */
+    private static ownerPatch(
+        menuId: string,
+        failure: string | null,
+        editorChanged: boolean,
+        handledAt: string | undefined
+    ): NavigationMenuGroupOwnerPatch {
+        const patch: NavigationMenuGroupOwnerPatch = { heartbeatAt: new Date().toISOString() };
+        if (!editorChanged) {
+            let syncError: NavigationMenuBuildError | null = null;
+            if (failure !== null) {
+                syncError = { message: failure, at: new Date().toISOString() };
+            }
+            patch.syncErrors = { [menuId]: syncError };
+        }
+        if (handledAt !== undefined) {
+            patch.syncHandledAt = { [menuId]: handledAt };
+        }
+        return patch;
     }
 }
 

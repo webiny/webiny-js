@@ -42,7 +42,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
                 }
                 const nodeType = this.nodeTypes.get(node.type);
                 if (!nodeType) {
-                    this.addIssue(nodeIssues, node.id, { code: "unknownType" });
+                    MenuBuilderImpl.addIssue(nodeIssues, node.id, { code: "unknownType" });
                     continue;
                 }
                 groups.add(nodeType, node);
@@ -88,7 +88,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
     private buildNode(node: NavigationMenuNode, state: BuildState): ResolvedNavigationNode[] {
         const resolution = state.resolutions.get(node.id);
         if (!resolution?.live) {
-            this.addIssue(state.nodeIssues, node.id, { code: "notLive" });
+            MenuBuilderImpl.addIssue(state.nodeIssues, node.id, { code: "notLive" });
             return [];
         }
         const nodeType = this.nodeTypes.get(node.type) as INavigationNodeType;
@@ -104,25 +104,25 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             if (all.length === 0) {
                 return [];
             }
-            return [this.toResolved(node, resolution, null, all)];
+            return [MenuBuilderImpl.toResolved(node, resolution, null, all)];
         }
 
         if (nodeType.linkless) {
             if (children.length === 0) {
                 return [];
             }
-            return [this.toResolved(node, resolution, null, children)];
+            return [MenuBuilderImpl.toResolved(node, resolution, null, children)];
         }
 
         const url = NodeUrl.resolve(resolution.url, settings);
         if (!url) {
-            this.addIssue(state.nodeIssues, node.id, { code: "urlNotBuilt" });
+            MenuBuilderImpl.addIssue(state.nodeIssues, node.id, { code: "urlNotBuilt" });
             if (children.length === 0) {
                 return [];
             }
-            return [this.toResolved(node, resolution, null, children)];
+            return [MenuBuilderImpl.toResolved(node, resolution, null, children)];
         }
-        return [this.toResolved(node, resolution, url, children)];
+        return [MenuBuilderImpl.toResolved(node, resolution, url, children)];
     }
 
     private buildGenerated(
@@ -143,7 +143,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             if (expansion.error.area) {
                 issue.area = expansion.error.area;
             }
-            this.addIssue(state.nodeIssues, node.id, issue);
+            MenuBuilderImpl.addIssue(state.nodeIssues, node.id, issue);
             return [];
         }
         const result: ResolvedNavigationNode[] = [];
@@ -173,7 +173,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             result.push(built);
         }
         if (notBuilt > 0) {
-            this.addIssue(state.nodeIssues, node.id, {
+            MenuBuilderImpl.addIssue(state.nodeIssues, node.id, {
                 code: "generatedUrlNotBuilt",
                 count: notBuilt
             });
@@ -181,7 +181,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         return result;
     }
 
-    private toResolved(
+    private static toResolved(
         node: NavigationMenuNode,
         resolution: NavigationNodeResolution,
         url: ResolvedNodeUrl | null,
@@ -203,7 +203,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         return result;
     }
 
-    private addIssue(
+    private static addIssue(
         issues: Map<string, NavigationNodeIssue[]>,
         nodeId: string,
         issue: NavigationNodeIssue

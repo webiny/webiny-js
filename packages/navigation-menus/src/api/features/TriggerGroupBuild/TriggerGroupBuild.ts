@@ -24,30 +24,6 @@ interface IBuildTaskInput {
     ownerToken: string;
 }
 
-/** Whether every stored time of the map is at least the patch time for the same menu id. */
-const holdsTimes = (
-    stored: Record<string, string> | undefined,
-    wanted: Record<string, string> | undefined
-): boolean =>
-    Object.entries(wanted ?? {}).every(
-        ([menuId, at]) => !!stored && Object.hasOwn(stored, menuId) && stored[menuId] >= at
-    );
-
-/** Whether every menu of the patch is in the stored request (sync times: stored is not older). */
-const holdsPatch = (
-    request: NavigationMenuGroupRequest | null,
-    patch: NavigationMenuGroupRequestPatch
-): boolean => {
-    const touched = Object.keys(patch.touchedMenuIds ?? {});
-    const deleted = Object.keys(patch.deletedMenuIds ?? {});
-    return (
-        touched.every(menuId => !!request && Object.hasOwn(request.touchedMenuIds, menuId)) &&
-        deleted.every(menuId => !!request && Object.hasOwn(request.deletedMenuIds, menuId)) &&
-        holdsTimes(request?.syncRequestedAt, patch.syncRequestedAt) &&
-        holdsTimes(request?.syncSuggestedAt, patch.syncSuggestedAt)
-    );
-};
-
 class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
     public constructor(
         private readonly requests: GroupRequestRepository.Interface,
@@ -118,7 +94,7 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
                     failure ??= NavigationMenuPersistenceError.from(stored.error);
                     return;
                 }
-                if (holdsPatch(stored.value, patch)) {
+                if (TriggerGroupBuildImpl.holdsPatch(stored.value, patch)) {
                     return;
                 }
             }
@@ -195,6 +171,30 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
             return Result.fail(failure);
         }
         return Result.ok();
+    }
+    /** Whether every menu of the patch is in the stored request (sync times: stored is not older). */
+    private static holdsPatch(
+        request: NavigationMenuGroupRequest | null,
+        patch: NavigationMenuGroupRequestPatch
+    ): boolean {
+        const touched = Object.keys(patch.touchedMenuIds ?? {});
+        const deleted = Object.keys(patch.deletedMenuIds ?? {});
+        return (
+            touched.every(menuId => !!request && Object.hasOwn(request.touchedMenuIds, menuId)) &&
+            deleted.every(menuId => !!request && Object.hasOwn(request.deletedMenuIds, menuId)) &&
+            TriggerGroupBuildImpl.holdsTimes(request?.syncRequestedAt, patch.syncRequestedAt) &&
+            TriggerGroupBuildImpl.holdsTimes(request?.syncSuggestedAt, patch.syncSuggestedAt)
+        );
+    }
+
+    /** Whether every stored time of the map is at least the patch time for the same menu id. */
+    private static holdsTimes(
+        stored: Record<string, string> | undefined,
+        wanted: Record<string, string> | undefined
+    ): boolean {
+        return Object.entries(wanted ?? {}).every(
+            ([menuId, at]) => !!stored && Object.hasOwn(stored, menuId) && stored[menuId] >= at
+        );
     }
 }
 
