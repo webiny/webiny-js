@@ -184,9 +184,12 @@ export class ListQueryState {
             if (rows.some(row => row.key === item.row.key)) {
                 continue;
             }
-            const row = this.fields
-                ? ListQueryState.markRow(item.row, this.fields)
-                : ListQueryState.unmarkRow(item.row);
+            let row: QueryRow;
+            if (this.fields) {
+                row = ListQueryState.markRow(item.row, this.fields);
+            } else {
+                row = ListQueryState.unmarkRow(item.row);
+            }
             const start = Math.max(item.index, 0);
             const index = Math.min(start, rows.length);
             rows.splice(index, 0, row);
@@ -445,9 +448,11 @@ export class ListQueryState {
             this.representable = false;
             return;
         }
-        this.rows = this.fields
-            ? result.rows
-            : result.rows.map(row => ListQueryState.unmarkRow(row));
+        if (this.fields) {
+            this.rows = result.rows;
+        } else {
+            this.rows = result.rows.map(row => ListQueryState.unmarkRow(row));
+        }
         this.match = result.match;
         this.extra = result.extra;
         this.readLayout = result.layout;

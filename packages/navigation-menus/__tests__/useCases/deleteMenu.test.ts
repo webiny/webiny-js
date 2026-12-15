@@ -150,7 +150,7 @@ const setup = async (permissions?: Parameters<typeof useHandler>[0], lagging = f
             }
         }
     }).handle();
-    return { container: container as Container, recorded };
+    return { container, recorded };
 };
 
 const createMenu = async (container: Container, slug = "main") => {

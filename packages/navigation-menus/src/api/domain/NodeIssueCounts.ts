@@ -20,7 +20,8 @@ export class NodeIssueCounts {
             queryInvalid: 0
         };
         for (const nodeIssues of Object.values(issues)) {
-            const codes = new Set(nodeIssues.map(issue => issue.code));
+            const codesList = nodeIssues.map(issue => issue.code);
+            const codes = new Set(codesList);
             if (codes.has("notLive")) {
                 counts.broken++;
             }

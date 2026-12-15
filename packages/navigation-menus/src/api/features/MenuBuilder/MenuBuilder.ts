@@ -103,7 +103,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         const children = this.buildNodes(collected.children, state);
 
         if (nodeType.expands) {
-            const generated = this.buildGenerated(node, settings, state);
+            const generated = MenuBuilderImpl.buildGenerated(node, settings, state);
             const all = [...children, ...generated];
             if (node.expandPlacement === "inline") {
                 return all;
@@ -132,7 +132,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         return [MenuBuilderImpl.toResolved(node, resolution, url, children)];
     }
 
-    private buildGenerated(
+    private static buildGenerated(
         node: NavigationMenuNode,
         settings: NavigationResolvedSettings,
         state: BuildState

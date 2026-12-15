@@ -42,7 +42,11 @@ class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         if (publishedResult.isFail()) {
             return Result.fail(publishedResult.error);
         }
-        const publishedById = new Map(publishedResult.value.map(menu => [menu.menuId, menu]));
+        const publishedByIdEntries = publishedResult.value.map((menu): [string, NavigationMenu] => [
+            menu.menuId,
+            menu
+        ]);
+        const publishedById = new Map(publishedByIdEntries);
 
         // A build whose menu is not published (a leftover) is skipped.
         const scanned: ScannedBuild[] = [];

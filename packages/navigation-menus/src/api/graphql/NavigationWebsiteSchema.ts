@@ -33,20 +33,6 @@ const GRAPHQL_TYPES: Record<NodeFieldType, string> = {
     boolean: "Boolean"
 };
 
-/** Depth-first, parents before their children. */
-const flatten = (
-    nodes: ResolvedNavigationNode[],
-    parentId: string | null,
-    into: IWebsiteNode[]
-): IWebsiteNode[] => {
-    for (const node of nodes) {
-        const { children, ...rest } = node;
-        into.push({ ...rest, parentId });
-        flatten(children, node.id, into);
-    }
-    return into;
-};
-
 class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
     constructor(private readonly nodeFields: NodeFieldRegistry.Interface) {}
 
@@ -120,13 +106,27 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
                     return new Response({
                         slug: menu.slug,
                         language: menu.language ?? null,
-                        nodes: flatten(menu.nodes, null, [])
+                        nodes: NavigationWebsiteSchema_.flatten(menu.nodes, null, [])
                     });
                 };
             }
         });
 
         return builder;
+    }
+
+    /** Depth-first, parents before their children. */
+    private static flatten(
+        nodes: ResolvedNavigationNode[],
+        parentId: string | null,
+        into: IWebsiteNode[]
+    ): IWebsiteNode[] {
+        for (const node of nodes) {
+            const { children, ...rest } = node;
+            into.push({ ...rest, parentId });
+            NavigationWebsiteSchema_.flatten(children, node.id, into);
+        }
+        return into;
     }
 }
 

@@ -3,7 +3,6 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
-import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
@@ -152,7 +151,7 @@ const setup = async (tree: NavigationMenuNode[] = rootTree) => {
     ).value!.menu;
     await publishLatest(container, root.menuId);
     return {
-        container: container as Container,
+        container,
         root,
         groupId: root.menuId,
         owners: container.resolve(GroupOwnerRepository),

@@ -130,6 +130,13 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         const { preview } = answer;
         const rows = preview.nodes.map(item => ListPreviewPresenterImpl.toRow(item));
         const notReady = ListPreviewPresenterImpl.notReadyOf(answer);
+        let generalIssues: string[] = [];
+        if (!notReady) {
+            generalIssues = ListPreviewPresenterImpl.generalIssuesOf(
+                answer.node.id,
+                preview.issues
+            );
+        }
         return {
             visible: true,
             requested: this.requested,
@@ -142,9 +149,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
             total: preview.totalCount,
             notReady,
             issues: preview.issues,
-            generalIssues: notReady
-                ? []
-                : ListPreviewPresenterImpl.generalIssuesOf(answer.node.id, preview.issues),
+            generalIssues,
             queryError: preview.queryError?.message ?? null,
             failed: false,
             signal

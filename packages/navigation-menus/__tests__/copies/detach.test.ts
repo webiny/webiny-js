@@ -3,7 +3,6 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
-import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -204,7 +203,7 @@ const setup = async () => {
     groupCalls.creates = 0;
     groupCalls.updateSlugs = 0;
     return {
-        container: container as Container,
+        container,
         root,
         copy,
         records: container.resolve(MenuSettingsRecordRepository),
@@ -219,7 +218,8 @@ type Context = Awaited<ReturnType<typeof setup>>;
 
 const runTriggered = async (ctx: Context, from: number) => {
     for (const task of ctx.tasks.triggered.slice(from)) {
-        await runBuildTask(ctx.container, { input: task.input as BuildGroupTaskInput });
+        const input = task.input as BuildGroupTaskInput;
+        await runBuildTask(ctx.container, { input });
     }
 };
 

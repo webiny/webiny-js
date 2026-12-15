@@ -58,14 +58,17 @@ export class QueryInvalidState {
         if (!stillInvalid) {
             return null;
         }
+        let alertText: string;
+        if (input.placement === "inline") {
+            alertText = QueryInvalidState.inlineText(input.itemNoun);
+        } else {
+            alertText = QueryInvalidState.childrenText(input.itemNoun);
+        }
         return {
             confirmed: true,
             tag: QueryInvalidState.TAG,
             alertTitle: QueryInvalidState.ALERT_TITLE,
-            alertText:
-                input.placement === "inline"
-                    ? QueryInvalidState.inlineText(input.itemNoun)
-                    : QueryInvalidState.childrenText(input.itemNoun)
+            alertText
         };
     }
 

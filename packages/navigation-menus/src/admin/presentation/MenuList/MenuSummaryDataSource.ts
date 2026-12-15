@@ -129,10 +129,11 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             code: language.code,
             label: language.name
         }));
-        const knownCodes = new Set(known.map(option => option.code));
-        const unknown: MenuLanguageOption[] = [
-            ...new Set(this._summaries.map(summary => summary.language))
-        ]
+        const knownCodesList = known.map(option => option.code);
+        const knownCodes = new Set(knownCodesList);
+        const summaryLanguages = this._summaries.map(summary => summary.language);
+        const usedLanguages = new Set(summaryLanguages);
+        const unknown: MenuLanguageOption[] = [...usedLanguages]
             .filter((code): code is string => !!code && !knownCodes.has(code))
             .sort()
             .map(code => ({ code, label: code }));
@@ -218,7 +219,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     /** Roots (and orphan copies) with all their copies, before filters. */
     private get groups(): MenuListRow[] {
         const visible = this._summaries.filter(summary => !this._hidden.has(summary.menuId));
-        const loadedIds = new Set(visible.map(summary => summary.menuId));
+        const loadedIdsList = visible.map(summary => summary.menuId);
+        const loadedIds = new Set(loadedIdsList);
         const copiesByRoot = new Map<string, MenuListRow[]>();
         const roots: MenuSummary[] = [];
 

@@ -12,6 +12,7 @@ import { CmsWatchIds } from "~/api/domain/CmsWatchIds.js";
 import { CmsUrlTemplateSchema } from "~/api/domain/CmsUrlTemplateSchema.js";
 import { CmsUrlTemplatePicker } from "~/api/domain/CmsUrlTemplatePicker.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 
 interface ParsedNode {
     node: NavigationNodeType.Node;
@@ -67,7 +68,11 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
         if (modelsResult.isFail()) {
             throw modelsResult.error;
         }
-        const modelsById = new Map(modelsResult.value.map(model => [model.modelId, model]));
+        const modelsByIdEntries = modelsResult.value.map((model): [string, CmsModel] => [
+            model.modelId,
+            model
+        ]);
+        const modelsById = new Map(modelsByIdEntries);
 
         return parsed.map(({ node, data }) => {
             const model = data ? modelsById.get(data.modelId) : undefined;
@@ -136,7 +141,8 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
         if (modelsResult.isFail()) {
             throw modelsResult.error;
         }
-        const modelIds = new Set(modelsResult.value.map(model => model.modelId));
+        const modelIdsList = modelsResult.value.map(model => model.modelId);
+        const modelIds = new Set(modelIdsList);
 
         return nodes.flatMap(node => {
             const modelId = node.data.modelId;

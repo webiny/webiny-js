@@ -77,6 +77,10 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const menu = menuResult.value;
 
+        let adoptRequestedAt: string | undefined;
+        if (CopyPublish.isPublishingMode(syncMode)) {
+            adoptRequestedAt = new Date().toISOString();
+        }
         const createdRecord = await this.settingsRecords.create({
             menuId: menu.menuId,
             groupId,
@@ -84,9 +88,7 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             syncMode,
             editorWatchIds: MenuWatchIds.collect(tree, type => this.nodeTypes.get(type)),
             clonedSourceHash: MenuTreeHash.from(sourceTree).toString(),
-            adoptRequestedAt: CopyPublish.isPublishingMode(syncMode)
-                ? new Date().toISOString()
-                : undefined
+            adoptRequestedAt
         });
         if (createdRecord.isFail()) {
             return Result.fail(createdRecord.error);

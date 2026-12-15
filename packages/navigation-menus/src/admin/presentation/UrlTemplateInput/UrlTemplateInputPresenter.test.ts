@@ -4,6 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -67,7 +68,7 @@ const CONTEXT = { modelId: "article" };
 describe("UrlTemplateInputPresenter", () => {
     let list: ReturnType<typeof vi.fn>;
     let previewUseCase: ReturnType<typeof vi.fn>;
-    let onChange: ReturnType<typeof vi.fn>;
+    let onChange: Mock<(value: string) => void>;
     let presenter: Abstraction.Interface;
 
     const input = (overrides: Partial<UrlTemplateInputInit> = {}): UrlTemplateInputInit => ({
@@ -77,7 +78,7 @@ describe("UrlTemplateInputPresenter", () => {
         readOnly: false,
         baseUrl: null,
         trailingSlash: null,
-        onChange: onChange as unknown as (value: string) => void,
+        onChange,
         ...overrides
     });
 
@@ -97,7 +98,7 @@ describe("UrlTemplateInputPresenter", () => {
         vi.useFakeTimers();
         list = vi.fn(async () => Result.ok(PLACEHOLDERS));
         previewUseCase = vi.fn(async () => Result.ok(preview()));
-        onChange = vi.fn();
+        onChange = vi.fn<(value: string) => void>();
         presenter = create();
         presenter.init(input());
     });

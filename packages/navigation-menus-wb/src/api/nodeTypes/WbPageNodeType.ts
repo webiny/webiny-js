@@ -54,7 +54,11 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
             throw result.error;
         }
 
-        const pages = new Map(result.value.map(page => [page.entryId, page]));
+        const pagesEntries = result.value.map((page): [string, NavigationPage] => [
+            page.entryId,
+            page
+        ]);
+        const pages = new Map(pagesEntries);
 
         return parsed.map(({ node, data }) => {
             if (!data.success) {

@@ -475,9 +475,12 @@ describe("MenuTreeValidator", () => {
         });
 
         it("reports a tombstone with an invalid shape", async () => {
-            const tombstone = { id: "node-000001", excludedFromSync: true } as unknown;
+            const tombstone = {
+                id: "node-000001",
+                excludedFromSync: true
+            } as unknown as NavigationMenuNode;
             const issues = await run({
-                tree: [tombstone as NavigationMenuNode],
+                tree: [tombstone],
                 mode: "system"
             });
             expect(issues.map(i => i.code)).toEqual(["invalidShape"]);
