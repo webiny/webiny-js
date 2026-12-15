@@ -1,7 +1,7 @@
 import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
-import { toCmsReviewTarget } from "./toCmsReviewTarget.js";
+import { CmsReviewTarget } from "./CmsReviewTarget.js";
 
 /**
  * Loads `cms.<modelId>` targets for `RequestReviewUseCase` (spec 9.3). Runs as the requester,
@@ -24,7 +24,7 @@ class CmsEntryReviewTargetLoaderImpl implements ReviewTargetLoader.Interface {
         if (!target || target.entry.entryId !== params.targetId) {
             return null;
         }
-        return toCmsReviewTarget(target);
+        return CmsReviewTarget.fromTarget(target);
     }
 }
 

@@ -8,7 +8,7 @@ const FAILED_REASON = "Failed steps are AI or automation steps, which no person 
 
 /*
  * Why a state is disabled for a scope (B8): the tooltip of a pair that is empty by definition
- * (`isEmptyReviewListFilter`), `null` for every pair that can list something.
+ * (`ReviewListFilter.isEmpty()`), `null` for every pair that can list something.
  */
 export const getDisabledReviewListStateReason = (
     scope: ReviewListScope,

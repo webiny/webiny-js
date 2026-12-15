@@ -3,6 +3,7 @@ import type { PersistenceErrorSource } from "../PersistenceErrorSource.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 import type { ReviewData } from "./types.js";
 import type { ActorType } from "~/shared/review/ActorType.js";
+import type { ReviewActiveOnTrashAction } from "~/shared/review/ReviewActiveOnTrashAction.js";
 import { ReviewErrorCode } from "~/shared/review/errors.js";
 import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
 import type { ReviewAlreadyActiveErrorData } from "~/shared/review/errors.js";
@@ -316,6 +317,17 @@ export class ReviewPublishBlockedError extends BaseError<ReviewPublishBlockedErr
  */
 export class ReviewActiveOnTrashError extends BaseError<ReviewActiveOnTrashErrorData> {
     override readonly code = ReviewErrorCode.ActiveReviewOnTrash;
+
+    public static readonly CANCEL_REASON_TRASHED = "content trashed";
+    public static readonly CANCEL_REASON_DELETED = "content deleted";
+
+    // The reason recorded when a review is cancelled because its content is trashed or deleted.
+    static cancelReasonFor(action: ReviewActiveOnTrashAction): string {
+        if (action === "trash") {
+            return ReviewActiveOnTrashError.CANCEL_REASON_TRASHED;
+        }
+        return ReviewActiveOnTrashError.CANCEL_REASON_DELETED;
+    }
 
     constructor(data: ReviewActiveOnTrashErrorData) {
         super({

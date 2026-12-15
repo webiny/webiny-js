@@ -1,10 +1,10 @@
+import { ReviewStepConfigReader } from "~/api/domain/workflow/ReviewStepConfigReader.js";
+import { RoutingMembersQuery } from "~/api/domain/routing/RoutingMembersQuery.js";
 import { Result } from "@webiny/feature/api";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewValidationError } from "~/api/domain/review/errors.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
-import { parseReviewStepConfig } from "~/api/domain/workflow/reviewStepConfigSchema.js";
-import { canPickReviewer } from "~/api/domain/workflow/canPickReviewer.js";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
 import { ROUTING_SKIP_REASONS } from "~/api/domain/routing/reasons.js";
 import type {
@@ -12,7 +12,6 @@ import type {
     RoutingMembersParams,
     StepCandidate
 } from "~/api/domain/routing/types.js";
-import { toStepMembersParams } from "~/api/domain/routing/toStepMembersParams.js";
 import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluatorService/index.js";
 import { ListStepCandidatesUseCase as UseCase } from "./abstractions.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
@@ -69,7 +68,7 @@ class ListStepCandidatesUseCaseImpl implements UseCase.Interface {
             if (allowed.isFail()) {
                 return Result.fail(allowed.error);
             }
-            params = toStepMembersParams({ review, step, now });
+            params = RoutingMembersQuery.forStep({ review, step, now });
         } else {
             // Request: the stored workflow's step, before any review exists.
             const loaded = await this.workflowRepository.get(input.workflowId);
@@ -93,14 +92,14 @@ class ListStepCandidatesUseCaseImpl implements UseCase.Interface {
                 );
             }
             const config =
-                step.type === REVIEW_STEP_TYPE ? parseReviewStepConfig(step.config) : null;
+                step.type === REVIEW_STEP_TYPE ? ReviewStepConfigReader.parse(step.config) : null;
             if (!config) {
                 return Result.fail(
                     new ReviewValidationError(`Step "${step.title}" is not a review step.`)
                 );
             }
             // A pick is ignored on a step that does not allow one (D22), so nothing is listed.
-            if (!canPickReviewer(step)) {
+            if (!ReviewStepConfigReader.allowsReviewerPick(step)) {
                 return Result.fail(
                     new ReviewValidationError(
                         `Step "${step.title}" does not allow picking a reviewer.`

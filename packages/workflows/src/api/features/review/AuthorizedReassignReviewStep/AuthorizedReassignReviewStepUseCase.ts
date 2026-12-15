@@ -1,6 +1,6 @@
+import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { ReassignReviewStepUseCase } from "~/api/features/review/ReassignReviewStep/index.js";
-import { canReassignByPermission } from "~/api/domain/review/canReassignByPermission.js";
 import { WorkflowsNotAuthorizedError } from "~/api/domain/permissions/errors.js";
 import { ReviewActionGuard } from "../ReviewActionGuard/index.js";
 import { AuthorizedReassignReviewStepUseCase as UseCase } from "./abstractions.js";
@@ -24,7 +24,7 @@ class AuthorizedReassignReviewStepUseCaseImpl implements UseCase.Interface {
 
         const { viewer } = authorized.value;
         // Permission only: whether the step can be reassigned is the engine's (1b R41).
-        if (!canReassignByPermission(viewer)) {
+        if (!ReviewViewerPolicy.for(viewer).canReassign()) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: ACTION }));
         }
 

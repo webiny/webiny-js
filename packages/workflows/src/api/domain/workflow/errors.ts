@@ -43,15 +43,25 @@ export class WorkflowValidationError extends BaseError<WorkflowValidationErrorDa
             }
         });
     }
-}
 
-// Duck-typed so errors thrown by handlers in other packages are recognised.
-export const isWorkflowValidationError = (error: unknown): error is WorkflowValidationError => {
-    return (
-        error instanceof Error &&
-        (error as Partial<WorkflowValidationError>).code === WorkflowErrorCode.Validation
-    );
-};
+    // The error field of a step config problem that a schema found: `config.<path>` with the zod
+    // issue path joined by dots (array indexes are path parts), or `config` when the issue has no
+    // path.
+    static fieldOf(path: readonly PropertyKey[]): string {
+        if (path.length === 0) {
+            return "config";
+        }
+        return `config.${path.map(String).join(".")}`;
+    }
+
+    // Duck-typed so errors thrown by handlers in other packages are recognised.
+    static is(error: unknown): error is WorkflowValidationError {
+        return (
+            error instanceof Error &&
+            (error as Partial<WorkflowValidationError>).code === WorkflowErrorCode.Validation
+        );
+    }
+}
 
 export class WorkflowPersistenceError extends PersistenceError {
     override readonly code = WorkflowErrorCode.Persistence;

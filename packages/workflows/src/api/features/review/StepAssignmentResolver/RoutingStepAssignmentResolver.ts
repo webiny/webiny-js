@@ -1,7 +1,6 @@
+import { ReviewStepConfigReader } from "~/api/domain/workflow/ReviewStepConfigReader.js";
+import { RoutingResolution } from "~/api/domain/routing/RoutingResolution.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { parseReviewStepConfig } from "~/api/domain/workflow/reviewStepConfigSchema.js";
-import { createRoutingFailedResolution } from "~/api/domain/routing/createRoutingFailedResolution.js";
-import { toStepAssignmentResolution } from "~/api/domain/routing/toStepAssignmentResolution.js";
 import { ROUTING_FAILED_REASON } from "~/api/domain/routing/reasons.js";
 import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluatorService/abstractions.js";
 import { StepAssignmentResolver } from "./abstractions.js";
@@ -25,7 +24,7 @@ class RoutingStepAssignmentResolverImpl implements StepAssignmentResolver.Interf
     ): Promise<StepAssignmentResolver.Resolution> {
         // Save-time validation guarantees a parsable config. An unparsable one (edited storage)
         // leaves an empty pool; the review step type does not fail such a step (R116).
-        const config = parseReviewStepConfig(params.step.config);
+        const config = ReviewStepConfigReader.parse(params.step.config);
         if (!config) {
             return {
                 owner: null,
@@ -73,7 +72,7 @@ class RoutingStepAssignmentResolverImpl implements StepAssignmentResolver.Interf
                     },
                     ROUTING_FAILED_REASON
                 );
-                return createRoutingFailedResolution(
+                return RoutingResolution.failed(
                     evaluated.error.decided ?? {
                         candidateTeamIds: config.teams,
                         ruleId: null,
@@ -81,13 +80,13 @@ class RoutingStepAssignmentResolverImpl implements StepAssignmentResolver.Interf
                     }
                 );
             }
-            return toStepAssignmentResolution(evaluated.value);
+            return RoutingResolution.from(evaluated.value);
         } catch (error) {
             this.logger.error(
                 { err: error, reviewId: params.review.id, stepId: params.step.id },
                 ROUTING_FAILED_REASON
             );
-            return createRoutingFailedResolution({
+            return RoutingResolution.failed({
                 candidateTeamIds: config.teams,
                 ruleId: null,
                 skips: []

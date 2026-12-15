@@ -1,5 +1,5 @@
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Result } from "@webiny/feature/api";
-import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 import { ReviewStepReacher as ReviewStepReacherAbstraction } from "./abstractions.js";
 
@@ -23,7 +23,7 @@ class ReviewStepReacherImpl implements ReviewStepReacherAbstraction.Interface {
             // type and the requester's automation actor owns it.
             const reached = params.review.reachRun({
                 actor: params.actor,
-                owner: getAutomationActor(params.review.toData().createdBy),
+                owner: ReviewActor.automationFor(params.review.toData().createdBy),
                 taskId: null,
                 now: params.now
             });

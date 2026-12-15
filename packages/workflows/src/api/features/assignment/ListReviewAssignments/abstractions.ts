@@ -19,7 +19,7 @@ export interface IListReviewAssignmentsUseCase {
 /**
  * Every assignment-log record of a review, newest first (spec 4.3, D127, R96), each with its
  * user's display name (R251). Internal (D132): the get-review wrappers read it, attach the
- * entries to their steps and redact them with `redactAssignmentRecords`. The names are read with
+ * entries to their steps and redact them with `AssignmentRecords.redact`. The names are read with
  * one user list without authorization (a name lookup is not an access decision); a failed read
  * is logged and leaves every name `null`, it never fails the review read.
  */

@@ -150,6 +150,25 @@ describe("GetReviewStepRunUseCase (R257, A92)", () => {
         });
     });
 
+    it("reads the outcome of the current attempt of an overridden step from the step", async () => {
+        const { reviews, getStepRun } = await setup();
+        const running = createRunningReviewData();
+        const overridden = withAutomationStep(running, step => ({ ...step, state: "overridden" }));
+        expectOk(await reviews.create(overridden));
+        putTask("task-1", { status: TaskDataStatus.RUNNING });
+
+        const info = expectOk(
+            await getStepRun.execute({
+                reviewId: "review-1",
+                stepId: AUTOMATION_STEP_ID,
+                taskId: "task-1"
+            })
+        );
+
+        expect(info?.outcome).toBe("overridden");
+        expect(info?.status).toBe("running");
+    });
+
     it("answers a task id that is not the step's or one of its runs with StepRunNotFound, and never reads the task", async () => {
         const { reviews, getStepRun } = await setup();
         expectOk(await reviews.create(createFailedReviewData()));

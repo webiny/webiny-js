@@ -132,7 +132,7 @@ describe("ReviewStepTakenOverNotifications (R181, R183, R185, D111)", () => {
         expect(notifier.calls).toEqual([]);
     });
 
-    it("names the taker through getActorName: a blank display name reads `A user` (R189a)", async () => {
+    it("names the taker through ReviewActor.nameIn: a blank display name reads `A user` (R189a)", async () => {
         const { handle, notifier } = await setup();
 
         await handle(

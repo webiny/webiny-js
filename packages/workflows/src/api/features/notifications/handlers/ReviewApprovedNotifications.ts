@@ -1,7 +1,7 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { dropActor } from "~/api/domain/notifications/dropActor.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
-import { buildApprovedMessage } from "~/api/domain/notifications/messages/buildApprovedMessage.js";
 import { ReviewApprovedEventHandler } from "~/api/features/review/ApproveReviewStep/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
@@ -27,10 +27,9 @@ class ReviewApprovedNotificationsImpl implements ReviewApprovedEventHandler.Inte
                 return;
             }
 
-            const recipients = dropActor(
-                [{ id: review.createdBy.id, displayName: review.createdBy.displayName }],
-                fact.actor
-            );
+            const recipients = ReviewActor.from(fact.actor).withoutSelf([
+                { id: review.createdBy.id, displayName: review.createdBy.displayName }
+            ]);
             if (recipients.length === 0) {
                 return;
             }
@@ -39,12 +38,15 @@ class ReviewApprovedNotificationsImpl implements ReviewApprovedEventHandler.Inte
                 stepId: step.id,
                 event: "approved",
                 deliveries: [
-                    { recipients, message: buildApprovedMessage({ contentTitle: review.title }) }
+                    {
+                        recipients,
+                        message: NotificationMessages.approved({ contentTitle: review.title })
+                    }
                 ]
             });
         } catch (error) {
             this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, event: fact.type },
+                { ...ErrorLogFields.from(error), reviewId: review.id, event: fact.type },
                 "A workflow notification handler failed."
             );
         }

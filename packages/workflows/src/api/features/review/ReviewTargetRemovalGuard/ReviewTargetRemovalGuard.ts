@@ -1,10 +1,10 @@
+import { Review } from "~/api/domain/review/Review.js";
 import { Result } from "@webiny/feature/api";
 import { ReviewTargetRemovalGuard as ReviewTargetRemovalGuardAbstraction } from "./abstractions.js";
 import { GetBoundWorkflowUseCase } from "~/api/features/workflow/GetBoundWorkflow/index.js";
 import { ListReviewsByTargetsUseCase } from "~/api/features/review/ListReviewsByTargets/index.js";
 import { ListTargetReviewsUseCase } from "~/api/features/review/ListTargetReviews/index.js";
 import { ReviewActiveOnTrashError, ReviewTargetLockedError } from "~/api/domain/review/errors.js";
-import { toBlockingReview } from "~/api/domain/review/toBlockingReview.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 
 class ReviewTargetRemovalGuardImpl implements ReviewTargetRemovalGuardAbstraction.Interface {
@@ -62,7 +62,7 @@ class ReviewTargetRemovalGuardImpl implements ReviewTargetRemovalGuardAbstractio
             new ReviewActiveOnTrashError({
                 model: params.model,
                 action: params.action,
-                reviews: reviews.map(toBlockingReview)
+                reviews: reviews.map(review => Review.fromData(review).toBlockingReview())
             })
         );
     }

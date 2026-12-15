@@ -12,9 +12,8 @@ import type {
     TargetContextAuthor,
     TargetContextFolder
 } from "~/api/domain/review/types.js";
-import { toIsoString } from "~/api/features/shared/toIsoString.js";
 import { ActorEntryMapper, type ActorEntryValues } from "~/api/features/shared/ActorEntryMapper.js";
-import { createReviewTitleSortKey } from "./createReviewTitleSortKey.js";
+import { ReviewTitleSortKey } from "./ReviewTitleSortKey.js";
 import type { ReviewState } from "~/shared/review/ReviewState.js";
 import type { StepState } from "~/shared/review/StepState.js";
 
@@ -116,7 +115,7 @@ export class ReviewEntryMapper {
             targetId: review.targetId,
             targetRevisionId: review.targetRevisionId,
             title: review.title,
-            titleSortKey: createReviewTitleSortKey(review.title),
+            titleSortKey: ReviewTitleSortKey.from(review.title).toString(),
             isActive: review.isActive,
             state: review.state,
             currentStepId: review.currentStepId,
@@ -190,10 +189,10 @@ export class ReviewEntryMapper {
             cancelledBy: ActorEntryMapper.fromEntry(values.cancelledBy),
             // Reviews stored before the fields existed, and reviews that are not overridden, read `null`.
             overriddenBy: ActorEntryMapper.fromEntry(values.overriddenBy),
-            overriddenOn: toIsoString(values.overriddenOn),
+            overriddenOn: ReviewEntryMapper.toIsoString(values.overriddenOn),
             createdOn: entry.createdOn,
             savedOn: entry.savedOn,
-            lastChangedOn: toIsoString(values.lastChangedOn) ?? entry.savedOn
+            lastChangedOn: ReviewEntryMapper.toIsoString(values.lastChangedOn) ?? entry.savedOn
         };
     }
 
@@ -259,15 +258,15 @@ export class ReviewEntryMapper {
             // Only the engine writes this model, always with an `AssignmentSource` (R109).
             assignmentSource: (step.assignmentSource as AssignmentSource | null) ?? null,
             assignment: ReviewEntryMapper.assignmentFromEntry(step.assignment),
-            reachedOn: toIsoString(step.reachedOn),
-            startedOn: toIsoString(step.startedOn),
-            finishedOn: toIsoString(step.finishedOn),
+            reachedOn: ReviewEntryMapper.toIsoString(step.reachedOn),
+            startedOn: ReviewEntryMapper.toIsoString(step.startedOn),
+            finishedOn: ReviewEntryMapper.toIsoString(step.finishedOn),
             // Reviews stored before the fields existed read as no task and no runs (R139).
             taskId: step.taskId || null,
             runs: (step.runs ?? []).map(run => ({
                 taskId: run.taskId || null,
-                startedOn: toIsoString(run.startedOn) ?? "",
-                finishedOn: toIsoString(run.finishedOn),
+                startedOn: ReviewEntryMapper.toIsoString(run.startedOn) ?? "",
+                finishedOn: ReviewEntryMapper.toIsoString(run.finishedOn),
                 // Only the engine writes this model, always with a `StepRunOutcome`.
                 outcome: (run.outcome as StepRunOutcome | null) || null,
                 reason: run.reason || null
@@ -296,5 +295,16 @@ export class ReviewEntryMapper {
             ...(value.reason ? { reason: value.reason } : {}),
             ...(by ? { by } : {})
         };
+    }
+
+    // CMS returns `datetime` values as `Date` when read from storage and as strings on write.
+    private static toIsoString(value: unknown): string | null {
+        if (value instanceof Date) {
+            return value.toISOString();
+        }
+        if (typeof value === "string" && value.length > 0) {
+            return value;
+        }
+        return null;
     }
 }

@@ -1,12 +1,12 @@
+import { ErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMessages } from "@webiny/workflows/api/domain/notifications/NotificationMessages.js";
+import { ReviewActor } from "@webiny/workflows/api/domain/review/ReviewActor.js";
 import { ReviewStepRejectedEventHandler } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifications/ReviewRecipientReadFilter/index.js";
-import { getErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/getErrorLogFields.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
 import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
-import { buildRejectedMessage } from "@webiny/workflows/api/domain/notifications/messages/buildRejectedMessage.js";
-import { getActorName } from "@webiny/workflows/api/domain/notifications/getActorName.js";
 import { getReviewNotificationLink } from "./getReviewNotificationLink.js";
 import { toNotificationActor } from "./toNotificationActor.js";
 
@@ -47,10 +47,10 @@ class WorkflowRejectedNotificationHandlerImpl implements ReviewStepRejectedEvent
             const step = review.steps.find(item => item.id === event.payload.fact.change.stepId);
             const stepTitle = step?.title ?? "";
             // The design's in-app body: who rejected it and why (D107, D126).
-            const message = buildRejectedMessage({
+            const message = NotificationMessages.rejected({
                 contentTitle: review.title,
                 stepTitle,
-                decider: getActorName(actor, stepTitle),
+                decider: ReviewActor.from(actor).nameIn(stepTitle),
                 comment: event.payload.fact.comment
             });
             const parsedModel = this.modelParser.parse(review.model);
@@ -66,11 +66,11 @@ class WorkflowRejectedNotificationHandlerImpl implements ReviewStepRejectedEvent
                 link
             });
             if (created.isFail()) {
-                const logFields = getErrorLogFields(created.error);
+                const logFields = ErrorLogFields.from(created.error);
                 this.logger.error({ ...logFields, reviewId: review.id, recipientId }, CREATE_TEXT);
             }
         } catch (error) {
-            const logFields = getErrorLogFields(error);
+            const logFields = ErrorLogFields.from(error);
             this.logger.error({ ...logFields, reviewId: review.id, recipientId }, CREATE_TEXT);
         }
     }

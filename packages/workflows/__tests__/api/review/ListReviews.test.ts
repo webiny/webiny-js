@@ -24,13 +24,27 @@ import {
 } from "~tests/api/__helpers/fixtures.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
-import { matchesReviewReadFilter } from "~/api/domain/review/matchesReviewReadFilter.js";
-import type { ReviewData } from "~/api/domain/review/types.js";
+import type { ReviewData, ReviewListReadFilter } from "~/api/domain/review/types.js";
 import { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
 import { ReviewListLimits } from "~/api/features/review/ListReviews/ReviewListLimits.js";
-import { decodeReviewListCursor } from "~/api/features/review/ListReviews/reviewListCursor.js";
+import { ReviewListCursor } from "~/api/features/review/ListReviews/ReviewListCursor.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
+
+// What the repository applies in the query: the viewer's read filter.
+const isReadable = (review: ReviewData, filter: ReviewListReadFilter): boolean => {
+    const folderId = review.targetContext.folder?.id;
+    if (folderId && filter.deniedFolderIds.includes(folderId)) {
+        return false;
+    }
+    if (filter.models.includes(review.model)) {
+        return true;
+    }
+    return (
+        filter.ownOnlyModels.includes(review.model) &&
+        review.targetContext.author.id === filter.authorId
+    );
+};
 
 const createStorageContext = async (reviews: ListedReviewParams[]) => {
     const { context } = await createContextHandler({ setup: countCmsEntryReads });
@@ -101,7 +115,7 @@ const createMemoryContext = async (
             // The keyset a list cursor resumes at, in the order the list is read in.
             const { read, lastChangedOn_gte, lastChangedOn_lte, id_not_in } = params.where;
             const matching = reviews
-                .filter(review => matchesReviewReadFilter(review, read))
+                .filter(review => isReadable(review, read))
                 .filter(review => !lastChangedOn_gte || review.lastChangedOn >= lastChangedOn_gte)
                 .filter(review => !lastChangedOn_lte || review.lastChangedOn <= lastChangedOn_lte)
                 .filter(review => !id_not_in?.includes(review.id));
@@ -729,7 +743,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         );
 
         expect(listedIds(first).at(-1)).toBe("pool-100");
-        expect(decodeReviewListCursor(first.meta.cursor ?? "")).toEqual({
+        expect(ReviewListCursor.decode(first.meta.cursor ?? "")).toEqual({
             sort: "lastChangedOn_ASC",
             value: rows[99].lastChangedOn,
             ids: ["pool-100"]
@@ -784,7 +798,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         // confirmed the one page that was read.
         expect(calls.getMany).toBe(1);
         expect(result.meta.hasMoreItems).toBe(true);
-        expect(decodeReviewListCursor(result.meta.cursor ?? "")).toEqual({
+        expect(ReviewListCursor.decode(result.meta.cursor ?? "")).toEqual({
             sort: "lastChangedOn_ASC",
             value: rows[2].lastChangedOn,
             ids: ["pool-3"]
@@ -801,7 +815,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
 
         // One page of 50 rows read and confirmed; only the first three were examined.
         expect(firstCalls).toEqual({ list: 1, getMany: 1 });
-        expect(decodeReviewListCursor(first.meta.cursor ?? "")).toEqual({
+        expect(ReviewListCursor.decode(first.meta.cursor ?? "")).toEqual({
             sort: "lastChangedOn_ASC",
             value: rows[2].lastChangedOn,
             ids: ["pool-3"]
@@ -838,7 +852,7 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         );
 
         expect(listedIds(first)).toEqual(["pool-1", "pool-2"]);
-        expect(decodeReviewListCursor(first.meta.cursor ?? "")).toEqual({
+        expect(ReviewListCursor.decode(first.meta.cursor ?? "")).toEqual({
             sort: "lastChangedOn_ASC",
             value: sameTime,
             ids: ["pool-1", "pool-2"]

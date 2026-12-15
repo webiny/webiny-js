@@ -1,3 +1,4 @@
+import { ReviewActiveOnTrashError } from "~/api/domain/review/errors.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MailerService } from "@webiny/api-mailer";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
@@ -49,10 +50,6 @@ import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import type { Actor, ReviewData, ReviewPick } from "~/api/domain/review/types.js";
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
-import {
-    REVIEW_CANCEL_REASON_CONTENT_DELETED,
-    REVIEW_CANCEL_REASON_CONTENT_TRASHED
-} from "~/api/domain/review/getDeleteCancelReason.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
 import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/index.js";
 import { RequestReviewUseCase } from "~/api/features/review/RequestReview/index.js";
@@ -591,12 +588,12 @@ describe("review notifications through the real saver (R181-R197)", () => {
         it.each([
             {
                 name: "the content was moved to the trash",
-                reason: REVIEW_CANCEL_REASON_CONTENT_TRASHED,
+                reason: ReviewActiveOnTrashError.CANCEL_REASON_TRASHED,
                 body: "The content was moved to the trash. You no longer need to review Legal review."
             },
             {
                 name: "the content was deleted",
-                reason: REVIEW_CANCEL_REASON_CONTENT_DELETED,
+                reason: ReviewActiveOnTrashError.CANCEL_REASON_DELETED,
                 body: "The content was deleted. You no longer need to review Legal review."
             }
         ])(
@@ -652,7 +649,7 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 await cancelTarget.execute({
                     reviews: listed,
                     actor: MANAGER,
-                    reason: REVIEW_CANCEL_REASON_CONTENT_TRASHED
+                    reason: ReviewActiveOnTrashError.CANCEL_REASON_TRASHED
                 })
             );
 
@@ -701,7 +698,7 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 await cancelTarget.execute({
                     reviews: listed,
                     actor: MANAGER,
-                    reason: REVIEW_CANCEL_REASON_CONTENT_DELETED
+                    reason: ReviewActiveOnTrashError.CANCEL_REASON_DELETED
                 })
             );
 

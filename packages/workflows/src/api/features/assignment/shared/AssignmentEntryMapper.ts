@@ -5,7 +5,6 @@ import type {
     AssignmentRecordValues,
     AssignmentSource
 } from "~/api/domain/assignment/types.js";
-import { toIsoString } from "~/api/features/shared/toIsoString.js";
 import { ActorEntryMapper, type ActorEntryValues } from "~/api/features/shared/ActorEntryMapper.js";
 
 export interface AssignmentEntryValues {
@@ -45,7 +44,8 @@ export class AssignmentEntryMapper {
             workflowId: entry.values.workflowId,
             stepId: entry.values.stepId,
             userId: entry.values.userId ?? null,
-            assignedOn: toIsoString(entry.values.assignedOn) ?? entry.createdOn,
+            assignedOn:
+                AssignmentEntryMapper.toIsoString(entry.values.assignedOn) ?? entry.createdOn,
             // Only the engine writes this model, always with an `AssignmentSource` (R109).
             source: entry.values.source as AssignmentSource,
             ruleId: entry.values.ruleId || null,
@@ -54,5 +54,16 @@ export class AssignmentEntryMapper {
             // Records stored before the field existed are outcomes (R96).
             kind: entry.values.kind === "skip" ? "skip" : "outcome"
         };
+    }
+
+    // CMS returns `datetime` values as `Date` when read from storage and as strings on write.
+    private static toIsoString(value: unknown): string | null {
+        if (value instanceof Date) {
+            return value.toISOString();
+        }
+        if (typeof value === "string" && value.length > 0) {
+            return value;
+        }
+        return null;
     }
 }

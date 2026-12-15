@@ -1,6 +1,6 @@
+import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { GetReviewStepRunUseCase } from "~/api/features/stepRun/GetReviewStepRun/index.js";
-import { canViewStepRunByPermission } from "~/api/domain/review/canViewStepRunByPermission.js";
 import { WorkflowsNotAuthorizedError } from "~/api/domain/permissions/errors.js";
 import { ReviewActionGuard } from "../ReviewActionGuard/index.js";
 import { AuthorizedGetReviewStepRunUseCase as UseCase } from "./abstractions.js";
@@ -24,7 +24,7 @@ class AuthorizedGetReviewStepRunUseCaseImpl implements UseCase.Interface {
 
         // Operators only (R258): the requester is not exempt.
         const { viewer } = authorized.value;
-        if (!canViewStepRunByPermission(viewer)) {
+        if (!ReviewViewerPolicy.for(viewer).canViewStepRun()) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: ACTION }));
         }
 

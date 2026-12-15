@@ -1,8 +1,8 @@
+import { Review } from "~/api/domain/review/Review.js";
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewNotFoundError, ReviewPersistenceError } from "~/api/domain/review/errors.js";
-import { getStaleStepRunReason } from "~/api/domain/review/getStaleStepRunReason.js";
 import { StepRunStaleCheckService as Abstraction } from "./abstractions.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 
@@ -39,7 +39,9 @@ class StepRunStaleCheckServiceImpl implements Abstraction.Interface {
                         : new ReviewPersistenceError(current.error)
                 );
             }
-            return Result.ok(getStaleStepRunReason(current.value, stepId, task) !== null);
+            return Result.ok(
+                Review.fromData(current.value).staleStepRunReason(stepId, task) !== null
+            );
         } catch (error) {
             this.logger.error(
                 { err: error, taskId: task.id, reviewId, stepId },

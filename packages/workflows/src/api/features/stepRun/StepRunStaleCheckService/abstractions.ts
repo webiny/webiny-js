@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { ReviewPersistenceError } from "~/api/domain/review/errors.js";
-import type { StepRunTaskIdentity } from "~/api/domain/review/getStaleStepRunReason.js";
+import type { StepRunTaskIdentity } from "~/api/domain/review/types.js";
 
 export interface StepRunStaleCheckParams {
     reviewId: string;

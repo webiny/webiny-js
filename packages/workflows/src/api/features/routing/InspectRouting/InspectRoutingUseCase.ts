@@ -1,17 +1,14 @@
+import { ReviewStepConfigReader } from "~/api/domain/workflow/ReviewStepConfigReader.js";
+import { RoutingTrace } from "~/api/domain/routing/RoutingTrace.js";
+import { RoutingCandidates } from "~/api/domain/routing/RoutingCandidates.js";
 import { Result } from "@webiny/feature/api";
 import { INSPECTION_CANDIDATE_LIMIT } from "~/api/constants.js";
 import { reviewStepConfigSchema } from "~/api/domain/workflow/reviewStepConfigSchema.js";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
-import { findReviewStepConfigProblem } from "~/api/domain/workflow/findReviewStepConfigProblem.js";
-import { findRuleWithoutTarget } from "~/api/domain/workflow/findRuleWithoutTarget.js";
-import { getRuleTargetMissingMessage } from "~/api/domain/workflow/ruleErrorMessages.js";
-import { getRuleIdDuplicateMessage } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULE_TARGET_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULES_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULE_TARGET_TEAM_OUTSIDE_TEAMS_MESSAGE } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
-import { findNarrowedTeamId } from "~/api/domain/routing/findNarrowedTeamId.js";
-import { toInspectionTrace } from "~/api/domain/routing/toInspectionTrace.js";
 import type { RoutingEvaluation } from "~/api/domain/routing/types.js";
 import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluatorService/index.js";
 import { InspectRoutingUseCase as UseCase } from "./abstractions.js";
@@ -22,10 +19,10 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
     async execute(input: UseCase.Input): UseCase.Return {
         // A rule without a target is named by its id, before the schema reports it by index. The
         // editor tests incomplete rules too, so this is a message for Test routing (R288).
-        const withoutTarget = findRuleWithoutTarget(input.stepConfig);
+        const withoutTarget = ReviewStepConfigReader.ruleWithoutTarget(input.stepConfig);
         if (withoutTarget) {
             return Result.fail(
-                new WorkflowValidationError(getRuleTargetMissingMessage(null), {
+                new WorkflowValidationError(ReviewStepConfigReader.ruleTargetMissingMessage(null), {
                     field: RULE_TARGET_FIELD,
                     ruleId: withoutTarget.ruleId
                 })
@@ -43,7 +40,7 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
         }
         // Save refuses a step without teams, rules sharing an id and a team target outside the
         // step's teams (spec 4.1, 6); the inspector does too, before any lookup.
-        const problem = findReviewStepConfigProblem(parsed.data);
+        const problem = ReviewStepConfigReader.problemIn(parsed.data);
         if (problem?.type === "noTeams") {
             return Result.fail(
                 new WorkflowValidationError(
@@ -53,9 +50,12 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
         }
         if (problem?.type === "duplicateRuleId") {
             return Result.fail(
-                new WorkflowValidationError(getRuleIdDuplicateMessage(null, problem.ruleId), {
-                    field: RULES_FIELD
-                })
+                new WorkflowValidationError(
+                    ReviewStepConfigReader.ruleIdDuplicateMessage(null, problem.ruleId),
+                    {
+                        field: RULES_FIELD
+                    }
+                )
             );
         }
         if (problem?.type === "teamTargetOutsideTeams") {
@@ -96,7 +96,10 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
         const strategyOrder = evaluation.strategyOrder ?? [];
         const firstCandidates = strategyOrder.slice(0, INSPECTION_CANDIDATE_LIMIT);
         const candidateIds = firstCandidates.map(candidate => candidate.id);
-        const narrowedTeamId = findNarrowedTeamId(parsed.data.assignment.rules, evaluation.ruleId);
+        const narrowedTeamId = RoutingCandidates.narrowedTeamId(
+            parsed.data.assignment.rules,
+            evaluation.ruleId
+        );
 
         return Result.ok({
             owner: evaluation.owner
@@ -105,7 +108,7 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
             source: evaluation.source,
             ruleId: evaluation.ruleId,
             strategy: evaluation.strategy,
-            trace: toInspectionTrace(evaluation.trace),
+            trace: RoutingTrace.inspection(evaluation.trace),
             skipped: evaluation.skipped.map(item => ({ ...item })),
             narrowedTeamId,
             candidateIds,

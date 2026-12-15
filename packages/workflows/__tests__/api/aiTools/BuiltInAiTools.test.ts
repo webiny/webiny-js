@@ -1,7 +1,7 @@
+import { WorkflowAiToolName } from "~/api/domain/aiTools/WorkflowAiToolName.js";
 import { describe, expect, it } from "vitest";
 import zod from "zod";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
-import { isWorkflowAiToolName } from "~/api/domain/aiTools/isWorkflowAiToolName.js";
 import { BUILT_IN_AI_TOOL_NAMES } from "~tests/api/__helpers/withoutBuiltInAiTools.js";
 import { READ_TARGET_TOOL_NAME } from "~/api/features/aiTools/constants.js";
 import { UPDATE_TARGET_FIELDS_TOOL_NAME } from "~/api/features/aiTools/constants.js";
@@ -52,7 +52,7 @@ describe("built-in AI tools (R173)", () => {
         const tools = context.container.resolve(WorkflowAiToolRegistryService).list();
 
         for (const tool of tools) {
-            expect(isWorkflowAiToolName(tool.name)).toBe(true);
+            expect(WorkflowAiToolName.isValid(tool.name)).toBe(true);
             expect(tool.title.length).toBeGreaterThan(0);
             expect(tool.description.length).toBeGreaterThan(0);
         }

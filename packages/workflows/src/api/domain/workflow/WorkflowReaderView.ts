@@ -1,5 +1,5 @@
+import { ReviewStepConfigReader } from "./ReviewStepConfigReader.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
-import { parseReviewStepConfig } from "./reviewStepConfigSchema.js";
 import type { Workflow, WorkflowStep } from "./types.js";
 
 export class WorkflowReaderView {
@@ -20,7 +20,7 @@ export class WorkflowReaderView {
         if (step.type !== REVIEW_STEP_TYPE) {
             return null;
         }
-        const config = parseReviewStepConfig(step.config);
+        const config = ReviewStepConfigReader.parse(step.config);
         if (!config) {
             return null;
         }

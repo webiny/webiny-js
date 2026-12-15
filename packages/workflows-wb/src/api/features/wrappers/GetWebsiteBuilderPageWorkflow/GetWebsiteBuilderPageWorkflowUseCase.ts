@@ -1,8 +1,10 @@
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
 import { Result } from "@webiny/feature/api";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { WbPermissions } from "@webiny/api-website-builder/features/permissions/abstractions.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
-import { canReadWbWorkflows } from "../shared/canReadWbWorkflows.js";
+import { WbWorkflowReadCheck } from "../shared/WbWorkflowReadCheck.js";
 import { WorkflowReaderView } from "@webiny/workflows/api/domain/workflow/WorkflowReaderView.js";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
@@ -10,7 +12,6 @@ import {
     WorkflowNotFoundError,
     WorkflowPersistenceError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
-import { isWbWorkflow } from "../shared/wbWorkflows.js";
 import { GetWebsiteBuilderPageWorkflowUseCase as UseCase } from "./abstractions.js";
 
 class GetWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
@@ -30,7 +31,11 @@ class GetWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
         let canEdit: boolean;
         try {
             canEdit = await this.workflowsPermissions.canEdit();
-            canRead = await canReadWbWorkflows(this.workflowsPermissions, this.wbPermissions);
+            const readCheck = WbWorkflowReadCheck.from(
+                this.workflowsPermissions,
+                this.wbPermissions
+            );
+            canRead = await readCheck.canRead();
         } catch (error) {
             return Result.fail(new WorkflowPersistenceError(error));
         }
@@ -42,7 +47,11 @@ class GetWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
         if (workflow.isFail()) {
             return Result.fail(workflow.error);
         }
-        if (!isWbWorkflow(workflow.value)) {
+        if (
+            !WorkflowModels.from(workflow.value.models).isAppWorkflow(
+                namespace => namespace === WB_PAGE_NAMESPACE
+            )
+        ) {
             return Result.fail(new WorkflowNotFoundError({ id: input.id }));
         }
         if (canEdit) {

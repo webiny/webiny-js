@@ -23,7 +23,7 @@ class MalformedModelTargetReader implements CmsEntryTargetReader.Interface {
         if (!target) {
             return null;
         }
-        // A model whose `fields` is gone: `toEditorFields` throws on it.
+        // A model whose `fields` is gone: `CmsEntryEditorFields.list` throws on it.
         return { ...target, model: { ...target.model, fields: undefined as never } };
     }
 

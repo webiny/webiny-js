@@ -16,7 +16,7 @@ import { WorkflowAiTool } from "~/api/features/aiTools/WorkflowAiTool/index.js";
 import { WorkflowAiToolRegistryService } from "~/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
 import { AI_STEP_MAX_INPUT_CHARACTERS } from "~/api/features/aiTools/constants.js";
 import type { Actor, ReviewData, ReviewStep } from "~/api/domain/review/types.js";
-import type { StepRunTaskIdentity } from "~/api/domain/review/getStaleStepRunReason.js";
+import type { StepRunTaskIdentity } from "~/api/domain/review/types.js";
 
 const createToolContext = (): WorkflowAiTool.Context => {
     const review = toSaveData(createRunningAutomationReview());

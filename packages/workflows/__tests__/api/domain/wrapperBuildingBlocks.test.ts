@@ -5,9 +5,6 @@ import {
     ReadableBlockingReviewsService
 } from "~/api/features/workflow/ReadableBlockingReviews/abstractions.js";
 import { ReadableBlockingReviewsFeature } from "~/api/features/workflow/ReadableBlockingReviews/feature.js";
-import { belongsToApp, isAppWorkflow } from "~/api/domain/workflow/isAppWorkflow.js";
-import { getDeleteCancelReason } from "~/api/domain/review/getDeleteCancelReason.js";
-import { createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
 const createBlockingReviews = (count: number): WorkflowBlockingReview[] => {
@@ -30,8 +27,6 @@ const createService = (): ReadableBlockingReviewsService.Interface => {
     ReadableBlockingReviewsFeature.register(container);
     return container.resolve(ReadableBlockingReviewsService);
 };
-
-const isCms = (model: string): boolean => model.startsWith("cms.");
 
 const isEven = (review: WorkflowBlockingReview): boolean => {
     return Number(review.reviewId.split("-")[1]) % 2 === 0;
@@ -87,22 +82,5 @@ describe("ReadableBlockingReviewsService (D115)", () => {
         });
 
         expect(readable).toEqual([]);
-    });
-});
-
-describe("isAppWorkflow (R46)", () => {
-    it("accepts only workflows whose every model is the app's", () => {
-        expect(belongsToApp(["cms.article", "cms.author"], isCms)).toBe(true);
-        expect(belongsToApp(["cms.article", "wb.page"], isCms)).toBe(false);
-        expect(isAppWorkflow(createWorkflowValues(), isCms)).toBe(true);
-        expect(isAppWorkflow(createWorkflowValues({ models: ["wb.page"] }), isCms)).toBe(false);
-        expect(isAppWorkflow(createWorkflowValues({ models: [] }), isCms)).toBe(false);
-    });
-});
-
-describe("getDeleteCancelReason (D134)", () => {
-    it("names why the review was cancelled", () => {
-        expect(getDeleteCancelReason("trash")).toBe("content trashed");
-        expect(getDeleteCancelReason("delete")).toBe("content deleted");
     });
 });

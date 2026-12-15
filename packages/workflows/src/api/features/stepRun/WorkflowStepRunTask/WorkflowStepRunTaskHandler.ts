@@ -1,15 +1,16 @@
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import "@webiny/background-tasks/api/features/TaskController/augmentation.js";
+import type { BaseError } from "@webiny/feature/api";
 import {
     TaskHandler,
+    type IResponseError,
     type TaskDefinition
 } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { getRequesterIdentity } from "~/api/domain/automation/getRequesterIdentity.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewNotFoundError, ReviewTargetSyncError } from "~/api/domain/review/errors.js";
-import { getStaleStepRunReason } from "~/api/domain/review/getStaleStepRunReason.js";
 import type { ReviewStep } from "~/api/domain/review/types.js";
 import { ApproveReviewStepUseCase } from "~/api/features/review/ApproveReviewStep/index.js";
 import { RejectReviewStepUseCase } from "~/api/features/review/RejectReviewStep/index.js";
@@ -30,7 +31,6 @@ import { StepRunScope } from "../StepRunScope/index.js";
 import { StepRunnerRegistryService } from "../StepRunnerRegistryService/index.js";
 import type { StepRunTaskInput } from "../types.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
-import { toStepRunTaskError } from "./toStepRunTaskError.js";
 import { REJECT_COMMENT_MIN_LENGTH } from "~/shared/review/constants.js";
 
 type RunParams = TaskHandler.RunParams<StepRunTaskInput>;
@@ -73,11 +73,13 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 },
                 "Could not read the review in a step run."
             );
-            return controller.response.error(toStepRunTaskError(loaded.error));
+            return controller.response.error(
+                WorkflowStepRunTaskHandlerImpl.errorResponse(loaded.error)
+            );
         }
         const data = loaded.isOk() ? loaded.value : null;
         const stale = data
-            ? getStaleStepRunReason(data, stepId, {
+            ? Review.fromData(data).staleStepRunReason(stepId, {
                   id: task.id,
                   createdById: task.createdBy.id
               })
@@ -114,7 +116,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
         // identity explicit (attribution only) and does not switch authorization back on, so the
         // requester's permissions are not applied.
         const requester = data.createdBy;
-        const identity = getRequesterIdentity(requester);
+        const identity = ReviewActor.from(requester).toRequesterIdentity();
 
         return this.identityContext.withIdentity(identity, async () => {
             try {
@@ -187,9 +189,11 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                         },
                         "Could not read the review to apply the automation outcome."
                     );
-                    return controller.response.error(toStepRunTaskError(after.error));
+                    return controller.response.error(
+                        WorkflowStepRunTaskHandlerImpl.errorResponse(after.error)
+                    );
                 }
-                const staleAfter = getStaleStepRunReason(after.value, stepId, {
+                const staleAfter = Review.fromData(after.value).staleStepRunReason(stepId, {
                     id: task.id,
                     createdById: task.createdBy.id
                 });
@@ -297,9 +301,11 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                         },
                         "Could not read the review to fail the step."
                     );
-                    return controller.response.error(toStepRunTaskError(current.error));
+                    return controller.response.error(
+                        WorkflowStepRunTaskHandlerImpl.errorResponse(current.error)
+                    );
                 }
-                const staleNow = getStaleStepRunReason(current.value, stepId, {
+                const staleNow = Review.fromData(current.value).staleStepRunReason(stepId, {
                     id: task.id,
                     createdById: task.createdBy.id
                 });
@@ -332,7 +338,9 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                         },
                         "Could not fail the step after a step run failure."
                     );
-                    return controller.response.error(toStepRunTaskError(failed.error));
+                    return controller.response.error(
+                        WorkflowStepRunTaskHandlerImpl.errorResponse(failed.error)
+                    );
                 }
                 const saved = await this.saver.save(review);
                 if (saved.isFail()) {
@@ -347,7 +355,9 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                     );
                     // A failed target sync still saved the failed step (R16).
                     if (!(saved.error instanceof ReviewTargetSyncError)) {
-                        return controller.response.error(toStepRunTaskError(saved.error));
+                        return controller.response.error(
+                            WorkflowStepRunTaskHandlerImpl.errorResponse(saved.error)
+                        );
                     }
                 }
                 return controller.response.done();
@@ -388,7 +398,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 );
                 return;
             }
-            const stale = getStaleStepRunReason(loaded.value, stepId, {
+            const stale = Review.fromData(loaded.value).staleStepRunReason(stepId, {
                 id: task.id,
                 createdById: task.createdBy.id
             });
@@ -470,7 +480,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 );
                 return;
             }
-            const stale = getStaleStepRunReason(loaded.value, stepId, {
+            const stale = Review.fromData(loaded.value).staleStepRunReason(stepId, {
                 id: task.id,
                 createdById: task.createdBy.id
             });
@@ -549,7 +559,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 );
                 return;
             }
-            const stale = getStaleStepRunReason(loaded.value, stepId, {
+            const stale = Review.fromData(loaded.value).staleStepRunReason(stepId, {
                 id: task.id,
                 createdById: task.createdBy.id
             });
@@ -597,6 +607,15 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 "A step run abort hook threw."
             );
         }
+    }
+
+    // What a step run task stores as its error: the domain error's fixed message and code only. The
+    // task output and its error log are readable through the background tasks API, and
+    // `DatabaseResponse` copies every own property of an error object, the non-enumerable raw
+    // `source` of a persistence error included, so the error object itself is never passed.
+    // `data` is left out too: it can carry the review.
+    private static errorResponse(error: BaseError<unknown>): IResponseError {
+        return { message: error.message, code: error.code };
     }
 }
 

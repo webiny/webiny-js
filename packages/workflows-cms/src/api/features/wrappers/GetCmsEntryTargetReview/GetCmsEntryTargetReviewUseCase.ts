@@ -1,10 +1,9 @@
+import { AssignmentRecords } from "@webiny/workflows/api/domain/assignment/AssignmentRecords.js";
+import { ReviewViewerPolicy } from "@webiny/workflows/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { GetTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetTargetReview/index.js";
 import { ListReviewAssignmentsUseCase } from "@webiny/workflows/api/features/assignment/ListReviewAssignments/index.js";
-import { getReviewViewerFlags } from "@webiny/workflows/api/domain/review/getReviewViewerFlags.js";
-import { redactAssignmentRecords } from "@webiny/workflows/api/domain/assignment/redactAssignmentRecords.js";
-import { attachAssignmentRecords } from "@webiny/workflows/api/domain/assignment/attachAssignmentRecords.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import {
     ReviewPersistenceError,
@@ -78,10 +77,10 @@ class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
         if (records.isFail()) {
             return Result.fail(records.error);
         }
-        const visible = redactAssignmentRecords(records.value, viewer.value.permissions);
+        const visible = AssignmentRecords.redact(records.value, viewer.value.permissions);
         return Result.ok({
-            review: attachAssignmentRecords(review.value, visible),
-            flags: getReviewViewerFlags(review.value, viewer.value)
+            review: AssignmentRecords.attach(review.value, visible),
+            flags: ReviewViewerPolicy.for(viewer.value).flagsFor(review.value, viewer.value.teamIds)
         });
     }
 }

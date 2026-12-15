@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/api";
-import { getStaleStepRunReason } from "@webiny/workflows/api/domain/review/getStaleStepRunReason.js";
+import { Review } from "@webiny/workflows/api/domain/review/Review.js";
 import type { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import type { StepRunStaleCheckService } from "@webiny/workflows/api/features/stepRun/StepRunStaleCheckService/index.js";
@@ -33,7 +33,11 @@ export class StoredReviewStaleCheck implements StepRunStaleCheckService.Interfac
         if (this.failure) {
             return Result.fail(this.failure);
         }
-        const stale = getStaleStepRunReason(this.store.review, params.stepId, params.task) !== null;
+        const reason = Review.fromData(this.store.review).staleStepRunReason(
+            params.stepId,
+            params.task
+        );
+        const stale = reason !== null;
         this.afterRead?.(stale);
         return Result.ok(stale);
     }

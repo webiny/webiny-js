@@ -1,3 +1,4 @@
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
@@ -23,14 +24,12 @@ import {
     targetContext
 } from "~tests/api/__helpers/fixtures.js";
 import { Review } from "~/api/domain/review/Review.js";
-import { getAiActor } from "~/api/domain/ai/getAiActor.js";
-import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
 import { StepRunReachService } from "~/api/features/stepRun/StepRunReachService/index.js";
 import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
 const AI_STEP_ID = "ai-check";
-const AI_ACTOR = getAiActor(requester);
-const AUTOMATION_ACTOR = getAutomationActor(requester);
+const AI_ACTOR = ReviewActor.aiFor(requester);
+const AUTOMATION_ACTOR = ReviewActor.automationFor(requester);
 const AI_START_FAILURE = "The AI review could not be started.";
 const AUTOMATION_START_FAILURE = "The automation could not be started.";
 

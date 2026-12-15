@@ -1,5 +1,4 @@
 import zod from "zod";
-import type { ReviewStepConfig } from "./types.js";
 
 const routingRuleFolderConditionSchema = zod.object({
     id: zod.string().min(1, "Folder ID is required."),
@@ -33,9 +32,3 @@ export const reviewStepConfigSchema = zod.object({
         rules: zod.array(routingRuleSchema)
     })
 });
-
-/** Parses a stored review step config; `null` when it does not match the schema. */
-export const parseReviewStepConfig = (config: unknown): ReviewStepConfig | null => {
-    const result = reviewStepConfigSchema.safeParse(config);
-    return result.success ? result.data : null;
-};

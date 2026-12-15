@@ -1,8 +1,8 @@
+import { AutomationSettings } from "~/api/domain/automation/AutomationSettings.js";
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { automationStepConfigSchema } from "~/api/domain/automation/automationStepConfigSchema.js";
-import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
 import { AutomationScope } from "~/shared/automation/AutomationScope.js";
-import { parseAutomationSettings } from "~/api/domain/automation/parseAutomationSettings.js";
 import type { Actor, ReviewStep } from "~/api/domain/review/types.js";
 import type { AutomationDefinition } from "~/api/features/automation/AutomationDefinition/index.js";
 import { AutomationDefinitionRegistryService } from "~/api/features/automation/AutomationDefinitionRegistryService/index.js";
@@ -44,7 +44,7 @@ class AutomationStepRunnerImpl implements StepRunner.Interface {
     }
 
     public getActor(requester: Actor): Actor {
-        return getAutomationActor(requester);
+        return ReviewActor.automationFor(requester);
     }
 
     public async run({
@@ -76,7 +76,7 @@ class AutomationStepRunnerImpl implements StepRunner.Interface {
                 `The automation did not finish in ${maxIterations} iterations.`
             );
         }
-        const settings = parseAutomationSettings(definition.settingsSchema, config.data.settings);
+        const settings = AutomationSettings.parse(definition.settingsSchema, config.data.settings);
         if (settings.isFail()) {
             throw new StepRunFailure(`The automation settings are not valid: ${settings.error}.`);
         }

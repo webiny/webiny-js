@@ -1,5 +1,5 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
 import type { WorkflowReviewChangedWebsocketData } from "~/api/domain/notifications/types.js";
 import { ReviewWebsocketSender } from "~/api/features/notifications/ReviewWebsocketSender/abstractions.js";
 import { ReviewChangeNotifierService as Abstraction } from "./abstractions.js";
@@ -39,7 +39,7 @@ class ReviewChangeNotifierServiceImpl implements Abstraction.Interface {
             });
         } catch (error) {
             this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, event: kind },
+                { ...ErrorLogFields.from(error), reviewId: review.id, event: kind },
                 WEBSOCKET_TEXT
             );
         }

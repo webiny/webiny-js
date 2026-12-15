@@ -1,8 +1,8 @@
+import { AssignmentRecords } from "~/api/domain/assignment/AssignmentRecords.js";
 import { describe, expect, it } from "vitest";
 import { Review } from "~/api/domain/review/Review.js";
 import type { Actor } from "~/api/domain/review/types.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
-import { toAssignmentRecordValues } from "~/api/domain/assignment/toAssignmentRecordValues.js";
 import {
     aiActor,
     createRequestedReview,
@@ -198,7 +198,7 @@ describe("Review.reassign (spec 5.1, D33, R119)", () => {
             ]
         };
 
-        expect(toAssignmentRecordValues(review, fact)).toEqual([
+        expect(AssignmentRecords.toValues(review, fact)).toEqual([
             {
                 kind: "outcome",
                 userId: newOwner.id,

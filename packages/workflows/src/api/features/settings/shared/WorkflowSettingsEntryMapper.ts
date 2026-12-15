@@ -1,6 +1,5 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { WorkflowExclusion, WorkflowSettings } from "~/api/domain/settings/types.js";
-import { toIsoString } from "~/api/features/shared/toIsoString.js";
 
 export interface WorkflowSettingsEntryExclusion {
     userId: string;
@@ -32,11 +31,22 @@ export class WorkflowSettingsEntryMapper {
     }
 
     private static exclusionFromEntry(value: WorkflowSettingsEntryExclusion): WorkflowExclusion {
-        const endsOn = toIsoString(value.endsOn);
+        const endsOn = WorkflowSettingsEntryMapper.toIsoString(value.endsOn);
         return {
             userId: value.userId,
             ...(value.reason ? { reason: value.reason } : {}),
             ...(endsOn ? { endsOn } : {})
         };
+    }
+
+    // CMS returns `datetime` values as `Date` when read from storage and as strings on write.
+    private static toIsoString(value: unknown): string | null {
+        if (value instanceof Date) {
+            return value.toISOString();
+        }
+        if (typeof value === "string" && value.length > 0) {
+            return value;
+        }
+        return null;
     }
 }

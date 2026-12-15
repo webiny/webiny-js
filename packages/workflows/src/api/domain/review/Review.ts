@@ -1,6 +1,6 @@
+import { ReviewStepConfigReader } from "~/api/domain/workflow/ReviewStepConfigReader.js";
 import { Result } from "@webiny/feature/api";
 import type { Workflow } from "~/api/domain/workflow/types.js";
-import { canPickReviewer } from "~/api/domain/workflow/canPickReviewer.js";
 import type {
     Actor,
     AiIssue,
@@ -8,6 +8,7 @@ import type {
     ReviewPick,
     ReviewStep,
     StepAssignmentResolution,
+    StepRunTaskIdentity,
     TargetContext
 } from "./types.js";
 import type { ReviewFact } from "./facts.js";
@@ -28,6 +29,7 @@ import { REJECT_COMMENT_MIN_LENGTH } from "~/shared/review/constants.js";
 import type { ReviewSystemWorkflow } from "~/shared/review/ReviewSystemWorkflow.js";
 import type { StepState } from "~/shared/review/StepState.js";
 import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
+import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 import type { ReviewTransitionName } from "~/shared/review/ReviewTransitionName.js";
 
 /** `reason` on the pool assignment when a resolver returns the requester as owner (spec 5.1). */
@@ -112,7 +114,7 @@ export interface ReviewReassignParams extends ReviewStepParams {
 export interface ReviewReachRunParams {
     /** Who caused the step to be reached: the requester or the approver of the previous step. */
     actor: Actor;
-    /** The automation actor (R141); `getAutomationActor(requester)`. */
+    /** The automation actor (R141); `ReviewActor.automationFor(requester)`. */
     owner: Actor;
     /** The background task started for this attempt; `null` when none was started. */
     taskId: string | null;
@@ -191,8 +193,8 @@ export type ReviewRestartError = ReviewInvalidStateError | ReviewStepNotCurrentE
  *
  * Each transition has a pure `check*` twin that runs the same private guard (R31), so viewer
  * flags (spec 5.3) and the transitions cannot drift. Who may cancel or reassign is a permission
- * rule, not a domain rule: the app wrappers decide it with `canCancelByPermission` and
- * `canReassignByPermission` (D132, R41) and leave the state errors to these guards.
+ * rule, not a domain rule: the app wrappers decide it with `ReviewViewerPolicy.canCancel` and
+ * `ReviewViewerPolicy.canReassign` (D132, R41) and leave the state errors to these guards.
  */
 export class Review {
     private readonly facts: ReviewFact[] = [];
@@ -229,7 +231,7 @@ export class Review {
                     )
                 );
             }
-            if (!canPickReviewer(step)) {
+            if (!ReviewStepConfigReader.allowsReviewerPick(step)) {
                 return Result.fail(
                     new ReviewValidationError(
                         `Step "${step.title}" does not allow picking a reviewer.`
@@ -321,6 +323,62 @@ export class Review {
      */
     public isRequestedBy(actor: Actor): boolean {
         return actor.type === "user" && actor.id === this.data.createdBy.id;
+    }
+
+    // The step's last owner counts after the step finished. AI and automation owners carry the
+    // requester's id, so only `user` owners count.
+    public hasStepOwnedBy(userId: string): boolean {
+        return this.data.steps.some(
+            step => step.owner?.type === "user" && step.owner.id === userId
+        );
+    }
+
+    // An in-progress review always has a current step; the first step is the fallback for corrupt
+    // data.
+    public toBlockingReview(): WorkflowBlockingReview {
+        const review = this.data;
+        const index = review.steps.findIndex(step => step.id === review.currentStepId);
+        const position = index === -1 ? 1 : index + 1;
+        const step = review.steps[position - 1];
+        return {
+            reviewId: review.id,
+            model: review.model,
+            targetId: review.targetId,
+            targetRevisionId: review.targetRevisionId,
+            title: review.title,
+            stepPosition: position,
+            stepCount: review.steps.length,
+            stepName: step?.title ?? ""
+        };
+    }
+
+    // Why a step run task must not write to the review, or `null` when it may. Callers pass the
+    // task's own id and creator, never values read from the task input.
+    public staleStepRunReason(stepId: string, task: StepRunTaskIdentity): string | null {
+        const review = this.data;
+        if (!review.isActive) {
+            return "The review is not active.";
+        }
+        if (review.state !== "inProgress") {
+            return "The review is not in progress.";
+        }
+        if (review.currentStepId !== stepId) {
+            return "The step is not the current step.";
+        }
+        const step = review.steps.find(item => item.id === stepId);
+        if (!step || step.state !== "inReview") {
+            return "The step is not in review.";
+        }
+        if (step.taskId !== task.id) {
+            return "The step does not belong to this task.";
+        }
+        // Contract: a task's `createdBy` is the identity active when it was triggered.
+        // `AutomationStepType.reach` triggers inside `withIdentity(requester)`, so for a genuine step
+        // run task it is the review's requester. Pinned by background-tasks `crud/trigger.test.ts`.
+        if (task.createdById !== review.createdBy.id) {
+            return "The task was not created by the requester.";
+        }
+        return null;
     }
 
     /** The task running for the current step, if any: only an in-review step has one (R151). */
@@ -594,7 +652,7 @@ export class Review {
 
     /**
      * Allowed while the review is in progress (D25, D75). Who may cancel (requester or
-     * `reassign`, D54) is checked by the app wrapper with `canCancelByPermission` (D132, R41).
+     * `reassign`, D54) is checked by the app wrapper with `ReviewViewerPolicy.canCancel` (D132, R41).
      */
     public cancel(params: ReviewCancelParams): Result<void, ReviewInvalidStateError> {
         const guard = this.guardCancel();
@@ -651,7 +709,7 @@ export class Review {
 
     /**
      * Reassign is possible on an `awaiting` or human-owned `inReview` step (D33). Who may reassign
-     * (`reassign`) is checked by the app wrapper with `canReassignByPermission` (D132, R41).
+     * (`reassign`) is checked by the app wrapper with `ReviewViewerPolicy.canReassign` (D132, R41).
      */
     public checkReassign(params: ReviewStepParams): Result<void, ReviewReassignError> {
         return Review.toCheck(this.guardReassign(params));
@@ -750,7 +808,7 @@ export class Review {
     /**
      * Restart is possible on a failed current step only (spec 5.1, D8, R153); a rejected step is
      * final (D10). Who may restart (requester or `reassign`) is checked by the app wrapper with
-     * `canRestartByPermission` (D132, R41).
+     * `ReviewViewerPolicy.canRestart` (D132, R41).
      */
     public checkRestart(params: ReviewStepParams): Result<void, ReviewRestartError> {
         return Review.toCheck(this.guardRestart(params));

@@ -1,9 +1,8 @@
+import { ReviewViewerPolicy } from "@webiny/workflows/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListReviewsUseCase } from "@webiny/workflows/api/features/review/ListReviews/index.js";
-import { getReviewViewerFlags } from "@webiny/workflows/api/domain/review/getReviewViewerFlags.js";
-import { canReassignByPermission } from "@webiny/workflows/api/domain/review/canReassignByPermission.js";
 import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryReviewReadFilter } from "~/api/features/target/CmsEntryReviewReadFilter/index.js";
 import { BindableModel } from "~/api/domain/BindableModel.js";
@@ -64,7 +63,7 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
             viewerUserId: viewer.value.actor.id,
             viewerTeamIds: viewer.value.teamIds,
             // `all` is open to everyone; without `reassign` it lists only their reviews (B7).
-            viewerCanReassign: canReassignByPermission(viewer.value),
+            viewerCanReassign: ReviewViewerPolicy.for(viewer.value).canReassign(),
             readFilter: readable,
             where: listWhere,
             sort: input.sort ?? undefined,
@@ -78,7 +77,13 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
         // A listed row is readable by construction; the flags need no target access (A43).
         return Result.ok({
             items: page.value.items.map(review => {
-                return { review, flags: getReviewViewerFlags(review, viewer.value) };
+                return {
+                    review,
+                    flags: ReviewViewerPolicy.for(viewer.value).flagsFor(
+                        review,
+                        viewer.value.teamIds
+                    )
+                };
             }),
             meta: page.value.meta
         });

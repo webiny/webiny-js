@@ -19,7 +19,7 @@ export interface IGetReviewUseCase {
 
 /**
  * Get one review. Internal (D132): no read check; the app wrapper checks target access and adds
- * the viewer flags (`getReviewViewerFlags`).
+ * the viewer flags (`ReviewViewerPolicy.flagsFor`).
  */
 export const GetReviewUseCase = createAbstraction<IGetReviewUseCase>("GetReviewUseCase");
 

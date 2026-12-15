@@ -1,5 +1,5 @@
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Review } from "~/api/domain/review/Review.js";
-import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
 import { createAutomationStep } from "./TestAutomationDefinition.js";
 import type { Workflow } from "~/api/domain/workflow/types.js";
 import {
@@ -15,7 +15,7 @@ import {
 export const AUTOMATION_STEP_ID = "automation";
 
 /** The owner of an automation step: the requester's id, type `automation` (R141). */
-export const automationActor = getAutomationActor(requester);
+export const automationActor = ReviewActor.automationFor(requester);
 
 /** An automation step ("automation") followed by the review step "editorial". */
 export const createAutomationWorkflow = (): Workflow => {

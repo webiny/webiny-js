@@ -7,7 +7,6 @@ import { AssignmentModelProvider } from "~/api/domain/assignment/abstractions/As
 import { AssignmentRepository as Abstraction } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { AssignmentPersistenceError } from "~/api/domain/assignment/errors.js";
 import type { AssignmentRecord, AssignmentRecordValues } from "~/api/domain/assignment/types.js";
-import { toChunks } from "~/api/domain/toChunks.js";
 import { AssignmentEntryMapper, type AssignmentEntryValues } from "./AssignmentEntryMapper.js";
 
 const DEFAULT_LIMIT = 100;
@@ -107,7 +106,7 @@ class AssignmentRepositoryImpl implements Abstraction.Interface {
         const model = await this.modelProvider.get();
         // Deletes permanently (every revision); ids that are not found are skipped. The model is
         // private, so its access checks pass and the workflows hooks ignore its events.
-        for (const chunk of toChunks(uniqueIds, DELETE_MULTIPLE_LIMIT)) {
+        for (const chunk of AssignmentRepositoryImpl.chunk(uniqueIds, DELETE_MULTIPLE_LIMIT)) {
             // oxlint-disable-next-line no-await-in-loop -- one delete-multiple call per chunk of the CMS limit.
             const result = await this.deleteMultipleEntries.execute(model, { entries: chunk });
             if (result.isFail()) {
@@ -115,6 +114,14 @@ class AssignmentRepositoryImpl implements Abstraction.Interface {
             }
         }
         return Result.ok();
+    }
+
+    private static chunk<T>(items: T[], size: number): T[][] {
+        const chunks: T[][] = [];
+        for (let index = 0; index < items.length; index += size) {
+            chunks.push(items.slice(index, index + size));
+        }
+        return chunks;
     }
 }
 

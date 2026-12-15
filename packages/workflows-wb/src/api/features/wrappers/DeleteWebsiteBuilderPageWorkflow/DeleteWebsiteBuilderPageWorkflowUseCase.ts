@@ -1,3 +1,4 @@
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
@@ -14,7 +15,6 @@ import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { WbPageDeniedFolders } from "~/api/features/target/WbPageDeniedFolders/index.js";
 import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";
-import { isWbWorkflow } from "../shared/wbWorkflows.js";
 import { DeleteWebsiteBuilderPageWorkflowUseCase as UseCase } from "./abstractions.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
@@ -49,7 +49,11 @@ class DeleteWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
         if (existing.isFail()) {
             return Result.fail(existing.error);
         }
-        if (!isWbWorkflow(existing.value)) {
+        if (
+            !WorkflowModels.from(existing.value.models).isAppWorkflow(
+                namespace => namespace === WB_PAGE_NAMESPACE
+            )
+        ) {
             return Result.fail(new WorkflowNotFoundError({ id: input.id }));
         }
 

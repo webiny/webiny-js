@@ -13,9 +13,7 @@ import { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/err
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader } from "./WbPageTargetReader/index.js";
 import { WbPageAccess } from "./WbPageAccess/index.js";
-import { toWbPageEditorFields } from "./toWbPageEditorFields.js";
-import { describeWbPageEditorValue, isWbPageEditorValue } from "./isWbPageEditorValue.js";
-import { toWbPageProperties } from "./toWbPageProperties.js";
+import { WbPageEditorFields } from "./WbPageEditorFields.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
 /**
@@ -61,7 +59,7 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
             // Result, never a rejection (R87).
             return Result.ok({
                 title: target.page.properties.title,
-                fields: toWbPageEditorFields(target.page)
+                fields: WbPageEditorFields.from(target.page).list()
             });
         } catch (error) {
             this.logger.error(
@@ -96,7 +94,7 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
 
             // A Map, so a key such as "__proto__" is just an unknown path.
             const fields = new Map<string, ReviewTargetEditorField>();
-            for (const field of toWbPageEditorFields(target.page)) {
+            for (const field of WbPageEditorFields.from(target.page).list()) {
                 fields.set(field.path, field);
             }
             const problems: string[] = [];
@@ -106,9 +104,9 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                     problems.push(`Unknown field "${path}". Use the paths returned by readTarget.`);
                 } else if (!field.writable) {
                     problems.push(`The field "${path}" is read-only.`);
-                } else if (!isWbPageEditorValue(path, params.values[path])) {
+                } else if (!WbPageEditorFields.isValue(path, params.values[path])) {
                     problems.push(
-                        `The field "${path}" expects ${describeWbPageEditorValue(path)}.`
+                        `The field "${path}" expects ${WbPageEditorFields.describe(path)}.`
                     );
                 }
             }
@@ -116,7 +114,7 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                 return Result.fail(new ReviewTargetEditorError(problems.join(" ")));
             }
 
-            properties = toWbPageProperties(target.page.properties, params.values);
+            properties = WbPageEditorFields.toProperties(target.page.properties, params.values);
         } catch (error) {
             this.logger.error(
                 { err: error, model: params.model, targetId: params.targetId },

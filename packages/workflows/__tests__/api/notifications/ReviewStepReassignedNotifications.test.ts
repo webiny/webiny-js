@@ -172,7 +172,7 @@ describe("ReviewStepReassignedNotifications (R181, R183, R184, R189)", () => {
         );
     });
 
-    it("names every person through getActorName: a blank display name reads `A user` (R189a)", async () => {
+    it("names every person through ReviewActor.nameIn: a blank display name reads `A user` (R189a)", async () => {
         const { handle, notifier } = await setup();
 
         await handle(

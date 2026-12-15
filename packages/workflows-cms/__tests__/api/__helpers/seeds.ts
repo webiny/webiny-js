@@ -1,8 +1,8 @@
+import { ReviewActor } from "@webiny/workflows/api/domain/review/ReviewActor.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { ReviewData, ReviewStep } from "@webiny/workflows/api/domain/review/types.js";
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import { AssignmentRepository } from "@webiny/workflows/api/domain/assignment/abstractions/AssignmentRepository.js";
-import { getAutomationActor } from "@webiny/workflows/api/domain/automation/getAutomationActor.js";
 import { expectOk } from "./entries.js";
 import { STEP_ID } from "./engine.js";
 import { REQUESTER } from "./identities.js";
@@ -44,7 +44,7 @@ export const seedFailedAutomationStep = async (
     review: ReviewData,
     reason: string = FAILED_REASON
 ): Promise<ReviewData> => {
-    const owner = getAutomationActor(review.createdBy);
+    const owner = ReviewActor.automationFor(review.createdBy);
     const failed: ReviewData = {
         ...review,
         currentStepState: "failed",

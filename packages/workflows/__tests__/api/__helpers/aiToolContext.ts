@@ -1,4 +1,4 @@
-import type { StepRunTaskIdentity } from "~/api/domain/review/getStaleStepRunReason.js";
+import type { StepRunTaskIdentity } from "~/api/domain/review/types.js";
 import { WorkflowAiTool } from "~/api/features/aiTools/WorkflowAiTool/index.js";
 import { AUTOMATION_STEP_ID, createRunningAutomationReview } from "./stepRunReviews.js";
 import { requester, toSaveData } from "./fixtures.js";

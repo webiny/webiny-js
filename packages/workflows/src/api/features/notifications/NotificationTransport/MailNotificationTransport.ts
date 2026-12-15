@@ -1,11 +1,11 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMail } from "./NotificationMail.js";
+import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
 import { SendMailUseCase } from "@webiny/api-mailer/features/SendMail/index.js";
 import { NoTransportAvailableError } from "@webiny/api-mailer/domain/MailerService/errors.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { MAIL_BCC_CHUNK_SIZE } from "~/api/features/notifications/shared/constants.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
-import { toSingleLine } from "~/api/domain/notifications/toSingleLine.js";
 import { NotificationTransport } from "./abstractions.js";
-import { renderNotificationMail } from "./renderNotificationMail.js";
 
 /** Exactly one "@" with text on both sides; no whitespace, comma, semicolon or angle bracket. */
 const PLAIN_ADDRESS = /^[^@\s,;<>]+@[^@\s,;<>]+$/;
@@ -43,9 +43,9 @@ class MailNotificationTransportImpl implements NotificationTransport.Interface {
             return;
         }
 
-        const subject = toSingleLine(message.title);
+        const subject = NotificationMessages.toSingleLine(message.title);
         // Greeting, body, details table, link button and footer; every value escaped.
-        const { text, html } = renderNotificationMail(message);
+        const { text, html } = NotificationMail.render(message);
 
         for (let start = 0; start < recipients.length; start += MAIL_BCC_CHUNK_SIZE) {
             const chunk = recipients.slice(start, start + MAIL_BCC_CHUNK_SIZE);
@@ -63,7 +63,7 @@ class MailNotificationTransportImpl implements NotificationTransport.Interface {
                 if (result.isFail()) {
                     this.logger.error(
                         {
-                            ...getErrorLogFields(result.error),
+                            ...ErrorLogFields.from(result.error),
                             userIds
                         },
                         SEND_FAILURE_LOG
@@ -72,7 +72,7 @@ class MailNotificationTransportImpl implements NotificationTransport.Interface {
             } catch (error) {
                 this.logger.error(
                     {
-                        ...getErrorLogFields(error),
+                        ...ErrorLogFields.from(error),
                         userIds
                     },
                     SEND_FAILURE_LOG

@@ -1,6 +1,6 @@
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetFolderRepository } from "@webiny/api-aco/features/folder/GetFolder/abstractions.js";
-import { getModelIdFromFolderType } from "~/api/utils/folderType.js";
+import { CmsFolderType } from "~/shared/CmsFolderType.js";
 import { BindableModel } from "~/api/domain/BindableModel.js";
 import { CmsEntryFolderExistsService as Abstraction } from "./abstractions.js";
 
@@ -23,10 +23,11 @@ class CmsEntryFolderExistsServiceImpl implements Abstraction.Interface {
         if (!params.id || params.id.includes("#")) {
             return false;
         }
-        const modelId = getModelIdFromFolderType(params.type);
-        if (!modelId) {
+        const folderType = CmsFolderType.parse(params.type);
+        if (!folderType) {
             return false;
         }
+        const { modelId } = folderType;
 
         const model = await this.getModel.execute(modelId);
         if (model.isFail()) {

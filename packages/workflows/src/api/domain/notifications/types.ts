@@ -57,7 +57,7 @@ export interface NotificationDetails {
     stepNumber: number;
     stepCount: number;
     stepTitle: string;
-    /** The requester's name (`getActorName`). */
+    /** The requester's name (`ReviewActor.nameIn`). */
     requester: string;
 }
 
@@ -101,4 +101,103 @@ export interface WorkflowReviewChangedWebsocketData {
     namespace: string;
     targetId: string;
     targetRevisionId: string;
+}
+
+export interface ApprovedMessageParams {
+    /** `review.title`. */
+    contentTitle: string;
+}
+
+export interface AssignedMessageParams {
+    /** `review.title`. */
+    contentTitle: string;
+    stepTitle: string;
+    /**
+     * Why the step is the recipient's, already resolved by `NotificationMessages.assignmentReason`.
+     * Used when `reassignedBy` is `null`; `null` reads "assigned to you".
+     */
+    reason: string | null;
+    /**
+     * The name of who reassigned the step to the recipient (`ReviewActor.nameIn`), or `null` when
+     * the step was reached by routing.
+     */
+    reassignedBy: string | null;
+}
+
+export interface CancelledMessageParams {
+    /** `review.title`. */
+    contentTitle: string;
+    stepTitle: string;
+    /** Who cancelled (`ReviewActor.nameIn`). */
+    canceller: string;
+    /**
+     * `fact.reason` of the cancel: the trashed and deleted reasons have their own text, `null` and
+     * any other reason the normal one. The reason itself is never printed.
+     */
+    reason: string | null;
+}
+
+export interface FailedMessageParams {
+    /** `review.title`. */
+    contentTitle: string;
+    stepTitle: string;
+    /**
+     * `fact.reason` of the failed step: a fixed text that already ends in a full stop. The only
+     * error text a message may hold.
+     */
+    reason: string;
+}
+
+export interface PoolReachedMessageParams {
+    /** `review.title`. */
+    contentTitle: string;
+    stepTitle: string;
+    /** `review.createdBy.displayName`. */
+    requester: string;
+    /**
+     * The recipients' team names, already joined by `NotificationMessages.joinTeamNames` ("Legal
+     * and Marketing"), or `null` when they are not known: the text then says "the team pool".
+     */
+    teamNames: string | null;
+}
+
+export interface ReassignedMessageParams {
+    /** `review.title`. */
+    contentTitle: string;
+    stepTitle: string;
+    /** Who reassigned (`ReviewActor.nameIn`). */
+    operator: string;
+    /** The new owner's display name. */
+    newOwner: string;
+}
+
+export interface RejectedMessageParams {
+    /** `review.title`. */
+    contentTitle: string;
+    stepTitle: string;
+    /** Who rejected (`ReviewActor.nameIn`): a person's name, or the step title for AI and automation. */
+    decider: string;
+    /** The rejection comment, if any; blank counts as none. Clamped by the message. */
+    comment: string | null;
+}
+
+export interface TakenOverMessageParams {
+    /** `review.title`. */
+    contentTitle: string;
+    stepTitle: string;
+    /** Who took the step over (`ReviewActor.nameIn`). */
+    taker: string;
+}
+
+/** A pool recipient with the step's candidate teams they are in, in step order. */
+export interface PoolGroupRecipient {
+    id: string;
+    teamIds: string[];
+}
+
+/** The recipients that share one set of teams. */
+export interface PoolRecipientGroup<T extends PoolGroupRecipient> {
+    /** The team ids of the group, in the order of the first recipient that has them. */
+    teamIds: string[];
+    recipients: T[];
 }

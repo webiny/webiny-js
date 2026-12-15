@@ -36,7 +36,7 @@ export interface ReviewListScopeVm {
 export interface ReviewListStateVm {
     value: ReviewListState;
     label: string;
-    // Empty by definition for the chosen scope (`isEmptyReviewListFilter`): shown, not chosen.
+    // Empty by definition for the chosen scope (`ReviewListFilter.isEmpty()`): shown, not chosen.
     disabled: boolean;
     // The tooltip of a disabled state (B8); `null` when the state is enabled.
     disabledReason: string | null;

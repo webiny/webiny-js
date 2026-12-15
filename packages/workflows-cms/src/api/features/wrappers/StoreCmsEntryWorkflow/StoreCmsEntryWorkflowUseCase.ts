@@ -1,3 +1,5 @@
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
@@ -9,7 +11,7 @@ import {
     WorkflowPersistenceError,
     WorkflowValidationError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
-import { belongsToCms, CMS_MODELS_ONLY, isCmsWorkflow } from "../shared/cmsWorkflows.js";
+import { CMS_MODELS_ONLY } from "../shared/cmsWorkflows.js";
 import { StoreCmsEntryWorkflowUseCase as UseCase } from "./abstractions.js";
 
 class StoreCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
@@ -34,7 +36,11 @@ class StoreCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
         if (!canEdit) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "manage workflows" }));
         }
-        if (!belongsToCms(input.workflow.models)) {
+        if (
+            !WorkflowModels.from(input.workflow.models).belongTo(
+                namespace => CmsNamespace.parse(namespace) !== null
+            )
+        ) {
             return Result.fail(new WorkflowValidationError(CMS_MODELS_ONLY, { field: "models" }));
         }
 
@@ -43,7 +49,12 @@ class StoreCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
         if (existing.isFail() && !(existing.error instanceof WorkflowNotFoundError)) {
             return Result.fail(existing.error);
         }
-        if (existing.isOk() && !isCmsWorkflow(existing.value)) {
+        if (
+            existing.isOk() &&
+            !WorkflowModels.from(existing.value.models).isAppWorkflow(
+                namespace => CmsNamespace.parse(namespace) !== null
+            )
+        ) {
             return Result.fail(new WorkflowNotFoundError({ id: input.workflow.id }));
         }
 

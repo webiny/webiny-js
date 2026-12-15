@@ -1,8 +1,8 @@
+import { ErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/ErrorLogFields.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ConcurrencySlots } from "@webiny/utils";
 import { ReviewNotificationSink } from "@webiny/workflows/api/features/notifications/ReviewNotificationSink/index.js";
 import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
-import { getErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/getErrorLogFields.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
 import { getReviewNotificationLink } from "./getReviewNotificationLink.js";
@@ -67,7 +67,7 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
                     link
                 });
                 if (created.isFail()) {
-                    const logFields = getErrorLogFields(created.error);
+                    const logFields = ErrorLogFields.from(created.error);
                     this.logger.error(
                         {
                             ...logFields,
@@ -80,7 +80,7 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
                 }
             } catch (error) {
                 // Code and name only: a storage error message can embed anything.
-                const logFields = getErrorLogFields(error);
+                const logFields = ErrorLogFields.from(error);
                 this.logger.error(
                     {
                         ...logFields,

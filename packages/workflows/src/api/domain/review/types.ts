@@ -2,6 +2,7 @@ import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import type { AssignmentDecision, AssignmentSource } from "~/api/domain/assignment/types.js";
 import type { WorkflowsPermissionSet } from "~/shared/permissions/WorkflowsPermissionSet.js";
 import type { ActorType } from "~/shared/review/ActorType.js";
+import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 import type { ReviewState } from "~/shared/review/ReviewState.js";
 import type { StepState } from "~/shared/review/StepState.js";
@@ -234,4 +235,20 @@ export interface ReviewListReadFilter {
 export interface ReviewListMeta {
     cursor: string | null;
     hasMoreItems: boolean;
+}
+
+export interface StepRunTaskIdentity {
+    id: string;
+    createdById: string;
+}
+
+export interface ReviewListMatchParams {
+    scope: ReviewListScope;
+    viewerUserId: string;
+    viewerTeamIds: string[];
+    /** The viewer holds `reassign`: `all` is every review, not only those involving them (B7). */
+    viewerCanReassign: boolean;
+    /** Namespace ids the app lists. */
+    models: string[];
+    where: ReviewListWhere;
 }

@@ -1,19 +1,10 @@
+import { AssignmentRecords } from "~/api/domain/assignment/AssignmentRecords.js";
 import { describe, expect, it } from "vitest";
 import { createListedReview } from "~tests/api/__helpers/listedReviews.js";
 import { createReadFilter, createListInput } from "~tests/api/__helpers/listedReviews.js";
-import {
-    createRequestedReview,
-    otherReviewer,
-    REVIEW_TEAM_ID,
-    reviewer,
-    toSaveData
-} from "~tests/api/__helpers/fixtures.js";
-import { matchesReviewListScope } from "~/api/domain/review/matchesReviewListScope.js";
-import { matchesReviewListState } from "~/api/domain/review/matchesReviewListState.js";
+import { otherReviewer, REVIEW_TEAM_ID, reviewer } from "~tests/api/__helpers/fixtures.js";
+import { ReviewListQuery } from "~/api/domain/review/ReviewListQuery.js";
 import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
-import { createReviewListWhere } from "~/api/features/review/ListReviews/createReviewListWhere.js";
-import { toReviewStepRunInfo } from "~/api/features/stepRun/GetReviewStepRun/toReviewStepRunInfo.js";
-import { toAssignmentRecordValues } from "~/api/domain/assignment/toAssignmentRecordValues.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
@@ -45,21 +36,38 @@ const scopeMatches = (
     scope: ReviewListScope,
     viewerCanReassign = false
 ): boolean => {
-    return matchesReviewListScope(review, {
-        scope,
-        viewerUserId: reviewer.id,
-        viewerTeamIds: [REVIEW_TEAM_ID],
-        viewerCanReassign
-    });
+    const query = ReviewListQuery.from(
+        {
+            scope,
+            viewerUserId: reviewer.id,
+            viewerTeamIds: [REVIEW_TEAM_ID],
+            viewerCanReassign,
+            models: [review.model],
+            where: { state: "all" }
+        },
+        createReadFilter()
+    );
+    return query.matches(review);
 };
 
 const stateMatches = (state: ReviewListState): boolean => {
-    return matchesReviewListState(overridden, state);
+    const query = ReviewListQuery.from(
+        {
+            scope: "all",
+            viewerUserId: reviewer.id,
+            viewerTeamIds: [REVIEW_TEAM_ID],
+            viewerCanReassign: true,
+            models: [overridden.model],
+            where: { state }
+        },
+        createReadFilter()
+    );
+    return query.matches(overridden);
 };
 
 const whereOf = (scope: ReviewListScope, state: ReviewListState) => {
     const input = createListInput({ scope, where: { state } });
-    return createReviewListWhere(
+    const query = ReviewListQuery.from(
         {
             scope,
             viewerUserId: input.viewerUserId,
@@ -70,6 +78,7 @@ const whereOf = (scope: ReviewListScope, state: ReviewListState) => {
         },
         createReadFilter()
     );
+    return query.where();
 };
 
 const overriddenFact: ReviewFact = {
@@ -151,28 +160,8 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: ["overridden", reviewer.id, undefined]
     },
     {
-        site: "toReviewStepRunInfo, current attempt of an overridden step",
-        actual: () => {
-            const data = toSaveData(createRequestedReview());
-            const step = { ...data.steps[0], state: "overridden" as const, taskId: "task-1" };
-            const info = toReviewStepRunInfo({
-                step,
-                taskId: "task-1",
-                task: {
-                    taskStatus: "running",
-                    iterations: 1,
-                    startedOn: null,
-                    finishedOn: null,
-                    output: {}
-                } as never
-            });
-            return [info.outcome, info.status];
-        },
-        expected: ["overridden", "running"]
-    },
-    {
-        site: "toAssignmentRecordValues, overridden fact",
-        actual: () => toAssignmentRecordValues(overridden, overriddenFact),
+        site: "AssignmentRecords.toValues, overridden fact",
+        actual: () => AssignmentRecords.toValues(overridden, overriddenFact),
         expected: []
     }
 ];

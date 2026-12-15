@@ -1,6 +1,6 @@
+import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { RestartReviewStepUseCase } from "~/api/features/review/RestartReviewStep/index.js";
-import { canRestartByPermission } from "~/api/domain/review/canRestartByPermission.js";
 import { WorkflowsNotAuthorizedError } from "~/api/domain/permissions/errors.js";
 import { ReviewActionGuard } from "../ReviewActionGuard/index.js";
 import { AuthorizedRestartReviewStepUseCase as UseCase } from "./abstractions.js";
@@ -24,7 +24,7 @@ class AuthorizedRestartReviewStepUseCaseImpl implements UseCase.Interface {
 
         const { review, viewer } = authorized.value;
         // Permission only: whether the step can be restarted is the engine's (1b R41).
-        if (!canRestartByPermission(review, viewer)) {
+        if (!ReviewViewerPolicy.for(viewer).canRestart(review)) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: ACTION }));
         }
 

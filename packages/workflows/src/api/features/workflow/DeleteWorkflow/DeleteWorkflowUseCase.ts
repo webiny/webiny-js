@@ -1,8 +1,8 @@
+import { Review } from "~/api/domain/review/Review.js";
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
-import { toBlockingReview } from "~/api/domain/review/toBlockingReview.js";
 import {
     WorkflowHasActiveReviewsError,
     WorkflowPersistenceError
@@ -33,7 +33,9 @@ class DeleteWorkflowUseCaseImpl implements UseCase.Interface {
             return Result.fail(
                 new WorkflowHasActiveReviewsError({
                     count: inProgress.value.length,
-                    reviews: inProgress.value.map(toBlockingReview)
+                    reviews: inProgress.value.map(review =>
+                        Review.fromData(review).toBlockingReview()
+                    )
                 })
             );
         }

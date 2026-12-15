@@ -1,7 +1,6 @@
+import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
-import { getReviewViewerFlags } from "~/api/domain/review/getReviewViewerFlags.js";
-import { canReassignByPermission } from "~/api/domain/review/canReassignByPermission.js";
 import type { ReviewListReadFilter } from "~/api/domain/review/types.js";
 import { CurrentReviewViewer } from "~/api/features/identity/CurrentReviewViewer/index.js";
 import { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
@@ -53,7 +52,7 @@ class ListReviewsAcrossAppsUseCaseImpl implements UseCase.Interface {
             return Result.ok({ items: [], meta: { cursor: null, hasMoreItems: false } });
         }
 
-        const viewerCanReassign = canReassignByPermission(reviewViewer);
+        const viewerCanReassign = ReviewViewerPolicy.for(reviewViewer).canReassign();
         const listed = await this.listReviews.execute({
             scope: input.scope,
             viewerUserId: reviewViewer.actor.id,
@@ -71,7 +70,10 @@ class ListReviewsAcrossAppsUseCaseImpl implements UseCase.Interface {
 
         // Every row passed the read filter, so the flags apply as they are (A43).
         const items = listed.value.items.map(review => {
-            return { review, flags: getReviewViewerFlags(review, reviewViewer) };
+            return {
+                review,
+                flags: ReviewViewerPolicy.for(reviewViewer).flagsFor(review, reviewViewer.teamIds)
+            };
         });
         return Result.ok({ items, meta: listed.value.meta });
     }

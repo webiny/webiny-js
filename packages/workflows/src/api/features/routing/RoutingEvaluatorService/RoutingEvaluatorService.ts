@@ -1,3 +1,6 @@
+import { RoutingTrace } from "~/api/domain/routing/RoutingTrace.js";
+import { RoutingConditionsCheck } from "~/api/domain/routing/RoutingConditionsCheck.js";
+import { RoutingCandidates } from "~/api/domain/routing/RoutingCandidates.js";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
@@ -22,15 +25,7 @@ import type {
     RoutingSkippedUser,
     RoutingTraceEntry
 } from "~/api/domain/routing/types.js";
-import { getFailedRoutingConditions } from "~/api/domain/routing/getFailedRoutingConditions.js";
 import { WorkflowModelParserService } from "~/api/features/model/WorkflowModelParserService/index.js";
-import { getRoutingUserSkipReason } from "~/api/domain/routing/getRoutingUserSkipReason.js";
-import { listNotEvaluatedTrace } from "~/api/domain/routing/listNotEvaluatedTrace.js";
-import { listRoutingCandidates } from "~/api/domain/routing/listRoutingCandidates.js";
-import { listStrategySkips } from "~/api/domain/routing/listStrategySkips.js";
-import { matchRoutingRuleConditions } from "~/api/domain/routing/matchRoutingRuleConditions.js";
-import { matchRoutingRuleLocalConditions } from "~/api/domain/routing/matchRoutingRuleLocalConditions.js";
-import { toRoutingEvaluation } from "~/api/domain/routing/toRoutingEvaluation.js";
 import { GetWorkflowSettingsUseCase } from "~/api/features/settings/GetWorkflowSettings/abstractions.js";
 import { ReviewTargetReadAccess } from "~/api/features/review/ReviewTargetReadAccess/abstractions.js";
 import { ReviewTargetFolderChain } from "~/api/features/review/ReviewTargetFolderChain/abstractions.js";
@@ -121,7 +116,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         // 1. The requester's pick (spec 6, R110).
         if (pickedUserId) {
             const member = members.find(item => item.id === pickedUserId);
-            let reason: RoutingSkipReason | null = getRoutingUserSkipReason({
+            let reason: RoutingSkipReason | null = RoutingCandidates.skipReason({
                 userId: pickedUserId,
                 requesterId: params.requesterId,
                 memberIds,
@@ -138,7 +133,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                 }
                 if (readable.includes(member.id)) {
                     return Result.ok(
-                        toRoutingEvaluation({
+                        RoutingTrace.evaluation({
                             owner: { id: member.id, displayName: member.displayName },
                             source: "picked",
                             ruleId: null,
@@ -198,7 +193,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                 }
                 const targetId = rule.target.id;
                 const member = members.find(item => item.id === targetId);
-                const reason = getRoutingUserSkipReason({
+                const reason = RoutingCandidates.skipReason({
                     userId: targetId,
                     requesterId: params.requesterId,
                     memberIds,
@@ -226,7 +221,9 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                     modelId,
                     folder: params.folder
                 };
-                const localMatch = matchRoutingRuleLocalConditions(rule.conditions, localFacts);
+                const localMatch = RoutingConditionsCheck.of(rule.conditions).matchesLocal(
+                    localFacts
+                );
                 if (!explain && !localMatch) {
                     trace.push({ ruleId: rule.id, outcome: "notMatched", reason: null });
                     continue;
@@ -279,17 +276,16 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                     requesterTeamIds: requesterTeamIds ?? [],
                     folderChainIds: folderChainIds ?? []
                 };
-                if (!matchRoutingRuleConditions(rule.conditions, facts)) {
+                if (!RoutingConditionsCheck.of(rule.conditions).matches(facts)) {
                     const notMatched: RoutingTraceEntry = {
                         ruleId: rule.id,
                         outcome: "notMatched",
                         reason: null
                     };
                     if (explain) {
-                        notMatched.failedConditions = getFailedRoutingConditions(
-                            rule.conditions,
-                            facts
-                        );
+                        notMatched.failedConditions = RoutingConditionsCheck.of(
+                            rule.conditions
+                        ).failed(facts);
                     }
                     trace.push(notMatched);
                     continue;
@@ -323,7 +319,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                 }
                 const targetId = rule.target.id;
                 const member = members.find(item => item.id === targetId);
-                let reason: RoutingSkipReason | null = getRoutingUserSkipReason({
+                let reason: RoutingSkipReason | null = RoutingCandidates.skipReason({
                     userId: targetId,
                     requesterId: params.requesterId,
                     memberIds,
@@ -333,11 +329,11 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                     if (readableRuleTargets.includes(member.id)) {
                         trace.push({ ruleId: rule.id, outcome: "matched", reason: null });
                         if (explain) {
-                            const notEvaluated = listNotEvaluatedTrace(rules, ruleIndex + 1);
+                            const notEvaluated = RoutingTrace.notEvaluated(rules, ruleIndex + 1);
                             trace.push(...notEvaluated);
                         }
                         return Result.ok(
-                            toRoutingEvaluation({
+                            RoutingTrace.evaluation({
                                 owner: { id: member.id, displayName: member.displayName },
                                 source: "rule",
                                 ruleId: rule.id,
@@ -378,14 +374,14 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
 
         // The rules after a team rule that decided were not evaluated (R289).
         if (explain && decidedIndex >= 0) {
-            const notEvaluated = listNotEvaluatedTrace(rules, decidedIndex + 1);
+            const notEvaluated = RoutingTrace.notEvaluated(rules, decidedIndex + 1);
             trace.push(...notEvaluated);
         }
 
         // 3. The strategy over the candidates, then 4. the pool (R110).
         if (strategy === "none") {
             return Result.ok(
-                toRoutingEvaluation({
+                RoutingTrace.evaluation({
                     owner: null,
                     source: "pool",
                     ruleId,
@@ -400,11 +396,13 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         }
         // The requester and the excluded are dropped from the candidates but recorded as skipped
         // by assignment (P2C-6).
-        const strategySkips = listStrategySkips({
+        const routingCandidates = RoutingCandidates.from({
             members,
             candidateTeamIds,
             requesterId: params.requesterId,
-            exclusions,
+            exclusions
+        });
+        const strategySkips = routingCandidates.skips({
             pickedUserId,
             ruleSkippedUserIds: skips.flatMap(item => (item.userId ? [item.userId] : []))
         });
@@ -423,12 +421,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                 reason: strategySkip.shownReason
             });
         }
-        const candidates = listRoutingCandidates({
-            members,
-            candidateTeamIds,
-            requesterId: params.requesterId,
-            exclusions
-        });
+        const candidates = routingCandidates.list();
         // The strategy decides who is asked first (R115).
         const ordered = await this.strategies.order({
             strategy,
@@ -464,7 +457,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         for (const candidate of ordered.value) {
             if (readable.includes(candidate.id)) {
                 return Result.ok(
-                    toRoutingEvaluation({
+                    RoutingTrace.evaluation({
                         owner: candidate,
                         source: strategy,
                         ruleId,
@@ -493,7 +486,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
             });
         }
         return Result.ok(
-            toRoutingEvaluation({
+            RoutingTrace.evaluation({
                 owner: null,
                 source: "pool",
                 ruleId,

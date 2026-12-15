@@ -1,14 +1,14 @@
+import { ReviewViewerPolicy } from "@webiny/workflows/api/domain/review/ReviewViewerPolicy.js";
+import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
 import { CancelTargetReviewsUseCase } from "@webiny/workflows/api/features/review/CancelTargetReviews/index.js";
-import { canCancelByPermission } from "@webiny/workflows/api/domain/review/canCancelByPermission.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import {
     ReviewPersistenceError,
     ReviewTargetNotFoundError
 } from "@webiny/workflows/api/domain/review/errors.js";
-import { getDeleteCancelReason } from "@webiny/workflows/api/domain/review/getDeleteCancelReason.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
@@ -95,7 +95,7 @@ class CancelCmsEntryReviewsForDeleteUseCaseImpl implements UseCase.Interface {
          * (the requester, or a viewer with reassign), otherwise nothing is cancelled.
          */
         for (const review of inProgress) {
-            if (!canCancelByPermission(review, viewer.value)) {
+            if (!ReviewViewerPolicy.for(viewer.value).canCancel(review)) {
                 return Result.fail(
                     new WorkflowsNotAuthorizedError({
                         action: "cancel the review to delete this content"
@@ -108,7 +108,7 @@ class CancelCmsEntryReviewsForDeleteUseCaseImpl implements UseCase.Interface {
         return this.cancelTargetReviews.execute({
             reviews: inProgress,
             actor: viewer.value.actor,
-            reason: getDeleteCancelReason(input.action)
+            reason: ReviewActiveOnTrashError.cancelReasonFor(input.action)
         });
     }
 }

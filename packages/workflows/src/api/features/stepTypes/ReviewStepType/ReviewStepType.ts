@@ -1,12 +1,8 @@
+import { ReviewStepConfigReader } from "~/api/domain/workflow/ReviewStepConfigReader.js";
 import { Result } from "@webiny/feature/api";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { TEAMS_FEATURE_FLAG } from "~/api/constants.js";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
-import { findReviewStepConfigProblem } from "~/api/domain/workflow/findReviewStepConfigProblem.js";
-import { findRuleWithoutTarget } from "~/api/domain/workflow/findRuleWithoutTarget.js";
-import { getConfigIssueField } from "~/api/domain/workflow/getConfigIssueField.js";
-import { getRuleTargetMissingMessage } from "~/api/domain/workflow/ruleErrorMessages.js";
-import { getRuleIdDuplicateMessage } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULE_TARGET_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULES_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULE_TARGET_TEAM_OUTSIDE_TEAMS_MESSAGE } from "~/api/domain/workflow/ruleErrorMessages.js";
@@ -49,10 +45,10 @@ class ReviewStepTypeImpl implements StepType.Interface {
 
     public validate({ step }: StepType.ValidateParams) {
         // A rule without a target is named by its id, before the schema reports it by index.
-        const withoutTarget = findRuleWithoutTarget(step.config);
+        const withoutTarget = ReviewStepConfigReader.ruleWithoutTarget(step.config);
         if (withoutTarget) {
             return fail(
-                getRuleTargetMissingMessage(step.title),
+                ReviewStepConfigReader.ruleTargetMissingMessage(step.title),
                 step.id,
                 RULE_TARGET_FIELD,
                 withoutTarget.ruleId
@@ -62,7 +58,7 @@ class ReviewStepTypeImpl implements StepType.Interface {
         const parsed = reviewStepConfigSchema.safeParse(step.config);
         if (!parsed.success) {
             const [issue] = parsed.error.issues;
-            const field = getConfigIssueField(issue?.path ?? []);
+            const field = WorkflowValidationError.fieldOf(issue?.path ?? []);
             return fail(
                 `Step "${step.title}" has an invalid configuration: ${issue?.message ?? "unknown error"}`,
                 step.id,
@@ -72,13 +68,13 @@ class ReviewStepTypeImpl implements StepType.Interface {
 
         // At least one team, unique rule ids, and team targets among the step's teams (spec 4.1, 6). User targets
         // need a user lookup, so `StoreWorkflowUseCase` checks them after this validation (R122).
-        const problem = findReviewStepConfigProblem(parsed.data);
+        const problem = ReviewStepConfigReader.problemIn(parsed.data);
         if (problem?.type === "noTeams") {
             return fail(`Step "${step.title}" needs at least one team.`, step.id, "config.teams");
         }
         if (problem?.type === "duplicateRuleId") {
             return fail(
-                getRuleIdDuplicateMessage(step.title, problem.ruleId),
+                ReviewStepConfigReader.ruleIdDuplicateMessage(step.title, problem.ruleId),
                 step.id,
                 RULES_FIELD
             );

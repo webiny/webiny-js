@@ -1,8 +1,8 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
 import type { NonEmptyArray } from "@webiny/api/types.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
 import type { WorkflowNotificationWebsocketData } from "~/api/domain/notifications/types.js";
-import { getNotificationDetails } from "~/api/domain/notifications/getNotificationDetails.js";
 import { NotificationTransport } from "~/api/features/notifications/NotificationTransport/abstractions.js";
 import { ReviewRecipientReadFilter } from "~/api/features/notifications/ReviewRecipientReadFilter/abstractions.js";
 import { ReviewTargetLinkService } from "~/api/features/notifications/ReviewTargetLinkService/abstractions.js";
@@ -56,7 +56,7 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
         try {
             readers = await this.readFilter.filter({ review, recipientIds });
         } catch (error) {
-            const logFields = getErrorLogFields(error);
+            const logFields = ErrorLogFields.from(error);
             this.logger.error({ ...logFields, reviewId: review.id, event }, READ_FILTER_TEXT);
             return;
         }
@@ -105,7 +105,7 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                     data
                 });
             } catch (error) {
-                const logFields = getErrorLogFields(error);
+                const logFields = ErrorLogFields.from(error);
                 this.logger.error({ ...logFields, reviewId: review.id, event }, WEBSOCKET_TEXT);
             }
         }
@@ -119,7 +119,7 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                 // oxlint-disable-next-line no-await-in-loop -- one call per registered sink, a handful at most.
                 await sink.receive({ review, stepId, event, deliveries: readableDeliveries });
             } catch (error) {
-                const logFields = getErrorLogFields(error);
+                const logFields = ErrorLogFields.from(error);
                 this.logger.error({ ...logFields, reviewId: review.id, event }, SINK_TEXT);
             }
         }
@@ -175,7 +175,7 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                     reviewId: review.id
                 });
             }
-            const details = getNotificationDetails(review, step.id);
+            const details = NotificationMessages.details(review, step.id);
 
             for (const delivery of readableDeliveries) {
                 // Transports get the e-mail data only, never the teams.
@@ -215,7 +215,7 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                         // A third-party transport may put anything in its message: code and name only.
                         this.logger.error(
                             {
-                                ...getErrorLogFields(error),
+                                ...ErrorLogFields.from(error),
                                 transportId: transport.id,
                                 reviewId: review.id,
                                 event
@@ -227,7 +227,7 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
             }
         } catch (error) {
             this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, event },
+                { ...ErrorLogFields.from(error), reviewId: review.id, event },
                 TRANSPORT_TEXT
             );
         }

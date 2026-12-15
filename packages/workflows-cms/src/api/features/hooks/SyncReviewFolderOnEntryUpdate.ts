@@ -4,7 +4,7 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { SyncTargetFolderUseCase } from "@webiny/workflows/api/features/review/SyncTargetFolder/index.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import { toCmsFolderType } from "~/api/utils/folderType.js";
+import { CmsFolderType } from "~/shared/CmsFolderType.js";
 
 /**
  * An update can relocate the entry (`UpdateEntryDataFactory` sets `location` from
@@ -30,7 +30,7 @@ class SyncReviewFolderOnEntryUpdateImpl implements EntryAfterUpdateEventHandler.
             return;
         }
 
-        const folderType = toCmsFolderType(model.modelId);
+        const folderType = CmsFolderType.forModel(model.modelId).toString();
 
         try {
             const synced = await this.syncTargetFolder.execute({

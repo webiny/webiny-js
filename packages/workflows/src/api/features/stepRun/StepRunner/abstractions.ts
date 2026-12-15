@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { StepRunTaskIdentity } from "~/api/domain/review/getStaleStepRunReason.js";
+import type { StepRunTaskIdentity } from "~/api/domain/review/types.js";
 import type { Actor, AiIssue, ReviewData, ReviewStep } from "~/api/domain/review/types.js";
 
 /**

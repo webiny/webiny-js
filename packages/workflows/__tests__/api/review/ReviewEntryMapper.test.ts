@@ -6,7 +6,7 @@ import {
     type ReviewEntryValues
 } from "~/api/features/review/shared/ReviewEntryMapper.js";
 import type { ReviewStepRun } from "~/api/domain/review/types.js";
-import { createReviewTitleSortKey } from "~/api/features/review/shared/createReviewTitleSortKey.js";
+import { ReviewTitleSortKey } from "~/api/features/review/shared/ReviewTitleSortKey.js";
 import { createAiIssue } from "~tests/api/__helpers/fixtures.js";
 import { createRequestedReview } from "~tests/api/__helpers/fixtures.js";
 import { NOW } from "~tests/api/__helpers/fixtures.js";
@@ -71,18 +71,25 @@ describe("ReviewEntryMapper step run data (R139)", () => {
     });
 
     it("keeps the title sort key one short term, in code point order", () => {
-        const long = createReviewTitleSortKey("é".repeat(200));
+        const long = ReviewTitleSortKey.from("é".repeat(200)).toString();
 
         expect(long).toHaveLength(200);
         expect(long).toMatch(/^[0-9a-f]+$/);
-        expect(createReviewTitleSortKey(" Ápple ")).toBe(createReviewTitleSortKey("ápple"));
-        expect(createReviewTitleSortKey("alpha") < createReviewTitleSortKey("alpha beta")).toBe(
-            true
+        expect(ReviewTitleSortKey.from(" Ápple ").toString()).toBe(
+            ReviewTitleSortKey.from("ápple").toString()
         );
-        expect(createReviewTitleSortKey("alpha beta") < createReviewTitleSortKey("Beta")).toBe(
-            true
-        );
-        expect(createReviewTitleSortKey("zebra") < createReviewTitleSortKey("ápple")).toBe(true);
+        expect(
+            ReviewTitleSortKey.from("alpha").toString() <
+                ReviewTitleSortKey.from("alpha beta").toString()
+        ).toBe(true);
+        expect(
+            ReviewTitleSortKey.from("alpha beta").toString() <
+                ReviewTitleSortKey.from("Beta").toString()
+        ).toBe(true);
+        expect(
+            ReviewTitleSortKey.from("zebra").toString() <
+                ReviewTitleSortKey.from("ápple").toString()
+        ).toBe(true);
     });
 
     it("reads steps stored without the fields as no task and no runs (no migration)", () => {

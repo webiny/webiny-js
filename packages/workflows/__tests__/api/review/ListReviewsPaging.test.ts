@@ -12,7 +12,7 @@ import { expectOk, otherReviewer } from "~tests/api/__helpers/fixtures.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
 import { ReviewListLimits } from "~/api/features/review/ListReviews/ReviewListLimits.js";
-import { decodeReviewListCursor } from "~/api/features/review/ListReviews/reviewListCursor.js";
+import { ReviewListCursor } from "~/api/features/review/ListReviews/ReviewListCursor.js";
 
 /** Pages of 3 rows and at most 5 rows examined per call, so a few rows cross every boundary. */
 const SMALL_LIMITS: ReviewListLimits.Interface = { pageSize: 3, maxScan: 5 };
@@ -121,7 +121,7 @@ describe("ListReviewsUseCase paging (D76, R92)", () => {
         // s1..s5 examined: the cap stops on the third row of the second repository page.
         expect(first.items).toEqual([]);
         expect(first.meta.hasMoreItems).toBe(true);
-        const cursor = decodeReviewListCursor(first.meta.cursor ?? "");
+        const cursor = ReviewListCursor.decode(first.meta.cursor ?? "");
         expect(cursor?.ids).toEqual(["s05"]);
         expect(listedIds(second)).toEqual(["s07"]);
         expect(second.meta).toEqual({ cursor: null, hasMoreItems: false });

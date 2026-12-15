@@ -11,7 +11,7 @@ class MalformedWbPageTargetReader implements WbPageTargetReader.Interface {
         if (!target) {
             return null;
         }
-        // A page whose `properties` is gone: `toWbPageEditorFields` throws on it.
+        // A page whose `properties` is gone: `WbPageEditorFields.list` throws on it.
         return { ...target, page: { ...target.page, properties: undefined as never } };
     }
 

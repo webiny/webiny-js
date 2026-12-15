@@ -1,12 +1,11 @@
+import { ReviewActor } from "@webiny/workflows/api/domain/review/ReviewActor.js";
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/index.js";
 import { StepRunReachService } from "@webiny/workflows/api/features/stepRun/StepRunReachService/index.js";
 import { WorkflowAiToolRegistryService } from "@webiny/workflows/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
 import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
-import { getConfigIssueField } from "@webiny/workflows/api/domain/workflow/getConfigIssueField.js";
 import type { WorkflowStep } from "@webiny/workflows/api/domain/workflow/types.js";
-import { getAiActor } from "@webiny/workflows/api/domain/ai/getAiActor.js";
 import {
     AiCapabilityDisabledError,
     AiModelNotAvailableError,
@@ -147,7 +146,7 @@ class AiStepTypeImpl implements StepType.Interface {
         const config = aiStepConfigSchema.safeParse(step.config);
         if (!config.success) {
             const [issue] = config.error.issues;
-            const field = getConfigIssueField(issue?.path ?? []);
+            const field = WorkflowValidationError.fieldOf(issue?.path ?? []);
             return fail(`Step "${step.title}" has an invalid AI configuration.`, step.id, field);
         }
 
@@ -232,7 +231,7 @@ class AiStepTypeImpl implements StepType.Interface {
             review,
             step,
             actor,
-            owner: getAiActor(requester),
+            owner: ReviewActor.aiFor(requester),
             now,
             failure,
             startFailure: AI_REVIEW_NOT_STARTED_REASON

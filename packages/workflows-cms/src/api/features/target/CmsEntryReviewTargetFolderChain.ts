@@ -2,7 +2,7 @@ import { ReviewTargetFolderChain } from "@webiny/workflows/api/features/review/R
 import { GetFolderRepository } from "@webiny/api-aco/features/folder/GetFolder/abstractions.js";
 import { GetAncestorsUseCase } from "@webiny/api-aco/features/folder/GetAncestors/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import { toCmsFolderType } from "~/api/utils/folderType.js";
+import { CmsFolderType } from "~/shared/CmsFolderType.js";
 
 /**
  * The folder of a `cms.<modelId>` target and its ancestors, nearest first, for the routing rules'
@@ -36,7 +36,7 @@ class CmsEntryReviewTargetFolderChainImpl implements ReviewTargetFolderChain.Int
         if (folder.isFail()) {
             throw folder.error;
         }
-        if (folder.value.type !== toCmsFolderType(modelId)) {
+        if (folder.value.type !== CmsFolderType.forModel(modelId).toString()) {
             throw new Error(`Folder "${params.folderId}" is not a folder of "${params.model}".`);
         }
 

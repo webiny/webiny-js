@@ -10,17 +10,6 @@ export const RULE_TARGET_FIELD = "config.assignment.rules.target";
  */
 export const RULES_FIELD = "config.assignment.rules";
 
-/**
- * Two rules of a step share an id. Save names the step; the inspector has only the config and no
- * step title, so it passes `null`.
- */
-export const getRuleIdDuplicateMessage = (stepTitle: string | null, ruleId: string): string => {
-    if (stepTitle === null) {
-        return `Two routing rules have the same ID "${ruleId}".`;
-    }
-    return `Two routing rules in step "${stepTitle}" have the same ID "${ruleId}".`;
-};
-
 /** A user target who is not a member of the step's teams; checked on save (R122, Q51). */
 export const RULE_TARGET_USER_NOT_MEMBER_MESSAGE =
     "The target user is not a member of the step's teams.";
@@ -31,14 +20,3 @@ export const RULE_TARGET_TEAM_DELETED_MESSAGE = "The team was deleted.";
 /** A team target outside the step's teams; checked on save and by the inspector (Q52). */
 export const RULE_TARGET_TEAM_OUTSIDE_TEAMS_MESSAGE =
     "The target team is not one of the step's reviewing teams.";
-
-/**
- * A rule without a target. Save names the step; the inspector has only the config and no step
- * title, so it passes `null`.
- */
-export const getRuleTargetMissingMessage = (stepTitle: string | null): string => {
-    if (stepTitle === null) {
-        return "Every routing rule needs a target.";
-    }
-    return `Every routing rule in step "${stepTitle}" needs a target.`;
-};

@@ -1,3 +1,4 @@
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
@@ -25,7 +26,6 @@ import {
 } from "~tests/api/__helpers/fixtures.js";
 import type { Actor } from "~/api/domain/review/types.js";
 import { Review } from "~/api/domain/review/Review.js";
-import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
 import { ReviewStepReacher } from "~/api/features/review/ReviewStepReacher/abstractions.js";
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 
@@ -72,7 +72,7 @@ const createContext = async (overrides: Parameters<typeof registerTestAutomation
     return context;
 };
 
-const AUTOMATION_ACTOR = getAutomationActor(requester);
+const AUTOMATION_ACTOR = ReviewActor.automationFor(requester);
 
 describe("AutomationStepType.reach (R146, R149)", () => {
     beforeEach(() => {

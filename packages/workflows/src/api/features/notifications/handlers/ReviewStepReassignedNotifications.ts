@@ -1,9 +1,7 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { dropActor } from "~/api/domain/notifications/dropActor.js";
-import { getActorName } from "~/api/domain/notifications/getActorName.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
-import { buildAssignedMessage } from "~/api/domain/notifications/messages/buildAssignedMessage.js";
-import { buildReassignedMessage } from "~/api/domain/notifications/messages/buildReassignedMessage.js";
 import { ReviewStepReassignedEventHandler } from "~/api/features/review/ReassignReviewStep/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
@@ -29,12 +27,11 @@ class ReviewStepReassignedNotificationsImpl implements ReviewStepReassignedEvent
                 return;
             }
 
-            // The new owner. Every name goes through `getActorName` (R189a).
+            // The new owner. Every name goes through `ReviewActor.nameIn` (R189a).
             if (fact.owner.type === "user") {
-                const newOwners = dropActor(
-                    [{ id: fact.owner.id, displayName: fact.owner.displayName }],
-                    fact.actor
-                );
+                const newOwners = ReviewActor.from(fact.actor).withoutSelf([
+                    { id: fact.owner.id, displayName: fact.owner.displayName }
+                ]);
                 if (newOwners.length > 0) {
                     await this.notifier.notify({
                         review,
@@ -43,11 +40,11 @@ class ReviewStepReassignedNotificationsImpl implements ReviewStepReassignedEvent
                         deliveries: [
                             {
                                 recipients: newOwners,
-                                message: buildAssignedMessage({
+                                message: NotificationMessages.assigned({
                                     contentTitle: review.title,
                                     stepTitle: step.title,
                                     reason: null,
-                                    reassignedBy: getActorName(fact.actor, step.title)
+                                    reassignedBy: ReviewActor.from(fact.actor).nameIn(step.title)
                                 })
                             }
                         ]
@@ -58,10 +55,9 @@ class ReviewStepReassignedNotificationsImpl implements ReviewStepReassignedEvent
             // The old owner, when it was a user (an awaiting step has none; AI and automation
             // owners are never told, D58).
             if (fact.previousOwner && fact.previousOwner.type === "user") {
-                const oldOwners = dropActor(
-                    [{ id: fact.previousOwner.id, displayName: fact.previousOwner.displayName }],
-                    fact.actor
-                );
+                const oldOwners = ReviewActor.from(fact.actor).withoutSelf([
+                    { id: fact.previousOwner.id, displayName: fact.previousOwner.displayName }
+                ]);
                 if (oldOwners.length > 0) {
                     await this.notifier.notify({
                         review,
@@ -70,11 +66,11 @@ class ReviewStepReassignedNotificationsImpl implements ReviewStepReassignedEvent
                         deliveries: [
                             {
                                 recipients: oldOwners,
-                                message: buildReassignedMessage({
+                                message: NotificationMessages.reassigned({
                                     contentTitle: review.title,
                                     stepTitle: step.title,
-                                    operator: getActorName(fact.actor, step.title),
-                                    newOwner: getActorName(fact.owner, step.title)
+                                    operator: ReviewActor.from(fact.actor).nameIn(step.title),
+                                    newOwner: ReviewActor.from(fact.owner).nameIn(step.title)
                                 })
                             }
                         ]
@@ -83,7 +79,7 @@ class ReviewStepReassignedNotificationsImpl implements ReviewStepReassignedEvent
             }
         } catch (error) {
             this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, event: fact.type },
+                { ...ErrorLogFields.from(error), reviewId: review.id, event: fact.type },
                 "A workflow notification handler failed."
             );
         }

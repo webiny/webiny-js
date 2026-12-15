@@ -11,7 +11,7 @@ import {
     reviewer
 } from "~tests/api/__helpers/fixtures.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
-import { createReviewTitleSortKey } from "~/api/features/review/shared/createReviewTitleSortKey.js";
+import { ReviewTitleSortKey } from "~/api/features/review/shared/ReviewTitleSortKey.js";
 import type { ReviewListReadFilter } from "~/api/domain/review/types.js";
 
 const BOTH_MODELS = [ARTICLE_MODEL, "wb.page"];
@@ -131,12 +131,12 @@ const CASES: RepositoryListCase[] = [
     { name: "title_contains", where: { title_contains: "launch" }, expected: ["r01"] },
     {
         name: "titleSortKey_gte",
-        where: { titleSortKey_gte: createReviewTitleSortKey("Review r04") },
+        where: { titleSortKey_gte: ReviewTitleSortKey.from("Review r04").toString() },
         expected: ["r01", "r04"]
     },
     {
         name: "titleSortKey_lte",
-        where: { titleSortKey_lte: createReviewTitleSortKey("Review r03") },
+        where: { titleSortKey_lte: ReviewTitleSortKey.from("Review r03").toString() },
         expected: ["r02", "r03"]
     }
 ];
@@ -201,7 +201,8 @@ describe("ReviewRepository.list (A40)", () => {
             titles.map((title, index) => ({ id: `ts${index + 1}`, minute: index + 1, title }))
         );
         const where = { read: READ_BOTH };
-        const titleOf = (id: string) => createReviewTitleSortKey(titles[Number(id.slice(2)) - 1]);
+        const titleOf = (id: string) =>
+            ReviewTitleSortKey.from(titles[Number(id.slice(2)) - 1]).toString();
 
         const ascending = expectOk(await repository.list({ where, sort: "title_ASC", limit: 50 }));
         const descending = expectOk(

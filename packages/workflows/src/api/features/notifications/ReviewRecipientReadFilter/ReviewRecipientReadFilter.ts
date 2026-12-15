@@ -1,5 +1,5 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
 import type { RoutingTargetReadScope } from "~/api/domain/routing/types.js";
 import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/abstractions.js";
 import { ReviewTargetReadAccess } from "~/api/features/review/ReviewTargetReadAccess/abstractions.js";
@@ -41,12 +41,12 @@ class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
         try {
             found = await this.recipientService.listUsers(recipientIds);
         } catch (error) {
-            const logFields = getErrorLogFields(error);
+            const logFields = ErrorLogFields.from(error);
             this.logger.error({ ...logFields, reviewId: review.id }, LOOKUP_TEXT);
             return [];
         }
         if (found.isFail()) {
-            const logFields = getErrorLogFields(found.error);
+            const logFields = ErrorLogFields.from(found.error);
             this.logger.error({ ...logFields, reviewId: review.id }, LOOKUP_TEXT);
             return [];
         }
@@ -72,7 +72,7 @@ class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
                 users
             });
         } catch (error) {
-            const logFields = getErrorLogFields(error);
+            const logFields = ErrorLogFields.from(error);
             this.logger.error({ ...logFields, reviewId: review.id }, READ_CHECK_TEXT);
             return [];
         }

@@ -1,11 +1,10 @@
+import { AutomationSettings } from "~/api/domain/automation/AutomationSettings.js";
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Result } from "@webiny/feature/api";
-import { getAutomationActor } from "~/api/domain/automation/getAutomationActor.js";
 import { StepRunReachService } from "~/api/features/stepRun/StepRunReachService/index.js";
 import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
 import { automationStepConfigSchema } from "~/api/domain/automation/automationStepConfigSchema.js";
 import { AutomationScope } from "~/shared/automation/AutomationScope.js";
-import { parseAutomationSettings } from "~/api/domain/automation/parseAutomationSettings.js";
-import { parseAutomationSettingsIssue } from "~/api/domain/automation/parseAutomationSettingsIssue.js";
 import { AutomationDefinitionRegistryService } from "~/api/features/automation/AutomationDefinitionRegistryService/abstractions.js";
 import { StepType } from "~/api/features/stepTypes/StepType/abstractions.js";
 import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
@@ -64,7 +63,7 @@ class AutomationStepTypeImpl implements StepType.Interface {
             );
         }
 
-        const parsed = parseAutomationSettingsIssue(definition.settingsSchema, settings);
+        const parsed = AutomationSettings.issueIn(definition.settingsSchema, settings);
         if (parsed.isFail()) {
             const { path, message } = parsed.error;
             const detail = path ? `${path}: ${message}` : message;
@@ -95,7 +94,7 @@ class AutomationStepTypeImpl implements StepType.Interface {
             } else if (!AutomationScope.from(definition.models).covers(data.workflow.models)) {
                 failure = `The automation "${automationId}" is not available for this workflow's models.`;
             } else {
-                const settings = parseAutomationSettings(
+                const settings = AutomationSettings.parse(
                     definition.settingsSchema,
                     config.data.settings
                 );
@@ -110,7 +109,7 @@ class AutomationStepTypeImpl implements StepType.Interface {
             review,
             step,
             actor,
-            owner: getAutomationActor(data.createdBy),
+            owner: ReviewActor.automationFor(data.createdBy),
             now,
             failure,
             startFailure: "The automation could not be started."

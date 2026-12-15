@@ -1,3 +1,4 @@
+import { ReviewStepConfigReader } from "~/api/domain/workflow/ReviewStepConfigReader.js";
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { ErrorResponse } from "@webiny/api-graphql";
@@ -17,7 +18,6 @@ import { ListWorkflowTeamsUseCase } from "~/api/features/config/ListWorkflowTeam
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 import { ListReviewCandidateTeamsUseCase } from "~/api/features/review/ListReviewCandidateTeams/index.js";
 import { ListReviewsAcrossAppsUseCase } from "~/api/features/review/ListReviewsAcrossApps/index.js";
-import { parseReviewStepConfig } from "~/api/domain/workflow/reviewStepConfigSchema.js";
 import type { WorkflowExclusion, WorkflowSettingsInput } from "~/api/domain/settings/types.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
@@ -768,7 +768,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     if (parent.type !== REVIEW_STEP_TYPE) {
                         return [];
                     }
-                    const config = parseReviewStepConfig(parent.config);
+                    const config = ReviewStepConfigReader.parse(parent.config);
                     if (!config) {
                         return [];
                     }

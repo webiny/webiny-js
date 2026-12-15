@@ -1,3 +1,4 @@
+import { Review } from "@webiny/workflows/api/domain/review/Review.js";
 import { Result } from "@webiny/feature/api";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetLatestEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
@@ -8,7 +9,6 @@ import {
     ReviewPersistenceError,
     ReviewValidationError
 } from "@webiny/workflows/api/domain/review/errors.js";
-import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { UNREADABLE_CODES } from "~/api/features/target/CmsEntryAccess/index.js";
@@ -134,7 +134,7 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
                 }
                 const reviews = inProgress.get(entryId) ?? [];
                 for (const review of reviews) {
-                    blocking.push(toBlockingReview(review));
+                    blocking.push(Review.fromData(review).toBlockingReview());
                 }
             }
             return Result.ok(blocking);

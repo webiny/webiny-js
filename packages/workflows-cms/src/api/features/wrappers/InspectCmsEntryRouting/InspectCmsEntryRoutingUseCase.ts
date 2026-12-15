@@ -9,7 +9,7 @@ import {
     WorkflowValidationError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import { toCmsFolderType } from "~/api/utils/folderType.js";
+import { CmsFolderType } from "~/shared/CmsFolderType.js";
 import { InspectCmsEntryRoutingUseCase as UseCase } from "./abstractions.js";
 
 /**
@@ -50,7 +50,9 @@ class InspectCmsEntryRoutingUseCaseImpl implements UseCase.Interface {
             stepConfig: input.stepConfig,
             model: input.model,
             requesterId: input.requesterId,
-            folder: folderId ? { id: folderId, type: toCmsFolderType(modelId) } : null,
+            folder: folderId
+                ? { id: folderId, type: CmsFolderType.forModel(modelId).toString() }
+                : null,
             now: new Date()
         });
     }

@@ -1,3 +1,4 @@
+import { ReviewStepConfigReader } from "~/api/domain/workflow/ReviewStepConfigReader.js";
 import { isDeepStrictEqual } from "node:util";
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
@@ -10,14 +11,12 @@ import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowR
 import { WorkflowValidator } from "~/api/domain/workflow/WorkflowValidator.js";
 import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 import { WorkflowModelParserService } from "~/api/features/model/WorkflowModelParserService/index.js";
-import { parseReviewStepConfig } from "~/api/domain/workflow/reviewStepConfigSchema.js";
 import { RULE_TARGET_FIELD } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULE_TARGET_USER_NOT_MEMBER_MESSAGE } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { RULE_TARGET_TEAM_DELETED_MESSAGE } from "~/api/domain/workflow/ruleErrorMessages.js";
 import { TEAMS_FEATURE_FLAG } from "~/api/constants.js";
 import { ReviewTeamLoader } from "~/api/features/identity/ReviewTeamLoader/index.js";
 import {
-    isWorkflowValidationError,
     WorkflowConflictError,
     WorkflowNotFoundError,
     WorkflowPersistenceError,
@@ -78,7 +77,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
         const userTargetIds = new Set<string>();
         for (const step of values.steps) {
             const config =
-                step.type === REVIEW_STEP_TYPE ? parseReviewStepConfig(step.config) : null;
+                step.type === REVIEW_STEP_TYPE ? ReviewStepConfigReader.parse(step.config) : null;
             for (const rule of config?.assignment.rules ?? []) {
                 if (rule.target.type === "user") {
                     userTargetIds.add(rule.target.id);
@@ -105,7 +104,9 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
 
             for (const step of values.steps) {
                 const config =
-                    step.type === REVIEW_STEP_TYPE ? parseReviewStepConfig(step.config) : null;
+                    step.type === REVIEW_STEP_TYPE
+                        ? ReviewStepConfigReader.parse(step.config)
+                        : null;
                 if (!config) {
                     continue;
                 }
@@ -135,7 +136,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
         const teamTargetIds = new Set<string>();
         for (const step of values.steps) {
             const config =
-                step.type === REVIEW_STEP_TYPE ? parseReviewStepConfig(step.config) : null;
+                step.type === REVIEW_STEP_TYPE ? ReviewStepConfigReader.parse(step.config) : null;
             for (const rule of config?.assignment.rules ?? []) {
                 if (rule.target.type === "team") {
                     teamTargetIds.add(rule.target.id);
@@ -155,7 +156,9 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             const existingTeamIds = new Set(loaded.value.map(team => team.id));
             for (const step of values.steps) {
                 const config =
-                    step.type === REVIEW_STEP_TYPE ? parseReviewStepConfig(step.config) : null;
+                    step.type === REVIEW_STEP_TYPE
+                        ? ReviewStepConfigReader.parse(step.config)
+                        : null;
                 const deleted = config?.assignment.rules.find(rule => {
                     return rule.target.type === "team" && !existingTeamIds.has(rule.target.id);
                 });
@@ -254,7 +257,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
                     new WorkflowBeforeUpdateEvent({ original: existing, workflow: values, actor })
                 );
             } catch (error) {
-                if (isWorkflowValidationError(error)) {
+                if (WorkflowValidationError.is(error)) {
                     return Result.fail(error);
                 }
                 throw error;
@@ -277,7 +280,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
                 new WorkflowBeforeCreateEvent({ workflow: values, actor })
             );
         } catch (error) {
-            if (isWorkflowValidationError(error)) {
+            if (WorkflowValidationError.is(error)) {
                 return Result.fail(error);
             }
             throw error;

@@ -1,8 +1,7 @@
+import { AssignmentRecords } from "~/api/domain/assignment/AssignmentRecords.js";
+import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { ListReviewAssignmentsUseCase } from "~/api/features/assignment/ListReviewAssignments/index.js";
-import { getReviewViewerFlags } from "~/api/domain/review/getReviewViewerFlags.js";
-import { redactAssignmentRecords } from "~/api/domain/assignment/redactAssignmentRecords.js";
-import { attachAssignmentRecords } from "~/api/domain/assignment/attachAssignmentRecords.js";
 import { ReviewActionGuard } from "../ReviewActionGuard/index.js";
 import { AuthorizedGetReviewUseCase as UseCase } from "./abstractions.js";
 
@@ -26,12 +25,12 @@ class AuthorizedGetReviewUseCaseImpl implements UseCase.Interface {
         if (records.isFail()) {
             return Result.fail(records.error);
         }
-        const visible = redactAssignmentRecords(records.value, viewer.permissions);
+        const visible = AssignmentRecords.redact(records.value, viewer.permissions);
 
         // The guard has proven read access to the target, so the viewer flags apply as they are.
         return Result.ok({
-            review: attachAssignmentRecords(review, visible),
-            flags: getReviewViewerFlags(review, viewer)
+            review: AssignmentRecords.attach(review, visible),
+            flags: ReviewViewerPolicy.for(viewer).flagsFor(review, viewer.teamIds)
         });
     }
 }

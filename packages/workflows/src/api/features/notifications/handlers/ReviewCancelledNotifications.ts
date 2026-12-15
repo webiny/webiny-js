@@ -1,8 +1,7 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { dropActor } from "~/api/domain/notifications/dropActor.js";
-import { getActorName } from "~/api/domain/notifications/getActorName.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
-import { buildCancelledMessage } from "~/api/domain/notifications/messages/buildCancelledMessage.js";
 import { ReviewCancelledEventHandler } from "~/api/features/review/CancelReview/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
@@ -37,10 +36,9 @@ class ReviewCancelledNotificationsImpl implements ReviewCancelledEventHandler.In
                 return;
             }
 
-            const recipients = dropActor(
-                [{ id: step.owner.id, displayName: step.owner.displayName }],
-                fact.actor
-            );
+            const recipients = ReviewActor.from(fact.actor).withoutSelf([
+                { id: step.owner.id, displayName: step.owner.displayName }
+            ]);
             if (recipients.length === 0) {
                 return;
             }
@@ -51,10 +49,10 @@ class ReviewCancelledNotificationsImpl implements ReviewCancelledEventHandler.In
                 deliveries: [
                     {
                         recipients,
-                        message: buildCancelledMessage({
+                        message: NotificationMessages.cancelled({
                             contentTitle: review.title,
                             stepTitle: step.title,
-                            canceller: getActorName(fact.actor, step.title),
+                            canceller: ReviewActor.from(fact.actor).nameIn(step.title),
                             reason: fact.reason
                         })
                     }
@@ -62,7 +60,7 @@ class ReviewCancelledNotificationsImpl implements ReviewCancelledEventHandler.In
             });
         } catch (error) {
             this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, event: fact.type },
+                { ...ErrorLogFields.from(error), reviewId: review.id, event: fact.type },
                 "A workflow notification handler failed."
             );
         }

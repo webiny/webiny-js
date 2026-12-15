@@ -1,14 +1,14 @@
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
 import { Result } from "@webiny/feature/api";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { WbPermissions } from "@webiny/api-website-builder/features/permissions/abstractions.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
-import { canReadWbWorkflows } from "../shared/canReadWbWorkflows.js";
+import { WbWorkflowReadCheck } from "../shared/WbWorkflowReadCheck.js";
 import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { WorkflowReaderView } from "@webiny/workflows/api/domain/workflow/WorkflowReaderView.js";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
-import { isWbWorkflow } from "../shared/wbWorkflows.js";
 import { ListWebsiteBuilderPageWorkflowsUseCase as UseCase } from "./abstractions.js";
 
 /** v1 binds one workflow per model (D15); a few extra cover the accepted save race (D41). */
@@ -31,7 +31,11 @@ class ListWebsiteBuilderPageWorkflowsUseCaseImpl implements UseCase.Interface {
         let canEdit: boolean;
         try {
             canEdit = await this.workflowsPermissions.canEdit();
-            canRead = await canReadWbWorkflows(this.workflowsPermissions, this.wbPermissions);
+            const readCheck = WbWorkflowReadCheck.from(
+                this.workflowsPermissions,
+                this.wbPermissions
+            );
+            canRead = await readCheck.canRead();
         } catch (error) {
             return Result.fail(new WorkflowPersistenceError(error));
         }
@@ -46,7 +50,11 @@ class ListWebsiteBuilderPageWorkflowsUseCaseImpl implements UseCase.Interface {
         if (listed.isFail()) {
             return Result.fail(listed.error);
         }
-        const workflows = listed.value.items.filter(isWbWorkflow);
+        const workflows = listed.value.items.filter(workflow =>
+            WorkflowModels.from(workflow.models).isAppWorkflow(
+                namespace => namespace === WB_PAGE_NAMESPACE
+            )
+        );
         if (canEdit) {
             return Result.ok(workflows);
         }

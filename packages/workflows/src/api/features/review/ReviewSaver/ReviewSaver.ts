@@ -1,9 +1,9 @@
+import { AssignmentRecords } from "~/api/domain/assignment/AssignmentRecords.js";
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { ConcurrencySlots } from "@webiny/utils";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { AssignmentRepository } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
-import { toAssignmentRecordValues } from "~/api/domain/assignment/toAssignmentRecordValues.js";
 import type { AssignmentRecordValues } from "~/api/domain/assignment/types.js";
 import { Review } from "~/api/domain/review/Review.js";
 import type { ReviewFact } from "~/api/domain/review/facts.js";
@@ -77,7 +77,7 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
         // its own `assignedOn`.
         const records: AssignmentRecordValues[] = [];
         for (const fact of facts) {
-            records.push(...toAssignmentRecordValues(saved, fact));
+            records.push(...AssignmentRecords.toValues(saved, fact));
         }
         const slots = new ConcurrencySlots(ASSIGNMENT_WRITE_CONCURRENCY);
         const runs = records.map(async values => {

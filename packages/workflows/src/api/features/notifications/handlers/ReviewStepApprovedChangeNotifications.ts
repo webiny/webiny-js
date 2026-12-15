@@ -1,6 +1,6 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationRecipients } from "~/api/domain/notifications/NotificationRecipients.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
-import { getReviewChangeRecipients } from "~/api/domain/notifications/getReviewChangeRecipients.js";
 import { ReviewStepApprovedEventHandler } from "~/api/features/review/ApproveReviewStep/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/abstractions.js";
 
@@ -25,7 +25,7 @@ class ReviewStepApprovedChangeNotificationsImpl
                 return;
             }
 
-            const recipientIds = getReviewChangeRecipients(review, fact.actor);
+            const recipientIds = NotificationRecipients.forReviewChange(review, fact.actor);
             await this.changeNotifier.notify({
                 review,
                 stepId: fact.change.stepId,
@@ -34,7 +34,7 @@ class ReviewStepApprovedChangeNotificationsImpl
             });
         } catch (error) {
             this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, event: fact.type },
+                { ...ErrorLogFields.from(error), reviewId: review.id, event: fact.type },
                 "A workflow notification handler failed."
             );
         }

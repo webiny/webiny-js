@@ -1,6 +1,5 @@
+import { ReviewViewerPolicy } from "@webiny/workflows/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
-import { getReviewViewerFlags } from "@webiny/workflows/api/domain/review/getReviewViewerFlags.js";
-import { canReassignByPermission } from "@webiny/workflows/api/domain/review/canReassignByPermission.js";
 import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListReviewsUseCase } from "@webiny/workflows/api/features/review/ListReviews/index.js";
@@ -43,7 +42,7 @@ class ListWebsiteBuilderPageReviewsUseCaseImpl implements UseCase.Interface {
             viewerUserId: reviewViewer.actor.id,
             viewerTeamIds: reviewViewer.teamIds,
             // `all` is open to everyone; without `reassign` it lists only their reviews (B7).
-            viewerCanReassign: canReassignByPermission(reviewViewer),
+            viewerCanReassign: ReviewViewerPolicy.for(reviewViewer).canReassign(),
             readFilter: readable,
             where: input.where,
             sort: input.sort,
@@ -57,7 +56,13 @@ class ListWebsiteBuilderPageReviewsUseCaseImpl implements UseCase.Interface {
         // Every row passed the read filter, so the flags apply as they are (A43).
         return Result.ok({
             items: listed.value.items.map(review => {
-                return { review, flags: getReviewViewerFlags(review, reviewViewer) };
+                return {
+                    review,
+                    flags: ReviewViewerPolicy.for(reviewViewer).flagsFor(
+                        review,
+                        reviewViewer.teamIds
+                    )
+                };
             }),
             meta: listed.value.meta
         });

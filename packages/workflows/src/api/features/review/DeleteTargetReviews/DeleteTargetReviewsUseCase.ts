@@ -7,7 +7,6 @@ import { AssignmentRepository } from "~/api/domain/assignment/abstractions/Assig
 import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewTaskAbortService } from "~/api/features/stepRun/ReviewTaskAbortService/index.js";
-import { toChunks } from "~/api/domain/toChunks.js";
 import { DeleteTargetReviewsUseCase as DeleteTargetReviewsUseCaseAbstraction } from "./abstractions.js";
 
 type AssignmentListPage = Awaited<ReturnType<AssignmentRepository.Interface["list"]>>;
@@ -54,7 +53,7 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
         // reviews, then stop the tasks of the deleted reviews. A failure leaves the batch's
         // reviews in place (records go first), so a retry finds them again, and every review
         // deleted before it already had its tasks stopped.
-        for (const batch of toChunks(reviews, REVIEW_BATCH_SIZE)) {
+        for (const batch of DeleteTargetReviewsUseCaseImpl.chunk(reviews, REVIEW_BATCH_SIZE)) {
             const reviewIds = batch.map(review => review.id);
 
             // Every record id is collected first, so deleting does not shift the cursor pages (R23).
@@ -131,6 +130,14 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
         }
 
         return Result.ok({ deletedReviewIds });
+    }
+
+    private static chunk<T>(items: T[], size: number): T[][] {
+        const chunks: T[][] = [];
+        for (let index = 0; index < items.length; index += size) {
+            chunks.push(items.slice(index, index + size));
+        }
+        return chunks;
     }
 }
 

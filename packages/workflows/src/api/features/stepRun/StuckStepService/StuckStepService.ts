@@ -4,7 +4,6 @@ import { GetTaskUseCase } from "@webiny/background-tasks/api/features/GetTask/in
 import { TaskNotFoundError } from "@webiny/background-tasks/api/domain/errors.js";
 import { Review } from "~/api/domain/review/Review.js";
 import { ReviewTargetSyncError } from "~/api/domain/review/errors.js";
-import { getStaleStepRunReason } from "~/api/domain/review/getStaleStepRunReason.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 import {
     STEP_RUN_NEUTRAL_FAILED_REASON,
@@ -72,7 +71,7 @@ class StuckStepServiceImpl implements Abstraction.Interface {
         }
 
         // A task that is gone has no creator to compare, so the requester stands in for it.
-        const stale = getStaleStepRunReason(review, step.id, {
+        const stale = Review.fromData(review).staleStepRunReason(step.id, {
             id: taskId,
             createdById: task ? task.createdBy.id : review.createdBy.id
         });
@@ -100,7 +99,7 @@ class StuckStepServiceImpl implements Abstraction.Interface {
             );
             return review;
         }
-        const storedStale = getStaleStepRunReason(stored.value, step.id, {
+        const storedStale = Review.fromData(stored.value).staleStepRunReason(step.id, {
             id: taskId,
             createdById: task ? task.createdBy.id : stored.value.createdBy.id
         });

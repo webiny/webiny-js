@@ -1,7 +1,7 @@
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
 import { ROOT_FOLDER } from "@webiny/api-aco/constants.js";
-import { toCmsFolderType } from "~/api/utils/folderType.js";
+import { CmsFolderType } from "~/shared/CmsFolderType.js";
 import type { FolderReadRule } from "@webiny/workflows/api/features/identity/FolderReadRule.js";
 import { CmsEntryDeniedFolders as Abstraction } from "./abstractions.js";
 
@@ -28,7 +28,7 @@ class CmsEntryDeniedFoldersImpl implements Abstraction.Interface {
         // one read; they run concurrently, never one read per folder or per entry.
         const deniedPerType = await Promise.all(
             uniqueModelIds.map(modelId => {
-                const type = toCmsFolderType(modelId);
+                const type = CmsFolderType.forModel(modelId).toString();
                 return this.listDeniedOfType(identity.id, type);
             })
         );

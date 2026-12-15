@@ -1,8 +1,9 @@
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
+import { StepCandidates } from "@webiny/workflows/api/domain/routing/StepCandidates.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListStepCandidatesUseCase } from "@webiny/workflows/api/features/routing/ListStepCandidates/index.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
-import { redactStepCandidates } from "@webiny/workflows/api/domain/routing/redactStepCandidates.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { WorkflowNotFoundError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import {
@@ -12,7 +13,6 @@ import {
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
-import { isWbWorkflow } from "../shared/wbWorkflows.js";
 import { ListWebsiteBuilderPageStepCandidatesUseCase as UseCase } from "./abstractions.js";
 
 const ACTION = "list the step's candidates";
@@ -86,7 +86,11 @@ class ListWebsiteBuilderPageStepCandidatesUseCaseImpl implements UseCase.Interfa
             return Result.fail(workflow.error);
         }
         // R128, R46: another app's workflow is not found here; its name never leaks.
-        if (!isWbWorkflow(workflow.value)) {
+        if (
+            !WorkflowModels.from(workflow.value.models).isAppWorkflow(
+                namespace => namespace === WB_PAGE_NAMESPACE
+            )
+        ) {
             return Result.fail(new WorkflowNotFoundError({ id: input.workflowId }));
         }
 
@@ -101,7 +105,7 @@ class ListWebsiteBuilderPageStepCandidatesUseCaseImpl implements UseCase.Interfa
         if (candidates.isFail()) {
             return Result.fail(candidates.error);
         }
-        return Result.ok(redactStepCandidates(candidates.value, viewer.value.permissions));
+        return Result.ok(StepCandidates.redact(candidates.value, viewer.value.permissions));
     }
 }
 

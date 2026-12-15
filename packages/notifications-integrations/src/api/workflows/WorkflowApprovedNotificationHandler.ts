@@ -1,11 +1,11 @@
+import { ErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMessages } from "@webiny/workflows/api/domain/notifications/NotificationMessages.js";
 import { ReviewApprovedEventHandler } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifications/ReviewRecipientReadFilter/index.js";
-import { getErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/getErrorLogFields.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
 import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
-import { buildApprovedMessage } from "@webiny/workflows/api/domain/notifications/messages/buildApprovedMessage.js";
 import { getReviewNotificationLink } from "./getReviewNotificationLink.js";
 import { toNotificationActor } from "./toNotificationActor.js";
 
@@ -49,7 +49,7 @@ class WorkflowApprovedNotificationHandlerImpl implements ReviewApprovedEventHand
             const parsedModel = this.modelParser.parse(review.model);
             const link = getReviewNotificationLink(parsedModel, review.targetId);
             const notificationActor = toNotificationActor(actor, step?.title ?? "");
-            const message = buildApprovedMessage({ contentTitle: review.title });
+            const message = NotificationMessages.approved({ contentTitle: review.title });
 
             const created = await this.createNotification.execute({
                 recipientId,
@@ -60,11 +60,11 @@ class WorkflowApprovedNotificationHandlerImpl implements ReviewApprovedEventHand
                 link
             });
             if (created.isFail()) {
-                const logFields = getErrorLogFields(created.error);
+                const logFields = ErrorLogFields.from(created.error);
                 this.logger.error({ ...logFields, reviewId: review.id, recipientId }, CREATE_TEXT);
             }
         } catch (error) {
-            const logFields = getErrorLogFields(error);
+            const logFields = ErrorLogFields.from(error);
             this.logger.error({ ...logFields, reviewId: review.id, recipientId }, CREATE_TEXT);
         }
     }

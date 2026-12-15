@@ -1,3 +1,5 @@
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
@@ -10,8 +12,7 @@ import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permis
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { isCmsWorkflow } from "../shared/cmsWorkflows.js";
-import { createCmsWorkflowReadCheck } from "../shared/canReadCmsWorkflow.js";
+import { CmsWorkflowReadCheck } from "../shared/CmsWorkflowReadCheck.js";
 import { GetCmsEntryWorkflowUseCase as UseCase } from "./abstractions.js";
 
 class GetCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
@@ -33,7 +34,11 @@ class GetCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
         if (workflow.isFail()) {
             return Result.fail(workflow.error);
         }
-        if (!isCmsWorkflow(workflow.value)) {
+        if (
+            !WorkflowModels.from(workflow.value.models).isAppWorkflow(
+                namespace => CmsNamespace.parse(namespace) !== null
+            )
+        ) {
             return Result.fail(new WorkflowNotFoundError({ id: input.id }));
         }
         // Security: workflow editors, or identities that can read entries of a bound model.
@@ -41,11 +46,12 @@ class GetCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
         let canEdit: boolean;
         try {
             canEdit = await this.permissions.canEdit();
-            canRead = await createCmsWorkflowReadCheck({
+            const readCheck = CmsWorkflowReadCheck.from({
                 permissions: this.permissions,
                 getModel: this.getModel,
                 accessControl: this.accessControl
-            })(workflow.value);
+            });
+            canRead = await readCheck.canRead(workflow.value);
         } catch (error) {
             return Result.fail(new WorkflowPersistenceError(error));
         }

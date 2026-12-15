@@ -1,8 +1,8 @@
+import { ReviewActor } from "@webiny/workflows/api/domain/review/ReviewActor.js";
 import { NoObjectGeneratedError, NoOutputGeneratedError, Output, stepCountIs } from "ai";
 import type { ToolSet } from "ai";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { getAiActor } from "@webiny/workflows/api/domain/ai/getAiActor.js";
 import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
 import {
     AI_STEP_CONTENT_TOO_LARGE_MESSAGE,
@@ -85,7 +85,7 @@ class AiStepRunnerImpl implements StepRunner.Interface {
     }
 
     public getActor(requester: Actor): Actor {
-        return getAiActor(requester);
+        return ReviewActor.aiFor(requester);
     }
 
     public async run(params: StepRunner.Params): Promise<StepRunner.Outcome> {

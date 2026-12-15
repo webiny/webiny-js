@@ -1,8 +1,8 @@
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
-import { getRequesterIdentity } from "~/api/domain/automation/getRequesterIdentity.js";
 import { STEP_RUN_TASK_DEFINITION_ID } from "~/api/features/stepRun/constants.js";
 import type { StepRunTaskInput } from "~/api/features/stepRun/types.js";
 import { ReviewTaskAbortService } from "~/api/features/stepRun/ReviewTaskAbortService/index.js";
@@ -37,7 +37,7 @@ class StepRunReachServiceImpl implements Abstraction.Interface {
         let taskId: string | null = null;
         if (reason === null) {
             const input: StepRunTaskInput = { reviewId: data.id, stepId: step.id };
-            const identity = getRequesterIdentity(requester);
+            const identity = ReviewActor.from(requester).toRequesterIdentity();
             try {
                 const triggered = await this.identityContext.withIdentity(identity, () => {
                     return this.taskService.trigger({

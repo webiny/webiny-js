@@ -1,8 +1,9 @@
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
+import { StepCandidates } from "@webiny/workflows/api/domain/routing/StepCandidates.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListStepCandidatesUseCase } from "@webiny/workflows/api/features/routing/ListStepCandidates/index.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
-import { redactStepCandidates } from "@webiny/workflows/api/domain/routing/redactStepCandidates.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { WorkflowNotFoundError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import {
@@ -12,7 +13,6 @@ import {
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import { isCmsWorkflow } from "../shared/cmsWorkflows.js";
 import { ListCmsEntryStepCandidatesUseCase as UseCase } from "./abstractions.js";
 
 /**
@@ -78,7 +78,11 @@ class ListCmsEntryStepCandidatesUseCaseImpl implements UseCase.Interface {
             return Result.fail(workflow.error);
         }
         // R128, R46: another app's workflow is not found here; its name never leaks.
-        if (!isCmsWorkflow(workflow.value)) {
+        if (
+            !WorkflowModels.from(workflow.value.models).isAppWorkflow(
+                namespace => CmsNamespace.parse(namespace) !== null
+            )
+        ) {
             return Result.fail(new WorkflowNotFoundError({ id: input.workflowId }));
         }
 
@@ -93,7 +97,7 @@ class ListCmsEntryStepCandidatesUseCaseImpl implements UseCase.Interface {
         if (candidates.isFail()) {
             return Result.fail(candidates.error);
         }
-        return Result.ok(redactStepCandidates(candidates.value, viewer.value.permissions));
+        return Result.ok(StepCandidates.redact(candidates.value, viewer.value.permissions));
     }
 }
 

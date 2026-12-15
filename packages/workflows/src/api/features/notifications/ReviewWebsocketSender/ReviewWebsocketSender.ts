@@ -1,3 +1,4 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import {
@@ -5,7 +6,6 @@ import {
     WebsocketsSendToConnectionsUseCase
 } from "@webiny/api-websockets/exports/api.js";
 import { NOTIFICATION_SEND_CONCURRENCY } from "~/api/features/notifications/shared/constants.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
 import { ReviewWebsocketSender as Abstraction } from "./abstractions.js";
 
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
@@ -41,7 +41,7 @@ class ReviewWebsocketSenderImpl implements Abstraction.Interface {
             // No current tenant: nothing is sent (a frame must never leave the review's tenant),
             // and the failure is logged once for all recipients.
             this.logger.error(
-                { ...getErrorLogFields(tenantError), reviewId, event },
+                { ...ErrorLogFields.from(tenantError), reviewId, event },
                 WEBSOCKET_TEXT
             );
             return;
@@ -60,7 +60,7 @@ class ReviewWebsocketSenderImpl implements Abstraction.Interface {
                         if (listed.isFail()) {
                             this.logger.error(
                                 {
-                                    ...getErrorLogFields(listed.error),
+                                    ...ErrorLogFields.from(listed.error),
                                     errorMessage: listed.error.message,
                                     reviewId,
                                     event,
@@ -89,7 +89,7 @@ class ReviewWebsocketSenderImpl implements Abstraction.Interface {
                         if (sent.isFail()) {
                             this.logger.error(
                                 {
-                                    ...getErrorLogFields(sent.error),
+                                    ...ErrorLogFields.from(sent.error),
                                     errorMessage: sent.error.message,
                                     reviewId,
                                     event,
@@ -101,7 +101,7 @@ class ReviewWebsocketSenderImpl implements Abstraction.Interface {
                     } catch (error) {
                         this.logger.error(
                             {
-                                ...getErrorLogFields(error),
+                                ...ErrorLogFields.from(error),
                                 errorMessage: error instanceof Error ? error.message : undefined,
                                 reviewId,
                                 event,

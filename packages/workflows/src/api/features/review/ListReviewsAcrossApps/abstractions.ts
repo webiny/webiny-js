@@ -18,7 +18,7 @@ export type ReviewsAcrossAppsScope = Extract<
 export interface ListReviewsAcrossAppsInput {
     scope: ReviewsAcrossAppsScope;
     where?: ReviewListWhere | null;
-    /** Default per scope and state (`getDefaultReviewListSort`, D119). */
+    /** Default per scope and state (`ReviewListFilter.defaultSort()`, D119). */
     sort?: ReviewListSort | null;
     /** Default 20, max 100 (R92). */
     limit?: number | null;

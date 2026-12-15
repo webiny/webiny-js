@@ -1,8 +1,7 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { dropActor } from "~/api/domain/notifications/dropActor.js";
-import { getActorName } from "~/api/domain/notifications/getActorName.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
-import { buildRejectedMessage } from "~/api/domain/notifications/messages/buildRejectedMessage.js";
 import { ReviewStepRejectedEventHandler } from "~/api/features/review/RejectReviewStep/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
@@ -29,10 +28,9 @@ class ReviewStepRejectedNotificationsImpl implements ReviewStepRejectedEventHand
                 return;
             }
 
-            const recipients = dropActor(
-                [{ id: review.createdBy.id, displayName: review.createdBy.displayName }],
-                fact.actor
-            );
+            const recipients = ReviewActor.from(fact.actor).withoutSelf([
+                { id: review.createdBy.id, displayName: review.createdBy.displayName }
+            ]);
             if (recipients.length === 0) {
                 return;
             }
@@ -43,10 +41,10 @@ class ReviewStepRejectedNotificationsImpl implements ReviewStepRejectedEventHand
                 deliveries: [
                     {
                         recipients,
-                        message: buildRejectedMessage({
+                        message: NotificationMessages.rejected({
                             contentTitle: review.title,
                             stepTitle: step.title,
-                            decider: getActorName(fact.actor, step.title),
+                            decider: ReviewActor.from(fact.actor).nameIn(step.title),
                             comment: fact.comment
                         })
                     }
@@ -54,7 +52,7 @@ class ReviewStepRejectedNotificationsImpl implements ReviewStepRejectedEventHand
             });
         } catch (error) {
             this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, event: fact.type },
+                { ...ErrorLogFields.from(error), reviewId: review.id, event: fact.type },
                 "A workflow notification handler failed."
             );
         }

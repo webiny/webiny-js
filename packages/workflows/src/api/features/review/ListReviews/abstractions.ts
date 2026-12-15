@@ -26,7 +26,7 @@ export interface ListReviewsInput {
      */
     readFilter: ReviewListReadFilter;
     where?: ReviewListWhere | null;
-    /** Default per scope and state (`getDefaultReviewListSort`, D119). */
+    /** Default per scope and state (`ReviewListFilter.defaultSort()`, D119). */
     sort?: ReviewListSort | null;
     /** Default 20; values above 100 are clamped (R92). */
     limit?: number | null;
@@ -60,7 +60,7 @@ export interface IListReviewsUseCase {
  * (B7). Read access is part of the query (Q77); each storage page is confirmed with one batch read
  * (Q78). Rows the confirm drops are skipped; a call examines at most 200 rows, so a page can be
  * short while `hasMoreItems` is true (A41). A scope and state pair that is empty by definition
- * (`isEmptyReviewListFilter`) returns an empty page without a query.
+ * (`ReviewListFilter.isEmpty()`) returns an empty page without a query.
  */
 export const ListReviewsUseCase = createAbstraction<IListReviewsUseCase>("ListReviewsUseCase");
 

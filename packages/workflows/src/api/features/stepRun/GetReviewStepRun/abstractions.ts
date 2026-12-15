@@ -28,7 +28,7 @@ export interface IGetReviewStepRunUseCase {
 /**
  * The background task of one attempt of an AI or automation step, as workflows shows it (R257,
  * D161). Internal (D132): no permission check; the app wrapper checks read access to the target
- * and `editor` or `reassign` (`canViewStepRunByPermission`). Only task ids of the step are read,
+ * and `editor` or `reassign` (`ReviewViewerPolicy.canViewStepRun`). Only task ids of the step are read,
  * `null` means the task record is gone, and only the fields of `ReviewStepRunInfo` leave.
  */
 export const GetReviewStepRunUseCase =

@@ -13,13 +13,7 @@ import type {
 import { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
-import { toEditorFields } from "./toEditorFields.js";
-import { describeEditorFieldValue, isEditorFieldValue } from "./isEditorFieldValue.js";
-import { toEntryValuesPatch } from "./toEntryValuesPatch.js";
-import {
-    GENERIC_VALIDATION_MESSAGE,
-    getModelSafeValidationMessage
-} from "./getModelSafeValidationMessage.js";
+import { CmsEntryEditorFields } from "./CmsEntryEditorFields.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
 /**
@@ -57,7 +51,7 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
             // Result, never a rejection (R87).
             return Result.ok({
                 title: getEntryTitle(target.model, target.entry),
-                fields: toEditorFields(target.model, target.entry.values)
+                fields: CmsEntryEditorFields.from(target.model, target.entry.values).list()
             });
         } catch (error) {
             this.logger.error(
@@ -90,7 +84,10 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
 
             // A Map, so a key such as "__proto__" is just an unknown path.
             const fields = new Map<string, ReviewTargetEditorField>();
-            for (const field of toEditorFields(target.model, target.entry.values)) {
+            for (const field of CmsEntryEditorFields.from(
+                target.model,
+                target.entry.values
+            ).list()) {
                 fields.set(field.path, field);
             }
             const problems: string[] = [];
@@ -100,9 +97,9 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                     problems.push(`Unknown field "${path}". Use the paths returned by readTarget.`);
                 } else if (!field.writable) {
                     problems.push(`The field "${path}" is read-only.`);
-                } else if (!isEditorFieldValue(field.type, params.values[path])) {
+                } else if (!CmsEntryEditorFields.isValue(field.type, params.values[path])) {
                     problems.push(
-                        `The field "${path}" expects ${describeEditorFieldValue(field.type)}.`
+                        `The field "${path}" expects ${CmsEntryEditorFields.describe(field.type)}.`
                     );
                 }
             }
@@ -110,7 +107,7 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                 return Result.fail(new ReviewTargetEditorError(problems.join(" ")));
             }
 
-            patch = toEntryValuesPatch(target.entry.values, params.values);
+            patch = CmsEntryEditorFields.toValuesPatch(target.entry.values, params.values);
         } catch (error) {
             this.logger.error(
                 { err: error, model: params.model, targetId: params.targetId },
@@ -128,7 +125,7 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                     const invalid: string[] = [];
                     for (const item of result.error.data ?? []) {
                         const itemPath: string[] = [...item.parents, item.fieldId];
-                        const safe = getModelSafeValidationMessage(
+                        const safe = CmsEntryEditorFields.safeValidationMessage(
                             target.model,
                             itemPath,
                             item.error
@@ -147,7 +144,7 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                             );
                         }
                         invalid.push(
-                            `${itemPath.join(".")}: ${safe ?? GENERIC_VALIDATION_MESSAGE}`
+                            `${itemPath.join(".")}: ${safe ?? CmsEntryEditorFields.GENERIC_VALIDATION_MESSAGE}`
                         );
                     }
                     return Result.fail(

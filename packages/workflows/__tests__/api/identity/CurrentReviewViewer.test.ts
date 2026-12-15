@@ -15,8 +15,7 @@ import {
     toSaveData
 } from "~tests/api/__helpers/fixtures.js";
 import { CurrentReviewViewer } from "~/api/features/identity/CurrentReviewViewer/index.js";
-import { getReviewViewerFlags } from "~/api/domain/review/getReviewViewerFlags.js";
-import { canCancelByPermission } from "~/api/domain/review/canCancelByPermission.js";
+import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 
 /** The default identity of `createCmsTestHandler`. */
 const DEFAULT_USER_ID = "id-12345678";
@@ -109,16 +108,19 @@ describe("CurrentReviewViewer", () => {
         });
         // No team: the key cannot start a pool step, but it can cancel the review it requested.
         const othersReview = toSaveData(createRequestedReview());
-        expect(getReviewViewerFlags(othersReview, current).canStart).toBe(false);
+        expect(
+            ReviewViewerPolicy.for(current).flagsFor(othersReview, current.teamIds).canStart
+        ).toBe(false);
         const ownReview = toSaveData(createRequestedReview({ requester: current.actor }));
-        expect(canCancelByPermission(ownReview, current)).toBe(true);
+        expect(ReviewViewerPolicy.for(current).canCancel(ownReview)).toBe(true);
     });
 
     it("feeds the viewer flags of a review", async () => {
         const { viewer } = await createViewerContext([{ name: "workflows.*" }]);
         const current = expectOk(await viewer.get());
 
-        const flags = getReviewViewerFlags(toSaveData(createRequestedReview()), current);
+        const review = toSaveData(createRequestedReview());
+        const flags = ReviewViewerPolicy.for(current).flagsFor(review, current.teamIds);
 
         expect(flags.canStart).toBe(true);
         expect(flags.canCancel).toBe(true);

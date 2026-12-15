@@ -1,7 +1,7 @@
 import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader } from "./WbPageTargetReader/index.js";
-import { toWbPageReviewTarget } from "./toWbPageReviewTarget.js";
+import { WbPageReviewTarget } from "./WbPageReviewTarget.js";
 
 /** Loads `wb.page` targets for `RequestReviewUseCase` (spec 9.3). */
 class WbPageReviewTargetLoaderImpl implements ReviewTargetLoader.Interface {
@@ -21,7 +21,7 @@ class WbPageReviewTargetLoaderImpl implements ReviewTargetLoader.Interface {
         if (!target || target.page.entryId !== params.targetId) {
             return null;
         }
-        return toWbPageReviewTarget(target);
+        return WbPageReviewTarget.fromTarget(target);
     }
 }
 

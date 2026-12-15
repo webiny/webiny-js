@@ -1,11 +1,10 @@
+import { RoutingCandidates } from "~/api/domain/routing/RoutingCandidates.js";
 import { Result } from "@webiny/feature/api";
 import { AssignmentRepository } from "~/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { WorkflowRepository } from "~/api/domain/workflow/abstractions/WorkflowRepository.js";
 import { RoutingDependencyError } from "~/api/domain/routing/errors.js";
 import { WorkflowModelParserService } from "~/api/features/model/WorkflowModelParserService/index.js";
-import { orderLeastLoaded } from "~/api/domain/routing/orderLeastLoaded.js";
-import { orderRoundRobin } from "~/api/domain/routing/orderRoundRobin.js";
 import { RoutingStrategyService as Abstraction } from "./abstractions.js";
 
 const WORKFLOW_PAGE_SIZE = 100;
@@ -55,7 +54,7 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
                 }
                 lastAssigneeId = latest.value.items[0]?.userId ?? null;
             }
-            return Result.ok(orderRoundRobin(params.candidates, lastAssigneeId));
+            return Result.ok(RoutingCandidates.orderRoundRobin(params.candidates, lastAssigneeId));
         }
 
         // Least loaded (D137): in-review reviews owned per candidate, in the review's app only,
@@ -150,7 +149,9 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
             }
         }
 
-        return Result.ok(orderLeastLoaded(params.candidates, loads, lastAssignedOn));
+        return Result.ok(
+            RoutingCandidates.orderLeastLoaded(params.candidates, loads, lastAssignedOn)
+        );
     }
 }
 

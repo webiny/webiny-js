@@ -1,3 +1,4 @@
+import { RoutingMembersQuery } from "~/api/domain/routing/RoutingMembersQuery.js";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
@@ -5,7 +6,6 @@ import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { MAX_USER_LIST_LIMIT } from "~/api/constants.js";
 import type { RoutingDependencyError } from "~/api/domain/routing/errors.js";
 import type { RoutingMember } from "~/api/domain/routing/types.js";
-import { toStepMembersParams } from "~/api/domain/routing/toStepMembersParams.js";
 import { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
 import { ReviewValidationError } from "~/api/domain/review/errors.js";
 import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluatorService/index.js";
@@ -28,7 +28,7 @@ class NotificationRecipientServiceImpl implements Abstraction.Interface {
         }
 
         // The same params `ListStepCandidatesUseCase` builds for a review's step (R120).
-        const membersParams = toStepMembersParams({ review, step, now });
+        const membersParams = RoutingMembersQuery.forStep({ review, step, now });
 
         // `listMembers` returns every member except the requester, with `exclusion` and
         // `canRead`, and filters nothing (R194). Its user lookup and its read checks (as the

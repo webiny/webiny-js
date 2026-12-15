@@ -1,12 +1,8 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationRecipients } from "~/api/domain/notifications/NotificationRecipients.js";
+import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { dropActor } from "~/api/domain/notifications/dropActor.js";
-import { getActorName } from "~/api/domain/notifications/getActorName.js";
-import { groupPoolRecipients } from "~/api/domain/notifications/groupPoolRecipients.js";
-import { joinTeamNames } from "~/api/domain/notifications/joinTeamNames.js";
-import { getErrorLogFields } from "~/api/features/notifications/shared/getErrorLogFields.js";
-import { buildAssignedMessage } from "~/api/domain/notifications/messages/buildAssignedMessage.js";
-import { buildPoolReachedMessage } from "~/api/domain/notifications/messages/buildPoolReachedMessage.js";
-import { getAssignmentReason } from "~/api/domain/notifications/messages/getAssignmentReason.js";
 import { ReviewStepReachedEventHandler } from "~/api/features/review/ReviewStepReacher/events.js";
 import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/abstractions.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
@@ -41,10 +37,9 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
             }
 
             if (fact.owner) {
-                const recipients = dropActor(
-                    [{ id: fact.owner.id, displayName: fact.owner.displayName }],
-                    fact.actor
-                );
+                const recipients = ReviewActor.from(fact.actor).withoutSelf([
+                    { id: fact.owner.id, displayName: fact.owner.displayName }
+                ]);
                 if (recipients.length === 0) {
                     return;
                 }
@@ -55,12 +50,12 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
                     deliveries: [
                         {
                             recipients,
-                            message: buildAssignedMessage({
+                            message: NotificationMessages.assigned({
                                 contentTitle: review.title,
                                 stepTitle: step.title,
-                                reason: getAssignmentReason(
+                                reason: NotificationMessages.assignmentReason(
                                     fact.assignment?.source,
-                                    getActorName(review.createdBy, step.title)
+                                    ReviewActor.from(review.createdBy).nameIn(step.title)
                                 ),
                                 reassignedBy: null
                             })
@@ -79,7 +74,7 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
                 // The recipient service wraps every lookup error: code and name only (R196).
                 this.logger.error(
                     {
-                        ...getErrorLogFields(pool.error),
+                        ...ErrorLogFields.from(pool.error),
                         reviewId: review.id,
                         stepId: step.id
                     },
@@ -87,7 +82,7 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
                 );
                 return;
             }
-            const recipients = dropActor(pool.value, fact.actor);
+            const recipients = ReviewActor.from(fact.actor).withoutSelf(pool.value);
             if (recipients.length === 0) {
                 return;
             }
@@ -106,17 +101,17 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
                 }
             } catch (error) {
                 this.logger.error(
-                    { ...getErrorLogFields(error), reviewId: review.id, stepId: step.id },
+                    { ...ErrorLogFields.from(error), reviewId: review.id, stepId: step.id },
                     "Could not look up the names of the step's teams."
                 );
             }
 
             // One message per distinct text (D158 follow-up): recipients are grouped by their
             // team set, and sets whose names read the same (unknown teams left out) share one.
-            const requester = getActorName(review.createdBy, step.title);
+            const requester = ReviewActor.from(review.createdBy).nameIn(step.title);
             const byNames = new Map<string, ReviewNotifierService.Delivery>();
-            for (const group of groupPoolRecipients(recipients)) {
-                const names = joinTeamNames(
+            for (const group of NotificationRecipients.groupPool(recipients)) {
+                const names = NotificationMessages.joinTeamNames(
                     group.teamIds.flatMap(teamId => {
                         const name = teamNames.get(teamId);
                         return name ? [name] : [];
@@ -132,7 +127,7 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
                 }
                 byNames.set(names, {
                     recipients: groupRecipients,
-                    message: buildPoolReachedMessage({
+                    message: NotificationMessages.poolReached({
                         contentTitle: review.title,
                         stepTitle: step.title,
                         requester,
@@ -148,7 +143,7 @@ class ReviewStepReachedNotificationsImpl implements ReviewStepReachedEventHandle
             });
         } catch (error) {
             this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, event: fact.type },
+                { ...ErrorLogFields.from(error), reviewId: review.id, event: fact.type },
                 "A workflow notification handler failed."
             );
         }

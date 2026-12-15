@@ -2,20 +2,12 @@ import { Result } from "@webiny/feature/api";
 import { DEFAULT_REVIEW_LIST_LIMIT, MAX_REVIEW_LIST_LIMIT } from "~/api/constants.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewValidationError } from "~/api/domain/review/errors.js";
-import {
-    matchesReviewList,
-    type ReviewListMatchParams
-} from "~/api/domain/review/matchesReviewList.js";
-import { matchesReviewReadFilter } from "~/api/domain/review/matchesReviewReadFilter.js";
+import { ReviewListQuery } from "~/api/domain/review/ReviewListQuery.js";
 import { ReviewListFilter } from "~/shared/review/ReviewListFilter.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
-import { createReviewTitleSortKey } from "~/api/features/review/shared/createReviewTitleSortKey.js";
-import { createReviewListWhere } from "./createReviewListWhere.js";
-import {
-    decodeReviewListCursor,
-    encodeReviewListCursor,
-    type ReviewListCursor
-} from "./reviewListCursor.js";
+import type { ReviewListMatchParams } from "~/api/domain/review/types.js";
+import { ReviewTitleSortKey } from "~/api/features/review/shared/ReviewTitleSortKey.js";
+import { ReviewListCursor } from "./ReviewListCursor.js";
 import { ReviewListLimits } from "./ReviewListLimits.js";
 import { ListReviewsUseCase as ListReviewsUseCaseAbstraction } from "./abstractions.js";
 
@@ -33,7 +25,7 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
         const sort = input.sort ?? ReviewListFilter.from(input.scope, state).defaultSort();
         let position: ReviewListCursor | null = null;
         if (input.after) {
-            position = decodeReviewListCursor(input.after);
+            position = ReviewListCursor.decode(input.after);
             if (!position) {
                 return Result.fail(new ReviewValidationError("The list cursor is invalid."));
             }
@@ -68,7 +60,8 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
             models,
             where: { ...where, state }
         };
-        const repositoryWhere = createReviewListWhere(match, readFilter);
+        const query = ReviewListQuery.from(match, readFilter);
+        const repositoryWhere = query.where();
         if (position) {
             // Resume at the cursor's value; the rows already examined at it are left out.
             switch (sort) {
@@ -125,28 +118,26 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
                     // page was confirmed but not examined, so it is listed again by the next call.
                     return Result.ok({
                         items,
-                        meta: { cursor: encodeReviewListCursor(position), hasMoreItems: true }
+                        meta: { cursor: position.encode(), hasMoreItems: true }
                     });
                 }
                 examined++;
                 // The listed row's own value keeps the cursor in the order the list is read in,
                 // even when the primary row is newer (R18). The title sort key is derived from the
                 // listed title, as the mapper stored it.
-                const value = byTitle ? createReviewTitleSortKey(row.title) : row.lastChangedOn;
+                const titleSortKey = ReviewTitleSortKey.from(row.title);
+                const value = byTitle ? titleSortKey.toString() : row.lastChangedOn;
                 if (position && position.value === value) {
-                    position = { sort, value, ids: [...position.ids, row.id] };
+                    position = ReviewListCursor.create(sort, value, [...position.ids, row.id]);
                 } else {
-                    position = { sort, value, ids: [row.id] };
+                    position = ReviewListCursor.create(sort, value, [row.id]);
                 }
 
                 const review = primaryById.get(row.id);
                 if (!review) {
                     continue;
                 }
-                if (
-                    !matchesReviewList(review, match) ||
-                    !matchesReviewReadFilter(review, readFilter)
-                ) {
+                if (!query.matches(review)) {
                     continue;
                 }
                 items.push(review);
@@ -162,7 +153,7 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
             if (position && (items.length >= limit || examined >= this.limits.maxScan)) {
                 return Result.ok({
                     items,
-                    meta: { cursor: encodeReviewListCursor(position), hasMoreItems: true }
+                    meta: { cursor: position.encode(), hasMoreItems: true }
                 });
             }
         }

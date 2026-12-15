@@ -14,7 +14,7 @@ import { BindableModel } from "~/api/domain/BindableModel.js";
 import { ListCmsEntryWorkflowsUseCase } from "../ListCmsEntryWorkflows/index.js";
 import type { CmsEntryWorkflowModelWorkflow } from "./abstractions.js";
 import { ListCmsEntryWorkflowModelsUseCase as UseCase } from "./abstractions.js";
-import { decodeModelListCursor, encodeModelListCursor } from "./modelListCursor.js";
+import { ModelListCursor } from "./ModelListCursor.js";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -50,7 +50,7 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "manage workflows" }));
         }
 
-        const cursor = input.after ? decodeModelListCursor(input.after) : { offset: 0 };
+        const cursor = input.after ? ModelListCursor.decode(input.after) : ModelListCursor.at(0);
         if (!cursor) {
             return Result.fail(new WorkflowValidationError("The model list cursor is not valid."));
         }
@@ -127,7 +127,7 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
                 };
             }),
             meta: {
-                cursor: hasMoreItems ? encodeModelListCursor({ offset: nextOffset }) : null,
+                cursor: hasMoreItems ? ModelListCursor.at(nextOffset).encode() : null,
                 hasMoreItems
             }
         });

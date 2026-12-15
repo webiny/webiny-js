@@ -1,5 +1,5 @@
+import { WorkflowAiToolName } from "~/api/domain/aiTools/WorkflowAiToolName.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { isWorkflowAiToolName } from "~/api/domain/aiTools/isWorkflowAiToolName.js";
 import { WorkflowAiTool } from "~/api/features/aiTools/WorkflowAiTool/abstractions.js";
 import { WorkflowAiToolRegistryService as Abstraction } from "./abstractions.js";
 
@@ -8,7 +8,7 @@ class WorkflowAiToolRegistryServiceImpl implements Abstraction.Interface {
 
     public constructor(tools: WorkflowAiTool.Interface[], logger: Logger.Interface) {
         for (const tool of tools) {
-            if (!isWorkflowAiToolName(tool.name)) {
+            if (!WorkflowAiToolName.isValid(tool.name)) {
                 logger.error(
                     {
                         toolName: tool.name,

@@ -1,3 +1,5 @@
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
@@ -7,8 +9,7 @@ import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { isCmsWorkflow } from "../shared/cmsWorkflows.js";
-import { createCmsWorkflowReadCheck } from "../shared/canReadCmsWorkflow.js";
+import { CmsWorkflowReadCheck } from "../shared/CmsWorkflowReadCheck.js";
 import { ListCmsEntryWorkflowsUseCase as UseCase } from "./abstractions.js";
 
 const PAGE_SIZE = 100;
@@ -44,7 +45,13 @@ class ListCmsEntryWorkflowsUseCaseImpl implements UseCase.Interface {
             if (page.isFail()) {
                 return Result.fail(page.error);
             }
-            workflows.push(...page.value.items.filter(isCmsWorkflow));
+            workflows.push(
+                ...page.value.items.filter(workflow =>
+                    WorkflowModels.from(workflow.models).isAppWorkflow(
+                        namespace => CmsNamespace.parse(namespace) !== null
+                    )
+                )
+            );
             after = page.value.meta.hasMoreItems ? page.value.meta.cursor : null;
             // Defensive: stop when the engine returns a cursor it returned before.
             if (after) {
@@ -56,7 +63,7 @@ class ListCmsEntryWorkflowsUseCaseImpl implements UseCase.Interface {
         } while (after);
 
         // Security: only the workflows the identity can read.
-        const canRead = createCmsWorkflowReadCheck({
+        const readCheck = CmsWorkflowReadCheck.from({
             permissions: this.permissions,
             getModel: this.getModel,
             accessControl: this.accessControl
@@ -67,7 +74,7 @@ class ListCmsEntryWorkflowsUseCaseImpl implements UseCase.Interface {
             canEdit = await this.permissions.canEdit();
             for (const workflow of workflows) {
                 // oxlint-disable-next-line no-await-in-loop -- model access is cached per model.
-                if (await canRead(workflow)) {
+                if (await readCheck.canRead(workflow)) {
                     readable.push(workflow);
                 }
             }

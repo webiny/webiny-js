@@ -17,7 +17,7 @@ export interface ListWebsiteBuilderPageReviewsInput {
     scope: ReviewListScope;
     /** Title words and the review state, on every scope (B2 design 1). */
     where?: ReviewListWhere | null;
-    /** Default per scope and state (`getDefaultReviewListSort`, D119). */
+    /** Default per scope and state (`ReviewListFilter.defaultSort()`, D119). */
     sort?: ReviewListSort | null;
     /** Default 20, at most 100 (R92). */
     limit?: number | null;

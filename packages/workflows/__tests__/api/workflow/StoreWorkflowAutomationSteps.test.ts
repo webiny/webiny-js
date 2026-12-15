@@ -1,3 +1,4 @@
+import { AutomationSettings } from "~/api/domain/automation/AutomationSettings.js";
 import { describe, expect, it } from "vitest";
 import zod from "zod";
 import type { Container } from "@webiny/feature/api";
@@ -6,7 +7,6 @@ import { StoreWorkflowUseCase } from "~/api/features/workflow/StoreWorkflow/inde
 import { GetWorkflowUseCase } from "~/api/features/workflow/GetWorkflow/index.js";
 import type { WorkflowStep } from "~/api/domain/workflow/types.js";
 import { AutomationDefinition } from "~/api/features/automation/AutomationDefinition/index.js";
-import { parseAutomationSettings } from "~/api/domain/automation/parseAutomationSettings.js";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { FakeListUsers } from "~tests/api/__helpers/FakeListUsers.js";
 import {
@@ -88,7 +88,7 @@ describe("StoreWorkflowUseCase: automation steps (D35, D37, R137)", () => {
         // A second save of the stored workflow validates the same value again, and every use
         // (reach, run) parses it again.
         const definition = new TransformAutomation();
-        const parsed = parseAutomationSettings(definition.settingsSchema, config.settings);
+        const parsed = AutomationSettings.parse(definition.settingsSchema, config.settings);
         expect(parsed.value).toEqual({ count: 5 });
         const again = await store(
             [

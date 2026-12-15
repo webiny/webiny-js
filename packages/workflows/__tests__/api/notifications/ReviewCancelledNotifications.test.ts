@@ -1,3 +1,4 @@
+import { ReviewActiveOnTrashError } from "~/api/domain/review/errors.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
@@ -10,10 +11,6 @@ import {
 import { NOW, otherReviewer, requester, reviewer } from "~tests/api/__helpers/fixtures.js";
 import type { ReviewCancelledFact } from "~/api/domain/review/facts.js";
 import type { Actor, ReviewData } from "~/api/domain/review/types.js";
-import {
-    REVIEW_CANCEL_REASON_CONTENT_DELETED,
-    REVIEW_CANCEL_REASON_CONTENT_TRASHED
-} from "~/api/domain/review/getDeleteCancelReason.js";
 import {
     ReviewCancelledEvent,
     type ReviewCancelledEventHandler
@@ -187,7 +184,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
 
         await handle(
             createNotificationReview(),
-            createFact({ reason: REVIEW_CANCEL_REASON_CONTENT_TRASHED })
+            createFact({ reason: ReviewActiveOnTrashError.CANCEL_REASON_TRASHED })
         );
 
         expect(notifier.calls[0].deliveries[0].message).toEqual({
@@ -206,7 +203,7 @@ describe("ReviewCancelledNotifications (R181, R183, R184, R189, D134)", () => {
 
         await handle(
             createNotificationReview(),
-            createFact({ reason: REVIEW_CANCEL_REASON_CONTENT_DELETED })
+            createFact({ reason: ReviewActiveOnTrashError.CANCEL_REASON_DELETED })
         );
 
         expect(notifier.calls[0].deliveries[0].message.body).toBe(

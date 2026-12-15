@@ -15,7 +15,6 @@ import { ReviewModelProvider } from "~/api/domain/review/abstractions/ReviewMode
 import { ReviewRepository as ReviewRepositoryAbstraction } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewNotFoundError, ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import type { ReviewData, ReviewListReadFilter } from "~/api/domain/review/types.js";
-import { toChunks } from "~/api/domain/toChunks.js";
 import { ReviewEntryMapper, type ReviewEntryValues } from "./ReviewEntryMapper.js";
 import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
@@ -184,7 +183,7 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
     async listReviewedModels(): Promise<Result<string[], ReviewPersistenceError>> {
         const model = await this.modelProvider.get();
         const result = await this.getUniqueFieldValues.execute(model, {
-            // Active reviews only: the review lists return nothing else (`createReviewListWhere`
+            // Active reviews only: the review lists return nothing else (`ReviewListQuery.where()`
             // sets `isActive: true`). The folder rules cover only these models, so if the lists
             // ever return inactive reviews, this set must include them too.
             where: { latest: true, values: { isActive: true } },
@@ -284,7 +283,7 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
         const targetIds = [...new Set(params.targetIds)];
         const reviews: ReviewData[] = [];
         // One query per chunk: a fixed number of queries for any number of targets.
-        for (const chunk of toChunks(targetIds, TARGET_IDS_PER_QUERY)) {
+        for (const chunk of ReviewRepositoryImpl.chunk(targetIds, TARGET_IDS_PER_QUERY)) {
             const values: CmsEntryListWhereValues = {
                 model: params.model,
                 targetId_in: chunk
@@ -502,7 +501,7 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
         const model = await this.modelProvider.get();
         // Deletes permanently (every revision); ids that are not found are skipped. The model is
         // private, so its access checks pass and the workflows hooks ignore its events.
-        for (const chunk of toChunks(uniqueIds, DELETE_MULTIPLE_LIMIT)) {
+        for (const chunk of ReviewRepositoryImpl.chunk(uniqueIds, DELETE_MULTIPLE_LIMIT)) {
             // oxlint-disable-next-line no-await-in-loop -- one delete-multiple call per chunk of the CMS limit.
             const result = await this.deleteMultipleEntries.execute(model, { entries: chunk });
             if (result.isFail()) {
@@ -510,6 +509,14 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
             }
         }
         return Result.ok();
+    }
+
+    private static chunk<T>(items: T[], size: number): T[][] {
+        const chunks: T[][] = [];
+        for (let index = 0; index < items.length; index += size) {
+            chunks.push(items.slice(index, index + size));
+        }
+        return chunks;
     }
 }
 

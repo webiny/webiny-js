@@ -28,7 +28,7 @@ export interface CancelReviewInput {
     reviewId: string;
     /**
      * Requester or `workflows.reassign`; the app wrapper checks target read access and
-     * `canCancelByPermission` (D132, D133).
+     * `ReviewViewerPolicy.canCancel` (D132, D133).
      */
     actor: Actor;
     /**

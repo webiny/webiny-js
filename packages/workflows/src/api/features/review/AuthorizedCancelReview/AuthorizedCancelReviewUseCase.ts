@@ -1,6 +1,6 @@
+import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { CancelReviewUseCase } from "~/api/features/review/CancelReview/index.js";
-import { canCancelByPermission } from "~/api/domain/review/canCancelByPermission.js";
 import { WorkflowsNotAuthorizedError } from "~/api/domain/permissions/errors.js";
 import { ReviewActionGuard } from "../ReviewActionGuard/index.js";
 import { AuthorizedCancelReviewUseCase as UseCase } from "./abstractions.js";
@@ -22,7 +22,7 @@ class AuthorizedCancelReviewUseCaseImpl implements UseCase.Interface {
 
         const { review, viewer } = authorized.value;
         // Permission only: the review's state is the engine's to report (1b R41).
-        if (!canCancelByPermission(review, viewer)) {
+        if (!ReviewViewerPolicy.for(viewer).canCancel(review)) {
             return Result.fail(
                 new WorkflowsNotAuthorizedError({
                     action: "cancel a review requested by someone else"

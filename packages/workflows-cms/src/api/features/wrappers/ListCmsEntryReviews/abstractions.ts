@@ -22,7 +22,7 @@ export interface ListCmsEntryReviewsInput {
     /** `all` is open to everyone: every review with `reassign`, else the viewer's own (B7). */
     scope: ReviewListScope;
     where?: ListCmsEntryReviewsWhere | null;
-    /** Default per scope and state (`getDefaultReviewListSort`, D119). */
+    /** Default per scope and state (`ReviewListFilter.defaultSort()`, D119). */
     sort?: ReviewListSort | null;
     /** Default 20, max 100 (R92). */
     limit?: number | null;

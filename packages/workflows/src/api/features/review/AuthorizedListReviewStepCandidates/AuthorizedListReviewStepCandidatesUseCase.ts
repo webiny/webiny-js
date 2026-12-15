@@ -1,7 +1,7 @@
+import { StepCandidates } from "~/api/domain/routing/StepCandidates.js";
+import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 import { Result } from "@webiny/feature/api";
 import { ListStepCandidatesUseCase } from "~/api/features/routing/ListStepCandidates/index.js";
-import { canReassignByPermission } from "~/api/domain/review/canReassignByPermission.js";
-import { redactStepCandidates } from "~/api/domain/routing/redactStepCandidates.js";
 import { WorkflowsNotAuthorizedError } from "~/api/domain/permissions/errors.js";
 import { ReviewActionGuard } from "../ReviewActionGuard/index.js";
 import { AuthorizedListReviewStepCandidatesUseCase as UseCase } from "./abstractions.js";
@@ -24,7 +24,7 @@ class AuthorizedListReviewStepCandidatesUseCaseImpl implements UseCase.Interface
         }
 
         const { viewer } = authorized.value;
-        if (!canReassignByPermission(viewer)) {
+        if (!ReviewViewerPolicy.for(viewer).canReassign()) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: ACTION }));
         }
 
@@ -37,7 +37,7 @@ class AuthorizedListReviewStepCandidatesUseCaseImpl implements UseCase.Interface
         }
         // This path requires `reassign`, so the call never clears a reason; kept so both candidate
         // lists share one redaction rule (R120).
-        return Result.ok(redactStepCandidates(candidates.value, viewer.permissions));
+        return Result.ok(StepCandidates.redact(candidates.value, viewer.permissions));
     }
 }
 

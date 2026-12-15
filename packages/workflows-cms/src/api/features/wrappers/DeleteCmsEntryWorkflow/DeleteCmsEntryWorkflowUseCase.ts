@@ -1,3 +1,5 @@
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
+import { WorkflowModels } from "@webiny/workflows/api/domain/workflow/WorkflowModels.js";
 import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
@@ -13,7 +15,6 @@ import { ReadableBlockingReviewsService } from "@webiny/workflows/api/features/w
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryDeniedFolders } from "~/api/features/target/CmsEntryDeniedFolders/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
-import { isCmsWorkflow } from "../shared/cmsWorkflows.js";
 import { DeleteCmsEntryWorkflowUseCase as UseCase } from "./abstractions.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
@@ -48,7 +49,11 @@ class DeleteCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
         if (existing.isFail()) {
             return Result.fail(existing.error);
         }
-        if (!isCmsWorkflow(existing.value)) {
+        if (
+            !WorkflowModels.from(existing.value.models).isAppWorkflow(
+                namespace => CmsNamespace.parse(namespace) !== null
+            )
+        ) {
             return Result.fail(new WorkflowNotFoundError({ id: input.id }));
         }
 

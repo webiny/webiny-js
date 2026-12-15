@@ -6,7 +6,8 @@ import {
     NOW,
     otherReviewer,
     requester,
-    reviewer
+    reviewer,
+    toSaveData
 } from "~tests/api/__helpers/fixtures.js";
 import {
     AUTOMATION_STEP_ID,
@@ -15,6 +16,7 @@ import {
     createPendingAutomationReview,
     createRunningAutomationReview
 } from "~tests/api/__helpers/stepRunReviews.js";
+import type { ReviewData } from "~/api/domain/review/types.js";
 import type { ReviewInvalidStateErrorData } from "~/shared/review/errors.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
@@ -600,5 +602,89 @@ describe("Review task ids (R151, R256)", () => {
         expect(review.getTaskIds()).toEqual(["task-1", "task-2"]);
         expect(review.getRunningTaskId()).toBe("task-2");
         expect(createRequestedReview().getTaskIds()).toEqual([]);
+    });
+});
+
+const STALE_TASK = { id: "task-1", createdById: requester.id };
+
+const createStaleRunData = (): ReviewData => {
+    return toSaveData(createRunningAutomationReview("task-1"));
+};
+
+describe("Review.staleStepRunReason (R144)", () => {
+    it("is null for the current step of an active review that carries the task id", () => {
+        expect(
+            Review.fromData(createStaleRunData()).staleStepRunReason(AUTOMATION_STEP_ID, STALE_TASK)
+        ).toBeNull();
+    });
+
+    it("is stale when the review is not active", () => {
+        const data = { ...createStaleRunData(), isActive: false };
+
+        expect(Review.fromData(data).staleStepRunReason(AUTOMATION_STEP_ID, STALE_TASK)).toBe(
+            "The review is not active."
+        );
+    });
+
+    it("is stale when the review is not in progress", () => {
+        const data: ReviewData = { ...createStaleRunData(), state: "rejected" };
+
+        expect(Review.fromData(data).staleStepRunReason(AUTOMATION_STEP_ID, STALE_TASK)).toBe(
+            "The review is not in progress."
+        );
+    });
+
+    it("is stale when another step is the current step", () => {
+        const data: ReviewData = { ...createStaleRunData(), currentStepId: "editorial" };
+
+        expect(Review.fromData(data).staleStepRunReason(AUTOMATION_STEP_ID, STALE_TASK)).toBe(
+            "The step is not the current step."
+        );
+    });
+
+    it("is stale when the step is not in review (failed, approved, pending)", () => {
+        for (const state of ["failed", "approved", "pending", "awaiting", "rejected"] as const) {
+            const data = createStaleRunData();
+            data.steps[0].state = state;
+
+            expect(Review.fromData(data).staleStepRunReason(AUTOMATION_STEP_ID, STALE_TASK)).toBe(
+                "The step is not in review."
+            );
+        }
+    });
+
+    it("is stale when the step names no step of the review", () => {
+        const data: ReviewData = { ...createStaleRunData(), currentStepId: "unknown" };
+
+        expect(Review.fromData(data).staleStepRunReason("unknown", STALE_TASK)).toBe(
+            "The step is not in review."
+        );
+    });
+
+    it("is stale for the task id of an earlier attempt", () => {
+        const data = createStaleRunData();
+        data.steps[0].taskId = "task-2";
+
+        expect(Review.fromData(data).staleStepRunReason(AUTOMATION_STEP_ID, STALE_TASK)).toBe(
+            "The step does not belong to this task."
+        );
+    });
+
+    it("is stale when the step has no task id yet", () => {
+        const data = createStaleRunData();
+        data.steps[0].taskId = null;
+
+        expect(Review.fromData(data).staleStepRunReason(AUTOMATION_STEP_ID, STALE_TASK)).toBe(
+            "The step does not belong to this task."
+        );
+    });
+
+    it("is stale when the task was not created by the requester", () => {
+        expect(
+            Review.fromData(createStaleRunData()).staleStepRunReason(AUTOMATION_STEP_ID, {
+                id: "task-1",
+                createdById: "user-someone-else"
+            })
+        ).toBe("The task was not created by the requester.");
     });
 });
