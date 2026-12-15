@@ -12,34 +12,41 @@ import {
 } from "./params.js";
 import { SupabaseHooks } from "./SupabaseHooks.js";
 import { SupabaseTenantStorage } from "./infra/SupabaseConfig.js";
+import { TenantStorageSupabaseStandalone } from "./standalone/TenantStorageSupabaseStandalone.js";
+import { isStandaloneHosting } from "./hosting.js";
 
 /**
  * An extra storage tenants can be placed on, in a Supabase database: a project of its own, or a
  * schema of its own in a project another storage uses (`schema`, default `webiny`). Only tenants
  * whose `settings.storage` names its `id` run on it; root and every other tenant stay on the default
  * storage, whichever it is: DynamoDB, DynamoDB + OpenSearch, `<Infra.AuroraPostgres />` or
- * `<Infra.Supabase />`. Webiny creates no database and needs no VPC for it.
+ * `<Infra.Supabase />` on AWS; SQLite, Postgres, PGlite or `<Infra.Supabase />` in a standalone
+ * project. Webiny creates no database and needs no VPC for it. The same component, with the same
+ * params, in AWS and standalone projects.
  *
  * It connects as `<Infra.Supabase />` does, with a role pair of its own: the API through the
  * transaction pooler as `<appRole>.<projectRef>`, the schema setup through the session pooler as
  * `<migratorRole>.<projectRef>`, both in `schema`. The deploy stores the two passwords in two
- * secrets of the storage's own; pass them from env vars without the `WEBINY_` prefix. Set the roles
- * and the schema up once, as `postgres`, with `@webiny/supabase/infra/supabase-roles.sql`.
+ * secrets of the storage's own; pass them from env vars without the `WEBINY_` prefix. A standalone
+ * server runs the storage's schema setup when it starts. Set the roles and the schema up once, as
+ * `postgres`, with `@webiny/supabase/infra/supabase-roles.sql`.
  *
  * Retire a storage (`retired`) before removing its declaration: the deploy refuses to go on when a
  * storage that wasn't retired disappears, as for every extra storage.
  *
  * What it renders, each piece in this package (see its DEVELOPMENT.md):
- * - `ExternalTenantStorage`: the storage for the deploy's shared parts (its id checked with every
- *   other storage's, the storages line, the removal guard, the API's entry with tenant storages and
- *   knex + pg in its bundles), and nothing in the core app;
- * - the package's deploy steps (`SupabaseHooks`), which handle every Supabase database of the
- *   config at once;
+ * - on AWS, `ExternalTenantStorage`: the storage for the deploy's shared parts (its id checked with
+ *   every other storage's, the storages line, the removal guard, the API's entry with tenant
+ *   storages and knex + pg in its bundles), and nothing in the core app; and the package's deploy
+ *   steps (`SupabaseHooks`), which handle every Supabase database of the config at once;
+ * - in a standalone project, `TenantStorageSupabaseStandalone`: `<Infra.TenantStorage.Postgres>` on
+ *   the transaction pooler, with its schema and the schema setup's own connection, and the same
+ *   refusal as the AWS deploy check before the server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage.
  */
 export const TenantStorageSupabase = defineExtension({
     type: SUPABASE_TENANT_STORAGE_EXTENSION_TYPE,
-    tags: { runtimeContext: "project", hosting: "aws" },
+    tags: { runtimeContext: "project", hosting: "all" },
     description:
         "Declare an extra storage tenants can be placed on: a Supabase database, through its shared pooler.",
     multiple: true,
@@ -48,17 +55,23 @@ export const TenantStorageSupabase = defineExtension({
         return (
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
-                <ExternalTenantStorage
-                    id={params.id}
-                    label={params.label}
-                    // Only when set: a property rendered with an undefined value becomes an empty
-                    // object in the config, which the schema refuses as `retired`.
-                    {...(params.retired !== undefined && { retired: params.retired })}
-                    family={SUPABASE_STORAGE_FAMILY}
-                    component={SUPABASE_TENANT_STORAGE_COMPONENT}
-                    envSize={SupabaseTenantStorage.fromParams(params).estimateEntrySize()}
-                />
-                <SupabaseHooks />
+                {isStandaloneHosting() ? (
+                    <TenantStorageSupabaseStandalone {...params} />
+                ) : (
+                    <>
+                        <ExternalTenantStorage
+                            id={params.id}
+                            label={params.label}
+                            // Only when set: a property rendered with an undefined value becomes an
+                            // empty object in the config, which the schema refuses as `retired`.
+                            {...(params.retired !== undefined && { retired: params.retired })}
+                            family={SUPABASE_STORAGE_FAMILY}
+                            component={SUPABASE_TENANT_STORAGE_COMPONENT}
+                            envSize={SupabaseTenantStorage.fromParams(params).estimateEntrySize()}
+                        />
+                        <SupabaseHooks />
+                    </>
+                )}
                 <HeadlessCmsPg />
                 <AcoPg />
             </>

@@ -11,8 +11,9 @@ import type { IUi } from "@webiny/mcp";
 import { SetupBaseWebinyProject } from "./CreateWebinyProject/projects/base/SetupBaseWebinyProject.js";
 import { SetupAwsWebinyProject } from "./CreateWebinyProject/projects/aws/SetupAwsWebinyProject.js";
 import { AwsStorage } from "./CreateWebinyProject/projects/aws/AwsStorage.js";
-import { supabaseNextSteps } from "./CreateWebinyProject/projects/aws/supabaseNextSteps.js";
+import { supabaseNextSteps } from "./CreateWebinyProject/projects/supabaseNextSteps.js";
 import { SetupStandaloneWebinyProject } from "./CreateWebinyProject/projects/standalone/SetupStandaloneWebinyProject.js";
+import type { StorageOps as StandaloneStorageOps } from "./CreateWebinyProject/projects/standalone/types.js";
 import {
     runHostingTypePrompt,
     type HostingType
@@ -100,6 +101,7 @@ export class CreateWebinyProject {
         // AI agent selected during the hosting-type prompt (used for MCP setup + final messages).
         let aiAgent: string = "other";
         let awsStorage: AwsStorage | undefined;
+        let standaloneStorage: StandaloneStorageOps | undefined;
 
         // Hosting type. Resolved interactively below, or taken from `--hosting-type` in non-interactive
         // mode (defaults to "aws").
@@ -159,6 +161,7 @@ export class CreateWebinyProject {
                 const setupStandaloneWebinyProject = new SetupStandaloneWebinyProject();
                 const standaloneProjectParams = await setupStandaloneWebinyProject.execute(cliArgs);
                 aiAgent = standaloneProjectParams.aiAgent;
+                standaloneStorage = standaloneProjectParams.storageOps;
             } else {
                 const setupAwsWebinyProject = new SetupAwsWebinyProject();
                 const awsProjectParams = await setupAwsWebinyProject.execute(cliArgs);
@@ -258,12 +261,20 @@ export class CreateWebinyProject {
                 await configureMcp({ instructions: true });
             }
 
+            // Supabase: the database is the user's own, so the server can't start until it's set up.
+            const start =
+                standaloneStorage === "supabase"
+                    ? [supabaseNextSteps(projectName, "standalone").join("\n"), ""]
+                    : [
+                          `First, enter the project directory: ${green(`cd ${projectName}`)}`,
+                          "",
+                          `Then start Webiny locally: ${green("yarn dev")}`,
+                          ""
+                      ];
+
             console.log(
                 [
-                    `First, enter the project directory: ${green(`cd ${projectName}`)}`,
-                    "",
-                    `Then start Webiny locally: ${green("yarn dev")}`,
-                    "",
+                    ...start,
                     `To see all of the available CLI commands, run ${green(
                         "yarn webiny --help"
                     )} in your ${green(projectName)} directory.`,
@@ -284,7 +295,7 @@ export class CreateWebinyProject {
         if (awsStorage?.isSupabase()) {
             console.log(`🎉 Your new Webiny project ${green(projectName)} has been created!`);
             console.log();
-            console.log(supabaseNextSteps(projectName).join("\n"));
+            console.log(supabaseNextSteps(projectName, "aws").join("\n"));
             console.log();
 
             if (aiAgent === "other") {

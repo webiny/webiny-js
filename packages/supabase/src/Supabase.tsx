@@ -13,12 +13,7 @@ import {
 } from "./params.js";
 import { SupabaseHooks } from "./SupabaseHooks.js";
 import { SupabaseStandalone } from "./standalone/SupabaseStandalone.js";
-
-/*
- * The project's hosting type, as the `webiny` bins set it. Unset (a config rendered outside the CLI):
- * AWS, which `<Infra.Supabase />` was first built for.
- */
-const isStandaloneHosting = () => process.env.WEBINY_HOSTING_TYPE === "standalone";
+import { isStandaloneHosting } from "./hosting.js";
 
 /**
  * Postgres in a Supabase project: the API, with the Postgres CMS storage and the ACO folder catalog,
@@ -52,7 +47,8 @@ const isStandaloneHosting = () => process.env.WEBINY_HOSTING_TYPE === "standalon
  *   connection, and the schema setup's own role and connection), Supabase's root CA into the api
  *   bundles, and the same CA for `webiny watch api`;
  * - in a standalone project, `SupabaseStandalone`: `<Infra.Postgres>` with the transaction pooler's
- *   connection, and the schema setup's own;
+ *   connection, the schema setup's own, and the same refusal as the AWS deploy check before the
+ *   server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.AuroraPostgres />` does.
  */
 export const Supabase = defineExtension({

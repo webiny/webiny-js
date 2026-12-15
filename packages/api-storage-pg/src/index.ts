@@ -11,6 +11,7 @@ export { readPgConnectionEnv, DEFAULT_PG_RETRY_MS } from "./readPgConnectionEnv.
 export { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 export type { PgConnectionEnv } from "./readPgConnectionEnv.js";
 export { PgSchema } from "./PgSchema.js";
+export { assertSetupSchema } from "./assertSetupSchema.js";
 export {
     createPgTenantStorages,
     readTenantStoragesEnv,

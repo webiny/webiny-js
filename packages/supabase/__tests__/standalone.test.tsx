@@ -9,18 +9,29 @@ import type {
 import type { IHydratedProjectConfig } from "@webiny/project/abstractions/models/index.js";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
-import { ApiBeforeWatch, ApiAfterBuild } from "@webiny/project/extensions/index.js";
+import { ApiBeforeBuild, ApiBeforeWatch, ApiAfterBuild } from "@webiny/project/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/Postgres.js";
+import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/TenantStoragePostgres.js";
 import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/ExternalPostgres.js";
+import { ExternalTenantStorage } from "@webiny/project-extensions-aws/extensions/ExternalTenantStorage.js";
 import { ApiPulumi } from "@webiny/project-extensions-aws/extensions/ApiPulumi.js";
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/extensions/hooks/CoreBeforeDeploy.js";
 import { getStandaloneDatabase } from "@webiny/project-standalone/deploy/getStandaloneDbDriver.js";
-import { readPgConnectionEnv, readPgSchemaSetupEnv } from "@webiny/api-storage-pg";
+import { toTenantStoragesEnv } from "@webiny/project-standalone/deploy/tenantStoragesEnv.js";
+import {
+    createPgTenantStorages,
+    readPgConnectionEnv,
+    readPgSchemaSetupEnv,
+    TENANT_STORAGES_ENV
+} from "@webiny/api-storage-pg";
+import knexLib from "knex";
 import { Supabase } from "~/Supabase.js";
 import { TenantStorageSupabase } from "~/TenantStorageSupabase.js";
 import supabaseDefinitions from "~/definitions.js";
 import { SUPABASE_EXTENSION_TYPE } from "~/params.js";
 import { SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
+import { ValidateSupabaseBeforeApiWatchImpl } from "~/standalone/ValidateSupabaseBeforeApiWatch.js";
+import { ValidateSupabaseBeforeApiBuildImpl } from "~/standalone/ValidateSupabaseBeforeApiBuild.js";
 import { useHostingType } from "./helpers/renderAwsConfig.js";
 
 /**
@@ -68,7 +79,10 @@ const serverEnv = (config: Record<string, any>): Record<string, string> => {
 const toStandaloneProjectConfig = (config: Record<string, any>) => {
     const known = new Set([
         Postgres.def.type,
+        TenantStoragePostgres.def.type,
         EnvVar.def.type,
+        ApiBeforeWatch.def.type,
+        ApiBeforeBuild.def.type,
         ...supabaseDefinitions.map(def => def.type)
     ]);
     const hydrated: Record<string, unknown> = {};
@@ -83,6 +97,19 @@ const toStandaloneProjectConfig = (config: Record<string, any>) => {
     return ProjectConfigModel.create(hydrated as IHydratedProjectConfig, { undefinedTypes });
 };
 
+/* The files the config's api watch and build hooks load, by name. */
+const hookFiles = (config: Record<string, any>): string[] => {
+    return [ApiBeforeWatch.def.type, ApiBeforeBuild.def.type]
+        .flatMap(type => asArray(config[type]))
+        .map((hook: { src: string }) => hook.src.split("/").slice(-2).join("/"))
+        .sort();
+};
+
+const STANDALONE_HOOK_FILES = [
+    "standalone/ValidateSupabaseBeforeApiBuild.js",
+    "standalone/ValidateSupabaseBeforeApiWatch.js"
+];
+
 describe("<Infra.Supabase /> in a standalone project", () => {
     let restoreHostingType: () => void;
 
@@ -96,8 +123,7 @@ describe("<Infra.Supabase /> in a standalone project", () => {
 
     it("is one component for both hostings, with the same params", () => {
         expect(Supabase.def.tags.hosting).toBe("all");
-        // Tenant storages on Supabase stay AWS-only for now.
-        expect(TenantStorageSupabase.def.tags.hosting).toBe("aws");
+        expect(TenantStorageSupabase.def.tags.hosting).toBe("all");
     });
 
     it("renders <Infra.Postgres> on the transaction pooler as the app role, with Supabase's CA", async () => {
@@ -115,18 +141,18 @@ describe("<Infra.Supabase /> in a standalone project", () => {
         expect(fs.existsSync(SUPABASE_CA_SOURCE)).toBe(true);
     });
 
-    it("renders none of the AWS deploy steps", async () => {
+    it("renders none of the AWS deploy steps, only its own standalone checks", async () => {
         const config = await renderStandaloneConfig(<Supabase {...PARAMS} />);
 
         for (const type of [
             ExternalPostgres.def.type,
             ApiPulumi.def.type,
             CoreBeforeDeploy.def.type,
-            ApiAfterBuild.def.type,
-            ApiBeforeWatch.def.type
+            ApiAfterBuild.def.type
         ]) {
             expect(config[type]).toBeUndefined();
         }
+        expect(hookFiles(config)).toEqual(STANDALONE_HOOK_FILES);
     });
 
     it("makes the server build on the Postgres storage", async () => {
@@ -201,6 +227,200 @@ describe("<Infra.Supabase /> in a standalone project", () => {
                 user: `webiny_s1_migrator.${REF}`,
                 options: "-c search_path=webiny_s1"
             }
+        });
+    });
+});
+
+const S1_PARAMS = {
+    ...PARAMS,
+    id: "s1",
+    label: "Supabase S1",
+    schema: "webiny_s1",
+    appRole: "webiny_s1_app",
+    migratorRole: "webiny_s1_migrator"
+};
+
+describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
+    let restoreHostingType: () => void;
+
+    beforeEach(() => {
+        restoreHostingType = useHostingType("standalone");
+    });
+
+    afterEach(() => {
+        restoreHostingType();
+    });
+
+    /* The storage's entry in `WEBINY_TENANT_STORAGES`, as `webiny watch` / `serve` set it. */
+    const storageEntry = async (config: Record<string, any>) => {
+        const database = await getStandaloneDatabase({
+            execute: async () => toStandaloneProjectConfig(config)
+        } as unknown as GetProjectConfigService.Interface);
+        return { database, env: toTenantStoragesEnv(database.tenantStorages) };
+    };
+
+    it("renders <Infra.TenantStorage.Postgres> on the transaction pooler as its app role, with Supabase's CA, its schema and the migrator's setup connection", async () => {
+        const config = await renderStandaloneConfig(
+            <>
+                <Supabase {...PARAMS} />
+                <TenantStorageSupabase {...S1_PARAMS} />
+            </>
+        );
+
+        expect(config[TenantStoragePostgres.def.type]).toEqual([
+            {
+                id: "s1",
+                label: "Supabase S1",
+                host: POOLER,
+                port: 6543,
+                user: `webiny_s1_app.${REF}`,
+                password: APP_PASSWORD,
+                database: "postgres",
+                ssl: { ca: SUPABASE_CA_SOURCE },
+                schema: "webiny_s1",
+                setup: {
+                    port: 5432,
+                    user: `webiny_s1_migrator.${REF}`,
+                    password: MIGRATOR_PASSWORD
+                }
+            }
+        ]);
+    });
+
+    it("passes `retired` on only when it's set", async () => {
+        const config = await renderStandaloneConfig(
+            <>
+                <TenantStorageSupabase {...S1_PARAMS} />
+                <TenantStorageSupabase
+                    {...S1_PARAMS}
+                    id="s2"
+                    schema="webiny_s2"
+                    appRole="webiny_s2_app"
+                    migratorRole="webiny_s2_migrator"
+                    retired
+                />
+            </>
+        );
+
+        const [s1, s2] = config[TenantStoragePostgres.def.type];
+        expect("retired" in s1).toBe(false);
+        expect(s2.retired).toBe(true);
+    });
+
+    it("renders none of the AWS deploy steps, only its own standalone checks", async () => {
+        const config = await renderStandaloneConfig(<TenantStorageSupabase {...S1_PARAMS} />);
+
+        for (const type of [
+            ExternalTenantStorage.def.type,
+            ApiPulumi.def.type,
+            CoreBeforeDeploy.def.type,
+            ApiAfterBuild.def.type
+        ]) {
+            expect(config[type]).toBeUndefined();
+        }
+        expect(hookFiles(config)).toEqual(STANDALONE_HOOK_FILES);
+    });
+
+    it("gives tenants on the storage the transaction pooler as its app role, and its schema setup the session pooler as its migrator, in its schema", async () => {
+        const config = await renderStandaloneConfig(
+            <>
+                <Supabase {...PARAMS} />
+                <TenantStorageSupabase {...S1_PARAMS} />
+            </>
+        );
+        const { database, env } = await storageEntry(config);
+        expect(database).toMatchObject({ driver: "postgres" });
+        expect(database.tenantStorages.map(storage => storage.id)).toEqual(["s1"]);
+
+        // What the API builds from the entry: the storage's connection when it starts, and the
+        // setup's own when its schema setup runs.
+        const opened: Record<string, string>[] = [];
+        const [storage] = createPgTenantStorages({
+            ids: ["s1"],
+            env: { [TENANT_STORAGES_ENV]: env },
+            connect: settings => {
+                opened.push(settings);
+                return knexLib({ client: "pg", connection: {} });
+            }
+        });
+        expect(storage.id).toBe("s1");
+        await storage.knex.destroy();
+
+        const [entry] = JSON.parse(env);
+        const ca = fs.readFileSync(SUPABASE_CA_SOURCE, "utf8");
+        const apiConnection = readPgConnectionEnv(opened[0]).connection;
+        expect(apiConnection).toMatchObject({
+            host: POOLER,
+            port: 6543,
+            user: `webiny_s1_app.${REF}`,
+            password: APP_PASSWORD,
+            options: "-c search_path=webiny_s1"
+        });
+        expect(apiConnection.ssl).toEqual({ ca });
+        const setupConnection = readPgConnectionEnv(
+            readPgSchemaSetupEnv(entry.connection)
+        ).connection;
+        expect(setupConnection).toMatchObject({
+            host: POOLER,
+            port: 5432,
+            user: `webiny_s1_migrator.${REF}`,
+            password: MIGRATOR_PASSWORD,
+            options: "-c search_path=webiny_s1"
+        });
+        expect(setupConnection.ssl).toEqual({ ca });
+    });
+
+    describe("before the server is watched or built", () => {
+        const check = async (children: React.ReactNode) => {
+            const config = await renderStandaloneConfig(children);
+            const projectConfig = toStandaloneProjectConfig(config);
+            const getProjectConfigService = {
+                execute: async () => projectConfig
+            } as unknown as GetProjectConfigService.Interface;
+            const hooks = [
+                new ValidateSupabaseBeforeApiWatchImpl(getProjectConfigService),
+                new ValidateSupabaseBeforeApiBuildImpl(getProjectConfigService)
+            ];
+            return Promise.all(hooks.map(hook => hook.execute({} as never)));
+        };
+
+        it("accepts a default and a storage in schemas of their own, with role pairs of their own", async () => {
+            await expect(
+                check(
+                    <>
+                        <Supabase {...PARAMS} />
+                        <TenantStorageSupabase {...S1_PARAMS} />
+                    </>
+                )
+            ).resolves.toBeDefined();
+        });
+
+        it("refuses two storages in one schema of the project", async () => {
+            await expect(
+                check(
+                    <>
+                        <Supabase {...PARAMS} />
+                        <TenantStorageSupabase {...S1_PARAMS} schema="webiny" />
+                    </>
+                )
+            ).rejects.toThrow(
+                '<Infra.Supabase /> and <Infra.TenantStorage.Supabase> "s1" both use the schema "webiny"'
+            );
+        });
+
+        it("refuses one role pair for two schemas", async () => {
+            await expect(
+                check(
+                    <>
+                        <Supabase {...PARAMS} />
+                        <TenantStorageSupabase
+                            {...S1_PARAMS}
+                            appRole="webiny_app"
+                            migratorRole="webiny_migrator"
+                        />
+                    </>
+                )
+            ).rejects.toThrow('both use the role "webiny_app"');
         });
     });
 });

@@ -7,7 +7,7 @@ import {
     SUPABASE_ENV_VARS,
     SUPABASE_ROLES_SQL,
     supabaseNextSteps
-} from "~/features/CreateWebinyProject/projects/aws/supabaseNextSteps.js";
+} from "~/features/CreateWebinyProject/projects/supabaseNextSteps.js";
 import type { CliParams } from "~/types.js";
 
 // The Postgres handlers the project's api entry imports. Only `pg` projects install them.
@@ -123,7 +123,7 @@ describe("SetupAwsWebinyProject", () => {
     });
 
     it("tells a Supabase project to set up its database before the first deploy", () => {
-        const steps = supabaseNextSteps("my-project").join("\n");
+        const steps = supabaseNextSteps("my-project", "aws").join("\n");
 
         expect(steps).toContain(SUPABASE_ROLES_SQL);
         for (const [name] of SUPABASE_ENV_VARS) {

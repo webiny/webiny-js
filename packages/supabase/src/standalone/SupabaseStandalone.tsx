@@ -5,6 +5,7 @@ import { Postgres } from "@webiny/project-extensions-standalone/extensions/Postg
 import { SUPABASE_TRANSACTION_POOLER_PORT, type SupabaseParams } from "~/params.js";
 import { SupabaseConfig } from "~/infra/SupabaseConfig.js";
 import { SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
+import { SupabaseStandaloneHooks } from "./SupabaseStandaloneHooks.js";
 
 /**
  * `<Infra.Supabase />` in a standalone project (`webiny-standalone watch`, `serve`, `build`): the
@@ -18,7 +19,8 @@ import { SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
  *
  * The passwords go into the server's env, as `<Infra.Postgres>`'s does: there are no secrets to read
  * them from. It renders `<Infra.Postgres>`, so the server builds on the Postgres storage, as it does
- * for any Postgres.
+ * for any Postgres. The default storage's schema setup checks the schema (`WEBINY_PG_SCHEMA`) exists
+ * and is the one its session creates tables in before it creates anything.
  */
 export const SupabaseStandalone = (params: SupabaseParams) => {
     const database = SupabaseConfig.fromParams(params);
@@ -35,6 +37,7 @@ export const SupabaseStandalone = (params: SupabaseParams) => {
             {Object.entries(database.toStandaloneEnv()).map(([varName, value]) => (
                 <EnvVar key={varName} varName={varName} value={value} />
             ))}
+            <SupabaseStandaloneHooks />
         </>
     );
 };
