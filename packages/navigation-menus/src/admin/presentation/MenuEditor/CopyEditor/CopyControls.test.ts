@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
+import type { CopyLineVm } from "~/admin/presentation/LanguageCopies/abstractions.js";
 import { CopyControls } from "./CopyControls.js";
 import type { CopyControlsInput } from "./CopyControls.js";
 

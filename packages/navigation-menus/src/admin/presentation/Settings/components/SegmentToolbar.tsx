@@ -3,7 +3,7 @@ import { Icon } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
-import type { SegmentFilter } from "../SegmentFilter.js";
+import type { SegmentFilter } from "~/admin/presentation/Settings/SegmentFilter.js";
 
 interface FilterItem {
     label: string;

@@ -5,9 +5,9 @@ import { Button } from "@webiny/admin-ui";
 import { Checkbox } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { MoveInCopyDialogState } from "../abstractions.js";
-import { MoveInCopyDialogText } from "../MoveInCopyDialogText.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MoveInCopyDialogState } from "~/admin/presentation/MenuEditor/abstractions.js";
+import { MoveInCopyDialogText } from "~/admin/presentation/MenuEditor/MoveInCopyDialogText.js";
 
 const DONT_ASK_TEXT = "Don't ask again in this menu";
 const MOVE_TEXT = "Move anyway";

@@ -4,11 +4,11 @@ import { Icon } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
-import { ListLimitReachedText } from "../AddNodeDialog/ListLimitReachedText.js";
-import type { AddNodeDialogState } from "../abstractions.js";
-import type { EditorNodeType } from "../abstractions.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { ListLimitReachedText } from "~/admin/presentation/MenuEditor/AddNodeDialog/ListLimitReachedText.js";
+import type { AddNodeDialogState } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { EditorNodeType } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 
 const TURNED_OFF_TEXT = "Turned off";
 

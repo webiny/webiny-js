@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { StatusTag } from "../../statusTag.js";
-import type { EditorHost } from "../EditorHost.js";
+import type { StatusTag } from "~/admin/presentation/statusTag.js";
+import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
 
 /** What the drawer offers on a row: publish the latest, roll back to an older revision that was live. */
 export type RevisionPublishAction = "publish" | "rollback";

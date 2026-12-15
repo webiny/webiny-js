@@ -1,9 +1,9 @@
 import React from "react";
 import { Button } from "@webiny/admin-ui";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
-import type { SettingRowVm } from "../SettingRowVm.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
 import { SettingSourceChain } from "./SettingSourceChain.js";
-import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
+import type { OpenSettingsLevel } from "~/admin/presentation/Settings/OpenSettingsLevel.js";
 
 export interface InheritedSettingNoteProps {
     row: SettingRowVm;

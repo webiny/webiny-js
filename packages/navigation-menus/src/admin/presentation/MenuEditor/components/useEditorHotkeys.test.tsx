@@ -8,7 +8,7 @@ import { vi } from "vitest";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { render } from "@testing-library/react";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { useEditorHotkeys } from "./useEditorHotkeys.js";
 
 interface IPresenterOptions {

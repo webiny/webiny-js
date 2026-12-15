@@ -3,8 +3,8 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
+import { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
 
 export interface CopySyncControlsProps {
     presenter: CopyEditorPresenter.Interface;

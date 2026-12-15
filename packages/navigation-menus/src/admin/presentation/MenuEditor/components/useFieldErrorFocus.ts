@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 import { useCallback } from "react";
 import { useEffect } from "react";
 import { useLayoutEffect } from "react";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { FieldErrorFocus } from "./FieldErrorFocus.js";
 
 // The DOM changes after which an open request is tried again: a field rendered or enabled.

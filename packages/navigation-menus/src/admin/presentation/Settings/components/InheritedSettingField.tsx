@@ -7,9 +7,9 @@ import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
-import type { SettingRowVm } from "../SettingRowVm.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
 import { InheritedSettingNote } from "./InheritedSettingNote.js";
-import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
+import type { OpenSettingsLevel } from "~/admin/presentation/Settings/OpenSettingsLevel.js";
 
 const INPUT_SELECTOR = "input,textarea,[role=combobox]";
 

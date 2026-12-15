@@ -47,7 +47,7 @@ import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCop
 import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
 import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
-import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
+import { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";

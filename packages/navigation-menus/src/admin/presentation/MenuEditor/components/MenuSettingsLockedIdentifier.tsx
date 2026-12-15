@@ -2,8 +2,8 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
+import type { MenuSettingsPresenter } from "~/admin/presentation/MenuEditor/MenuSettings/abstractions.js";
 
 const IDENTIFIER_LABEL = "Identifier";
 const LOCKED_NOTE =

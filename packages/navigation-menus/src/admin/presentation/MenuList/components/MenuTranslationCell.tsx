@@ -3,7 +3,7 @@ import { ProgressBar } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as CheckIcon } from "@webiny/icons/check.svg";
-import type { MenuListRow } from "../abstractions.js";
+import type { MenuListRow } from "~/admin/presentation/MenuList/abstractions.js";
 import { ContextTranslation } from "./ContextTranslation.js";
 
 export interface MenuTranslationCellProps {

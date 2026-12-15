@@ -7,7 +7,7 @@ import { Heading } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { SimpleForm } from "@webiny/app-admin/components/SimpleForm/index.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { HeaderActions } from "./HeaderActions.js";
 import { ListPreviewWidget } from "./ListPreviewWidget.js";
 import { NodeFormFields } from "./NodeFormFields.js";

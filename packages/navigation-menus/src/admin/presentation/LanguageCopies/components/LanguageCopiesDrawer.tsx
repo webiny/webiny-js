@@ -6,9 +6,9 @@ import { Drawer } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
-import type { LanguageCopiesPresenter } from "../abstractions.js";
-import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
-import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
+import type { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/abstractions.js";
+import { OptionalDisabledReason } from "~/admin/presentation/components/OptionalDisabledReason.js";
+import { DetachCopyDialog } from "~/admin/presentation/Lifecycle/components/DetachCopyDialog.js";
 import { CopyLineItem } from "./CopyLineItem.js";
 import { CreateCopyDialog } from "./CreateCopyDialog.js";
 

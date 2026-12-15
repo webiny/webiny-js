@@ -20,9 +20,9 @@ import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type { BuildStatusStartInput } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatusPresenter.js";
 import { BuildStatusState } from "./BuildStatusState.js";
-import type { EditorHost } from "../EditorHost.js";
+import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
 import type { NotBuiltMember } from "~/admin/domain/NotBuiltReason.js";
-import type { EditorNotifier } from "../EditorNotifier.js";
+import type { EditorNotifier } from "~/admin/presentation/MenuEditor/EditorNotifier.js";
 
 interface IDeferred<T> {
     promise: Promise<T>;

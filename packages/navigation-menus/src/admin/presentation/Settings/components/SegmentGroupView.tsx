@@ -1,7 +1,7 @@
 import React from "react";
 import { Alert } from "@webiny/admin-ui";
-import type { SettingRowVm } from "../SettingRowVm.js";
-import type { SettingsSectionVm } from "../SettingsSectionVm.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
+import type { SettingsSectionVm } from "~/admin/presentation/Settings/SettingsSectionVm.js";
 
 export interface SegmentGroupViewProps {
     group: SettingsSectionVm["segmentGroups"][number];

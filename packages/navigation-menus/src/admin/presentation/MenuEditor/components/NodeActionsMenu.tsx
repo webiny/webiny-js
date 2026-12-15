@@ -5,8 +5,8 @@ import { IconButton } from "@webiny/admin-ui";
 import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { MoveDirection } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MoveDirection } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { ItemWithReason } from "./ItemWithReason.js";
 
 export interface NodeActionsMenuProps {

@@ -2,7 +2,7 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
 
 const MARK_TRANSLATED_TEXT = "Mark as translated";
 const MARK_REVIEWED_TEXT = "Mark as reviewed";

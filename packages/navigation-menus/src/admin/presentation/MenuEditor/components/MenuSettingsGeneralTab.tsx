@@ -1,7 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Input } from "@webiny/admin-ui";
-import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
+import type { MenuSettingsPresenter } from "~/admin/presentation/MenuEditor/MenuSettings/abstractions.js";
 import { MenuSettingsEditableIdentifier } from "./MenuSettingsEditableIdentifier.js";
 import { MenuSettingsLockedIdentifier } from "./MenuSettingsLockedIdentifier.js";
 

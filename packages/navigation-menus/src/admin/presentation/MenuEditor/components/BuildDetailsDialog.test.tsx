@@ -11,8 +11,8 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { BuildStatusVm } from "../BuildStatus/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { BuildStatusVm } from "~/admin/presentation/MenuEditor/BuildStatus/abstractions.js";
 import { BuildDetailsDialog } from "./BuildDetailsDialog.js";
 
 // No SVG transform in the test runner.

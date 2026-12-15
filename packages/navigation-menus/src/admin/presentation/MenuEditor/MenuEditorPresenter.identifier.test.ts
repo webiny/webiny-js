@@ -46,8 +46,8 @@ import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFa
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
 import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
-import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
-import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/LanguageCopiesPresenter.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import type { EditorNotifier } from "./EditorNotifier.js";

@@ -1,4 +1,4 @@
-import type { FlaggedPositionVm } from "../CopyEditor/abstractions.js";
+import type { FlaggedPositionVm } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
 
 /** The node form's walk text: "Node 2 of 5 flagged", "5 flagged" or "" without flagged nodes. */
 export class FlaggedText {

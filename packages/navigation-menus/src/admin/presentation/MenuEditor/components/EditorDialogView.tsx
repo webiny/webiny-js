@@ -1,6 +1,6 @@
 import React from "react";
-import type { EditorDialog } from "../abstractions.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { EditorDialog } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { AddNodeDialog } from "./AddNodeDialog.js";
 import { ChangeTypeDialog } from "./ChangeTypeDialog.js";
 import { DeleteNodeDialog } from "./DeleteNodeDialog.js";

@@ -7,11 +7,11 @@ import { Loader } from "@webiny/admin-ui";
 import { Separator } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { Routes } from "~/admin/routes.js";
-import { InheritedSettingField } from "../../Settings/components/InheritedSettingField.js";
-import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
-import type { NodeFormPresenter } from "../NodeForm/abstractions.js";
-import { MissingSettingText } from "../NodeForm/MissingSettingText.js";
-import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
+import { InheritedSettingField } from "~/admin/presentation/Settings/components/InheritedSettingField.js";
+import type { MenuSettingsPresenter } from "~/admin/presentation/MenuEditor/MenuSettings/abstractions.js";
+import type { NodeFormPresenter } from "~/admin/presentation/MenuEditor/NodeForm/abstractions.js";
+import { MissingSettingText } from "~/admin/presentation/MenuEditor/NodeForm/MissingSettingText.js";
+import type { OpenSettingsLevel } from "~/admin/presentation/Settings/OpenSettingsLevel.js";
 
 const SECTION_TEXT = "URL";
 const OPEN_SETTINGS_TEXT = "Open settings";

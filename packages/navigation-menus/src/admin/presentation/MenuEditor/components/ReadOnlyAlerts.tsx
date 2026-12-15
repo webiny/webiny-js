@@ -2,8 +2,8 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import { RevisionText } from "../Revisions/RevisionText.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import { RevisionText } from "~/admin/presentation/MenuEditor/Revisions/RevisionText.js";
 
 interface EditorProps {
     presenter: MenuEditorPresenter.Interface;

@@ -5,9 +5,9 @@ import { Button } from "@webiny/admin-ui";
 import { Code } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
-import type { MenuDeleteConfirmState } from "../DeleteMenu/abstractions.js";
-import type { MenuDeleteDialogTextsVm } from "../DeleteMenu/abstractions.js";
+import type { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
+import type { MenuDeleteConfirmState } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
+import type { MenuDeleteDialogTextsVm } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
 
 export interface DeleteMenuDialogProps {
     presenter: DeleteMenuPresenter.Interface;

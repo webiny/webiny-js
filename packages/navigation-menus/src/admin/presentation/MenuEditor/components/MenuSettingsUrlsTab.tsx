@@ -2,9 +2,9 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
-import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
-import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
-import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
+import type { MenuSettingsPresenter } from "~/admin/presentation/MenuEditor/MenuSettings/abstractions.js";
+import { SettingsSectionsView } from "~/admin/presentation/Settings/components/SettingsSectionsView.js";
+import type { OpenSettingsLevel } from "~/admin/presentation/Settings/OpenSettingsLevel.js";
 
 const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
 const TRY_AGAIN_TEXT = "Try again";

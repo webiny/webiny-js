@@ -1,6 +1,6 @@
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
+import type { OriginalTitles } from "~/admin/presentation/MenuEditor/CopyEditor/OriginalTitles.js";
 
 /** What `NodeCopy` is built from. */
 export interface NodeCopyInput {

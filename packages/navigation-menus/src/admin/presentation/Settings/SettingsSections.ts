@@ -1,7 +1,7 @@
 import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import { SettingsKey } from "~/shared/SettingsKey.js";
-import { NotAvailableOption } from "../ListQuery/NotAvailableOption.js";
+import { NotAvailableOption } from "~/admin/presentation/ListQuery/NotAvailableOption.js";
 import { SegmentItemSummary } from "./SegmentItemSummary.js";
 import { SettingRow } from "./SettingRow.js";
 import type { SettingRowVm } from "./SettingRowVm.js";

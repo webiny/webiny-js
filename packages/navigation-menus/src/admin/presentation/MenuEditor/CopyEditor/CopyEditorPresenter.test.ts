@@ -25,10 +25,10 @@ import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions/index.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions/index.js";
 import { RestoreMenuNodesUseCase } from "~/admin/features/RestoreMenuNodes/abstractions/index.js";
 import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions/index.js";
-import type { MenuEditorVm } from "../abstractions.js";
-import type { BuildStatusPresenter } from "../BuildStatus/abstractions.js";
-import type { CopyEditorHost } from "../CopyEditorHost.js";
-import type { EditorNotifier } from "../EditorNotifier.js";
+import type { MenuEditorVm } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { BuildStatusPresenter } from "~/admin/presentation/MenuEditor/BuildStatus/abstractions.js";
+import type { CopyEditorHost } from "~/admin/presentation/MenuEditor/CopyEditorHost.js";
+import type { EditorNotifier } from "~/admin/presentation/MenuEditor/EditorNotifier.js";
 import { CopyEditorPresenter as Abstraction } from "./abstractions.js";
 import { CopyEditorPresenter } from "./CopyEditorPresenter.js";
 
