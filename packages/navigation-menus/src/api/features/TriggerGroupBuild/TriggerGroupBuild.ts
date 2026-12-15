@@ -36,7 +36,7 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
     public async execute(
         input: TriggerGroupBuildAbstraction.Input
     ): Promise<Result<void, NavigationMenuPersistenceError>> {
-        const groupKeys = Array.from(new Set(input.groupKeys));
+        const groupKeys = [...new Set(input.groupKeys)];
         const now = new Date().toISOString();
         let failure: NavigationMenuPersistenceError | null = null;
 

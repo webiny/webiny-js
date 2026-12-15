@@ -162,7 +162,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 const builtWatchIds = input.hasBuild ? turn.state.systemWatchIds : [];
                 const treeWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
                 const watchIds = [...builtWatchIds, ...treeWatchIds];
-                systemWatchIds = Array.from(new Set(watchIds));
+                systemWatchIds = [...new Set(watchIds)];
             }
             const { write, done } = SyncCopyInBuildImpl.systemWrite({
                 latest,
