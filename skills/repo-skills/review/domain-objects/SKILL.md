@@ -41,6 +41,7 @@ Look only at code the diff adds or changes:
 - **A rule a value object already owns, repeated inline** at a call site.
 
 Not yours:
+
 - An unexported function in the same file as its only user, for a purely technical step that
   names no domain concept.
 - Composition, registration and entry-point functions.

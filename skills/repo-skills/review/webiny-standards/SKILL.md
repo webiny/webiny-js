@@ -41,6 +41,7 @@ A finding must cite the skill it comes from. Name it in the comment — "the
 dependency-injection skill says X" — so the author can check you.
 
 Look for:
+
 - Extension points used against their documented contract
 - DI registrations that skip `createImplementation` / the documented abstraction
   pattern, or that inject a concrete class where an abstraction is specified
