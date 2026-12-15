@@ -1,5 +1,4 @@
 import React from "react";
-import { useState } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
@@ -9,26 +8,23 @@ import { List } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { MenuEditorPresenter } from "../abstractions.js";
-import type { RevisionRow } from "../Revisions/abstractions.js";
 import { RevisionItem } from "./RevisionItem.js";
 
 const DRAWER_TITLE = "Revisions";
 const CONFIRM_BODY = "This can't be undone.";
 const CONFIRM_ACTION = "Delete revision";
 
-const confirmTitle = (version: number): string => `Delete revision ${version}?`;
-
 interface DrawerProps {
     presenter: MenuEditorPresenter.Interface;
 }
 
 export const RevisionsDrawer = createReactiveComponent(({ presenter }: DrawerProps) => {
-    const [pending, setPending] = useState<RevisionRow | null>(null);
     const { vm } = presenter.revisions;
+    const { deleteConfirm } = vm;
 
-    const confirmDelete = async (row: RevisionRow) => {
-        setPending(null);
-        await presenter.deleteRevision(row.id);
+    const confirmDelete = async (revisionId: string) => {
+        presenter.revisions.closeDeleteConfirm();
+        await presenter.deleteRevision(revisionId);
     };
 
     return (
@@ -52,28 +48,28 @@ export const RevisionsDrawer = createReactiveComponent(({ presenter }: DrawerPro
                                 key={row.id}
                                 presenter={presenter}
                                 row={row}
-                                onDelete={setPending}
+                                onDelete={row => presenter.revisions.askDelete(row)}
                             />
                         ))}
                     </List>
                 )}
             </Drawer>
-            {pending ? (
+            {deleteConfirm ? (
                 <Dialog
                     open={true}
                     onOpenChange={open => {
                         if (!open) {
-                            setPending(null);
+                            presenter.revisions.closeDeleteConfirm();
                         }
                     }}
-                    title={confirmTitle(pending.version)}
+                    title={deleteConfirm.title}
                     actions={
                         <>
                             <Dialog.CancelAction />
                             <Button
                                 variant={"destructive"}
                                 text={CONFIRM_ACTION}
-                                onClick={() => void confirmDelete(pending)}
+                                onClick={() => void confirmDelete(deleteConfirm.revisionId)}
                             />
                         </>
                     }

@@ -20,10 +20,11 @@ import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.j
 import type { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { NodeTreePresenter } from "./NodeTree/abstractions.js";
+import type { AddNodeDialogPresenter } from "./AddNodeDialog/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { RevisionOpener } from "./RevisionOpener.js";
-import type { ModeSwitchAction } from "./modeSwitchText.js";
+import type { ModeSwitchAction } from "./SyncModeDraftText.js";
 import type { MenuIssues } from "./mapValidationIssues.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
 import type { StaleSaveText } from "./staleSaveText.js";
@@ -242,6 +243,8 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly delete: DeleteMenuPresenter.Interface;
     readonly copyEditor: CopyEditorPresenter.Interface;
     readonly nodeTree: NodeTreePresenter.Interface;
+    /** The add node dialog's search; cleared when the dialog opens or closes. */
+    readonly addNodeDialog: AddNodeDialogPresenter.Interface;
     /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void;
     /**

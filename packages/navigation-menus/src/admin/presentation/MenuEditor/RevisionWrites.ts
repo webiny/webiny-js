@@ -8,9 +8,8 @@ import type { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstra
 import type { RevisionDeleteOutcome } from "./abstractions.js";
 import type { RevisionWriteAction } from "./abstractions.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
-import { switchesToDraft } from "./modeSwitchText.js";
-import { SYNC_MODE_DRAFT_TITLE } from "./modeSwitchText.js";
-import { syncModeDraftMessage } from "./modeSwitchText.js";
+import { switchesToDraft } from "./switchesToDraft.js";
+import { SyncModeDraftText } from "./SyncModeDraftText.js";
 import { RevisionWriteConfirmText } from "./RevisionWriteConfirmText.js";
 import type { EditorNotifierAction } from "./EditorNotifier.js";
 import type { RevisionWritesHost } from "./RevisionWritesHost.js";
@@ -292,12 +291,12 @@ export class RevisionWrites {
         host.notifier?.success(success);
         if (written.syncModeChanged === "draft" && action !== "publish") {
             const languageLabel = host.languageLabel(host.menu?.language ?? null);
-            const message = syncModeDraftMessage(action, version, languageLabel);
+            const message = SyncModeDraftText.message(action, version, languageLabel);
             const changeMode: EditorNotifierAction = {
                 text: CHANGE_MODE_TEXT,
                 onClick: () => host.openLanguageCopies()
             };
-            host.notifier?.infoWithAction(SYNC_MODE_DRAFT_TITLE, message, changeMode);
+            host.notifier?.infoWithAction(SyncModeDraftText.TITLE, message, changeMode);
         }
     }
 }

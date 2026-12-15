@@ -1,4 +1,4 @@
-import { SYNC_MODE_DRAFT_SENTENCE } from "./modeSwitchText.js";
+import { SyncModeDraftText } from "./SyncModeDraftText.js";
 
 const COPIES_STAY_PUBLISHED_SENTENCE = "Its language copies stay published.";
 
@@ -52,6 +52,6 @@ export class RevisionWriteConfirmText {
         if (!switchesToDraft) {
             return text;
         }
-        return `${text} ${SYNC_MODE_DRAFT_SENTENCE}`;
+        return `${text} ${SyncModeDraftText.SENTENCE}`;
     }
 }
