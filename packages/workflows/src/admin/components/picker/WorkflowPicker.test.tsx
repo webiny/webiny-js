@@ -6,6 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { WorkflowPicker } from "./WorkflowPicker.js";
@@ -184,6 +185,19 @@ describe("WorkflowPicker", () => {
         expect(afterSecond).not.toBe(afterFirst);
         expect(afterSecond.value).toBe("Legal");
         expect(document.activeElement).toBe(afterSecond);
+    });
+
+    it("replaces the shown label when the user types after focusing the input", async () => {
+        const user = userEvent.setup();
+        const props = createProps({ value: "t1", selected: LEGAL });
+        renderWithAdminUi(<WorkflowPicker {...props} />);
+
+        const input: HTMLInputElement = screen.getByRole("combobox");
+        await user.click(input);
+        await user.keyboard("Sal");
+
+        expect(input.value).toBe("Sal");
+        expect(props.onSearch).toHaveBeenLastCalledWith("Sal");
     });
 
     it("shows the label of the search result when no selected item is given", () => {

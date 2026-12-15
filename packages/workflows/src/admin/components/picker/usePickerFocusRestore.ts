@@ -4,7 +4,7 @@ import { useRef } from "react";
 
 export interface PickerFocusRestoreProps {
     ref: React.RefObject<HTMLDivElement | null>;
-    onFocusCapture(): void;
+    onFocusCapture(event: React.FocusEvent<HTMLDivElement>): void;
     onBlurCapture(event: React.FocusEvent<HTMLDivElement>): void;
 }
 
@@ -26,8 +26,11 @@ export const usePickerFocusRestore = (remountKey: number): PickerFocusRestorePro
 
     return {
         ref,
-        onFocusCapture: () => {
+        onFocusCapture: event => {
             hadFocus.current = true;
+            if (event.target instanceof HTMLInputElement) {
+                event.target.select();
+            }
         },
         onBlurCapture: event => {
             const next = event.relatedTarget;
