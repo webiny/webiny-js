@@ -4,6 +4,6 @@ import { MenuSlugOwnerRepository } from "./MenuSlugOwnerRepository.js";
 export const MenuSlugOwnerFeature = createFeature({
     name: "NavigationMenus/MenuSlugOwner",
     register(container) {
-        container.register(MenuSlugOwnerRepository);
+        container.register(MenuSlugOwnerRepository).inSingletonScope();
     }
 });

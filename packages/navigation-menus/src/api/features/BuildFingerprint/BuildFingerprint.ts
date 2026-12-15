@@ -1,13 +1,13 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { BuildFingerprint as BuildFingerprintAbstraction } from "./abstractions.js";
 import type { FingerprintChange } from "./abstractions.js";
-import { NodeTypeRegistry } from "../NodeTypeRegistry/abstractions.js";
-import { NodeFieldRegistry } from "../NodeFields/abstractions.js";
-import { SettingsFieldRegistry } from "../SettingsFieldRegistry/abstractions.js";
-import type { NavigationMenu } from "../../domain/NavigationMenu.js";
-import type { NavigationBuildFingerprint } from "../../domain/resolvedMenu.js";
-import { MenuTree } from "../../domain/MenuTree.js";
-import { Sha256Hash } from "../../domain/Sha256Hash.js";
+import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationBuildFingerprint } from "~/api/domain/resolvedMenu.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
+import { Sha256Hash } from "~/api/domain/Sha256Hash.js";
 
 class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
     public constructor(
