@@ -5,9 +5,9 @@ import { IconButton } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as PreviousIcon } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as NextIcon } from "@webiny/icons/arrow_downward.svg";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
+import { MarkButton } from "./MarkButton.js";
 
 const MARK_TRANSLATED_TEXT = "Mark as translated";
 const MARK_REVIEWED_TEXT = "Mark as reviewed";
@@ -23,19 +23,6 @@ export interface NodeFlagHeaderProps {
     /** False in a read-only editor: only the walk shows. */
     showMarks?: boolean;
 }
-
-interface MarkButtonProps {
-    copy: NodeCopyVm;
-    children: React.ReactElement;
-}
-
-/** A disabled mark explains why when it can; while saving there is no reason. */
-const MarkButton = ({ copy, children }: MarkButtonProps) => {
-    if (!copy.marksDisabled || !copy.readOnlyReason) {
-        return children;
-    }
-    return <DisabledWithReason reason={copy.readOnlyReason}>{children}</DisabledWithReason>;
-};
 
 /**
  * The node form header's walk over the flagged nodes, in any menu, and a copy's marks of the node

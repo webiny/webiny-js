@@ -8,63 +8,26 @@ import { IconButton } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
-import { ReactComponent as LanguageIcon } from "@webiny/icons/language.svg";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { Routes } from "~/admin/routes.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import { SHARED_REASONS } from "../../sharedReasons.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
 import { MenuActionsMenu } from "./MenuActionsMenu.js";
 import { CopySyncControls } from "./CopySyncControls.js";
+import { LanguageCopiesButton } from "./LanguageCopiesButton.js";
 import { LanguageSwitcher } from "./LanguageSwitcher.js";
+import { PublishButton } from "./PublishButton.js";
 
 const TOOLBAR_ACTIONS_LABEL = "Editor actions";
 const BACK_TEXT = "Back to menus";
 const MENU_SETTINGS_TEXT = "Menu settings";
-const LANGUAGE_COPIES_TEXT = "Language copies";
 const BACK_TO_LATEST_TEXT = "Back to latest";
 
 export interface EditorToolbarProps {
     presenter: MenuEditorPresenter.Interface;
 }
-
-const LanguageCopiesButton = createReactiveComponent(({ presenter }: EditorToolbarProps) => {
-    const duplicating = presenter.vm.duplicating;
-    const button = (
-        <Button
-            variant={"ghost"}
-            size={"sm"}
-            icon={<LanguageIcon />}
-            text={LANGUAGE_COPIES_TEXT}
-            disabled={duplicating}
-            onClick={() => presenter.openLanguageCopies()}
-        />
-    );
-    if (!duplicating) {
-        return button;
-    }
-    return <DisabledWithReason reason={SHARED_REASONS.duplicating}>{button}</DisabledWithReason>;
-});
-
-const PublishButton = createReactiveComponent(({ presenter }: EditorToolbarProps) => {
-    const reason = presenter.vm.publishDisabledReason;
-    const button = (
-        <Button
-            variant={"primary"}
-            size={"sm"}
-            text={"Publish"}
-            disabled={reason !== null}
-            onClick={() => void presenter.publish()}
-        />
-    );
-    if (reason === null) {
-        return button;
-    }
-    return <DisabledWithReason reason={reason}>{button}</DisabledWithReason>;
-});
 
 export const EditorToolbar = createReactiveComponent(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
