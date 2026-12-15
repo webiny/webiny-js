@@ -13,6 +13,7 @@ export const createWorkflow = (overrides: Partial<ReviewWorkflow> = {}): ReviewW
                 color: "#FA5723",
                 description: null,
                 type: "review",
+                typeTitle: null,
                 allowManualPick: false,
                 assignedAutomatically: false,
                 candidateTeamNames: []

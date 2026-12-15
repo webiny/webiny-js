@@ -8,6 +8,7 @@ export const createStep = (overrides: Partial<ReviewStep> = {}): ReviewStep => {
         color: "#FA5723",
         description: null,
         type: "review",
+        typeTitle: null,
         state: StepState.Pending,
         owner: null,
         comment: null,

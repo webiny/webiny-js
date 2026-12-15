@@ -11,7 +11,7 @@ import { getAiIssues } from "./getAiIssues.js";
 import { getAttempts } from "./getAttempts.js";
 import { getStepStateTag } from "../targetReview/getStepStateTag.js";
 import { isStepRunning } from "../targetReview/isStepRunning.js";
-import { getStepTypeLabel } from "../requestReview/getStepTypeLabel.js";
+import { StepType } from "~/admin/domain/workflow/StepType.js";
 import type { ReviewDetailsHeaderVm } from "./abstractions.js";
 import type { ReviewDetailsSkippedVm } from "./abstractions.js";
 import type { ReviewDetailsStatus } from "./abstractions.js";
@@ -20,7 +20,7 @@ import type { ReviewStepRunPanelVm } from "./abstractions.js";
 import type { TargetReviewOpenAction } from "../targetReview/abstractions.js";
 import type { TargetReviewActionVm } from "../targetReview/abstractions.js";
 import type { TargetReviewTag } from "../targetReview/abstractions.js";
-import { getRevisionNumber } from "./getRevisionNumber.js";
+import { RevisionId } from "~/shared/review/RevisionId.js";
 import { formatReviewTimeFull } from "./formatReviewTimeFull.js";
 import { getExpandedStepId } from "./getExpandedStepId.js";
 import { getStepTimes } from "./getStepTimes.js";
@@ -189,7 +189,7 @@ const getStepVm = (
         expanded: step.id === expandedStepId,
         title: step.title,
         color: step.color,
-        typeLabel: getStepTypeLabel(step.type),
+        typeLabel: StepType.withTitle(step.type, step.typeTitle).label,
         state: step.state,
         stateLabel: tag.label,
         stateVariant: tag.variant,
@@ -242,7 +242,7 @@ export const buildReviewDetailsViewModel = (
             variant: "neutral-base-outline"
         };
     }
-    const revision = getRevisionNumber(review.targetRevisionId);
+    const revision = RevisionId.from(review.targetRevisionId).displayNumber();
     let contentLabel = review.targetContext.title;
     if (revision !== null) {
         contentLabel = `${contentLabel} (#${revision})`;

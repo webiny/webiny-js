@@ -4,7 +4,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { buildReviewDetailsViewModel } from "./buildReviewDetailsViewModel.js";
 import { SKIPPED_PERSON_LABEL } from "./buildReviewDetailsViewModel.js";
-import { getRevisionNumber } from "./getRevisionNumber.js";
 import { getStepTimes } from "./getStepTimes.js";
 import { getWhyOwner } from "./getWhyOwner.js";
 import type { ReviewAssignmentEntry } from "~/admin/review/domain/types.js";
@@ -35,18 +34,6 @@ const CLOSED_STEP_RUN: ReviewStepRunPanelVm = {
     gone: false,
     rows: []
 };
-
-describe("getRevisionNumber", () => {
-    it("strips the leading zeros of the version", () => {
-        expect(getRevisionNumber("entry-1#0003")).toBe("3");
-        expect(getRevisionNumber("entry-1#0012")).toBe("12");
-    });
-
-    it("returns null without a version or with a non-numeric one", () => {
-        expect(getRevisionNumber("entry-1")).toBeNull();
-        expect(getRevisionNumber("entry-1#abc")).toBeNull();
-    });
-});
 
 describe("getWhyOwner", () => {
     const assignment = (source: string, overrides = {}) => ({

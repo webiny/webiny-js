@@ -2,6 +2,7 @@ import { Result } from "@webiny/feature/api";
 import type { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import type { WorkflowBeforeCreateEventHandler } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
+import { WorkflowModelsBindingCheck } from "~/api/features/Workflows/WorkflowModelsBindingCheck/WorkflowModelsBindingCheck.js";
 import { DisallowUnpublishableModelsOnBeforeCreate } from "~/api/features/Workflows/handlers/DisallowUnpublishableModelsOnBeforeCreate.js";
 import { describe, expect, it } from "vitest";
 import { createContextHandler } from "~tests/api/__handler/context.js";
@@ -146,7 +147,8 @@ describe("Disallow unpublishable models", () => {
             execute: async () => Result.fail(new ModelNotAuthorizedError())
         } as unknown as GetModelUseCase.Interface;
 
-        const handler = new DisallowUnpublishableModelsOnBeforeCreate(getModel);
+        const bindingCheck = new WorkflowModelsBindingCheck(getModel);
+        const handler = new DisallowUnpublishableModelsOnBeforeCreate(bindingCheck);
         const event = {
             payload: { workflow: { models: ["cms.author"] } }
         } as unknown as WorkflowBeforeCreateEventHandler.Event;

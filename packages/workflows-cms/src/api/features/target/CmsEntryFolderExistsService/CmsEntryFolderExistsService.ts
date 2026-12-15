@@ -1,7 +1,7 @@
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetFolderRepository } from "@webiny/api-aco/features/folder/GetFolder/abstractions.js";
 import { getModelIdFromFolderType } from "~/api/utils/folderType.js";
-import { isBindableModel } from "~/api/utils/isBindableModel.js";
+import { BindableModel } from "~/api/domain/BindableModel.js";
 import { CmsEntryFolderExistsService as Abstraction } from "./abstractions.js";
 
 const UNREADABLE_MODEL_CODES = ["Cms/Model/NotFound", "Cms/Model/NotAuthorized"];
@@ -35,7 +35,7 @@ class CmsEntryFolderExistsServiceImpl implements Abstraction.Interface {
             }
             throw model.error;
         }
-        if (!isBindableModel(model.value)) {
+        if (!BindableModel.from(model.value).isBindable()) {
             return false;
         }
 

@@ -13,6 +13,7 @@ const createStep = (overrides: Partial<WorkflowStepDto> = {}): WorkflowStepDto =
         color: "#2f80ed",
         description: "Check the copy.",
         type: "review",
+        typeTitle: "Reviewing",
         config: {
             teams: ["team-1"],
             assignment: { strategy: "none", allowManualPick: false, rules: [] }
@@ -45,6 +46,7 @@ describe("mapWorkflow", () => {
                     color: "#2f80ed",
                     description: "Check the copy.",
                     type: "review",
+                    typeTitle: "Reviewing",
                     allowManualPick: false,
                     assignedAutomatically: false,
                     candidateTeamNames: []

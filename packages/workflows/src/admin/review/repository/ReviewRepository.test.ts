@@ -67,6 +67,7 @@ describe("ReviewRepository", () => {
                             color: "#2f80ed",
                             description: null,
                             type: "review",
+                            typeTitle: null,
                             allowManualPick: true,
                             assignedAutomatically: false,
                             candidateTeamNames: []

@@ -1060,7 +1060,10 @@ describe("workflows GraphQL root", () => {
             "notifications",
             "config"
         ];
-        expect(memberNames(types, "WorkflowsStep")).toEqual([...stepFields, "candidateTeams"]);
+        const outputFields = stepFields.flatMap(field => {
+            return field === "type" ? [field, "typeTitle"] : [field];
+        });
+        expect(memberNames(types, "WorkflowsStep")).toEqual([...outputFields, "candidateTeams"]);
         expect(memberNames(types, "WorkflowsStepInput")).toEqual(stepFields);
         expect(memberNames(types, "WorkflowsReview")).toEqual([
             "id",
@@ -1088,7 +1091,7 @@ describe("workflows GraphQL root", () => {
             "lastChangedOn"
         ]);
         expect(memberNames(types, "WorkflowsReviewStep")).toEqual([
-            ...stepFields.filter(field => field !== "config"),
+            ...outputFields.filter(field => field !== "config"),
             "state",
             "owner",
             "comment",

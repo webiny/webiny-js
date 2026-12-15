@@ -27,6 +27,7 @@ describe("mapReview", () => {
             color: "#eb5757",
             description: "Check the draft.",
             type: "review",
+            typeTitle: "Reviewing",
             state: "approved",
             owner,
             comment: "Looks good.",
@@ -117,6 +118,7 @@ describe("mapReview", () => {
                     color: "#eb5757",
                     description: "Check the draft.",
                     type: "review",
+                    typeTitle: "Reviewing",
                     state: "approved",
                     owner: {
                         type: "user",

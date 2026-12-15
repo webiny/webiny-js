@@ -6,7 +6,7 @@ import { getReviewViewerFlags } from "@webiny/workflows/api/domain/review/getRev
 import { canReassignByPermission } from "@webiny/workflows/api/domain/review/canReassignByPermission.js";
 import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryReviewReadFilter } from "~/api/features/target/CmsEntryReviewReadFilter/index.js";
-import { isBindableModel } from "~/api/utils/isBindableModel.js";
+import { BindableModel } from "~/api/domain/BindableModel.js";
 import { ListCmsEntryReviewsUseCase as UseCase } from "./abstractions.js";
 
 /** `ListModelsUseCase` fails with this when the identity can read no model at all. */
@@ -44,7 +44,7 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
         const where: UseCase.Where = input.where ?? {};
         const { modelId, ...listWhere } = where;
         const listedModels = (models.isOk() ? models.value : [])
-            .filter(model => isBindableModel(model))
+            .filter(model => BindableModel.from(model).isBindable())
             .filter(
                 model => modelId === null || modelId === undefined || model.modelId === modelId
             );

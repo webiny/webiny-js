@@ -20,9 +20,9 @@ import type { SwitchAutomationConfirmationVm } from "~/admin/editor/presentation
 import type { StepFormOptions } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";
 import type { TestRoutingStatus } from "./TestRoutingState.js";
+import type { StepKind } from "~/admin/domain/workflow/StepType.js";
 
 // `review` is the People type (D98); any other type id is unknown and shown read-only (R270).
-export type StepKind = "review" | "automation" | "ai" | "unknown";
 
 /*
  * What the drawer reads from the editor presenter (Task 9's non-VM accessors, the R234 precedent):

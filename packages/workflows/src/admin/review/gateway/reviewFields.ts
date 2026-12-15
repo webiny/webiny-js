@@ -48,6 +48,7 @@ export const REVIEW_FIELDS = /* GraphQL */ `
         color
         description
         type
+        typeTitle
         state
         owner {
             ${ACTOR_FIELDS}
@@ -165,6 +166,7 @@ export const WORKFLOW_FIELDS = /* GraphQL */ `
         color
         description
         type
+        typeTitle
         config
         candidateTeams {
             id

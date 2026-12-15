@@ -19,7 +19,7 @@ import type { TargetReviewStatus } from "./abstractions.js";
 import { buildTargetReviewViewModel } from "./buildTargetReviewViewModel.js";
 import { getContentNotice } from "./getContentNotice.js";
 import { getFinishedAutomatedStep } from "./getFinishedAutomatedStep.js";
-import { getTargetIdFromRevisionId } from "./getTargetIdFromRevisionId.js";
+import { RevisionId } from "~/shared/review/RevisionId.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
 import { PermissionsErrorCode } from "~/shared/permissions/errors.js";
 import { ReviewErrorCode } from "~/shared/review/errors.js";
@@ -180,7 +180,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.applyLoaded(hasWorkflow, review);
 
         const current = this.review;
-        let targetId = getTargetIdFromRevisionId(params.target.targetRevisionId);
+        let targetId = RevisionId.from(params.target.targetRevisionId).targetId;
         if (current) {
             targetId = current.review.targetId;
         }

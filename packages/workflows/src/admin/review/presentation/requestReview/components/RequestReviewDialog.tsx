@@ -13,10 +13,7 @@ import { Separator } from "@webiny/admin-ui";
 import { Skeleton } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import { ReactComponent as AutoAwesomeIcon } from "@webiny/icons/auto_awesome.svg";
-import { ReactComponent as BoltIcon } from "@webiny/icons/bolt.svg";
-import { ReactComponent as GroupIcon } from "@webiny/icons/group.svg";
-import type { StepTypeIconName } from "../getStepTypeIcon.js";
+import { StepTypeIcon } from "~/admin/editor/presentation/editor/components/StepTypeIcon.js";
 import type { ReviewTarget } from "~/admin/review/domain/types.js";
 import { ReviewerPicker } from "../../reviewerPicker/components/ReviewerPicker.js";
 import { RequestReviewPresenterFeature } from "../feature.js";
@@ -27,12 +24,6 @@ const PICK_HINT =
     "Picks are checked again when the step is reached. If the person is no longer eligible, a reviewer is assigned automatically.";
 
 const PICK_BLOCK = "flex flex-col gap-sm";
-
-const ICONS: Record<StepTypeIconName, React.ReactElement> = {
-    group: <GroupIcon />,
-    auto_awesome: <AutoAwesomeIcon />,
-    bolt: <BoltIcon />
-};
 
 const toMode = (value: string): RequestReviewMode => {
     if (value === "pick") {
@@ -163,7 +154,7 @@ const RequestReviewDialogView = createReactiveComponent(function RequestReviewDi
                                                     <Tag
                                                         variant={"neutral-base-outline"}
                                                         content={step.typeLabel}
-                                                        icon={ICONS[step.typeIcon]}
+                                                        icon={<StepTypeIcon name={step.typeIcon} />}
                                                     />
                                                     {step.labelTag !== step.typeLabel && (
                                                         <Tag

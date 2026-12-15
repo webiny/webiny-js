@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 import { ReviewListReadFilterProvider } from "@webiny/workflows/api/features/review/ReviewListReadFilterProvider/index.js";
-import { isBindableModel } from "~/api/utils/isBindableModel.js";
+import { BindableModel } from "~/api/domain/BindableModel.js";
 import { CmsEntryReviewReadFilter } from "./CmsEntryReviewReadFilter/index.js";
 
 /** `ListModelsUseCase` fails with this when the identity can read no model at all. */
@@ -31,7 +31,7 @@ class CmsEntryReviewListReadFilterProviderImpl implements ReviewListReadFilterPr
             return Result.fail(persistenceError);
         }
         const listedModels = (models.isOk() ? models.value : []).filter(model =>
-            isBindableModel(model)
+            BindableModel.from(model).isBindable()
         );
         return this.readFilter.build(listedModels);
     }

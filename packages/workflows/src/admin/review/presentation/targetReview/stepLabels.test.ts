@@ -9,7 +9,6 @@ import { getReviewProgress } from "./getReviewProgress.js";
 import { getReviewStateTag } from "./getReviewStateTag.js";
 import { getStepOwnerLabel } from "./getStepOwnerLabel.js";
 import { getStepStateTag } from "./getStepStateTag.js";
-import { getTargetIdFromRevisionId } from "./getTargetIdFromRevisionId.js";
 import { createActor } from "~/admin/review/testing/createActor.js";
 import { createReview } from "~/admin/review/testing/reviewFixtures.js";
 import { createStep } from "~/admin/review/testing/createStep.js";
@@ -213,15 +212,5 @@ describe("getReviewKind", () => {
         expect(getReviewKind("active", approved)).toBe("approved");
         expect(getReviewKind("active", rejected)).toBe("rejected");
         expect(getReviewKind("active", cancelled)).toBe("none");
-    });
-});
-
-describe("getTargetIdFromRevisionId", () => {
-    it("returns the part before the version", () => {
-        expect(getTargetIdFromRevisionId("entry-1#0003")).toBe("entry-1");
-    });
-
-    it("returns an id without a version unchanged", () => {
-        expect(getTargetIdFromRevisionId("entry-1")).toBe("entry-1");
     });
 });

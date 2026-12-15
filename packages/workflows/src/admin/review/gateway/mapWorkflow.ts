@@ -50,6 +50,7 @@ const mapStep = (dto: WorkflowStepDto): ReviewWorkflowStep => {
         color: dto.color,
         description: dto.description ?? null,
         type: dto.type,
+        typeTitle: dto.typeTitle ?? null,
         allowManualPick: readAllowManualPick(dto.type, dto.config),
         assignedAutomatically: readAssignedAutomatically(dto.type, dto.config),
         candidateTeamNames: (dto.candidateTeams ?? []).map(team => team.name)

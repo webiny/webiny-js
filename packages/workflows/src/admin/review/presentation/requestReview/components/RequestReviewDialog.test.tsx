@@ -35,6 +35,7 @@ const createUseCaseFakes = () => {
                 color: "#FA5723",
                 description: "Reads the copy.",
                 type: "review",
+                typeTitle: null,
                 allowManualPick: true,
                 assignedAutomatically: false,
                 candidateTeamNames: []
@@ -45,6 +46,7 @@ const createUseCaseFakes = () => {
                 color: "#7C3AED",
                 description: null,
                 type: "ai",
+                typeTitle: null,
                 allowManualPick: false,
                 assignedAutomatically: false,
                 candidateTeamNames: []
@@ -127,6 +129,7 @@ describe("RequestReviewDialog", () => {
                             color: "#FA5723",
                             description: null,
                             type: "review",
+                            typeTitle: null,
                             allowManualPick: false,
                             assignedAutomatically: false,
                             candidateTeamNames: []

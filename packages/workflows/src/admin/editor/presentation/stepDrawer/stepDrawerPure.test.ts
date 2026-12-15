@@ -3,16 +3,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { getFormFieldPath } from "./getFormFieldPath.js";
-import { getStepKind } from "./getStepKind.js";
-
-describe("getStepKind (R270)", () => {
-    it("maps the three built-in types and treats anything else as unknown", () => {
-        expect(getStepKind("review")).toBe("review");
-        expect(getStepKind("automation")).toBe("automation");
-        expect(getStepKind("ai")).toBe("ai");
-        expect(getStepKind("custom-check")).toBe("unknown");
-    });
-});
 
 describe("getFormFieldPath (R267, R276)", () => {
     it("maps the step fields and the config fields of the three forms", () => {

@@ -39,11 +39,10 @@ import type { AiTool } from "~/admin/editor/domain/types.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStepType } from "~/admin/editor/domain/types.js";
 import type { NotificationTransport } from "~/admin/editor/domain/types.js";
+import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 import type { AppFolder } from "~/admin/editor/WorkflowEditorAppAdapter.js";
-import { isAiEditable } from "~/admin/editor/model/isAiEditable.js";
-import { isReviewAvailable } from "~/admin/editor/model/isReviewAvailable.js";
 import { createEmptyRuleReferences } from "~/admin/editor/model/rules/createEmptyRuleReferences.js";
 import { WorkflowDraft } from "~/admin/editor/model/WorkflowDraft.js";
 import { ListAiModelsUseCase } from "~/admin/config/useCases/listAiModels/abstractions.js";
@@ -101,12 +100,11 @@ import { createNewStep } from "~/admin/editor/model/createNewStep.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 import { getStepDetails } from "~/admin/editor/model/getStepDetails.js";
 import { getStepSummary } from "~/admin/editor/model/getStepSummary.js";
-import { getStepTypeLabel } from "~/admin/editor/model/getStepTypeLabel.js";
+import { StepType } from "~/admin/domain/workflow/StepType.js";
 import { getStepTypeOptions } from "~/admin/editor/model/getStepTypeOptions.js";
 import type { StepTypeOption } from "~/admin/editor/model/getStepTypeOptions.js";
 import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import { getStepWarnings } from "~/admin/editor/model/getStepWarnings.js";
-import { isStepReadOnly } from "~/admin/editor/model/isStepReadOnly.js";
 import type { StepContext } from "~/admin/editor/model/StepContext.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
 import type { StepValidationErrors } from "~/admin/editor/model/StepFieldError.js";
@@ -444,7 +442,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             name: this.draft.name,
             steps: this.draft.steps,
             automations: this.automations.items,
-            aiEditable: isAiEditable(this.stepTypes.items),
+            aiEditable: this.isAiEditable(),
             references: this.references,
             reviewAvailable: this.isReviewAvailable(),
             baselineSteps: this.draft.baselineSteps
@@ -691,13 +689,13 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         if (step === null) {
             return [];
         }
-        const context = this.getStepContext(step, isAiEditable(this.stepTypes.items));
+        const context = this.getStepContext(step, this.isAiEditable());
         return getStepWarnings(step, context);
     }
 
     isStepReadOnly(stepId: string): boolean {
         const step = this.getStep(stepId);
-        return step === null ? false : isStepReadOnly(step, this.stepTypes.items);
+        return step === null ? false : StepType.from(step.type, this.stepTypes.items).isReadOnly();
     }
 
     isSaving(): boolean {
@@ -1137,7 +1135,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return { steps: [], stepsError: null, modelName: "" };
         }
         const stepTypes = this.stepTypes.items;
-        const aiEditable = isAiEditable(stepTypes);
+        const aiEditable = StepType.from(AI_STEP_TYPE, stepTypes).isEditable();
         const count = this.draft.steps.length;
         const steps = this.draft.steps.map((step, index) => {
             const context = this.getStepContext(step, aiEditable);
@@ -1146,13 +1144,13 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
                 step,
                 index,
                 count,
-                typeLabel: getStepTypeLabel(step.type, stepTypes),
+                typeLabel: StepType.from(step.type, stepTypes).label,
                 summary: getStepSummary(step, context),
                 details: getStepDetails(step, context),
                 warnings: getStepWarnings(step, context),
                 errors: entry ? entry.errors : [],
                 ruleIds: getStepRuleIds(step),
-                readOnly: isStepReadOnly(step, stepTypes)
+                readOnly: StepType.from(step.type, stepTypes).isReadOnly()
             });
         });
 
@@ -1284,7 +1282,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.applyCoreOptions(types, automations, transports);
 
         // The AI lists exist only with the AI editor (R275); without it they are not requested.
-        if (!isAiEditable(this.stepTypes.items)) {
+        if (!this.isAiEditable()) {
             this.applyAiNotRequested();
             return;
         }
@@ -1796,8 +1794,12 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         };
     }
 
+    private isAiEditable(): boolean {
+        return StepType.from(AI_STEP_TYPE, this.stepTypes.items).isEditable();
+    }
+
     private isReviewAvailable(): boolean {
-        return isReviewAvailable(this.stepTypes.items);
+        return StepType.from(REVIEW_STEP_TYPE, this.stepTypes.items).isAvailable();
     }
 
     // Loads the folder list for a workflow that has a People step; the load is shared and cached.

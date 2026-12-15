@@ -55,6 +55,7 @@ export interface ReviewStep {
     color: string;
     description: string | null;
     type: string;
+    typeTitle: string | null;
     state: StepState;
     owner: ReviewActor | null;
     comment: string | null;
@@ -138,6 +139,7 @@ export interface ReviewWorkflowStep {
     color: string;
     description: string | null;
     type: string;
+    typeTitle: string | null;
     allowManualPick: boolean;
     assignedAutomatically: boolean;
     /** The names of the step's teams, in the step's order; empty for a step that has none. */

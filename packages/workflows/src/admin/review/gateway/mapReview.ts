@@ -57,6 +57,7 @@ const mapStep = (dto: ReviewStepDto): ReviewStep => {
         color: dto.color,
         description: dto.description ?? null,
         type: dto.type,
+        typeTitle: dto.typeTitle ?? null,
         state: dto.state,
         owner: mapOptionalActor(dto.owner),
         comment: dto.comment ?? null,

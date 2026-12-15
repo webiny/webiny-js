@@ -55,6 +55,8 @@ export interface ReviewStepDto {
     color: string;
     description: string | null;
     type: string;
+    // The registered step type's title; null when the API has no such type.
+    typeTitle?: string | null;
     state: StepState;
     owner: ReviewActorDto | null;
     comment: string | null;
@@ -144,6 +146,8 @@ export interface WorkflowStepDto {
     color: string;
     description: string | null;
     type: string;
+    // The registered step type's title; null when the API has no such type.
+    typeTitle?: string | null;
     // The step config (JSON); only `assignment.allowManualPick` and `assignment.strategy` of a review step are read. Readers without the editor permission get only those plus `teams`.
     config: unknown;
     // The teams of a review step by name, in the step's order; empty for every other step.

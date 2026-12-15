@@ -16,7 +16,7 @@ import type { TestRoutingInput } from "~/admin/editor/model/testRouting/TestRout
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";
 import type { EditorStep } from "~/admin/editor/domain/types.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
-import { getStepTypeLabel } from "~/admin/editor/model/getStepTypeLabel.js";
+import { StepType } from "~/admin/domain/workflow/StepType.js";
 import { readAutomationConfig } from "~/admin/editor/model/readAutomationConfig.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
 import { getStepErrorTab } from "~/admin/editor/model/getStepErrorTab.js";
@@ -55,7 +55,7 @@ import type { PeopleFormValues } from "~/admin/editor/presentation/stepForm/Step
 import type { StepFormOptions } from "~/admin/editor/presentation/stepForm/StepFormOptions.js";
 import { StepDrawerPresenter as Abstraction } from "./abstractions.js";
 import type { StepDrawerSource } from "./abstractions.js";
-import type { StepKind } from "./abstractions.js";
+import type { StepKind } from "~/admin/domain/workflow/StepType.js";
 import type { TestRoutingVm } from "./abstractions.js";
 import { buildTestRoutingVm } from "./buildTestRoutingVm.js";
 import { getTestRoutingFailureMessage } from "./getTestRoutingFailureMessage.js";
@@ -68,7 +68,6 @@ import { getFormFieldPath } from "./getFormFieldPath.js";
 import { getRuleErrorField } from "./getRuleErrorField.js";
 import { getRuleFieldJson } from "./getRuleFieldJson.js";
 import { getRuleLines } from "./getRuleLines.js";
-import { getStepKind } from "./getStepKind.js";
 import { STEP_DRAWER_MESSAGES } from "./stepDrawerMessages.js";
 
 // The form field that carries the rule list and the Assignment tab's error mark (R293, R302).
@@ -160,7 +159,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
 
         let typeLabel = "";
         if (source !== null && step !== null) {
-            typeLabel = getStepTypeLabel(step.type, source.getOptions().stepTypes.items);
+            typeLabel = StepType.from(step.type, source.getOptions().stepTypes.items).label;
         }
 
         const readOnly = this.isReadOnly();
@@ -362,7 +361,7 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.source = source;
         this.stepId = stepId;
         this.step = toJS(step);
-        this.kind = getStepKind(step.type);
+        this.kind = StepType.from(step.type).kind;
         if (this.kind === "review" && !this.isReadOnly()) {
             source.searchTeams("");
             source.searchUsers("");

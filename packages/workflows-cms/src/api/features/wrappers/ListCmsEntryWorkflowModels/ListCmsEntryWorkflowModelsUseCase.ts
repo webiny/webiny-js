@@ -10,7 +10,7 @@ import {
     WorkflowValidationError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import { isBindableModel } from "~/api/utils/isBindableModel.js";
+import { BindableModel } from "~/api/domain/BindableModel.js";
 import { ListCmsEntryWorkflowsUseCase } from "../ListCmsEntryWorkflows/index.js";
 import type { CmsEntryWorkflowModelWorkflow } from "./abstractions.js";
 import { ListCmsEntryWorkflowModelsUseCase as UseCase } from "./abstractions.js";
@@ -84,7 +84,7 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
         const search = (input.search ?? "").trim().toLowerCase();
         const hasWorkflow = typeof input.hasWorkflow === "boolean" ? input.hasWorkflow : null;
         const matching = (models.isOk() ? models.value : [])
-            .filter(model => isBindableModel(model))
+            .filter(model => BindableModel.from(model).isBindable())
             .filter(model => !isSingletonModel(model))
             .filter(model => {
                 if (!search) {

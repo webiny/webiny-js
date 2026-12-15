@@ -4,8 +4,7 @@ import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import type { AutomationDefinition } from "~/admin/editor/domain/types.js";
 import type { EditorStepType } from "~/admin/editor/domain/types.js";
-import { getStepTypeLabel } from "./getStepTypeLabel.js";
-import { isAiEditable } from "./isAiEditable.js";
+import { StepType } from "~/admin/domain/workflow/StepType.js";
 import { AutomationScope } from "~/shared/automation/AutomationScope.js";
 
 export interface StepTypeOptionsParams {
@@ -42,7 +41,7 @@ interface Availability {
 
 function getAvailability(item: EditorStepType, params: StepTypeOptionsParams): Availability {
     if (item.type === AI_STEP_TYPE) {
-        const addable = isAiEditable(params.stepTypes);
+        const addable = StepType.from(AI_STEP_TYPE, params.stepTypes).isEditable();
         return { addable, reason: addable ? null : AI_REASON };
     }
     if (item.type === AUTOMATION_STEP_TYPE) {
@@ -88,7 +87,7 @@ export const getStepTypeOptions = (params: StepTypeOptionsParams): StepTypeOptio
 
         return {
             type: item.type,
-            label: getStepTypeLabel(item.type, params.stepTypes),
+            label: StepType.from(item.type, params.stepTypes).label,
             description: description === undefined ? null : description,
             addable: availability.addable,
             reason: availability.reason

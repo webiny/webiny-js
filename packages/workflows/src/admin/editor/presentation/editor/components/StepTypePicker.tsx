@@ -5,7 +5,8 @@ import { List } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as LockIcon } from "@webiny/icons/lock.svg";
 import type { StepTypeOption } from "~/admin/editor/model/getStepTypeOptions.js";
-import { getStepTypeIcon } from "./getStepTypeIcon.js";
+import { StepType } from "~/admin/domain/workflow/StepType.js";
+import { StepTypeIcon } from "./StepTypeIcon.js";
 
 export interface StepTypePickerProps {
     options: StepTypeOption[];
@@ -54,11 +55,8 @@ const TypeCard = ({ option, onPick }: TypeCardProps) => {
         );
     }
 
-    let icon: React.ReactNode = undefined;
-    const typeIcon = getStepTypeIcon(option.type);
-    if (typeIcon !== null) {
-        icon = <Icon icon={typeIcon} label="" size="md" />;
-    }
+    const iconName = StepType.from(option.type).iconName;
+    const icon = <Icon icon={<StepTypeIcon name={iconName} />} label="" size="md" />;
 
     return (
         <List.Item

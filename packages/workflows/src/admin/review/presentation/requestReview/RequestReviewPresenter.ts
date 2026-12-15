@@ -13,17 +13,16 @@ import type { RequestReviewConflictVm } from "./abstractions.js";
 import type { RequestReviewInitParams } from "./abstractions.js";
 import type { RequestReviewMode } from "./abstractions.js";
 import type { RequestReviewStepVm } from "./abstractions.js";
-import { getStepTypeIcon } from "./getStepTypeIcon.js";
-import { getStepTypeLabel } from "./getStepTypeLabel.js";
+import { StepType } from "~/admin/domain/workflow/StepType.js";
 import type { ReviewerPickerPresenter } from "../reviewerPicker/abstractions.js";
 import { getNobodyEligibleNote } from "./getNobodyEligibleNote.js";
 import { getAssignmentNote } from "./getAssignmentNote.js";
 
 type Status = "loadingSteps" | "stepsFailed" | "ready" | "submitting";
 
-const getLabelTag = (type: string, assignedAutomatically: boolean): string => {
+const getLabelTag = (type: string, typeLabel: string, assignedAutomatically: boolean): string => {
     if (type === "ai" || type === "automation") {
-        return getStepTypeLabel(type);
+        return typeLabel;
     }
     if (assignedAutomatically) {
         return "Assigned automatically";
@@ -83,8 +82,9 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         if (workflow && visible) {
             workflow.steps.forEach((step, index) => {
                 const picker = this.pickers.get(step.id);
-                const typeLabel = getStepTypeLabel(step.type);
-                const labelTag = getLabelTag(step.type, step.assignedAutomatically);
+                const stepType = StepType.withTitle(step.type, step.typeTitle);
+                const typeLabel = stepType.label;
+                const labelTag = getLabelTag(step.type, typeLabel, step.assignedAutomatically);
                 const assignmentNote = getAssignmentNote(
                     step.type,
                     step.allowManualPick,
@@ -101,7 +101,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                     title: step.title,
                     color: step.color,
                     typeLabel,
-                    typeIcon: getStepTypeIcon(step.type),
+                    typeIcon: stepType.iconName,
                     labelTag,
                     assignmentNote,
                     description: step.description,

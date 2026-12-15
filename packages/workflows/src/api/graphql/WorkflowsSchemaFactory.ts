@@ -14,6 +14,7 @@ import { ListWorkflowNotificationTransportsUseCase } from "~/api/features/config
 import { ListWorkflowStepTypesUseCase } from "~/api/features/config/ListWorkflowStepTypes/index.js";
 import { ListWorkflowUsersUseCase } from "~/api/features/config/ListWorkflowUsers/index.js";
 import { ListWorkflowTeamsUseCase } from "~/api/features/config/ListWorkflowTeams/index.js";
+import { StepTypeRegistryService } from "~/api/features/stepTypes/StepTypeRegistryService/index.js";
 import { ListReviewCandidateTeamsUseCase } from "~/api/features/review/ListReviewCandidateTeams/index.js";
 import { ListReviewsAcrossAppsUseCase } from "~/api/features/review/ListReviewsAcrossApps/index.js";
 import { parseReviewStepConfig } from "~/api/domain/workflow/reviewStepConfigSchema.js";
@@ -68,6 +69,10 @@ interface WorkflowStepParent {
 }
 
 interface WorkflowStepCandidateTeamsResolverArgs {
+    parent: WorkflowStepParent;
+}
+
+interface StepTypeTitleResolverArgs {
     parent: WorkflowStepParent;
 }
 
@@ -208,6 +213,8 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         color: String!
         description: String
         type: String!
+        "The title of the registered step type; null when no such type is registered."
+        typeTitle: String
         notifications: [WorkflowsStepNotification!]!
         "Readers without the workflows editor permission get a review step's teams, strategy and allowManualPick only (no rules), and null for other step types."
         config: JSON
@@ -331,6 +338,8 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         color: String!
         description: String
         type: String!
+        "The title of the registered step type; null when no such type is registered."
+        typeTitle: String
         notifications: [WorkflowsStepNotification!]!
         state: WorkflowsStepState!
         owner: WorkflowsActor
@@ -721,6 +730,30 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         return [];
                     }
                     return [...result.value].sort((a, b) => a.name.localeCompare(b.name));
+                };
+            }
+        });
+
+        // The registry is in memory, so the title costs no read per step.
+        builder.addResolver({
+            path: "WorkflowsStep.typeTitle",
+            dependencies: [StepTypeRegistryService],
+            resolver: (registry: StepTypeRegistryService.Interface) => {
+                return ({ parent }: StepTypeTitleResolverArgs) => {
+                    const stepType = registry.get(parent.type ?? "");
+                    return stepType ? stepType.title : null;
+                };
+            }
+        });
+
+        // The registry is in memory, so the title costs no read per step.
+        builder.addResolver({
+            path: "WorkflowsReviewStep.typeTitle",
+            dependencies: [StepTypeRegistryService],
+            resolver: (registry: StepTypeRegistryService.Interface) => {
+                return ({ parent }: StepTypeTitleResolverArgs) => {
+                    const stepType = registry.get(parent.type ?? "");
+                    return stepType ? stepType.title : null;
                 };
             }
         });

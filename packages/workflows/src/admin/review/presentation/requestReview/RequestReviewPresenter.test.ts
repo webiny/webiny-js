@@ -31,6 +31,7 @@ const WORKFLOW: ReviewWorkflow = createWorkflow({
             color: "#FA5723",
             description: "Reads the copy.",
             type: "review",
+            typeTitle: null,
             allowManualPick: true,
             assignedAutomatically: false,
             candidateTeamNames: []
@@ -41,6 +42,7 @@ const WORKFLOW: ReviewWorkflow = createWorkflow({
             color: "#0D9488",
             description: null,
             type: "review",
+            typeTitle: null,
             allowManualPick: true,
             assignedAutomatically: true,
             candidateTeamNames: []
@@ -51,6 +53,7 @@ const WORKFLOW: ReviewWorkflow = createWorkflow({
             color: "#7C3AED",
             description: null,
             type: "ai",
+            typeTitle: null,
             allowManualPick: false,
             assignedAutomatically: false,
             candidateTeamNames: []
@@ -61,6 +64,7 @@ const WORKFLOW: ReviewWorkflow = createWorkflow({
             color: "#2563EB",
             description: null,
             type: "automation",
+            typeTitle: null,
             allowManualPick: false,
             assignedAutomatically: false,
             candidateTeamNames: []
@@ -172,6 +176,7 @@ describe("RequestReviewPresenter", () => {
     it("explains who gets a people step without a manual pick", async () => {
         const people = {
             type: "review",
+            typeTitle: null,
             color: "#000000",
             description: null,
             allowManualPick: false,

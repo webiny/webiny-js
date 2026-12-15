@@ -19,7 +19,8 @@ import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import { ReactComponent as ErrorOutlineIcon } from "@webiny/icons/error_outline.svg";
 import { ReactComponent as WarningAmberIcon } from "@webiny/icons/warning_amber.svg";
 import type { StepCardVm } from "~/admin/editor/presentation/editor/abstractions.js";
-import { getStepTypeIcon } from "./getStepTypeIcon.js";
+import { StepType } from "~/admin/domain/workflow/StepType.js";
+import { StepTypeIcon } from "./StepTypeIcon.js";
 import { StepDropIndicator } from "./StepDropIndicator.js";
 
 export interface StepCardProps {
@@ -81,7 +82,7 @@ export const StepCard = (props: StepCardProps) => {
             <span className="truncate">{step.title}</span>
             <Tag
                 variant="neutral-base-outline"
-                icon={getStepTypeIcon(step.type)}
+                icon={<StepTypeIcon name={StepType.from(step.type).iconName} />}
                 content={step.typeLabel}
             />
             {readOnlyTag}

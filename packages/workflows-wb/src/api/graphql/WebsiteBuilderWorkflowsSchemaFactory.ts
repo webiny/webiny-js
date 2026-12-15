@@ -7,7 +7,7 @@ import { parseIdentifier } from "@webiny/utils";
 import type { ReviewPick } from "@webiny/workflows/api/domain/review/types.js";
 import { ReviewValidationError } from "@webiny/workflows/api/domain/review/errors.js";
 import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
-import { isValidRevisionId } from "./isValidRevisionId.js";
+import { RevisionId } from "@webiny/workflows/shared/review/RevisionId.js";
 import { ListWebsiteBuilderPageWorkflowsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageWorkflows/index.js";
 import { GetWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageWorkflow/index.js";
 import { StoreWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/StoreWebsiteBuilderPageWorkflow/index.js";
@@ -260,7 +260,7 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
             ) => {
                 return async ({ args }) => {
                     // A malformed revision id is a validation error, never a throw (R107).
-                    if (!isValidRevisionId(args.revisionId)) {
+                    if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")
                         );
@@ -316,7 +316,7 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                 return async ({ args }) => {
                     // The page id comes from the revision id, `<pageId>#<version>` (R88); a
                     // malformed one is a validation error, never a throw (R107).
-                    if (!isValidRevisionId(args.revisionId)) {
+                    if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")
                         );
@@ -349,7 +349,7 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                     if (
                         args.revisionId !== null &&
                         args.revisionId !== undefined &&
-                        !isValidRevisionId(args.revisionId)
+                        !RevisionId.isValid(args.revisionId)
                     ) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")
@@ -381,7 +381,7 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
             ) => {
                 return async ({ args }) => {
                     // A malformed revision id is a validation error, never a throw (R107).
-                    if (!isValidRevisionId(args.revisionId)) {
+                    if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")
                         );

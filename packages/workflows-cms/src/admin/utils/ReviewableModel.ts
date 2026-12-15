@@ -4,7 +4,7 @@ import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 
 /*
  * A model whose entries can go through a review: not a singleton (one entry, edited in place) and publishable.
- * The API never binds a workflow to any other model (`isBindableModel`), so the admin asks nothing about them.
+ * The API never binds a workflow to any other model (`BindableModel`), so the admin asks nothing about them.
  * Private models never reach the admin model lists.
  */
 export class ReviewableModel {
