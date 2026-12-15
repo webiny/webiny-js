@@ -6,6 +6,7 @@ import { makeAutoObservable } from "mobx";
 import { reaction } from "mobx";
 import { runInAction } from "mobx";
 import type { FormModel } from "@webiny/app-admin";
+import { LocalStorage } from "@webiny/app/features/localStorage";
 import { LayoutTreePresenter } from "@webiny/app-admin/features/formModel/layoutTree/abstractions.js";
 import type { CmsContentEntryRevision } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
@@ -16,6 +17,8 @@ import { ContentEntryFormFactory } from "~/presentation/contentEntries/form/abst
 import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
 import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
 import { CompareModePresenter as Abstraction } from "./abstractions.js";
+
+const VIEWED_KEY = "cms-entry-compare/viewed";
 
 /** What a change was when it was marked as viewed. Another value makes it a new change. */
 const viewedStamp = (change: IEntryChange): string => {
@@ -28,7 +31,10 @@ class CompareModePresenterImpl implements Abstraction.Interface {
     private loadingId: string | null = null;
     private error: string | null = null;
     private changedOnly = false;
-    /** The changes marked as viewed: change id to the values the change had then. */
+    /**
+     * The changes marked as viewed against the current baseline: change id to the values the
+     * change had then. Kept in local storage for each pair of revisions.
+     */
     private viewed = new Map<string, string>();
     private activeChangeId: string | null = null;
     /** Revisions other than the latest draft never change, so a loaded one is kept. */
@@ -40,7 +46,8 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         private getRevisionUseCase: GetRevisionUseCase.Interface,
         private modelContext: CmsModelContext.Interface,
         private formFactory: ContentEntryFormFactory.Interface,
-        private layoutTree: LayoutTreePresenter.Interface
+        private layoutTree: LayoutTreePresenter.Interface,
+        private localStorage: LocalStorage.Interface
     ) {
         makeAutoObservable<
             CompareModePresenterImpl,
@@ -50,6 +57,7 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             | "modelContext"
             | "formFactory"
             | "layoutTree"
+            | "localStorage"
         >(this, {
             formPresenter: false,
             revisionsPresenter: false,
@@ -57,6 +65,7 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             modelContext: false,
             formFactory: false,
             layoutTree: false,
+            localStorage: false,
             vm: computed
         });
 
@@ -75,6 +84,13 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         reaction(
             () => this.diff?.current ?? null,
             changes => this.layoutTree.setChanges(changes),
+            { fireImmediately: true }
+        );
+
+        // What was viewed is read back for each pair of revisions compared.
+        reaction(
+            () => (this.enabled ? this.viewedKey : null),
+            key => this.loadViewed(key),
             { fireImmediately: true }
         );
 
@@ -133,8 +149,6 @@ class CompareModePresenterImpl implements Abstraction.Interface {
     selectBaseline(revisionId: string): void {
         this.selectedBaselineId = revisionId;
         this.activeChangeId = null;
-        // The changes against another revision are other changes.
-        this.viewed.clear();
     }
 
     setChangedOnly(changedOnly: boolean): void {
@@ -179,6 +193,30 @@ class CompareModePresenterImpl implements Abstraction.Interface {
                 this.viewed.delete(change.id);
             }
         }
+        const key = this.viewedKey;
+        if (!key) {
+            return;
+        }
+        if (this.viewed.size === 0) {
+            this.localStorage.remove(key);
+            return;
+        }
+        this.localStorage.set(key, Object.fromEntries(this.viewed));
+    }
+
+    /** The local storage key of what was viewed in this pair of revisions. */
+    private get viewedKey(): string | null {
+        const currentId = this.currentRevisionId;
+        const baselineId = this.baselineId;
+        if (!currentId || !baselineId) {
+            return null;
+        }
+        return `${VIEWED_KEY}/${currentId}/${baselineId}`;
+    }
+
+    private loadViewed(key: string | null): void {
+        const saved = key ? this.localStorage.get<Record<string, string>>(key) : null;
+        this.viewed = new Map(saved && typeof saved === "object" ? Object.entries(saved) : []);
     }
 
     canRestore(change: IEntryChange): boolean {
@@ -368,6 +406,7 @@ export const CompareModePresenter = Abstraction.createImplementation({
         GetRevisionUseCase,
         CmsModelContext,
         ContentEntryFormFactory,
-        LayoutTreePresenter
+        LayoutTreePresenter,
+        LocalStorage
     ]
 });
