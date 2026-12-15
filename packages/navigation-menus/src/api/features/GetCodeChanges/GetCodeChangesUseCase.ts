@@ -9,7 +9,7 @@ import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { MAX_CODE_CHANGE_SCAN } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
-import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
+import type { FingerprintChange } from "~/api/domain/FingerprintChange.js";
 
 /** A build and the published menu it was built from. */
 interface ScannedBuild {

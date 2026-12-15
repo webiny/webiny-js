@@ -5,7 +5,7 @@ import { ListPublishedPagesUseCase } from "./ListPublishedPagesUseCase.js";
 export const ListPublishedPagesFeature = createFeature({
     name: "NavigationMenusWb/ListPublishedPages",
     register(container) {
-        container.register(ListPublishedPagesRepository);
+        container.register(ListPublishedPagesRepository).inSingletonScope();
         container.register(ListPublishedPagesUseCase);
     }
 });

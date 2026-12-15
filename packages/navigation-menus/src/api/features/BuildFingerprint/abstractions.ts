@@ -1,11 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
+import type { FingerprintChange } from "~/api/domain/FingerprintChange.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationBuildFingerprint } from "~/api/domain/resolvedMenu.js";
-
-export interface FingerprintChange {
-    part: "nodeTypes" | "nodeFields" | "settings" | "contributions";
-    names: string[];
-}
 
 export interface IBuildFingerprint {
     compute(menu: NavigationMenu): Promise<NavigationBuildFingerprint>;

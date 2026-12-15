@@ -1,6 +1,6 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { BuildFingerprint as BuildFingerprintAbstraction } from "./abstractions.js";
-import type { FingerprintChange } from "./abstractions.js";
+import type { FingerprintChange } from "~/api/domain/FingerprintChange.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";

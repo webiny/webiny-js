@@ -2,7 +2,7 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
-import type { MenuBuildStatus } from "~/api/features/GetMenuBuildStatus/abstractions.js";
+import type { MenuBuildStatus } from "~/api/domain/MenuBuildStatus.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface GetMenuBuildStatusBySystemInput {

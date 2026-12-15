@@ -192,8 +192,7 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             const entriesByMenuId = new Map<string, CmsEntry<NavigationMenuSyncStateValues>>();
             for (const entry of entriesResult.value) {
-                const state = this.transformer.fromStorage(entry);
-                entriesByMenuId.set(state.menuId, entry);
+                entriesByMenuId.set(entry.values.menuId, entry);
             }
 
             let failure: NavigationMenuPersistenceError | null = null;
