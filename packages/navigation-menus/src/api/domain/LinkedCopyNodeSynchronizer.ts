@@ -4,7 +4,7 @@ import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 import { MenuValue } from "./MenuValue.js";
 import { NodeTextHash } from "./NodeTextHash.js";
 
-export interface SyncLinkedCopyNodeInput {
+export interface LinkedCopyNodeSynchronizerInput {
     mapped: MappedNodeData;
     getType: NodeTypeLookup;
     translatableFieldIds: string[];
@@ -26,7 +26,7 @@ export class LinkedCopyNodeSynchronizer {
     static sync(
         copyNode: NavigationMenuNode,
         sourceNode: NavigationMenuNode,
-        input: SyncLinkedCopyNodeInput
+        input: LinkedCopyNodeSynchronizerInput
     ): NavigationMenuNode {
         const { getType, mapped, translatableFieldIds } = input;
         const { data, missingTranslation } = LinkedCopyNodeSynchronizer.mapData(sourceNode, mapped);
@@ -77,14 +77,13 @@ export class LinkedCopyNodeSynchronizer {
     }
 
     private static withoutUndefined(node: NavigationMenuNode): NavigationMenuNode {
-        const result: Record<string, unknown> = { ...node };
+        const result: NavigationMenuNode = { ...node };
         for (const key of Object.keys(result)) {
-            if (result[key] === undefined) {
-                delete result[key];
+            if (Reflect.get(result, key) === undefined) {
+                Reflect.deleteProperty(result, key);
             }
         }
-        const cleaned = result as unknown as NavigationMenuNode;
-        return cleaned;
+        return result;
     }
 
     /** An absent mapping keeps the source data; `null` keeps it and flags `missingTranslation`. */

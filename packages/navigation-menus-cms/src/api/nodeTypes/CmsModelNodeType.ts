@@ -1,7 +1,7 @@
 import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
 import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { cmsModelNodeDataSchema } from "~/api/domain/CmsModelNodeData.js";
 import type { CmsModelNodeData } from "~/api/domain/CmsModelNodeData.js";

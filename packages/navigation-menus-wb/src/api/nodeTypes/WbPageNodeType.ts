@@ -1,5 +1,5 @@
 import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import { wbPageNodeDataSchema } from "~/api/domain/WbPageNodeData.js";
 import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";

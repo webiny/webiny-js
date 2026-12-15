@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { UpdateMenuGateway } from "./abstractions.js";
 import { UpdateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type UpdateMenuInput } from "./abstractions.js";
+import type { UpdateMenuInput } from "./abstractions.js";
 
 class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: UpdateMenuGateway.Interface) {}

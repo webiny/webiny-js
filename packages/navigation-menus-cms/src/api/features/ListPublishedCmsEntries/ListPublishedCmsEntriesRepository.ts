@@ -9,8 +9,8 @@ import { EntryListWhereMapper } from "~/api/domain/EntryListWhereMapper.js";
 import { NavigationCmsEntryMapper } from "~/api/domain/NavigationCmsEntryMapper.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { ListPublishedCmsEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type ListPublishedCmsEntriesInput } from "./abstractions.js";
-import { type ListPublishedCmsEntriesOutput } from "./abstractions.js";
+import type { ListPublishedCmsEntriesInput } from "./abstractions.js";
+import type { ListPublishedCmsEntriesOutput } from "./abstractions.js";
 
 class ListPublishedCmsEntriesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

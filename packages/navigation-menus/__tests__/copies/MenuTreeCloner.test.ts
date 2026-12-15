@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeType } from "~/api/contracts/index.js";
 import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
-import type { CloneMenuTreeInput } from "~/api/domain/MenuTreeCloner.js";
+import type { MenuTreeClonerInput } from "~/api/domain/MenuTreeCloner.js";
 import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
@@ -32,7 +32,7 @@ const node = (
 const input = (
     sourceTree: NavigationMenuNode[],
     mapped: MappedNodeData = new Map()
-): CloneMenuTreeInput => ({ sourceTree, mapped, getType, translatableFieldIds: ["seoTitle"] });
+): MenuTreeClonerInput => ({ sourceTree, mapped, getType, translatableFieldIds: ["seoTitle"] });
 
 describe("MenuTreeCloner", () => {
     it("flags a titled group", () => {

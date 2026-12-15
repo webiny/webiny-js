@@ -1,7 +1,7 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { CopyTreeChange } from "./CopyTreeChange.js";
 import { LinkedCopyNodeSynchronizer } from "./LinkedCopyNodeSynchronizer.js";
-import type { SyncLinkedCopyNodeInput } from "./LinkedCopyNodeSynchronizer.js";
+import type { LinkedCopyNodeSynchronizerInput } from "./LinkedCopyNodeSynchronizer.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
 import { MenuNodeSyncFields } from "./MenuNodeSyncFields.js";
 import { MenuTree } from "./MenuTree.js";
@@ -10,7 +10,7 @@ import { MenuValue } from "./MenuValue.js";
 import { MovedNodeIds } from "~/shared/MovedNodeIds.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 
-export interface SyncCopyTreeInput {
+export interface CopyTreeSynchronizerInput {
     /** Through `MenuTree.toSourceTree`. */
     sourceTree: NavigationMenuNode[];
     previousSourceTree?: NavigationMenuNode[];
@@ -45,10 +45,10 @@ interface SourceIndex {
  * data to the copy's language first.
  */
 export class CopyTreeSynchronizer {
-    private readonly input: SyncCopyTreeInput;
+    private readonly input: CopyTreeSynchronizerInput;
     private readonly copy: CopyIndex;
     private readonly source: SourceIndex;
-    private readonly nodeInput: SyncLinkedCopyNodeInput;
+    private readonly nodeInput: LinkedCopyNodeSynchronizerInput;
     private readonly usedIds: Set<string>;
     /** Copy node id → its node in the result. */
     private readonly placed = new Map<string, NavigationMenuNode>();
@@ -60,7 +60,7 @@ export class CopyTreeSynchronizer {
         Map<string, NavigationMenuNode>
     >();
 
-    private constructor(input: SyncCopyTreeInput) {
+    private constructor(input: CopyTreeSynchronizerInput) {
         this.input = input;
         this.copy = CopyTreeSynchronizer.indexCopy(input.copyTree);
         this.source = CopyTreeSynchronizer.indexSource(input, this.copy.tombstones);
@@ -68,7 +68,7 @@ export class CopyTreeSynchronizer {
         this.usedIds = new Set(this.copy.ids);
     }
 
-    static sync(input: SyncCopyTreeInput): CopyTreeChange {
+    static sync(input: CopyTreeSynchronizerInput): CopyTreeChange {
         const synchronizer = new CopyTreeSynchronizer(input);
         return synchronizer.run();
     }
@@ -271,7 +271,7 @@ export class CopyTreeSynchronizer {
     }
 
     private static indexSource(
-        input: SyncCopyTreeInput,
+        input: CopyTreeSynchronizerInput,
         tombstones: NavigationMenuNode[]
     ): SourceIndex {
         const index: SourceIndex = {

@@ -1,10 +1,10 @@
 import { ListQueryErrorKey } from "@webiny/navigation-menus/api/contracts/index.js";
 import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
 import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationGeneratedNode } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationNodeExpansion } from "@webiny/navigation-menus/api/contracts/index.js";
-import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationGeneratedNode } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeExpansion } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import type { EntryListQuery } from "~/api/domain/EntryListQuery.js";

@@ -33,14 +33,6 @@ interface ISettingKeyResolverParams<TArgs> {
     args: TArgs;
 }
 
-const toContext = (context: unknown): Record<string, unknown> => {
-    if (typeof context === "object" && context !== null && !Array.isArray(context)) {
-        const record = context as Record<string, unknown>;
-        return record;
-    }
-    return {};
-};
-
 class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("navigationMenus/NavigationSettingsSchema");
 
@@ -241,7 +233,7 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                         return new ErrorResponse(new NavigationMenuNotFoundError(args.key));
                     }
                     try {
-                        const context = toContext(args.context);
+                        const context = NavigationSettingsSchema_.toContext(args.context);
                         const placeholders = await field.placeholders({ key: args.key, context });
                         const items = placeholders.map(placeholder => ({
                             key: placeholder.name,
@@ -292,7 +284,7 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                         });
                     }
                     try {
-                        const context = toContext(args.context);
+                        const context = NavigationSettingsSchema_.toContext(args.context);
                         const preview = await field.preview({
                             key: args.key,
                             value: parsed.data,
@@ -335,6 +327,17 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
         });
 
         return builder;
+    }
+
+    private static toContext(context: unknown): Record<string, unknown> {
+        if (NavigationSettingsSchema_.isRecord(context)) {
+            return context;
+        }
+        return {};
+    }
+
+    private static isRecord(value: unknown): value is Record<string, unknown> {
+        return typeof value === "object" && value !== null && !Array.isArray(value);
     }
 }
 
