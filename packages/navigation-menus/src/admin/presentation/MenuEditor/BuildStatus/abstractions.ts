@@ -33,6 +33,8 @@ export interface BuildStatusVm {
     building: boolean;
     languages: BuildLanguageLine[];
     failedLabels: string[];
+    /** What "Rebuild menu" does about the failed languages; null when none failed. */
+    failedExplanation: string | null;
     liveCount: number;
     totalCount: number;
     detailsOpen: boolean;

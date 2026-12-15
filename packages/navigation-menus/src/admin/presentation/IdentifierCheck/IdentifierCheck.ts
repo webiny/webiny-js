@@ -1,14 +1,10 @@
 import { makeAutoObservable } from "mobx";
 import { runInAction } from "mobx";
-import { MAX_SLUG_LENGTH } from "~/shared/menuSlug.js";
-import { MIN_SLUG_LENGTH } from "~/shared/menuSlug.js";
-import { SLUG_PATTERN } from "~/shared/menuSlug.js";
 import { MenuSlug } from "~/admin/domain/MenuSlug.js";
 import type { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import type { IdentifierState } from "./IdentifierState.js";
 
 const CHECK_DEBOUNCE_MS = 300;
-const SLUG_REGEX = new RegExp(SLUG_PATTERN);
 
 /** No check answer yet for the current value. */
 interface CheckPending {
@@ -16,12 +12,6 @@ interface CheckPending {
 }
 
 type CheckState = IdentifierState | CheckPending;
-
-const isValidSlug = (value: string): boolean => {
-    return (
-        value.length >= MIN_SLUG_LENGTH && value.length <= MAX_SLUG_LENGTH && SLUG_REGEX.test(value)
-    );
-};
 
 /**
  * Checks a menu identifier as the user types: a 300 ms debounce, one request per settled
@@ -55,7 +45,7 @@ export class IdentifierCheck {
         if (!this.value) {
             return { kind: "missing" };
         }
-        if (!isValidSlug(this.value)) {
+        if (!MenuSlug.isValid(this.value)) {
             return { kind: "invalid" };
         }
         if (this.value === this.current) {
@@ -101,7 +91,7 @@ export class IdentifierCheck {
         this.clearTimer();
         this.checkState = { kind: "pending" };
         const sequence = ++this.sequence;
-        if (!isValidSlug(this.value) || this.value === this.current) {
+        if (!MenuSlug.isValid(this.value) || this.value === this.current) {
             return;
         }
         void this.runCheck(this.value, sequence);
@@ -122,7 +112,7 @@ export class IdentifierCheck {
         this.clearTimer();
         this.checkState = { kind: "pending" };
         const sequence = ++this.sequence;
-        if (!isValidSlug(value) || value === this.current) {
+        if (!MenuSlug.isValid(value) || value === this.current) {
             return;
         }
         this.timer = setTimeout(() => {
