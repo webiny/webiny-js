@@ -21,7 +21,7 @@ import type { ListTeamsParams } from "./IWorkflowConfigGateway.js";
 import type { ListUsersParams } from "./IWorkflowConfigGateway.js";
 import { WorkflowConfigGateway as GatewayAbstraction } from "./abstractions.js";
 
-const LIST_STEP_TYPES = /* GraphQL */ `
+const LIST_STEP_TYPES = `
     query ListWorkflowStepTypes {
         workflows {
             listStepTypes {
@@ -36,7 +36,7 @@ const LIST_STEP_TYPES = /* GraphQL */ `
     }
 `;
 
-const LIST_AUTOMATION_DEFINITIONS = /* GraphQL */ `
+const LIST_AUTOMATION_DEFINITIONS = `
     query ListWorkflowAutomationDefinitions {
         workflows {
             listAutomationDefinitions {
@@ -51,7 +51,7 @@ const LIST_AUTOMATION_DEFINITIONS = /* GraphQL */ `
     }
 `;
 
-const LIST_NOTIFICATION_TRANSPORTS = /* GraphQL */ `
+const LIST_NOTIFICATION_TRANSPORTS = `
     query ListWorkflowNotificationTransports {
         workflows {
             listNotificationTransports {
@@ -66,7 +66,7 @@ const LIST_NOTIFICATION_TRANSPORTS = /* GraphQL */ `
     }
 `;
 
-const LIST_TEAMS = /* GraphQL */ `
+const LIST_TEAMS = `
     query ListWorkflowTeams($search: String, $ids: [String!], $limit: Int) {
         workflows {
             listTeams(search: $search, ids: $ids, limit: $limit) {
@@ -81,7 +81,7 @@ const LIST_TEAMS = /* GraphQL */ `
     }
 `;
 
-const LIST_USERS = /* GraphQL */ `
+const LIST_USERS = `
     query ListWorkflowUsers($search: String, $ids: [String!], $teamIds: [String!], $limit: Int) {
         workflows {
             listUsers(search: $search, ids: $ids, teamIds: $teamIds, limit: $limit) {
@@ -96,7 +96,7 @@ const LIST_USERS = /* GraphQL */ `
     }
 `;
 
-const LIST_AI_MODELS = /* GraphQL */ `
+const LIST_AI_MODELS = `
     query ListWorkflowAiModels {
         workflows {
             listAiModels {
@@ -111,7 +111,7 @@ const LIST_AI_MODELS = /* GraphQL */ `
     }
 `;
 
-const LIST_AI_TOOLS = /* GraphQL */ `
+const LIST_AI_TOOLS = `
     query ListWorkflowAiTools {
         workflows {
             listAiTools {
@@ -126,13 +126,6 @@ const LIST_AI_TOOLS = /* GraphQL */ `
     }
 `;
 
-/*
- * The lookups on the shared `workflows` root, one implementation for every app. Each method
- * unwraps the envelope and throws only `GatewayError`: for an error envelope, for missing data
- * (R346) and for a failure of the client. `listAiModels` is a field of the AI Power-Ups
- * extension: it exists only when that extension is registered, so it is sent only when a caller
- * asks for it (R275).
- */
 class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 

@@ -13,7 +13,6 @@ export interface UserFolderReadCheck {
     folderId: string | null;
 }
 
-/** One user's read check through `filterReadableUsers`, the user named by id. */
 export const canUserRead = async (
     access: ReviewTargetReadAccess.Interface,
     params: UserTargetReadCheck
@@ -30,7 +29,6 @@ export const canUserRead = async (
     return readable.includes(params.userId);
 };
 
-/** One user's folder read check through `filterReadableUsers` (R121). */
 export const canUserReadInFolder = async (
     access: ReviewTargetReadAccess.Interface,
     params: UserFolderReadCheck

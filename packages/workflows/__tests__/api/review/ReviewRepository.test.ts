@@ -31,7 +31,6 @@ type ListOverride = (
     decoratee: ListLatestEntriesUseCase.Interface
 ) => Promise<ListResult>;
 
-/** Repository whose CMS list call can be replaced per test, to simulate OpenSearch lag (R18). */
 const createStubbedRepository = async () => {
     let override: ListOverride | null = null;
     const { context } = await createContextHandler({
@@ -68,7 +67,6 @@ describe("ReviewRepository", () => {
         const saved = await repository.create(data);
 
         expect(saved.isOk()).toBe(true);
-        // `createdOn` is passed on create, so it equals the aggregate's `now` (A5).
         expect(saved.value).toEqual({
             ...data,
             savedOn: saved.value.savedOn
@@ -115,7 +113,6 @@ describe("ReviewRepository", () => {
 
         expect(saved.value).toEqual({ ...data, savedOn: saved.value.savedOn });
         expect(read.value).toEqual(saved.value);
-        // The untouched second step keeps its nulls.
         expect(read.value.steps[1]).toEqual(data.steps[1]);
     });
 
@@ -159,7 +156,6 @@ describe("ReviewRepository", () => {
         expect(saved.value.steps[0].runs).toEqual(runs);
         expect(read.value.steps[0].taskId).toBe("task-3");
         expect(read.value.steps[0].runs).toEqual(runs);
-        // The untouched second step keeps no task and no runs.
         expect(read.value.steps[1]).toMatchObject({ taskId: null, runs: [] });
     });
 
@@ -308,7 +304,6 @@ describe("ReviewRepository", () => {
             const saved = expectOk(await repository.create(toSaveData(createRequestedReview())));
             const where = { model: ARTICLE_MODEL, targetRevisionId: "article-1#0001" };
 
-            // The index still lists the review as active, as it does before it catches up.
             let stale: ListResult | null = null;
             stub(async (args, decoratee) => {
                 stale = await decoratee.execute(...args);

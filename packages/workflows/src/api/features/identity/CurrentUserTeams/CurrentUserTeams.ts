@@ -3,12 +3,6 @@ import { ListUserTeamsUseCase } from "@webiny/api-core/features/users/ListUserTe
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { CurrentUserTeams as Abstraction } from "./abstractions.js";
 
-/**
- * Registered as a singleton in the request container, so the cache lives for one request (like
- * the removed `GetUserTeams`). Keyed by tenant and identity id because `withIdentity` can switch the
- * identity and `withTenant` the tenant mid-request, and teams belong to a tenant. Only successful lookups are cached: a failed one returns `[]` (fail closed) and
- * is retried on the next call.
- */
 class CurrentUserTeamsImpl implements Abstraction.Interface {
     private readonly cache = new Map<string, string[]>();
 

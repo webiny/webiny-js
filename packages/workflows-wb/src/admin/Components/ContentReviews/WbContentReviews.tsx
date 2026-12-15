@@ -9,17 +9,11 @@ import { Routes } from "~/admin/routes.js";
 
 const NAMESPACES = [WB_PAGE_NAMESPACE];
 
-// Pages need nothing loaded: one fixed namespace, no content types and nothing to load.
 const CONTENT_TYPES: IReviewContentTypesSource = {
     vm: { loading: false, namespaces: NAMESPACES, options: [] },
     init: () => Promise.resolve()
 };
 
-/*
- * Mounts the shared Content Reviews route and menu item for the `wb` app. Pages have no content
- * model: no Content model column and no filter (D113, B6). The dashboard widgets are shared by
- * every app (D1): `WbReviewWidgetSource` binds their page rows.
- */
 export const WbContentReviews = () => {
     const { rowProvider } = useFeature(WbReviewFeature);
 

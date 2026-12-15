@@ -11,7 +11,6 @@ class FailingGetActiveTargetReview implements GetActiveTargetReviewUseCase.Inter
     }
 }
 
-/** The save block's and publish rule's review lookup fails (`legacyPlugins`). */
 export const failGetActiveTargetReview = (container: Container) => {
     container.registerDecorator(
         GetActiveTargetReviewUseCase.createDecorator({

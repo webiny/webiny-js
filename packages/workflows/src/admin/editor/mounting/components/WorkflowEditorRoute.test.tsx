@@ -50,7 +50,6 @@ vi.mock("~/admin/presentation/permissions/useWorkflowsPermission.js", () => {
     };
 });
 
-// The view is not under test here; the test looks at the props the route gives it.
 vi.mock("./WorkflowEditorRouteView.js", () => {
     return { WorkflowEditorRouteView: () => null };
 });
@@ -89,7 +88,6 @@ const props: WorkflowEditorRouteProps = {
     app
 };
 
-// Mirrors App.tsx: the config declarations and the admin plugin come before the router.
 const mount = async (): Promise<CapturedRoute[]> => {
     render(
         <CompositionProvider>
@@ -107,7 +105,6 @@ const mount = async (): Promise<CapturedRoute[]> => {
     );
 
     const probe = await screen.findByTestId("probe");
-    // The sentinel route proves the router flushed its config, so a missing editor route is real.
     await vi.waitFor(() => {
         expect(probe.getAttribute("data-routes")).toContain("Test/Sentinel");
     });

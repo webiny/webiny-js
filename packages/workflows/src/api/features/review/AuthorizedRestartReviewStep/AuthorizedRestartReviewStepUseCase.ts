@@ -23,7 +23,6 @@ class AuthorizedRestartReviewStepUseCaseImpl implements UseCase.Interface {
         }
 
         const { review, viewer } = authorized.value;
-        // Permission only: whether the step can be restarted is the engine's (1b R41).
         if (!ReviewViewerPolicy.for(viewer).canRestart(review)) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: ACTION }));
         }

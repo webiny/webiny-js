@@ -25,7 +25,6 @@ import { INSPECT_CMS_ENTRY_ROUTING } from "../graphql/inspectCmsEntryRouting.js"
 import { LIST_CMS_ENTRY_WORKFLOW_MODELS } from "../graphql/listCmsEntryWorkflowModels.js";
 import { STORE_CMS_ENTRY_WORKFLOW } from "../graphql/storeCmsEntryWorkflow.js";
 
-// A list answer of the server: the rows and the page meta next to the error.
 interface CmsWorkflowModelListEnvelope {
     data: WorkflowModelRowDto[] | null;
     meta: EditorListMetaDto | null;
@@ -33,7 +32,6 @@ interface CmsWorkflowModelListEnvelope {
 }
 
 class CmsWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
-    // The routing `WorkflowEditorGateway` picks this gateway for `app: "cms"` (R347).
     public readonly app: WorkflowAppKind = "cms";
 
     constructor(
@@ -131,7 +129,6 @@ class CmsWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
         return response.cms.cmsEntryFolderExists;
     }
 
-    // The ACO folders of type `cms:<modelId>` the admin can see (R292); without a model there is no type to ask for.
     async listFolders(params: ListFoldersParams): Promise<EditorEnvelope<AppFolder[]>> {
         if (params.modelId === null) {
             return { data: [], error: null };
@@ -143,10 +140,6 @@ class CmsWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     }
 }
 
-/*
- * The CMS registration of the shared `WorkflowEditorAppGateway` token (R347). It keeps its app name
- * (R344): the CMS and WB registrations of one token stay distinguishable.
- */
 export const CmsWorkflowEditorGateway = GatewayAbstraction.createImplementation({
     implementation: CmsWorkflowEditorGatewayImpl,
     dependencies: [MainGraphQLClient, ListFoldersGateway]

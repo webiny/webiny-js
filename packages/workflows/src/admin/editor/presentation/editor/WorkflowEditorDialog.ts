@@ -3,15 +3,12 @@ import type { WorkflowEditorDialogVm } from "./abstractions.js";
 
 export interface BlockedDeleteDialogParams {
     workflowName: string;
-    // The exact number of reviews in progress, which may exceed the listed ones.
     count: number;
     reviews: DialogReviewVm[];
-    // Whether the viewer has the workflows `reassign` permission (QBZ-19).
     canReassign: boolean;
 }
 
 export interface ConflictDialogParams {
-    // The display name of whoever saved the newer version, `Someone` when unknown (Q43).
     savedByName: string;
     workflowName: string;
 }
@@ -41,7 +38,6 @@ export class WorkflowEditorDialog {
     private static readonly WITHOUT_REASSIGN_ONE =
         "Wait for it to finish, or ask someone with Reassign and operate to cancel it. Then try again.";
 
-    // QBZ-19: only Close remains; the body carries the count and what to do about it.
     public static blockedDelete(params: BlockedDeleteDialogParams): WorkflowEditorDialogVm {
         const single = params.count === 1;
         let count = `${params.count} reviews using “${params.workflowName}” are in progress.`;
@@ -73,7 +69,6 @@ export class WorkflowEditorDialog {
         };
     }
 
-    // D131: the draft is kept; reloading replaces it.
     public static conflict(params: ConflictDialogParams): WorkflowEditorDialogVm {
         const name = params.workflowName.trim() === "" ? "this workflow" : params.workflowName;
         return {
@@ -93,7 +88,6 @@ export class WorkflowEditorDialog {
         };
     }
 
-    // The step is only removed from the draft; the workflow changes when it is saved.
     public static deleteStep(stepTitle: string): WorkflowEditorDialogVm {
         const title = stepTitle.trim() === "" ? "Untitled step" : stepTitle;
         return {
@@ -113,7 +107,6 @@ export class WorkflowEditorDialog {
         };
     }
 
-    // QBZ-19.
     public static deleteWorkflow(params: DeleteWorkflowDialogParams): WorkflowEditorDialogVm {
         return {
             kind: "deleteWorkflow",
@@ -132,7 +125,6 @@ export class WorkflowEditorDialog {
         };
     }
 
-    // QBZ-94 (supersedes D123's text): the primary button saves as new, the secondary discards.
     public static deleted(params: DeletedDialogParams): WorkflowEditorDialogVm {
         const name = params.workflowName.trim() === "" ? "this workflow" : params.workflowName;
         return {
@@ -152,7 +144,6 @@ export class WorkflowEditorDialog {
         };
     }
 
-    // R279, QBZ-17: shown when the admin leaves a dirty workflow through the model list.
     public static discardChanges(workflowName: string): WorkflowEditorDialogVm {
         const name = workflowName.trim() === "" ? "this workflow" : workflowName;
         return {
@@ -172,7 +163,6 @@ export class WorkflowEditorDialog {
         };
     }
 
-    // QBZ-18: opened by the duplicate banner's Reload.
     public static reloadWorkflow(params: ReloadWorkflowDialogParams): WorkflowEditorDialogVm {
         return {
             kind: "reloadWorkflow",

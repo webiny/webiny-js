@@ -14,18 +14,9 @@ export interface IWorkflowEditorAccessErrors {
 type WorkflowEditorAccessError = IWorkflowEditorAccessErrors[keyof IWorkflowEditorAccessErrors];
 
 export interface IWorkflowEditorAccess {
-    /**
-     * Ok when the current identity is signed in and has `workflows.editor` (or full access).
-     * `action` names what is refused in the not-authorized error, e.g. `list users`. A permission
-     * load that throws is a lookup error.
-     */
     check(action: string): Promise<Result<void, WorkflowEditorAccessError>>;
 }
 
-/**
- * The editor access check shared by the configuration use cases (D133 point 2, R97): a signed-in
- * identity with `workflows.editor`.
- */
 export const WorkflowEditorAccess =
     createAbstraction<IWorkflowEditorAccess>("WorkflowEditorAccess");
 

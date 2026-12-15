@@ -11,7 +11,6 @@ import type { AfterChangeCallback } from "@webiny/app-admin";
 export interface CommonFieldsParams {
     registry: FormModelFactory.FieldBuilderRegistry;
     descriptionPlaceholder: string;
-    // The AI step without the licence (R275): every field is disabled.
     readOnly: boolean;
 }
 
@@ -27,7 +26,6 @@ export class CommonStepForm {
         .string()
         .refine(StepColourRules.isValid, { message: STEP_FORM_MESSAGES.hexColour });
 
-    // Title, Colour, Description and Notify via: the fields every step has (R270). The type's builder places them.
     public static build(params: CommonFieldsParams): CommonFieldBuilders {
         const { registry, descriptionPlaceholder, readOnly } = params;
 
@@ -65,7 +63,6 @@ export class CommonStepForm {
         return { title, color, description, notifications };
     }
 
-    // The common fields of a step as form values; the notification ids keep every stored id, listed or not (D151).
     public static toFormData(step: EditorStep): CommonFormValues {
         return {
             title: step.title,
@@ -75,10 +72,6 @@ export class CommonStepForm {
         };
     }
 
-    /*
-     * The common part of what Done writes (R270): an unfinished hex or a cleared colour stays in the
-     * field and never reaches the draft, so the step keeps its colour (R273).
-     */
     public static toPatch(step: EditorStep, values: CommonFormValues): EditorStepPatch {
         let color = step.color;
         if (values.color && StepColourRules.isValid(values.color)) {
@@ -98,14 +91,8 @@ export class CommonStepForm {
         };
     }
 
-    /*
-     * FormModel validates on blur only after a submit, so a field with a client rule validates after
-     * each edit instead: its message appears once it was edited (QBZ-13) and the next edit replaces a
-     * server error set with `setValidation`.
-     */
     public static validateAfterChange(path: string): AfterChangeCallback {
         return (_value, params) => {
-            // A rejected validation is not actionable here: the field keeps its previous state.
             params.form
                 .field(path)
                 .validate()

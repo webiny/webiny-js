@@ -19,7 +19,6 @@ import { SecurityPermissions } from "./SecurityPermissions.js";
 
 const onChange = vi.fn<(value: Permission[]) => void>();
 
-// Reads the registered permission groups back from the real admin config and renders each element.
 const Probe = () => {
     const { permissionRenderers } = useAdminConfig();
 

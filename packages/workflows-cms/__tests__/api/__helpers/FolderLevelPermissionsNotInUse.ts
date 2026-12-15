@@ -10,16 +10,11 @@ import type {
     ListFlpsParams
 } from "@webiny/api-aco/types.js";
 
-/** One entry of `IFolderLevelPermissions.listFolderLevelPermissions` (structurally identical). */
 interface FolderPermissionsListItem {
     id: string;
     permissions: FolderPermission[];
 }
 
-/**
- * FLP that is not in use for any identity (as for an API key), while every folder decision still
- * comes from the decorated FLP: a caller that skips the check is told apart from one that asks.
- */
 class FolderLevelPermissionsNotInUse implements FolderLevelPermissions.Interface {
     public constructor(private decoratee: FolderLevelPermissions.Interface) {}
 
@@ -82,7 +77,6 @@ class FolderLevelPermissionsNotInUse implements FolderLevelPermissions.Interface
     }
 }
 
-/** Folder-level permissions are not in use for any identity (`legacyPlugins`, after the fake FLP). */
 export const disableFolderLevelPermissions = (container: Container) => {
     container.registerDecorator(
         FolderLevelPermissions.createDecorator({

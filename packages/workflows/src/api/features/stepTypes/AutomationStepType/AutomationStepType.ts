@@ -13,12 +13,6 @@ const fail = (message: string, stepId: string, field: string) => {
     return Result.fail(new WorkflowValidationError(message, { stepId, field }));
 };
 
-/**
- * The built-in automation step (spec 7.2, R133): runs a developer-written `AutomationDefinition`
- * chosen by `config.automationId`. Save-time validation checks the definition exists, covers the
- * workflow's models and accepts the settings (D35, D37, R137). `reach` checks the same things
- * again and hands the trigger to `StepRunReachService` (R149, R168).
- */
 class AutomationStepTypeImpl implements StepType.Interface {
     public readonly type = AUTOMATION_STEP_TYPE;
     public readonly title = "Automation";
@@ -71,20 +65,15 @@ class AutomationStepTypeImpl implements StepType.Interface {
             return fail(`Step "${step.title}" settings are not valid: ${detail}.`, step.id, field);
         }
 
-        // Stored as the author entered them (R137): the parse above only validates. Every use
-        // (reach, run) parses the stored settings again, so a transform schema keeps working.
         return Result.ok({ ...step, config: { automationId, settings } });
     }
 
     public async reach({ review, step, actor, now }: StepType.ReachParams) {
         const data = review.toData();
 
-        // Everything that can stop the step from running is checked here, in this order, and ends
-        // in a fixed reason (R146). The same checks run again before every run (R148).
         let failure: string | null = null;
         const config = automationStepConfigSchema.safeParse(step.config);
         if (!config.success) {
-            // A config that no longer parses has its own reason (P3), not the missing-definition one.
             failure = "The automation step configuration is not valid.";
         } else {
             const automationId = config.data.automationId;
@@ -104,7 +93,6 @@ class AutomationStepTypeImpl implements StepType.Interface {
             }
         }
 
-        // Trigger as the requester, reach, abort and fail are the shared reach path (R168).
         return this.stepRunReach.reach({
             review,
             step,

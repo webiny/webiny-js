@@ -15,10 +15,6 @@ export interface BulkPublishGateProps {
     children?: React.ReactNode;
 }
 
-/*
- * Shows the bulk "Publish" disabled with the reason when the API would refuse a selected entry
- * (the row rule of `PublishGate`), instead of running and failing.
- */
 export const BulkPublishGate = createReactiveComponent((props: BulkPublishGateProps) => {
     const { model } = useModel();
     const { canPublish } = usePermission();

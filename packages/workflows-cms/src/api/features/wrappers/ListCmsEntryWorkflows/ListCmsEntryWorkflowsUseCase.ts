@@ -14,10 +14,6 @@ import { ListCmsEntryWorkflowsUseCase as UseCase } from "./abstractions.js";
 
 const PAGE_SIZE = 100;
 
-/**
- * The CMS where-filters cannot express "every `cms.*` model", so this pages through every
- * workflow and keeps the Headless CMS ones (R59).
- */
 class ListCmsEntryWorkflowsUseCaseImpl implements UseCase.Interface {
     public constructor(
         private viewer: CurrentReviewViewer.Interface,
@@ -53,7 +49,6 @@ class ListCmsEntryWorkflowsUseCaseImpl implements UseCase.Interface {
                 )
             );
             after = page.value.meta.hasMoreItems ? page.value.meta.cursor : null;
-            // Defensive: stop when the engine returns a cursor it returned before.
             if (after) {
                 if (seenCursors.has(after)) {
                     break;
@@ -62,7 +57,6 @@ class ListCmsEntryWorkflowsUseCaseImpl implements UseCase.Interface {
             }
         } while (after);
 
-        // Security: only the workflows the identity can read.
         const readCheck = CmsWorkflowReadCheck.from({
             permissions: this.permissions,
             getModel: this.getModel,

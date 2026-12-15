@@ -59,9 +59,6 @@ class DeleteWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
 
         const deleted = await this.deleteWorkflow.execute({ id: input.id, actor: actor.value });
         if (deleted.isFail() && deleted.error instanceof WorkflowHasActiveReviewsError) {
-            // The first 5 the caller can read, at most 50 checked; the count stays exact (D115, R76).
-            // The pages are read in one batch and checked in memory (Q79); a failed read throws,
-            // which the service counts as unreadable.
             const reviews = await this.readableBlockingReviews.filter(
                 deleted.error.data.reviews,
                 async blockingReviews => {

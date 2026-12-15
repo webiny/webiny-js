@@ -16,10 +16,6 @@ export interface ISaveWorkflowSettingsUseCase {
     execute(input: WorkflowSettingsInput): Promise<Result<WorkflowSettings, UseCaseError>>;
 }
 
-/**
- * Save the settings, merged per field; last save wins per list (D106). Internal (D132): the shared settings
- * operation checks `editor` (D133).
- */
 export const SaveWorkflowSettingsUseCase = createAbstraction<ISaveWorkflowSettingsUseCase>(
     "SaveWorkflowSettingsUseCase"
 );

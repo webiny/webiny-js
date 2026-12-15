@@ -6,7 +6,6 @@ import { ListPublishGate } from "./ListPublishGate.js";
 import { ReviewState } from "~/shared/review/ReviewState.js";
 import type { ListPublishRow } from "./ListPublishRow.js";
 
-// The editor rules' own texts (`TargetReviewEditorRules.of`).
 const CHECKING = "Checking review status…";
 const FAILED_REASON = "The review status could not be loaded. Try again from the review bar.";
 const NEEDS_REVIEW = "Publishing needs an approved review. Request a review first.";

@@ -9,7 +9,6 @@ import type { ListReviewsUseCase } from "~/api/features/review/ListReviews/index
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
-/** The scopes the dashboard lists across apps (D1). */
 export type ReviewsAcrossAppsScope = Extract<
     ReviewListScope,
     "assignedToMe" | "pool" | "myRequests"
@@ -18,11 +17,8 @@ export type ReviewsAcrossAppsScope = Extract<
 export interface ListReviewsAcrossAppsInput {
     scope: ReviewsAcrossAppsScope;
     where?: ReviewListWhere | null;
-    /** Default per scope and state (`ReviewListFilter.defaultSort()`, D119). */
     sort?: ReviewListSort | null;
-    /** Default 20, max 100 (R92). */
     limit?: number | null;
-    /** `meta.cursor` of the previous page. */
     after?: string | null;
 }
 
@@ -45,13 +41,6 @@ export interface IListReviewsAcrossAppsUseCase {
     ): Promise<Result<ListReviewsAcrossAppsResult, UseCaseError>>;
 }
 
-/**
- * One page of the viewer's reviews across every app (D1): the reviews assigned to them, their
- * pool or their requests. Rows come from the review records only, no content is read. The read
- * filter is every app's `ReviewListReadFilterProvider` merged (C1), so a row is listed exactly
- * when its app's own review list would list it; one `ListReviewsUseCase` call. Each row carries
- * the viewer's flags (A43).
- */
 export const ListReviewsAcrossAppsUseCase = createAbstraction<IListReviewsAcrossAppsUseCase>(
     "ListReviewsAcrossAppsUseCase"
 );

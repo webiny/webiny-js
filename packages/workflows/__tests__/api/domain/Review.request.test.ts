@@ -22,7 +22,6 @@ import type { AssignmentDecision } from "~/api/domain/assignment/types.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
-/** A non-user actor that is not the requester, so only the actor-type rule can reject it. */
 const automationActor: Actor = {
     type: "automation",
     id: "user-reviewer",
@@ -272,7 +271,6 @@ describe("Review.reach", () => {
                 change: { stepId: "legal", fromState: "pending", toState: "awaiting" },
                 assignment: expectedAssignment,
                 taskId: null,
-                // The resolver's skips stay; its outcome becomes the pool (R117).
                 records: [
                     EXCLUDED_SKIP,
                     {

@@ -36,14 +36,9 @@ const STEPS: ProbeStep[] = [
     { id: "s5", type: "review", config: null }
 ];
 
-/**
- * The shared `WorkflowsListedUser` and `WorkflowsStep` types are only reachable through the app
- * roots, which this package does not have. Probe fields return rows with only the data the
- * resolvers read, so the field resolvers run on the real shared schema.
- */
 class ProbeImpl implements GraphQLSchemaFactory.Interface {
     public async execute(builder: GraphQLSchemaFactory.SchemaBuilder): GraphQLSchemaFactory.Return {
-        builder.addTypeDefs(/* GraphQL */ `
+        builder.addTypeDefs(`
             extend type WorkflowsQuery {
                 probeUsers: [WorkflowsListedUser!]!
                 probeSteps: [WorkflowsStep!]!
@@ -106,7 +101,7 @@ const CountingListTeams = ListTeamsUseCase.createDecorator({
     dependencies: []
 });
 
-const USERS_QUERY = /* GraphQL */ `
+const USERS_QUERY = `
     query ProbeUsers {
         workflows {
             probeUsers {
@@ -120,7 +115,7 @@ const USERS_QUERY = /* GraphQL */ `
     }
 `;
 
-const STEPS_QUERY = /* GraphQL */ `
+const STEPS_QUERY = `
     query ProbeSteps {
         workflows {
             probeSteps {

@@ -9,7 +9,7 @@ import type { GetSettingsParams } from "~/admin/settings/domain/GetSettingsParam
 import { WorkflowSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 import { SETTINGS_FIELDS } from "./settingsFields.js";
 
-const GET_SETTINGS = /* GraphQL */ `
+const GET_SETTINGS = `
     query GetWorkflowSettings($includeExpired: Boolean) {
         workflows {
             getSettings(includeExpired: $includeExpired) {
@@ -24,7 +24,7 @@ const GET_SETTINGS = /* GraphQL */ `
     }
 `;
 
-const UPDATE_SETTINGS = /* GraphQL */ `
+const UPDATE_SETTINGS = `
     mutation UpdateWorkflowSettings($data: WorkflowsSettingsInput!) {
         workflows {
             updateSettings(data: $data) {
@@ -39,12 +39,6 @@ const UPDATE_SETTINGS = /* GraphQL */ `
     }
 `;
 
-/*
- * The settings operations on the shared `workflows` root, one implementation for every app
- * (R317). The mutation document travels in `query`, which `MainGraphQLClient` accepts for any
- * document (A107). The gateway unwraps the envelope and throws only `GatewayError` (R346); mapping is the
- * repository's job.
- */
 class WorkflowSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 

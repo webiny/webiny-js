@@ -3,10 +3,6 @@ import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { CmsReviewTarget } from "./CmsReviewTarget.js";
 
-/**
- * Loads `cms.<modelId>` targets for `RequestReviewUseCase` (spec 9.3). Runs as the requester,
- * whose write access the request wrapper has checked (D77).
- */
 class CmsEntryReviewTargetLoaderImpl implements ReviewTargetLoader.Interface {
     public constructor(private targets: CmsEntryTargetReader.Interface) {}
 

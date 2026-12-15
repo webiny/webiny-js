@@ -15,7 +15,6 @@ class ReviewTargetLinkServiceImpl implements Abstraction.Interface {
 
     public async getUrl(params: Abstraction.Params): Promise<string | null> {
         try {
-            // Several adapters may match; the last registered wins, like `ReviewTargetEditorService`.
             const link = this.links.findLast(item => item.canLink(params.model));
             if (!link) {
                 return null;
@@ -24,14 +23,11 @@ class ReviewTargetLinkServiceImpl implements Abstraction.Interface {
             if (!adminUrl.isKnown()) {
                 return null;
             }
-            // The tenant the review lives in: the admin's `TenancyProvider` opens it from the
-            // `tenantId` query parameter. No tenant, no link (never a link without `tenantId`).
             const tenantId = this.tenantContext.getTenant()?.id;
             if (!tenantId) {
                 return null;
             }
 
-            // String concatenation only: the adapter's encoded path (`%23`) is never re-serialised.
             const path = link.getPath({
                 model: params.model,
                 targetId: params.targetId,
@@ -43,10 +39,8 @@ class ReviewTargetLinkServiceImpl implements Abstraction.Interface {
             if (!params.reviewId) {
                 return url;
             }
-            // The editor opens the Review details drawer of this review (and drops the param).
             return `${url}&reviewId=${encodeURIComponent(params.reviewId)}`;
         } catch (error) {
-            // Code and name only: the message of a port or tenant error is not ours to print.
             const source: PersistenceErrorSource =
                 error instanceof Error ? error : new Error(String(error));
             this.logger.error(

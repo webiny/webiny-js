@@ -13,7 +13,6 @@ class CountingListReviewsByTargets implements ListReviewsByTargetsUseCase.Interf
     }
 }
 
-/** Records every `ListReviewsByTargetsUseCase` call in `engineCalls` as "ListReviewsByTargets". */
 export const countListReviewsByTargetsCalls = (container: Container): void => {
     container.registerDecorator(
         ListReviewsByTargetsUseCase.createDecorator({

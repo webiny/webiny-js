@@ -26,12 +26,6 @@ const CreateNewRevisionMenuItem = createReactiveComponent(() => {
     );
 });
 
-/*
- * The base "New Revision" button needs `canCreateNewRevision`, which the review rules turn off for
- * rejected, approved and in-review revisions. This menu item does not depend on it, so a new
- * revision can always be started once the review status is known (for a rejected revision this is
- * the way, and the bar's lock text names it).
- */
 export const CmsEntryReviewNewRevision = () => {
     return (
         <InternalContentEntryEditorConfig>

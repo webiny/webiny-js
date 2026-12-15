@@ -50,7 +50,6 @@ import { InspectWebsiteBuilderPageRoutingUseCase } from "~/api/features/wrappers
 import { WebsiteBuilderPageFolderExistsUseCase } from "~/api/features/wrappers/WebsiteBuilderPageFolderExists/index.js";
 import type { ReviewReassignTargetInvalidErrorData } from "@webiny/workflows/shared/review/errors.js";
 
-/** Page permissions of the users routing evaluates as candidates (`CandidateReadAccess`). */
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REQUESTER.id]: WB_WRITER,
     [REVIEWER.id]: WB_READER,
@@ -61,17 +60,11 @@ const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...WB_READER];
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...WB_READER];
 const ON_HOLIDAY = "On holiday.";
 
-/**
- * Admin stores the pages workflow (pool of "team-1": REQUESTER, REVIEWER, OTHER_REVIEWER),
- * excludes OTHER_REVIEWER ("On holiday.") and REQUESTER asks for reviews of "Page A" (root) and
- * "Locked" ("folder-locked"). Both steps wait in the pool.
- */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],
         permissionsByIdentity: CANDIDATE_PERMISSIONS
     });
-    // The request picker lists only for a step that allows a pick (D22).
     await storeWbWorkflowWithAssignment(admin, {
         strategy: "none",
         allowManualPick: true,
@@ -89,7 +82,6 @@ const createScenario = async () => {
     return { admin, page, lockedPage, review, lockedReview };
 };
 
-/** REVIEWER cannot read "folder-locked"; the requester, the reassigner and OTHER_REVIEWER can. */
 const lockFolderForReviewer = () => {
     folderLevels.set(
         "folder-locked",
@@ -102,7 +94,6 @@ const lockFolderForReviewer = () => {
     );
 };
 
-/** A context as the identity with the directory, counting the engine's calls. */
 const asUser = (
     identity: IdentityData | null,
     permissions: SecurityPermission[],
@@ -151,7 +142,6 @@ const folderExists = (context: CmsContext, id: string) => {
     return context.container.resolve(WebsiteBuilderPageFolderExistsUseCase).execute({ id });
 };
 
-/** An unsaved step config with one rule: pages under the folder (descendants) go to REVIEWER. */
 const folderRuleConfig = (folderId: string) => {
     return {
         teams: [REVIEW_TEAM],
@@ -171,7 +161,6 @@ const folderRuleConfig = (folderId: string) => {
     };
 };
 
-/** Real ACO folders: Marketing > Campaigns > Spring (pages) and Articles (`cms:article`). */
 const createFolders = async () => {
     const admin = await createUserContext({ legacyPlugins: [registerAco] });
     const marketing = await createWbFolder(admin, { title: "Marketing", slug: "marketing" });

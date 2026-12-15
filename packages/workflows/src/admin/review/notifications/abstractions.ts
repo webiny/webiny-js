@@ -12,7 +12,6 @@ export type WorkflowsNotificationEvent =
 
 export type WorkflowsNotificationLink = "content" | "reviewDetails";
 
-// The data of a `workflows.notification` websocket message (phase 7 contract, R187).
 export interface WorkflowsNotificationData {
     event: WorkflowsNotificationEvent;
     reviewId: string;
@@ -22,7 +21,6 @@ export interface WorkflowsNotificationData {
     targetRevisionId: string;
     title: string;
     body: string;
-    // What the toast's action opens and says. Optional: a message without it gets "Open content".
     link?: WorkflowsNotificationLink;
     linkLabel?: string;
 }
@@ -33,7 +31,6 @@ export type WorkflowReviewChangedKind =
     | "stepApproved"
     | "stepRestarted";
 
-// The data of a `workflows.reviewChanged` websocket message (R253): ids and namespace only.
 export interface WorkflowReviewChangedData {
     kind: WorkflowReviewChangedKind;
     reviewId: string;
@@ -45,7 +42,6 @@ export interface WorkflowReviewChangedData {
 
 export interface HandleReviewNotificationParams {
     data: WorkflowsNotificationData;
-    // The content URL; the toast link is this URL or, for `reviewDetails`, this URL with `reviewId`; `null` when the app cannot build one.
     url: string | null;
 }
 

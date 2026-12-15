@@ -15,7 +15,6 @@ const createTeam = (id: string): Team => {
     };
 };
 
-/** Team lookups from a fixed map of user id → team ids; unknown users have no teams. */
 export class FakeListUserTeams implements ListUserTeamsUseCase.Interface {
     public constructor(private teamsByUser: Record<string, string[]>) {}
 

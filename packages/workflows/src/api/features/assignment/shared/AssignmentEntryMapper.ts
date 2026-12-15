@@ -46,17 +46,14 @@ export class AssignmentEntryMapper {
             userId: entry.values.userId ?? null,
             assignedOn:
                 AssignmentEntryMapper.toIsoString(entry.values.assignedOn) ?? entry.createdOn,
-            // Only the engine writes this model, always with an `AssignmentSource` (R109).
             source: entry.values.source as AssignmentSource,
             ruleId: entry.values.ruleId || null,
             by: ActorEntryMapper.fromEntry(entry.values.by),
             reason: entry.values.reason || null,
-            // Records stored before the field existed are outcomes (R96).
             kind: entry.values.kind === "skip" ? "skip" : "outcome"
         };
     }
 
-    // CMS returns `datetime` values as `Date` when read from storage and as strings on write.
     private static toIsoString(value: unknown): string | null {
         if (value instanceof Date) {
             return value.toISOString();

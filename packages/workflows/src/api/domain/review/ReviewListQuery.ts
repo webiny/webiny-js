@@ -12,17 +12,10 @@ export class ReviewListQuery {
         return new ReviewListQuery(match, readFilter);
     }
 
-    // Whether a review belongs to the list for the viewer: active, in a listed namespace, matching
-    // the title words, the scope and the state, and readable by the viewer. Run on the
-    // primary-storage row of every listed hit: the storage pre-filter can be stale or, on a
-    // storage that cannot express a condition, missing.
     matches(review: ReviewData): boolean {
         return this.matchesList(review) && this.matchesReadFilter(review);
     }
 
-    // The storage pre-filter of the list with the viewer's read filter: the scope and the state,
-    // ANDed. The same conditions run again in code on the primary row, so this only narrows what
-    // is examined.
     where(): ReviewRepository.ListWhere {
         const params = this.match;
         const read = this.readFilter;
@@ -33,9 +26,6 @@ export class ReviewListQuery {
                 authorId: read.authorId,
                 deniedFolderIds: [...read.deniedFolderIds]
             },
-            // Lists return active reviews only. The app wrappers load folder rules only for the
-            // models with active reviews (`ReviewRepository.listReviewedModels`); if a list ever
-            // returns inactive reviews, that model set must include them too.
             isActive: true
         };
         const titleContains = params.where.titleContains?.trim();
@@ -49,8 +39,6 @@ export class ReviewListQuery {
                 if (state === "inReview" || state === "failed") {
                     where.currentOwnerId = params.viewerUserId;
                 } else {
-                    // Finished reviews of any step the viewer owned; the current owner is one of
-                    // the step owners, so this covers the open ones too.
                     where.stepOwnerId = params.viewerUserId;
                 }
                 break;
@@ -68,7 +56,6 @@ export class ReviewListQuery {
                 where.requesterId = params.viewerUserId;
                 break;
             case "all":
-                // Everyone but `reassign` holders sees only the reviews that involve them.
                 if (!params.viewerCanReassign) {
                     where.involvedUser = {
                         userId: params.viewerUserId,
@@ -83,13 +70,11 @@ export class ReviewListQuery {
                 break;
             case "inReview":
                 where.state = "inProgress";
-                // The pool's `awaiting` already rules a failed step out.
                 if (where.currentStepState === undefined) {
                     where.currentStepState_not = "failed";
                 }
                 break;
             case "failed":
-                // Empty-by-definition pairs (pool x failed) never get here (`ReviewListFilter.isEmpty()`).
                 where.state = "inProgress";
                 where.currentStepState = "failed";
                 break;
@@ -111,7 +96,6 @@ export class ReviewListQuery {
         if (!review.isActive || !params.models.includes(review.model)) {
             return false;
         }
-        // Storage `title_contains` matches each word anywhere (case-insensitive), so code does too.
         const titleWords = (params.where.titleContains ?? "")
             .toLowerCase()
             .split(/\s+/)
@@ -130,7 +114,6 @@ export class ReviewListQuery {
                 if (review.currentOwnerId === params.viewerUserId) {
                     return true;
                 }
-                // A finished review stays with everyone who owned one of its steps.
                 return (
                     (review.state === "approved" ||
                         review.state === "rejected" ||
@@ -155,7 +138,6 @@ export class ReviewListQuery {
                 if (params.viewerCanReassign) {
                     return true;
                 }
-                // Everyone else: the reviews that involve the viewer.
                 return (
                     review.createdBy.id === params.viewerUserId ||
                     this.sharesTeam(review) ||
@@ -185,10 +167,6 @@ export class ReviewListQuery {
 
     private matchesReadFilter(review: ReviewData): boolean {
         const filter = this.readFilter;
-        // The target's folder: captured when the review was requested and kept in sync on the
-        // active reviews when the target moves or an update changes its folder. A cancelled
-        // review keeps the folder it had when it was cancelled; opening a review checks read
-        // access to the target as it is now.
         const folderId = review.targetContext.folder?.id;
         if (folderId && filter.deniedFolderIds.includes(folderId)) {
             return false;

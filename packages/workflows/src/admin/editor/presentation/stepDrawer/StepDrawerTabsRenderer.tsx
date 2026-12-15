@@ -10,16 +10,11 @@ import { RuleIssues } from "./RuleIssues.js";
 import { StepDrawerLayout } from "./StepDrawerLayout.js";
 import { StepDrawerTabLabel } from "./StepDrawerTabLabel.js";
 
-/*
- * The tabs of the step drawer form: the stock tabs, with the count of a tab's errors (field errors and
- * live rule errors) beside its label (B23) in place of the stock error asterisk.
- */
 export const StepDrawerTabsRenderer = createReactiveComponent(function StepDrawerTabsRenderer({
     node
 }: TabsNodeRendererProps) {
     const { presenter } = useFeature(StepDrawerPresenterFeature);
     const { ruleErrors, ruleIssues } = presenter.vm;
-    // The rule cards' live and server errors count on the Assignment tab, shown without a Save.
     const ruleErrorCount = RuleIssues.countErrors(ruleErrors, ruleIssues);
     const countTabErrors = (tab: TabsNodeRendererProps["node"]["tabs"][number]): number => {
         let count = StepDrawerLayout.countErrors(tab.layout);

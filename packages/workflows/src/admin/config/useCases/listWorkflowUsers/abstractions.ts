@@ -12,11 +12,6 @@ export interface IListWorkflowUsersErrors {
 
 type UseCaseError = IListWorkflowUsersErrors[keyof IListWorkflowUsersErrors];
 
-/*
- * Looks users up by search, by ids or by teams; ids the server does not know come back in
- * `missingIds`. Used by the editor and the settings page (R317). A failure is the failed `Result`:
- * the API's error as a `DomainError` with its code and data.
- */
 export interface IListWorkflowUsersUseCase {
     execute(params: ListUsersParams): Promise<Result<WorkflowUserList, UseCaseError>>;
 }

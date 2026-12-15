@@ -4,7 +4,6 @@ import type { WbPage } from "@webiny/api-website-builder/domain/page/abstraction
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/CreatePage/index.js";
 
-/** Returns the value of an ok result; throws the error otherwise, so setup fails at its cause. */
 export const expectOk = <TValue, TError>(result: Result<TValue, TError>): TValue => {
     if (result.isFail()) {
         throw result.error;
@@ -18,13 +17,11 @@ export const getPageModel = (context: CmsContext): Promise<CmsModel> => {
 
 export interface PageParams {
     title: string;
-    /** Defaults to the root folder. */
     folderId?: string;
 }
 
 let pathCounter = 0;
 
-/** Creates a draft page (revision 1) as the context's identity. */
 export const createPage = async (context: CmsContext, params: PageParams): Promise<WbPage> => {
     pathCounter++;
     return expectOk(

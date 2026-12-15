@@ -3,17 +3,8 @@ import { WorkflowValidationError } from "./errors.js";
 import type { WorkflowStep, WorkflowValues } from "./types.js";
 import type { WorkflowValidationErrorData } from "~/shared/workflow/errors.js";
 
-/**
- * Whether an app knows the model: `WorkflowModelParserService` parses it (each app adapter
- * registers its parser). Whether the model exists and is publishable is checked by the app's
- * workflows package on `WorkflowBeforeCreate|Update`.
- */
 export type WorkflowModelCheck = (model: string) => boolean;
 
-/**
- * Validates one step's type and config: the step type registry's `validate` (R131). Returns the
- * step with its normalised `config`.
- */
 export type WorkflowStepValidator = (
     step: WorkflowStep
 ) => Result<WorkflowStep, WorkflowValidationError>;
@@ -22,14 +13,6 @@ const fail = (message: string, where: Partial<WorkflowValidationErrorData> = {})
     return Result.fail(new WorkflowValidationError(message, where));
 };
 
-/**
- * Validates a workflow on create and update (one path, spec 4.1, D41, D108). It checks the
- * structure (id, name, one model an app knows, steps, step ids and titles) and normalises each step; the step
- * type and its config are checked by `validateStep`, which `StoreWorkflowUseCase` builds from the
- * step type registry. Checks that need storage (model already bound to another workflow) live in
- * `StoreWorkflowUseCase`; the "model is publishable" check is a `WorkflowBeforeCreate` /
- * `WorkflowBeforeUpdate` handler in the CMS workflows package.
- */
 export class WorkflowValidator {
     public static validate(
         values: WorkflowValues,
@@ -96,7 +79,6 @@ export class WorkflowValidator {
             return Result.fail(validated.error);
         }
 
-        // Normalise to what the mapper returns on read, so stored values equal returned values.
         const { description, ...rest } = validated.value;
         const trimmedDescription = description?.trim();
         return Result.ok({

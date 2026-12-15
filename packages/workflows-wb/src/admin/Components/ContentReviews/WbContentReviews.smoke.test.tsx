@@ -31,7 +31,6 @@ interface RouteParamsStub {
     state: string;
 }
 
-// The router is not under test (only `getLink` is read).
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();
     return {
@@ -82,7 +81,6 @@ describe("WbContentReviews under the real admin and router configs", () => {
         render(
             <DiContainerProvider container={container}>
                 <CompositionProvider>
-                    {/* Mirrors App.tsx: the config declarations and the admin plugin come before the router, which renders its children only after its first config flush. */}
                     <WbContentReviews />
                     <AdminWithConfig>
                         {AdminConfigPlugin}

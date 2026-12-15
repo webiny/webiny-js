@@ -13,33 +13,24 @@ import { WbPageReviewTargetEditor } from "./WbPageReviewTargetEditor.js";
 import { WbPageReviewTargetLink } from "./WbPageReviewTargetLink.js";
 import { WbWorkflowModelParser } from "./WbWorkflowModelParser.js";
 
-/** The `wb.page` target adapter (spec 9.3). */
 export const WbTargetFeature = createFeature({
     name: "WebsiteBuilderWorkflows/Target",
     register(container) {
         container.register(WbPageTargetReader);
         container.register(WbPageAccess);
-        // The workflow editor's dangling-folder check (D69, R125).
         container.register(WbPageFolderExistsService);
-        // Caches folder read rules for one request.
         container.register(WbPageDeniedFolders).inContainerScope();
-        // The page review lists' read filter (Q77).
         container.register(WbPageReviewReadFilter);
-        // The page part of the review list across apps (D1).
         container.register(WbPageReviewListReadFilterProvider);
 
-        // Engine ports, one per namespace (R28, R50, R114).
         container.register(WbPageReviewTargetLoader);
         container.register(WbPageReviewTargetSync);
         container.register(WbPageReviewTargetReadAccess);
         container.register(WbPageReviewTargetFolderChain);
-        // The app and model id of a workflow model, for validation and routing (D137, R113).
         container.register(WbWorkflowModelParser);
 
-        // The AI step's editor port for pages (R172).
         container.register(WbPageReviewTargetEditor);
 
-        // Where the notification e-mail links to the page (R195).
         container.register(WbPageReviewTargetLink);
     }
 });

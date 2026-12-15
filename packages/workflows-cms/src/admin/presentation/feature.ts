@@ -8,7 +8,6 @@ import { CmsRevisionsListPresenterDecorator } from "./CmsRevisionsListPresenterD
 export const CmsWorkflowsFeature = createFeature({
     name: "CmsWorkflows",
     register(container) {
-        // The review services are registered by WorkflowsAdminApp.
         container.registerDecorator(CmsEntryFormPresenterReviewDecorator);
         container.registerDecorator(CmsReviewTableRowMapperDecorator);
         container.registerDecorator(CmsRevisionsListPresenterDecorator);

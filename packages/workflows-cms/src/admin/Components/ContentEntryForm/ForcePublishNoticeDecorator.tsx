@@ -11,7 +11,6 @@ const ForcePublishNotice = createReactiveComponent(() => {
     const { params } = useNamedConfirmationDialog<{ entry: CmsContentEntry }>();
     const review = useCmsEntryReview().presenter.vm;
 
-    // The dialog also opens from a list row; the notice is for the editor's own revision only.
     if (!review.isForcePublish || review.targetRevisionId !== params.entry?.id) {
         return null;
     }
@@ -24,10 +23,6 @@ const ForcePublishNotice = createReactiveComponent(() => {
     return <ForcePublishNoticeAlert text={text} />;
 });
 
-/*
- * Decorates the "Publish entry" dialog to tell a user who may force publish that publishing now overrides the
- * entry's review (or the missing one).
- */
 export const ForcePublishNoticeDecorator = PublishEntryConfirmDialog.createDecorator(Original => {
     return function PublishEntryConfirmDialogWithForcePublishNotice(props) {
         return (

@@ -34,7 +34,6 @@ describe("review list cursor (R92, B2 design 2)", () => {
             toBase64([]),
             toBase64(null),
             toBase64({ after: null, skip: 0 }),
-            // The cursor before sorts were part of it.
             toBase64({ lastChangedOn: AT, ids: ["r1"] }),
             toBase64({ sort: "lastChangedOn_ASC", value: "", ids: [] }),
             toBase64({ sort: "lastChangedOn_DESC", value: 5, ids: [] }),

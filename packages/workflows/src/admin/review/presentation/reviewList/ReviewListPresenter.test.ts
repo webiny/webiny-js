@@ -75,7 +75,6 @@ const createIdentityContext = (
     return createWorkflowsIdentityContext({ teams, permissions });
 };
 
-// The injected list use case as a fake (R355); the list routes by app (R348).
 const setup = (teamCount = 1, permissions: IPermission[] = []) => {
     const container = new Container();
     const listReviews = { execute: vi.fn<ListReviewsUseCase.Interface["execute"]>() };
@@ -231,8 +230,6 @@ describe("ReviewListPresenter", () => {
         expect(presenter.vm.contentTypeId).toBe("article");
         expect(presenter.vm.state).toBe("approved");
 
-        // Team pool × Approved is empty by definition: the state falls back to In review, and the
-        // sort to the pool's oldest first.
         await presenter.setScope("pool");
         expect(presenter.vm.state).toBe("inReview");
         expect(listReviews.execute).toHaveBeenLastCalledWith(
@@ -373,7 +370,6 @@ describe("ReviewListPresenter", () => {
         listReviews.execute.mockClear();
 
         await presenter.applyRoute({ scope: "pool", state: "inReview" });
-        // Team pool × Approved falls back to In review: the list already shows it.
         await presenter.applyRoute({ scope: "pool", state: "approved" });
 
         expect(listReviews.execute).not.toHaveBeenCalled();
@@ -395,7 +391,6 @@ describe("ReviewListPresenter", () => {
         await presenter.init(params);
         expect(presenter.vm.isFiltered).toBe(false);
 
-        // All, kept from Requested by me, is not a filter on Assigned to me either.
         await presenter.setState("all");
         expect(presenter.vm.isFiltered).toBe(false);
         expect(presenter.vm.empty?.title).toBe("Nothing assigned to you");
@@ -443,7 +438,6 @@ describe("ReviewListPresenter", () => {
         );
         expect(presenter.vm.isFiltered).toBe(false);
 
-        // A new list without it is not narrowed.
         await presenter.init(params);
         expect(listReviews.execute).toHaveBeenLastCalledWith(
             expect.objectContaining({ where: { state: "inReview" } })
@@ -1106,7 +1100,6 @@ describe("ReviewListPresenter", () => {
         });
         await vi.waitFor(() => expect(presenter.vm.notice).not.toBeNull());
 
-        // The stale response never applied; the fresh refetch held r3 back and dropped r2.
         expect(presenter.vm.rows).toEqual([]);
     });
 
@@ -1367,7 +1360,6 @@ describe("ReviewListPresenter", () => {
 
             presenter.setSearchDraft("again");
             presenter.dispose();
-            // A timer that survived dispose would apply "again" once the presenter has an app again.
             await presenter.init(params);
             await vi.advanceTimersByTimeAsync(1000);
 

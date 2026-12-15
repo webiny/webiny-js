@@ -29,12 +29,10 @@ import { ListCmsEntryWorkflowsUseCase } from "~/api/features/wrappers/ListCmsEnt
 import { GetCmsEntryWorkflowUseCase } from "~/api/features/wrappers/GetCmsEntryWorkflow/index.js";
 import type { WorkflowHasActiveReviewsErrorData } from "@webiny/workflows/shared/workflow/errors.js";
 
-/** A workflow editor who can read CMS models (binding needs model read access, R38). */
 const createEditorContext = () => {
     return createUserContext({ identity: EDITOR, permissions: [WORKFLOWS_EDITOR, ...CMS_READER] });
 };
 
-/** As `createEditorContext`, recording every published event (R80). */
 const createRecordingEditorContext = () => {
     recordedEvents.length = 0;
     return createUserContext({
@@ -48,7 +46,6 @@ const createRecordingEditorContext = () => {
     });
 };
 
-/** The `actor` of each recorded workflow event, by event type (R58, R80). */
 const workflowEventActors = () => {
     return recordedEvents
         .filter(event => event.eventType.startsWith("Workflows/Workflow/"))
@@ -67,7 +64,6 @@ const remove = (context: CmsContext, id: string) => {
     return context.container.resolve(DeleteCmsEntryWorkflowUseCase).execute({ id });
 };
 
-/** A Website Builder workflow stored through the engine (no wrapper). */
 const storeWbWorkflow = async (context: CmsContext) => {
     return expectOk(
         await storeWorkflow(context, {
@@ -78,7 +74,6 @@ const storeWbWorkflow = async (context: CmsContext) => {
     );
 };
 
-/** A context that counts the engine's workflow calls; setup contexts do not. */
 const createCountingContext = (params: UserContextParams) => {
     return createUserContext({
         ...params,
@@ -282,7 +277,6 @@ describe("CMS workflow wrappers", () => {
     it("lists at most five readable blocking reviews and keeps the exact count (D115)", async () => {
         const admin = await createUserContext();
         expectOk(await storeWorkflow(admin));
-        // Locked and readable entries interleaved, so the result does not depend on list order.
         const lockedRevisionIds: string[] = [];
         for (let i = 1; i <= 6; i++) {
             const locked = await createAuthorEntry(admin, {
@@ -332,7 +326,6 @@ describe("CMS workflow wrappers", () => {
         expect(data.count).toBe(55);
         expect(data.reviews).toEqual([]);
         expect(targetReads).toHaveLength(50);
-        // One batch read for the 50 checked targets, not one read per review (Q79).
         expect(targetBatchReads).toHaveLength(1);
     }, 120_000);
 
@@ -355,7 +348,6 @@ describe("CMS workflow wrappers", () => {
         const data = blocked.error.data as WorkflowHasActiveReviewsErrorData;
         expect(blocked.error.code).toBe("Workflows/Workflow/HasActiveReviews");
         expect(data.count).toBe(2);
-        // One read for both targets, so one throwing target fails the read of both (fail closed).
         expect(data.reviews).toEqual([]);
         expect(targetBatchReads).toHaveLength(1);
         expect([...targetBatchReads[0]].sort()).toEqual([broken.id, open.id].sort());

@@ -23,7 +23,7 @@ class StepRunStaleCheckServiceImpl implements Abstraction.Interface {
                 if (current.error instanceof ReviewNotFoundError) {
                     return Result.ok(true);
                 }
-                // Fail-closed: a failed read must not read as "not stale" for a caller that writes.
+                // Fail closed: a failed read must not read as "not stale".
                 this.logger.error(
                     {
                         err: PersistenceError.sourceOf(current.error),

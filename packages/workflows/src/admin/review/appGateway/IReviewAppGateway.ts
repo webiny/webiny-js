@@ -54,16 +54,8 @@ export interface ListBlockingReviewsParams {
     targetIds: string[];
 }
 
-/*
- * The review operations one app exposes over its own GraphQL documents (R202, R347). Every
- * envelope method resolves with the shared envelope, also when the server reports an error, and
- * rejects only on a transport failure (R204); `ReviewGateway` unwraps it once for every app. Each
- * app registers its class under the shared `ReviewAppGateway` token (`./abstractions.ts`).
- */
 export interface IReviewAppGateway {
-    // The app this gateway serves; the app-wide lists route by it.
     readonly app: WorkflowAppKind;
-    // True for a namespace of this app (`cms.<modelId>`, `wb.page`); review-bound operations route by it.
     canHandle(namespace: string): boolean;
     listWorkflows(): Promise<ReviewEnvelope<WorkflowDto[]>>;
     getTargetReview(target: ReviewTarget): Promise<ReviewEnvelope<ReviewWithFlagsDto | null>>;

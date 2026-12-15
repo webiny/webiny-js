@@ -458,7 +458,6 @@ describe("ReviewDetailsPresenter task link (R258, R259)", () => {
 });
 
 describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
-    // A failed run on top of Task 8's builder defaults.
     const FAILED_RUN: Partial<ReviewStepRunInfo> = {
         status: "failed",
         startedOn: at(9, 0),

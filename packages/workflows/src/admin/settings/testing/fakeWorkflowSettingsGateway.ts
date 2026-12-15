@@ -7,10 +7,6 @@ export interface FakeWorkflowSettingsGateway extends WorkflowSettingsGateway.Int
     updateSettings: Mock<WorkflowSettingsGateway.Interface["updateSettings"]>;
 }
 
-/*
- * A settings gateway for the use-case tests (R355): the real repository runs over it. Every method
- * answers nothing until a test sets it, so a test names exactly the DTOs it expects to be mapped.
- */
 export const createFakeWorkflowSettingsGateway = (): FakeWorkflowSettingsGateway => {
     return {
         getSettings: vi.fn(),

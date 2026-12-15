@@ -14,7 +14,6 @@ const createForm = (readOnly = false) => {
     return createTestFormModelFactory().create(AiStepForm.build({ readOnly }));
 };
 
-// Task 8's AI step with the title and Notify via the common-field assertions below expect.
 const aiStep = (
     config: unknown = {
         instructions: "Check tone",
@@ -173,7 +172,6 @@ describe("getAiFormData", () => {
 
 describe("getAiStepPatch (R270, Review Focus 3)", () => {
     it("writes exactly the AI config keys: instructions, model and tools", () => {
-        // A stored key the editor does not know is not written back.
         const step = aiStep({
             instructions: "Check tone",
             model: "anthropic/claude-balanced",

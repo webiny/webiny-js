@@ -7,7 +7,6 @@ class SaveWorkflowSettingsUseCaseImpl implements UseCase.Interface {
     constructor(private repository: WorkflowSettingsRepository.Interface) {}
 
     async execute(input: UseCase.Input): UseCase.Return {
-        // Stored data, expired exclusions included: a save of one list must not drop the other.
         const stored = await this.repository.get();
         if (stored.isFail()) {
             return Result.fail(stored.error);

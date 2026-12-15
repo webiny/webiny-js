@@ -12,16 +12,9 @@ export interface FakeTeam {
 
 export interface ListTeamsCall {
     input: ListTeamsInput;
-    /** Whether authorization was on during the call; `null` before `watch`. */
     authorizationEnabled: boolean | null;
 }
 
-/**
- * Teams from a fixed list, filtered by `id_in` like api-core does. Every team carries a slug, a
- * description and a role that the workflows list must never return. Records every call and fails
- * the next `failuresLeft` calls with a storage error. Register with
- * `container.registerInstance(ListTeamsUseCase, fake)` and call `watch` once the context exists.
- */
 export class FakeListTeams implements ListTeamsUseCase.Interface {
     public readonly calls: ListTeamsCall[] = [];
     public failuresLeft = 0;

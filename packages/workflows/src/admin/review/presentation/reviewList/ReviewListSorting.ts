@@ -16,17 +16,11 @@ export class ReviewListSorting {
         lastChangedOn: "lastChangedOn_DESC"
     };
 
-    // The list's one sort as the table's sorting state: exactly one sorted column.
     static tableSorting(sort: ReviewListSort): DataTableSorting {
         const [field, direction] = sort.split("_") as [ReviewListSortField, string];
         return [{ id: REVIEW_LIST_SORT_COLUMNS[field], desc: direction === "DESC" }];
     }
 
-    /*
-     * The field whose header was clicked, read from the table's next sorting state: a column that was
-     * not sorted before, else the sorted one (its direction flipped). The table's own direction is not
-     * used: the list toggles it itself, one sort at a time.
-     */
     static clickedField(
         current: DataTableSorting,
         next: DataTableSorting
@@ -41,7 +35,6 @@ export class ReviewListSorting {
         );
     }
 
-    // One sort at a time: the active field flips its direction, another field starts ascending.
     static toggle(sort: ReviewListSort, field: ReviewListSortField): ReviewListSort {
         if (sort === ReviewListSorting.ASCENDING[field]) {
             return ReviewListSorting.DESCENDING[field];

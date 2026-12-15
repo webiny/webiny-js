@@ -12,7 +12,6 @@ import { createTeam, FakeListUserTeams } from "~tests/api/__helpers/FakeListUser
 import { OTHER_TEAM_ID, REVIEW_TEAM_ID } from "~tests/api/__helpers/fixtures.js";
 import { CurrentUserTeams } from "~/api/features/identity/CurrentUserTeams/index.js";
 
-/** The default identity of `createCmsTestHandler`. */
 const DEFAULT_USER_ID = "id-12345678";
 const SECOND_USER_ID = "user-second";
 
@@ -84,7 +83,6 @@ describe("CurrentUserTeams", () => {
         const other = { ...tenant, id: "other-tenant", name: "Other" };
 
         await teams.getTeamIds();
-        // Called from outside any scope's callback, so the identity is passed in explicitly.
         const identity = container.resolve(IdentityContext).getIdentity();
         await container.resolve(TenantScopes).withTenant(other, scope => {
             return scope.resolve(IdentityContext).withIdentity(identity, () => {
@@ -93,7 +91,6 @@ describe("CurrentUserTeams", () => {
         });
         await teams.getTeamIds();
 
-        // One lookup per tenant: the other tenant's teams are never served from the first one.
         expect(fake.calls).toEqual([DEFAULT_USER_ID, DEFAULT_USER_ID]);
     });
 
@@ -121,7 +118,6 @@ describe("CurrentUserTeams", () => {
     });
 
     it("returns no teams when the identity has no admin user record", async () => {
-        // Real `ListUserTeamsUseCase`: the default test identity has no admin user record.
         const { context } = await createContextHandler();
 
         expect(await context.container.resolve(CurrentUserTeams).getTeamIds()).toEqual([]);

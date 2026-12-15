@@ -10,13 +10,10 @@ import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewLi
 import type { ReviewListRouteParams } from "~/admin/review/presentation/reviewList/abstractions.js";
 import type { ReviewContentReviewsRouteProps } from "./ReviewContentReviewsRoute.js";
 
-// The Content Reviews page of one app; reads the content types live from `contentTypes`.
 export const ReviewContentReviewsPage = createReactiveComponent(
     (props: ReviewContentReviewsRouteProps) => {
         const { route, app, rowProvider, showContentType, contentTypes } = props;
         const { route: matched, replaceRouteParams } = useRoute(route);
-        // `?scope=` and `?state=`; an invalid value reads as missing, and the list falls back to
-        // its default (an unavailable scope or an empty-by-definition pair too).
         const scopeParam = matched?.params?.scope;
         const stateParam = matched?.params?.state;
         const scope =
@@ -24,7 +21,6 @@ export const ReviewContentReviewsPage = createReactiveComponent(
         const state =
             typeof stateParam === "string" ? ReviewListRoute.parseState(stateParam) : null;
 
-        // A choice in the list replaces the query, without a history entry per click.
         const onRouteChange = (params: ReviewListRouteParams) => {
             replaceRouteParams((current: Record<string, unknown>) => {
                 return { ...current, scope: params.scope, state: params.state };

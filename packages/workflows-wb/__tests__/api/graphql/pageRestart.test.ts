@@ -20,7 +20,6 @@ const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REVIEWER.id]: WB_READER
 };
 
-/** A `/graphql` user with the test automation, the fake task seams and the engine call counter. */
 const graphQLUserFor = (identity: IdentityData | null, permissions: SecurityPermission[]) => {
     return asGraphQLUser({
         identity,
@@ -36,7 +35,6 @@ const graphQLUserFor = (identity: IdentityData | null, permissions: SecurityPerm
     });
 };
 
-/** Runs an operation and returns `data.websiteBuilder`; a GraphQL-level error fails the test. */
 const run = async (
     user: ReturnType<typeof asGraphQLUser>,
     query: string,
@@ -47,7 +45,6 @@ const run = async (
     return body.data.workflows;
 };
 
-/** Admin stores the pages workflow and REQUESTER asks for a review of "Page A", its step failed. */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],

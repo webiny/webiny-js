@@ -3,7 +3,6 @@ import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader } from "./WbPageTargetReader/index.js";
 import { WbPageReviewTarget } from "./WbPageReviewTarget.js";
 
-/** Loads `wb.page` targets for `RequestReviewUseCase` (spec 9.3). */
 class WbPageReviewTargetLoaderImpl implements ReviewTargetLoader.Interface {
     public constructor(private targets: WbPageTargetReader.Interface) {}
 

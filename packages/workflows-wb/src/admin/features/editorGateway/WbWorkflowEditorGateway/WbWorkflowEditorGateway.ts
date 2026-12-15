@@ -25,7 +25,6 @@ import { LIST_WEBSITE_BUILDER_PAGE_WORKFLOW_NAMES } from "../graphql/listWebsite
 import { STORE_WEBSITE_BUILDER_PAGE_WORKFLOW } from "../graphql/storeWebsiteBuilderPageWorkflow.js";
 import { WEBSITE_BUILDER_PAGE_FOLDER_EXISTS } from "../graphql/websiteBuilderPageFolderExists.js";
 
-// The one row of the WB list: Pages (R280).
 const WB_PAGES_MODEL_ID = "page";
 const WB_PAGES_MODEL_NAME = "Pages";
 
@@ -46,7 +45,6 @@ interface WbPageWorkflowNameListEnvelope {
 }
 
 class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
-    // The routing `WorkflowEditorGateway` picks this gateway for `app: "wb"` (R347).
     public readonly app: WorkflowAppKind = "wb";
 
     constructor(
@@ -54,11 +52,6 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
         private listFoldersGateway: ListFoldersGateway.Interface
     ) {}
 
-    /*
-     * Website Builder has one model, `wb.page`, so there is nothing to search or page: the
-     * parameters are ignored and the answer is the single last page with the row Pages and the
-     * page workflow that binds it.
-     */
     async listModels(): Promise<EditorEnvelope<WorkflowModelPageDto>> {
         const response = await this.client.execute<
             WbOperationResponse<"listWebsiteBuilderPageWorkflows", WbPageWorkflowNameListEnvelope>
@@ -128,10 +121,6 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
         return response.websiteBuilder.deleteWebsiteBuilderPageWorkflow;
     }
 
-    /*
-     * Website Builder has one model and one folder type, so `modelId` is not sent: the schema has
-     * no such argument (R291).
-     */
     async inspectRouting(
         params: InspectRoutingParams
     ): Promise<EditorEnvelope<RoutingInspectionDto>> {
@@ -152,7 +141,6 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
         return response.websiteBuilder.inspectWebsiteBuilderPageRouting;
     }
 
-    // Page folders only, so the folder type is not sent (R291).
     async folderExists(params: FolderExistsParams): Promise<EditorEnvelope<boolean>> {
         const response = await this.client.execute<
             WbOperationResponse<"websiteBuilderPageFolderExists", EditorEnvelope<boolean>>
@@ -164,7 +152,6 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
         return response.websiteBuilder.websiteBuilderPageFolderExists;
     }
 
-    // The page folders, type `wb:page`, whatever the model id (R292).
     async listFolders(_params: ListFoldersParams): Promise<EditorEnvelope<AppFolder[]>> {
         const folders = await this.listFoldersGateway.execute(WB_PAGE_FOLDER_TYPE);
 
@@ -172,10 +159,6 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     }
 }
 
-/*
- * The Website Builder registration of the shared `WorkflowEditorAppGateway` token (R347). It keeps
- * its app name (R344): the CMS and WB registrations of one token stay distinguishable.
- */
 export const WbWorkflowEditorGateway = GatewayAbstraction.createImplementation({
     implementation: WbWorkflowEditorGatewayImpl,
     dependencies: [MainGraphQLClient, ListFoldersGateway]

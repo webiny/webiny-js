@@ -39,11 +39,6 @@ const holder = vi.hoisted((): RenderersHolder => {
     return { renderers: {} };
 });
 
-/*
- * The real FormView with the real People renderers: the stub passes them as its `renderers` map
- * (read lazily, the map imports this module's own mock of app-admin). The picker is a stub that
- * lists its option labels, picks the first option on a click and shows its error message.
- */
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();
     const react = await import("react");
@@ -199,8 +194,6 @@ describe("StepDrawer with the real People form (R234, R293, R300)", () => {
         activateTab(/Assignment/);
 
         expect(screen.getByText("Rule 1")).toBeTruthy();
-        // The rule shows its warning next to its field error (design); no Check this step block
-        // repeats it (B23), and the tab counts only the error.
         expect(screen.getAllByText("Rule 1: The folder no longer exists.")).toHaveLength(1);
         expect(
             screen.getByText("The target team is not one of the step's reviewing teams.")
@@ -231,7 +224,6 @@ describe("StepDrawer with the real People form (R234, R293, R300)", () => {
 
     it("keeps a rule's target error when its folder is edited and clears it when the target is", () => {
         const { open, editor } = createSetup();
-        // The rule targets a user, so picking the first target option (the team) edits the target.
         editor.setSteps([createPeopleStep({ type: "user", id: "user-1" })]);
         act(() => {
             open("step-1");

@@ -32,8 +32,6 @@ class CmsEntryReviewReadFilterImpl implements Abstraction.Interface {
             return Result.ok(filter);
         }
 
-        // The groups the identity can read, once; a model is found in it by its group's slug, as
-        // `CmsModelGroupService` does. No group read at all leaves every model unreadable.
         const groups = await this.listGroups.execute();
         let readableGroups: CmsGroup[] = [];
         if (groups.isOk()) {
@@ -44,7 +42,6 @@ class CmsEntryReviewReadFilterImpl implements Abstraction.Interface {
 
         const readable: CmsModel[] = [];
         for (const model of models) {
-            // In memory: the access control loads the identity's permissions once per request.
             const group = readableGroups.find(item => item.slug === model.group);
             // oxlint-disable-next-line no-await-in-loop -- in memory: the access control loads the permissions once per request.
             if (!group || !(await this.accessControl.canAccessGroup({ group }))) {
@@ -71,8 +68,6 @@ class CmsEntryReviewReadFilterImpl implements Abstraction.Interface {
             return Result.ok(filter);
         }
 
-        // Folder rules only for the readable models with active reviews: no row of another
-        // model can match the filter, so its folders need no read (one query for the namespaces).
         const reviewedModels = await this.listReviewedModels.execute();
         if (reviewedModels.isFail()) {
             return Result.fail(reviewedModels.error);

@@ -32,7 +32,6 @@ const renderColour = (colour: string, readOnly = false) => {
     return form;
 };
 
-/* No SVG transform in the test runner: the icons the select renders become empty components. */
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));

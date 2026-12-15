@@ -34,10 +34,6 @@ const TEAM_LEGAL = "team-legal";
 const TEAM_MARKETING = "team-marketing";
 const TEAM_DESIGN = "team-design";
 
-/**
- * Answers the candidate team names with a fixed list, a failure or a throw, and records the ids
- * it was asked for.
- */
 class StubCandidateTeams implements ListReviewCandidateTeamsUseCase.Interface {
     public teams: ReviewCandidateTeam[] = [
         { id: TEAM_LEGAL, name: "Legal" },
@@ -249,7 +245,6 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
             });
         };
 
-        // The editorial step was reached with three candidate teams, in this order.
         const createPoolReview = (): ReviewData => {
             const review = createNotificationReview();
             const step = review.steps.find(item => item.id === "editorial");
@@ -360,7 +355,6 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
                 "“Article 1” is waiting in the Marketing team pool"
             ]);
 
-            // Sets that read the same once unknown teams are left out share a delivery.
             recipients.pool = [
                 { id: "user-anna", displayName: "Anna", teamIds: [TEAM_MARKETING] },
                 { id: "user-bob", displayName: "Bob", teamIds: [TEAM_LEGAL, TEAM_MARKETING] }
@@ -386,7 +380,6 @@ describe("ReviewStepReachedNotifications (R181, R183, R184, R189)", () => {
                 await handle(createPoolReview(), poolFact());
 
                 expect(notifier.calls).toHaveLength(1);
-                // Two team sets, one text: they share one delivery.
                 const [delivery, ...others] = notifier.calls[0].deliveries;
                 expect(others).toEqual([]);
                 expect(delivery.recipients.map(item => item.id)).toEqual(["user-anna", "user-bob"]);

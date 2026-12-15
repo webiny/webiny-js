@@ -23,12 +23,9 @@ import { StepColourRules } from "~/admin/editor/domain/StepColourRules.js";
 import type { NotificationTransport } from "~/admin/editor/domain/types.js";
 
 export interface AutomationWarningsParams {
-    // Every definition the server lists, not only those covering the model.
     definitions: AutomationDefinition[];
     selectedId: string | null;
-    // The settings stored on the step when it was loaded.
     storedSettings: unknown;
-    // True until the admin changes the settings in this session (QBZ-13).
     settingsPristine: boolean;
 }
 
@@ -92,12 +89,6 @@ export class EditorStepDraft {
         };
     }
 
-    /*
-     * The summary line of a step card (R272-R275, R308): People `{Teams joined with +} · {Team
-     * pool|Round-robin|Least-loaded}[ · n routing rule(s)][ · requester can pick]`, Automation
-     * `{Automation}`, AI `{Model} · n tool(s)[ · can change content]`. Empty for a type the editor has
-     * no form for and for a People step while teams are off. Pure.
-     */
     public static summary(step: EditorStep, context: StepContext): string {
         if (step.type === REVIEW_STEP_TYPE) {
             return EditorStepDraft.getReviewSummary(step, context);
@@ -111,11 +102,6 @@ export class EditorStepDraft {
         return "";
     }
 
-    /*
-     * The key and value rows in the expanded body of a step card: People `Reviewing teams` and
-     * `Assignment`, AI `Model` and `Tools`, Automation `Automation` and, when its settings hold one,
-     * the definition's key setting under its schema title. A row without a value is left out; a type the editor has no form for has none. Pure.
-     */
     public static details(step: EditorStep, context: StepContext): StepDetailRow[] {
         if (step.type === REVIEW_STEP_TYPE) {
             return EditorStepDraft.getReviewDetails(step, context);
@@ -129,11 +115,6 @@ export class EditorStepDraft {
         return [];
     }
 
-    /*
-     * The lines of a step card (R272-R275, QBZ-8, QBZ-13, QBZ-47, R299, R309). A line never blocks a
-     * save by itself: a People step's live rule errors appear here with severity `error`, and Save is
-     * blocked by `WorkflowDraft.validate`. Pure.
-     */
     public static warnings(step: EditorStep, context: StepContext): StepWarningLine[] {
         if (step.type === REVIEW_STEP_TYPE) {
             return EditorStepDraft.getReviewWarnings(step, context);
@@ -149,11 +130,6 @@ export class EditorStepDraft {
         return [];
     }
 
-    /*
-     * The two card warnings of R274: the stored automation is not listed (the id stands for the name,
-     * the step stores nothing else), and the stored settings fail the definition's schema while the
-     * admin has not changed them (QBZ-13). Settings never filled in are not "saved settings".
-     */
     public static automationWarnings(params: AutomationWarningsParams): AutomationWarnings {
         const { definitions, selectedId, storedSettings, settingsPristine } = params;
         const warnings: AutomationWarnings = { warning: null, settingsWarning: null };
@@ -181,11 +157,6 @@ export class EditorStepDraft {
         return warnings;
     }
 
-    /*
-     * The tab of the drawer that holds the first error that has a form field (R302): rule and
-     * assignment fields on `Assignment`, every other field with a form field on `General`. An error with
-     * no form field (shown at the top of the drawer) and the Test routing tab never carry one. Pure.
-     */
     public static errorTab(errors: StepFieldError[]): StepErrorTab | null {
         for (const error of errors) {
             const tab = EditorStepDraft.getTab(error.field);
@@ -196,7 +167,6 @@ export class EditorStepDraft {
         return null;
     }
 
-    // The names of the teams a People step reviews with, in the step's order. Pure.
     private static teamNames(step: EditorStep, context: StepContext): string[] {
         const config = ReviewConfig.read(step.config);
         return config.teams.map(id => {
@@ -205,10 +175,6 @@ export class EditorStepDraft {
         });
     }
 
-    /*
-     * The assignment part of a People step's summary: `{Team pool|Round-robin|Least-loaded}[ · n
-     * routing rule(s)][ · requester can pick]`. Empty when the step has none of them. Pure.
-     */
     private static assignmentSummary(step: EditorStep): string {
         const config = ReviewConfig.read(step.config);
         const assignment = StepAssignment.read(config.assignment);
@@ -227,10 +193,6 @@ export class EditorStepDraft {
         return parts.join(" · ");
     }
 
-    /*
-     * A new step (R270, R272, R273): Orange, no title, the config defaults of its type, and for a People
-     * step `e-mail` ticked when that transport exists (QBZ-45).
-     */
     public static create(params: NewStepParams): EditorStep {
         const hasEmail = params.transports.some(
             transport => transport.id === EditorStepDraft.EMAIL_TRANSPORT_ID
@@ -248,12 +210,6 @@ export class EditorStepDraft {
         };
     }
 
-    /*
-     * The config as the server's config schema of the type has it, key for key (R270, Review Focus 3):
-     * no editor-only keys, the review defaults when the step has none, the stored assignment, unknown
-     * transport ids and unknown AI tool names kept. A step of a type the editor has no form for is
-     * saved unchanged.
-     */
     private static toStepConfig(step: EditorStep): unknown {
         if (step.type === REVIEW_STEP_TYPE) {
             const config = ReviewConfig.read(step.config);
@@ -272,7 +228,6 @@ export class EditorStepDraft {
     }
 
     private static getReviewSummary(step: EditorStep, context: StepContext): string {
-        // Team names do not resolve while teams are off, so a step of an unavailable review row has none.
         if (!context.reviewAvailable) {
             return "";
         }
@@ -325,7 +280,6 @@ export class EditorStepDraft {
     }
 
     private static getReviewDetails(step: EditorStep, context: StepContext): StepDetailRow[] {
-        // Team names do not resolve while teams are off, so a step of an unavailable review row has none.
         if (!context.reviewAvailable) {
             return [];
         }
@@ -353,7 +307,6 @@ export class EditorStepDraft {
         return "";
     }
 
-    // The definition's key setting as a row: the schema title (or the key) and the stored value.
     private static getKeySettingRow(
         definition: AutomationDefinition | undefined,
         settings: Record<string, unknown>
@@ -425,8 +378,6 @@ export class EditorStepDraft {
 
         const config = ReviewConfig.read(step.config);
 
-        // Rule lines first, by rule position and errors before warnings within a rule; the step's own
-        // lines (empty teams) after them. The order is the same before and after a Save attempt.
         const assignment = StepAssignment.read(config.assignment);
         const issues = RoutingRuleList.issues(assignment.rules, {
             stepTeamIds: config.teams,
@@ -439,7 +390,6 @@ export class EditorStepDraft {
             return Number(a.kind === "warning") - Number(b.kind === "warning");
         });
         const lines: StepWarningLine[] = [];
-        // Rule warnings and the live rule errors, prefixed with the rule's position (R299, R312).
         for (const issue of orderedIssues) {
             const text = `Rule ${issue.index + 1}: ${issue.message}`;
             lines.push({ text, severity: issue.kind, ruleId: issue.ruleId });
@@ -456,7 +406,6 @@ export class EditorStepDraft {
     }
 
     private static getAutomationStepWarnings(step: EditorStep, context: StepContext): string[] {
-        // A list that did not load cannot call an automation gone (the options banner says so).
         if (!context.automationsLoaded) {
             return [];
         }
@@ -465,7 +414,6 @@ export class EditorStepDraft {
             context.baselineStep === null
                 ? null
                 : AutomationConfig.read(context.baselineStep.config);
-        // QBZ-13: only the settings saved on the server, and only while the admin has not touched them.
         const pristine =
             baseline !== null &&
             baseline.automationId === current.automationId &&
@@ -499,7 +447,6 @@ export class EditorStepDraft {
     }
 
     private static getTab(field: string): StepErrorTab | null {
-        // The same fields `StepDrawerLayout.formFieldPath` maps to the assignment form fields (R303).
         if (
             EditorStepDraft.ASSIGNMENT_FIELDS.has(field) ||
             field === EditorStepDraft.RULES_FIELD ||
@@ -510,7 +457,6 @@ export class EditorStepDraft {
         if (EditorStepDraft.GENERAL_FIELDS.has(field)) {
             return "general";
         }
-        // A zod path under `config.teams` and a setting of the automation form.
         if (field.startsWith("config.teams.") || field.startsWith("config.settings.")) {
             return "general";
         }

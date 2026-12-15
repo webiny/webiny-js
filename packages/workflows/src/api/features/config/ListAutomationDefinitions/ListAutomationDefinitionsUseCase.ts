@@ -24,9 +24,6 @@ class ListAutomationDefinitionsUseCaseImpl implements UseCase.Interface {
         try {
             let droppedKeySetting = false;
             rows = this.definitions.list().map(definition => {
-                // Input side (what the author fills in; a field with `.default()` is not
-                // required). `unrepresentable: "any"`: one schema JSON schema cannot express
-                // (a date) must not make the whole list throw (R138).
                 const settingsSchema = zod.toJSONSchema(definition.settingsSchema, {
                     io: "input",
                     unrepresentable: "any"

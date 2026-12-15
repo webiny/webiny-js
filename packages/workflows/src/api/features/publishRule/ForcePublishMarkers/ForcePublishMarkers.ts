@@ -6,7 +6,6 @@ const toKey = (marker: Abstraction.Marker): string => {
 };
 
 class ForcePublishMarkersImpl implements Abstraction.Interface {
-    /** Scopes the markers to the callback's async call chain, so concurrent work never sees them. */
     private readonly storage = new AsyncLocalStorage<Set<string>>();
 
     public async run<T>(fn: () => Promise<T>): Promise<T> {

@@ -20,10 +20,6 @@ class WbReviewPageCacheWriterImpl implements Abstraction.Interface {
     }
 
     write(ref: ReviewCacheRef, workflow: SystemWorkflowValue | null): void {
-        /*
-         * Only the revision the review belongs to is updated: a review of an older revision must
-         * not mark the latest revision held by the list cache.
-         */
         const updatePage = (page: Page): Page => {
             if (page.id !== ref.targetRevisionId) {
                 return page;

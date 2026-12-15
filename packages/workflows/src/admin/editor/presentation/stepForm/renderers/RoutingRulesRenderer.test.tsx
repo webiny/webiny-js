@@ -81,7 +81,6 @@ interface KitOverrides {
     references?: RuleReferences;
 }
 
-// The presenters the list reads: two reviewing teams, two users and members, two team options and one folder.
 const createKit = (overrides: KitOverrides = {}): StepFormKit => {
     const kit = new StepFormKit();
     kit.drawer.setVm({
@@ -128,7 +127,6 @@ const getCardOrder = (): string[] => {
     return cards.map(card => card.getAttribute("data-rule-id") ?? "");
 };
 
-// While the list is empty there are two Add rule buttons: the header one comes first, the empty state one second.
 const getHeaderAddButton = (): HTMLElement => {
     return screen.getAllByRole("button", { name: "Add rule" })[0];
 };
@@ -479,7 +477,6 @@ describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
             rules[1],
             rules[2]
         ]);
-        // The presenter clears only the edited field's error; clearing the rule would drop the rest.
         expect(kit.drawer.clearRuleError).not.toHaveBeenCalled();
         expect(form.isDirty).toBe(true);
     });
@@ -548,7 +545,6 @@ describe("RoutingRulesRenderer: delete and edit (R294, R295, R303)", () => {
 
     it("keeps the form value plain JSON after every kind of edit (no React node, function or proxy)", () => {
         const form = createForm(createRules());
-        // What the renderer writes, before the form stores it (the form's own storage is observable).
         const written: unknown[] = [];
         const SpyingRenderer = ({ field }: StepFormFieldRendererProps) => {
             const onChange = (value: unknown) => {

@@ -75,10 +75,6 @@ const TypeCard = ({ option, onPick }: TypeCardProps) => {
     );
 };
 
-/*
- * The step type picker (design README UI-12): one card per type from `listStepTypes`, in the order
- * returned. A type that cannot be added is a disabled card with its reason (D122, QBZ-97).
- */
 export const StepTypePicker = ({ options, onPick, onClose }: StepTypePickerProps) => {
     return (
         <Dialog
@@ -92,7 +88,6 @@ export const StepTypePicker = ({ options, onPick, onClose }: StepTypePickerProps
             title="Add step"
             description="Choose who or what does this step. You can't change the type later."
         >
-            {/* The dialog has no footer, so the body keeps the footer's bottom padding itself. */}
             <div className="pt-sm pb-lg">
                 <List>
                     {options.map(option => (

@@ -17,7 +17,6 @@ import {
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
-/** Holds `workflows.reassign`; not a member of any team. */
 const manager: Actor = {
     type: "user",
     id: "user-manager",

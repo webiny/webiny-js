@@ -4,9 +4,6 @@ import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/ind
 import type { ReviewOverriddenFact } from "~/api/domain/review/facts.js";
 import type { ReviewEventPayload } from "../shared/events.js";
 
-/**
- * ReviewOverriddenEvent - published after the review is saved.
- */
 export class ReviewOverriddenEvent extends DomainEvent<ReviewEventPayload<ReviewOverriddenFact>> {
     eventType = "Workflows/Review/Overridden" as const;
 

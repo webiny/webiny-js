@@ -26,17 +26,12 @@ class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
             return [];
         }
 
-        // The last registered adapter for the namespace answers; none means nobody reads (R50).
         const readAccess = this.readAccesses.findLast(item => item.canHandle(review.model));
         if (!readAccess) {
             this.logger.error({ reviewId: review.id, model: review.model }, NO_ADAPTER_TEXT);
             return [];
         }
 
-        /*
-         * One lookup for every id. The message of a lookup error may embed addresses, so only
-         * the code and the name are logged (R196).
-         */
         let found: Awaited<NotificationRecipientService.UsersReturn>;
         try {
             found = await this.recipientService.listUsers(recipientIds);
@@ -55,10 +50,6 @@ class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
             return [];
         }
 
-        /*
-         * One read check for all of them: the target is read once, each user is checked as
-         * that user.
-         */
         const read: RoutingTargetReadScope = {
             type: "target",
             targetId: review.targetId,

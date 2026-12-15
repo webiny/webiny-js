@@ -19,7 +19,6 @@ const FailingReviewTargetSync = ReviewTargetSync.createImplementation({
     dependencies: []
 });
 
-/** Registered last, so it wins over the app's own adapter: every target write then fails (R16). */
 export const failTargetSync = (container: Container) => {
     container.register(FailingReviewTargetSync);
 };

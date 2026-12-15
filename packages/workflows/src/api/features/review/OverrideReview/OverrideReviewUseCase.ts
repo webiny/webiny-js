@@ -28,13 +28,10 @@ class OverrideReviewUseCaseImpl implements OverrideReviewUseCaseAbstraction.Inte
         }
         const review = Review.fromData(loaded.value);
 
-        // Nothing to override: approved, overridden or any state but in progress and rejected.
         if (review.checkOverride().isFail()) {
             return Result.ok(null);
         }
 
-        // The running task of the current step, read before the override moves the step out of
-        // review.
         const runningTaskId = review.getRunningTaskId();
 
         const overridden = review.override({
@@ -46,8 +43,6 @@ class OverrideReviewUseCaseImpl implements OverrideReviewUseCaseAbstraction.Inte
         }
 
         const saved = await this.saver.save(review);
-        // Abort once the override is persisted: the save succeeded, or only the target sync failed
-        // and the review is overridden all the same. A failed save leaves the review as it was.
         if (saved.isOk() || saved.error instanceof ReviewTargetSyncError) {
             await this.taskAbort.abort({
                 taskIds: runningTaskId ? [runningTaskId] : [],

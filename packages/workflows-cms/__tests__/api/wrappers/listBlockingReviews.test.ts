@@ -55,16 +55,11 @@ import {
 } from "~/api/features/wrappers/ListCmsEntryBlockingReviews/index.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
-/** Model and group read, but no entry permission at all. */
 const CMS_MODEL_READER_WITHOUT_ENTRIES: SecurityPermission[] = [
     { name: "cms.contentModelGroup", rwd: "r" },
     { name: "cms.contentModel", rwd: "r" }
 ];
 
-/**
- * Admin stores the workflow; REQUESTER asks for a review of "Ann" and of "Bob" (both in the root
- * folder). The test workflow has one step, "Step 1".
- */
 const createScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));
@@ -75,10 +70,6 @@ const createScenario = async () => {
     return { admin, ann, bob, annReview, bobReview };
 };
 
-/**
- * READER (reads every entry, no workflows permission) by default. The context counts the engine's
- * calls, records the latest-entry reads and can throw on access checks; setup contexts do not.
- */
 const createViewer = (params: UserContextParams = {}) => {
     return createUserContext({
         identity: READER,
@@ -99,7 +90,6 @@ const listBlocking = (context: CmsContext, input: ListCmsEntryBlockingReviewsUse
     return context.container.resolve(ListCmsEntryBlockingReviewsUseCase).execute(input);
 };
 
-/** The row the query returns for a review of the author model's first revision. */
 const toExpectedRow = (
     review: ReviewData,
     entry: CmsEntry,
@@ -117,7 +107,6 @@ const toExpectedRow = (
     };
 };
 
-/** Ids of entries that do not exist, so they have no review. */
 const createFillerIds = (count: number): string[] => {
     return Array.from({ length: count }, (_, index) => `filler-${index}`);
 };
@@ -277,7 +266,6 @@ describe("CMS blocking reviews wrapper (R265)", () => {
 
     it("reads the reviews of any number of entries with a fixed number of queries (Q79)", async () => {
         const { admin, ann, annReview, bob, bobReview } = await createScenario();
-        // A third reviewed entry in a folder, so the folder rules are read too.
         const cid = await createAuthorEntry(admin, { name: "Cid", folderId: "folder-1" });
         const cidReview = await requestEntryReview(admin, cid);
         const viewer = await createViewer({ legacyPlugins: [countCmsEntryReads] });
@@ -307,15 +295,12 @@ describe("CMS blocking reviews wrapper (R265)", () => {
         ];
         expect(few).toEqual(expected);
         expect(many).toEqual(expected);
-        // One engine call; one review list query and one confirming batch read, whatever the count
-        // (the bound-workflow list was read by the first call and is kept for the request).
         expect(engineCalls.filter(call => call === "ListReviewsByTargets")).toHaveLength(1);
         expect(fewReads.listLatestEntries).toBe(2);
         expect(cmsEntryReads).toEqual({ ...fewReads, listLatestEntries: 1 });
         expect(cmsEntryReads.getEntriesByIds).toBe(1);
         expect(cmsEntryReads.getRevisionById).toBe(0);
         expect(cmsEntryReads.getEntryById).toBe(0);
-        // The folder rules are read once per request and identity, not per entry.
         expect(fewFolderLists).toBe(1);
         expect(folderPermissionLists.count).toBe(0);
     });
@@ -365,7 +350,6 @@ describe("CMS blocking reviews wrapper (R265)", () => {
         );
 
         expect(reviews).toEqual([]);
-        // The binding lookup reads the workflows itself; no review is looked up.
         expect(engineCalls).toEqual(["GetBoundWorkflow"]);
         expect(engineCalls).not.toContain("ListReviewsByTargets");
         expect(latestEntryReads).toEqual([]);
@@ -409,8 +393,6 @@ describe("CMS blocking reviews wrapper (R265)", () => {
             permissions: CMS_READER_WITHOUT_GROUP_READ
         });
 
-        // Refused at the group read or at the group check of `CmsEntryAccess.canRead`; either way
-        // nothing is listed.
         const reviews = expectOk(
             await listBlocking(viewer, { modelId: "author", entryIds: [ann.entryId] })
         );

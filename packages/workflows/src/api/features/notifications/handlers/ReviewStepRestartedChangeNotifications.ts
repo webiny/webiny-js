@@ -5,11 +5,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/abstractions.js";
 
-/**
- * Sends the silent change message when a failed step is restarted (R253, R254): to the requester
- * and the current owner, minus the actor when the actor is a user. Catches everything (R182,
- * R87).
- */
 class ReviewStepRestartedChangeNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private changeNotifier: ReviewChangeNotifierService.Interface,

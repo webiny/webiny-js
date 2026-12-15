@@ -31,7 +31,6 @@ const createContainer = (): Container => {
         getNotifications: vi.fn(),
         remove: vi.fn()
     });
-    // The store and delete use cases clear the review workflow list (R350), so they need the review repository.
     ReviewRepositoryFeature.register(container);
     WorkflowEditorServicesFeature.register(container);
     return container;

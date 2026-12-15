@@ -22,13 +22,11 @@ import { FakeListTeams, type FakeTeam } from "~tests/api/__helpers/FakeListTeams
 import { setTeamsFlag } from "~tests/api/__helpers/teamsFlag.js";
 
 const EDITOR: SecurityPermission[] = [{ name: "workflows", editor: true }];
-/** Has a workflows permission, but not `editor`. */
 const REASSIGNER: SecurityPermission[] = [{ name: "workflows", reassign: true }];
 
 const FUTURE = "2999-01-01T00:00:00.000Z";
 const PAST = "2000-01-01T00:00:00.000Z";
 
-/** The fake gives every user the email `<id>@webiny.test`. */
 const API_USERS: FakeUser[] = [
     { id: "user-cara", displayName: "Cara Clark", teams: [] },
     { id: "user-anna", displayName: "Anna Adams", teams: ["team-editorial"] }
@@ -39,7 +37,7 @@ const API_TEAMS: FakeTeam[] = [
     { id: "team-design", name: "design" }
 ];
 
-const ERROR_FIELDS = /* GraphQL */ `
+const ERROR_FIELDS = `
     error {
         code
         message
@@ -47,7 +45,7 @@ const ERROR_FIELDS = /* GraphQL */ `
     }
 `;
 
-const SETTINGS_FIELDS = /* GraphQL */ `
+const SETTINGS_FIELDS = `
     data {
         exclusions {
             userId
@@ -58,7 +56,7 @@ const SETTINGS_FIELDS = /* GraphQL */ `
     ${ERROR_FIELDS}
 `;
 
-const GET_SETTINGS = /* GraphQL */ `
+const GET_SETTINGS = `
     query GetSettings($includeExpired: Boolean) {
         workflows {
             getSettings(includeExpired: $includeExpired) {
@@ -68,7 +66,7 @@ const GET_SETTINGS = /* GraphQL */ `
     }
 `;
 
-const UPDATE_SETTINGS = /* GraphQL */ `
+const UPDATE_SETTINGS = `
     mutation UpdateSettings($data: WorkflowsSettingsInput!) {
         workflows {
             updateSettings(data: $data) {
@@ -78,7 +76,7 @@ const UPDATE_SETTINGS = /* GraphQL */ `
     }
 `;
 
-const LIST_STEP_TYPES = /* GraphQL */ `
+const LIST_STEP_TYPES = `
     query ListStepTypes {
         workflows {
             listStepTypes {
@@ -95,7 +93,7 @@ const LIST_STEP_TYPES = /* GraphQL */ `
     }
 `;
 
-const LIST_AI_TOOLS = /* GraphQL */ `
+const LIST_AI_TOOLS = `
     query ListAiTools {
         workflows {
             listAiTools {
@@ -113,7 +111,7 @@ const LIST_AI_TOOLS = /* GraphQL */ `
     }
 `;
 
-const LIST_NOTIFICATION_TRANSPORTS = /* GraphQL */ `
+const LIST_NOTIFICATION_TRANSPORTS = `
     query ListNotificationTransports {
         workflows {
             listNotificationTransports {
@@ -128,7 +126,7 @@ const LIST_NOTIFICATION_TRANSPORTS = /* GraphQL */ `
     }
 `;
 
-const LIST_AUTOMATION_DEFINITIONS = /* GraphQL */ `
+const LIST_AUTOMATION_DEFINITIONS = `
     query ListAutomationDefinitions {
         workflows {
             listAutomationDefinitions {
@@ -145,7 +143,7 @@ const LIST_AUTOMATION_DEFINITIONS = /* GraphQL */ `
     }
 `;
 
-const LIST_TEAMS = /* GraphQL */ `
+const LIST_TEAMS = `
     query ListTeams($search: String, $ids: [String!], $limit: Int) {
         workflows {
             listTeams(search: $search, ids: $ids, limit: $limit) {
@@ -163,7 +161,7 @@ const LIST_TEAMS = /* GraphQL */ `
     }
 `;
 
-const LIST_USERS = /* GraphQL */ `
+const LIST_USERS = `
     query ListUsers($search: String, $ids: [String!], $limit: Int, $teamIds: [String!]) {
         workflows {
             listUsers(search: $search, ids: $ids, limit: $limit, teamIds: $teamIds) {
@@ -350,14 +348,12 @@ interface IntrospectionData {
 }
 
 interface ApiParams extends CmsTestHandlerParams {
-    /** The teams switch; absent keeps the default, on under the test license. `false` forces it off. */
     teams?: boolean;
 }
 
 const createApi = async (params: ApiParams) => {
     const users = new FakeListUsers(API_USERS);
     const teams = new FakeListTeams(API_TEAMS);
-    // The use case tests pin the `withoutAuthorization` wrap; here only the calls are counted.
     const { createQuery, createMutation } = await createContextHandler({
         ...params,
         setup: async container => {
@@ -400,7 +396,6 @@ const notAuthorized = (action: string): SettingsEnvelope => {
     };
 };
 
-/** Field, input field or enum value names of one type, in SDL order. */
 const memberNames = (types: IntrospectionTypeRow[], name: string): string[] => {
     const type = types.find(item => item.name === name);
     const members = type?.fields ?? type?.inputFields ?? type?.enumValues ?? [];
@@ -1184,7 +1179,6 @@ describe("workflows GraphQL root", () => {
             "title_ASC",
             "title_DESC"
         ]);
-        // The review list filter is each app's own; the CMS one has a model id (R94).
         expect(types.some(item => item.name === "WorkflowsReviewListWhere")).toBe(false);
         expect(memberNames(types, "WorkflowsReviewPickInput")).toEqual(["stepId", "userId"]);
         expect(memberNames(types, "WorkflowsReviewsForDeleteAction")).toEqual(["trash", "delete"]);

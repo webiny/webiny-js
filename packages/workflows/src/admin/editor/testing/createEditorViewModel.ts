@@ -1,7 +1,6 @@
 import type { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
 import type { WorkflowHeaderVm } from "~/admin/editor/presentation/editor/abstractions.js";
 
-// The header of an open workflow: clean, savable, deletable; a test overrides what it asserts on.
 export const createWorkflowHeaderVm = (
     overrides: Partial<WorkflowHeaderVm> = {}
 ): WorkflowHeaderVm => {
@@ -17,7 +16,6 @@ export const createWorkflowHeaderVm = (
     };
 };
 
-// The view model of a ready editor with one model row and no open model.
 export const createEditorViewModel = (
     overrides: Partial<WorkflowEditorPresenter.ViewModel> = {}
 ): WorkflowEditorPresenter.ViewModel => {

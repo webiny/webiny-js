@@ -38,17 +38,12 @@ const record = (reviewId: string, assignedOn: string): AssignmentRecordValues =>
     };
 };
 
-/**
- * article-1#0001: review-1 with three assignment records; article-1#0002: review-2;
- * article-2#0001: review-3 with one record.
- */
 const createTargetData = async (pageSize?: number) => {
     const { context } = await createContextHandler();
     const reviews = context.container.resolve(ReviewRepository);
     const assignments = context.container.resolve(AssignmentRepository);
     const faults = { failDeleteOnce: false };
     let listCalls = 0;
-    // The use case gets this wrapper; the test keeps using the real repository.
     context.container.registerInstance(AssignmentRepository, {
         create: values => assignments.create(values),
         list: params => {
@@ -91,7 +86,6 @@ const createTargetData = async (pageSize?: number) => {
         reviews,
         assignments,
         faults,
-        /** How many times the use case listed assignment records. */
         listCalls: () => listCalls,
         deleteTargetReviews: context.container.resolve(DeleteTargetReviewsUseCase)
     };
@@ -111,7 +105,6 @@ describe("DeleteTargetReviewsUseCase", () => {
         const records = expectOk(await assignments.list({ where: { reviewId: "review-1" } }));
         expect(records.items).toEqual([]);
 
-        // Another target keeps its review and records.
         expect(expectOk(await reviews.get("review-3")).id).toBe("review-3");
         const kept = expectOk(await assignments.list({ where: { reviewId: "review-3" } }));
         expect(kept.items).toHaveLength(1);
@@ -169,7 +162,6 @@ describe("DeleteTargetReviewsUseCase", () => {
 
         expect(again.isOk()).toBe(true);
         expect(missingRecord.isOk()).toBe(true);
-        // The other review is untouched.
         expect(expectOk(await reviews.get("review-2")).id).toBe("review-2");
     });
 
@@ -180,7 +172,6 @@ describe("DeleteTargetReviewsUseCase", () => {
             await deleteTargetReviews.execute({ model: ARTICLE_MODEL, targetIds: ["article-1"] })
         );
 
-        // Three records with a page size of two: the use case read two pages.
         expect(listCalls()).toBe(2);
         const records = expectOk(await assignments.list({ where: { reviewId: "review-1" } }));
         expect(records.items).toEqual([]);
@@ -197,7 +188,6 @@ describe("DeleteTargetReviewsUseCase", () => {
 
         expect(failed.isFail()).toBe(true);
         expect(failed.error?.code).toBe("Workflows/Review/Persistence");
-        // Records go first, so the review is still there for the retry to find.
         expect(expectOk(await reviews.get("review-1")).id).toBe("review-1");
 
         const rerun = expectOk(
@@ -212,19 +202,15 @@ describe("DeleteTargetReviewsUseCase", () => {
     });
 });
 
-/** Calls the delete cascade makes to the repositories, the CMS and the abort service. */
 interface CascadeCalls {
     assignmentLists: number;
     assignmentDeletes: number;
     reviewDeletes: number;
-    /** `DeleteMultipleEntriesUseCase` calls on the assignment model. */
     recordDeleteMultiple: number;
-    /** `DeleteMultipleEntriesUseCase` calls on the review model. */
     reviewDeleteMultiple: number;
     aborts: number;
 }
 
-/** Counts of `DeleteMultipleEntriesUseCase` calls per model id. Reset per context. */
 const deleteMultipleCalls = new Map<string, number>();
 
 class CountingDeleteMultipleEntries implements DeleteMultipleEntriesUseCase.Interface {
@@ -240,10 +226,6 @@ class CountingDeleteMultipleEntries implements DeleteMultipleEntriesUseCase.Inte
     }
 }
 
-/**
- * `reviewCount` reviews on as many entries (one review per entry), each with `recordCount`
- * assignment records; the use case gets counting wrappers, the test keeps the real repositories.
- */
 const createCountedCascade = async (reviewCount: number, recordCount: number) => {
     deleteMultipleCalls.clear();
     const { context } = await createContextHandler({
@@ -378,11 +360,6 @@ const earlierRun = (taskId: string | null): ReviewStepRun => {
     };
 };
 
-/**
- * review-1 on article-1#0001: the automation step is in review as `task-3` after two earlier
- * attempts (`task-1`, `task-2`); the second step carries `task-4` (a stored review may hold task
- * ids on any step).
- */
 const createReviewWithTasks = (): ReviewData => {
     const base = toSaveData(createRunningAutomationReview("task-3"));
     const steps = base.steps.map((step, index) => {
@@ -424,7 +401,6 @@ describe("DeleteTargetReviewsUseCase cleans up the run tasks (R256, A93)", () =>
             "task-3",
             "task-4"
         ]);
-        // The in-review task is aborted first, then every cleanup runs.
         expect(abortedTasks).toEqual([{ id: "task-3", message: "The review was deleted." }]);
         expect(recordingCleanup.calls.map(call => call.abortsSoFar)).toEqual([1, 1, 1, 1]);
         expect(loggedErrors).toEqual([]);
@@ -456,7 +432,6 @@ describe("DeleteTargetReviewsUseCase cleans up the run tasks (R256, A93)", () =>
             await deleteTargetReviews.execute({ model: ARTICLE_MODEL, targetIds: ["article-1"] })
         );
 
-        // review-2 is gone already; review-1 is deleted now, with all of its tasks.
         expect(recordingCleanup.calls.map(call => call.taskId)).toEqual([
             "task-1",
             "task-2",
@@ -505,7 +480,6 @@ describe("DeleteTargetReviewsUseCase cleans up the run tasks (R256, A93)", () =>
 
         expect(expectOk(result).deletedReviewIds).toEqual(["review-1"]);
         expect((await reviews.get("review-1")).error?.code).toBe("Workflows/Review/NotFound");
-        // task-2 was tried; the calls after it still ran.
         expect(recordingCleanup.calls.map(call => call.taskId)).toEqual([
             "task-1",
             "task-2",

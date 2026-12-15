@@ -28,7 +28,6 @@ class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
 
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    // Only the page namespace (R347).
     canHandle(namespace: string): boolean {
         return namespace === WB_PAGE_NAMESPACE;
     }
@@ -119,10 +118,6 @@ class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
         return response.websiteBuilder.requestWebsiteBuilderPageReview;
     }
 
-    /*
-     * The WB bulk delete runs per item through the decorated delete use cases, whose refusals the
-     * 8a warning flow already handles, so there is nothing to pre-check (R265). No request is sent.
-     */
     async listBlockingReviews(): Promise<ReviewEnvelope<BlockingReviewDto[]>> {
         return { data: [], error: null };
     }

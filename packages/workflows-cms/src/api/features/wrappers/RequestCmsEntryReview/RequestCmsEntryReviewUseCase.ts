@@ -11,10 +11,6 @@ import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { RequestCmsEntryReviewUseCase as UseCase } from "./abstractions.js";
 
-/**
- * A target the user cannot see (no model access) or of another app is reported as not found, like
- * the CMS hides it (R46); a visible target without write access is not authorized (D77).
- */
 class RequestCmsEntryReviewUseCaseImpl implements UseCase.Interface {
     public constructor(
         private viewer: CurrentReviewViewer.Interface,

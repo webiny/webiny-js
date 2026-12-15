@@ -56,7 +56,6 @@ const renderTable = (rows: ExclusionRowVm[], sortDirection: "asc" | "desc" = "as
     return { presenter, result };
 };
 
-// The table row of a user: the user cell carries the id.
 const getRow = (container: HTMLElement, userId: string): HTMLElement => {
     const cell = container.querySelector<HTMLElement>(`[data-user-id="${userId}"]`);
     const row = cell?.closest("tr");
@@ -70,7 +69,6 @@ describe("ExclusionsTable (R323)", () => {
     it("shows the column headers User, Reason, Until, Status and an empty actions header", () => {
         renderTable([ANA]);
 
-        // The sortable User header also holds the sort direction's screen-reader text.
         const headers = screen.getAllByRole("columnheader").map(header => header.textContent);
 
         expect(headers).toEqual(["UserSort column", "Reason", "Until", "Status", ""]);

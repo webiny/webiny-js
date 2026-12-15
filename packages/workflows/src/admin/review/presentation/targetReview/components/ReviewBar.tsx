@@ -25,17 +25,11 @@ import type { TargetReviewPresenter } from "../abstractions.js";
 export interface ReviewBarProps {
     presenter: TargetReviewPresenter.Interface;
     reviewsUrl: string | null;
-    // Where the "Review requested" toast links; defaults to `reviewsUrl`.
     requestReviewsUrl?: string | null;
     onOpenDetails?: () => void;
-    // "card" in the CMS, "strip" under the page editor's top bar (UI-7).
     layout?: ReviewBarLayout;
 }
 
-/*
- * The review bar card or strip (README 6, UI-6, UI-7): state tile, review state tag, message, meta, lock
- * text, the actions the server allows and the progress row.
- */
 export const ReviewBar = createReactiveComponent(function ReviewBar(props: ReviewBarProps) {
     const {
         presenter,

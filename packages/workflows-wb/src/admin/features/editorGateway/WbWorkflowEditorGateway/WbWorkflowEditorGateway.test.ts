@@ -57,7 +57,6 @@ const folderParams: FolderExistsParams = { id: "folder-1", type: "wb:page" };
 
 describe("WbWorkflowEditorGateway", () => {
     const client = { execute: vi.fn() };
-    // Mirrors the gateway of app-aco: the virtual root row comes first.
     const listFoldersExecute = vi.fn<ListFoldersGateway.Interface["execute"]>();
     let gateway: GatewayAbstraction.Interface;
 

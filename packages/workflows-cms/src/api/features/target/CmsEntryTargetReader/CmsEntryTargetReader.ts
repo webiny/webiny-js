@@ -12,7 +12,6 @@ const MODEL_NOT_AUTHORIZED = "Cms/Model/NotAuthorized";
 const GROUP_NOT_FOUND = "Cms/ModelGroup/NotFound";
 const GROUP_NOT_AUTHORIZED = "Cms/ModelGroup/NotAuthorized";
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";
-// The identity has no entry permission on the model, so no revision is a target for it.
 const ENTRIES_NOT_AUTHORIZED = "Cms/Entry/NotAuthorized";
 
 interface TargetModel {
@@ -20,13 +19,6 @@ interface TargetModel {
     group: CmsGroup;
 }
 
-/**
- * The model is read through the access-controlled `GetModelUseCase` as the current identity: a
- * model the user cannot read is no target for them, and nothing fills the tenant-keyed model cache
- * without access filtering (A19). The group is read the same way, so `CmsEntryAccess` can check
- * group read for another user without reading anything as them. The revision itself is read
- * without entry checks; callers decide access with `CmsEntryAccess`.
- */
 class CmsEntryTargetReaderImpl implements Abstraction.Interface {
     public constructor(
         private getModel: GetModelUseCase.Interface,
@@ -42,8 +34,6 @@ class CmsEntryTargetReaderImpl implements Abstraction.Interface {
             return null;
         }
 
-        /* The read use cases refuse entries the identity can't access (own-only permissions, for
-           one). That is `CmsEntryAccess`'s decision here, so the revision is read without it. */
         const entry = await this.identityContext.withoutAuthorization(() => {
             return this.getRevisionById.execute(targetModel.model, params.targetRevisionId);
         });
@@ -66,7 +56,6 @@ class CmsEntryTargetReaderImpl implements Abstraction.Interface {
             return [];
         }
 
-        // One batch read for every revision (Q79); trashed revisions are left out.
         const revisionIds = [...new Set(params.targetRevisionIds)];
         const entries = await this.getEntriesByIds.execute(targetModel.model, revisionIds);
         if (entries.isFail()) {
@@ -79,7 +68,6 @@ class CmsEntryTargetReaderImpl implements Abstraction.Interface {
         return entries.value.map(entry => ({ ...targetModel, entry }));
     }
 
-    /** The model and its group as the current identity; `null` when they are no target. */
     private async readModel(namespace: string): Promise<TargetModel | null> {
         const modelId = CmsNamespace.parse(namespace)?.modelId ?? null;
         if (!modelId) {

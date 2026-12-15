@@ -1,7 +1,7 @@
 import { ERROR_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { REVIEW_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 
-export const REQUEST_CMS_ENTRY_REVIEW = /* GraphQL */ `
+export const REQUEST_CMS_ENTRY_REVIEW = `
     mutation RequestCmsEntryReview(
         $modelId: ID!
         $revisionId: ID!

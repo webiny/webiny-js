@@ -36,10 +36,6 @@ interface PassthroughProps {
     children?: React.ReactNode;
 }
 
-/*
- * The real router keeps the element a route registered with: a later prop change of the mounting
- * component never reaches it. The stub captures the first element the same way.
- */
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();
     const React = await import("react");

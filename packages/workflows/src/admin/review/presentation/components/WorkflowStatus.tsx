@@ -10,11 +10,6 @@ export interface WorkflowStatusProps {
     owner: string | null;
 }
 
-/*
- * Where a review is in its workflow: the step tag (with the step's colour, a fixed 100px width and
- * the name truncated) followed by the text-only step state tag (no icon; the review bar keeps the
- * icons). The hover text names the step and its owner.
- */
 export const WorkflowStatus = ({ step, stepColor, state, owner }: WorkflowStatusProps) => {
     if (step === null && state === null) {
         return (

@@ -26,7 +26,6 @@ const createSetup = (step: EditorStep, configure?: (setup: DrawerSetup) => void)
     return createDrawerSetup([step], configure);
 };
 
-// Task 8's People step is titled `Legal sign-off`, team `team-1`, `e-mail` ticked, id `step-1`.
 const peopleStep = (overrides: Partial<EditorStep> = {}) => {
     return createReviewStep(overrides);
 };
@@ -1058,7 +1057,6 @@ describe("StepDrawerPresenter: rebuilds keep what was typed", () => {
         findFormFieldVm(presenter.vm.form, "settings.url")?.onChange("https://typed.test");
         expect(findFormFieldVm(presenter.vm.form, "settings.url")?.label).toBe("URL");
 
-        // A new ready list whose definition retitles the field: the form is rebuilt over it.
         const retitled = createWebhookAutomation({
             settingsSchema: {
                 ...SETTINGS_SCHEMA,
@@ -1087,7 +1085,6 @@ describe("StepDrawerPresenter: the automations list reloads (Try again)", () => 
         findFormFieldVm(presenter.vm.form, "settings.url")?.onChange("https://typed.test");
 
         editorOptions.setVm(createEditorOptions({ automations: { status: "loading", items: [] } }));
-        // No rebuild while the list loads: the settings stay on screen as typed.
         expect(findFormFieldVm(presenter.vm.form, "settings.url")?.value).toBe(
             "https://typed.test"
         );
@@ -1105,7 +1102,6 @@ describe("StepDrawerPresenter: the automations list reloads (Try again)", () => 
         findFormFieldVm(presenter.vm.form, "settings.url")?.onChange("https://typed.test");
         editorOptions.setVm(createEditorOptions({ automations: { status: "loading", items: [] } }));
 
-        // A rebuild while the list is empty: the form has no settings field for now.
         editor.setSaving(true);
         expect(findFormFieldVm(presenter.vm.form, "settings.url")).toBeNull();
         editor.setSaving(false);
@@ -1155,7 +1151,6 @@ describe("StepDrawerPresenter: a rebuild keeps the marks as they are", () => {
         expect(findFormFieldVm(presenter.vm.form, "settings.url")?.validation.message).not.toBe(
             "URL must use https."
         );
-        // The mark that was not edited stays.
         expect(findFormFieldVm(presenter.vm.form, "title")?.validation.message).toBe(
             "Title is taken."
         );
@@ -1218,8 +1213,6 @@ describe("StepDrawerPresenter: marks after an automation switch", () => {
 
         expect(consoleError).not.toHaveBeenCalled();
 
-        // A reload of the list rebuilds the form and places the kept marks again: a kept
-        // `settings.url` mark has no field on the Slack form and would show at the top.
         editorOptions.setVm(createEditorOptions());
 
         expect(presenter.vm.topError).toBeNull();

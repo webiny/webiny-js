@@ -46,8 +46,6 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
     ) {}
 
     async execute(input: UseCase.Input): UseCase.Return {
-        // Each step is validated by its registered step type (R131). While no `ai` type is
-        // registered (ai-powerups registers it, R177) an `ai` step gets its own message (R132).
         const validation = WorkflowValidator.validate(
             input.workflow,
             step => {
@@ -70,10 +68,6 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
         }
         const values = validation.value;
 
-        // Spec 6, R122: user targets must be members of the step's teams. One lookup for the user
-        // targets of every step, then each step's teams are checked in memory (the same check the
-        // users storage applies for `teams_in`). A membership lookup, not an access decision, so
-        // it runs as the system (`ListUsers` needs `adminUsers.user`, D48).
         const userTargetIds = new Set<string>();
         for (const step of values.steps) {
             const config =
@@ -130,9 +124,6 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             }
         }
 
-        // D174: a team target whose team was deleted is a rule error, as on the client. Only while
-        // teams are on (R287: no team query with teams off). One lookup for every step's team
-        // targets; a team target is one of the step's teams (validated above).
         const teamTargetIds = new Set<string>();
         for (const step of values.steps) {
             const config =
@@ -180,7 +171,6 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
         }
         const existing = existingResult.isOk() ? existingResult.value : null;
 
-        // Read-then-write: two concurrent saves with the same `savedOn` can both pass; accepted (D131, admin edits are rare).
         if (existing && existing.savedOn !== input.savedOn) {
             return Result.fail(
                 new WorkflowConflictError({
@@ -190,13 +180,10 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             );
         }
         if (!existing && input.savedOn) {
-            // No tombstone: the caller only learns that the workflow no longer exists (D123).
             return Result.fail(new WorkflowNotFoundError({ id: values.id }));
         }
 
-        // v1: one workflow per model; the race between two saves is accepted (D41). `limit: 10` is
-        // enough because the v1 invariant allows at most one other workflow per model.
-        // On OpenSearch the list lags DynamoDB, widening the accepted D41 race to saves within the refresh window.
+        // One workflow per model: `limit: 10` is enough, and a race between two saves is accepted.
         const sameModel = await this.repository.list({
             where: { models_in: values.models },
             limit: 10
@@ -216,12 +203,6 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             );
         }
 
-        // R165: the I/O check of a step type runs only for a step that is new or changed versus
-        // the stored workflow, so a workflow whose model or connection was removed later can still
-        // be saved without touching that step. It runs after the conflict, not-found and
-        // same-model checks above, so those win over a check failure. A stored config that went
-        // through storage with an `undefined` key dropped compares as changed, which only means
-        // one more check.
         const storedSteps = new Map((existing?.steps ?? []).map(step => [step.id, step]));
         for (const step of values.steps) {
             const stepType = this.stepTypes.get(step.type);
@@ -238,7 +219,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             }
             let checked: Result<void, WorkflowValidationError>;
             try {
-                // oxlint-disable-next-line no-await-in-loop -- a step type's save-time check (R165), only for changed steps.
+                // oxlint-disable-next-line no-await-in-loop -- a step type's save-time check, only for changed steps.
                 checked = await stepType.checkConfig({ step, workflow: values });
             } catch (error) {
                 return Result.fail(new WorkflowPersistenceError(error));
@@ -251,7 +232,6 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
         const actor = input.actor;
 
         if (existing) {
-            // Before handlers reject a save by throwing `WorkflowValidationError`.
             try {
                 await this.eventPublisher.publish(
                     new WorkflowBeforeUpdateEvent({ original: existing, workflow: values, actor })
@@ -274,7 +254,6 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             return Result.ok(updated.value);
         }
 
-        // Before handlers reject a save by throwing `WorkflowValidationError`.
         try {
             await this.eventPublisher.publish(
                 new WorkflowBeforeCreateEvent({ workflow: values, actor })

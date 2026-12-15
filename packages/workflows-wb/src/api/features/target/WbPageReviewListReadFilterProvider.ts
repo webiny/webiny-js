@@ -1,10 +1,6 @@
 import { ReviewListReadFilterProvider } from "@webiny/workflows/api/features/review/ReviewListReadFilterProvider/index.js";
 import { WbPageReviewReadFilter } from "./WbPageReviewReadFilter/index.js";
 
-/**
- * The `wb.page` part of the review list across apps (D1, C1): the read filter of the page review
- * list. Permissions and folder rules only.
- */
 class WbPageReviewListReadFilterProviderImpl implements ReviewListReadFilterProvider.Interface {
     public constructor(private readFilter: WbPageReviewReadFilter.Interface) {}
 

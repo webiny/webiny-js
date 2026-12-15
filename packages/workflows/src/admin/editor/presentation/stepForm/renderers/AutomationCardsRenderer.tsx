@@ -16,12 +16,6 @@ import "../stepFormRendererNames.js";
 
 const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
-/*
- * The automation as radio cards (R274, D14): name and description per definition. A click, Space or
- * Enter asks the options to select, the drawer presenter decides between switching at once and
- * confirming (QBZ-14). The arrow keys only move the focus (manual activation): the stock radio
- * checks the card it focuses, which here would ask to switch on every arrow press.
- */
 export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCards">(
     ({ field }) => {
         const { presenter: editorOptions } = useFeature(EditorOptionsPresenterFeature);
@@ -81,7 +75,6 @@ export const AutomationCardsRenderer = createFieldRenderer<"workflowAutomationCa
             }
         };
 
-        // The stock radio ignores Enter; on a focused card it selects that card, like Space.
         const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
             const target = event.target;
             if (event.key !== "Enter" || field.disabled || !(target instanceof HTMLButtonElement)) {

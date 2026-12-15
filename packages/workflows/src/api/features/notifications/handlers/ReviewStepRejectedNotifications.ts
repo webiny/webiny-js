@@ -6,11 +6,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
-/**
- * Tells the requester their review was rejected, by whom and why (R181, R183, D107). An AI or
- * automation actor carries the requester's id (D58) and never drops the requester (R184).
- * Catches everything (R182, R87).
- */
 class ReviewStepRejectedNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,

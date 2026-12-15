@@ -12,10 +12,6 @@ export interface ModelRowsParams {
 }
 
 export class ModelRowVms {
-    /*
-     * The rows of the model panel (R280): `{n} steps` for a model with a workflow, `No workflow` for one
-     * without. The open model counts its draft's steps as they change; the others use the server's count.
-     */
     public static build(params: ModelRowsParams): ModelRowVm[] {
         return params.rows.map(row => {
             const active = row.modelId === params.activeModelId;
@@ -36,7 +32,6 @@ export class ModelRowVms {
         active: boolean,
         params: ModelRowsParams
     ): string {
-        // The open model shows its draft's live step count; an unsaved new draft is not one.
         if (active && params.draftOpen && !params.draftIsNew) {
             const count = params.draftStepCount;
             return `${count} ${count === 1 ? "step" : "steps"}`;

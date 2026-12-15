@@ -6,11 +6,6 @@ import { REQUESTER, toActor } from "./identities.js";
 import { createUserContext } from "./userContext.js";
 import { FakeWbPageTargetLoader } from "./FakeWbPageTargetLoader.js";
 
-/**
- * A Website Builder review (`wb.page`) created through the engine as the admin: stores a
- * `wb-workflow` and requests the review. Lets CMS tests prove another app's review reads as not
- * found (R46).
- */
 export const createWbReview = async () => {
     const admin = await createUserContext({
         legacyPlugins: [

@@ -14,10 +14,8 @@ import { ListReviewsUseCase } from "~/api/features/review/ListReviews/index.js";
 import { ReviewListLimits } from "~/api/features/review/ListReviews/ReviewListLimits.js";
 import { ReviewListCursor } from "~/api/features/review/ListReviews/ReviewListCursor.js";
 
-/** Pages of 3 rows and at most 5 rows examined per call, so a few rows cross every boundary. */
 const SMALL_LIMITS: ReviewListLimits.Interface = { pageSize: 3, maxScan: 5 };
 
-/** The folder the viewer cannot read in these tests. */
 const LOCKED_FOLDER = "folder-locked";
 
 const createPagingContext = async (reviews: ListedReviewParams[], gone: string[] = []) => {
@@ -35,7 +33,6 @@ const createPagingContext = async (reviews: ListedReviewParams[], gone: string[]
     return context.container.resolve(ListReviewsUseCase);
 };
 
-/** Pool rows `<prefix>01..<prefix>n`, one minute apart (CMS entry ids need 3+ characters). */
 const poolRows = (prefix: string, count: number, locked: string[] = []): ListedReviewParams[] => {
     return Array.from({ length: count }, (_, index) => {
         const id = `${prefix}${String(index + 1).padStart(2, "0")}`;
@@ -85,7 +82,6 @@ describe("ListReviewsUseCase paging (D76, R92)", () => {
         const listReviews = await createPagingContext(
             [
                 ...poolRows("q", 10, ["q03", "q09"]),
-                // Not in the pool: filtered out, never returned.
                 { id: "n01", minute: 11, stepState: "inReview", ownerId: otherReviewer.id },
                 { id: "n02", minute: 12, stepState: "inReview", ownerId: otherReviewer.id }
             ],
@@ -118,7 +114,6 @@ describe("ListReviewsUseCase paging (D76, R92)", () => {
             await listReviews.execute(createListInput({ after: first.meta.cursor }))
         );
 
-        // s1..s5 examined: the cap stops on the third row of the second repository page.
         expect(first.items).toEqual([]);
         expect(first.meta.hasMoreItems).toBe(true);
         const cursor = ReviewListCursor.decode(first.meta.cursor ?? "");

@@ -2,7 +2,6 @@ import type { Container } from "@webiny/di";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { CmsModelGroupService } from "~/api/features/target/CmsModelGroupService/index.js";
 
-/** The group slug of every model group read. Clear it in `beforeEach`. */
 export const groupReads: string[] = [];
 
 class RecordingModelGroups implements CmsModelGroupService.Interface {
@@ -14,7 +13,6 @@ class RecordingModelGroups implements CmsModelGroupService.Interface {
     }
 }
 
-/** Records every model group read in `groupReads` (`legacyPlugins`). */
 export const recordGroupReads = (container: Container) => {
     container.registerDecorator(
         CmsModelGroupService.createDecorator({ decorator: RecordingModelGroups, dependencies: [] })

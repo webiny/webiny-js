@@ -34,23 +34,10 @@ export interface IReviewRepositoryErrors {
     domain: DomainError;
 }
 
-/*
- * What one repository method answers: its value, or the gateway's error unchanged. A lookup adds
- * the NotFound error it raises itself (`TExtra`).
- */
 type RepositoryReturn<T, TExtra = never> = Promise<Result<T, DomainError | TExtra>>;
 
-/*
- * The review data of every app (R343, R350): domain values over `ReviewGateway`, and the workflow
- * list cached per app. Every async method returns a `Result`: a failure of the gateway is the
- * failed `Result`, the gateway's error wrapped in a `DomainError` (the API's code and data are kept). A revision with
- * no review fails with `TargetReviewNotFoundError`, a step run whose task record is gone with
- * `ReviewStepRunGoneError`.
- */
 export interface IReviewRepository {
-    // The workflow list of the namespace's app, read once and cached until it is invalidated.
     listWorkflows(namespace: string): RepositoryReturn<ReviewWorkflow[]>;
-    // Drops the app's cached list, also a load in flight; callers already awaiting keep their result.
     invalidateWorkflows(app: WorkflowAppKind): void;
     getTargetReview(
         params: ReviewTarget
@@ -64,7 +51,6 @@ export interface IReviewRepository {
         params: GetStepRunParams
     ): RepositoryReturn<ReviewStepRunInfo, ReviewStepRunGoneError>;
     listReviews(params: ListReviewsGatewayParams): RepositoryReturn<ReviewListPage>;
-    // One page of the reviews of every app (D1); a missing meta reads as no more items.
     listReviewsAcrossApps(
         params: ListReviewsAcrossAppsGatewayParams
     ): RepositoryReturn<ReviewListPage>;

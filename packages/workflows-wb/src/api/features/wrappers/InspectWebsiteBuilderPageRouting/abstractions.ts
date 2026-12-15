@@ -8,10 +8,8 @@ import type { WorkflowPersistenceError } from "@webiny/workflows/api/domain/work
 import type { InspectRoutingUseCase } from "@webiny/workflows/api/features/routing/InspectRouting/index.js";
 
 export interface InspectWebsiteBuilderPageRoutingInput {
-    /** The step config as the editor holds it, unsaved; the engine validates it. */
     stepConfig: unknown;
     requesterId: string;
-    /** A page folder; missing, `null` or "root" is the root. */
     folderId?: string | null;
 }
 
@@ -31,10 +29,6 @@ export interface IInspectWebsiteBuilderPageRoutingUseCase {
     ): Promise<Result<RoutingInspection, UseCaseError>>;
 }
 
-/**
- * The workflow editor's rule inspector for pages (spec 6, D45, D95, D118, R121): `editor` only
- * (R125); read access at folder level (A47).
- */
 export const InspectWebsiteBuilderPageRoutingUseCase =
     createAbstraction<IInspectWebsiteBuilderPageRoutingUseCase>(
         "InspectWebsiteBuilderPageRoutingUseCase"

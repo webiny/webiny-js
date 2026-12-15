@@ -6,12 +6,6 @@ import type { IUnpublishRevisionResult } from "@webiny/app-headless-cms/presenta
 import { CmsEntryReview } from "~/admin/features/editorReview/abstractions.js";
 import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
-/*
- * Publishing a revision straight from the revisions drawer would bypass the review: on a
- * reviewable model the drawer only offers Publish when the model has no workflow. While the review
- * state loads, fails or a workflow exists, the review bar's Publish is the only one, as in the
- * Website Builder drawer. Unpublish is not review-gated (D121), so it stays as the base computes it.
- */
 class CmsRevisionsListPresenterWithReview implements RevisionsListPresenter.Interface {
     public constructor(
         private modelContext: CmsModelContext.Interface,

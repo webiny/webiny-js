@@ -238,7 +238,6 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
     });
 
     it("takes today from the viewer's zone, not from UTC", async () => {
-        // 20:00 UTC on 19 Oct is already 05:00 on 20 Oct in Tokyo.
         vi.setSystemTime(Date.parse("2026-10-19T20:00:00.000Z"));
         await openAdd(setup, TOKYO);
 
@@ -340,7 +339,6 @@ describe("ExclusionDialogPresenter: user search (R324, R325)", () => {
         setup.presenter.searchUsers("");
         await vi.waitFor(() => expect(setup.presenter.vm.user.error).toBe("Could not load users."));
 
-        // The retry answers a different list than the first load, so its answer shows.
         setup.listWorkflowUsers.execute.mockResolvedValueOnce(
             Result.ok({ users: [IVAN], missingIds: [] })
         );

@@ -14,7 +14,6 @@ const renderOption = (option: PickerOption) => {
     return renderWithAdminUi(<PickerOptionRow option={option} />);
 };
 
-// The renderer shows the icon the option carries; person and team options carry none (design Picker).
 const ICON_NAMES: PickerOptionIcon[] = [
     "person_off",
     "group_off",

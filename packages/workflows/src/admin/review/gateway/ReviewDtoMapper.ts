@@ -40,10 +40,6 @@ export class ReviewDtoMapper {
         };
     }
 
-    /*
-     * Maps a `WorkflowsReview` to the domain `Review`: `model` becomes `namespace`, `workflow.name`
-     * becomes `workflowName`. Pure.
-     */
     static review(dto: ReviewDto): Review {
         const folder = dto.targetContext.folder;
         return {
@@ -92,7 +88,6 @@ export class ReviewDtoMapper {
         };
     }
 
-    // Maps a `WorkflowsBlockingReview` (R265): the review in progress that blocks a bulk trash.
     static blockingReview(dto: BlockingReviewDto): WorkflowBlockingReview {
         return {
             reviewId: dto.reviewId,
@@ -106,10 +101,6 @@ export class ReviewDtoMapper {
         };
     }
 
-    /*
-     * Maps a `WorkflowsStepRunInfo` (R257). The server maps its task statuses itself, so a status
-     * outside the union means the two sides disagree: this throws instead of showing a wrong status.
-     */
     static stepRunInfo(dto: ReviewStepRunInfoDto): ReviewStepRunInfo {
         return {
             taskId: dto.taskId,
@@ -122,7 +113,6 @@ export class ReviewDtoMapper {
         };
     }
 
-    // Maps a `WorkflowsWorkflow`: `models` (the bound namespaces) becomes `namespaces`.
     static workflow(dto: WorkflowDto): ReviewWorkflow {
         return {
             id: dto.id,
@@ -262,10 +252,6 @@ export class ReviewDtoMapper {
         return assignment;
     }
 
-    /*
-     * Mirror of `canPickReviewer` in api-workflows: a manual pick is possible for a review step whose
-     * config sets `assignment.allowManualPick` to `true` (R218).
-     */
     private static readAllowManualPick(type: string, config: unknown): boolean {
         const assignment = ReviewDtoMapper.readAssignment(type, config);
         if (!assignment || !("allowManualPick" in assignment)) {
@@ -274,10 +260,6 @@ export class ReviewDtoMapper {
         return assignment.allowManualPick === true;
     }
 
-    /*
-     * A review step whose `assignment.strategy` is anything but `none` (`roundRobin`, `leastLoaded`)
-     * picks its reviewer itself (R246); a missing or unreadable config is not automatic.
-     */
     private static readAssignedAutomatically(type: string, config: unknown): boolean {
         const assignment = ReviewDtoMapper.readAssignment(type, config);
         if (!assignment || !("strategy" in assignment)) {

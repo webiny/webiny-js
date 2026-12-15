@@ -122,7 +122,6 @@ const DIALOGS: Record<WorkflowEditorDialogKind, WorkflowEditorDialogVm> = {
     }
 };
 
-// The dialog of a kind with the design's copy; `overrides` changes single fields.
 export const createDialogVm = (
     kind: WorkflowEditorDialogKind,
     overrides: Partial<WorkflowEditorDialogVm> = {}

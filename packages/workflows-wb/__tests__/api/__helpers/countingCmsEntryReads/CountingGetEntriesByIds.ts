@@ -15,7 +15,6 @@ class CountingGetEntriesByIds implements GetEntriesByIdsUseCase.Interface {
     }
 }
 
-/** Counts every `GetEntriesByIdsUseCase` call into `cmsEntryReads`. */
 export const countGetEntriesByIdsReads = (container: Container): void => {
     container.registerDecorator(
         GetEntriesByIdsUseCase.createDecorator({

@@ -21,7 +21,6 @@ import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import type { Actor } from "~/api/domain/review/types.js";
 import { ListReviewsAcrossAppsUseCase } from "~/api/features/review/ListReviewsAcrossApps/index.js";
 
-/** The default identity of `createCmsTestHandler`: the viewer. */
 const VIEWER_ID = "id-12345678";
 const PAGE_MODEL = "wb.page";
 const NEWS_MODEL = "cms.news";
@@ -29,7 +28,6 @@ const DENIED_FOLDER_ID = "folder-denied";
 
 const viewerActor: Actor = { type: "user", id: VIEWER_ID, displayName: "John Doe" };
 
-/** CMS: every article readable, one folder denied; news is not readable. */
 const CMS_FILTER: FixedReadFilter = {
     models: [ARTICLE_MODEL],
     ownOnlyModels: [],
@@ -37,7 +35,6 @@ const CMS_FILTER: FixedReadFilter = {
     deniedFolderIds: [DENIED_FOLDER_ID]
 };
 
-/** Website Builder: only the pages the viewer created. */
 const WB_FILTER: FixedReadFilter = {
     models: [],
     ownOnlyModels: [PAGE_MODEL],
@@ -53,17 +50,11 @@ const NOTHING_READABLE: FixedReadFilter = {
 };
 
 const REVIEWS: ListedReviewParams[] = [
-    // The pool: awaiting, the viewer's team, requested by someone else.
     { id: "pool-cms", minute: 1 },
     { id: "pool-page-own", minute: 2, model: PAGE_MODEL, authorId: VIEWER_ID },
-    /*
-     * Pool rows the viewer cannot read: another author's page (own-only), a denied folder, an
-     * unreadable model.
-     */
     { id: "pool-page-other", minute: 3, model: PAGE_MODEL },
     { id: "pool-cms-denied", minute: 4, folderId: DENIED_FOLDER_ID },
     { id: "pool-news", minute: 5, model: NEWS_MODEL },
-    // Assigned to the viewer.
     { id: "assigned-cms", minute: 6, ownerId: VIEWER_ID, stepState: "inReview" },
     {
         id: "assigned-page",
@@ -80,7 +71,6 @@ const REVIEWS: ListedReviewParams[] = [
         ownerId: VIEWER_ID,
         stepState: "inReview"
     },
-    // Requested by the viewer.
     { id: "request-cms", minute: 9, requester: viewerActor },
     {
         id: "request-page",
@@ -115,7 +105,7 @@ const sortedIds = (value: ListReviewsAcrossAppsUseCase.Value): string[] => {
     return value.items.map(item => item.review.id).sort();
 };
 
-const LIST_QUERY = /* GraphQL */ `
+const LIST_QUERY = `
     query ListReviewsAcrossApps($scope: WorkflowsReviewsAcrossAppsScope!) {
         workflows {
             listReviewsAcrossApps(scope: $scope) {
@@ -198,7 +188,6 @@ describe("ListReviewsAcrossAppsUseCase (D1, C1)", () => {
             authorId: VIEWER_ID,
             deniedFolderIds: [DENIED_FOLDER_ID]
         });
-        // A pool row can be started by its candidate team's member.
         expect(page.items.every(item => item.flags.canStart)).toBe(true);
     });
 

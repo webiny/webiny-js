@@ -72,7 +72,6 @@ describe("PageScheduleDecorator", () => {
 
     it.each(CASES)("$kind review: Schedule shown is $shown", async ({ kind, shown }) => {
         mountSchedule(kind);
-        // The other action renders in the same pass, so the Schedule count is settled.
         await screen.findByTestId("other-action");
 
         expect(screen.queryAllByTestId("schedule")).toHaveLength(shown ? 1 : 0);

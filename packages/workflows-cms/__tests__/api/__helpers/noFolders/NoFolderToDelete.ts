@@ -8,7 +8,6 @@ class NoFolderToDelete implements DeleteFolderUseCase.Interface {
     }
 }
 
-/** `DeleteFolderUseCase` succeeds without deleting anything. */
 export const registerNoFolderToDelete = (container: Container): void => {
     container.registerInstance(DeleteFolderUseCase, new NoFolderToDelete());
 };

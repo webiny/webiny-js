@@ -6,13 +6,6 @@ import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluator
 import { StepAssignmentResolver } from "./abstractions.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 
-/**
- * Step reach routing (spec 6, R110): pick, rules, strategy, pool, through
- * `RoutingEvaluatorService`. Never blocks the review (R116): a failed lookup gives the pool with a
- * fixed reason, keeping what the evaluator had decided (the narrowed teams, a team-target rule,
- * the skips gathered); a throwing read check gives the pool of the step's teams without skips.
- * The error is logged.
- */
 class RoutingStepAssignmentResolverImpl implements StepAssignmentResolver.Interface {
     public constructor(
         private evaluator: RoutingEvaluatorService.Interface,
@@ -22,8 +15,6 @@ class RoutingStepAssignmentResolverImpl implements StepAssignmentResolver.Interf
     public async resolve(
         params: StepAssignmentResolver.Params
     ): Promise<StepAssignmentResolver.Resolution> {
-        // Save-time validation guarantees a parsable config. An unparsable one (edited storage)
-        // leaves an empty pool; the review step type does not fail such a step (R116).
         const config = ReviewStepConfigReader.parse(params.step.config);
         if (!config) {
             return {
@@ -48,13 +39,10 @@ class RoutingStepAssignmentResolverImpl implements StepAssignmentResolver.Interf
                 config,
                 model: params.review.model,
                 workflowId: params.review.workflowId,
-                // Least loaded does not count the review being routed (its previous step).
                 reviewId: params.review.id,
                 stepId: params.step.id,
                 requesterId: params.review.createdBy.id,
                 pickedUserId: params.step.pickedUserId,
-                // The target's current folder: moves are refused while a review is in progress
-                // (D84, R55). Its ancestors are read now, through the folder port (R130).
                 folder: params.review.targetContext.folder,
                 read: {
                     type: "target",

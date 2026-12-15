@@ -32,7 +32,6 @@ const setup = async () => {
     return { tool, toolContext: createAiToolContext() };
 };
 
-/** A content whose `JSON.stringify` is exactly `length` characters long. */
 const createContentOfLength = (length: number): ReviewTargetEditor.Content => {
     const empty: ReviewTargetEditor.Content = {
         title: "T",

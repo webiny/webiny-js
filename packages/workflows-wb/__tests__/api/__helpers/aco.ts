@@ -15,13 +15,6 @@ import { FakeFolderLevelPermissions } from "./FakeFolderLevelPermissions.js";
 import { expectOk } from "./pages.js";
 import { FakeGetFlp } from "./FakeGetFlp.js";
 
-/**
- * Real ACO folders for the tests that need them (`legacyPlugins`), as `api-website-builder`'s
- * `pageFolderDelete.test.ts` registers them. Runs after the harness's `registerNoAcoFolders`
- * stand-ins and replaces them. `AcoFeature` registers its own FLP; the fake one goes back on top
- * (A28). The stand-ins are registered as instances, which win over class registrations, so the real
- * folder reads are put back as instances too.
- */
 export const registerAco = (container: Container) => {
     processLegacyPlugins(container, getStorageOps("aco").plugins);
     AcoFeature.register(container);
@@ -43,7 +36,6 @@ class FailingGetFolderRepository implements GetFolderRepositoryAbstraction.Inter
     }
 }
 
-/** Every folder read fails (`legacyPlugins`, after `registerAco`). */
 export const failFolderReads = (container: Container) => {
     container.registerInstance(GetFolderRepositoryAbstraction, new FailingGetFolderRepository());
 };
@@ -51,13 +43,10 @@ export const failFolderReads = (container: Container) => {
 export interface WbFolderParams {
     title: string;
     slug: string;
-    /** Defaults to the root (`null`). */
     parentId?: string | null;
-    /** Defaults to `"wb:page"`. */
     type?: string;
 }
 
-/** Creates an ACO folder as the context's identity; needs `registerAco`. */
 export const createWbFolder = async (
     context: CmsContext,
     params: WbFolderParams

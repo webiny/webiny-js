@@ -7,10 +7,6 @@ export interface PagePublishBlockedProps {
     reason: string;
 }
 
-/*
- * The row's "Publish" shown disabled, with the reason on hover and for assistive technology (the
- * same pattern as the blocked "Move").
- */
 export const PagePublishBlocked = ({ reason }: PagePublishBlockedProps) => {
     const descriptionId = useId();
 

@@ -7,10 +7,9 @@ import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/Capturin
 
 const EDITOR: SecurityPermission[] = [{ name: "workflows", editor: true }];
 
-/** The raw text `FakeWorkflowSettings` fails with. */
 const RAW = "Storage is not available.";
 
-const GET_SETTINGS = /* GraphQL */ `
+const GET_SETTINGS = `
     query GetSettings {
         workflows {
             getSettings {
@@ -78,7 +77,6 @@ describe("workflows GraphQL storage failures", () => {
             data: { cause: {} }
         });
         expect(JSON.stringify(body)).not.toContain(RAW);
-        // Pino serialises an Error with its message and stack only under the `err` key.
         const logged = loggedErrors.find(entry => entry.fields.err instanceof Error);
         const cause = logged?.fields.err as Error | undefined;
         expect(cause?.message).toBe(RAW);

@@ -26,21 +26,18 @@ const TEAMS: FakeTeam[] = [
     { id: "team-empty", name: "Empty team" }
 ];
 
-/** Anna is in two teams, Bob in one, Cara in none; nobody is in `team-empty`. */
 const USERS: FakeUser[] = [
     { id: "user-anna", displayName: "Anna Adams", teams: ["team-editorial", "team-design"] },
     { id: "user-bob", displayName: "bob Brown", teams: ["team-editorial"] },
     { id: "user-cara", displayName: "Cara Clark", teams: [] }
 ];
 
-/** Every team lookup throws, as a crashed storage driver does. */
 class ThrowingListTeams implements ListTeamsUseCase.Interface {
     public async execute(): ReturnType<ListTeamsUseCase.Interface["execute"]> {
         throw new Error("Teams are down.");
     }
 }
 
-/** Every user lookup throws, as a crashed storage driver does. */
 class ThrowingListUsers implements ListUsersUseCase.Interface {
     public async execute(): ReturnType<ListUsersUseCase.Interface["execute"]> {
         throw new Error("Users are down.");
@@ -55,7 +52,6 @@ interface TeamsContextParams extends CmsTestHandlerParams {
     teams?: FakeTeam[];
     listTeams?: ListTeamsUseCase.Interface;
     listUsers?: ListUsersUseCase.Interface;
-    /** The teams switch; on unless a test says otherwise. */
     teamsFlag?: TeamsFlagValue;
 }
 
@@ -241,7 +237,6 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         expect(tooFew.teams).toEqual([{ id: "team-000", name: "Team 000", memberCount: 0 }]);
         expect(fraction.teams).toHaveLength(2);
         expect(notFinite.teams).toHaveLength(50);
-        // The member scan only asks about the rows that are returned.
         expect(users.calls[0].input.where?.teams_in).toHaveLength(50);
     });
 
@@ -291,7 +286,6 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
         const ids = Array.from({ length: 201 }, (_, index) => `team-${index}`);
 
         const result = await listTeams.execute({ ids });
-        // Counted after de-duplication: 200 distinct ids plus repeats are allowed.
         const deduplicated = await listTeams.execute({ ids: [...ids.slice(0, 200), "team-0"] });
 
         expect(result.error.code).toBe("Workflows/Workflow/Validation");

@@ -27,9 +27,7 @@ describe("CmsEntryDeniedFolders (Q77)", () => {
 
         expect(first.sort()).toEqual(["folder-locked", "folder-others"]);
         expect(again.sort()).toEqual(["folder-locked", "folder-others"]);
-        // The fake keeps no folder types, so the second type lists the same folders again.
         expect(twoModels).toHaveLength(4);
-        // "author" once, then "book" once: the request cache answers the rest.
         expect(folderPermissionLists.count).toBe(2);
     });
 

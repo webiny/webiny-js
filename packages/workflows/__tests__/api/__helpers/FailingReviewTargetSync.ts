@@ -5,7 +5,6 @@ import { ARTICLE_MODEL } from "./fixtures.js";
 
 export const TARGET_SYNC_FAILURE = "The target revision is locked.";
 
-/** A target adapter whose write fails (R16), e.g. the target revision was deleted meanwhile. */
 class FailingReviewTargetSyncImpl implements ReviewTargetSync.Interface {
     canSync(model: string): boolean {
         return model === ARTICLE_MODEL;

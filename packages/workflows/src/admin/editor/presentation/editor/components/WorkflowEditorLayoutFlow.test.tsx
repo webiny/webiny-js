@@ -135,7 +135,6 @@ describe("WorkflowEditorLayout flow", () => {
         });
 
         const card = screen.getByTestId("step-card-s2");
-        // The Edit step button sits in the item's body: open the item first.
         fireEvent.click(within(card).getByText("Legal sign-off"));
         fireEvent.click(within(card).getByRole("button", { name: "Edit step" }));
 

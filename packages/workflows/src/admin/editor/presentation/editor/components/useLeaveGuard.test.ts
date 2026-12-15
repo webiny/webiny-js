@@ -100,11 +100,7 @@ describe("useLeaveGuard", () => {
         expect(dispose).toHaveBeenCalledTimes(2);
     });
 
-    /*
-     * The router blocks with history v5's `history.block`, which adds a `beforeunload` prompt for
-     * as long as any guard is registered, whatever the guard returns. This router mirrors that: a
-     * clean editor must leave it without a guard, or the browser asks "Leave page?".
-     */
+    // history v5 prompts on `beforeunload` while any guard is registered, so a clean editor must register none.
     it("leaves no router blocker that would prompt on unload while clean", () => {
         const guards = new Set<GuardConfig>();
         const historyPrompt = (event: BeforeUnloadEvent) => {

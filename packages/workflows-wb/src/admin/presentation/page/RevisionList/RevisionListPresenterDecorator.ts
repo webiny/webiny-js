@@ -4,12 +4,6 @@ import type { IRevisionListPresenterInit } from "@webiny/app-website-builder/pre
 import type { IRevisionListVm } from "@webiny/app-website-builder/presentation/pages/RevisionList/abstractions.js";
 import { WbPageReview } from "~/admin/features/editorReview/abstractions.js";
 
-/*
- * Publishing a revision straight from the editor's revisions drawer would bypass the review: the
- * drawer only offers Publish when the page's namespace has no workflow. While the review state
- * loads, fails or a workflow exists, the workflows Publish of the top bar is the only one, as with
- * `PageBasePublishDecorator`.
- */
 class RevisionListPresenterWithWorkflows implements RevisionListPresenter.Interface {
     public constructor(
         private session: WbPageReview.Interface,

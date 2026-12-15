@@ -4,13 +4,6 @@ import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/revie
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
-/**
- * Deletes every review of a permanently deleted page with its assignment records (spec 9.3, R56).
- * `DeletePage` is the only permanent delete of a page today: the CMS "empty trash bin" task skips
- * private models, the page model included. A future bin purge for pages must run this cleanup too,
- * or the reviews are orphaned. A failure (a failed result or a throw) is logged, not thrown: the
- * page is already deleted (R81, A34).
- */
 class DeleteReviewsOnPageDeleteImpl implements PageAfterDeleteEventHandler.Interface {
     public constructor(
         private deleteTargetReviews: DeleteTargetReviewsUseCase.Interface,

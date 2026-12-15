@@ -8,7 +8,6 @@ export interface EditorLoadErrorProps {
     onRetry(): void;
 }
 
-// The load-error state: an empty state with the error and Try again (design README 4).
 export const EditorLoadError = ({ description, onRetry }: EditorLoadErrorProps) => {
     return (
         <EmptyState

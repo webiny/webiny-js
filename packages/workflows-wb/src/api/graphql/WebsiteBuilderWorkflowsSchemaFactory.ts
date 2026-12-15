@@ -23,7 +23,6 @@ import type { ReviewActiveOnTrashAction } from "@webiny/workflows/shared/review/
 
 interface StoreWebsiteBuilderPageWorkflowArgs {
     data: WorkflowValues;
-    /** The `savedOn` the editor loaded (D131); a string, not `DateTime` (R104). */
     savedOn?: string | null;
 }
 
@@ -32,7 +31,6 @@ interface GetWebsiteBuilderPageTargetReviewArgs {
 }
 
 interface RequestWebsiteBuilderPageReviewArgs {
-    /** `<pageId>#<version>`; the page id is parsed from it (R88). */
     revisionId: string;
     picks?: ReviewPick[] | null;
 }
@@ -46,16 +44,10 @@ interface CancelWebsiteBuilderPageReviewsForDeleteArgs {
 interface ListWebsiteBuilderPageStepCandidatesArgs {
     workflowId: string;
     stepId: string;
-    /** `<pageId>#<version>`; the page id is parsed from it (R88). */
     revisionId: string;
 }
 
-/**
- * Website Builder envelopes, its list filter and root fields. Every other type is a shared
- * `Workflows*` type of the api-workflows schema (R100), built into the same `/graphql` document.
- * `WbPageReviewListWhere` has no `modelId`: the WB list covers `wb.page` only.
- */
-const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
+const WB_WORKFLOWS_TYPE_DEFS = `
     type WbPageWorkflowResponse {
         data: WorkflowsWorkflow
         error: WorkflowsError
@@ -117,24 +109,24 @@ const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
             limit: Int
             after: String
         ): WbPageReviewListResponse!
-        "Who could take a step of a review of this page revision (request dialog, R120)."
+        "Who could take a step of a review of this page revision (request dialog)."
         listWebsiteBuilderPageStepCandidates(
             workflowId: ID!
             stepId: ID!
             revisionId: ID!
         ): WbPageStepCandidateListResponse!
-        "folderId: a page folder; omitted or null is the root (R121)."
+        "folderId: a page folder; omitted or null is the root."
         inspectWebsiteBuilderPageRouting(
             stepConfig: JSON!
             requesterId: ID!
             folderId: ID
         ): WbPageRoutingInspectionResponse!
-        "Whether a page folder still exists; the answer only (D69)."
+        "Whether a page folder still exists; the answer only."
         websiteBuilderPageFolderExists(id: ID!): WorkflowsBooleanResponse!
     }
 
     extend type WbMutation {
-        "savedOn: the value the editor loaded; omit when creating (D131, R104)."
+        "savedOn: the value the editor loaded; omit when creating."
         storeWebsiteBuilderPageWorkflow(
             data: WorkflowsWorkflowInput!
             savedOn: String
@@ -144,7 +136,7 @@ const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
             revisionId: ID!
             picks: [WorkflowsReviewPickInput!]
         ): WbPageReviewResponse!
-        "Cancels every in-progress review of the page, or of one revision when \`revisionId\` is given, before a trash or delete (D134)."
+        "Cancels every in-progress review of the page, or of one revision when \`revisionId\` is given, before a trash or delete."
         cancelWebsiteBuilderPageReviewsForDelete(
             pageId: ID!
             revisionId: ID
@@ -153,19 +145,12 @@ const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
     }
 `;
 
-/**
- * Website Builder pages workflow and review operations on the `websiteBuilder` root of `/graphql`
- * (R88, D136). Each resolver calls its wrapper use case inline (D132); the wrappers check
- * identity, permissions and page access (D133). Registered only with the
- * `advancedPublishingWorkflow` license (R100).
- */
 class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("workflows-wb/WebsiteBuilderWorkflowsSchemaFactory");
 
     public async execute(builder: GraphQLSchemaFactory.SchemaBuilder): GraphQLSchemaFactory.Return {
         builder.addTypeDefs(WB_WORKFLOWS_TYPE_DEFS);
 
-        // Workflows
         builder.addResolver({
             path: "WbQuery.listWebsiteBuilderPageWorkflows",
             dependencies: [ListWebsiteBuilderPageWorkflowsUseCase, Logger],
@@ -181,7 +166,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                         }
                         return new ListErrorResponse(result.error);
                     }
-                    // Unpaged (R59): one page with every pages workflow.
                     return new ListResponse(result.value, { cursor: null, hasMoreItems: false });
                 };
             }
@@ -250,7 +234,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
             }
         });
 
-        // Review reads
         builder.addResolver<GetWebsiteBuilderPageTargetReviewArgs>({
             path: "WbQuery.getWebsiteBuilderPageTargetReview",
             dependencies: [GetWebsiteBuilderPageTargetReviewUseCase, Logger],
@@ -259,7 +242,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                 logger: Logger.Interface
             ) => {
                 return async ({ args }) => {
-                    // A malformed revision id is a validation error, never a throw (R107).
                     if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")
@@ -305,7 +287,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
             }
         });
 
-        // Review actions
         builder.addResolver<RequestWebsiteBuilderPageReviewArgs>({
             path: "WbMutation.requestWebsiteBuilderPageReview",
             dependencies: [RequestWebsiteBuilderPageReviewUseCase, Logger],
@@ -314,8 +295,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                 logger: Logger.Interface
             ) => {
                 return async ({ args }) => {
-                    // The page id comes from the revision id, `<pageId>#<version>` (R88); a
-                    // malformed one is a validation error, never a throw (R107).
                     if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")
@@ -345,7 +324,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                 logger: Logger.Interface
             ) => {
                 return async ({ args }) => {
-                    // A given revision id must be well formed (R107).
                     if (
                         args.revisionId !== null &&
                         args.revisionId !== undefined &&
@@ -371,7 +349,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
             }
         });
 
-        // Routing (R120, R121, R124, R125)
         builder.addResolver<ListWebsiteBuilderPageStepCandidatesArgs>({
             path: "WbQuery.listWebsiteBuilderPageStepCandidates",
             dependencies: [ListWebsiteBuilderPageStepCandidatesUseCase, Logger],
@@ -380,7 +357,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                 logger: Logger.Interface
             ) => {
                 return async ({ args }) => {
-                    // A malformed revision id is a validation error, never a throw (R107).
                     if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")

@@ -35,7 +35,6 @@ const createFact = (overrides: Partial<ReviewStepApprovedFact> = {}): ReviewStep
     };
 };
 
-/** The saved review after an intermediate approval: the next step belongs to Olga Reviewer. */
 const createNextOwnerReview = (): ReviewData => {
     const review = createChangeReview(otherReviewer.id);
     review.currentStepId = "editorial";

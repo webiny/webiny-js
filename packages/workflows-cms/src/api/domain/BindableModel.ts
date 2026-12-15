@@ -6,10 +6,6 @@ import {
 
 export type BindableModelProblem = "private" | "singleton" | "unpublishable";
 
-/*
- * A model a workflow can be bound to: public, not a singleton, and publishable. Readability comes from
- * `ListModelsUseCase`, which returns only models the identity can read.
- */
 export class BindableModel {
     private constructor(private readonly model: Pick<CmsModel, "isPrivate" | "tags">) {}
 
@@ -17,7 +13,6 @@ export class BindableModel {
         return new BindableModel(model);
     }
 
-    // The first failed condition, in the order the binding check reports them.
     problem(): BindableModelProblem | null {
         if (this.model.isPrivate) {
             return "private";

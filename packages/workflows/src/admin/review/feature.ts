@@ -29,14 +29,6 @@ import { RestartReviewStepFeature } from "./useCases/restartReviewStep/feature.j
 import { StartReviewStepFeature } from "./useCases/startReviewStep/feature.js";
 import { TakeOverReviewStepFeature } from "./useCases/takeOverReviewStep/feature.js";
 
-/*
- * The app-neutral review services, registered once by `WorkflowsAdminApp` inside the feature flag
- * gate (R211): activity, toasts and notifications (singletons, R212), and the review data layer,
- * the routing gateway and the repository (singletons), one transient use case per operation
- * (R354), the transient bound-workflow presenter the content lists' publish gates share, and the
- * handlers of the review change events and websocket messages, which pick the app's writer or
- * adapter by namespace.
- */
 export const ReviewServicesFeature = createFeature({
     name: "Workflows/ReviewServices",
     register(container) {

@@ -58,7 +58,6 @@ vi.mock("@webiny/app-admin", async importOriginal => {
         ...actual,
         useFeatureFlags: () => ({ isEnabled: () => flags.enabled }),
         useRouter: () => ({ goToRoute }),
-        // The menu item needs the row menu around it; a button stands in for it.
         OptionsMenuItem: (props: MenuItemStubProps) => {
             return React.createElement(
                 "button",
@@ -86,7 +85,6 @@ interface ChildrenProps {
     children?: React.ReactNode;
 }
 
-// The permission check is the base app's; the user here may publish.
 vi.mock("@webiny/app-website-builder/presentation/security/HasPermission.js", () => {
     return {
         HasPermission: (props: ChildrenProps) => {
@@ -100,7 +98,6 @@ interface OverlayStubProps {
     app: string;
 }
 
-// The overlay's own behaviour is covered in app-workflows; here only that the item opens it.
 vi.mock("@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsOverlay.js", () => {
     return {
         ReviewContentReviewsOverlay: (props: OverlayStubProps) => {
@@ -123,10 +120,6 @@ vi.mock("~/admin/Components/ContentReviews/WbContentReviews.js", () => {
     return { WbContentReviews: () => null };
 });
 
-/*
- * The row action host needs the page list shell; the stub renders the element it is given, so what
- * decides visibility is the real decorator that the real PagesList mounts through the real config.
- */
 vi.mock(
     "@webiny/app-website-builder/presentation/pages/PageList/configs/Browser/PageAction.js",
     async () => {
@@ -163,7 +156,6 @@ const createDto = (reviewState: ReviewState | null) => {
     return PageDtoMapper.toDTO(page);
 };
 
-/* Renders the sidebar footer slot the way the page list does. */
 const SidebarFooterProbe = () => {
     const { browser } = usePageListConfig();
 
@@ -178,7 +170,6 @@ const SidebarFooterProbe = () => {
     );
 };
 
-/* The page list renders its children once the config has been collected. */
 const waitForActions = async () => {
     await screen.findByTestId("edit");
 };
@@ -195,7 +186,6 @@ const mountRoot = (
     container.registerInstance(FullPageCache, new ListCache<Page>("id"));
     container.registerInstance(MainGraphQLClient, { execute: vi.fn() });
     container.registerInstance(ReviewNotificationService, { handle: vi.fn() });
-    // `ReviewServicesFeature` registers these in the app.
     container.registerInstance(GetBoundWorkflowUseCase, {
         execute: vi
             .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
@@ -208,7 +198,6 @@ const mountRoot = (
             <DiContainerProvider container={container}>
                 <CompositionProvider>
                     <WebsiteBuilderWorkflows />
-                    {/* A neutral config entry, so the page list config flushes with the flag off too. */}
                     <PageListConfig>
                         <Browser.Sidebar.Footer name={"neutral"} element={<span />} />
                     </PageListConfig>
@@ -285,7 +274,6 @@ describe("Website Builder Change status decoration from the composition root", (
 
         fireEvent.click(screen.getByRole("button", { name: "Content Reviews" }));
 
-        // The item opens the page reviews over the list and does not leave it.
         const overlay = screen.getByTestId("content-reviews-overlay");
         expect(overlay.getAttribute("data-title")).toBe("Content Reviews - Pages");
         expect(overlay.getAttribute("data-app")).toBe("wb");

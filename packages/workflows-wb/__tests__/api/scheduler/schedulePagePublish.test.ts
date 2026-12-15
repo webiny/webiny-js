@@ -85,7 +85,6 @@ describe("WB schedule page publish rule", () => {
 
     it("refuses to schedule the publish while the review is in progress, rejected or cancelled", async () => {
         const context = await createContext(WB_FORCE_PUBLISHER);
-        // A force publisher can publish now, but still cannot schedule a blocked page.
         await storeWbWorkflow(context);
         const inProgress = await createPage(context, { title: "In progress" });
         await requestPageReview(context, inProgress);

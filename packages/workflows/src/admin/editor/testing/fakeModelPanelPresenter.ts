@@ -9,10 +9,6 @@ import type { ModelPanelPresenter } from "~/admin/editor/presentation/modelPanel
 import type { WorkflowModelRow } from "~/admin/editor/domain/types.js";
 import { createModelPanelVm } from "./createModelPanelVm.js";
 
-/*
- * The panel presenter with a settable `vm` and mocked commands, for the components that read it
- * through `useFeature`.
- */
 export class FakeModelPanelPresenter implements ModelPanelPresenter.Interface {
     vm: IModelPanelViewModel;
     listStatus: ModelListStatus = "ready";

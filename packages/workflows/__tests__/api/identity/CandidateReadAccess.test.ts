@@ -15,13 +15,11 @@ import { TeamReadShortcut } from "~/api/features/identity/TeamReadShortcut/index
 import { setTeamsFlag } from "~tests/api/__helpers/teamsFlag.js";
 import { WorkflowsPermissions } from "~/api/features/permissions/WorkflowsPermissions/index.js";
 
-/** The default identity of `createCmsTestHandler`. */
 const DEFAULT_USER_ID = "id-12345678";
 
 const REASSIGNER = { id: "user-reassigner", displayName: "Reassigner" };
 const PLAIN = { id: "user-plain", displayName: "Plain" };
 
-/** Counts user reads: the candidate is the user the caller listed, so none is read. */
 class CountingGetUser implements GetUserUseCase.Interface {
     public calls = 0;
 
@@ -34,7 +32,6 @@ class CountingGetUser implements GetUserUseCase.Interface {
 const createCandidateContext = async () => {
     const getUser = new CountingGetUser();
     const { context } = await createContextHandler({
-        // The request identity is an editor, so "no permissions" below cannot be inherited (R70).
         permissions: [{ name: "workflows", editor: true }],
         permissionsByIdentity: {
             "user-reassigner": [{ name: "workflows", reassign: true }]

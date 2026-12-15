@@ -11,7 +11,6 @@ export interface SettingsLoadErrorProps {
     onRetry(): void;
 }
 
-// The list did not load; a server error shows the same.
 export const SettingsLoadError = ({
     testId,
     title,

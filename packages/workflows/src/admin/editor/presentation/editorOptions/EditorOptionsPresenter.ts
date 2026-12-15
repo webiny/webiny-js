@@ -25,7 +25,6 @@ class EditorOptionsPresenterImpl implements Abstraction.Interface {
     private transports: OptionList<NotificationTransport> = EditorOptionList.create("loading");
     private aiModels: OptionList<AiModel> = EditorOptionList.create("loading");
     private aiTools: OptionList<AiTool> = EditorOptionList.create("loading");
-    // Every load and dispose starts a new generation and an older response is ignored.
     private optionsToken = 0;
 
     constructor(
@@ -85,7 +84,6 @@ class EditorOptionsPresenterImpl implements Abstraction.Interface {
         }
         this.applyCoreOptions(types, automations, transports);
 
-        // The AI lists exist only with the AI editor (R275); without it they are not requested.
         if (!this.isAiEditable()) {
             this.applyAiNotRequested();
             return;

@@ -12,7 +12,6 @@ export interface ExclusionDialogHostProps {
     userId: string | null;
 }
 
-// One transient presenter per mounted dialog; the page is its source (R318, R337).
 export const ExclusionDialogHost = ({ source, mode, userId }: ExclusionDialogHostProps) => {
     const { presenter } = useFeature(ExclusionDialogPresenterFeature);
 

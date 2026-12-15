@@ -4,7 +4,6 @@ import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/ind
 import type { Actor } from "~/api/domain/review/types.js";
 import type { Workflow, WorkflowValues } from "~/api/domain/workflow/types.js";
 
-/** Event payloads. `actor` is who saved, built by the app wrapper (R58). */
 export interface WorkflowBeforeCreatePayload {
     workflow: WorkflowValues;
     actor: Actor;
@@ -27,9 +26,6 @@ export interface WorkflowAfterUpdatePayload {
     actor: Actor;
 }
 
-/**
- * WorkflowBeforeCreateEvent - published before a workflow is created.
- */
 export class WorkflowBeforeCreateEvent extends DomainEvent<WorkflowBeforeCreatePayload> {
     eventType = "Workflows/Workflow/BeforeCreate" as const;
 
@@ -38,7 +34,6 @@ export class WorkflowBeforeCreateEvent extends DomainEvent<WorkflowBeforeCreateP
     }
 }
 
-/** Hook in before a workflow is created. Throw `WorkflowValidationError` to reject the save. */
 export const WorkflowBeforeCreateEventHandler = createAbstraction<
     IEventHandler<WorkflowBeforeCreateEvent>
 >("WorkflowBeforeCreateEventHandler");
@@ -48,9 +43,6 @@ export namespace WorkflowBeforeCreateEventHandler {
     export type Event = WorkflowBeforeCreateEvent;
 }
 
-/**
- * WorkflowAfterCreateEvent - published after a workflow is created.
- */
 export class WorkflowAfterCreateEvent extends DomainEvent<WorkflowAfterCreatePayload> {
     eventType = "Workflows/Workflow/AfterCreate" as const;
 
@@ -59,7 +51,6 @@ export class WorkflowAfterCreateEvent extends DomainEvent<WorkflowAfterCreatePay
     }
 }
 
-/** Hook in after a workflow is created. */
 export const WorkflowAfterCreateEventHandler = createAbstraction<
     IEventHandler<WorkflowAfterCreateEvent>
 >("WorkflowAfterCreateEventHandler");
@@ -69,9 +60,6 @@ export namespace WorkflowAfterCreateEventHandler {
     export type Event = WorkflowAfterCreateEvent;
 }
 
-/**
- * WorkflowBeforeUpdateEvent - published before a workflow is updated.
- */
 export class WorkflowBeforeUpdateEvent extends DomainEvent<WorkflowBeforeUpdatePayload> {
     eventType = "Workflows/Workflow/BeforeUpdate" as const;
 
@@ -80,7 +68,6 @@ export class WorkflowBeforeUpdateEvent extends DomainEvent<WorkflowBeforeUpdateP
     }
 }
 
-/** Hook in before a workflow is updated. Throw `WorkflowValidationError` to reject the save. */
 export const WorkflowBeforeUpdateEventHandler = createAbstraction<
     IEventHandler<WorkflowBeforeUpdateEvent>
 >("WorkflowBeforeUpdateEventHandler");
@@ -90,9 +77,6 @@ export namespace WorkflowBeforeUpdateEventHandler {
     export type Event = WorkflowBeforeUpdateEvent;
 }
 
-/**
- * WorkflowAfterUpdateEvent - published after a workflow is updated.
- */
 export class WorkflowAfterUpdateEvent extends DomainEvent<WorkflowAfterUpdatePayload> {
     eventType = "Workflows/Workflow/AfterUpdate" as const;
 
@@ -101,7 +85,6 @@ export class WorkflowAfterUpdateEvent extends DomainEvent<WorkflowAfterUpdatePay
     }
 }
 
-/** Hook in after a workflow is updated. */
 export const WorkflowAfterUpdateEventHandler = createAbstraction<
     IEventHandler<WorkflowAfterUpdateEvent>
 >("WorkflowAfterUpdateEventHandler");

@@ -5,7 +5,6 @@ import type { Mock } from "vitest";
 import type { StepDrawerPresenter } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 import { createStepDrawerVm } from "./createStepDrawerVm.js";
 
-// The step drawer's view model, settable, with mocked commands: for the field renderers' tests.
 export class FakeStepDrawerPresenter implements StepDrawerPresenter.Interface {
     vm: StepDrawerPresenter.ViewModel;
     open: Mock<(stepId: string) => void> = vi.fn();

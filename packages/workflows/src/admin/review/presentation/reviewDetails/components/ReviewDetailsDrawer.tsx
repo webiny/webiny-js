@@ -26,11 +26,8 @@ export interface ReviewDetailsDrawerProps {
     reviewsUrl: string | null;
     onClose: () => void;
     onChanged?: () => void;
-    // The content's field labels, for AI issues (RD5).
     fieldLabels?: ReviewFieldLabels;
-    // The content type's label ("Article"), shown before the content title in the header.
     contentTypeLabel?: string | null;
-    // Where the reviewed content opens; absent means the content link only closes the drawer.
     contentUrl?: string | null;
 }
 
@@ -48,7 +45,6 @@ const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDr
     const { vm } = presenter;
     const request = ReviewActionOpen.toRequest(vm.openAction);
 
-    // A conflict means the review changed behind the drawer: reload it and tell the host.
     const handleConflict = async () => {
         await presenter.refresh();
         if (onChanged) {
@@ -160,8 +156,6 @@ const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDr
                         </div>
                     )}
                     {vm.steps.length > 0 && (
-                        // `background` is the surface the accordion sits on: on the white drawer
-                        // body its items take the light background, so each step is a light card.
                         <Accordion variant={"container"} background={"base"}>
                             {vm.steps.map(step => (
                                 <ReviewStepItem
@@ -188,7 +182,6 @@ const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDr
     );
 });
 
-// One presenter per mounted drawer (transient, R212): init on mount, dispose on unmount.
 export const ReviewDetailsDrawer = (props: ReviewDetailsDrawerProps) => {
     const { reviewId, reviewsUrl, onClose, onChanged, fieldLabels } = props;
     const { contentTypeLabel, contentUrl } = props;

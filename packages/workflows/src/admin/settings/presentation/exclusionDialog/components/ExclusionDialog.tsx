@@ -27,11 +27,6 @@ const NOTE_ICONS: Record<ExclusionDialogNoteVm["kind"], React.ReactElement> = {
     deletedUser: <PersonOffIcon data-icon="person_off" />
 };
 
-/*
- * The Add / Edit exclusion dialog (R324, R325). It renders the presenter's view model only: the
- * alert, the one note slot, the user picker, the reason, the end date with Clear, and the footer.
- * Nothing closes while saving.
- */
 export const ExclusionDialog = createReactiveComponent(function ExclusionDialog(
     props: ExclusionDialogProps
 ) {

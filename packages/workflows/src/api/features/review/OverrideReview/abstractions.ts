@@ -19,10 +19,6 @@ export interface IOverrideReviewUseCase {
     execute(input: OverrideReviewInput): Promise<Result<ReviewData | null, UseCaseError>>;
 }
 
-/**
- * Mark the active review of a force published target as overridden. Returns `null` when nothing
- * changed: no active review, or one that cannot be overridden.
- */
 export const OverrideReviewUseCase =
     createAbstraction<IOverrideReviewUseCase>("OverrideReviewUseCase");
 

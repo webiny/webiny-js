@@ -12,17 +12,11 @@ class SmtpFailure extends BaseError {
     }
 }
 
-/**
- * Records every mail instead of sending it. `failOn` makes the calls with those indexes return a
- * failed Result, `throwOn` makes them throw (an error that carries a `code`), both by call index.
- * Register with `container.registerInstance(MailerService, mailer)`.
- */
 export class RecordingMailer implements MailerService.Interface {
     public readonly sent: SentMail[] = [];
     public failOn: number[] = [];
     public throwOn: number[] = [];
     public failureMessage = "SMTP refused.";
-    /** False stands for an installation without any mail transport: every send fails as it would. */
     public configured = true;
 
     public async sendMail<T = any>(data: SentMail): MailerService.Return<T> {

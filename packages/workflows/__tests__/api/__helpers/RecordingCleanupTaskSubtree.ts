@@ -3,16 +3,9 @@ import { abortedTasks } from "./FakeTaskService.js";
 
 export interface CleanupCall {
     taskId: string;
-    /** How many tasks had been aborted when the cleanup was called (abort comes first, R256). */
     abortsSoFar: number;
 }
 
-/**
- * Stands in for the background-tasks cleanup, which the test containers do not register: records
- * every task id it is asked to clean up, and rejects for the ids in `failFor`, which the real
- * use case never does, to prove a throwing decorator cannot fail a review delete. Reset it with
- * `reset()` in `beforeEach`.
- */
 export class RecordingCleanupTaskSubtree implements CleanupTaskSubtreeUseCase.Interface {
     public readonly calls: CleanupCall[] = [];
     public readonly failFor = new Set<string>();

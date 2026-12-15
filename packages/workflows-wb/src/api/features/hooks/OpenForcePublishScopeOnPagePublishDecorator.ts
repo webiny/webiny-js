@@ -1,12 +1,6 @@
 import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
 import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
 
-/**
- * Opens the forced-publish marker scope around the whole page publish (force publish spec,
- * section 3), so the marker the page publish rule writes in the before-publish handler reaches
- * the page after-publish handler. The page publish runs the CMS publish nested inside; the CMS
- * decorator reuses this scope.
- */
 class OpenForcePublishScopeOnPagePublishDecoratorImpl implements PublishPageUseCase.Interface {
     public constructor(
         private forcePublishMarkers: ForcePublishMarkers.Interface,

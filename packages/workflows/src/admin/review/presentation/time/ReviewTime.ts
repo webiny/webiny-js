@@ -31,14 +31,12 @@ export class ReviewTime {
         timeZoneName: "short"
     });
 
-    // A 24-hour "HH:MM" in the viewer's timezone.
     static timeOfDay(date: Date): string {
         const hours = ReviewTime.pad(date.getHours());
         const minutes = ReviewTime.pad(date.getMinutes());
         return `${hours}:${minutes}`;
     }
 
-    // The local midnight of the date's day, as a timestamp.
     static startOfDay(date: Date): number {
         const year = date.getFullYear();
         const month = date.getMonth();
@@ -47,10 +45,6 @@ export class ReviewTime {
         return midnight.getTime();
     }
 
-    /*
-     * "Just now", "12 min ago", "3 h ago", "Yesterday", "n days ago" (README 8). A date in the future
-     * (clock skew) reads "Just now"; an unparsable date reads as an empty string.
-     */
     static lastChange(isoDate: string, now: Date): string {
         const changed = new Date(isoDate);
         const elapsed = now.getTime() - changed.getTime();
@@ -77,11 +71,6 @@ export class ReviewTime {
         return `${days} days ago`;
     }
 
-    /*
-     * QBZ-54, in the viewer's timezone, 24-hour: "14:20" today, "Yesterday 14:20", "6 Oct, 14:20"
-     * this year, "6 Oct 2025, 14:20" older. `now` is a parameter so the function stays pure. An
-     * unparsable date reads as an empty string.
-     */
     static formatted(iso: string, now: Date): string {
         const date = new Date(iso);
         if (Number.isNaN(date.getTime())) {
@@ -106,11 +95,6 @@ export class ReviewTime {
         return `${day} ${date.getFullYear()}, ${time}`;
     }
 
-    /*
-     * The hover text of every time (QBZ-54): the full date and time with its timezone in the
-     * viewer's locale settings, e.g. "Tue 6 Oct 2026, 14:20 CEST". An unparsable date reads as an
-     * empty string. Pure.
-     */
     static full(iso: string): string {
         const date = new Date(iso);
         if (Number.isNaN(date.getTime())) {

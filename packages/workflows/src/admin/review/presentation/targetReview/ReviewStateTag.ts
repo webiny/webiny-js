@@ -7,7 +7,6 @@ import { StepState } from "~/shared/review/StepState.js";
 import type { ReviewListRow } from "~/admin/review/domain/types.js";
 
 export interface RowStateTag {
-    // The step-state label, or null when the row has no step state.
     label: string | null;
     variant: TargetReviewTagVariant;
     icon?: TargetReviewTagIcon;
@@ -16,7 +15,6 @@ export interface RowStateTag {
 export class ReviewStateTag {
     private static readonly NEUTRAL_VARIANT: TargetReviewTagVariant = "neutral-base-outline";
 
-    // The review state tag, shown on a finished review only: an open review shows its step tag instead.
     static forReview(state: ReviewState): TargetReviewTag | null {
         switch (state) {
             case ReviewState.Approved:
@@ -30,13 +28,6 @@ export class ReviewStateTag {
         }
     }
 
-    /*
-     * The six step states, each visibly distinct (README 1, UI-13). A failed step is the light
-     * destructive tag (R239, Q24); a rejected step is the red tag the rejected review uses. A running
-     * step (`running` true, R263) is the In review treatment with the label `Running` and the
-     * `progress_activity` icon, and a failed step keeps the `sync_problem` icon (R263); `running` only
-     * matters for the `inReview` state, so the rows of the lists, which do not know the step owner, pass nothing.
-     */
     static forStep(state: StepState, running = false): TargetReviewTag {
         switch (state) {
             case StepState.Awaiting:
@@ -59,10 +50,6 @@ export class ReviewStateTag {
         }
     }
 
-    /*
-     * The step-state tag of a review list row. A row without a step state has no label and the
-     * neutral variant.
-     */
     static forRow(row: ReviewListRow): RowStateTag {
         if (!row.stepState) {
             return { label: null, variant: ReviewStateTag.NEUTRAL_VARIANT };

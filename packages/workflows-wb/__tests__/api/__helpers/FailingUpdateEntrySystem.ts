@@ -6,7 +6,6 @@ import type { Container } from "@webiny/di";
 import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/index.js";
 import { EntryPersistenceError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
 
-/** Fails only the write that clears `system.workflow`; every other system write goes through. */
 class FailingClearWorkflowUpdateEntrySystem implements UpdateEntrySystemUseCase.Interface {
     public constructor(private decoratee: UpdateEntrySystemUseCase.Interface) {}
 
@@ -22,7 +21,6 @@ class FailingClearWorkflowUpdateEntrySystem implements UpdateEntrySystemUseCase.
     }
 }
 
-/** The system write that clears a revision's review state returns a failed result (`legacyPlugins`). */
 export const failClearWorkflowSystemWrite = (container: Container) => {
     container.registerDecorator(
         UpdateEntrySystemUseCase.createDecorator({

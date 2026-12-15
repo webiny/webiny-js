@@ -6,14 +6,9 @@ import { REVIEW_TAG_ICONS } from "./reviewBarAppearance.js";
 
 export interface ReviewStepTagProps {
     tag: TargetReviewTag;
-    // The hover text (R264), or `null` for a tag without one.
     tooltip: string | null;
 }
 
-/*
- * A step-state tag with its optional icon (the running tag) and its optional tooltip (running and
- * failed). The bar and the progress popover render step tags through it.
- */
 export const ReviewStepTag = (props: ReviewStepTagProps) => {
     const { tag, tooltip } = props;
 

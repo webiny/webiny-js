@@ -1,12 +1,6 @@
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
 import { REVIEW_MODEL_ID } from "~/api/constants.js";
 
-/**
- * Private model for reviews (spec 4.2). Current-step fields are top-level so lists and least-loaded
- * can query them (D19); `targetContext` is an object field so it stays filterable (the lists
- * hide unreadable targets with the app's read predicate, R94).
- * The requester is stored as `requester` because `createdBy` is a reserved CMS field id.
- */
 class ReviewModelImpl implements ModelFactory.Interface {
     public async execute(builder: ModelFactory.Builder) {
         return [
@@ -22,7 +16,6 @@ class ReviewModelImpl implements ModelFactory.Interface {
                     targetId: fields.text().label("Target ID"),
                     targetRevisionId: fields.text().label("Target revision ID"),
                     title: fields.text().label("Title"),
-                    // Storage only (B2 design 2): the trimmed, lower-cased title the lists sort by.
                     titleSortKey: fields.text().label("Title sort key"),
                     isActive: fields.boolean().label("Is active"),
                     state: fields.text().label("State"),

@@ -22,10 +22,6 @@ import { createWorkflow } from "~/admin/review/testing/createWorkflow.js";
 import { GetBoundWorkflowUseCase } from "~/admin/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/admin/review/useCases/getTargetReview/abstractions.js";
 
-/**
- * Two apps, each with its own session token, in one container (A83, A77): each subclasses the
- * shared session once, as the app packages do.
- */
 const CmsEntryReview = createAbstraction<IEditorReviewSession>("Test/Cms/EntryReview");
 const WbPageReview = createAbstraction<IEditorReviewSession>("Test/Wb/PageReview");
 
@@ -41,7 +37,6 @@ const WbPageReviewSession = WbPageReview.createImplementation({
     dependencies: [TargetReviewPresenter]
 });
 
-// The bound workflow per namespace: the page namespace has none (R347 routes it by namespace).
 const readBoundWorkflow = async (
     params: GetBoundWorkflowUseCase.Params
 ): GetBoundWorkflowUseCase.Return => {

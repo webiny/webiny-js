@@ -39,7 +39,6 @@ const toMarker = (entry: CmsEntry) => {
     return { namespace: "cms.author", revisionId: entry.id };
 };
 
-/** Publishes inside an open marker scope and tells whether the publish was marked as forced. */
 const publishAndReadMarker = async (
     context: CmsContext,
     entry: CmsEntry,
@@ -215,7 +214,6 @@ describe("CMS force publish rule", () => {
         await requestEntryReview(context, inProgress);
         await approveEntryReview(context, await requestEntryReview(context, approved));
         const model = await getAuthorModel(context);
-        // Created as published by a force publisher.
         const alreadyPublished = expectOk(
             await context.container.resolve(CreateEntryUseCase).execute(model, {
                 values: { name: "Imported" },
@@ -229,7 +227,6 @@ describe("CMS force publish rule", () => {
         expect(await publishAndReadMarker(context, alreadyPublished, republish)).toBe(false);
     });
 
-    // Each test gets fresh storage, so the unbound and private cases need their own test.
     it("does not mark on a model without a workflow", async () => {
         const context = await createTestContext({
             identity: ADMIN,

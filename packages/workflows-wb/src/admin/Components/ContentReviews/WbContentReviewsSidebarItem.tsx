@@ -10,7 +10,6 @@ const { Browser } = PageListConfig;
 
 const NAMESPACES = [WB_PAGE_NAMESPACE];
 
-// Opens the page reviews in an overlay over the pages list, as the trash bin does.
 const ContentReviewsSidebarOverlay = () => {
     const { rowProvider } = useFeature(WbReviewFeature);
 
@@ -25,7 +24,6 @@ const ContentReviewsSidebarOverlay = () => {
     );
 };
 
-// The "Content Reviews" item of the page list sidebar; it opens the page reviews overlay.
 export const WbContentReviewsSidebarItem = () => {
     return (
         <Browser.Sidebar.Footer

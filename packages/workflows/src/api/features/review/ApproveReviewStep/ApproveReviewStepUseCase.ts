@@ -34,7 +34,6 @@ class ApproveReviewStepUseCaseImpl implements ApproveReviewStepUseCaseAbstractio
             return Result.fail(approved.error);
         }
 
-        // The next step goes through the same step-reached path as step 1 (D6).
         const reached = await this.stepReacher.reach({ review, actor: input.actor, now });
         if (reached.isFail()) {
             return Result.fail(reached.error);

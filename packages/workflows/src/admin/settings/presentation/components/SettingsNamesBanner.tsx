@@ -8,7 +8,6 @@ export interface SettingsNamesBannerProps {
     onRetry(): void;
 }
 
-// The user name lookup failed; the rows show the ids until Try again resolves them.
 export const SettingsNamesBanner = ({
     testId,
     text,

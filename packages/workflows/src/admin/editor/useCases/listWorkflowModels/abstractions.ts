@@ -7,7 +7,6 @@ import type { ListWorkflowModelsParams } from "~/admin/editor/appGateway/IWorkfl
 import type { WorkflowModelPage } from "~/admin/editor/domain/types.js";
 
 export interface ListWorkflowModelsUseCaseParams extends ListWorkflowModelsParams {
-    // The app whose models the editor lists; the operation routes by it (R348).
     app: WorkflowAppKind;
 }
 
@@ -18,10 +17,6 @@ export interface IListWorkflowModelsErrors {
 
 type UseCaseError = IListWorkflowModelsErrors[keyof IListWorkflowModelsErrors];
 
-/*
- * One page of the app's models with the workflow bound to each. A failure is the failed `Result`:
- * the API's error as a `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IListWorkflowModelsUseCase {
     execute(
         params: ListWorkflowModelsUseCaseParams

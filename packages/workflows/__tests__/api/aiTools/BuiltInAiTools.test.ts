@@ -10,10 +10,6 @@ import { WorkflowAiToolRegistryService } from "~/api/features/aiTools/WorkflowAi
 
 const customInputSchema = zod.object({});
 
-/**
- * The override is a class registration like the built-ins: `registerInstance` registrations
- * resolve before class registrations, so an instance would never be "the last registration".
- */
 class CustomReadTool implements WorkflowAiTool.Interface {
     public readonly name = "readTarget";
     public readonly title = "Custom read";

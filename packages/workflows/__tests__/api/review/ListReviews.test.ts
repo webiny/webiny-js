@@ -31,7 +31,6 @@ import { ReviewListCursor } from "~/api/features/review/ListReviews/ReviewListCu
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
-// What the repository applies in the query: the viewer's read filter.
 const isReadable = (review: ReviewData, filter: ReviewListReadFilter): boolean => {
     const folderId = review.targetContext.folder?.id;
     if (folderId && filter.deniedFolderIds.includes(folderId)) {
@@ -53,13 +52,10 @@ const createStorageContext = async (reviews: ListedReviewParams[]) => {
 };
 
 interface MemoryRepositoryOptions {
-    /** Listed, but gone from primary storage (R18). */
     missingIds?: string[];
     failList?: boolean;
     failGetId?: string;
-    /** What primary storage holds now for these ids, instead of the listed row (R18). */
     primaryRows?: ReviewData[];
-    /** Every page after the first answers with the cursor it was asked with. */
     repeatCursor?: boolean;
     limits?: ReviewListLimits.Interface;
 }
@@ -69,10 +65,6 @@ interface MemoryCalls {
     getMany: number;
 }
 
-/**
- * In-memory repository: pages by offset; of the where it applies the read filter and the cursor
- * keyset (rows are built to match the rest).
- */
 const createMemoryContext = async (
     reviews: ReviewData[],
     options: MemoryRepositoryOptions = {}
@@ -112,7 +104,6 @@ const createMemoryContext = async (
             if (options.failList) {
                 return Result.fail(new ReviewPersistenceError(new Error("Storage is down.")));
             }
-            // The keyset a list cursor resumes at, in the order the list is read in.
             const { read, lastChangedOn_gte, lastChangedOn_lte, id_not_in } = params.where;
             const matching = reviews
                 .filter(review => isReadable(review, read))
@@ -154,7 +145,6 @@ const createMemoryContext = async (
     };
 };
 
-/** `count` pool rows that every list call keeps, one second apart, oldest first. */
 const poolRows = (count: number): ReviewData[] => {
     return Array.from({ length: count }, (_, index) => {
         return {
@@ -164,7 +154,6 @@ const poolRows = (count: number): ReviewData[] => {
     });
 };
 
-/** What makes a seeded review match each list for the `reviewer` viewer. */
 const MATCHING: Record<ReviewListScope, Partial<ListedReviewParams>> = {
     assignedToMe: { stepState: "inReview", ownerId: reviewer.id },
     pool: { stepState: "awaiting" },
@@ -399,11 +388,8 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
 
     it("lists only the reviews that involve the viewer in all without reassign (B7)", async () => {
         const listReviews = await createStorageContext([
-            // Requested by the viewer, another team's step.
             { id: "v01", minute: 1, requester: reviewer, teamIds: [OTHER_TEAM_ID] },
-            // The current step is one of the viewer's teams.
             { id: "v02", minute: 2, requester: otherReviewer },
-            // The viewer owned the first step; the second is another team's.
             {
                 id: "v03",
                 minute: 3,
@@ -413,7 +399,6 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
                 ownerId: otherReviewer.id,
                 stepOwnerIds: [reviewer.id, otherReviewer.id]
             },
-            // Not involved.
             {
                 id: "v04",
                 minute: 4,
@@ -422,7 +407,6 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
                 stepState: "inReview",
                 ownerId: otherReviewer.id
             },
-            // Involved, but not active.
             {
                 id: "v05",
                 minute: 5,
@@ -448,7 +432,6 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
         };
 
         expect(await list([REVIEW_TEAM_ID], false)).toEqual(["v03", "v02", "v01"]);
-        // Without teams the team condition is left out of the query.
         expect(await list([], false)).toEqual(["v03", "v01"]);
         expect(await list([REVIEW_TEAM_ID], true)).toEqual(["v04", "v03", "v02", "v01"]);
     });
@@ -481,7 +464,6 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
         const ascending = await pageThrough("title_ASC");
         const descending = await pageThrough("title_DESC");
 
-        // The three "alpha" titles tie; their order among themselves is the storage's.
         expect(ascending.slice(0, 3).sort()).toEqual(["n02", "n04", "n05"]);
         expect(ascending.slice(3)).toEqual(["n01", "n06", "n03"]);
         expect(descending.slice(0, 3)).toEqual(["n03", "n06", "n01"]);
@@ -526,7 +508,6 @@ describe("ListReviewsUseCase lists (spec 11, R91)", () => {
             )
         );
 
-        // m1 and m2 are the viewer's own requests, so the pool leaves them out.
         expect(listedIds(poolDescending)).toEqual(["s02", "s01"]);
         expect(listedIds(myRequestsAscending)).toEqual(["m01", "m02"]);
     });
@@ -733,7 +714,6 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
     });
 
     it("stops at a repository page boundary with the last row's time and resumes at the next row", async () => {
-        // Default page size 50: 100 rows end exactly on the second page.
         const rows = poolRows(150);
         const { listReviews } = await createMemoryContext(rows);
 
@@ -761,7 +741,6 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
 
         const result = expectOk(await listReviews.execute(createListInput()));
 
-        // Page 1 answers cursor "3"; page 2, asked with "3", answers "3" again.
         expect(listedIds(result)).toEqual([
             "pool-1",
             "pool-2",
@@ -778,14 +757,12 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         const rows = poolRows(6);
         const { listReviews, calls } = await createMemoryContext(rows, {
             primaryRows: [
-                // Taken since it was listed: no longer awaiting.
                 createListedReview({
                     id: "pool-2",
                     minute: 1,
                     stepState: "inReview",
                     ownerId: otherReviewer.id
                 }),
-                // Now the viewer's own request: the pool leaves it out.
                 createListedReview({ id: "pool-3", minute: 2, requester: reviewer })
             ],
             limits: { pageSize: 3, maxScan: 3 }
@@ -794,8 +771,6 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         const result = expectOk(await listReviews.execute(createListInput()));
 
         expect(listedIds(result)).toEqual(["pool-1"]);
-        // Three rows examined hit the cap: pool-4 is left for the next call. One batch read
-        // confirmed the one page that was read.
         expect(calls.getMany).toBe(1);
         expect(result.meta.hasMoreItems).toBe(true);
         expect(ReviewListCursor.decode(result.meta.cursor ?? "")).toEqual({
@@ -813,7 +788,6 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         const firstCalls = { ...calls };
         const full = expectOk(await listReviews.execute(createListInput({ limit: 100 })));
 
-        // One page of 50 rows read and confirmed; only the first three were examined.
         expect(firstCalls).toEqual({ list: 1, getMany: 1 });
         expect(ReviewListCursor.decode(first.meta.cursor ?? "")).toEqual({
             sort: "lastChangedOn_ASC",
@@ -829,7 +803,6 @@ describe("ListReviewsUseCase input rules (R91, R92)", () => {
         const { listReviews } = await createMemoryContext(rows);
 
         const first = expectOk(await listReviews.execute(createListInput({ limit: 2 })));
-        // pool-2 was approved by someone in between: it is no longer in the pool.
         rows.splice(1, 1);
         const second = expectOk(
             await listReviews.execute(createListInput({ limit: 2, after: first.meta.cursor }))

@@ -22,10 +22,6 @@ export interface IRestartReviewStepErrors {
 
 type UseCaseError = IRestartReviewStepErrors[keyof IRestartReviewStepErrors];
 
-/*
- * Runs a failed automated step again. A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IRestartReviewStepUseCase {
     execute(params: RestartReviewStepUseCaseParams): Promise<Result<Review, UseCaseError>>;
 }

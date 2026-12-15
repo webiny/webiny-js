@@ -10,7 +10,6 @@ import type { AssignmentRecord, AssignmentRecordValues } from "~/api/domain/assi
 import { AssignmentEntryMapper, type AssignmentEntryValues } from "./AssignmentEntryMapper.js";
 
 const DEFAULT_LIMIT = 100;
-/** The most entries one `DeleteMultipleEntriesUseCase` call deletes. */
 const DELETE_MULTIPLE_LIMIT = 50;
 
 class AssignmentRepositoryImpl implements Abstraction.Interface {
@@ -26,8 +25,6 @@ class AssignmentRepositoryImpl implements Abstraction.Interface {
     ): Promise<Result<AssignmentRecord, AssignmentPersistenceError>> {
         const model = await this.modelProvider.get();
         const result = await this.createEntry.execute<AssignmentEntryValues>(model, {
-            // `createdOn = assignedOn`, so the storage sort on `createdOn` is the `assignedOn`
-            // order across pages (A8).
             createdOn: values.assignedOn,
             values: AssignmentEntryMapper.toValues(values)
         });
@@ -41,7 +38,6 @@ class AssignmentRepositoryImpl implements Abstraction.Interface {
         params: Abstraction.ListParams
     ): Promise<Result<Abstraction.ListResult, AssignmentPersistenceError>> {
         const { where } = params;
-        // An empty `In` list throws on OpenSearch (DDB returns nothing): answer without querying.
         if (
             (where.reviewId_in && where.reviewId_in.length === 0) ||
             (where.userId_in && where.userId_in.length === 0) ||
@@ -104,8 +100,6 @@ class AssignmentRepositoryImpl implements Abstraction.Interface {
             return Result.ok();
         }
         const model = await this.modelProvider.get();
-        // Deletes permanently (every revision); ids that are not found are skipped. The model is
-        // private, so its access checks pass and the workflows hooks ignore its events.
         for (const chunk of AssignmentRepositoryImpl.chunk(uniqueIds, DELETE_MULTIPLE_LIMIT)) {
             // oxlint-disable-next-line no-await-in-loop -- one delete-multiple call per chunk of the CMS limit.
             const result = await this.deleteMultipleEntries.execute(model, { entries: chunk });

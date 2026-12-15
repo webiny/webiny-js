@@ -2,7 +2,6 @@ import type { FormModel } from "@webiny/app-admin";
 
 type LayoutNodeVm = FormModel.FormVM["layout"][number];
 
-// The fields of the layout nodes: the rows, also inside the tabs (a tab holds its own layout).
 const collectFields = (nodes: LayoutNodeVm[]): FormModel.FieldVM[] => {
     const fields: FormModel.FieldVM[] = [];
     for (const node of nodes) {
@@ -19,11 +18,6 @@ const collectFields = (nodes: LayoutNodeVm[]): FormModel.FieldVM[] => {
     return fields;
 };
 
-/*
- * Finds a field VM by dotted path (`title`, `settings.url`, `assignment.rules`) in a form VM's
- * layout, through tabs and object fields, as a renderer would reach it; null when the field is not
- * in the layout.
- */
 export const findFormFieldVm = (
     form: FormModel.FormVM | null,
     path: string

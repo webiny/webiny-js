@@ -164,8 +164,6 @@ describe("WorkflowAiToolRegistryService (R167)", () => {
 });
 
 describe("WorkflowAiTool context (R167, Review Focus 2)", () => {
-    // These two tests contain only `expectTypeOf` checks: they have no runtime effect and fail only
-    // under `yarn check:test:types` (Step 4), which is why that run is part of this task.
     it("carries exactly the review, the step, the requester and the task", () => {
         expectTypeOf<keyof WorkflowAiTool.Context>().toEqualTypeOf<
             "review" | "step" | "requester" | "task"
@@ -193,10 +191,6 @@ describe("WorkflowAiTool context (R167, Review Focus 2)", () => {
         }
         const toolContext = createToolContext();
 
-        // What a model could send: the schema strips every key it does not define. This test shows
-        // the test tool only (a handler that ignores the input ids); it does not pin Review Focus 2
-        // for the built-ins: Task 19 pins the allowlist, and Task 10 pins that its tools read
-        // every id from the context.
         const input = tool.inputSchema.parse({
             note: "hello",
             reviewId: "forged-review",

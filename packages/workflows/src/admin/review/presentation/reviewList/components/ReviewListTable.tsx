@@ -20,7 +20,6 @@ export interface ReviewListTableProps {
     showContentType: boolean;
 }
 
-// A row as `DataTable` takes it: the row view model with the `id` the table keys rows by.
 interface ReviewListTableEntry extends ReviewListRowVm {
     id: string;
 }
@@ -30,9 +29,6 @@ export const ReviewListTable = createReactiveComponent((props: ReviewListTablePr
     const vm = presenter.vm;
     const [columnVisibility, setColumnVisibility] = useState<DataTableColumnVisibility>({});
 
-    // Design order: Name, Content model, Requested by, Modified, Workflow. The resizable columns share
-    // the width by their `size`; Workflow keeps a fixed width that fits its two tags. `DataTable`
-    // puts the sort arrow at the end of the header, so a narrow Modified keeps it near the label.
     const columns = useMemo(() => {
         const result: DataTableColumns<ReviewListTableEntry> = {
             title: {
@@ -84,14 +80,12 @@ export const ReviewListTable = createReactiveComponent((props: ReviewListTablePr
         return vm.rows.map(row => ({ ...row, id: row.reviewId }));
     }, [vm.rows]);
 
-    // A changed row stands out the way a selected one does; the list has no row selection.
     const highlightedRows = useMemo(() => {
         return data.filter(row => row.highlighted);
     }, [data]);
 
     const sorting = useMemo(() => ReviewListSorting.tableSorting(vm.sort), [vm.sort]);
 
-    // The list sorts on the server, one column at a time, ascending or descending, never unsorted.
     const onSortingChange: OnDataTableSortingChange = updater => {
         const next = typeof updater === "function" ? updater(sorting) : updater;
         const field = ReviewListSorting.clickedField(sorting, next);
@@ -100,7 +94,6 @@ export const ReviewListTable = createReactiveComponent((props: ReviewListTablePr
         }
     };
 
-    // The same bar as the CMS entry list (app-admin ListView.BottomBar); the API gives no total.
     const shownLabel = vm.rows.length === 1 ? "review" : "reviews";
     const shownText = `Showing ${vm.rows.length} ${shownLabel}.`;
 
@@ -119,7 +112,6 @@ export const ReviewListTable = createReactiveComponent((props: ReviewListTablePr
 
     return (
         <>
-            {/* The cells pad by md and the CMS entry list starts its content at lg: sm closes the gap. */}
             <div className="px-sm">
                 <DataTable
                     columns={columns}

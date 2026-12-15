@@ -1,6 +1,5 @@
 import type { ExclusionsPageVm } from "~/admin/settings/presentation/exclusionsPage/abstractions.js";
 
-// A ready page on the Active tab with no rows, no search and no dialog; `overrides` win.
 export const createExclusionsPageViewModel = (
     overrides: Partial<ExclusionsPageVm> = {}
 ): ExclusionsPageVm => {

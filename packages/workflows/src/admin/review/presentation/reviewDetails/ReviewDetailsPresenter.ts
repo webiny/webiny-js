@@ -25,18 +25,14 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
     private error: string | null = null;
     private action: TargetReviewOpenAction | null = null;
     private token = 0;
-    // A load is on the wire (R260).
     private inFlight = false;
-    // A signal arrived during a load: one more refresh runs when that load settles (R260).
     private refreshQueued = false;
-    // True while the presenter is inside its own `activity.notify` call (R260).
     private notifying = false;
     private unsubscribe: (() => void) | null = null;
     private stepRunOpen = false;
     private stepRunLoading = false;
     private stepRunError: string | null = null;
     private stepRunInfo: ReviewStepRunInfo | null = null;
-    // A newer open, a close and a dispose supersede a task load in flight.
     private stepRunToken = 0;
 
     constructor(
@@ -127,7 +123,6 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         const loaded = result.value;
         this.applyLoaded(loaded);
         if (this.unsubscribe === null) {
-            // The namespace is only known once the review is loaded.
             this.unsubscribe = this.activity.subscribe([loaded.review.namespace], signal => {
                 this.handleSignal(signal);
             });
@@ -168,7 +163,6 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         if (result.isOk()) {
             this.applyStepRun(result.value);
         } else if (result.error.is("Workflows/Review/StepRunGone")) {
-            // The task record is gone (R257): the panel shows that, not an error.
             this.applyStepRun(null);
         } else {
             this.applyStepRunFailure(result.error);
@@ -186,8 +180,6 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // Read before the refresh: a failed refresh clears the review, and the lists still need
-        // the signal because the action itself succeeded.
         let namespace: string | null = null;
         let targetRevisionId: string | null = null;
         if (this.review) {
@@ -277,10 +269,6 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    /*
-     * A signal of this review refreshes it once (R260). Its own signal is ignored (the own action
-     * refreshes itself), and a signal during a load queues one more refresh.
-     */
     private handleSignal(signal: ReviewActivity.Signal): void {
         const params = this.params;
         if (!params || this.notifying) {

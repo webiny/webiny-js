@@ -1,5 +1,4 @@
-// The `WorkflowsWorkflow` selection of the editor: models, steps with notification ids, save stamps.
-export const EDITOR_WORKFLOW_FIELDS = /* GraphQL */ `
+export const EDITOR_WORKFLOW_FIELDS = `
     id
     name
     models
@@ -26,7 +25,7 @@ export const EDITOR_WORKFLOW_FIELDS = /* GraphQL */ `
     }
 `;
 
-export const EDITOR_STEP_TYPE_FIELDS = /* GraphQL */ `
+export const EDITOR_STEP_TYPE_FIELDS = `
     type
     title
     available
@@ -34,7 +33,7 @@ export const EDITOR_STEP_TYPE_FIELDS = /* GraphQL */ `
     configSchema
 `;
 
-export const EDITOR_AUTOMATION_DEFINITION_FIELDS = /* GraphQL */ `
+export const EDITOR_AUTOMATION_DEFINITION_FIELDS = `
     id
     name
     models
@@ -42,14 +41,13 @@ export const EDITOR_AUTOMATION_DEFINITION_FIELDS = /* GraphQL */ `
     keySetting
 `;
 
-export const EDITOR_NOTIFICATION_TRANSPORT_FIELDS = /* GraphQL */ `
+export const EDITOR_NOTIFICATION_TRANSPORT_FIELDS = `
     id
     title
     description
 `;
 
-// The `WorkflowsTeamListResult` selection (R268): id, name and member count only.
-export const EDITOR_TEAM_LIST_FIELDS = /* GraphQL */ `
+export const EDITOR_TEAM_LIST_FIELDS = `
     teams {
         id
         name
@@ -58,8 +56,7 @@ export const EDITOR_TEAM_LIST_FIELDS = /* GraphQL */ `
     missingIds
 `;
 
-// The `WorkflowsUserListResult` selection (R286): id, display name, team ids and the teams by name only (D104, D170).
-export const EDITOR_USER_LIST_FIELDS = /* GraphQL */ `
+export const EDITOR_USER_LIST_FIELDS = `
     users {
         id
         displayName
@@ -72,8 +69,7 @@ export const EDITOR_USER_LIST_FIELDS = /* GraphQL */ `
     missingIds
 `;
 
-// The `WorkflowsRoutingInspection` selection (R289), shared by both apps' inspectRouting documents.
-export const EDITOR_ROUTING_INSPECTION_FIELDS = /* GraphQL */ `
+export const EDITOR_ROUTING_INSPECTION_FIELDS = `
     owner {
         id
         displayName
@@ -97,14 +93,14 @@ export const EDITOR_ROUTING_INSPECTION_FIELDS = /* GraphQL */ `
     }
 `;
 
-export const EDITOR_AI_MODEL_FIELDS = /* GraphQL */ `
+export const EDITOR_AI_MODEL_FIELDS = `
     id
     name
     providerId
     providerName
 `;
 
-export const EDITOR_AI_TOOL_FIELDS = /* GraphQL */ `
+export const EDITOR_AI_TOOL_FIELDS = `
     name
     label
     summary

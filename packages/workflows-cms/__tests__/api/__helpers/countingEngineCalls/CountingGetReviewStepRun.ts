@@ -11,7 +11,6 @@ class CountingGetReviewStepRun implements GetReviewStepRunUseCase.Interface {
     }
 }
 
-/** Records every `GetReviewStepRunUseCase` call in `engineCalls` as "GetReviewStepRun". */
 export const countGetReviewStepRunCalls = (container: Container): void => {
     container.registerDecorator(
         GetReviewStepRunUseCase.createDecorator({

@@ -15,11 +15,9 @@ const NewRevisionButton = createReactiveComponent(() => {
     const newRevision = useCreateNewRevision();
     const { reviewKind } = session.presenter.vm;
 
-    // A finished review (approved, force published or rejected) locks the revision.
     const isFinished =
         reviewKind === "approved" || reviewKind === "overridden" || reviewKind === "rejected";
 
-    // The base "New Revision" button shows when `canCreateNewRevision` is true; never show both.
     if (!isFinished || !newRevision.available || formPresenter.vm.canCreateNewRevision) {
         return null;
     }
@@ -35,11 +33,6 @@ const NewRevisionButton = createReactiveComponent(() => {
     );
 });
 
-/*
- * A finished review locks the revision, so the base "New Revision" button (it needs
- * `canCreateNewRevision`, which the review rules turn off) is hidden. This shows a primary
- * "New revision" in the editor header instead, as the last header button where Publish would be.
- */
 export const CmsEntryReviewNewRevisionButton = () => {
     return (
         <InternalContentEntryEditorConfig>

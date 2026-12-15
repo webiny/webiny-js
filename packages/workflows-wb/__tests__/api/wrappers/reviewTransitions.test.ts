@@ -52,7 +52,6 @@ import { AuthorizedApproveReviewStepUseCase } from "@webiny/workflows/api/featur
 import { AuthorizedRejectReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedRejectReviewStep/index.js";
 import { AuthorizedCancelReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedCancelReview/index.js";
 
-/** Admin stores the pages workflow; REQUESTER's reviews on a page in the root and in "folder-locked". */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);
@@ -66,7 +65,6 @@ const createScenario = async () => {
     };
 };
 
-/** A context as the identity that counts the engine's calls; setup contexts do not. */
 const asUser = (identity: IdentityData | null, permissions: SecurityPermission[]) => {
     return createUserContext({
         identity,
@@ -107,7 +105,6 @@ const view = (context: CmsContext, reviewId: string) => {
     return context.container.resolve(AuthorizedGetReviewUseCase).execute({ id: reviewId });
 };
 
-/** What the tests read from any transition's failure. */
 interface TransitionError {
     code: string;
     data?: unknown;
@@ -336,7 +333,6 @@ describe("WB review transition wrappers", () => {
 
 type ForwardedDecision = ApproveReviewStepUseCase.Input | RejectReviewStepUseCase.Input;
 
-/** The inputs the wrappers forwarded to the engine's approve and reject. Cleared in `beforeEach`. */
 const forwardedDecisions: ForwardedDecision[] = [];
 
 class RecordingApproveReviewStep implements ApproveReviewStepUseCase.Interface {
@@ -372,7 +368,6 @@ const recordForwardedDecisions = (container: Container) => {
     );
 };
 
-/** What a hostile or careless caller could put on a decision input next to the allowed fields. */
 const SMUGGLED_ISSUES = [
     {
         fieldPath: "title",
@@ -450,12 +445,6 @@ describe("Website Builder review decision wrappers forward no issues (D132, R171
     });
 });
 
-/**
- * A stored API key (created by the admin) and a request context authenticated by its token through
- * api-core's real `AuthenticationContext` → `ApiKeyAuthenticator`; its permissions come from
- * `ApiKeyAuthorizer` (R79). The context starts anonymous, so the test harness serves no
- * permissions of its own.
- */
 const createApiKeyContext = async (permissions: SecurityPermission[]) => {
     const admin = await createUserContext();
     const key = expectOk(
@@ -500,7 +489,6 @@ describe("API keys in page reviews (D133 point 5, R79)", () => {
     it("does not let an API key start a pool step: a key belongs to no team", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);
-        // Requested by REQUESTER, so the key is not the requester (that check comes first).
         const review = await requestPageReview(admin, await createPage(admin, { title: "Page A" }));
         const { context: key } = await createApiKeyContext(WB_READER);
 
@@ -536,12 +524,10 @@ describe("API keys in page reviews (D133 point 5, R79)", () => {
 });
 
 describe("WB take over wrapper: notifyPreviousOwner (D111, R198)", () => {
-    /** One recording context as OTHER_REVIEWER, shared by the three cases below. */
     const recorder = (container: Container) => {
         container.registerDecorator(RecordingEventPublisher);
     };
 
-    /** The reviewer starts the step, then OTHER_REVIEWER takes it over with the given flag (omitted when undefined). */
     const startThenTakeOver = async (notifyPreviousOwner?: boolean) => {
         const { review } = await createScenario();
         const reviewer = await createUserContext({ identity: REVIEWER, permissions: WB_READER });

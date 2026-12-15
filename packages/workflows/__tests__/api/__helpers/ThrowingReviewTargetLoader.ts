@@ -3,7 +3,6 @@ import { ARTICLE_MODEL } from "./fixtures.js";
 
 export const TARGET_LOAD_THROW = "The target store is down.";
 
-/** A loader for "cms.article" that throws. */
 class ThrowingReviewTargetLoaderImpl implements ReviewTargetLoader.Interface {
     canLoad(model: string): boolean {
         return model === ARTICLE_MODEL;

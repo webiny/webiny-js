@@ -52,7 +52,6 @@ describe("StoreWorkflowUseCase", () => {
     let reviewRepository: ReviewRepositoryAbstraction.Interface;
     let useCase: UseCaseAbstraction.Interface;
 
-    // Loads and caches both apps' workflow lists, as the review bars of two editors would.
     const primeBothLists = async (): Promise<void> => {
         await reviewRepository.listWorkflows("cms.article");
         await reviewRepository.listWorkflows("wb.page");

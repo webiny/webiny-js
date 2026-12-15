@@ -41,7 +41,6 @@ import {
     TAKE_OVER_STEP
 } from "~tests/api/__helpers/graphql.js";
 
-/** Admin stores the pages workflow; REQUESTER's review of a root page, plus a page without one. */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);
@@ -58,7 +57,6 @@ const REVISION_ID_ERROR = {
     data: null
 };
 
-/** Malformed revision ids; an empty string is given, so it is validated and refused (R107). */
 const MALFORMED_REVISION_IDS = ["", "#0001", "abc", "abc#x", "abc#0"];
 
 describe("WB review operations through GraphQL", () => {
@@ -270,7 +268,6 @@ describe("WB review operations through GraphQL", () => {
             container.registerDecorator(RecordingEventPublisher);
         };
 
-        /** The reviewer starts the step, then OTHER_REVIEWER takes it over with the given variables. */
         const startThenTakeOver = async (variables: Record<string, unknown>) => {
             const { review } = await createScenario();
             const reviewer = asGraphQLUser({

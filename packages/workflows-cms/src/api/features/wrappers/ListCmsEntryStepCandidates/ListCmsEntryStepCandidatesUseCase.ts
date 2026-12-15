@@ -15,12 +15,6 @@ import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { ListCmsEntryStepCandidatesUseCase as UseCase } from "./abstractions.js";
 
-/**
- * The target checks are `RequestCmsEntryReviewUseCase`'s: a target of another app or one the
- * viewer cannot see is not found (R46), a visible target without write access is not authorized.
- * A workflow of another app is not found either (R128), as `GetCmsEntryWorkflowUseCase` answers.
- * The viewer is the requester the engine leaves out of the list.
- */
 class ListCmsEntryStepCandidatesUseCaseImpl implements UseCase.Interface {
     public constructor(
         private viewer: CurrentReviewViewer.Interface,
@@ -31,7 +25,6 @@ class ListCmsEntryStepCandidatesUseCaseImpl implements UseCase.Interface {
     ) {}
 
     public async execute(input: UseCase.Input): UseCase.Return {
-        // A failed team or permission load is a persistence error, never a rejection (R87).
         let viewer: Awaited<CurrentReviewViewer.Return>;
         try {
             viewer = await this.viewer.get();
@@ -77,7 +70,6 @@ class ListCmsEntryStepCandidatesUseCaseImpl implements UseCase.Interface {
         if (workflow.isFail()) {
             return Result.fail(workflow.error);
         }
-        // R128, R46: another app's workflow is not found here; its name never leaks.
         if (
             !WorkflowModels.from(workflow.value.models).isAppWorkflow(
                 namespace => CmsNamespace.parse(namespace) !== null

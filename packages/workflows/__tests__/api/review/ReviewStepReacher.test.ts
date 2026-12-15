@@ -18,10 +18,6 @@ import { ReviewStepReacher } from "~/api/features/review/ReviewStepReacher/abstr
 import { StepType } from "~/api/features/stepTypes/StepType/index.js";
 import { createTestStepType } from "~tests/api/__helpers/TestStepType.js";
 
-/**
- * A step type whose `reach` fails with `ReviewStepNotCurrentError`. Local to this test: the shared
- * `createTestStepType` always reaches ok.
- */
 class NotCurrentStepTypeImpl implements StepType.Interface {
     public readonly type = "not-current";
     public readonly title = "Not current";
@@ -109,8 +105,6 @@ describe("ReviewStepReacher dispatches by step type (R131)", () => {
             .resolve(ReviewStepReacher)
             .reach({ review, actor: requester, now: NOW });
 
-        // The test step type's `reach` returns ok and changes nothing: the step is neither failed
-        // as unavailable nor assigned by the review resolver.
         expect(result.isOk()).toBe(true);
         expect(review.toData().steps[0]).toMatchObject({ state: "pending", taskId: null });
         expect(review.pullFacts().map(fact => fact.type)).toEqual(["requested"]);

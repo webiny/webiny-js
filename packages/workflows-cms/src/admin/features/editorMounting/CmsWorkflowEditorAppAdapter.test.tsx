@@ -48,7 +48,6 @@ const contentAdapter = createFakeContentAdapter();
 
 const createAdapter = (models: CmsModel[]) => {
     const cache = new ListCache<CmsModel>("modelId");
-    // Mirrors `ListModelsRepository`: the first call fills the cache, later calls serve it.
     const execute = vi.fn<ListModelsUseCase.Interface["execute"]>(async () => {
         if (!cache.hasItems()) {
             cache.setItems(models);

@@ -1,7 +1,6 @@
 export interface AiConfigValue {
     instructions: string;
     model: string;
-    // Includes names no tool lists any more; they are kept on save (R275).
     tools: string[];
 }
 

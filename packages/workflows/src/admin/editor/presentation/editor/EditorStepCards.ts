@@ -9,16 +9,13 @@ import type { ShownCardError } from "./ShownCardError.js";
 
 export interface StepCardParams {
     step: EditorStep;
-    // Zero based; the card shows `index + 1`.
     index: number;
-    // How many steps the workflow has, to tell the last card from the others.
     count: number;
     typeLabel: string;
     summary: string;
     details: StepDetailRow[];
     warnings: StepWarningLine[];
     errors: StepFieldError[];
-    // The step's rule ids in order, to number a rule error (R303).
     ruleIds: string[];
     readOnly: boolean;
 }

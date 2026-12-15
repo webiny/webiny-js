@@ -15,11 +15,6 @@ import { resetRecordedSyncs } from "~tests/api/__helpers/RecordingReviewTargetSy
 import { resetStaleCheckBypassStates } from "~tests/api/__helpers/RecordingStaleCheck.js";
 import { resetRoutingFakes } from "~tests/api/__helpers/routingContext.js";
 
-/**
- * Every helper that keeps module-level state starts each test empty, so a test never sees what an
- * earlier test of its file left behind. A test file's own `beforeEach` runs after this one. A new
- * helper with module-level state adds its reset here.
- */
 beforeEach(() => {
     resetLoggedMessages();
     resetCallLog();

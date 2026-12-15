@@ -24,7 +24,6 @@ class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
     ) {}
 
     public async execute(input: UseCase.Input): UseCase.Return {
-        // A failed team or permission load is a persistence error, never a rejection (R87).
         let viewer: Awaited<CurrentReviewViewer.Return>;
         try {
             viewer = await this.viewer.get();
@@ -35,7 +34,6 @@ class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
             return Result.fail(viewer.error);
         }
 
-        // Another app's namespace is not found (R46, R108).
         if (CmsNamespace.parse(input.model) === null) {
             return Result.fail(
                 new ReviewTargetNotFoundError({
@@ -45,9 +43,6 @@ class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
             );
         }
 
-        // A missing, trashed or unreadable revision is refused alike, so the answer does not
-        // reveal whether it exists (R108); a failed read or access check is a persistence error
-        // (R87).
         let canRead: boolean;
         try {
             const target = await this.targets.read({

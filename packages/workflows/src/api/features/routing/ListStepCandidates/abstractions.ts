@@ -14,18 +14,15 @@ import type {
     WorkflowPersistenceError
 } from "~/api/domain/workflow/errors.js";
 
-/** The request dialog's picker: the stored workflow's step, before a review exists. */
 export interface ListRequestStepCandidatesInput {
     workflowId: string;
     stepId: string;
-    /** Namespace id, e.g. "cms.article" or "wb.page"; the workflow must be bound to it. */
     model: string;
     targetId: string;
     targetRevisionId: string;
     requesterId: string;
 }
 
-/** The reassign dialog: the step of an existing review, from its snapshot. */
 export interface ListReviewStepCandidatesInput {
     reviewId: string;
     stepId: string;
@@ -53,12 +50,6 @@ export interface IListStepCandidatesUseCase {
     execute(input: ListStepCandidatesInput): Promise<Result<StepCandidate[], UseCaseError>>;
 }
 
-/**
- * Who could take a step (spec 10, D97, D104, D128, R120): every member of the step's teams except
- * the requester, by display name, with exclusion and read access. Internal (D132): the wrappers
- * check write access (request) or `reassign` and read access (reassign), and null
- * `excludedReason` for viewers without `editor` / `reassign`.
- */
 export const ListStepCandidatesUseCase = createAbstraction<IListStepCandidatesUseCase>(
     "ListStepCandidatesUseCase"
 );

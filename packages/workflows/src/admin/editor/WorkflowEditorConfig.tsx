@@ -14,7 +14,6 @@ import { AssignmentStrategyRenderer } from "~/admin/editor/presentation/stepForm
 import { RequesterPickRenderer } from "~/admin/editor/presentation/stepForm/renderers/RequesterPickRenderer.js";
 import { RoutingRulesRenderer } from "~/admin/editor/presentation/stepForm/renderers/RoutingRulesRenderer.js";
 
-// The editor's field renderers, registered the way `app-file-manager/src/app.tsx` registers its own.
 export const WorkflowEditorConfig = () => {
     return (
         <AdminConfig>

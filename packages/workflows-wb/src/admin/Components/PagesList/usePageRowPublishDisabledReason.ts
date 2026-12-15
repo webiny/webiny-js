@@ -6,11 +6,6 @@ import { ListPublishGate } from "@webiny/workflows/admin/review/presentation/lis
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbListPublishRow } from "~/admin/Components/PagesList/WbListPublishRow.js";
 
-/*
- * Why the list row's page may not be published now (`ListPublishGate.forRow`), loading
- * whether a workflow binds the pages (one cached lookup for the whole list); `null` when
- * publishing is allowed. Read it inside a reactive component.
- */
 export const usePageRowPublishDisabledReason = (): string | null => {
     const { page } = usePage();
     const { presenter } = useFeature(BoundWorkflowFeature);

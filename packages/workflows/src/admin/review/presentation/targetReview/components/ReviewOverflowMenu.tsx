@@ -12,7 +12,6 @@ export interface ReviewOverflowMenuProps {
     onSelect: (kind: TargetReviewActionKind, stepId: string | null) => void;
 }
 
-// The "More review actions" menu: Cancel review and Reassign, with their icons.
 export const ReviewOverflowMenu = (props: ReviewOverflowMenuProps) => {
     const { actions, disabled, onSelect } = props;
 

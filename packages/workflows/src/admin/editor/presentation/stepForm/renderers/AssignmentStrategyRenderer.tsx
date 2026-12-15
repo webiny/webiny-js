@@ -10,11 +10,6 @@ import "../stepFormRendererNames.js";
 const LABEL_ID = "assignment-strategy-label";
 const ITEM_ID_PREFIX = "assignment-strategy";
 
-/*
- * Strategy (R297, R305, D21): three radios over the stock `RadioGroup`, each item with its name as
- * the label and the strategy's description under it. The field value is the stored strategy; a stored value the editor does not know is
- * `null` and selects no card (R314). The group is named by the visible label.
- */
 export const AssignmentStrategyRenderer = createFieldRenderer<"workflowAssignmentStrategy">(
     ({ field }) => {
         const value = typeof field.value === "string" ? field.value : "";

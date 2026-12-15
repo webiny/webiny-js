@@ -69,9 +69,7 @@ import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notification
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
-/** The title of a review requested through the fake loader: "Article <targetId>". */
 const TITLE = "Article article-1";
-/** The title of the seeded automation reviews (`createRunningAutomationReview`). */
 const AUTOMATION_REVIEW_TITLE = "Article 1";
 const ADMIN_URL = "https://admin.example.com";
 const COMMENT = "The legal text is unclear.";
@@ -82,7 +80,6 @@ const SECRET = "SECRET-e2e-failure";
 
 const ANNA: Actor = { type: "user", id: "user-anna", displayName: "Anna", identityType: "admin" };
 const BOB: Actor = { type: "user", id: "user-bob", displayName: "Bob", identityType: "admin" };
-/** Holds `workflows.reassign` in the wrapper; the engine only records it (D132). */
 const MANAGER: Actor = {
     type: "user",
     id: "user-manager",
@@ -90,7 +87,6 @@ const MANAGER: Actor = {
     identityType: "admin"
 };
 
-/** Everyone who may hold a connection in these tests, by user id. */
 const CONNECTED_USERS = [
     "user-anna",
     "user-bob",
@@ -100,13 +96,11 @@ const CONNECTED_USERS = [
     "user-manager"
 ];
 
-/** 25 more members of the reviewers' team for the fan-out test: user-pool-01 ... user-pool-25. */
 const POOL_USERS: FakeUser[] = Array.from({ length: 25 }, (_, index) => {
     const number = String(index + 1).padStart(2, "0");
     return { id: `user-pool-${number}`, displayName: `Pool ${number}`, teams: [REVIEW_TEAM_ID] };
 });
 
-/** "Legal review" notifies through the built-in e-mail transport, "Editorial review" through `chat`. */
 const createChannelSteps = (): WorkflowStep[] => {
     return [
         {
@@ -136,7 +130,6 @@ const setup = async (extraUsers: FakeUser[] = []) => {
             container.registerDecorator(RecordingEventPublisher);
             captureLoggedErrors(container);
             registerTestAutomation(container);
-            // Instances registered here win over the inert ones of `createContextHandler`.
             container.registerInstance(MailerService, mailer);
             container.registerInstance(WebsocketsListConnectionsUseCase, connections);
             container.registerInstance(WebsocketsSendToConnectionsUseCase, sends);
@@ -175,13 +168,11 @@ const setup = async (extraUsers: FakeUser[] = []) => {
         takeOver: container.resolve(TakeOverReviewStepUseCase),
         reassign: container.resolve(ReassignReviewStepUseCase),
         restart: container.resolve(RestartReviewStepUseCase),
-        /** Connects the given users (default: everyone in `CONNECTED_USERS`) in the current tenant. */
         connectAll: (userIds: string[] = CONNECTED_USERS): void => {
             for (const userId of userIds) {
                 connections.connect(userId, tenantId);
             }
         },
-        /** Forgets everything recorded so far: the next assertions are about the next action only. */
         clear: (): void => {
             sends.sent.length = 0;
             sends.changes.length = 0;
@@ -191,14 +182,12 @@ const setup = async (extraUsers: FakeUser[] = []) => {
             recordedEvents.length = 0;
             loggedErrors.length = 0;
         },
-        /** The user ids that received a frame (the fake names a connection "<user>:<tenant>"), sorted. */
         frameUsers: (): string[] => {
             return sends.sent
                 .flatMap(frame => frame.connections.map(connection => connection.connectionId))
                 .map(connectionId => connectionId.split(":")[0])
                 .sort();
         },
-        /** The user ids that received a change frame (`workflows.reviewChanged`), sorted. */
         changeUsers: (): string[] => {
             return sends.changes
                 .flatMap(frame => frame.connections.map(connection => connection.connectionId))
@@ -211,7 +200,6 @@ const setup = async (extraUsers: FakeUser[] = []) => {
     };
 };
 
-/** Readable by the pool: Anna, Bob and Cara (the review team), not Dan (another team). */
 const allowReaders = (userIds: string[] = ["user-anna", "user-bob", "user-cara"]): void => {
     for (const userId of userIds) {
         readableUsers.add(userId);
@@ -227,10 +215,8 @@ type TestSetup = Awaited<ReturnType<typeof setup>>;
 interface FailureCase {
     name: string;
     arrange: (fakes: TestSetup) => void;
-    /** `RecordingWebsocketsSend` records a failing or throwing send too; a failing list sends nothing. */
     frames: number;
     mails: number;
-    /** The fixed log texts the failure produces, each with the number of entries. */
     logged: Array<{ message: string; count: number }>;
 }
 
@@ -320,10 +306,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
         resetFakeTasks();
         recordedEvents.length = 0;
         loggedErrors.length = 0;
-        /*
-         * Only recipients who can read the content are told: the requester can, unless a test
-         * takes it away.
-         */
         readableUsers.add(requester.id);
     });
 
@@ -337,8 +319,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
 
             const review = expectOk(await request.execute(createRequestInput()));
 
-            // Anna, Bob and Cara: readers in the team. Dan is in another team, the requester is
-            // never part of the pool (R183, R194).
             expect(frameUsers()).toEqual(["user-anna", "user-bob", "user-cara"]);
             for (const frame of sends.sent) {
                 expect(frame.message.data).toMatchObject({
@@ -348,12 +328,10 @@ describe("review notifications through the real saver (R181-R197)", () => {
                     namespace: ARTICLE_MODEL,
                     targetId: "article-1",
                     targetRevisionId: "article-1#0001",
-                    // The three are in the "Reviewers" team only (B2 design 8).
                     title: `“${TITLE}” is waiting in the Reviewers team pool`,
                     body: "Legal review · requested by Rita Requester"
                 });
             }
-            // One mail through the step's e-mail transport, blind copy to the three members.
             expect(mailer.sent).toHaveLength(1);
             expect([...(mailer.sent[0].bcc as string[])].sort()).toEqual([
                 "user-anna@webiny.test",
@@ -364,7 +342,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
             expect(mailer.sent[0].text).toContain(
                 `Open content: ${ADMIN_URL}/cms/content-entries/article?id=article-1%230001&tenantId=${tenantId}`
             );
-            // The e-mail layout (B2 design 10): greeting, details and the reviewer's footer.
             expect(mailer.sent[0].text).toMatch(/^Hi,\n\n/);
             expect(mailer.sent[0].text).toContain(
                 `Content: Article · ${TITLE}\nStep: 1 of 2 · Legal review\nRequested by: Rita Requester`
@@ -407,7 +384,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
             expect(sends.sent.map(frame => frame.connections.length)).toEqual(
                 Array.from({ length: 25 }, () => 1)
             );
-            // At most NOTIFICATION_SEND_CONCURRENCY (10) in flight, and more than one at a time.
             expect(connections.maxInFlight).toBeLessThanOrEqual(10);
             expect(connections.maxInFlight).toBeGreaterThan(1);
             expect(sends.maxInFlight).toBeLessThanOrEqual(10);
@@ -422,7 +398,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
             const { request, connections, connectAll, clear, frameUsers, sends, tenantId } =
                 await setup();
             allowReaders();
-            // Bob is connected in this tenant and in another one; Anna only in the other one.
             connectAll(["user-bob"]);
             connections.connect("user-bob", "tenant-elsewhere", "conn-bob-elsewhere");
             connections.connect("user-anna", "tenant-elsewhere", "conn-anna-elsewhere");
@@ -455,7 +430,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 "Workflows/Review/StepApproved",
                 "Workflows/Review/StepReached"
             ]);
-            // Bob owns the next step: not the requester, not the approver, not the pool.
             expect(frameUsers()).toEqual(["user-bob"]);
             expect(sends.sent[0].message.data).toMatchObject({
                 event: "assigned",
@@ -463,7 +437,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 title: `You’re reviewing “${TITLE}”`,
                 body: "Editorial review · picked by Rita Requester"
             });
-            // "Editorial review" notifies through `chat`, not through e-mail.
             expect(mailer.sent).toEqual([]);
             expect(chat.sent).toHaveLength(1);
             expect(chat.sent[0].users.map(user => user.id)).toEqual(["user-bob"]);
@@ -657,7 +630,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 [owned.id, waiting.id].sort()
             );
             expect((await read(waiting.id)).state).toBe("cancelled");
-            // One frame, to the owner of the owned review; nothing for the review in the pool.
             expect(frameUsers()).toEqual(["user-anna"]);
             expect(sends.sent[0].message.data).toMatchObject({
                 event: "cancelled",
@@ -702,7 +674,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 })
             );
 
-            // Both owners got their frame, both mails were tried, one failure was logged.
             expect(frameUsers()).toEqual(["user-anna", "user-bob"]);
             expect(sends.sent).toHaveLength(2);
             expect(mailer.sent).toHaveLength(2);
@@ -742,8 +713,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
             expect(mailer.sent[0].subject).toBe(`Taken over: ${TITLE} (Legal review)`);
         });
 
-        // The handler's own skip of a previousOwner whose type is not "user" is pinned in Task 11; through the
-        // real engine an AI or automation step cannot be taken over (D9), so the take-over is refused.
         it("refuses to take over an automation-owned step, so nobody is told", async () => {
             const { repository, takeOver, connectAll, clear, sends, mailer } = await setup();
             allowReaders();
@@ -777,7 +746,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 })
             );
 
-            // A pool step has no old owner: only the new owner is told.
             expect(frameUsers()).toEqual(["user-anna"]);
             expect(sends.sent[0].message.data).toMatchObject({
                 event: "assigned",
@@ -810,8 +778,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 title: `“${TITLE}” was reassigned to Bob`,
                 body: "Legal review · reassigned by Mona Manager. You no longer own this step."
             });
-            // The old owner's e-mail opens the review details (B2 design 9); the new owner's the
-            // content.
             const reassignedMail = mailer.sent.find(
                 mail => mail.subject === `Reassigned: ${TITLE} (Legal review)`
             );
@@ -852,7 +818,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 title: `Check links failed on “${AUTOMATION_REVIEW_TITLE}”`,
                 body: `${FAILURE_REASON} You can restart the step.`
             });
-            // The automation step lists no transport: websocket only.
             expect(mailer.sent).toEqual([]);
             expect(chat.sent).toEqual([]);
         });
@@ -861,8 +826,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
             const { repository, saver, connectAll, clear, sends } = await setup();
             connectAll();
             expectOk(await repository.create(toSaveData(createRunningAutomationReview("task-1"))));
-            // Two writers loaded the review while it was running (stuck detection and a late hook,
-            // for example). There is no optimistic lock (D27), so each one fails the step and saves.
             const stale = Review.fromData(expectOk(await repository.get("review-1")));
             const late = Review.fromData(expectOk(await repository.get("review-1")));
             clear();
@@ -1040,7 +1003,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
             expectOk(await request.execute(createRequestInput()));
 
             expect(sends.changes).toEqual([]);
-            // The pool still gets its notification: the change message is a second, separate frame.
             expect(frameUsers()).toEqual(["user-anna", "user-bob", "user-cara"]);
         });
 
@@ -1085,7 +1047,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                     stepId: "legal"
                 });
             }
-            // The next owner still gets the `assigned` notification, a separate frame.
             expect(frameUsers()).toEqual(["user-bob"]);
         });
 
@@ -1167,7 +1128,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
 
             expect(workflowEventTypes()).toEqual(["Workflows/Review/StepFailed"]);
             expect(frameUsers()).toEqual(["user-requester"]);
-            // The step is owned by the automation, not by a user: nobody else is a participant.
             expect(sends.changes).toEqual([]);
         });
 
@@ -1226,7 +1186,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                 expect((await read(review.id)).state).toBe("rejected");
                 expect(sends.sent).toHaveLength(testCase.frames);
                 expect(mailer.sent).toHaveLength(testCase.mails);
-                // The exact fixed texts, one entry per failing dependency, and nothing else.
                 expect(loggedErrors).toHaveLength(
                     testCase.logged.reduce((total, entry) => total + entry.count, 0)
                 );
@@ -1235,7 +1194,6 @@ describe("review notifications through the real saver (R181-R197)", () => {
                         loggedErrors.filter(logged => logged.message === entry.message)
                     ).toHaveLength(entry.count);
                 }
-                // The raw error text is logged only; it never reaches a frame, a mail or a transport.
                 expect(JSON.stringify(sends.sent)).not.toContain(SECRET);
                 expect(JSON.stringify(mailer.sent)).not.toContain(SECRET);
                 expect(JSON.stringify(chat.sent)).not.toContain(SECRET);

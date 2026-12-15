@@ -6,11 +6,6 @@ import { WorkflowsNotAuthenticatedError } from "~/api/domain/permissions/errors.
 import type { ReviewViewer } from "~/api/domain/review/types.js";
 import { CurrentReviewViewer as Abstraction } from "./abstractions.js";
 
-/**
- * Reads the identity on every call (no cache): its parts are cached by their own owners. Every
- * non-anonymous identity is a `user` actor; `identityType` keeps its kind (`admin`, `api-key`,
- * D30, D133). An API key belongs to no team, so `teamIds` is `[]` for it (A16).
- */
 class CurrentReviewViewerImpl implements Abstraction.Interface {
     public constructor(
         private identityContext: IdentityContext.Interface,

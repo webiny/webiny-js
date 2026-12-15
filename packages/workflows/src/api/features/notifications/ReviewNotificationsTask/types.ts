@@ -12,7 +12,6 @@ export interface ReviewNotificationsTaskInput {
 }
 
 export interface ReviewNotificationsTaskOutput extends ITaskOutput {
-    // The position the next iteration starts at: the item and the fact in it.
     nextItem?: number;
     nextFact?: number;
 }

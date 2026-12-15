@@ -4,16 +4,6 @@ import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow
 import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/**
- * Publish rule for `republish<Model>(revision)` (D79, R53). `RepublishEntryUseCase` takes any
- * revision and publishes `EntryBeforeRepublish`, not `EntryBeforePublish`, so without this rule an
- * unapproved draft of a bound model could be published. The payload's `status` is already set to
- * published, so the stored revision is read as the caller: one that is already published is only
- * refreshed and allowed; any other needs what publish needs (`ApprovedReviewPublishRule`, force
- * publish included). Private
- * models are left to their app (R52); unbound models never read the revision or look up reviews;
- * failed lookups block (fail closed).
- */
 class RequireApprovedReviewOnRepublishImpl implements EntryBeforeRepublishEventHandler.Interface {
     public constructor(
         private getRevisionById: GetRevisionByIdUseCase.Interface,

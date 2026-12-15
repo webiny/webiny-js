@@ -22,7 +22,6 @@ import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
 const CLEANUP_FAILURE =
     "Could not delete the reviews of a deleted page revision; they are left orphaned.";
 
-/** Page A with revision 1 under review and revision 2 without one, on a bound pages workflow. */
 const createScenario = async (legacyPlugins: unknown[] = []) => {
     const context = await createUserContext({ legacyPlugins });
     await storeWbWorkflow(context);
@@ -43,7 +42,6 @@ describe("WB revision delete with a review in progress (D134, R235)", () => {
         const { context, page, review } = await createScenario();
         const deleteRevision = context.container.resolve(DeletePageRevisionUseCase);
 
-        // The before event is published outside a try, so the handler's error rejects (A26).
         const error = await deleteRevision.execute({ id: page.id }).catch(thrown => thrown);
 
         expect(error.code).toBe("Workflows/Review/ActiveReviewOnTrash");
@@ -191,9 +189,6 @@ describe("WB revision delete with a review in progress (D134, R235)", () => {
         expect(error.data.action).toBe("delete");
         expect(error.data.reviews).toHaveLength(1);
         expect(error.data.reviews[0].reviewId).toBe(review.id);
-        // The revision block runs first and its error ends the before phase, so the page-delete
-        // block (`BlockPageDeleteWhileInReview`) is not reached behind it here; it keeps guarding
-        // the page-delete event on its own (`WbPageTrashAndDelete.test.ts`).
     });
 
     it("deletes the only revision after the review is cancelled, and removes its reviews with the page", async () => {

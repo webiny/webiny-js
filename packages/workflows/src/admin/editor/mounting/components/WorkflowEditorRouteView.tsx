@@ -11,12 +11,6 @@ export interface WorkflowEditorRouteViewProps {
     breadcrumbName: string;
 }
 
-/*
- * Reads the optional `?modelId=` of the route (a URL without it reads as none) and opens that
- * model first; the view then keeps the open model in the route. It lives inside the route element
- * because the router keeps the element it was registered with, so a prop of `WorkflowEditorRoute`
- * would never reach it.
- */
 export const WorkflowEditorRouteView = createReactiveComponent(
     (props: WorkflowEditorRouteViewProps) => {
         const { route: matched } = useRoute(props.route);

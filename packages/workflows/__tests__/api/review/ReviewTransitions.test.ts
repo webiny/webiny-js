@@ -245,7 +245,6 @@ describe("Review transitions", () => {
         expectOk(await start.execute(actorInput(reviewer, "editorial")));
         resetRecorders();
 
-        // A repeated "approve legal" must not approve "editorial", which the same user now holds.
         const stale = await approve.execute(actorInput());
 
         expect(stale.isFail()).toBe(true);

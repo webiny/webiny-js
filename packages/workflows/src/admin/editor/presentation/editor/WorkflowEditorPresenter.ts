@@ -59,9 +59,7 @@ import { ReferenceOptionsPresenter } from "~/admin/editor/presentation/reference
 class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     private params: WorkflowEditorInitParams | null = null;
     private noAccess = false;
-    // The message of a workflow that did not load; the editor is `failed` while it is set.
     private openError: string | null = null;
-    // The model whose workflow did not load, reopened by `retry`.
     private failedModelId: string | null = null;
     private detail: WorkflowEditorDetailKind = "none";
     private draft = new WorkflowDraft();
@@ -72,12 +70,10 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     private dialogBusy = false;
     private typePickerIndex: number | null = null;
     private openStepId: string | null = null;
-    // The open step's drawer holds edits not yet applied to the draft (they reach it on Done).
     private openStepEdited = false;
     private stepsError: string | null = null;
     private stepErrors: StepValidationErrors[] = [];
     private scrollRequest: ScrollRequestVm | null = null;
-    // Generations: every init, dispose and open starts a new one and an older response is ignored.
     private runToken = 0;
     private selectToken = 0;
 
@@ -186,9 +182,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // The rows show as soon as the models arrive, while the option lists may still load: a
-        // model the admin opens in that time wins over the first one, which is opened only when
-        // nothing was opened since this run began.
         const selection = this.selectToken;
         const context: ModelPanelContext = {
             app: params.app,
@@ -216,7 +209,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         }
         const modelId = this.failedModelId;
         await this.init(params);
-        // A model that is not on the first page cannot be reopened; the first model stays open.
         if (modelId !== null && this.vm.status === "ready") {
             await this.selectModel(modelId);
         }
@@ -328,7 +320,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     }
 
     async selectModel(modelId: string): Promise<void> {
-        // A model switch while a store call is in flight would drop its answer.
         if (this.saving) {
             return;
         }
@@ -363,7 +354,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     }
 
     setName(name: string): void {
-        // An edit during a store call would be discarded by its answer.
         if (this.saving) {
             return;
         }
@@ -512,7 +502,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const action = pending.action;
         if (action.kind === "switchModel") {
             if (this.panel.findRow(action.modelId) === null) {
-                // A search replaced the rows while the dialog was open: there is nothing to open.
                 this.pending = null;
                 return;
             }
@@ -541,18 +530,14 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             await this.deleteCurrent();
             return;
         }
-        // The blocked delete dialog has no primary button.
         this.pending = null;
     }
 
     cancelDialog(): void {
-        // A busy dialog is mid-action (a reload or a delete): its buttons do nothing.
         if (this.dialogBusy) {
             return;
         }
         const pending = this.pending;
-        // The deleted dialog's secondary button discards the draft (QBZ-94). The store that found
-        // the workflow gone already cleared the review UI's cached list (R350).
         if (pending !== null && pending.action.kind === "saveAsNew") {
             this.applyDiscardedDraft();
             return;
@@ -591,7 +576,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return null;
         }
         const draftDirty = this.draft.isDirty;
-        // Edits still in the open drawer are unsaved too: the leave guard and the tag cover them.
         const stepEdited = this.openStepEdited && this.openStepId !== null;
 
         return {
@@ -796,7 +780,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
 
     private applyOpenFailure(error: GetWorkflowUseCase.Error, modelId: string): void {
         if (error.is(WorkflowErrorCode.NotFound)) {
-            // The bound workflow was deleted since the list was read: the model has none.
             this.panel.bindWorkflow(modelId, null);
             this.detail = "empty";
             return;
@@ -824,7 +807,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         const token = this.beginSave();
-        // Only the store call maps to a save failure.
         const result = await this.storeWorkflowUseCase.execute({
             app: params.app.appKind,
             data: this.draft.toInput(),
@@ -838,21 +820,19 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
                 const failure = WorkflowSaveFailure.map(result.error);
                 await this.handleSaveFailure(failure, token);
             } finally {
-                // `saving` stays true until the failure is fully resolved, so no save overlaps it.
                 if (token === this.selectToken) {
                     this.saving = false;
                 }
             }
             return;
         }
-        // The store use case already cleared the review UI's cached list (R350).
         try {
             if (token === this.selectToken) {
                 this.applySaved(result.value);
                 this.toasts.success(successTitle);
             }
         } finally {
-            // Whatever throws above, the editor must never stay locked by a stuck `saving`.
+            // The editor must never stay locked by a stuck `saving`.
             if (token === this.selectToken) {
                 this.saving = false;
             }
@@ -958,7 +938,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             app: params.app.appKind,
             id: workflowId
         });
-        // Without the other workflow, fall back to the name the model row already carries.
         let name: string | null = row.workflow === null ? null : row.workflow.name;
         if (other.isOk()) {
             name = other.value.name;
@@ -1009,7 +988,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         if (result.isFail()) {
-            // The dialog stays open so the admin can try again or keep editing.
             this.dialogBusy = false;
             this.toasts.error("Could not load the workflow.");
             return;
@@ -1045,8 +1023,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.clearEditingState();
     }
 
-    // A reload replaces the steps and a discard closes the draft, so the drawer closes too; a
-    // successful save keeps the same step ids and leaves it open (R284).
     private clearEditingState(): void {
         this.pending = null;
         this.dialogBusy = false;
@@ -1086,7 +1062,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const params = this.params;
         this.dialogBusy = false;
         if (error.is(WorkflowErrorCode.NotFound)) {
-            // Already gone: the same outcome as a delete; the delete use case cleared the cache (R350).
             this.applyDiscardedDraft();
             this.toasts.success("Workflow deleted");
             return;
@@ -1103,7 +1078,6 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.toasts.error(error.message);
     }
 
-    // The API's data is read defensively: it may come from any server version.
     private showBlockedDelete(data: unknown, params: WorkflowEditorInitParams): void {
         const blocked = WorkflowSaveFailure.blockedDelete(data);
         const permissions = WorkflowsPermission.fromIdentity(

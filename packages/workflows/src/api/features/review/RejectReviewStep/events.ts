@@ -4,10 +4,6 @@ import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/ind
 import type { ReviewStepRejectedFact } from "~/api/domain/review/facts.js";
 import type { ReviewEventPayload } from "../shared/events.js";
 
-/**
- * ReviewStepRejectedEvent - published after the review is saved.
- * The review is rejected with it, D10.
- */
 export class ReviewStepRejectedEvent extends DomainEvent<
     ReviewEventPayload<ReviewStepRejectedFact>
 > {

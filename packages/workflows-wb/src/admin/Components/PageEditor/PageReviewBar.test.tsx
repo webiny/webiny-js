@@ -11,7 +11,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
-// Loads the admin package before the editor modules, the order the other editor tests get through their imports.
 import "@webiny/app-admin";
 import { WbPageReview } from "~/admin/features/editorReview/abstractions.js";
 import { WbPageContentReloader } from "~/admin/features/editorReview/WbPageContentReloader.js";
@@ -144,7 +143,6 @@ describe("PageReviewBar", () => {
 
         expect(getPage.execute).toHaveBeenCalledTimes(1);
         expect(getPage.execute).toHaveBeenCalledWith({ id: "page-1#0001" });
-        // The page was evicted from the full page cache before the read (A96).
         expect(cachedWhenRead).toBeUndefined();
         expect(cache.getItems()).toEqual([]);
     });

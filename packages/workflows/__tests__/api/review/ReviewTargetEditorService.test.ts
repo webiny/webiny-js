@@ -22,7 +22,6 @@ const UPDATE_PARAMS: ReviewTargetEditor.UpdateParams = {
     values: { title: "New title" }
 };
 
-/** A second editor for the same namespace, registered after the fake: the last match wins. */
 class SecondEditorImpl implements ReviewTargetEditor.Interface {
     public canEdit(model: string): boolean {
         return model === ARTICLE_MODEL;
@@ -44,7 +43,6 @@ const SecondEditor = ReviewTargetEditor.createImplementation({
     dependencies: []
 });
 
-/** An editor for another namespace, registered after the fake: it must not be picked for articles. */
 class PageEditorImpl implements ReviewTargetEditor.Interface {
     public canEdit(model: string): boolean {
         return model === "wb.page";

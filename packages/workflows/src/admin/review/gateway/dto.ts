@@ -55,7 +55,6 @@ export interface ReviewStepDto {
     color: string;
     description: string | null;
     type: string;
-    // The registered step type's title; null when the API has no such type.
     typeTitle?: string | null;
     state: StepState;
     owner: ReviewActorDto | null;
@@ -71,7 +70,6 @@ export interface ReviewStepDto {
     taskId: string | null;
     runs: ReviewStepRunDto[];
     issues: ReviewAiIssueDto[];
-    // Only on a single review read (`REVIEW_ASSIGNMENT_FIELDS`); absent on lists.
     assignments?: ReviewAssignmentEntryDto[] | null;
 }
 
@@ -88,7 +86,6 @@ export interface ReviewTargetAuthorDto {
 export interface ReviewTargetContextDto {
     folder: ReviewTargetFolderDto | null;
     modelId: string;
-    // The content type's display name when the review was requested; null on older reviews.
     contentTypeName: string | null;
     title: string;
     author: ReviewTargetAuthorDto;
@@ -146,18 +143,14 @@ export interface WorkflowStepDto {
     color: string;
     description: string | null;
     type: string;
-    // The registered step type's title; null when the API has no such type.
     typeTitle?: string | null;
-    // The step config (JSON); only `assignment.allowManualPick` and `assignment.strategy` of a review step are read. Readers without the editor permission get only those plus `teams`.
     config: unknown;
-    // The teams of a review step by name, in the step's order; empty for every other step.
     candidateTeams?: ReviewCandidateTeamDto[] | null;
 }
 
 export interface WorkflowDto {
     id: string;
     name: string;
-    // The namespaces the workflow binds (`cms.<modelId>`, `wb.page`).
     models: string[];
     steps: WorkflowStepDto[];
 }
@@ -187,7 +180,6 @@ export interface ReviewListEnvelope {
     error: ReviewErrorDto | null;
 }
 
-// A review list page as `ReviewGateway` returns it: the envelope without its error (R346).
 export interface ReviewListResultDto {
     data: ReviewWithFlagsDto[];
     meta: ReviewListMeta | null;
@@ -195,7 +187,6 @@ export interface ReviewListResultDto {
 
 export interface ReviewStepRunInfoDto {
     taskId: string;
-    // The wire type is `String`; `mapStepRunInfo` narrows it to `StepRunTaskStatus`.
     status: string;
     startedOn: string | null;
     finishedOn: string | null;

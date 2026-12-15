@@ -5,9 +5,6 @@ import type { ReviewApprovedFact } from "~/api/domain/review/facts.js";
 import type { ReviewStepApprovedFact } from "~/api/domain/review/facts.js";
 import type { ReviewEventPayload } from "../shared/events.js";
 
-/**
- * ReviewStepApprovedEvent - published after the review is saved.
- */
 export class ReviewStepApprovedEvent extends DomainEvent<
     ReviewEventPayload<ReviewStepApprovedFact>
 > {
@@ -27,9 +24,6 @@ export namespace ReviewStepApprovedEventHandler {
     export type Event = ReviewStepApprovedEvent;
 }
 
-/**
- * ReviewApprovedEvent - published after the review is saved. The last step was approved.
- */
 export class ReviewApprovedEvent extends DomainEvent<ReviewEventPayload<ReviewApprovedFact>> {
     eventType = "Workflows/Review/Approved" as const;
 

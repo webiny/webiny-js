@@ -19,7 +19,6 @@ class ThrowingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interfac
     }
 }
 
-/** The review cleanup returns a failed result (`legacyPlugins`). */
 export const failDeleteTargetReviews = (container: Container) => {
     container.registerDecorator(
         DeleteTargetReviewsUseCase.createDecorator({
@@ -29,7 +28,6 @@ export const failDeleteTargetReviews = (container: Container) => {
     );
 };
 
-/** The review cleanup throws (`legacyPlugins`). */
 export const throwDeleteTargetReviews = (container: Container) => {
     container.registerDecorator(
         DeleteTargetReviewsUseCase.createDecorator({

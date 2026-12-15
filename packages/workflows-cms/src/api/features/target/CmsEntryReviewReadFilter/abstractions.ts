@@ -4,21 +4,9 @@ import type { ReviewListReadFilter } from "@webiny/workflows/api/domain/review/t
 import type { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 
 export interface ICmsEntryReviewReadFilter {
-    /**
-     * The review list read filter (Q77) of the current identity over these models. A failed group
-     * or folder permission read is a persistence error (R87).
-     */
     build(models: CmsModel[]): Promise<Result<ReviewListReadFilter, ReviewPersistenceError>>;
 }
 
-/**
- * What the CMS entry list would show the current identity, as a review list filter: a model is
- * readable with group read, model read and entry read (`CmsEntryAccess`); an own-only entry
- * permission makes it own-only, as `ListEntriesUseCase` filters by `createdBy`; folders come from
- * `CmsEntryDeniedFolders`, only for readable models with active reviews
- * (`ListReviewedModelsUseCase`). Evaluated once per call, in memory over the cached
- * permissions.
- */
 export const CmsEntryReviewReadFilter = createAbstraction<ICmsEntryReviewReadFilter>(
     "CmsEntryReviewReadFilter"
 );

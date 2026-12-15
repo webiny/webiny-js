@@ -12,11 +12,6 @@ export interface IListStepCandidatesErrors {
 
 type UseCaseError = IListStepCandidatesErrors[keyof IListStepCandidatesErrors];
 
-/*
- * The people who may review a step of a workflow for a content revision, before the review exists.
- * A failure is the failed `Result`: the API's error as a `DomainError` with its code and data,
- * recognized with `error.is(code)`.
- */
 export interface IListStepCandidatesUseCase {
     execute(params: ListStepCandidatesParams): Promise<Result<StepCandidate[], UseCaseError>>;
 }

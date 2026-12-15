@@ -7,7 +7,6 @@ import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import type { EditorWorkflow } from "~/admin/editor/domain/types.js";
 
 export interface GetWorkflowUseCaseParams {
-    // The app the workflow belongs to; the operation routes by it (R348).
     app: WorkflowAppKind;
     id: string;
 }
@@ -20,11 +19,6 @@ export interface IGetWorkflowErrors {
 
 type UseCaseError = IGetWorkflowErrors[keyof IGetWorkflowErrors];
 
-/*
- * One workflow by id. A workflow that is gone fails with `Workflows/Workflow/NotFound`. A failure
- * is the failed `Result`: the API's error as a `DomainError` with its code and data, recognized
- * with `error.is(code)`.
- */
 export interface IGetWorkflowUseCase {
     execute(params: GetWorkflowUseCaseParams): Promise<Result<EditorWorkflow, UseCaseError>>;
 }

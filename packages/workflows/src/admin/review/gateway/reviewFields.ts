@@ -1,17 +1,17 @@
-const ACTOR_FIELDS = /* GraphQL */ `
+const ACTOR_FIELDS = `
     type
     id
     displayName
     identityType
 `;
 
-export const ERROR_FIELDS = /* GraphQL */ `
+export const ERROR_FIELDS = `
     code
     message
     data
 `;
 
-export const REVIEW_FIELDS = /* GraphQL */ `
+export const REVIEW_FIELDS = `
     id
     workflowId
     model
@@ -102,12 +102,7 @@ export const REVIEW_FIELDS = /* GraphQL */ `
     lastChangedOn
 `;
 
-/*
- * The assignment log of each step (D127), single reads only. Add it with `steps {
- * ${REVIEW_ASSIGNMENT_FIELDS} }` next to `REVIEW_FIELDS`: GraphQL merges the two `steps`
- * selections.
- */
-export const REVIEW_ASSIGNMENT_FIELDS = /* GraphQL */ `
+export const REVIEW_ASSIGNMENT_FIELDS = `
     assignments {
         id
         kind
@@ -123,7 +118,7 @@ export const REVIEW_ASSIGNMENT_FIELDS = /* GraphQL */ `
     }
 `;
 
-const VIEWER_FLAGS_FIELDS = /* GraphQL */ `
+const VIEWER_FLAGS_FIELDS = `
     canStart
     canTakeOver
     canApprove
@@ -133,8 +128,7 @@ const VIEWER_FLAGS_FIELDS = /* GraphQL */ `
     canRestart
 `;
 
-// List-safe: the review and the viewer flags, without the assignment log.
-export const REVIEW_WITH_FLAGS_FIELDS = /* GraphQL */ `
+export const REVIEW_WITH_FLAGS_FIELDS = `
     review {
         ${REVIEW_FIELDS}
     }
@@ -143,8 +137,7 @@ export const REVIEW_WITH_FLAGS_FIELDS = /* GraphQL */ `
     }
 `;
 
-// Single reads (`getTargetReview`, `getReview`): the review with the assignment log, and the flags.
-export const REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS = /* GraphQL */ `
+export const REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS = `
     review {
         ${REVIEW_FIELDS}
         steps {
@@ -156,7 +149,7 @@ export const REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS = /* GraphQL */ `
     }
 `;
 
-export const WORKFLOW_FIELDS = /* GraphQL */ `
+export const WORKFLOW_FIELDS = `
     id
     name
     models
@@ -175,7 +168,7 @@ export const WORKFLOW_FIELDS = /* GraphQL */ `
     }
 `;
 
-export const STEP_CANDIDATE_FIELDS = /* GraphQL */ `
+export const STEP_CANDIDATE_FIELDS = `
     id
     displayName
     excluded
@@ -183,8 +176,7 @@ export const STEP_CANDIDATE_FIELDS = /* GraphQL */ `
     teams
 `;
 
-// The `WorkflowsStepRunInfo` selection (R257): the only task fields workflows exposes (R146).
-export const STEP_RUN_INFO_FIELDS = /* GraphQL */ `
+export const STEP_RUN_INFO_FIELDS = `
     taskId
     status
     startedOn
@@ -194,8 +186,7 @@ export const STEP_RUN_INFO_FIELDS = /* GraphQL */ `
     reason
 `;
 
-// The `WorkflowsBlockingReview` selection of the bulk pre-check (R265).
-export const BLOCKING_REVIEW_FIELDS = /* GraphQL */ `
+export const BLOCKING_REVIEW_FIELDS = `
     reviewId
     model
     targetId
@@ -206,5 +197,4 @@ export const BLOCKING_REVIEW_FIELDS = /* GraphQL */ `
     stepName
 `;
 
-// The `meta.system.workflow` selection on content lists (R213), shared by both apps.
 export const REVIEW_SYSTEM_WORKFLOW_SELECTION = "workflowId reviewState stepId stepName stepState";

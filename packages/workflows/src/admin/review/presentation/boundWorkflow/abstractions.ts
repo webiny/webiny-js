@@ -1,9 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
 
-/*
- * Whether a workflow binds the namespace: "loading" until the app's workflow list is read,
- * "failed" when it could not be read.
- */
 export type BoundWorkflowStatus = "loading" | "failed" | "bound" | "unbound";
 
 export interface IBoundWorkflowViewModel {

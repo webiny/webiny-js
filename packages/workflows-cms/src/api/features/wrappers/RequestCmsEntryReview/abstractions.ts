@@ -11,11 +11,9 @@ import type {
 import type { RequestReviewUseCase } from "@webiny/workflows/api/features/review/RequestReview/index.js";
 
 export interface RequestCmsEntryReviewInput {
-    /** Namespace id, `cms.<modelId>`. */
     model: string;
     targetId: string;
     targetRevisionId: string;
-    /** Reviewer picks per step (D22); malformed picks are rejected by the engine (R61). */
     picks?: ReviewPick[];
 }
 
@@ -33,7 +31,6 @@ export interface IRequestCmsEntryReviewUseCase {
     execute(input: RequestCmsEntryReviewInput): Promise<Result<ReviewData, UseCaseError>>;
 }
 
-/** Request a review of a CMS entry revision; needs write access to it (spec 5.1, D77). */
 export const RequestCmsEntryReviewUseCase = createAbstraction<IRequestCmsEntryReviewUseCase>(
     "RequestCmsEntryReviewUseCase"
 );

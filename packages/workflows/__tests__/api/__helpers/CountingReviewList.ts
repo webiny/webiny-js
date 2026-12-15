@@ -1,7 +1,6 @@
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 
-/** Every `ReviewRepository.list` call, in order. Clear it per test. */
 export const reviewListCalls: ReviewRepository.ListParams[] = [];
 
 export const resetReviewListCalls = (): void => {

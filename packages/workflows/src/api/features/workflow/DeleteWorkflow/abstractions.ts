@@ -9,7 +9,6 @@ import type {
 
 export interface DeleteWorkflowInput {
     id: string;
-    /** Who deletes; built by the app wrapper (D132, R58). Carried on the workflow events. */
     actor: Actor;
 }
 
@@ -25,10 +24,6 @@ export interface IDeleteWorkflowUseCase {
     execute(input: DeleteWorkflowInput): Promise<Result<Workflow, UseCaseError>>;
 }
 
-/**
- * Delete a workflow unless any of its reviews is in progress. Internal (D132): each app's
- * delete wrapper checks `editor`.
- */
 export const DeleteWorkflowUseCase =
     createAbstraction<IDeleteWorkflowUseCase>("DeleteWorkflowUseCase");
 

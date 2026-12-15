@@ -19,11 +19,6 @@ export interface IListWorkflowNotificationTransportsUseCase {
     execute(): Promise<Result<NotificationTransportInfo[], UseCaseError>>;
 }
 
-/**
- * The notification transports a workflow author can pick on a step (D129, R191): needs
- * `workflows.editor`. Sorted by title. The shared `listNotificationTransports` GraphQL operation
- * calls this.
- */
 export const ListWorkflowNotificationTransportsUseCase =
     createAbstraction<IListWorkflowNotificationTransportsUseCase>(
         "ListWorkflowNotificationTransportsUseCase"

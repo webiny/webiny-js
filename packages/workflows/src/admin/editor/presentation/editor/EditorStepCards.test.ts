@@ -200,7 +200,6 @@ describe("buildStepCardVm", () => {
             })
         );
 
-        // The strip stands where the live error of rule 2 stood: after rule 1, before rule 2's warning.
         expect(card.warnings.map(line => line.text)).toEqual([
             "Rule 1: Folder gone.",
             "Rule 2: Requester team gone.",

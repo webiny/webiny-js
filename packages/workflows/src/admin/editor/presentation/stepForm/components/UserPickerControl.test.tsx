@@ -57,7 +57,6 @@ const createProps = (overrides: Partial<UserPickerControlProps> = {}): UserPicke
     };
 };
 
-// Renders the control over a fake reference presenter that lists IVAN and ANA, adjusted by `vm`.
 const renderControl = (
     props: Partial<UserPickerControlProps> = {},
     vm: Partial<IReferenceOptionsViewModel> = {}

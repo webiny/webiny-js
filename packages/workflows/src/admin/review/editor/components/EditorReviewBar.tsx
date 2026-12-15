@@ -15,20 +15,11 @@ import type { ReviewFieldLabels } from "~/admin/review/presentation/reviewDetail
 export interface EditorReviewBarProps {
     session: IEditorReviewSession;
     reviewsRoute: Route<any>;
-    // The content's field labels, passed to Review details for AI issues (RD5).
     fieldLabels?: ReviewFieldLabels;
-    // The content type's label ("Article"), passed to Review details for the header.
     contentTypeLabel?: string;
     layout?: ReviewBarLayout;
 }
 
-/*
- * What both app editors mount: the review bar of the session's presenter and, on demand, the
- * Review details drawer. The Content Reviews link of the toasts comes from the app's route (A76).
- * The bar's target namespace, from the presenter's view model, routes the bar's dialogs and the
- * drawer (R363). A notification's review details link (`reviewId` in the URL) opens the drawer
- * once the bar knows its namespace; closing it removes the param.
- */
 export const EditorReviewBar = createReactiveComponent(function EditorReviewBar(
     props: EditorReviewBarProps
 ) {
@@ -39,11 +30,9 @@ export const EditorReviewBar = createReactiveComponent(function EditorReviewBar(
     const linkHandled = useRef(false);
     const { vm } = session.presenter;
     const reviewsUrl = getLink(reviewsRoute);
-    // The "Review requested" toast opens the list on the requester's own requests.
     const requestReviewsUrl = getLink(reviewsRoute, { scope: "myRequests" });
     const namespace = vm.namespace;
 
-    // The drawer runs on the namespace, which the presenter knows once the editor started it.
     useEffect(() => {
         if (linkHandled.current || linkParam.reviewId === null || namespace === "") {
             return;

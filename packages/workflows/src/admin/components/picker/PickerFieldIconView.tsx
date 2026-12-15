@@ -19,10 +19,6 @@ export interface PickerFieldIconViewProps {
     name: ShownPickerFieldIcon;
 }
 
-/*
- * The leading icon of the closed picker field. It is decorative, so the accessible label is empty.
- * `data-picker-field-icon` names the icon for the tests.
- */
 export const PickerFieldIconView = ({ name }: PickerFieldIconViewProps) => {
     return <Icon icon={ICONS[name]} label={""} size={"sm"} data-picker-field-icon={name} />;
 };

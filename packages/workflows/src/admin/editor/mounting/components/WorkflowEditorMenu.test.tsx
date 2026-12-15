@@ -60,7 +60,6 @@ const Probe = () => {
         return {
             name: menu.name,
             parent: menu.parent ?? null,
-            // A guard, not a cast: only an element whose props can be read is kept.
             element: React.isValidElement<Record<string, unknown>>(menu.element)
                 ? menu.element
                 : undefined,
@@ -93,7 +92,6 @@ const mount = async (): Promise<CapturedMenu[]> => {
     );
 
     const probe = await screen.findByTestId("probe");
-    // The sentinel menu proves the admin config flushed, so a missing editor menu is real.
     await vi.waitFor(() => {
         expect(probe.getAttribute("data-menus")).toContain("test.sentinel");
     });

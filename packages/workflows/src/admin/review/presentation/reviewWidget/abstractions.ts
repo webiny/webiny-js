@@ -7,7 +7,6 @@ export type ReviewWidgetTab = "assignedToMe" | "pool";
 
 export type ReviewWidgetStatus = "loading" | "ready" | "failed";
 
-// The widget lists the reviews of every app (D1); each app's `ReviewWidgetSource` binds its rows.
 export interface ReviewWidgetInitParams {
     kind: ReviewWidgetKind;
 }
@@ -15,11 +14,9 @@ export interface ReviewWidgetInitParams {
 export interface ReviewWidgetRowVm {
     reviewId: string;
     title: string;
-    // The current step's title and colour; both null for a row without a current step.
     stepTitle: string | null;
     stepColor: string | null;
     contentType: string | null;
-    // The label of the app the review belongs to, from the namespace prefix, e.g. "CMS".
     app: string;
     stateLabel: string;
     stateVariant: TargetReviewTagVariant;

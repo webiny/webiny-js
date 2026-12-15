@@ -40,12 +40,10 @@ const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...WB_READER];
 const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...WB_READER];
 const ACTION = { action: "view a step run" };
 
-/** The seeded current attempt of the automation step (`seeds.ts`): task `task-old`. */
 const CURRENT_TASK_ID = "task-old";
 const CURRENT_STARTED = "2026-10-13T10:00:00.000Z";
 const CURRENT_FINISHED = "2026-10-13T10:01:00.000Z";
 
-/** An earlier attempt of the same step; its task is `task-earlier`. */
 const EARLIER_RUN: ReviewStepRun = {
     taskId: "task-earlier",
     startedOn: "2026-10-13T09:00:00.000Z",
@@ -59,7 +57,6 @@ const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REVIEWER.id]: WB_READER
 };
 
-/** Stores the review with the given task ids on its steps and the given earlier runs. */
 const withTasks = async (
     context: CmsContext,
     review: ReviewData,
@@ -70,11 +67,6 @@ const withTasks = async (
     return expectOk(await context.container.resolve(ReviewRepository).update({ ...review, steps }));
 };
 
-/**
- * Admin stores the pages workflow and REQUESTER asks for three reviews, each with a failed
- * automation step: "Page A" (root; current task `task-old` after the earlier run `task-earlier`),
- * "Locked" in "folder-locked" and "Page B" (current task `task-bob`).
- */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],

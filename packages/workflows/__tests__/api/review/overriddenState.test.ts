@@ -9,10 +9,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
-/**
- * Overridden review: the interrupted step "legal" is owned by `otherReviewer` and kept current;
- * the viewer `reviewer` (member of REVIEW_TEAM_ID) owned the second step in the past.
- */
 const overridden = createListedReview({
     id: "review-overridden",
     minute: 1,

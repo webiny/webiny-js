@@ -246,7 +246,6 @@ describe("CMS delete with a review in progress (D134)", () => {
         const context = await createTestContext();
         const model = await getAuthorModel(context);
         const first = await createAuthorEntry(context, { name: "Ann" });
-        // OpenSearch deleteMultiple needs a published record; created as published by a force publisher.
         const latest = expectOk(
             await context.container
                 .resolve(CreateEntryRevisionFromUseCase)
@@ -278,7 +277,6 @@ describe("CMS delete with a review in progress (D134)", () => {
             ]
         });
         const model = await getAuthorModel(writer);
-        // OpenSearch deleteMultiple needs a published record; created as published by a force publisher.
         const own = expectOk(
             await writer.container.resolve(CreateEntryUseCase).execute(model, {
                 values: { name: "Own" },
@@ -299,9 +297,6 @@ describe("CMS delete with a review in progress (D134)", () => {
 
 describe("CMS trash and delete on a private model (R52)", () => {
     it("neither blocks nor cleans up: the engine deletes its own review and assignment entries", async () => {
-        // The workflow, review and assignment models are private. Their entries fire the same CMS
-        // events, and the engine deletes them through `DeleteEntryUseCase`, so the handlers must
-        // skip private models or the engine would call itself.
         const context = await createTestContext({
             privateModel: true,
             withWorkflow: false,
@@ -313,7 +308,6 @@ describe("CMS trash and delete on a private model (R52)", () => {
         const revised = await createAuthorEntry(context, { name: "Revised" });
         const revision = await createSecondRevision(context, revised);
         const bulk = await createAuthorEntry(context, { name: "Bulk" });
-        // OpenSearch deleteMultiple needs the published record.
         expectOk(await context.container.resolve(PublishEntryUseCase).execute(model, bulk.id));
         engineCalls.length = 0;
 
@@ -361,7 +355,6 @@ describe("CMS review cleanup after a permanent delete (R56, R81)", () => {
             context,
             await requestEntryReview(context, second)
         );
-        // OpenSearch deleteMultiple needs the published records.
         const model = await getAuthorModel(context);
         const publish = context.container.resolve(PublishEntryUseCase);
         expectOk(await publish.execute(model, first.id));
@@ -374,7 +367,6 @@ describe("CMS review cleanup after a permanent delete (R56, R81)", () => {
                 .execute(model, { entries: [first.id, second.id] })
         );
 
-        // The block check lists the reviews of both entries once, the cleanup deletes them once.
         const reviewCalls = engineCalls.filter(call => {
             return call !== "GetBoundWorkflow" && call !== "ListWorkflows";
         });
@@ -404,7 +396,6 @@ describe("CMS review cleanup after a permanent delete (R56, R81)", () => {
                 fields: expect.objectContaining({ model: "cms.author", targetId: entry.entryId })
             }
         ]);
-        // The review is orphaned (A34).
         expect(expectOk(await getReview(context, review.id)).id).toBe(review.id);
     });
 
@@ -416,7 +407,6 @@ describe("CMS review cleanup after a permanent delete (R56, R81)", () => {
         const single = await createAuthorEntry(context, { name: "Single" });
         const revised = await createAuthorEntry(context, { name: "Revised" });
         const revision = await createSecondRevision(context, revised);
-        // OpenSearch deleteMultiple needs a published record; created as published by a force publisher.
         const bulk = expectOk(
             await context.container.resolve(CreateEntryUseCase).execute(model, {
                 values: { name: "Bulk" },

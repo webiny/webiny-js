@@ -3,7 +3,6 @@ import type { Mock } from "vitest";
 import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import type { ReviewAppGateway } from "~/admin/review/appGateway/abstractions.js";
 
-// The envelope operations of an app gateway, without `app` and `canHandle`.
 export type ReviewAppGatewayOperation = Exclude<
     keyof ReviewAppGateway.Interface,
     "app" | "canHandle"
@@ -16,11 +15,6 @@ export interface FakeReviewAppGateway extends ReviewAppGatewayMocks {
     canHandle: Mock<(namespace: string) => boolean>;
 }
 
-/*
- * A fake app gateway for the routing tests (R355): it serves `app`, claims exactly the given
- * namespaces, and every envelope operation is a bare `vi.fn()` the test answers with
- * `mockResolvedValue` or `mockRejectedValue`.
- */
 export const createFakeReviewAppGateway = (
     app: WorkflowAppKind,
     claimedNamespaces: string[]

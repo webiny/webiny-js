@@ -6,13 +6,11 @@ import { ASSIGNMENT_FORM_MESSAGES } from "../../assignmentFormMessages.js";
 import { ASSIGNMENT_STRATEGY_CARDS } from "../../assignmentStrategyCards.js";
 
 export interface RulesEmptyNoteProps {
-    // The strategy as the form holds it; null for one the editor does not know.
     strategy: string | null;
     disabled: boolean;
     onAdd(): void;
 }
 
-// The empty state of a list with no rule (design 4.2): what happens to a review instead, and the Add rule button.
 export const RulesEmptyNote = ({ strategy, disabled, onAdd }: RulesEmptyNoteProps) => {
     let text: string = ASSIGNMENT_FORM_MESSAGES.emptyRulesPool;
     if (strategy !== "none") {

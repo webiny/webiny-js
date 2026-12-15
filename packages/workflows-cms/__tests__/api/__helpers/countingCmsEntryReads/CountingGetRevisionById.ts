@@ -15,7 +15,6 @@ class CountingGetRevisionById implements GetRevisionByIdUseCase.Interface {
     }
 }
 
-/** Counts every `GetRevisionByIdUseCase` call into `cmsEntryReads`. */
 export const countGetRevisionByIdReads = (container: Container): void => {
     container.registerDecorator(
         GetRevisionByIdUseCase.createDecorator({

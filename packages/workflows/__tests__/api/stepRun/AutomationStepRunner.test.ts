@@ -43,7 +43,6 @@ const setup = async (params: SetupParams = {}) => {
     }
     const bypass = context.container.resolve(WorkflowBypassService);
 
-    /** Run parameters for the one automation step, with the stored config replaced by `config`. */
     const buildParams = (
         config: Record<string, unknown>,
         overrides: Partial<StepRunner.Params> = {}

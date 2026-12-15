@@ -18,7 +18,6 @@ const decision = (actor: Actor, comment: string | null = null, stepId = "legal")
     return { stepId, actor, actorTeamIds: [REVIEW_TEAM_ID], comment, now: LATER };
 };
 
-/** Approves both steps as `reviewer`; facts are cleared. */
 const approveAll = (review: Review): void => {
     expectOk(review.approve(decision(reviewer)));
     expectOk(review.reach({ resolution: poolResolution(), actor: reviewer, now: LATER }));
@@ -91,7 +90,6 @@ describe("Review.override", () => {
         expect(data.state).toBe("overridden");
         expect(data.currentStepId).toBe("legal");
         expect(data.currentStepState).toBe("overridden");
-        // The rejected step keeps its finish time.
         expect(data.steps[0].finishedOn).toBe(LATER);
     });
 

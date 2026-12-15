@@ -3,10 +3,6 @@ import type { Actor, ReviewData } from "~/api/domain/review/types.js";
 import type { PoolGroupRecipient, PoolRecipientGroup } from "./types.js";
 
 export class NotificationRecipients {
-    // Who gets the silent `workflows.reviewChanged` message: the requester and the current owner
-    // when that is a user, each once, minus the actor when the actor is a user. The actor's own
-    // tab refreshes through its own action. No pool lookup. An empty or missing id is never a
-    // recipient.
     static forReviewChange(review: ReviewData, actor: Actor): string[] {
         const ids: string[] = [];
         for (const id of [review.createdBy.id, review.currentOwnerId]) {
@@ -20,9 +16,6 @@ export class NotificationRecipients {
         return remaining.map(item => item.id);
     }
 
-    // Groups pool recipients by their team set, so every group gets one message naming its teams.
-    // The set is compared without regard to order; groups keep the order in which their first
-    // recipient appears, and recipients keep their own order.
     static groupPool<T extends PoolGroupRecipient>(recipients: T[]): PoolRecipientGroup<T>[] {
         const groups = new Map<string, PoolRecipientGroup<T>>();
         for (const recipient of recipients) {

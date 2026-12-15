@@ -10,11 +10,8 @@ import { TEST_TEAMS } from "./testContext.js";
 import { FakeGetFlp } from "./FakeGetFlp.js";
 
 export interface GraphQLClientParams {
-    /** `undefined` → the default admin (`*`); `null` → anonymous. */
     identity?: IdentityData | null;
-    /** Defaults to `*`. */
     permissions?: SecurityPermission[];
-    /** Permissions of other users, for routing and candidate read checks. */
     permissionsByIdentity?: Record<string, SecurityPermission[]>;
     testProjectLicense?: DecryptedWcpProjectLicense;
     legacyPlugins?: unknown[];
@@ -34,11 +31,6 @@ export type GraphQLClient = (
     variables?: Record<string, unknown>
 ) => Promise<GraphQLResponseBody>;
 
-/**
- * Sends `/graphql` requests as one identity, with the fixed teams and the fake FLP (A28), like
- * `createUserContext`. Data persists across handlers within one test (A32): set up through a
- * context, then call GraphQL as another user.
- */
 export const createGraphQLClient = (params: GraphQLClientParams = {}): GraphQLClient => {
     const { invoke } = createContextHandler({
         identity: params.identity,

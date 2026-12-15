@@ -130,7 +130,6 @@ describe("workflowsStepRun task definition (R142)", () => {
             isPrivate: true,
             maxIterations: 10000
         });
-        // No self cleanup and no database logs: the task stays until its review is deleted.
         expect(definitions[0].selfCleanup).toBeUndefined();
         expect(definitions[0].databaseLogs).toBeUndefined();
         expect(definitions[0].description).toEqual(expect.any(String));
@@ -178,7 +177,6 @@ describe.each(HOOKS)(
                 owner: automationActor,
                 taskId: "task-1"
             });
-            // Only `onError` logs: the task's own error is logged, never stored (R146).
             expect(loggedErrors).toHaveLength(logged);
         });
 
@@ -275,7 +273,6 @@ describe.each(HOOKS)(
 
             await expect(call(hook, createTask({ errorMessage }))).resolves.toBeUndefined();
 
-            // The failed save, plus the task error that `onError` logs first.
             expect(loggedErrors).toHaveLength(logged + 1);
             expect((await read()).steps[0].state).toBe("inReview");
         });

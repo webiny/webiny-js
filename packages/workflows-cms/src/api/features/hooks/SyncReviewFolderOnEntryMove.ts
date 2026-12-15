@@ -6,17 +6,6 @@ import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsFolderType } from "~/shared/CmsFolderType.js";
 
-/**
- * Writes the entry's new folder into its active reviews after a move, so the review lists filter
- * them by the folder the entry is in now. Public CMS models only (`cms.*`, folder type
- * `cms:<modelId>`), bound or not: reviews outlive an unbind. Website Builder pages move through
- * this use case too, but their adapter syncs them on its own page event with the page folder type.
- * The page model is private and has its lifecycle events off, so no CMS events fire for pages: the
- * CMS handlers handle `cms.*` models only.
- * Bulk move moves one entry at a time through the move use case, so it is covered too. A failure (a
- * failed result or a throw) is logged, not thrown: the entry is already moved, and a throw would
- * make the use case report a failed move (R81).
- */
 class SyncReviewFolderOnEntryMoveImpl implements EntryAfterMoveEventHandler.Interface {
     public constructor(
         private syncTargetFolder: SyncTargetFolderUseCase.Interface,

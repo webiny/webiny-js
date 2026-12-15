@@ -10,7 +10,6 @@ export interface RemoveExclusionDialogHostProps {
     userId: string;
 }
 
-// One transient presenter per mounted Remove dialog; the page is its source (R318).
 export const RemoveExclusionDialogHost = ({ source, userId }: RemoveExclusionDialogHostProps) => {
     const { presenter } = useFeature(RemoveExclusionDialogPresenterFeature);
 

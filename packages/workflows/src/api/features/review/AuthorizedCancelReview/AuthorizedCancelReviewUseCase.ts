@@ -21,7 +21,6 @@ class AuthorizedCancelReviewUseCaseImpl implements UseCase.Interface {
         }
 
         const { review, viewer } = authorized.value;
-        // Permission only: the review's state is the engine's to report (1b R41).
         if (!ReviewViewerPolicy.for(viewer).canCancel(review)) {
             return Result.fail(
                 new WorkflowsNotAuthorizedError({

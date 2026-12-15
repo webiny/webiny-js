@@ -27,7 +27,6 @@ class AuthorizedGetReviewUseCaseImpl implements UseCase.Interface {
         }
         const visible = AssignmentRecords.redact(records.value, viewer.permissions);
 
-        // The guard has proven read access to the target, so the viewer flags apply as they are.
         return Result.ok({
             review: AssignmentRecords.attach(review, visible),
             flags: ReviewViewerPolicy.for(viewer).flagsFor(review, viewer.teamIds)

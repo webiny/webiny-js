@@ -25,7 +25,6 @@ import { GetBoundWorkflowUseCase } from "~/admin/review/useCases/getBoundWorkflo
 import { ListStepCandidatesUseCase } from "~/admin/review/useCases/listStepCandidates/abstractions.js";
 import { RequestReviewUseCase } from "~/admin/review/useCases/requestReview/abstractions.js";
 
-// One fake per use case the request presenter injects (R355).
 const createUseCaseFakes = () => {
     const workflow = createWorkflow({
         steps: [

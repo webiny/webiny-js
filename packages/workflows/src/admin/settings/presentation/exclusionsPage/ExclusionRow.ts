@@ -9,11 +9,6 @@ import { UserNames } from "~/admin/settings/presentation/userNames/UserNames.js"
 export class ExclusionRow {
     private static readonly NO_REASON = "No reason given";
 
-    /*
-     * One table row (R323): the shared user part, the reason or
-     * `No reason given`, the until label and hover in the viewer's zone, the status at `now`, and the
-     * accessible names of the row actions.
-     */
     static toVm(
         exclusion: WorkflowExclusion,
         name: SettingsUserName,

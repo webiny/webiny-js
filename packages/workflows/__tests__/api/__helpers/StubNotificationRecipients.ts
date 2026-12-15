@@ -2,14 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { WorkflowPersistenceError } from "~/api/domain/workflow/errors.js";
 import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/index.js";
 
-/** The text a failing pool lookup carries; a handler must never log it (R196). */
 export const POOL_FAILURE_SECRET = "SECRET-POOL-4711";
 
-/**
- * Answers `listPool` with a fixed list, a failure whose message holds a secret, or a throw, and
- * records how it was called. `listUsers` is not used by the handlers. Register with
- * `container.registerInstance(NotificationRecipientService, stub)`.
- */
 export class StubNotificationRecipients implements NotificationRecipientService.Interface {
     public pool: NotificationRecipientService.PoolRecipient[] = [];
     public mode: "ok" | "fail" | "throw" = "ok";

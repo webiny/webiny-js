@@ -16,10 +16,6 @@ export interface IListReviewStepCandidatesErrors {
 
 type UseCaseError = IListReviewStepCandidatesErrors[keyof IListReviewStepCandidatesErrors];
 
-/*
- * The people a step of an existing review may be reassigned to. A failure is the failed `Result`:
- * the API's error as a `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IListReviewStepCandidatesUseCase {
     execute(
         params: ListReviewStepCandidatesUseCaseParams

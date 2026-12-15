@@ -10,7 +10,6 @@ export interface TriggeredTask {
     definition: string;
     name: string | undefined;
     input: TaskService.TaskInput | undefined;
-    /** The identity in force when `trigger` was called (R149). */
     identityId: string;
     identityType: string;
 }
@@ -20,9 +19,7 @@ export interface AbortedTask {
     message: string | undefined;
 }
 
-/** Every `trigger` call, in order. Clear it with `resetFakeTasks()` in `beforeEach`. */
 export const triggeredTasks: TriggeredTask[] = [];
-/** Every `abort` call, in order. */
 export const abortedTasks: AbortedTask[] = [];
 
 let nextTaskNumber = 1;
@@ -35,9 +32,6 @@ export const resetFakeTasks = (): void => {
 
 const NOW = "2026-10-09T10:00:00.000Z";
 
-// `TaskService.trigger` and `abort` are generic over the task input and output; the fake returns a
-// plain task, so the Results are cast with `as never` (a test helper, never production code).
-/** Ignores the real (mock) task service it decorates and records the calls instead. */
 class FakeTaskServiceDecorator implements TaskService.Interface {
     public constructor(
         private identityContext: IdentityContext.Interface,
@@ -92,12 +86,7 @@ class FakeTaskServiceDecorator implements TaskService.Interface {
     }
 }
 
-/**
- * Replaces the WB context's task service for the test (`legacyPlugins`). The WB handler registers
- * a mock task service instance that wins over a plain registration, so the fake decorates it.
- */
 export const registerFakeTaskService = (container: Container) => {
-    // The review notifications task is not under test here, so its trigger records no extra task.
     container.registerInstance(
         ReviewNotificationTaskTrigger,
         new NoopReviewNotificationTaskTrigger()

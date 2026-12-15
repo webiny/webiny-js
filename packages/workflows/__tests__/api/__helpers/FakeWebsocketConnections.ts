@@ -5,18 +5,9 @@ import { FakeWebsocketFailure } from "./FakeWebsocketFailure.js";
 
 export type WebsocketFakeMode = "ok" | "fail" | "throw";
 
-/**
- * `WebsocketsListConnectionsUseCase` over a fixed set of connections, listed per identity like the
- * real one (no identity: every connection, the way `where: { identityId: "" }` would behave, so a
- * test can prove the notifier never asks). Records every call. `mode` makes the calls fail or
- * throw (all of them, or only the ones for `onlyFor`); `holdMs` keeps a call in flight so a test
- * can measure concurrency. Register with
- * `container.registerInstance(WebsocketsListConnectionsUseCase, fake)`.
- */
 export class FakeWebsocketConnections implements WebsocketsListConnectionsUseCase.Interface {
     public readonly calls: WebsocketsListConnectionsUseCase.Params[] = [];
     public mode: WebsocketFakeMode = "ok";
-    /** When set, `mode` applies only to the listing of this identity id. */
     public onlyFor: string | null = null;
     public failureMessage = "The connection list failed.";
     public holdMs = 0;
@@ -24,7 +15,6 @@ export class FakeWebsocketConnections implements WebsocketsListConnectionsUseCas
     public maxInFlight = 0;
     private readonly rows = new Map<string, WebsocketsListConnectionsUseCase.RegistryData[]>();
 
-    /** Adds one live connection of `identityId` in `tenant`. */
     public connect(
         identityId: string,
         tenant: string,

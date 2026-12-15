@@ -21,15 +21,6 @@ interface BoundWorkflows {
     byModel: Map<string, Workflow>;
 }
 
-/*
- * Keeps the bound workflows (namespace to workflow) for the request: one paged list of every
- * workflow builds the map, and every binding lookup reads it. `create`, `update` and `delete`
- * clear it. A map older than 5 seconds is read again, so a long task container sees a new binding
- * within seconds. The workflow model is private, so the list does not vary by identity and one map
- * serves every identity in the request. Each tenant scope is its own container, so each tenant
- * gets its own instance. The returned workflows are shared for the request; callers must not
- * mutate them.
- */
 class WorkflowRepositoryImpl implements Abstraction.Interface {
     private bound: BoundWorkflows | null = null;
 
@@ -62,7 +53,6 @@ class WorkflowRepositoryImpl implements Abstraction.Interface {
     async list(
         params: Abstraction.ListParams
     ): Promise<Result<Abstraction.ListResult, WorkflowPersistenceError>> {
-        // An empty `In` list throws on OpenSearch (DDB returns nothing): answer without querying.
         if (params.where?.models_in && params.where.models_in.length === 0) {
             return Result.ok({
                 items: [],

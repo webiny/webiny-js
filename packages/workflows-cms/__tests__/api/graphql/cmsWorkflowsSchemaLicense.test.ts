@@ -3,7 +3,7 @@ import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.j
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
 import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
 
-const ROOT_FIELDS = /* GraphQL */ `
+const ROOT_FIELDS = `
     {
         query: __type(name: "CmsQuery") {
             fields {

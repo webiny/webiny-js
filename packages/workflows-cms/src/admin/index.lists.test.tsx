@@ -114,7 +114,6 @@ function mountRoot(isEnabled: boolean): Container {
     container.registerInstance(FeatureFlagsService, flagsService);
     container.register(ContentEntriesCacheProvider).inSingletonScope();
     container.register(BaseRowMapper);
-    // The workflows engine registers the shared handler once, outside the app.
     container.register(ReviewCacheSyncHandler);
 
     render(
@@ -123,7 +122,6 @@ function mountRoot(isEnabled: boolean): Container {
                 <DiContainerProvider container={container}>
                     <ModelContext.Provider value={MODEL}>
                         <CmsWorkflows />
-                        {/* The editor config needs one property so the flag-off mount collects its config. */}
                         <ContentEntryEditorConfig>
                             <ContentEntryEditorConfig.Width value={"1020px"} />
                         </ContentEntryEditorConfig>

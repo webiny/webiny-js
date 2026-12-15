@@ -21,7 +21,6 @@ const shortZoneName = (instant: string, timeZone: string): string => {
     return part.value;
 };
 
-// Makes `Intl.DateTimeFormat()` resolve to the given zone; the formatter is built before the spy.
 const stubResolvedZone = (timeZone: string): void => {
     const format = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC" });
     const options = format.resolvedOptions();

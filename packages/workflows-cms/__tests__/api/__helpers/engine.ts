@@ -10,10 +10,8 @@ import { CancelReviewUseCase } from "@webiny/workflows/api/features/review/Cance
 import { AUTHOR_NAMESPACE, expectOk, getAuthorModel } from "./entries.js";
 import { REQUESTER, REVIEW_TEAM, REVIEWER, toActor } from "./identities.js";
 
-/** The only step of the test workflow (`__workflows/workflow.ts`). */
 export const STEP_ID = "step-1";
 
-/** Requests a review through the engine (no wrapper checks), as `requester`. */
 export const requestEntryReview = async (
     context: CmsContext,
     entry: CmsEntry,
@@ -45,7 +43,6 @@ export const startEntryReview = async (
     );
 };
 
-/** Starts and approves the only step, so the review is `approved`. */
 export const approveEntryReview = async (
     context: CmsContext,
     review: ReviewData
@@ -62,7 +59,6 @@ export const approveEntryReview = async (
     );
 };
 
-/** Starts and rejects the only step, so the review is `rejected` (and stays active, D23). */
 export const rejectEntryReview = async (
     context: CmsContext,
     review: ReviewData
@@ -91,7 +87,6 @@ export const cancelEntryReview = async (
     );
 };
 
-/** The stored revision, read without access checks. */
 export const readEntry = async (context: CmsContext, revisionId: string): Promise<CmsEntry> => {
     const model = await getAuthorModel(context);
     return expectOk(

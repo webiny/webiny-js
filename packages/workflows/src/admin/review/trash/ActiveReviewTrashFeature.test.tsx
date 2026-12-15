@@ -40,7 +40,6 @@ import { WorkflowsAdminApp } from "~/admin/app.js";
 import { createBlockingReview } from "~/admin/review/testing/reviewFixtures.js";
 import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
 
-// The error `runResult` fails with when the warning is dismissed or a bulk run collected the refusal.
 class CancelledError extends BaseError {
     override readonly code = "Test/Cancelled" as const;
 
@@ -168,11 +167,6 @@ describe("WorkflowsAdminApp (composition root)", () => {
     });
 });
 
-/**
- * A71: a second named dialog opened while the first dialog's `execute` is still running replaces
- * the first one in the real host. verify: if rendering the real `DialogsProvider` needs another
- * provider than the ones below, add it here and name it in the commit; the assertions are the point.
- */
 describe("A71: the named-dialog host", () => {
     const FIRST_DIALOG = "test-first-dialog";
 
@@ -250,7 +244,6 @@ describe("A71: the named-dialog host", () => {
             const result = await confirmation.confirm(FIRST_DIALOG, {}, () =>
                 guard.runResult({ action, revisionId: null, cancelled })
             );
-            // The warning's outcome: the value, or `false` when it failed (dismissed).
             if (result instanceof Result) {
                 results.push(result.isOk() ? result.value : false);
                 return;

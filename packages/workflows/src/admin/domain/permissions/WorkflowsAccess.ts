@@ -14,13 +14,6 @@ export interface WorkflowsAccessData {
     locked: boolean;
 }
 
-/*
- * What the role form's Workflows group shows (R333). `editor` and `reassign` are the Custom boxes
- * ("Manage workflows", "Reassign and operate"); Full and No access carry neither. `locked` is true
- * for a `*` or other pattern entry the server matches against `workflows.*`, which the group shows
- * as Full and never changes. `forcePublish` is the Custom "Force publish" box: `null` when unticked,
- * otherwise one scope per app.
- */
 export class WorkflowsAccess implements WorkflowsAccessData {
     private static readonly OWNED_KEYS = ["name", "editor", "reassign", "forcePublish"];
 
@@ -38,16 +31,6 @@ export class WorkflowsAccess implements WorkflowsAccessData {
         this.locked = data.locked;
     }
 
-    /*
-     * Reads the Workflows access from a role's whole permission list (R333, Q60, Q68.5), the way the
-     * server and `WorkflowsPermission` read it. The server matches each stored name as a pattern
-     * against `workflows.*`, so `*` or any other pattern entry it matches (`workflows*`, `*.*`, `**`)
-     * is full access the group cannot change: it reads as Full and locked, checked before the exact
-     * name, and the group writes nothing over it. `workflows.*` reads as Full whatever other keys it
-     * carries (the legacy `editor: true`). Otherwise every `workflows` entry adds its flags, only
-     * `=== true` counting, and the level is Custom even with nothing set (QBZ-77). A value that is not
-     * an array reads as No access.
-     */
     public static fromPermissions(value: Permission[]): WorkflowsAccess {
         if (!Array.isArray(value)) {
             return new WorkflowsAccess({
@@ -59,7 +42,6 @@ export class WorkflowsAccess implements WorkflowsAccessData {
             });
         }
 
-        // `minimatch` throws on a pattern that is not a string, so an entry without a name is skipped.
         const lockedAccess = value.some(entry => {
             if (typeof entry.name !== "string" || entry.name === WORKFLOWS_FULL_ACCESS_PERMISSION) {
                 return false;
@@ -101,7 +83,6 @@ export class WorkflowsAccess implements WorkflowsAccessData {
         const editor = entries.some(entry => entry.editor === true);
         const reassign = entries.some(entry => entry.reassign === true);
 
-        // Ticked when any entry carries a `forcePublish` list; every entry's scopes add up.
         let forcePublish: WorkflowsForcePublishScopeData[] | null = null;
         for (const entry of entries) {
             if (Array.isArray(entry.forcePublish)) {
@@ -118,11 +99,6 @@ export class WorkflowsAccess implements WorkflowsAccessData {
         });
     }
 
-    /*
-     * The access after the admin picks another level (R333). Custom starts with only Manage workflows
-     * ticked, from No access and from Full alike (the design); Full and No access
-     * carry no flags or force publish scopes. The same level, or a locked access (`*`), comes back unchanged.
-     */
     public withLevel(level: WorkflowsAccessLevel): WorkflowsAccess {
         if (this.locked || this.level === level) {
             return this;
@@ -151,16 +127,6 @@ export class WorkflowsAccess implements WorkflowsAccessData {
         return new WorkflowsAccess({ ...this, ...patch });
     }
 
-    /*
-     * Writes the Workflows access into a role's permission list (R333, Q60). The group owns only the
-     * `workflows` and `workflows.*` entries: they are removed, every other entry (also `*`) stays in
-     * order, and the new entry is appended. Full is exactly `{ name: "workflows.*" }`. Custom is one
-     * `workflows` entry that keeps every other key of the first existing `workflows` entry and carries
-     * `editor: true` / `reassign: true` only for ticked boxes and `forcePublish` only when ticked, so Custom with nothing ticked is
-     * `{ name: "workflows" }` and reads back as Custom (QBZ-77). A locked access (`*` or another
-     * pattern entry the server matches) writes nothing. A value that is not an array starts from an
-     * empty list. The input is never mutated.
-     */
     public writeTo(value: Permission[]): Permission[] {
         const current: Permission[] = [];
         if (Array.isArray(value)) {
@@ -205,10 +171,6 @@ export class WorkflowsAccess implements WorkflowsAccessData {
         return result;
     }
 
-    /*
-     * The note under the level control (R333, QBZ-77): one per level, two for Custom (nothing ticked,
-     * both ticked) and none for Custom with one box ticked.
-     */
     public get note(): string | null {
         if (this.level === "none") {
             return WORKFLOWS_ACCESS_COPY.noAccessNote;

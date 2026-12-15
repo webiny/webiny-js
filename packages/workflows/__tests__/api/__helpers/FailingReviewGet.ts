@@ -4,9 +4,7 @@ import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 
 export interface ReviewGetFaults {
-    /** `fail` returns a failed Result, `throw` throws; `null` passes through. Sticky: reset per test. */
     mode: "fail" | "throw" | null;
-    /** How many times `get` was called. */
     reads: number;
 }
 

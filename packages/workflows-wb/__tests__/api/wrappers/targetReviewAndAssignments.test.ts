@@ -32,10 +32,6 @@ import {
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 import { GetWebsiteBuilderPageTargetReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageTargetReview/index.js";
 
-/**
- * Admin stores the pages workflow; REQUESTER's review of a root page with two seeded log records,
- * a locked page with a review, and a page without one.
- */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);

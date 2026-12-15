@@ -269,9 +269,7 @@ describe("ReviewRepository", () => {
             first.resolve([older]);
             const stale = await pending;
 
-            // The caller that asked before the change still gets what it asked for.
             expect(stale.value[0].id).toBe("workflow-old");
-            // The late result did not write itself back into the cache.
             const again = await repository.listWorkflows("cms.article");
             expect(again.value[0].id).toBe("workflow-new");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);

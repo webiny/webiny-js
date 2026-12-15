@@ -3,7 +3,6 @@ import type { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import { WorkflowBypassService } from "~/api/features/bypass/WorkflowBypassService/index.js";
 import { StepRunStaleCheckService } from "~/api/features/stepRun/StepRunStaleCheckService/index.js";
 
-/** `WorkflowBypassService.isActive()` at every `isStale` call. Clear it per test. */
 export const staleCheckBypassStates: boolean[] = [];
 
 export const resetStaleCheckBypassStates = (): void => {

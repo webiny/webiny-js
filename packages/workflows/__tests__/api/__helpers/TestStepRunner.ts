@@ -16,7 +16,6 @@ import {
 
 export const FAKE_STEP_TYPE = "fake-runner";
 
-/** The owner of a fake step: the requester's id and name with type `ai`. */
 export const fakeActor: Actor = {
     type: "ai",
     id: requester.id,
@@ -30,11 +29,6 @@ export interface TestStepRunnerOptions {
     maxIterations?: number;
 }
 
-/**
- * A `StepRunner` for tests. Every `run` call is recorded in `runCalls`; replace `runImpl` to
- * change what it answers or does (default: approve with the comment `Looks good.`). Register it
- * with `registerTestStepRunner` in a `setup` callback of `createContextHandler`.
- */
 export class TestStepRunner implements StepRunner.Interface {
     public readonly type: string;
     public readonly singleRun: boolean;
@@ -75,13 +69,6 @@ export const registerTestStepRunner = (container: Container, runner: TestStepRun
     container.registerInstance(StepRunner, runner as StepRunner.Interface);
 };
 
-/**
- * Review "review-1" built from a ONE-step workflow (the step "automation"), so approving the step
- * finishes the review: it is `approved` and the review does not move on to a second step. The
- * step is reached with `taskId`, `inReview`, owned by `fakeActor`, with its type replaced by
- * `type`. Save it with `ReviewRepository.save`. (Do not build it on `createPendingAutomationReview`:
- * that one has a second review step "editorial", which an approve would reach.)
- */
 export const createFakeStepReview = (
     taskId: string | null = "task-1",
     type: string = FAKE_STEP_TYPE

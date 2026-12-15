@@ -37,18 +37,12 @@ const formatDateHint = (timeZone: string): string => {
     return `Optional. The exclusion ends at the end of that day (${timeZone}). Leave empty to keep it until you remove it.`;
 };
 
-/*
- * The Add and Edit exclusion dialog (R318, R319, R324, R325, R327): builds the whole list from the
- * page's last-loaded list with exactly one change, saves it, and hands the server's record back.
- */
 class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     private source: ExclusionsSource | null = null;
     private mode: ExclusionDialogMode = "add";
     private timeZone = "UTC";
     private userId: string | null = null;
-    // The user picked in Add, handed to the page with the saved record.
     private pickedUser: WorkflowUserSummary | null = null;
-    // The entry Edit opened, and its local date when the dialog opened.
     private original: WorkflowExclusion | null = null;
     private originalDate: string | null = null;
     private expiredAtOpen = false;
@@ -58,7 +52,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     private alert: string | null = null;
     private saving = false;
     private userSearch: WorkflowUserSearch;
-    // Every init and dispose starts a new run; a save of an older run touches nothing.
     private runToken = 0;
 
     constructor(
@@ -90,7 +83,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     get vm(): Abstraction.ViewModel {
         const now = Date.now();
         const today = ZonedDay.today(this.timeZone, now);
-        // The earliest pickable day: today in the viewer's zone, as a local midnight (R337).
         const minDate = today.midnight();
         return {
             title: this.mode === "add" ? ADD_EXCLUSION : EDIT_EXCLUSION,
@@ -127,7 +119,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         this.userSearch.search(search);
     }
 
-    // Every field is frozen while saving, so a failed save shows only what was sent (R325).
     setUser(userId: string | null): void {
         if (this.mode !== "add" || this.saving) {
             return;
@@ -138,7 +129,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
             return;
         }
         const user = this.userSearch.results.find(item => item.id === userId);
-        // A user in the list is disabled in the picker (Q64), so a pick of one is ignored.
         if (user === undefined || this.isListed(userId)) {
             return;
         }
@@ -177,7 +167,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         if (source === null || this.saving) {
             return;
         }
-        // The next submit clears the alert; editing a field does not (R325).
         this.alert = null;
         const userId = this.userId;
         if (userId === null) {
@@ -201,7 +190,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         });
         const reason = ExclusionList.normaliseReason(this.reason);
         const entry: WorkflowExclusion = { userId, reason, endsOn };
-        // The whole list from the last load plus exactly this change (R318, D106).
         const list = source.getExclusions();
         const exclusions = ExclusionList.upsert(list, entry);
         const change = this.mode;
@@ -240,7 +228,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     }
 
     cancel(): void {
-        // Cancel, close and Escape do nothing while saving (R325).
         if (this.saving) {
             return;
         }
@@ -288,7 +275,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         this.originalDate = originalDate;
         this.date = originalDate;
         const now = Date.now();
-        // The expired note belongs to an entry that had expired when the dialog opened (R324).
         this.expiredAtOpen = !ExclusionPeriod.from(entry.endsOn).isActiveAt(now);
     }
 
@@ -300,7 +286,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         return source.getExclusions().some(item => item.userId === userId);
     }
 
-    // Only a changed date can be in the past: an unchanged expired date stays allowed (QBZ-30).
     private getDateError(now: number): string | null {
         const date = this.date;
         if (date === null || date === this.originalDate) {
@@ -318,7 +303,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
             let selected: PickerOption | null = null;
             if (source !== null && this.userId !== null) {
                 const name = source.getUserName(this.userId);
-                // The locked User field shows the page's name (QBZ-91).
                 selected = UserNames.option(name, null);
             }
             return { value: this.userId, selected, options: [], locked: true, error: null };
@@ -345,7 +329,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         return { value: this.userId, selected, options, locked: false, error };
     }
 
-    // One note slot: a deleted user's note wins over the expired note (R324).
     private buildNote(): ExclusionDialogNoteVm | null {
         const source = this.source;
         if (this.mode !== "edit" || source === null || this.userId === null) {
@@ -372,7 +355,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     }
 
     private applyFailure(error: UpdateWorkflowSettingsUseCase.Error): void {
-        // The dialog stays open with every entered value (R325, QBZ-37).
         this.saving = false;
         this.alert = SettingsSaveError.message(error);
     }

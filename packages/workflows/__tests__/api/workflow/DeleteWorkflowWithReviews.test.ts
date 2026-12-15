@@ -39,7 +39,6 @@ describe("Delete workflow with reviews", () => {
         });
         expectOk(await repository.create(toSaveData(second)));
 
-        // An approved review stays `isActive: true` but is finished, so it never blocks (D81).
         const approved = createStartedReview({
             id: "review-3",
             targetRevisionId: "article-3#0001",
@@ -95,7 +94,6 @@ describe("Delete workflow with reviews", () => {
             }
         ]);
 
-        // Finished reviews (cancelled, rejected) do not block the delete (D81).
         expectOk(first.cancel({ actor: requester, now: LATER }));
         expectOk(await repository.update(toSaveData(first)));
         expectOk(

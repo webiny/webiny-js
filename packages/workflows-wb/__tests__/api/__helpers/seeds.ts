@@ -7,11 +7,6 @@ import { TEST_AUTOMATION_ID } from "./TestAutomationDefinition.js";
 
 export const FAILED_REASON = "The automation failed.";
 
-/**
- * Stores the review with its only step failed as an automation step that ran once as `task-old`,
- * straight through the repository: what a failed run leaves behind (R140, R146). Restarting it
- * re-reaches the registered test automation as the requester.
- */
 export const seedFailedAutomationStep = async (
     context: CmsContext,
     review: ReviewData,
@@ -41,7 +36,6 @@ export const seedFailedAutomationStep = async (
     return expectOk(await context.container.resolve(ReviewRepository).update(failed));
 };
 
-/** The same review with its step `rejected`: the state the engine refuses to restart (R140). */
 export const seedRejectedStep = async (
     context: CmsContext,
     review: ReviewData

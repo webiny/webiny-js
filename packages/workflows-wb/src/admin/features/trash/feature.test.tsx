@@ -25,7 +25,6 @@ import { registerTrashUseCaseFakes } from "@webiny/workflows/admin/review/testin
 import { WebsiteBuilderWorkflows } from "~/admin/index.js";
 import { WbReviewTrashFeature } from "./feature.js";
 
-// The composition root also mounts the other WB workflow features; they are stubbed as in `src/index.test.tsx`.
 vi.mock("~/admin/Routes/index.js", () => {
     return { WebsiteBuilderWorkflowsMenu: () => null };
 });
@@ -202,7 +201,6 @@ describe("WbReviewTrashFeature", () => {
         expect(guard.runResult.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
 
-        // The bulk delete hands each failed page to the guard.
         await container
             .resolve(BulkDeletePagesByIdsUseCase)
             .execute({ ids: ["p2#0001"], permanently: false });

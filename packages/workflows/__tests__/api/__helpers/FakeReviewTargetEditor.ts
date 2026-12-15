@@ -6,28 +6,20 @@ import { ARTICLE_MODEL } from "./fixtures.js";
 
 export type FakeEditorFault = "none" | "fail" | "throw";
 
-/** One `update` call as the fake saw it. */
 export interface FakeEditorUpdateCall extends ReviewTargetEditor.UpdateParams {
-    /** `WorkflowBypassService.isActive()` when `update` was entered. */
     bypassActiveAtStart: boolean;
-    /** The same, after the fake awaited (the gate, or one tick): still inside the bypass scope. */
     bypassActiveAfterAwait: boolean;
-    /** True once the fake got past its await, so a caller that did not await `update` shows false. */
     finished: boolean;
 }
 
 export interface FakeEditorState {
-    /** What `read` answers and `update` changes. */
     content: ReviewTargetEditor.Content;
     readCalls: ReviewTargetEditor.ReadParams[];
     updateCalls: FakeEditorUpdateCall[];
     readFault: FakeEditorFault;
     updateFault: FakeEditorFault;
-    /** The message of a failed `read` or `update` (`fail`). */
     faultMessage: string;
-    /** When set, `update` waits for it before it answers (see `holdFakeEditorUpdate`). */
     gate: Promise<void> | null;
-    /** Called when `update` was entered and recorded. */
     onUpdateStarted: (() => void) | null;
 }
 
@@ -48,7 +40,6 @@ export const createFakeEditorContent = (): ReviewTargetEditor.Content => {
     };
 };
 
-/** Shared by the fake and the tests. Call `resetFakeEditor()` in `beforeEach`. */
 export const fakeEditor: FakeEditorState = {
     content: createFakeEditorContent(),
     readCalls: [],
@@ -72,13 +63,10 @@ export const resetFakeEditor = (): void => {
 };
 
 export interface HeldUpdate {
-    /** Resolves once an `update` call was entered and is waiting. */
     started: Promise<void>;
-    /** Lets the waiting `update` go on. */
     release(): void;
 }
 
-/** Holds the next `update` call in flight until `release()`, to test what happens meanwhile. */
 export const holdFakeEditorUpdate = (): HeldUpdate => {
     let release: () => void = () => undefined;
     let markStarted: () => void = () => undefined;
@@ -92,7 +80,6 @@ export const holdFakeEditorUpdate = (): HeldUpdate => {
     return { started, release };
 };
 
-/** Handles "cms.article" only; serves and changes `fakeEditor.content`. */
 class FakeReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
     public constructor(private bypass: WorkflowBypassService.Interface) {}
 
@@ -110,7 +97,6 @@ class FakeReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
         if (fakeEditor.readFault === "fail") {
             return Result.fail(new ReviewTargetEditorError(fakeEditor.faultMessage));
         }
-        // A fresh copy, as the real editor reads: a later update never changes an earlier read.
         return Result.ok(structuredClone(fakeEditor.content));
     }
 
@@ -135,7 +121,6 @@ class FakeReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
         if (fakeEditor.updateFault === "fail") {
             return Result.fail(new ReviewTargetEditorError(fakeEditor.faultMessage));
         }
-        // Atomic: check every path first, then apply.
         const paths = Object.keys(params.values);
         for (const path of paths) {
             const field = fakeEditor.content.fields.find(item => item.path === path);

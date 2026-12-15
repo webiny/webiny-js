@@ -4,12 +4,6 @@ import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/revie
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
-/**
- * Deletes the reviews of entries deleted by `deleteMultiple` (spec 9.3, R56), which publishes no
- * per-entry delete event. The event lists exactly the entries that were deleted (permanently),
- * so their reviews are deleted with one call (Q79). Failures, failed results and throws alike,
- * are logged, never thrown (R81).
- */
 class DeleteReviewsOnEntriesDeleteMultipleImpl
     implements EntryAfterDeleteMultipleEventHandler.Interface
 {

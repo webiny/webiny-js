@@ -47,10 +47,6 @@ class ApprovedReviewPublishRuleImpl implements Abstraction.Interface {
             return Result.ok();
         }
 
-        // Force publish: immediate publish paths only (never scheduling, never a scheduled run, never a workflow step runner),
-        // only inside a marker scope so the after-publish handlers see the marker, only with
-        // authorization on (without it every identity reads as full access, as in background
-        // tasks), and only for admin users and API keys; other identity types never qualify.
         const identity = this.identityContext.getIdentity();
         const mayForcePublish =
             params.allowForcePublish === true &&

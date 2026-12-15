@@ -22,25 +22,17 @@ import type { ReviewWidgetTab } from "./abstractions.js";
 import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
-/*
- * One dashboard widget over the reviews of every app (D1): one list call across apps, rows bound
- * by the app that claims their namespace, live updates from every namespace.
- */
 class ReviewWidgetPresenterImpl implements Abstraction.Interface {
     private _kind: ReviewWidgetKind = "forMe";
     private _tab: ReviewWidgetTab = "assignedToMe";
     private _status: ReviewWidgetStatus = "loading";
     private _rows: ReviewListRow[] = [];
-    // Between `init` and `dispose`.
     private active = false;
     private readonly rowProvider: CombinedReviewRowProvider;
     private unsubscribe: (() => void) | null = null;
-    // A generation: every load, tab switch and dispose starts a new one, and a response of an
-    // older generation is ignored. An in-flight refresh only counts for the generation it started in.
     private loadToken = 0;
     private refreshingToken: number | null = null;
     private refreshQueued = false;
-    // A live signal that arrived while a load was in flight; consumed once the page applies.
     private signalDuringLoad = false;
 
     constructor(
@@ -156,7 +148,6 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // "Try again" on a failed widget: a reload with the skeleton.
         if (this._status === "failed") {
             const reloadToken = this.beginLoad();
             const result = await this.listReviewsAcrossAppsUseCase.execute({
@@ -198,12 +189,10 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             limit: REVIEW_WIDGET_PAGE_SIZE,
             after: null
         });
-        // A failed background refresh keeps the rows on screen; the next signal tries again.
         if (result.isOk() && token === this.loadToken) {
             this.applyPage(result.value);
         }
 
-        // A newer generation (tab switch, reload, dispose) owns the flags now.
         if (token !== this.loadToken) {
             return;
         }
@@ -230,7 +219,6 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         this._rows = [];
     }
 
-    // Starts a new generation and shows the skeleton.
     private beginLoad(): number {
         this.loadToken += 1;
         this.refreshQueued = false;
@@ -244,7 +232,6 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         this._rows = listed.items.map(item => ReviewListRows.fromReview(item));
         this._status = "ready";
 
-        // A signal that arrived during the load is answered by one refresh now that the rows exist.
         if (this.signalDuringLoad) {
             this.signalDuringLoad = false;
             void this.refresh();
@@ -264,7 +251,6 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         return this._tab;
     }
 
-    // For me to review lists the work in review; My requests every request, finished or not.
     private getState(): ReviewListState {
         if (this._kind === "myRequests") {
             return "all";
@@ -282,7 +268,6 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
     private toRowVm(row: ReviewListRow, now: Date): ReviewWidgetRowVm {
         const resolved = ReviewListRowView.binding(this.rowProvider, row);
 
-        // The content type the review was requested for, else the app's label for it.
         let contentType = row.contentTypeName;
         if (!contentType) {
             contentType = resolved.contentTypeLabel || null;

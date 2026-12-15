@@ -86,7 +86,6 @@ interface ListUsersArgs extends ListSearchArgs {
     teamIds?: string[] | null;
 }
 
-/** GraphQL sends `null` for omitted optional input fields; the engine types use absent keys. */
 const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettingsInput => {
     return {
         ...(input.exclusions
@@ -103,12 +102,7 @@ const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettingsInput => 
     };
 };
 
-/**
- * The shared types every workflows schema reuses (R100). The CMS and Website Builder factories
- * reference them by name and add only their envelopes and root fields; all factories build into
- * one `/graphql` type document, so the order of registration does not matter.
- */
-const SHARED_TYPE_DEFS = /* GraphQL */ `
+const SHARED_TYPE_DEFS = `
     type WorkflowsError {
         code: String
         message: String
@@ -133,29 +127,29 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         identityType: String
     }
 
-    "A user as the workflows screens see one (D104): no email, roles or teams."
+    "A user as the workflows screens see one: no email, roles or teams."
     type WorkflowsUser {
         id: ID!
         displayName: String!
     }
 
-    "A team as the review screens name one (R208): id and name only."
+    "A team as the review screens name one: id and name only."
     type WorkflowsTeam {
         id: ID!
         name: String!
     }
 
-    "A member of a step's teams (R120). excludedReason is null unless the viewer has editor or reassign (D97)."
+    "A member of a step's teams. excludedReason is null unless the viewer has editor or reassign."
     type WorkflowsStepCandidate {
         id: ID!
         displayName: String!
         excluded: Boolean!
         excludedReason: String
-        "The names of the member's teams among the step's teams, in the step's order (R208)."
+        "The names of the member's teams among the step's teams, in the step's order."
         teams: [String!]!
     }
 
-    "notEvaluated is a rule after the deciding one (R289)."
+    "notEvaluated is a rule after the deciding one."
     enum WorkflowsRoutingTraceOutcome {
         matched
         notMatched
@@ -163,7 +157,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         notEvaluated
     }
 
-    "A rule condition the editor can name when a rule does not match (R289)."
+    "A rule condition the editor can name when a rule does not match."
     enum WorkflowsRoutingCondition {
         requesterUser
         requesterTeam
@@ -174,25 +168,25 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         ruleId: String!
         outcome: WorkflowsRoutingTraceOutcome!
         reason: String
-        "The conditions that failed; empty unless the rule did not match (R289)."
+        "The conditions that failed; empty unless the rule did not match."
         failedConditions: [WorkflowsRoutingCondition!]!
     }
 
-    "A person routing skipped (R129, D118). displayName is null for a user outside the step's teams."
+    "A person routing skipped. displayName is null for a user outside the step's teams."
     type WorkflowsRoutingSkip {
         userId: ID!
         displayName: String
         reason: String!
     }
 
-    "What routing would do with an unsaved step config (R121, D45, D118). No load numbers (D104)."
+    "What routing would do with an unsaved step config. No load numbers."
     type WorkflowsRoutingInspection {
         owner: WorkflowsUser
         source: String!
         ruleId: String
         "The step's configured strategy."
         strategy: String!
-        "Every rule, in order (R289)."
+        "Every rule, in order."
         trace: [WorkflowsRoutingTraceEntry!]!
         skipped: [WorkflowsRoutingSkip!]!
         "The team a matched team-target rule narrowed the candidates to; null otherwise."
@@ -288,11 +282,11 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         id: ID!
         kind: WorkflowsAssignmentKind!
         userId: String
-        "The display name of the user (R251), read with the entries. Null when the entry has no user, the user no longer exists or the names could not be read."
+        "The display name of the user, read with the entries. Null when the entry has no user, the user no longer exists or the names could not be read."
         userDisplayName: String
         assignedOn: DateTime!
         source: String!
-        "The rule that decided or was skipped (R109)."
+        "The rule that decided or was skipped."
         ruleId: String
         by: WorkflowsActor
         reason: String
@@ -308,7 +302,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         reason: String
     }
 
-    "The background task of one step attempt as workflows shows it (R257): never the task's input, output or logs."
+    "The background task of one step attempt as workflows shows it: never the task's input, output or logs."
     type WorkflowsStepRunInfo {
         taskId: ID!
         "pending, running, done, failed or aborted."
@@ -319,7 +313,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         iterations: Int!
         "approved, rejected or failed; null while the attempt runs."
         outcome: String
-        "The fixed failure text of a failed attempt (R146); null otherwise."
+        "The fixed failure text of a failed attempt; null otherwise."
         reason: String
     }
 
@@ -346,20 +340,20 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         comment: String
         pickedUserId: String
         candidateTeamIds: [String!]!
-        "The candidate teams by name (R208). A team that no longer exists is left out; an empty list when the names could not be read."
+        "The candidate teams by name. A team that no longer exists is left out; an empty list when the names could not be read."
         candidateTeams: [WorkflowsTeam!]!
         assignmentSource: String
         assignment: WorkflowsReviewStepAssignment
         reachedOn: DateTime
         startedOn: DateTime
         finishedOn: DateTime
-        "The current attempt's background task id (D57); null on a review step and before an automation starts."
+        "The current attempt's background task id; null on a review step and before an automation starts."
         taskId: String
-        "Earlier attempts of the step, oldest first (D82)."
+        "Earlier attempts of the step, oldest first."
         runs: [WorkflowsStepRun!]!
-        "The findings of an AI decision (R171); empty for every other step."
+        "The findings of an AI decision; empty for every other step."
         issues: [WorkflowsAiIssue!]!
-        "Assignment-log entries of this step, newest first (D127). Only on a single review read; skip entries need editor or reassign (D89)."
+        "Assignment-log entries of this step, newest first. Only on a single review read; skip entries need editor or reassign."
         assignments: [WorkflowsAssignmentEntry!]
     }
 
@@ -406,7 +400,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         steps: [WorkflowsReviewStep!]!
         "The requester."
         createdBy: WorkflowsActor!
-        "Who cancelled the review (R252). Null unless the review is cancelled, and for reviews cancelled before this was recorded."
+        "Who cancelled the review. Null unless the review is cancelled, and for reviews cancelled before this was recorded."
         cancelledBy: WorkflowsActor
         "Who force published the target while the review was not approved. Null unless the review is overridden."
         overriddenBy: WorkflowsActor
@@ -432,7 +426,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         flags: WorkflowsViewerFlags!
     }
 
-    "A review in progress that blocks trashing or deleting its content (D115, D134): the content reference, its title and where the review stands. Nothing else of the review."
+    "A review in progress that blocks trashing or deleting its content: the content reference, its title and where the review stands. Nothing else of the review."
     type WorkflowsBlockingReview {
         reviewId: ID!
         "Namespace id, e.g. cms.article."
@@ -483,7 +477,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
     }
 `;
 
-const ROOT_TYPE_DEFS = /* GraphQL */ `
+const ROOT_TYPE_DEFS = `
     type WorkflowsExclusion {
         userId: String!
         reason: String
@@ -527,7 +521,7 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
     type WorkflowsAutomationDefinition {
         id: String!
         name: String!
-        "Where it may be used: '*', '<app>.*' or exact namespace ids (D35)."
+        "Where it may be used: '*', '<app>.*' or exact namespace ids."
         models: [String!]!
         "JSON schema of the settings the workflow author fills in when adding the step."
         settingsSchema: JSON
@@ -572,18 +566,18 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
-    "A user as the workflow editor lists one (R286): id, display name and the ids of the user's teams, which are empty while teams are off."
+    "A user as the workflow editor lists one: id, display name and the ids of the user's teams, which are empty while teams are off."
     type WorkflowsListedUser {
         id: ID!
         displayName: String!
         teamIds: [String!]!
-        "The user's teams by name, sorted by name (D170); a team that no longer exists is left out."
+        "The user's teams by name, sorted by name; a team that no longer exists is left out."
         teams: [WorkflowsTeam!]!
     }
 
     type WorkflowsUserListResult {
         users: [WorkflowsListedUser!]!
-        "Requested ids with no user (D117); empty for a search."
+        "Requested ids with no user; empty for a search."
         missingIds: [String!]!
     }
 
@@ -592,7 +586,7 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
-    "A team as the workflow editor lists one (R268): id, name and the number of admin users in it."
+    "A team as the workflow editor lists one: id, name and the number of admin users in it."
     type WorkflowsTeamSummary {
         id: ID!
         name: String!
@@ -635,7 +629,7 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         listAutomationDefinitions: WorkflowsAutomationDefinitionListResponse!
         listAiTools: WorkflowsAiToolListResponse!
         listNotificationTransports: WorkflowsNotificationTransportListResponse!
-        "Search by display name or email (limit 50 by default, at most 200), narrow to the members of teams with teamIds, or look up ids (D117). An ids lookup ignores search, limit and teamIds."
+        "Search by display name or email (limit 50 by default, at most 200), narrow to the members of teams with teamIds, or look up ids. An ids lookup ignores search, limit and teamIds."
         listUsers(
             search: String
             ids: [String!]
@@ -644,7 +638,7 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         ): WorkflowsUserListResponse!
         "Search by team name (limit 50 by default, at most 200), or look up at most 200 ids."
         listTeams(search: String, ids: [String!], limit: Int): WorkflowsTeamListResponse!
-        "The viewer's reviews in every app (D1), as each app's own review list would show them."
+        "The viewer's reviews in every app, as each app's own review list would show them."
         listReviewsAcrossApps(
             scope: WorkflowsReviewsAcrossAppsScope!
             where: WorkflowsReviewsAcrossAppsWhere
@@ -667,12 +661,6 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
     }
 `;
 
-/**
- * The `workflows` root on `/graphql` (R88) and the shared workflows types (R100). Registered only
- * when `advancedPublishingWorkflow` is licensed (`WorkflowsFeature` gates at register time), so no
- * per-request license guard is needed. Resolvers call only the shared configuration use cases
- * (R97, D132); the `editor` check lives there.
- */
 class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("workflows/WorkflowsSchemaFactory");
 
@@ -680,7 +668,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
         builder.addTypeDefs(SHARED_TYPE_DEFS);
         builder.addTypeDefs(ROOT_TYPE_DEFS);
 
-        // Never fails the read: a review is readable without the team names (R87, R208).
         builder.addResolver({
             path: "WorkflowsReviewStep.candidateTeams",
             dependencies: [ListReviewCandidateTeamsUseCase],
@@ -690,7 +677,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         teamIds: parent.candidateTeamIds ?? []
                     });
                     if (result.isFail()) {
-                        // The use case logged the failure.
                         return [];
                     }
                     return result.value;
@@ -698,8 +684,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        // The candidates of one list resolve in the same tick, so the loader reads their teams
-        // once per request. Names only, in the step's order; a failed lookup never fails the list.
         builder.addResolver({
             path: "WorkflowsStepCandidate.teams",
             dependencies: [ListReviewCandidateTeamsUseCase],
@@ -708,7 +692,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     const teamIds = parent.teamIds ?? [];
                     const result = await listTeams.execute({ teamIds });
                     if (result.isFail()) {
-                        // The use case logged the failure.
                         return [];
                     }
                     const names = new Map(result.value.map(team => [team.id, team.name]));
@@ -717,8 +700,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        // The listed users of one response resolve in the same tick, so the loader reads their
-        // teams once per request. Sorted by name; a failed lookup never fails the list.
         builder.addResolver({
             path: "WorkflowsListedUser.teams",
             dependencies: [ListReviewCandidateTeamsUseCase],
@@ -726,7 +707,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async ({ parent }: ListedUserTeamsResolverArgs) => {
                     const result = await listTeams.execute({ teamIds: parent.teamIds ?? [] });
                     if (result.isFail()) {
-                        // The use case logged the failure.
                         return [];
                     }
                     return [...result.value].sort((a, b) => a.name.localeCompare(b.name));
@@ -734,7 +714,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        // The registry is in memory, so the title costs no read per step.
         builder.addResolver({
             path: "WorkflowsStep.typeTitle",
             dependencies: [StepTypeRegistryService],
@@ -746,7 +725,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        // The registry is in memory, so the title costs no read per step.
         builder.addResolver({
             path: "WorkflowsReviewStep.typeTitle",
             dependencies: [StepTypeRegistryService],
@@ -758,8 +736,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        // A review step names its teams in its config; every other step type has none. The steps
-        // of one workflow resolve in the same tick, so the loader reads their teams once.
         builder.addResolver({
             path: "WorkflowsStep.candidateTeams",
             dependencies: [ListReviewCandidateTeamsUseCase],
@@ -774,7 +750,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     }
                     const result = await listTeams.execute({ teamIds: config.teams });
                     if (result.isFail()) {
-                        // The use case logged the failure.
                         return [];
                     }
                     const teams = new Map(result.value.map(team => [team.id, team]));

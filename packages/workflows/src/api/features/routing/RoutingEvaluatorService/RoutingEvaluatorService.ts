@@ -32,28 +32,20 @@ import { ReviewTargetFolderChain } from "~/api/features/review/ReviewTargetFolde
 import { RoutingStrategyService } from "~/api/features/routing/RoutingStrategyService/abstractions.js";
 import { RoutingEvaluatorService as Abstraction } from "./abstractions.js";
 
-/** What `loadMembers` lists: the step's teams, or one user in them. */
 interface RoutingMemberLoadParams {
     teamIds: string[];
-    /** List only this user (a person check); `null` lists every member of the teams. */
     userId: string | null;
     model: string;
     now: Date;
-    /**
-     * Skip the exclusions read when nobody is listed: a person check answers "not a member"
-     * before it reads the settings.
-     */
     skipExclusionsWithoutMembers: boolean;
 }
 
-/** The members of the teams, the active exclusions and the target's read adapter. */
 interface RoutingMemberLoad {
     members: AdminUser[];
     exclusions: WorkflowExclusion[];
     readAccess: ReviewTargetReadAccess.Interface | null;
 }
 
-/** The cause of a failed member load; each entry point wraps it in `RoutingDependencyError`. */
 type RoutingMemberLoadError = ListUsersUseCase.Error | GetWorkflowSettingsUseCase.Error;
 
 class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
@@ -72,17 +64,12 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         const { config } = params;
         const strategy = config.assignment.strategy;
         const rules = config.assignment.rules;
-        // Inspector mode (R289); live assignment stays lazy.
         const explain = params.explain === true;
         const skips: AssignmentDecision[] = [];
         const trace: RoutingTraceEntry[] = [];
-        // The skipped people for the inspector, with the exclusion's own reason (R129).
         const skipped: RoutingSkippedUser[] = [];
         const pickedUserId = config.assignment.allowManualPick ? params.pickedUserId : null;
 
-        // Members of the step's teams, the active exclusions and the read adapter, read once when
-        // a pick, a user target or a strategy needs them (R111). Without members no read check
-        // runs, so no adapter is needed either.
         let members: RoutingDirectoryUser[] = [];
         let exclusions: WorkflowExclusion[] = [];
         let readAccess: ReviewTargetReadAccess.Interface | null = null;
@@ -113,7 +100,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         }
         const memberIds = members.map(member => member.id);
 
-        // 1. The requester's pick (spec 6, R110).
         if (pickedUserId) {
             const member = members.find(item => item.id === pickedUserId);
             let reason: RoutingSkipReason | null = RoutingCandidates.skipReason({
@@ -157,8 +143,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                 by: null,
                 reason: pickReason
             });
-            // The inspector shows the exclusion's own reason; the record keeps the fixed one
-            // (R129, D89, D97).
             skipped.push({
                 userId: pickedUserId,
                 displayName: member?.displayName ?? null,
@@ -170,22 +154,14 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
             });
         }
 
-        // 2. Rules, in order: the first whose conditions match and whose target is valid (R110).
         let candidateTeamIds = [...config.teams];
         let ruleId: string | null = null;
-        // The index of a team rule that narrowed the candidates; the rules after it are listed as
-        // not evaluated in inspector mode (R289).
         let decidedIndex = -1;
         if (rules.length > 0) {
-            // Read lazily, on the first rule that needs them, and at most once: an earlier rule
-            // decides without these lookups.
             let requesterTeamIds: string[] | null = null;
             let folderChainIds: string[] | null = null;
-            // `null` when no app knows the model: a `modelId` condition then never matches.
             const modelId = this.modelParser.parse(params.model)?.modelId ?? null;
 
-            // The user targets of every rule that pass the checks the walk applies before the
-            // read check, checked with one adapter call (Q79); the walk looks the answers up.
             const ruleTargetUsers: RoutingDirectoryUser[] = [];
             for (const rule of rules) {
                 if (rule.target.type !== "user") {
@@ -213,9 +189,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
             }
 
             for (const [ruleIndex, rule] of rules.entries()) {
-                // The conditions that need no lookup first: a live rule that fails them reads
-                // neither the requester's teams nor the folder chain. The inspector goes on and
-                // reads them, so it can name every failed condition (R289).
                 const localFacts: RoutingRuleLocalFacts = {
                     requesterId: params.requesterId,
                     modelId,
@@ -229,8 +202,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                     continue;
                 }
                 if (rule.conditions.requesterTeamId && requesterTeamIds === null) {
-                    // Runs as the system itself; a failure or an API key requester has no teams
-                    // (R113).
                     // oxlint-disable-next-line no-await-in-loop -- runs at most once per call: the teams are kept after the first read.
                     const teams = await this.listUserTeams.execute(params.requesterId);
                     requesterTeamIds = teams.isOk() ? teams.value.map(team => team.id) : [];
@@ -253,8 +224,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                             )
                         );
                     }
-                    // The port throws when the folders cannot be read: caught here so the
-                    // failure keeps the skips gathered so far (R116).
                     try {
                         // oxlint-disable-next-line no-await-in-loop -- runs at most once per call: the folder chain is kept after the first read.
                         folderChainIds = await folderChain.listFolderChainIds({
@@ -291,9 +260,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                     continue;
                 }
                 if (rule.target.type === "team") {
-                    // A team target outside the step's teams is not valid (spec 6): the rule is
-                    // skipped and evaluation continues. Save-time validation refuses it; unsaved
-                    // config can carry it.
                     if (!config.teams.includes(rule.target.id)) {
                         trace.push({
                             ruleId: rule.id,
@@ -310,7 +276,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                         });
                         continue;
                     }
-                    // A team target narrows the candidates; the strategy picks among them (R109).
                     trace.push({ ruleId: rule.id, outcome: "matched", reason: null });
                     ruleId = rule.id;
                     candidateTeamIds = [rule.target.id];
@@ -349,8 +314,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                     reason = ROUTING_SKIP_REASONS.cannotRead;
                 }
                 const skipReason = reason ?? ROUTING_SKIP_REASONS.notMember;
-                // The editor sees the exclusion's own reason in the trace; the record keeps the
-                // fixed one (R129, D89, D97).
                 const shownReason =
                     skipReason === ROUTING_SKIP_REASONS.excluded
                         ? exclusions.find(item => item.userId === targetId)?.reason || skipReason
@@ -372,13 +335,11 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
             }
         }
 
-        // The rules after a team rule that decided were not evaluated (R289).
         if (explain && decidedIndex >= 0) {
             const notEvaluated = RoutingTrace.notEvaluated(rules, decidedIndex + 1);
             trace.push(...notEvaluated);
         }
 
-        // 3. The strategy over the candidates, then 4. the pool (R110).
         if (strategy === "none") {
             return Result.ok(
                 RoutingTrace.evaluation({
@@ -394,8 +355,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                 })
             );
         }
-        // The requester and the excluded are dropped from the candidates but recorded as skipped
-        // by assignment (P2C-6).
         const routingCandidates = RoutingCandidates.from({
             members,
             candidateTeamIds,
@@ -422,7 +381,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
             });
         }
         const candidates = routingCandidates.list();
-        // The strategy decides who is asked first (R115).
         const ordered = await this.strategies.order({
             strategy,
             candidates,
@@ -432,15 +390,11 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
             stepId: params.stepId
         });
         if (ordered.isFail()) {
-            // Keep what was decided: the narrowed teams, the rule and the skips (R116).
             return Result.fail(
                 new RoutingDependencyError(ordered.error, { candidateTeamIds, ruleId, skips })
             );
         }
-        // The inspector shows the order the strategy considers (R289).
         const strategyOrder = explain ? ordered.value : undefined;
-        // Read access is checked in strategy order in one adapter call, which stops at the first
-        // readable candidate (R111, A47). The listed members carry their teams for folder rules.
         const membersById = new Map(members.map(member => [member.id, member]));
         const orderedUsers = ordered.value.map(candidate => {
             return membersById.get(candidate.id) ?? candidate;
@@ -520,7 +474,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         const users = loaded.value.members
             .filter(user => user.id !== params.requesterId)
             .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-        // One adapter call for every member: the target and the folder are read once (R120).
         let readable: string[] = [];
         if (readAccess && users.length > 0) {
             readable = await readAccess.filterReadableUsers({
@@ -586,11 +539,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         return Result.ok({ user, skipReason: null });
     }
 
-    /**
-     * The members of the teams (or the one user), the active exclusions and the target's read
-     * adapter. Listing users needs `adminUsers.user`: a membership lookup, read as the system
-     * (D48). Only that call; read checks run as the request identity.
-     */
     private async loadMembers(
         params: RoutingMemberLoadParams
     ): Promise<Result<RoutingMemberLoad, RoutingMemberLoadError>> {
@@ -611,7 +559,6 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
             return params.teamIds.some(teamId => user.teams?.includes(teamId));
         });
 
-        // One read check per namespace; the last registered match wins, none means no access.
         const readAccess = this.readAccesses.findLast(item => item.canHandle(params.model)) ?? null;
 
         if (members.length === 0 && params.skipExclusionsWithoutMembers) {

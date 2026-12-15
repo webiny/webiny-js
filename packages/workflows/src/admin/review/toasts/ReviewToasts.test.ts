@@ -10,7 +10,6 @@ import type { FakeNotifications } from "~/admin/review/testing/createFakeNotific
 import { ReviewToasts as ReviewToastsToken } from "./abstractions.js";
 import { ReviewToasts } from "./ReviewToasts.js";
 
-// The texts per kind are pinned in `getReviewToastText.test.ts`; this file pins the wiring only.
 describe("ReviewToasts", () => {
     let notifications: FakeNotifications;
     let toasts: ReviewToastsToken.Interface;

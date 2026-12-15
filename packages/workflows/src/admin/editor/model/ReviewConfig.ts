@@ -1,6 +1,5 @@
 export interface ReviewConfigValue {
     teams: string[];
-    // The stored assignment object, carried unchanged (R270); null when the config has none.
     assignment: Record<string, unknown> | null;
 }
 

@@ -21,10 +21,6 @@ export class RoutingRuleList {
         return [...rules, rule];
     }
 
-    /*
-     * Merges the defined keys of `patch` into the rule with that id and returns a new list; the id and
-     * the other rules are unchanged. An unknown id changes nothing.
-     */
     public static update(rules: RuleValue[], ruleId: string, patch: RulePatch): RuleValue[] {
         return rules.map(rule => {
             if (rule.id !== ruleId) {
@@ -38,14 +34,8 @@ export class RoutingRuleList {
         return rules.filter(rule => rule.id !== ruleId);
     }
 
-    /*
-     * Moves the rule at `from` to position `to`. An index outside the list, or the same index, returns
-     * the same array (the buttons at the first and last card are disabled, so this is a safety net).
-     * The rules themselves are not copied, so their ids stay.
-     */
     public static move(rules: RuleValue[], from: number, to: number): RuleValue[] {
         const last = rules.length - 1;
-        // NaN and fractions are no index: nothing moves.
         if (!Number.isInteger(from) || !Number.isInteger(to)) {
             return rules;
         }
@@ -59,12 +49,6 @@ export class RoutingRuleList {
         return next;
     }
 
-    /*
-     * The issues of a rule list (R299, Q50, Q53, Q59.1). Errors (no target, a user or team target
-     * outside the reviewing teams, a deleted user or team target) block Save; warnings (a deleted
-     * requester team, a deleted folder) never do. Pure and computed from what is resolved: an
-     * unresolved reference, or a user whose teams are unknown, is never flagged.
-     */
     public static issues(rules: RuleValue[], context: RuleIssueContext): RuleIssue[] {
         const issues: RuleIssue[] = [];
         rules.forEach((rule, index) => {
@@ -74,11 +58,6 @@ export class RoutingRuleList {
         return issues;
     }
 
-    /*
-     * The stored ids of a People step's rules, in order, one entry per rule (an empty string for a rule
-     * without an id, so positions stay aligned). It never creates ids: the step card only needs the
-     * position of a rule an error names (R303). Pure.
-     */
     public static ruleIds(step: EditorStep): string[] {
         if (step.type !== REVIEW_STEP_TYPE) {
             return [];
@@ -95,11 +74,6 @@ export class RoutingRuleList {
         return ids;
     }
 
-    /*
-     * The rule list of the form field as plain data (R293): the field holds an observable array of
-     * observable rules, which becomes plain JSON before it reaches the list helpers; anything that is
-     * not a list is an empty list.
-     */
     public static read(value: unknown): RuleValue[] {
         if (!Array.isArray(value)) {
             return [];
@@ -121,7 +95,6 @@ export class RoutingRuleList {
         }
         if (patch.target !== undefined) {
             next.target = patch.target;
-            // A stored target of an unknown type is replaced the moment the admin chooses or clears one.
             const preserved = { ...rule.preserved };
             delete preserved.target;
             next.preserved = preserved;
@@ -140,7 +113,6 @@ export class RoutingRuleList {
         if (reference.state === "deleted") {
             return RoutingRuleList.USER_DELETED;
         }
-        // A user whose teams are unknown (the lookup failed) is not flagged.
         const teamIds = context.references.userTeamIds.get(target.id);
         if (teamIds === undefined) {
             return null;
@@ -163,7 +135,6 @@ export class RoutingRuleList {
         if (context.stepTeamIds.includes(target.id)) {
             return null;
         }
-        // Without a resolved name the message cannot name the team yet; the server still refuses it.
         if (reference === undefined) {
             return null;
         }
@@ -210,7 +181,6 @@ export class RoutingRuleList {
             issues.push(targetIssue);
         }
 
-        // A deleted requester user has its label only (copy gap 2): no issue.
         if (rule.requesterTeamId !== null) {
             const team = context.references.teams.get(rule.requesterTeamId);
             if (team !== undefined && team.state === "deleted") {
@@ -225,7 +195,6 @@ export class RoutingRuleList {
             }
         }
 
-        // A restricted folder has the field hint only (copy gap 1): no issue.
         if (rule.folder !== null) {
             const folder = context.references.folders.get(rule.folder.id);
             if (folder !== undefined && folder.state === "deleted") {

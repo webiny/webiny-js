@@ -11,12 +11,6 @@ import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { RequestWebsiteBuilderPageReviewUseCase as UseCase } from "./abstractions.js";
 
-/**
- * As WB's own `UpdatePageUseCase`, the entity-level page permission is checked before the page is
- * loaded, so a user without page permissions learns nothing about which pages exist (R75). A page
- * the user cannot see is reported as not found; a visible page without write access is not
- * authorized (D77).
- */
 class RequestWebsiteBuilderPageReviewUseCaseImpl implements UseCase.Interface {
     public constructor(
         private viewer: CurrentReviewViewer.Interface,

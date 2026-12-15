@@ -8,9 +8,7 @@ import type { WorkflowEditorAppAdapter } from "~/admin/editor/WorkflowEditorAppA
 import { EditorNoPermission } from "~/admin/editor/presentation/editor/components/EditorNoPermission.js";
 import { useWorkflowsPermission } from "~/admin/presentation/permissions/useWorkflowsPermission.js";
 
-const WorkflowEditorScreen = lazy(
-    () => import(/* webpackChunkName: "workflow-editor" */ "./WorkflowEditorScreen.js")
-);
+const WorkflowEditorScreen = lazy(() => import("./WorkflowEditorScreen.js"));
 
 export interface WorkflowEditorRouteProps {
     route: Route<any>;
@@ -20,12 +18,6 @@ export interface WorkflowEditorRouteProps {
     app: WorkflowEditorAppAdapter;
 }
 
-/*
- * One workflow editor route per app over the shared view (R202). The route is always registered
- * (the app packages mount it only with the flag on); without the workflows `editor` permission it
- * shows the no-access view and the editor view is not mounted, so no editor query runs (R331,
- * D162). The server keeps its own checks.
- */
 export const WorkflowEditorRoute = (props: WorkflowEditorRouteProps) => {
     const permission = useWorkflowsPermission();
 

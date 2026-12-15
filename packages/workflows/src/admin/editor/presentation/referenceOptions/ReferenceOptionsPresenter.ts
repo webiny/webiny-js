@@ -30,35 +30,28 @@ import type { UserOptionsState } from "./abstractions.js";
 
 interface SettledValues<T> {
     values: T[];
-    // At least one request failed.
     failed: boolean;
 }
 
 class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
     private context: ReferenceOptionsContext | null = null;
-    // Every team seen by id; the names of the open workflow's People steps are resolved into it.
     private teamsKnown: WorkflowTeamSummary[] = [];
-    // The name lookup of the open workflow failed.
     private teamsFailed = false;
-    // The last team search's results, and whether a search is running or failed.
     private teamResults: WorkflowTeamSummary[] = [];
     private teamsLoading = false;
     private teamSearchFailed = false;
     private lastTeamSearch = "";
     private teamsToken = 0;
     private teamSearchTimer: ReturnType<typeof setTimeout> | null = null;
-    // The users, rule teams and folders the rules reference, by id (R298).
     private references: RuleReferences = RuleReferences.empty();
     private referencesFailed = false;
     private referencesLoading = false;
     private referencesToken = 0;
-    // The app's folder list of the open model, loaded once; `folderLoad` is the in-flight or settled load.
     private folders: AppFolder[] = [];
     private foldersLoading = false;
     private foldersFailed = false;
     private foldersToken = 0;
     private folderLoad: Promise<AppFolder[] | null> | null = null;
-    // The user search of the requester pickers, and the member search of the rule target picker.
     private userResults: WorkflowUserSummary[] = [];
     private usersLoading = false;
     private usersFailed = false;
@@ -66,14 +59,12 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
     private usersToken = 0;
     private userSearchTimer: ReturnType<typeof setTimeout> | null = null;
     private memberResults: WorkflowUserSummary[] = [];
-    // The team set the member results belong to (`getMemberKey`).
     private memberKey = "";
     private membersLoading = false;
     private membersFailed = false;
     private lastMemberSearch = "";
     private membersToken = 0;
     private memberSearchTimer: ReturnType<typeof setTimeout> | null = null;
-    // Every dispose and open starts a new generation and an older response is ignored.
     private resolveToken = 0;
 
     constructor(
@@ -250,7 +241,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         void this.reloadReferences();
     }
 
-    // Loads the folder list for a workflow that has a People step; the load is shared and cached.
     loadFoldersForPeopleSteps(): void {
         const context = this.context;
         if (context === null) {
@@ -302,7 +292,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
             return this.listWorkflowTeamsUseCase.execute({ search: null, ids, limit: null });
         });
         const needsFolders = missing.folders.length > 0;
-        // A failed list load is retried only by Try again, not by every run (it would loop on edits).
         let folderList = Promise.resolve<AppFolder[] | null>(this.folders);
         if (needsFolders && !this.foldersFailed) {
             folderList = this.loadFolders();
@@ -324,7 +313,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         const unlisted = missing.folders.filter(folder => {
             return !listedFolders.some(item => item.id === folder.id);
         });
-        // Without the list nothing can be told apart, so no existence check is sent.
         let existenceAnswers: Result<boolean, unknown>[] = [];
         if (listed !== null) {
             const existenceCalls = unlisted.map(folder => {
@@ -386,7 +374,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
     async retryLookups(): Promise<void> {
         await this.resolveTeams();
         await this.reloadReferences();
-        // The banner also covers a failed team search of the drawer's picker (R284).
         if (this.teamSearchFailed) {
             await this.retryTeams();
         }
@@ -412,7 +399,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
             });
         });
 
-        // A failed lookup leaves its ids unnamed; the test itself does not fail (R301).
         const [userAnswers, teamAnswers] = await Promise.all([
             Promise.all(userCalls),
             Promise.all(teamCalls)
@@ -480,13 +466,11 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         return merged;
     }
 
-    // One key per set of teams, whatever the order of the ids (the member options are kept per set).
     private static getMemberKey(stepTeamIds: string[]): string {
         const sorted = [...stepTeamIds].sort();
         return sorted.join(",");
     }
 
-    // The values of the successful `Result`s and whether any request failed.
     private static partition<T>(results: Result<T, unknown>[]): SettledValues<T> {
         const values: T[] = [];
         let failed = false;
@@ -521,7 +505,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         if (context === null) {
             return;
         }
-        // A People step of an unavailable review row is not resolved: teams are off (R290).
         let steps = context.draft.steps;
         if (!this.options.isReviewAvailable()) {
             steps = steps.filter(step => step.type !== REVIEW_STEP_TYPE);
@@ -533,7 +516,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         }
         this.resolveToken += 1;
         const token = this.resolveToken;
-        // The server refuses more than 200 ids (R268); the rest keep the Unknown item name.
         const ids = missing.slice(0, TEAM_IDS_LIMIT);
         const result = await this.listWorkflowTeamsUseCase.execute({
             search: null,
@@ -563,7 +545,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    // The folder list of the open model, loaded once; null when it is not available or failed.
     private loadFolders(): Promise<AppFolder[] | null> {
         const context = this.context;
         if (context === null || !this.options.isReviewAvailable()) {
@@ -603,7 +584,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
     private applyFoldersFailure(): void {
         this.foldersLoading = false;
         this.foldersFailed = true;
-        // The next attempt loads the list again.
         this.folderLoad = null;
     }
 
@@ -614,7 +594,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         await this.resolveReferences();
     }
 
-    // One action for both writes: this runs after awaits, outside the action of `resolveReferences`.
     private applyResolvedReferences(params: ResolveRuleReferencesParams, failed: boolean): void {
         this.references = RuleReferences.resolve(params);
         this.referencesFailed = failed;
@@ -635,7 +614,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    // Every found user the maps hold, as the pickers' `selected` list.
     private getKnownUsers(): WorkflowUserSummary[] {
         const users: WorkflowUserSummary[] = [];
         for (const label of this.references.users.values()) {
@@ -686,7 +664,6 @@ class ReferenceOptionsPresenterImpl implements Abstraction.Interface {
         const token = this.membersToken;
         this.memberKey = ReferenceOptionsPresenterImpl.getMemberKey(stepTeamIds);
         this.membersFailed = false;
-        // No teams (or teams off, R290): nobody can be a member, so nothing is asked.
         if (stepTeamIds.length === 0 || !this.options.isReviewAvailable()) {
             this.applyMemberResults([]);
             return;

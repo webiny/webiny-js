@@ -2,7 +2,6 @@ import React from "react";
 import { Skeleton } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReviewBarFrame } from "./ReviewBarFrame.js";
-// The bar while the review status loads (QBZ-1): a tile, two lines and the loading text.
 export const ReviewBarSkeleton = () => {
     return (
         <ReviewBarFrame data-role="review-bar-skeleton" role="status" aria-busy="true">

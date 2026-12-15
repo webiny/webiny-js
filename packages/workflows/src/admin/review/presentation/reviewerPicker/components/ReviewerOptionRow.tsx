@@ -8,11 +8,6 @@ interface ReviewerOptionRowProps {
     option: ReviewerPickerOptionVm;
 }
 
-/*
- * One reviewer row as in the design Picker: the name with the muted teams line and, on the right,
- * the muted note; no avatar. The note stays inside the option, so it is part of the row's
- * accessible name.
- */
 export const ReviewerOptionRow = ({ option }: ReviewerOptionRowProps) => {
     return (
         <div className={"flex w-full items-center gap-sm"}>

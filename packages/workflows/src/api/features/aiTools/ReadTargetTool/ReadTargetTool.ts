@@ -12,12 +12,6 @@ const readTargetInputSchema = zod.object({});
 
 type ReadTargetInput = zod.infer<typeof readTargetInputSchema>;
 
-/**
- * Built-in tool (R173): the content under review, every field with `writable` (R172). It takes no
- * input: the target comes from the review snapshot in the context, never from the model (Review
- * Focus 2). Reads only; no stale check and no bypass. It holds no per-call state: the registry
- * keeps one instance per container.
- */
 class ReadTargetToolImpl implements WorkflowAiTool.Interface<ReadTargetInput> {
     public readonly name = READ_TARGET_TOOL_NAME;
     public readonly title = "Read target";
@@ -46,7 +40,6 @@ class ReadTargetToolImpl implements WorkflowAiTool.Interface<ReadTargetInput> {
             if (result.isFail()) {
                 return { ok: false, error: result.error.message };
             }
-            // Never truncate: the model must not decide on content it did not see (R175).
             if (JSON.stringify(result.value).length > AI_STEP_MAX_INPUT_CHARACTERS) {
                 return { ok: false, error: AI_STEP_CONTENT_TOO_LARGE_MESSAGE };
             }

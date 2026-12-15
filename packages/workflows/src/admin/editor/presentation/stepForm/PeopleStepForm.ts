@@ -16,24 +16,14 @@ import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import type { EditorStepPatch } from "~/admin/editor/model/EditorStepPatch.js";
 
 export interface PeopleStepFormParams {
-    /*
-     * A People step that cannot be edited (the `review` type is unavailable, teams are off, R309):
-     * every field is disabled and the form has no tabs.
-     */
     readOnly: boolean;
 }
 
 export class PeopleStepForm {
-    // The rules are `RuleValue`s, plain JSON: the field takes any list of records, and an empty list is valid (R293).
     private static readonly rulesSchema = z.array(z.record(z.string(), z.unknown()));
 
     private static readonly EDITABLE: PeopleStepFormParams = { readOnly: false };
 
-    /*
-     * The People step form (R270, R293, R302, R308): the common fields, the reviewing teams and the
-     * `assignment` object (strategy, the requester-pick toggle and the routing rules) in layout tabs
-     * `General`, `Assignment` and `Test routing`. A read-only step has the General rows and no tabs.
-     */
     public static build(
         params: PeopleStepFormParams = PeopleStepForm.EDITABLE
     ): FormModelFactory.Config {
@@ -105,11 +95,6 @@ export class PeopleStepForm {
         };
     }
 
-    /*
-     * The People step as form values: the common fields, the stored team ids (strings only) and the
-     * assignment read into typed values (R293). What the editor does not edit stays in the
-     * `preserved` records of the typed value, which `PeopleStepForm.toPatch` reads again from the step.
-     */
     public static toFormData(step: EditorStep): PeopleFormValues {
         const { teams, assignment } = ReviewConfig.read(step.config);
         const common = CommonStepForm.toFormData(step);
@@ -126,20 +111,11 @@ export class PeopleStepForm {
         };
     }
 
-    /*
-     * What Done writes for a People step: the common fields and the config `{ teams, assignment }`
-     * (R293, R295, R314, Review Focus 2). The assignment starts from the stored one read into typed
-     * values and only `strategy`, `allowManualPick` and `rules` are replaced by the form's values, so
-     * every key the editor does not edit (unknown assignment keys, the `preserved` data of a rule, an
-     * unknown strategy while none was picked) is written back as stored. A step with no assignment
-     * gets the review defaults.
-     */
     public static toPatch(step: EditorStep, values: PeopleFormValues): EditorStepPatch {
         const { assignment } = ReviewConfig.read(step.config);
         const stored = StepAssignment.read(assignment);
         const common = CommonStepForm.toPatch(step, values);
 
-        // The rules come from the form field, which holds observable data.
         const rules: RuleValue[] = toJS(values.assignment.rules);
         const edited: AssignmentValue = {
             ...stored,

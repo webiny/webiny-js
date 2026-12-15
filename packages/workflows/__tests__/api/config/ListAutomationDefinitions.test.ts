@@ -29,7 +29,6 @@ const throwing = async (): Promise<never> => {
     throw new Error("Permissions are down.");
 };
 
-/** Registers a definition with the given id, name and settings schema. */
 const registerDefinition = (
     id: string,
     name: string,
@@ -112,7 +111,6 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
 
         const rows = expectOk(await listAutomations.execute());
 
-        // `mode` has `.default("approve")`: the author may leave it out.
         expect(rows[0].settingsSchema.required ?? []).not.toContain("mode");
     });
 

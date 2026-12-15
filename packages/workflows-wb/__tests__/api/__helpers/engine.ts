@@ -19,7 +19,6 @@ import { ADMIN, REQUESTER, REVIEW_TEAM, REVIEWER, toActor } from "./identities.j
 
 export const STEP_ID = "step-1";
 
-/** The default identity of `createCmsTestHandler`, as a workflow actor (R58). */
 export const WB_ADMIN_ACTOR: Actor = toActor(ADMIN);
 
 export const createWbWorkflowValues = (): WorkflowValues => {
@@ -44,7 +43,6 @@ export const createWbWorkflowValues = (): WorkflowValues => {
     };
 };
 
-/** Stores the pages workflow through the engine (no wrapper). */
 export const storeWbWorkflow = async (context: CmsContext): Promise<Workflow> => {
     return expectOk(
         await context.container
@@ -53,7 +51,6 @@ export const storeWbWorkflow = async (context: CmsContext): Promise<Workflow> =>
     );
 };
 
-/** The pages workflow with the given routing on its only step (team "team-1"). */
 export const createWbWorkflowValuesWithAssignment = (
     assignment: ReviewStepAssignmentConfig
 ): WorkflowValues => {
@@ -66,7 +63,6 @@ export const createWbWorkflowValuesWithAssignment = (
     };
 };
 
-/** Stores the pages workflow with the given routing through the engine (no wrapper). */
 export const storeWbWorkflowWithAssignment = async (
     context: CmsContext,
     assignment: ReviewStepAssignmentConfig
@@ -151,7 +147,6 @@ export const cancelPageReview = async (
     );
 };
 
-/** The stored page revision as a CMS entry, read without access checks. */
 export const readPage = async (context: CmsContext, revisionId: string): Promise<CmsEntry> => {
     const model = await getPageModel(context);
     return expectOk(

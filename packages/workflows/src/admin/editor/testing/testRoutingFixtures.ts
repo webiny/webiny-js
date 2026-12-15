@@ -1,7 +1,6 @@
 import type { TestRoutingResultVm } from "~/admin/editor/model/testRouting/TestRoutingResultVm.js";
 import type { TestRoutingVm } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 
-// An idle Test routing tab: no requester, so the button is disabled and the hint shows.
 export const createTestRoutingVm = (overrides: Partial<TestRoutingVm> = {}): TestRoutingVm => {
     return {
         requesterId: null,
@@ -17,7 +16,6 @@ export const createTestRoutingVm = (overrides: Partial<TestRoutingVm> = {}): Tes
     };
 };
 
-// Rule 1 matched and chose a person, rule 2 was not evaluated, one person was skipped.
 export const createTestRoutingResultVm = (
     overrides: Partial<TestRoutingResultVm> = {}
 ): TestRoutingResultVm => {

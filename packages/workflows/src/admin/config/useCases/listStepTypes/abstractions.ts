@@ -11,10 +11,6 @@ export interface IListStepTypesErrors {
 
 type UseCaseError = IListStepTypesErrors[keyof IListStepTypesErrors];
 
-/*
- * Lists the step types the editor offers, in the server's order. A failure is the failed `Result`:
- * the API's error as a `DomainError` with its code and data.
- */
 export interface IListStepTypesUseCase {
     execute(): Promise<Result<EditorStepType[], UseCaseError>>;
 }

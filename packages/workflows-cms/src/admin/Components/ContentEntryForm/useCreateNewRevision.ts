@@ -10,19 +10,11 @@ import { useCmsEntryReview } from "~/admin/features/editorReview/useCmsEntryRevi
 import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
 export interface CreateNewRevision {
-    // False when the user cannot edit the entry or the model cannot publish (no revisions).
     available: boolean;
-    // True while the review status is unknown (loading or failed) on a reviewable model.
     disabled: boolean;
     create: () => Promise<void>;
 }
 
-/*
- * Starts a new revision of the entry in the editor and moves the route to it. The base "New
- * Revision" button needs `canCreateNewRevision`, which the review rules turn off for rejected,
- * approved and in-review revisions; this does not depend on it, so a new revision can always be
- * started once the review status is known.
- */
 export const useCreateNewRevision = (): CreateNewRevision => {
     const toast = useToast();
     const { setRouteParams } = useRoute();

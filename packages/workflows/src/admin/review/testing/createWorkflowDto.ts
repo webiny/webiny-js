@@ -1,6 +1,5 @@
 import type { WorkflowDto } from "~/admin/review/gateway/dto.js";
 
-// A workflow as the server lists it, bound to the given namespaces, with one manual-pick review step.
 export const createWorkflowDto = (id: string, models: string[]): WorkflowDto => {
     return {
         id,

@@ -11,7 +11,6 @@ class CountingGetWorkflow implements GetWorkflowUseCase.Interface {
     }
 }
 
-/** Records every `GetWorkflowUseCase` call in `engineCalls` as "GetWorkflow". */
 export const countGetWorkflowCalls = (container: Container): void => {
     container.registerDecorator(
         GetWorkflowUseCase.createDecorator({ decorator: CountingGetWorkflow, dependencies: [] })

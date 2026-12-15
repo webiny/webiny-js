@@ -16,7 +16,6 @@ export interface SettingsUserCellProps {
     row: SettingsUserVm;
 }
 
-// A muted value (a deleted user, a missing reason) is a description; the rest is plain text.
 export const SettingsMutedText = ({ muted, text }: SettingsMutedTextProps) => {
     if (muted) {
         return (
@@ -27,10 +26,6 @@ export const SettingsMutedText = ({ muted, text }: SettingsMutedTextProps) => {
     return <Text>{text}</Text>;
 };
 
-/*
- * The user's avatar: the initials of a found user; a deleted user is marked with the person_off
- * icon (QBZ-91); a user whose name is not known yet shows the plain person icon.
- */
 const SettingsUserAvatar = ({ row }: SettingsUserCellProps) => {
     if (row.muted) {
         return (
@@ -69,11 +64,6 @@ const SettingsUserAvatar = ({ row }: SettingsUserCellProps) => {
     );
 };
 
-/*
- * The user cell: the avatar, then the label and the sub line (the teams, or "This user no longer
- * exists" for a deleted user). An unresolved user shows the raw id as its label. The cell carries
- * the row's user id, which a row click can read.
- */
 export const SettingsUserCell = ({ row }: SettingsUserCellProps) => {
     let subLine: React.ReactNode = null;
     if (row.subLine !== null) {

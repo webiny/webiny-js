@@ -7,7 +7,6 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { MAIL_BCC_CHUNK_SIZE } from "~/api/features/notifications/shared/constants.js";
 import { NotificationTransport } from "./abstractions.js";
 
-/** Exactly one "@" with text on both sides; no whitespace, comma, semicolon or angle bracket. */
 const PLAIN_ADDRESS = /^[^@\s,;<>]+@[^@\s,;<>]+$/;
 
 const SEND_FAILURE_LOG = "Could not send a workflow notification e-mail.";
@@ -25,9 +24,6 @@ class MailNotificationTransportImpl implements NotificationTransport.Interface {
     public async send(params: NotificationTransport.SendParams): Promise<void> {
         const { users, message } = params;
 
-        // An external IdP user can have its identity id as `email`; only plain addresses get
-        // mail: exactly one "@" with text on both sides, no whitespace, comma, semicolon or angle
-        // bracket. An address used by several users is sent once.
         const seen = new Set<string>();
         const recipients = users.filter(user => {
             if (typeof user.email !== "string" || !PLAIN_ADDRESS.test(user.email)) {
@@ -44,19 +40,15 @@ class MailNotificationTransportImpl implements NotificationTransport.Interface {
         }
 
         const subject = NotificationMessages.toSingleLine(message.title);
-        // Greeting, body, details table, link button and footer; every value escaped.
         const { text, html } = NotificationMail.render(message);
 
         for (let start = 0; start < recipients.length; start += MAIL_BCC_CHUNK_SIZE) {
             const chunk = recipients.slice(start, start + MAIL_BCC_CHUNK_SIZE);
-            // Bare addresses only: no display name, so no quoting or header injection (R193).
             const bcc = chunk.map(user => user.email);
             const userIds = chunk.map(user => user.id);
             try {
                 // oxlint-disable-next-line no-await-in-loop -- one mail per BCC chunk.
                 const result = await this.sendMail.execute({ bcc, subject, text, html });
-                // An installation without mail settings is not an error: nothing is logged, and
-                // the other chunks would find no transport either.
                 if (result.isFail() && result.error instanceof NoTransportAvailableError) {
                     return;
                 }

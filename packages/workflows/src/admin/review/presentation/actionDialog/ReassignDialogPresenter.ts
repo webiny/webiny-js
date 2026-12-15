@@ -155,7 +155,6 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
         }
 
         await this.picker.init({
-            // The picker's `load` rejects on failure; the picker shows it.
             load: async () => {
                 const candidates = await this.listReviewStepCandidatesUseCase.execute({
                     reviewId: request.reviewId,
@@ -196,7 +195,6 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
             return;
         }
         const token = this.token;
-        // R266: a TargetSync failure means the reassign was saved, only the content sync failed.
         let contentNotUpdated = false;
 
         this.startSubmit();
@@ -262,7 +260,6 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
     }
 
     dismiss(): void {
-        // A dialog that is submitting stays open: closing it would lose the success path.
         if (this.params && !this.submitting) {
             this.params.onClose();
         }
@@ -299,7 +296,6 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
         this.status = "ready";
     }
 
-    // No error: the review loaded without the requested step.
     private applyLoadFailure(error?: BaseError<any>): void {
         this.status = "failed";
         if (!error) {

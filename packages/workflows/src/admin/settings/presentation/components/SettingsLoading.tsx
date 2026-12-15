@@ -8,7 +8,6 @@ export interface SettingsLoadingProps {
     rowTestId: string;
 }
 
-// Five skeleton rows while the list loads.
 export const SettingsLoading = ({ testId, rowTestId }: SettingsLoadingProps) => {
     return (
         <div data-testid={testId} className="flex flex-col gap-md">

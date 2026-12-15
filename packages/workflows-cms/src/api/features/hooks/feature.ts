@@ -24,39 +24,27 @@ import { OpenForcePublishScopeOnPublishDecorator } from "~/api/features/publishR
 import { OpenForcePublishScopeOnRepublishDecorator } from "~/api/features/publishRule/OpenForcePublishScopeOnRepublishDecorator.js";
 import { RequireApprovedReviewOnSchedulePublishDecorator } from "~/api/features/scheduler/RequireApprovedReviewOnSchedulePublishDecorator.js";
 
-/**
- * Workflow handlers on CMS events (spec 9.2). The single handlers cover every CMS model with a
- * review namespace (R51); the `cms.*` adapter rules act on public CMS models only (R52).
- */
 export const CmsHooksFeature = createFeature({
     name: "CmsWorkflows/Hooks",
     register(container) {
-        // Single handlers for every CMS model with a review namespace (R51); Website Builder pages
-        // publish no CMS entry events and have their own handlers.
         container.register(NullReviewStateOnRevisionCreate);
         container.register(BlockUpdateWhileInReview);
 
-        // The marker scope spans the whole publish, so the after-publish handlers see the marker
-        // the rule writes in the before-publish handler.
         container.registerDecorator(OpenForcePublishScopeOnPublishDecorator);
         container.registerDecorator(OpenForcePublishScopeOnRepublishDecorator);
 
-        // After a forced publish the review is marked overridden (the marker comes from the rule).
         container.register(OverrideReviewOnForcedPublish);
         container.register(OverrideReviewOnForcedRepublish);
 
-        // `cms.*` adapter rules (public CMS models only, R52)
         container.register(RequireApprovedReviewOnPublish);
         container.register(RequireApprovedReviewOnRepublish);
         container.register(RequireApprovedReviewOnCreatePublished);
         container.register(RequireApprovedReviewOnRevisionCreatePublished);
         container.register(BlockMoveWhileInReview);
         container.register(BlockFolderChangeWhileInReview);
-        // After a move or a folder-changing update, the reviews follow the entry's folder.
         container.register(SyncReviewFolderOnEntryMove);
         container.register(SyncReviewFolderOnEntryUpdate);
 
-        // Trash and delete (D134, R73) and review cleanup after a permanent delete (R56, R81)
         container.register(BlockDeleteWhileInReview);
         container.register(BlockRevisionDeleteWhileInReview);
         container.register(BlockDeleteMultipleWhileInReview);
@@ -64,15 +52,10 @@ export const CmsHooksFeature = createFeature({
         container.register(DeleteReviewsOnRevisionDelete);
         container.register(DeleteReviewsOnEntriesDeleteMultiple);
 
-        // Model delete blocks (D64, D134 point 4); the use-case decorator runs before the CMS's
-        // own DeleteModel decorators, the operations decorator before the task is triggered, and
-        // the task handler decorator on every run, also one started through `triggerTask`.
         container.registerDecorator(DeleteModelBoundToWorkflowDecorator);
         container.registerDecorator(FullyDeleteModelBoundToWorkflowDecorator);
         container.registerDecorator(DeleteModelTaskBoundToWorkflowDecorator);
 
-        // Scheduling a publish needs what publishing needs; without the scheduler nothing is
-        // decorated.
         container.registerDecorator(RequireApprovedReviewOnSchedulePublishDecorator);
     }
 });

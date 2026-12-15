@@ -54,14 +54,8 @@ interface ScheduledRunCapture {
     flagActive: boolean | null;
 }
 
-/** What the fake scheduled run saw; the test sets the target before it runs. */
 const scheduledRun: ScheduledRunCapture = { target: null, result: null, flagActive: null };
 
-/**
- * Stands in for the scheduler's run (the test context registers no scheduler, and the real one
- * swallows handler errors): publishes the target as the current identity and captures the result
- * and the scheduled-run flag. The workflows decorator wraps it.
- */
 class FakeExecuteScheduledAction implements ExecuteScheduledActionUseCase.Interface {
     public constructor(
         private publishEntry: PublishEntryUseCase.Interface,

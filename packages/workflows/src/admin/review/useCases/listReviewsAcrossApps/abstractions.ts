@@ -14,11 +14,6 @@ export interface IListReviewsAcrossAppsErrors {
 
 type UseCaseError = IListReviewsAcrossAppsErrors[keyof IListReviewsAcrossAppsErrors];
 
-/*
- * One page of the reviews of every app (D1), for the dashboard widgets; a missing meta reads as no
- * more items. A failure is the failed `Result`: the API's error as a `DomainError` with its code
- * and data, recognized with `error.is(code)`.
- */
 export interface IListReviewsAcrossAppsUseCase {
     execute(
         params: ListReviewsAcrossAppsUseCaseParams

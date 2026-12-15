@@ -1,8 +1,3 @@
-/*
- * The names of the step form renderers, registered by `WorkflowEditorConfig` and used by the
- * builders. `testRouting` is a layout element, registered as `element:workflowTestRouting`;
- * `stepTabs` is the tabs layout renderer the step drawer passes to its form (B23).
- */
 export const STEP_FORM_RENDERER = {
     colour: "workflowStepColour",
     teams: "workflowTeamsPicker",

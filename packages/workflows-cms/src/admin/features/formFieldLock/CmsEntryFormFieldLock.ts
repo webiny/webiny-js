@@ -4,11 +4,6 @@ import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractio
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { CmsEntryFormFieldLock as Abstraction } from "./abstractions.js";
 
-/*
- * Every entry form built is tracked weakly (a form that is dropped is never kept alive). Locking
- * disables each enabled top-level field (a disabled object field disables its children); unlocking
- * enables only the fields the lock disabled, so a field disabled for another reason stays disabled.
- */
 class CmsEntryFormFieldLockImpl implements Abstraction.Interface {
     private locked = false;
     private forms: WeakRef<IFormModel>[] = [];
@@ -84,10 +79,6 @@ class CmsEntryFormFieldLockImpl implements Abstraction.Interface {
         this.disabledByLock.delete(form);
     }
 
-    /*
-     * `form.field()` throws for a name the form does not have (a model field without a renderer
-     * or left out of the layout).
-     */
     private findField(form: IFormModel, fieldId: string): IField | null {
         try {
             return form.field(fieldId);

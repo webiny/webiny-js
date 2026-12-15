@@ -11,12 +11,9 @@ import type {
 import type { InspectRoutingUseCase } from "@webiny/workflows/api/features/routing/InspectRouting/index.js";
 
 export interface InspectCmsEntryRoutingInput {
-    /** The step config as the editor holds it, unsaved; the engine validates it. */
     stepConfig: unknown;
-    /** Namespace id, `cms.<modelId>`. */
     model: string;
     requesterId: string;
-    /** An entry folder of the model; missing, `null` or "root" is the root. */
     folderId?: string | null;
 }
 
@@ -35,10 +32,6 @@ export interface IInspectCmsEntryRoutingUseCase {
     execute(input: InspectCmsEntryRoutingInput): Promise<Result<RoutingInspection, UseCaseError>>;
 }
 
-/**
- * The workflow editor's rule inspector for CMS entries (spec 6, D45, D95, D118, R121): `editor`
- * only (R125); read access at folder level (A47).
- */
 export const InspectCmsEntryRoutingUseCase = createAbstraction<IInspectCmsEntryRoutingUseCase>(
     "InspectCmsEntryRoutingUseCase"
 );

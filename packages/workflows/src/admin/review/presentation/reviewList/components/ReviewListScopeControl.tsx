@@ -7,11 +7,9 @@ import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewLi
 
 export interface ReviewListScopeControlProps {
     presenter: ReviewListPresenter.Interface;
-    // Called once the presenter took the choice; the page writes it to the URL.
     onChanged?: () => void;
 }
 
-// Whose reviews the list shows (`vm.scopes`): every scope is open to every viewer (designer answer B7).
 export const ReviewListScopeControl = createReactiveComponent(
     ({ presenter, onChanged }: ReviewListScopeControlProps) => {
         const labelId = useId();

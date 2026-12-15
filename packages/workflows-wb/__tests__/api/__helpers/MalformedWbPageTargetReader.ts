@@ -11,7 +11,6 @@ class MalformedWbPageTargetReader implements WbPageTargetReader.Interface {
         if (!target) {
             return null;
         }
-        // A page whose `properties` is gone: `WbPageEditorFields.list` throws on it.
         return { ...target, page: { ...target.page, properties: undefined as never } };
     }
 
@@ -22,7 +21,6 @@ class MalformedWbPageTargetReader implements WbPageTargetReader.Interface {
     }
 }
 
-/** Makes every target read return a page with no `properties` (`legacyPlugins`). */
 export const malformedWbPageTargetReader = (container: Container) => {
     container.registerDecorator(
         WbPageTargetReader.createDecorator({

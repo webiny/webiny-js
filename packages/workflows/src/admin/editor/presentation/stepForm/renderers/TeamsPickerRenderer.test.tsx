@@ -40,7 +40,6 @@ interface SinglePickerStubProps {
     onChange(id: string | null): void;
 }
 
-// Stubs of the Task 4 pickers: they expose the props the renderer passes and two buttons.
 vi.mock("~/admin/components/picker/WorkflowMultiPicker.js", async () => {
     const react = await import("react");
     return {
@@ -98,7 +97,6 @@ interface KitTeams {
     failed?: boolean;
 }
 
-// The teams the renderer reads: the search options from the reference presenter, the chosen from the drawer.
 const createKit = (teams: KitTeams): StepFormKit => {
     const kit = new StepFormKit();
     kit.referenceOptions.setTeams(

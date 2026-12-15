@@ -4,7 +4,6 @@ import { Alert, Heading } from "@webiny/admin-ui";
 export interface EditorBannerProps {
     title: string | null;
     message: string;
-    // The action button's text, or null for a banner without an action.
     actionLabel: string | null;
     dismissible: boolean;
     testId: string;
@@ -12,10 +11,6 @@ export interface EditorBannerProps {
     onDismiss?(): void;
 }
 
-/*
- * The shell of every editor banner: a destructive alert under the header with an optional title,
- * the message, an optional action button and an optional dismiss button.
- */
 export const EditorBanner = (props: EditorBannerProps) => {
     const { title, message, actionLabel, dismissible, testId, onAction, onDismiss } = props;
 

@@ -32,7 +32,6 @@ import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 import type { ReviewTransitionName } from "~/shared/review/ReviewTransitionName.js";
 
-/** `reason` on the pool assignment when a resolver returns the requester as owner (spec 5.1). */
 const REQUESTER_OWNER_REASON =
     "The resolved owner is the requester, who cannot review their own content.";
 
@@ -42,7 +41,6 @@ export interface ReviewRequestParams {
     model: string;
     targetId: string;
     targetRevisionId: string;
-    /** The target's title; the review title. A blank one falls back to the target id. */
     title: string;
     targetContext: TargetContext;
     picks: ReviewPick[];
@@ -52,20 +50,16 @@ export interface ReviewRequestParams {
 
 export interface ReviewReachParams {
     resolution: StepAssignmentResolution;
-    /** Who caused the step to be reached. */
     actor: Actor;
     now: string;
 }
 
 export interface ReviewStepParams {
-    /** The step the caller acts on; must be the current step (R17). */
     stepId: string;
 }
 
-/** Who acts on the step. The checks take this; the transitions add `now`. */
 export interface ReviewActorCheckParams extends ReviewStepParams {
     actor: Actor;
-    /** Teams of the actor, resolved by the caller (the aggregate never reads identity, D5). */
     actorTeamIds: string[];
 }
 
@@ -74,73 +68,57 @@ export interface ReviewActorParams extends ReviewActorCheckParams {
 }
 
 export interface ReviewTakeOverParams extends ReviewActorParams {
-    /** D111: whether the previous owner is told; omitted means true. Carried on the fact, never stored. */
     notifyPreviousOwner?: boolean;
 }
 
-/** A user owner must still be in one of the step's candidate teams (`actorTeamIds`); AI and automation owners have none. */
 export interface ReviewDecisionParams extends ReviewActorParams {
     comment: string | null;
-    /** The findings of an AI decision, stored on the step (R171); omitted means none. */
     issues?: AiIssue[];
 }
 
 export interface ReviewCancelParams {
     actor: Actor;
     now: string;
-    /** Recorded on the cancelled fact (D134); omitted for a normal cancel. */
     reason?: string | null;
 }
 
 export interface ReviewOverrideParams {
-    /** Who force published the target; recorded as `overriddenBy` and on the fact. */
     actor: Actor;
     now: string;
 }
 
 export interface ReviewReassignToCheckParams extends ReviewStepParams {
-    /** The chosen user; the current owner is refused (R126). */
     userId: string;
 }
 
 export interface ReviewReassignParams extends ReviewStepParams {
-    /** Who reassigns; recorded as `by` (D127). */
     actor: Actor;
-    /** The chosen user, validated by the caller (R112, R119). */
     owner: Actor;
     now: string;
 }
 
 export interface ReviewReachRunParams {
-    /** Who caused the step to be reached: the requester or the approver of the previous step. */
     actor: Actor;
-    /** The automation actor (R141); `ReviewActor.automationFor(requester)`. */
     owner: Actor;
-    /** The background task started for this attempt; `null` when none was started. */
     taskId: string | null;
     now: string;
 }
 
 export interface ReviewFailParams extends ReviewStepParams {
-    /** A fixed reason text (R146); stored in the step's `comment` and on its `runs` entry. */
     reason: string;
     now: string;
 }
 
 export interface ReviewRestartParams extends ReviewStepParams {
-    /** Who restarts; recorded on the fact (the wrapper checked it, D132). */
     actor: Actor;
     now: string;
 }
 
-/** The folder the target is in now; `id: null` is the root folder. */
 export interface ReviewTargetFolderParams {
     id: string | null;
-    /** The folder type, e.g. "cms:article". */
     type: string;
 }
 
-/** A human-held `inReview` step and its owner, as the take-over guard found them. */
 interface ReviewHeldStep {
     step: ReviewStep;
     owner: Actor;
@@ -164,7 +142,6 @@ export type ReviewDecisionError =
     | ReviewNotOwnerError
     | ReviewNotCandidateError;
 
-/** Reject adds the comment rule (D100) to the decision rules. */
 export type ReviewRejectError = ReviewDecisionError | ReviewValidationError;
 
 export type ReviewReassignError =
@@ -172,30 +149,16 @@ export type ReviewReassignError =
     | ReviewStepNotCurrentError
     | ReviewStepNotReassignableError;
 
-/** With a chosen user, the reassign check adds the same-owner rule (R126). */
 export type ReviewReassignCheckError = ReviewReassignError | ReviewAlreadyOwnerError;
 
-/** The transition adds the requester rule to the check (spec 5.1). */
 export type ReviewReassignTransitionError =
     | ReviewReassignCheckError
     | ReviewRequesterCannotReviewError;
 
-/** Fail needs the current step; the check for a finished review is `InvalidState` (R140). */
 export type ReviewFailError = ReviewInvalidStateError | ReviewStepNotCurrentError;
 
-/** Restart needs a failed current step (R140, R153). */
 export type ReviewRestartError = ReviewInvalidStateError | ReviewStepNotCurrentError;
 
-/**
- * One run of a workflow on one target revision (spec 3, 4.2, 5.1). Transitions take an explicit
- * actor and `now`, never read identity, and record facts; `ReviewSaver` persists the review and
- * publishes one event per fact.
- *
- * Each transition has a pure `check*` twin that runs the same private guard (R31), so viewer
- * flags (spec 5.3) and the transitions cannot drift. Who may cancel or reassign is a permission
- * rule, not a domain rule: the app wrappers decide it with `ReviewViewerPolicy.canCancel` and
- * `ReviewViewerPolicy.canReassign` (D132, R41) and leave the state errors to these guards.
- */
 export class Review {
     private readonly facts: ReviewFact[] = [];
 
@@ -206,8 +169,6 @@ export class Review {
     }
 
     public static request(params: ReviewRequestParams): Result<Review, ReviewValidationError> {
-        // Callers guarantee both (RequestReview queries by `models_in`, the validator requires a
-        // step); checked here so the aggregate never holds a review it cannot progress.
         if (!params.workflow.models.includes(params.model)) {
             return Result.fail(
                 new ReviewValidationError(
@@ -269,7 +230,6 @@ export class Review {
             model: params.model,
             targetId: params.targetId,
             targetRevisionId: params.targetRevisionId,
-            // Fixed from here on: no operation changes the title (D135).
             title: params.title.trim() || params.targetId,
             isActive: true,
             state: "inProgress",
@@ -304,11 +264,6 @@ export class Review {
         return this.data.id;
     }
 
-    /**
-     * The step transitions act on: the first step that is not approved; `null` when all are.
-     * Not the persisted `ReviewData.currentStepId`, which keeps the last step after the final
-     * approval (D75).
-     */
     public get actionableStepId(): string | null {
         return this.findCurrentStep()?.id ?? null;
     }
@@ -317,24 +272,16 @@ export class Review {
         return structuredClone(this.data);
     }
 
-    /**
-     * The requester is a user. AI and automation actors carry the requester's id (D58) but are not
-     * the requester.
-     */
     public isRequestedBy(actor: Actor): boolean {
         return actor.type === "user" && actor.id === this.data.createdBy.id;
     }
 
-    // The step's last owner counts after the step finished. AI and automation owners carry the
-    // requester's id, so only `user` owners count.
     public hasStepOwnedBy(userId: string): boolean {
         return this.data.steps.some(
             step => step.owner?.type === "user" && step.owner.id === userId
         );
     }
 
-    // An in-progress review always has a current step; the first step is the fallback for corrupt
-    // data.
     public toBlockingReview(): WorkflowBlockingReview {
         const review = this.data;
         const index = review.steps.findIndex(step => step.id === review.currentStepId);
@@ -352,8 +299,6 @@ export class Review {
         };
     }
 
-    // Why a step run task must not write to the review, or `null` when it may. Callers pass the
-    // task's own id and creator, never values read from the task input.
     public staleStepRunReason(stepId: string, task: StepRunTaskIdentity): string | null {
         const review = this.data;
         if (!review.isActive) {
@@ -372,16 +317,12 @@ export class Review {
         if (step.taskId !== task.id) {
             return "The step does not belong to this task.";
         }
-        // Contract: a task's `createdBy` is the identity active when it was triggered.
-        // `AutomationStepType.reach` triggers inside `withIdentity(requester)`, so for a genuine step
-        // run task it is the review's requester. Pinned by background-tasks `crud/trigger.test.ts`.
         if (task.createdById !== review.createdBy.id) {
             return "The task was not created by the requester.";
         }
         return null;
     }
 
-    /** The task running for the current step, if any: only an in-review step has one (R151). */
     public getRunningTaskId(): string | null {
         const step = this.findCurrentStep();
         if (!step || step.state !== "inReview") {
@@ -390,10 +331,6 @@ export class Review {
         return step.taskId;
     }
 
-    /**
-     * The task of every attempt of every step, in step order: a step's earlier attempts first,
-     * oldest first, then its current one (R256).
-     */
     public getTaskIds(): string[] {
         const taskIds: string[] = [];
         for (const step of this.data.steps) {
@@ -409,7 +346,6 @@ export class Review {
         return taskIds;
     }
 
-    /** The current step when it still has to be reached (spec 5.2). */
     public getStepToReach(): ReviewStep | null {
         if (this.data.state !== "inProgress") {
             return null;
@@ -421,7 +357,6 @@ export class Review {
         return structuredClone(step);
     }
 
-    /** Reaches the `pending` current step of a review step; a run step is reached with `reachRun`. */
     public reach(params: ReviewReachParams): Result<void, ReviewInvalidStateError> {
         const current = this.getCurrentStepIn("reach", "pending");
         if (current.isFail()) {
@@ -459,11 +394,6 @@ export class Review {
         return Result.ok();
     }
 
-    /**
-     * Reaches the `pending` current step of an automation (spec 5.2, R140): the automation actor
-     * owns it at once, there is no pool and no assignment, and the id of the task started for it
-     * is stored. The caller triggered the task as the requester (R149) before saving.
-     */
     public reachRun(params: ReviewReachRunParams): Result<void, ReviewInvalidStateError> {
         const current = this.getCurrentStepIn("reach", "pending");
         if (current.isFail()) {
@@ -572,10 +502,6 @@ export class Review {
         return Review.toCheck(this.getOwnedStep("approve", params));
     }
 
-    /**
-     * Owner (user, AI or automation) approves; the next step is reached by the caller (D6). The
-     * comment is optional: it is stored trimmed, and a blank one is stored as none.
-     */
     public approve(params: ReviewDecisionParams): Result<void, ReviewDecisionError> {
         const current = this.getOwnedStep("approve", params);
         if (current.isFail()) {
@@ -611,11 +537,6 @@ export class Review {
         return Review.toCheck(this.getOwnedStep("reject", params));
     }
 
-    /**
-     * Owner rejects; reject is final for the revision (D10). Needs a comment of at least 10
-     * characters after trimming (D100), checked after the state and owner rules. `checkReject`
-     * (the viewer flag) does not take a comment, so it leaves this rule out.
-     */
     public reject(params: ReviewDecisionParams): Result<void, ReviewRejectError> {
         const current = this.getOwnedStep("reject", params);
         if (current.isFail()) {
@@ -650,10 +571,6 @@ export class Review {
         return Review.toCheck(this.guardCancel());
     }
 
-    /**
-     * Allowed while the review is in progress (D25, D75). Who may cancel (requester or
-     * `reassign`, D54) is checked by the app wrapper with `ReviewViewerPolicy.canCancel` (D132, R41).
-     */
     public cancel(params: ReviewCancelParams): Result<void, ReviewInvalidStateError> {
         const guard = this.guardCancel();
         if (guard.isFail()) {
@@ -678,12 +595,6 @@ export class Review {
         return Review.toCheck(this.guardOverride());
     }
 
-    /**
-     * Marks the review force published (spec 4): the target was published while the review was in
-     * progress or rejected. Modelled like a rejection: the interrupted step (the current step)
-     * becomes `overridden` and stays current, so the review stays active and keeps its owner and
-     * candidate teams. A rejected step becomes `overridden` too; its rejection stays in the facts.
-     */
     public override(params: ReviewOverrideParams): Result<void, ReviewInvalidStateError> {
         const guard = this.guardOverride();
         if (guard.isFail()) {
@@ -707,30 +618,16 @@ export class Review {
         return Result.ok();
     }
 
-    /**
-     * Reassign is possible on an `awaiting` or human-owned `inReview` step (D33). Who may reassign
-     * (`reassign`) is checked by the app wrapper with `ReviewViewerPolicy.canReassign` (D132, R41).
-     */
     public checkReassign(params: ReviewStepParams): Result<void, ReviewReassignError> {
         return Review.toCheck(this.guardReassign(params));
     }
 
-    /**
-     * `checkReassign` plus the same-owner rule for the chosen user (R126), so a reassign to the
-     * current owner is refused before the caller validates the user.
-     */
     public checkReassignTo(
         params: ReviewReassignToCheckParams
     ): Result<void, ReviewReassignCheckError> {
         return Review.toCheck(this.guardReassignTo(params));
     }
 
-    /**
-     * Gives the step to the chosen user (spec 5.1, R119), through the same guard as
-     * `checkReassignTo`, with the new owner as the chosen user. The caller has validated the user
-     * like a pick (R112); the requester is refused here too, as on start and take over. An
-     * `awaiting` step starts now; an `inReview` step keeps its `startedOn`.
-     */
     public reassign(params: ReviewReassignParams): Result<void, ReviewReassignTransitionError> {
         const guard = this.guardReassignTo({ stepId: params.stepId, userId: params.owner.id });
         if (guard.isFail()) {
@@ -774,12 +671,6 @@ export class Review {
         return Result.ok();
     }
 
-    /**
-     * Fails the current step with a reason (spec 5.1, D8, R140): a `pending` or `inReview` step,
-     * the owner kept, `comment` = the reason. The review stays in progress; the step can be
-     * restarted. An already failed step is a no-op without a fact, so a late hook, stuck
-     * detection or a second failure path cannot fail it twice or overwrite its reason.
-     */
     public fail(params: ReviewFailParams): Result<void, ReviewFailError> {
         const guard = this.guardFail(params.stepId);
         if (guard.isFail()) {
@@ -805,20 +696,10 @@ export class Review {
         return Result.ok();
     }
 
-    /**
-     * Restart is possible on a failed current step only (spec 5.1, D8, R153); a rejected step is
-     * final (D10). Who may restart (requester or `reassign`) is checked by the app wrapper with
-     * `ReviewViewerPolicy.canRestart` (D132, R41).
-     */
     public checkRestart(params: ReviewStepParams): Result<void, ReviewRestartError> {
         return Review.toCheck(this.guardRestart(params));
     }
 
-    /**
-     * Moves the failed attempt into `runs` and makes the step `pending` again (R140, D82). The
-     * owner stays; the times of the attempt are cleared because a `pending` step has none. The
-     * caller re-reaches the step afterwards (`reachRun`).
-     */
     public restart(params: ReviewRestartParams): Result<void, ReviewRestartError> {
         const guard = this.guardRestart(params);
         if (guard.isFail()) {
@@ -852,11 +733,6 @@ export class Review {
         return Result.ok();
     }
 
-    /**
-     * Points `targetContext.folder` at the folder the target is in now (the root clears it), so
-     * the folder-based list read filter follows the target. Records no fact and leaves
-     * `lastChangedOn` alone: no review event happened. Returns whether the folder changed.
-     */
     public setTargetFolder(folder: ReviewTargetFolderParams): boolean {
         const current = this.data.targetContext.folder;
         if (!folder.id) {
@@ -873,13 +749,6 @@ export class Review {
         return true;
     }
 
-    /**
-     * Called by the single save path before persisting (D19). Derives the review-level fields from
-     * the steps; `lastChangedOn` moves only when a review event happened (D119), and never
-     * backwards: it becomes the later of the stored value and the newest unpulled fact. Cancel
-     * moves it too: D119 does not list cancel, but a cancelled review leaves every list
-     * (`isActive: false`), so this is harmless and keeps the field monotonic.
-     */
     public prepareForSave(): void {
         const lastFact = this.facts[this.facts.length - 1];
         if (lastFact && Date.parse(lastFact.occurredOn) > Date.parse(this.data.lastChangedOn)) {
@@ -888,7 +757,6 @@ export class Review {
 
         const current = this.resolveCurrentStep();
         if (!current) {
-            // Cancelled (D75): the review leaves every list and the target is unlocked.
             this.data.isActive = false;
             this.data.currentStepId = null;
             this.data.currentStepState = null;
@@ -906,15 +774,10 @@ export class Review {
         this.data.currentCandidateTeamIds = [...current.candidateTeamIds];
     }
 
-    /*
-     * `system.workflow` for the target revision (spec 4.5). Derived from the steps, so it does not
-     * depend on `prepareForSave` having run.
-     */
     public getSystemWorkflow(): ReviewSystemWorkflow | null {
         return SystemWorkflow.fromReview(this.data);
     }
 
-    /** Returns and clears the facts recorded since the last call. */
     public pullFacts(): ReviewFact[] {
         return this.facts.splice(0, this.facts.length);
     }
@@ -942,7 +805,6 @@ export class Review {
         const step = current.value;
         const owner = step.owner;
         if (!owner || owner.type !== "user") {
-            // AI and automation steps cannot be taken over (D9).
             return Result.fail(
                 new ReviewStepNotTakeableError({
                     reviewId: this.data.id,
@@ -963,7 +825,6 @@ export class Review {
         return Result.ok({ step, owner });
     }
 
-    /** The current step (if any) of a review that can still be cancelled. */
     private guardCancel(): Result<ReviewStep | null, ReviewInvalidStateError> {
         const step = this.findCurrentStep();
         if (this.data.state !== "inProgress") {
@@ -972,7 +833,6 @@ export class Review {
         return Result.ok(step);
     }
 
-    /** The interrupted step of a review that can still be overridden: in progress or rejected. */
     private guardOverride(): Result<ReviewStep, ReviewInvalidStateError> {
         const step = this.resolveCurrentStep();
         const overridable = this.data.state === "inProgress" || this.data.state === "rejected";
@@ -1004,7 +864,6 @@ export class Review {
         return Result.ok(step);
     }
 
-    /** The reassign guard, then the same-owner rule for the chosen user (R126). */
     private guardReassignTo(
         params: ReviewReassignToCheckParams
     ): Result<ReviewStep, ReviewReassignCheckError> {
@@ -1021,7 +880,6 @@ export class Review {
         return Result.ok(step);
     }
 
-    /** The current step when it can fail: `pending`, `inReview`, or already `failed` (R140). */
     private guardFail(stepId: string): Result<ReviewStep, ReviewFailError> {
         const step = this.findCurrentStep();
         if (this.data.state === "inProgress" && step && step.id !== stepId) {
@@ -1041,12 +899,10 @@ export class Review {
         return Result.ok(step);
     }
 
-    /** The current step when it is failed (R140): rejected, in review and the rest are refused. */
     private guardRestart(params: ReviewStepParams): Result<ReviewStep, ReviewRestartError> {
         return this.getRequestedStepIn("restart", "failed", params.stepId);
     }
 
-    /** Turns a guard's result into a check's result: same error, no step. */
     private static toCheck<TError>(guard: Result<unknown, TError>): Result<void, TError> {
         if (guard.isFail()) {
             return Result.fail(guard.error);
@@ -1054,7 +910,6 @@ export class Review {
         return Result.ok();
     }
 
-    /** The first step that is not approved; null when every step is approved. */
     private findCurrentStep(): ReviewStep | null {
         return this.data.steps.find(step => step.state !== "approved") ?? null;
     }
@@ -1083,10 +938,6 @@ export class Review {
         });
     }
 
-    /**
-     * Like `getCurrentStepIn`, for transitions that name the step they act on (R17). While the
-     * review is in progress, a `stepId` other than the current step fails with `StepNotCurrent`.
-     */
     private getRequestedStepIn(
         transition: ReviewTransitionName,
         stepState: StepState,
@@ -1105,7 +956,6 @@ export class Review {
         return this.getCurrentStepIn(transition, stepState);
     }
 
-    /** The requester never reviews their own content (spec 5.1): such an owner goes to the pool. */
     private withoutRequesterOwner(resolution: StepAssignmentResolution): StepAssignmentResolution {
         const owner = resolution.owner;
         if (!owner || !this.isRequestedBy(owner)) {
@@ -1115,7 +965,6 @@ export class Review {
             owner: null,
             candidateTeamIds: [...resolution.candidateTeamIds],
             assignment: { source: "pool", reason: REQUESTER_OWNER_REASON },
-            // The resolver's skips stay; its outcome is replaced by the pool (R117).
             records: [
                 ...resolution.records.filter(record => record.kind === "skip"),
                 {
@@ -1130,11 +979,6 @@ export class Review {
         };
     }
 
-    /**
-     * The step the review-level fields and `system.workflow` describe: the first step that is not
-     * approved, else the last step (after approve the last step stays current, after reject the
-     * rejecting step, D75). `null` for cancelled reviews. `request` guarantees at least one step.
-     */
     private resolveCurrentStep(): ReviewStep | null {
         if (this.data.state === "cancelled") {
             return null;
@@ -1158,7 +1002,6 @@ export class Review {
                 new ReviewNotOwnerError({ reviewId: this.data.id, stepId: step.id })
             );
         }
-        // A user owner who left every candidate team can no longer decide (spec 5.1); AI and automation owners have no teams.
         if (actor.type === "user") {
             const isCandidate = params.actorTeamIds.some(teamId =>
                 step.candidateTeamIds.includes(teamId)
@@ -1172,7 +1015,6 @@ export class Review {
         return Result.ok(step);
     }
 
-    /** Human actions: a user, not the requester, member of the step's candidate teams (spec 5.1). */
     private checkReviewer(
         step: ReviewStep,
         params: ReviewActorCheckParams

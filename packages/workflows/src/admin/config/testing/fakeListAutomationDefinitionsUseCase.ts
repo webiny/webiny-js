@@ -9,7 +9,6 @@ export interface FakeListAutomationDefinitionsUseCase
     execute: Mock<ListAutomationDefinitionsUseCase.Interface["execute"]>;
 }
 
-// No automation; tests override the answer.
 export const createFakeListAutomationDefinitionsUseCase =
     (): FakeListAutomationDefinitionsUseCase => {
         const none: AutomationDefinition[] = [];

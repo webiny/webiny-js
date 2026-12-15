@@ -202,7 +202,6 @@ describe("ReviewListToolbar", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Filter" }));
 
-        // The autocomplete also renders the label for screen readers; the span is the visible one.
         expect(screen.getByText("Content model", { selector: "span" })).toBeTruthy();
         expect(document.querySelector('[data-picker-field-icon="filter_list"]')).not.toBeNull();
         expect(screen.getByPlaceholderText("All content models")).toBeTruthy();

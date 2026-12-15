@@ -16,7 +16,7 @@ import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js
 import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
 import { CANCEL_REVIEWS_FOR_DELETE } from "~tests/api/__helpers/graphql.js";
 
-const DELETE_PAGE_REVISION = /* GraphQL */ `
+const DELETE_PAGE_REVISION = `
     mutation DeletePageRevision($id: ID!) {
         websiteBuilder {
             deletePageRevision(id: $id) {
@@ -31,7 +31,6 @@ const DELETE_PAGE_REVISION = /* GraphQL */ `
     }
 `;
 
-/** Admin stores the pages workflow; revision 1 of "Page A" is under review, revision 2 is not. */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);

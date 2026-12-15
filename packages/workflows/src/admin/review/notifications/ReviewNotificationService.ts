@@ -10,10 +10,6 @@ import type { HandleReviewNotificationParams } from "./abstractions.js";
 const OPEN_CONTENT_LABEL = "Open content";
 const REVIEW_DETAILS_LABEL = "View review details";
 
-/*
- * Turns one incoming `workflows.notification` message into a toast and a refetch signal (R223,
- * R210). It knows no app: the caller passes the content URL; the server's link kind and label pick the toast action.
- */
 class ReviewNotificationServiceImpl implements Abstraction.Interface {
     constructor(
         private notifications: Notifications.Interface,
@@ -31,7 +27,6 @@ class ReviewNotificationServiceImpl implements Abstraction.Interface {
         };
         if (url) {
             if (data.link === "reviewDetails") {
-                // The editor opens the Review details drawer for this param, like the e-mail link.
                 const separator = url.includes("?") ? "&" : "?";
                 input.link = {
                     label: data.linkLabel || REVIEW_DETAILS_LABEL,

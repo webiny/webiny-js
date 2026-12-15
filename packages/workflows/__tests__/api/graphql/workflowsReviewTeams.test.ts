@@ -13,17 +13,11 @@ import { createContextHandler } from "~tests/api/__helpers/handler.js";
 import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 
-/** Has a workflows permission, but not `security.team`, as a reviewer has. */
 const REVIEWER: SecurityPermission[] = [{ name: "workflows", reassign: true }];
 
-/**
- * The shared `WorkflowsReviewStep` is only reachable through the app roots, which this package does
- * not have. A probe field returns a step with only the ids the test sends, so the field resolver
- * of `candidateTeams` is exercised on the real shared schema.
- */
 class ReviewStepProbeImpl implements GraphQLSchemaFactory.Interface {
     public async execute(builder: GraphQLSchemaFactory.SchemaBuilder): GraphQLSchemaFactory.Return {
-        builder.addTypeDefs(/* GraphQL */ `
+        builder.addTypeDefs(`
             extend type WorkflowsQuery {
                 probeReviewStep(candidateTeamIds: [String!]): WorkflowsReviewStep
             }
@@ -67,7 +61,6 @@ class PluginTeamFactory implements TeamFactory.Interface {
     }
 }
 
-/** The team lookup fails with a storage error. */
 class FailingTeamListImpl implements ListTeamsUseCase.Interface {
     public constructor(private decoratee: ListTeamsUseCase.Interface) {}
 
@@ -81,7 +74,7 @@ const FailingTeamList = ListTeamsUseCase.createDecorator({
     dependencies: []
 });
 
-const PROBE = /* GraphQL */ `
+const PROBE = `
     query Probe($candidateTeamIds: [String!]) {
         workflows {
             probeReviewStep(candidateTeamIds: $candidateTeamIds) {
@@ -96,8 +89,7 @@ const PROBE = /* GraphQL */ `
     }
 `;
 
-/** Without `candidateTeamIds`, so a step the probe sends without ids can be read. */
-const PROBE_TEAMS_ONLY = /* GraphQL */ `
+const PROBE_TEAMS_ONLY = `
     query ProbeTeamsOnly($candidateTeamIds: [String!]) {
         workflows {
             probeReviewStep(candidateTeamIds: $candidateTeamIds) {

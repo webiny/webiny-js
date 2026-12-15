@@ -26,12 +26,6 @@ export class ReviewListRowView {
         [ReviewState.Overridden]: "Force published"
     };
 
-    /*
-     * The actions a list row offers: Task 13's `TargetReviewActions.of` over the server flags (D5, D54),
-     * limited to start, take over, reassign, cancel and restart. Approve and reject are not list
-     * actions (design: "Open the content to approve or reject"); request never applies to an existing
-     * review.
-     */
     static actions(row: ReviewListRow): TargetReviewActionVm[] {
         const actions = TargetReviewActions.of({
             flags: row.flags,
@@ -51,11 +45,6 @@ export class ReviewListRowView {
         });
     }
 
-    /*
-     * The app binding of a row and what it gives the row: the content URL and the content type label.
-     * An unbound namespace (or no provider) gives nothing, so its row has no link and no actions (R206).
-     * Shared by the list and the widget presenters.
-     */
     static binding(provider: IReviewRowProvider | null, row: ReviewListRow): ResolvedRowBinding {
         const binding = provider ? provider.getBinding(row.namespace) : null;
         if (!binding) {
@@ -76,7 +65,6 @@ export class ReviewListRowView {
 
         let contentTypeLabel: string | null = null;
         let contentTypeIcon: React.ReactNode = null;
-        // An app without models (Website Builder) has no model id but still labels its content type.
         contentTypeLabel = binding.getContentTypeLabel(row.contentTypeId);
         if (row.contentTypeId) {
             contentTypeIcon = binding.renderContentTypeIcon(row.contentTypeId);
@@ -90,11 +78,6 @@ export class ReviewListRowView {
         };
     }
 
-    /*
-     * A person is named; an AI or automation owner shows the step title, never the model or
-     * automation behind it (QBZ-79). A step waiting in its team pool has no owner and reads
-     * "Team pool" (README 8).
-     */
     static ownerLabel(
         owner: ReviewActor | null,
         stepTitle: string | null,
@@ -116,7 +99,6 @@ export class ReviewListRowView {
         return ReviewListRowView.LABELS[state];
     }
 
-    // What the table shows of a review changed between two reads (QBZ-86: the row is highlighted).
     static hasChanged(previous: ReviewListRow, next: ReviewListRow): boolean {
         const previousOwner = previous.owner ? previous.owner.id : null;
         const nextOwner = next.owner ? next.owner.id : null;
@@ -130,12 +112,6 @@ export class ReviewListRowView {
         );
     }
 
-    /*
-     * Whether a row sorts after the last row a refetch returned. When the server says it has more,
-     * such a row is not gone, the window just did not reach it. Equal values count as beyond (the row
-     * stays rather than fading by mistake). Without a last row (an empty page that still has more)
-     * nothing can be told, so the row is kept.
-     */
     static isBeyondRefetchWindow(
         row: ReviewListRow,
         lastReturned: ReviewListRow | null,
@@ -159,7 +135,6 @@ export class ReviewListRowView {
         return rowTime <= lastTime;
     }
 
-    // The title as the server sorts it, near enough: trimmed and lower-cased.
     private static toTitleKey(row: ReviewListRow): string {
         return row.title.trim().toLocaleLowerCase();
     }

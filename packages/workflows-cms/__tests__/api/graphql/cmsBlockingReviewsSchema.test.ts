@@ -13,7 +13,7 @@ import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngi
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
 import { BLOCKING_REVIEWS_MAX_IDS } from "~/api/features/wrappers/ListCmsEntryBlockingReviews/index.js";
 
-const LIST_BLOCKING_REVIEWS = /* GraphQL */ `
+const LIST_BLOCKING_REVIEWS = `
     query ListBlockingReviews($modelId: ID!, $entryIds: [ID!]!) {
         cms {
             listCmsEntryBlockingReviews(modelId: $modelId, entryIds: $entryIds) {
@@ -37,7 +37,6 @@ const LIST_BLOCKING_REVIEWS = /* GraphQL */ `
     }
 `;
 
-/** A `/graphql` client as the identity, with the extra models and the engine call counter. */
 const clientFor = (identity: IdentityData | null, permissions: SecurityPermission[]) => {
     return createGraphQLClient({
         identity,
@@ -46,7 +45,6 @@ const clientFor = (identity: IdentityData | null, permissions: SecurityPermissio
     });
 };
 
-/** Runs an operation and returns `data.cms`; a GraphQL-level error fails the test. */
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();

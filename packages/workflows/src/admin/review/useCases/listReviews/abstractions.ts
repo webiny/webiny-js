@@ -14,11 +14,6 @@ export interface IListReviewsErrors {
 
 type UseCaseError = IListReviewsErrors[keyof IListReviewsErrors];
 
-/*
- * One page of the app's Content Reviews list; a missing meta reads as no more items. A failure is
- * the failed `Result`: the API's error as a `DomainError` with its code and data, recognized with
- * `error.is(code)`.
- */
 export interface IListReviewsUseCase {
     execute(params: ListReviewsUseCaseParams): Promise<Result<ReviewListPage, UseCaseError>>;
 }

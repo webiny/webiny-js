@@ -3,7 +3,6 @@ import { Alert } from "@webiny/admin-ui";
 import { STEP_FORM_MESSAGES } from "../../stepFormMessages.js";
 
 export interface TestRoutingFailureProps {
-    // The full text, `Could not test routing: ...` (R300).
     message: string;
     canRun: boolean;
     onRetry(): void;

@@ -21,10 +21,6 @@ import { GetBoundWorkflowUseCase } from "~/api/features/workflow/GetBoundWorkflo
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
-/**
- * article-1#0001: active (review-1); article-1#0002: cancelled (review-2);
- * article-2#0001: active (review-3), another target.
- */
 const createTargetReviews = async () => {
     const { context } = await createContextHandler();
     const repository = context.container.resolve(ReviewRepository);

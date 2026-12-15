@@ -32,7 +32,6 @@ const USERS: FakeUser[] = [
     { id: OUTSIDER_ID, displayName: "Otto Outsider", teams: ["team-x"] }
 ];
 
-/** Settings with a nested path. */
 class NestedSettingsAutomation implements AutomationDefinition.Interface {
     public readonly id = "nested-automation";
     public readonly name = "Nested automation";
@@ -44,7 +43,6 @@ class NestedSettingsAutomation implements AutomationDefinition.Interface {
     }
 }
 
-/** Settings whose issue has no path: an unknown key on the root object. */
 class StrictSettingsAutomation implements AutomationDefinition.Interface {
     public readonly id = "strict-automation";
     public readonly name = "Strict automation";
@@ -64,7 +62,6 @@ const stepLevel = (stepId: string, field: string): WorkflowValidationErrorData =
     return { stepId, field, workflowId: null, ruleId: null };
 };
 
-/** A failure of one routing rule: the rule field and the rule's id (R288). */
 const ruleLevel = (stepId: string, ruleId: string): WorkflowValidationErrorData => {
     return { stepId, field: "config.assignment.rules.target", workflowId: null, ruleId };
 };

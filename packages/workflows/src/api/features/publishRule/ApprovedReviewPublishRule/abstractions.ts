@@ -6,15 +6,9 @@ import type {
 } from "~/api/domain/review/errors.js";
 
 export interface ApprovedReviewPublishRuleParams {
-    /** Review namespace id, e.g. "cms.article" or "wb.page". */
     namespace: string;
     targetRevisionId: string;
-    /**
-     * Lets an identity with the force publish permission publish past an unapproved review
-     * (immediate publish paths only); `false` by default. The schedule guards never pass it.
-     */
     allowForcePublish?: boolean;
-    /* The revision is being created, so it has no review and the lookup is skipped. */
     newRevision?: boolean;
 }
 
@@ -30,16 +24,6 @@ export interface IApprovedReviewPublishRule {
     check(params: ApprovedReviewPublishRuleParams): Promise<Result<void, RuleError>>;
 }
 
-/**
- * The publish rule of the review adapters (spec 5.1, D79, D121, R53): with a workflow bound to the
- * namespace, a revision may be published only with its active review approved or overridden.
- * Otherwise, with `allowForcePublish`, an admin user or API key with the `forcePublish` permission for the namespace may still
- * publish it now; the rule then records a `ForcePublishMarkers` marker. Never inside a scheduled run and never
- * outside a marker scope (the create-as-published handlers open their own). Lookup failures fail (fail closed). Shared by the publish hooks and the
- * scheduler guards, which call it without the override: scheduling a publish is allowed exactly
- * when publishing now is allowed without force publish (refines D221), so a force publisher can
- * publish an unapproved revision now but not schedule it.
- */
 export const ApprovedReviewPublishRule = createAbstraction<IApprovedReviewPublishRule>(
     "Workflows/ApprovedReviewPublishRule"
 );
@@ -51,17 +35,10 @@ export namespace ApprovedReviewPublishRule {
     export type Return = Promise<Result<void, RuleError>>;
 }
 
-/*
- * The scheduler guards (the app publish hooks and schedule guards) refuse a scheduled publish with the
- * rule's errors; declared here so every user of the rule sees them.
- */
 declare module "@webiny/api-scheduler/features/ScheduleAction/abstractions.js" {
     interface IScheduleActionErrors {
-        /** A publish is scheduled only when publishing now is allowed. */
         publishBlocked: ReviewPublishBlockedError;
-        /** The bound-workflow lookup failed; the schedule is refused (fail closed). */
         workflowPersistence: WorkflowPersistenceError;
-        /** The review lookup failed; the schedule is refused (fail closed). */
         reviewPersistence: ReviewPersistenceError;
     }
 }

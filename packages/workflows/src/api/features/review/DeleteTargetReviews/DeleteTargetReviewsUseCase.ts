@@ -11,14 +11,10 @@ import { DeleteTargetReviewsUseCase as DeleteTargetReviewsUseCaseAbstraction } f
 
 type AssignmentListPage = Awaited<ReturnType<AssignmentRepository.Interface["list"]>>;
 
-/** Reviews per batch: one record list, one delete per repository and one abort call each. */
 const REVIEW_BATCH_SIZE = 50;
-// Assignment records per page when a batch's records are collected.
 const ASSIGNMENT_PAGE_SIZE = 100;
-/** How many task cleanups run at once. */
 const CLEANUP_CONCURRENCY = 5;
 
-/** One run task of a deleted review to clean up. */
 interface TaskCleanup {
     reviewId: string;
     taskId: string;
@@ -36,7 +32,6 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
     async execute(
         input: DeleteTargetReviewsUseCaseAbstraction.Input
     ): DeleteTargetReviewsUseCaseAbstraction.Return {
-        // One list for every target (Q79); a revision delete keeps only that revision's reviews.
         const listed = await this.reviewRepository.listByTargets({
             model: input.model,
             targetIds: input.targetIds
@@ -49,14 +44,9 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
         });
 
         const deletedReviewIds: string[] = [];
-        // A batch of reviews at a time: list their records, delete the records and then the
-        // reviews, then stop the tasks of the deleted reviews. A failure leaves the batch's
-        // reviews in place (records go first), so a retry finds them again, and every review
-        // deleted before it already had its tasks stopped.
         for (const batch of DeleteTargetReviewsUseCaseImpl.chunk(reviews, REVIEW_BATCH_SIZE)) {
             const reviewIds = batch.map(review => review.id);
 
-            // Every record id is collected first, so deleting does not shift the cursor pages (R23).
             const recordIds: string[] = [];
             let after: string | null = null;
             do {
@@ -85,9 +75,6 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
             }
             deletedReviewIds.push(...reviewIds);
 
-            // The reviews are gone, so the tasks of their in-review steps must stop (R151): one
-            // abort call for the batch. An abort failure is logged by the service and never fails
-            // the delete.
             const runningTaskIds: string[] = [];
             const cleanups: TaskCleanup[] = [];
             for (const review of batch) {
@@ -106,11 +93,6 @@ class DeleteTargetReviewsUseCaseImpl implements DeleteTargetReviewsUseCaseAbstra
                 message: "The review was deleted."
             });
 
-            // The run tasks are kept until their review goes (R256): clean up the task of every
-            // attempt. `CleanupTaskSubtreeUseCase` takes one task id and has no batch form, so the
-            // calls run a few at a time. The cleanup documents that it never throws, but a
-            // decorator may, so each call has its own `try`: a failure is logged and never fails
-            // the delete (the review is already gone, so nothing retries it).
             const slots = new ConcurrencySlots(CLEANUP_CONCURRENCY);
             const runs = cleanups.map(async cleanup => {
                 await slots.acquire();

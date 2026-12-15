@@ -10,7 +10,6 @@ export type WbPageAccessCheck =
     | "canDeleteAnyPage"
     | "canReadInFolder";
 
-/** Access checks that throw, as an FLP lookup or a model read can. Clear it in `afterEach`. */
 export const throwingAccessChecks = new Set<WbPageAccessCheck>();
 
 const fail = (check: WbPageAccessCheck): never => {
@@ -63,7 +62,6 @@ class ThrowingWbPageAccessImpl implements WbPageAccess.Interface {
     }
 }
 
-/** Makes the checks in `throwingAccessChecks` throw (`legacyPlugins`). */
 export const throwOnAccessChecks = (container: Container) => {
     container.registerDecorator(
         WbPageAccess.createDecorator({

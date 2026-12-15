@@ -19,7 +19,6 @@ const SETTINGS: WorkflowSettingsDto = {
     ]
 };
 
-// The fields the page reads of every exclusion (R317).
 const SETTINGS_SELECTION = /exclusions\s*\{\s*userId\s+reason\s+endsOn\s*\}/;
 
 interface OperationCase {

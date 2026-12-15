@@ -168,7 +168,6 @@ describe("ReviewContentReviewsRoute", () => {
         expect(screen.getByTestId("route").getAttribute("data-name")).toBe(
             "Cms/ContentEntries/WorkflowStateList"
         );
-        // React 19 hoists a rendered <title> into document.head, out of the mocked Helmet.
         expect(document.head.querySelector("title")?.textContent).toBe("Content Reviews");
         const breadcrumb = screen.getByTestId("breadcrumb");
         expect(breadcrumb.getAttribute("data-name")).toBe("cms.content-reviews");
@@ -295,7 +294,6 @@ describe("ReviewContentReviewsRoute", () => {
         expect(initial()).toEqual(["pool", "inReview"]);
         first.unmount();
 
-        // The route parses the values; the list presenter decides whether the viewer may open them.
         routeState.scope = "all";
         routeState.state = "failed";
         const second = renderRoute();
@@ -347,7 +345,6 @@ describe("ReviewDashboardWidgets", () => {
             "right",
             "right"
         ]);
-        // The widgets take no app, namespaces or "View all" link: they list every app.
         expect(screen.getByTestId("for-me").getAttribute("data-prop-names")).toBe("");
         expect(screen.getByTestId("my-requests").getAttribute("data-prop-names")).toBe("");
     });

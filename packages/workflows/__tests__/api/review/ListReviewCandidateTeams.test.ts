@@ -20,7 +20,6 @@ import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { expectOk } from "~tests/api/__helpers/fixtures.js";
 
-/** Has a workflows permission, but not `security.team`, as a reviewer has. */
 const REVIEWER_PERMISSIONS: SecurityPermission[] = [{ name: "workflows", reassign: true }];
 
 class PluginTeamFactory implements TeamFactory.Interface {
@@ -47,7 +46,6 @@ interface TeamLookupCall {
     authorizationEnabled: boolean;
 }
 
-/** Every `ListTeamsUseCase.execute` call, with the authorization state it ran in. */
 const teamLookups: TeamLookupCall[] = [];
 
 class RecordingListTeamsImpl implements ListTeamsUseCase.Interface {
@@ -70,7 +68,6 @@ const RecordingListTeams = ListTeamsUseCase.createDecorator({
     dependencies: [IdentityContext]
 });
 
-/** The lookup crashes, as a broken storage driver does. */
 class ThrowingListTeamsImpl implements ListTeamsUseCase.Interface {
     public constructor(private decoratee: ListTeamsUseCase.Interface) {}
 
@@ -84,7 +81,6 @@ const ThrowingListTeams = ListTeamsUseCase.createDecorator({
     dependencies: []
 });
 
-/** The lookup returns a failed Result. */
 class FailingListTeamsImpl implements ListTeamsUseCase.Interface {
     public constructor(private decoratee: ListTeamsUseCase.Interface) {}
 

@@ -4,7 +4,6 @@ import type { ReferenceLabel } from "~/admin/editor/model/rules/ReferenceLabel.j
 import type { ReferencesStatus } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 import { RuleReferences } from "~/admin/editor/model/rules/RuleReferences.js";
 
-// A rule with no conditions that assigns to the pool of `team-1`.
 export const createRuleValue = (overrides: Partial<RuleValue> = {}): RuleValue => {
     return {
         id: "rule-1",
@@ -17,7 +16,6 @@ export const createRuleValue = (overrides: Partial<RuleValue> = {}): RuleValue =
     };
 };
 
-// The assignment of a new People step: strategy none, no pick, no rules.
 export const createAssignmentValue = (
     overrides: Partial<AssignmentValue> = {}
 ): AssignmentValue => {
@@ -30,7 +28,6 @@ export const createAssignmentValue = (
     };
 };
 
-// A found user `user-1` named "Ivan Horvat" unless overridden.
 export const createReferenceLabel = (overrides: Partial<ReferenceLabel> = {}): ReferenceLabel => {
     return { id: "user-1", label: "Ivan Horvat", state: "found", ...overrides };
 };
@@ -39,11 +36,9 @@ export interface RuleReferenceEntries {
     users?: ReferenceLabel[];
     teams?: ReferenceLabel[];
     folders?: ReferenceLabel[];
-    // A user's team ids by user id.
     userTeamIds?: Record<string, string[]>;
 }
 
-// Builds the maps of `RuleReferences` from lists; nothing given is an empty map.
 export const createRuleReferences = (entries: RuleReferenceEntries = {}): RuleReferences => {
     const users = entries.users ?? [];
     const teams = entries.teams ?? [];
@@ -60,7 +55,6 @@ export const createRuleReferences = (entries: RuleReferenceEntries = {}): RuleRe
     });
 };
 
-// The resolved references with the state of their resolution, as a lookup helper takes them.
 export interface ReferencesFixture {
     references: RuleReferences;
     referencesStatus: ReferencesStatus;

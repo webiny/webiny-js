@@ -14,29 +14,18 @@ export interface UserPickerControlProps {
     description?: string;
     required?: boolean;
     placeholder: string;
-    // The clear row (`Anyone`) or null for none.
     anyLabel: string | null;
     value: string | null;
-    // The names of the teams the form knows, for the sub line of a user.
     teamNames: ReadonlyMap<string, string>;
     disabled: boolean;
     error: string | null;
-    // The leading icon of the field; the picker's default when not set.
     icon?: PickerFieldIcon;
-    // The height of the field; the picker's default (`lg`) when not set.
     size?: PickerSize;
-    // Show the clear row's label as the value while nothing is chosen (see `WorkflowPicker`).
     anyAsValue?: boolean;
-    // Whether a chosen value has the × button; the picker's default (true) when not set.
     clearable?: boolean;
     onChange(userId: string | null): void;
 }
 
-/*
- * A single user picker (R307, R315, D117): the user search results as options, the saved value
- * resolved by id when no search result or pick holds it (a deleted user shows as muted `Deleted
- * user`). A failed list shows the options banner with `Try again` in place of the picker.
- */
 export const UserPickerControl = createReactiveComponent(function UserPickerControl(
     props: UserPickerControlProps
 ) {

@@ -14,11 +14,6 @@ import { FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT } from "@webiny/workflows/admin/r
 import { FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT } from "@webiny/workflows/admin/review/publishingOverrides/forcePublishCopy.js";
 import { WbPageReviewFeature } from "~/admin/features/editorReview/feature.js";
 
-/*
- * Publish for a listed user on a page whose review would block publishing. The base publish dialog
- * cannot be decorated, so this confirms with its own dialog and then runs the normal page publish
- * (no revision description). Afterwards it does what the base `PublishButton` does.
- */
 export const ForcePublishPageButton = () => {
     const container = useContainer();
     const confirmation = useMemo(() => container.resolve(Confirmation), [container]);

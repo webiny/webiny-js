@@ -24,7 +24,6 @@ const decision = (actor: Actor, comment: string | null = null, stepId = "legal")
     return { stepId, actor, actorTeamIds: [REVIEW_TEAM_ID], comment, now: LATER };
 };
 
-/** Approves "legal" and starts "editorial" as `reviewer`; facts are cleared. */
 const moveToSecondStep = (review: Review): void => {
     expectOk(review.approve(decision(reviewer)));
     expectOk(review.reach({ resolution: poolResolution(), actor: reviewer, now: LATER }));
@@ -352,7 +351,6 @@ describe("Review.prepareForSave", () => {
                 now: EARLIER
             })
         );
-        // The stored value (NOW) is later than the fact timestamp (EARLIER).
         expect(review.toData().lastChangedOn).toBe(NOW);
 
         review.prepareForSave();

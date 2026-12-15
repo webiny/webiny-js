@@ -22,10 +22,6 @@ import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "@webiny/workflows/share
 const handle = vi.fn();
 const notify = vi.fn();
 
-// The leaf dependencies of Task 11's gateway and adapter (the `MainGraphQLClient` and `ModelsCache`
-// registrations its feature test also makes; here `ModelsCache` is a stub because only the handler
-// is under test) and the shared services the handlers report to. The shared handlers are
-// registered once by the workflows engine, outside the app feature.
 const createContainer = (): Container => {
     const container = new Container();
     container.registerInstance(MainGraphQLClient, {

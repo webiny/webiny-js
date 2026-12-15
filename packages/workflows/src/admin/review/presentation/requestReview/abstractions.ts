@@ -6,7 +6,6 @@ import type { ReviewerPickerPresenter } from "../reviewerPicker/abstractions.js"
 export interface RequestReviewInitParams {
     target: ReviewTarget;
     reviewsUrl: string | null;
-    // Called once after a conflict, so the host can refresh what it shows.
     onConflict?: () => void;
     onDone: () => void;
     onClose: () => void;
@@ -22,14 +21,12 @@ export interface RequestReviewStepVm {
     typeLabel: string;
     typeIcon: StepTypeIconName;
     labelTag: string;
-    // Who gets a people step without a manual pick; null when no line is shown.
     assignmentNote: string | null;
     description: string | null;
     allowManualPick: boolean;
     mode: RequestReviewMode;
     hasPicker: boolean;
     noCandidates: boolean;
-    // The note shown when `noCandidates`; names the step's teams when the workflow lists them.
     noCandidatesNote: string;
 }
 
@@ -38,7 +35,6 @@ export interface RequestReviewConflictVm {
     message: string;
 }
 
-// Render-ready (R234): the pickers are reached through `getPickerPresenter`, not the view model.
 export interface IRequestReviewViewModel {
     status: "loadingSteps" | "stepsFailed" | "ready" | "submitting";
     steps: RequestReviewStepVm[];

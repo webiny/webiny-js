@@ -28,7 +28,6 @@ class ReviewChangeNotifierServiceImpl implements Abstraction.Interface {
             targetRevisionId: review.targetRevisionId
         };
 
-        // The sender never rejects; this catch only guards a decorator that does (R87).
         try {
             await this.websocketSender.send({
                 reviewId: review.id,

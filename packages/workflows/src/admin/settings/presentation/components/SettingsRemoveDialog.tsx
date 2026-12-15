@@ -9,16 +9,13 @@ import { ReactComponent as ErrorIcon } from "@webiny/icons/error.svg";
 export interface SettingsRemoveDialogVm {
     title: string;
     body: string;
-    // The failed remove's alert, else null.
     alert: string | null;
     removing: boolean;
 }
 
-// What the view needs of a page's Remove dialog presenter.
 export interface ISettingsRemoveDialogPresenter {
     readonly vm: SettingsRemoveDialogVm;
     confirm(): Promise<void>;
-    // Cancel, `Close` and Escape; ignored while removing.
     cancel(): void;
 }
 
@@ -28,11 +25,6 @@ export interface SettingsRemoveDialogProps {
     alertTestId: string;
 }
 
-/*
- * The Remove dialog of a Settings > Workflows list (R326): the body, the alert after a failure (the
- * row stays, R325), Cancel and the destructive Remove. Nothing closes while removing; Remove keeps
- * its label (Copy gap 5).
- */
 export const SettingsRemoveDialog = createReactiveComponent(function SettingsRemoveDialog(
     props: SettingsRemoveDialogProps
 ) {

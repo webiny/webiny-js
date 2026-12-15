@@ -9,13 +9,6 @@ import type { GenericRecord } from "@webiny/api/types.js";
 import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
-/**
- * A scheduled page publish runs the page publish rule when it is due; a refused one publishes
- * nothing and stays scheduled. So scheduling (or rescheduling) the publish of a page revision is
- * refused with the publish rule's own error (`Workflows/Review/PublishBlocked`) whenever
- * publishing it now would be (`ApprovedReviewPublishRule`). Unpublish, redirects and other
- * namespaces pass through.
- */
 class RequireApprovedReviewOnPageSchedulePublishDecoratorImpl
     implements ScheduleActionUseCase.Interface
 {

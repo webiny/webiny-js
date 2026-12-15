@@ -57,7 +57,6 @@ interface KitOverrides {
     members?: UserOptionsState;
 }
 
-// The presenters a card reads: two reviewing teams, two users, two team options and one folder.
 const createKit = (overrides: KitOverrides = {}): StepFormKit => {
     const kit = new StepFormKit();
     kit.drawer.setVm({ assignment: { stepTeamIds: ["team-1", "team-2"], strategy: "none" } });

@@ -40,10 +40,8 @@ import { ReviewState } from "~/shared/review/ReviewState.js";
 type TargetReviewResult = Awaited<GetTargetReviewUseCase.Return>;
 type BoundWorkflowResult = Awaited<GetBoundWorkflowUseCase.Return>;
 
-// The revision has no review: the use case's NotFound failure, read as "none".
 const noReview = (): TargetReviewResult => Result.fail(new TargetReviewNotFoundError(TARGET));
 
-// No workflow binds the namespace: the use case's NotFound failure, read as "noWorkflow".
 const noWorkflow = (): BoundWorkflowResult => {
     return Result.fail(new ReviewWorkflowNotFoundError({ model: TARGET.namespace }));
 };
@@ -73,7 +71,6 @@ const createParams = (overrides: Partial<TargetReviewInitParams> = {}): TargetRe
     };
 };
 
-// One fake per injected use case (R355): the namespace has a workflow, the revision no review.
 const createSetup = (teams: ITeam[] = [], permissions: Identity.Permission[] = []) => {
     const container = new Container();
     const publisher = { publish: vi.fn().mockResolvedValue(undefined) };

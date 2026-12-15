@@ -11,7 +11,6 @@ class FailingListWorkflows implements ListWorkflowsUseCase.Interface {
     }
 }
 
-/** Every workflow list fails, so the binding and model-delete lookups fail (`legacyPlugins`). */
 export const failListWorkflows = (container: Container) => {
     container.registerDecorator(
         ListWorkflowsUseCase.createDecorator({ decorator: FailingListWorkflows, dependencies: [] })

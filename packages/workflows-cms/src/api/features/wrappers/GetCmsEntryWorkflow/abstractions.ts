@@ -24,10 +24,6 @@ export interface IGetCmsEntryWorkflowUseCase {
     execute(input: GetCmsEntryWorkflowInput): Promise<Result<Workflow, UseCaseError>>;
 }
 
-/**
- * One Headless CMS workflow, for workflow editors and identities that can read the entries of a
- * model it is bound to; another app's is not found (R46).
- */
 export const GetCmsEntryWorkflowUseCase = createAbstraction<IGetCmsEntryWorkflowUseCase>(
     "GetCmsEntryWorkflowUseCase"
 );

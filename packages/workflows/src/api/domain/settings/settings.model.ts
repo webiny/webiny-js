@@ -1,7 +1,6 @@
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
 import { WORKFLOW_SETTINGS_MODEL_ID } from "~/api/constants.js";
 
-/** Private model for tenant workflow settings (spec 4.4); one entry per tenant. */
 class WorkflowSettingsModelImpl implements ModelFactory.Interface {
     public async execute(builder: ModelFactory.Builder) {
         return [

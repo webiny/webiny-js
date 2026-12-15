@@ -8,10 +8,6 @@ import { RecordingEventPublisher, recordedEvents } from "./RecordingEventPublish
 import { callLog } from "./callLog.js";
 import { ARTICLE_MODEL, createWorkflowValues, editor, requester } from "./fixtures.js";
 
-/**
- * Context with the fake target loader, the sync and event recorders, and the "Article review"
- * workflow stored. Recorders are empty when it returns.
- */
 export const createReviewContext = async (params: CmsTestHandlerParams = {}) => {
     const { context } = await createContextHandler({
         ...params,

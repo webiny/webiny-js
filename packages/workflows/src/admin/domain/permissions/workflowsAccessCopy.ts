@@ -1,4 +1,3 @@
-// Copy of the role form's Workflows group (design DS:103-135, QBZ-77, R333; Copy gap 1 for `levelLabel`).
 export const WORKFLOWS_ACCESS_COPY = {
     title: "Workflows",
     description: "Publishing workflows for CMS and Website Builder",

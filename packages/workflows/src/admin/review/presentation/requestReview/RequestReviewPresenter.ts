@@ -75,7 +75,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         const workflow = this.workflow;
         const steps: RequestReviewStepVm[] = [];
 
-        // The steps stay hidden until the candidates are loaded, so no input is taken early.
         const visible = this.status === "ready" || this.status === "submitting";
         if (workflow && visible) {
             workflow.steps.forEach((step, index) => {
@@ -138,7 +137,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         if (token !== this.token) {
             return;
         }
-        // No workflow binds the namespace anymore, or it has no steps: nothing to request.
         if (result.isFail() || result.value.steps.length === 0) {
             this.applyStepsFailed();
             return;
@@ -155,7 +153,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         const entries = Array.from(created.entries());
         const loads = entries.map(([stepId, picker]) => {
             return picker.init({
-                // The picker's `load` rejects on failure: the picker shows its own load error.
                 load: async () => {
                     const candidates = await this.listStepCandidatesUseCase.execute({
                         workflowId: workflow.id,
@@ -220,7 +217,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         });
         const firstStepTitle = workflow.steps[0].title;
         const token = this.token;
-        // R266: a TargetSync failure means the review was saved, only the content sync failed.
         let contentNotUpdated = false;
 
         this.startSubmit();
@@ -267,7 +263,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
     }
 
     dismiss(): void {
-        // A dialog that is submitting stays open: closing it would lose the success path.
         if (this.params && this.status !== "submitting") {
             this.params.onClose();
         }

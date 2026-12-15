@@ -16,11 +16,6 @@ import { StepFormPickerOption } from "../../StepFormPickerOption.js";
 import { RuleTargetOption } from "../../RuleTargetOption.js";
 import type { RuleFieldMessages } from "./RuleFieldMessages.js";
 
-/*
- * The rule fields are the design's compact selects (32px, admin-ui `md`). The optional ones show
- * their `Any…` row as a value, not as placeholder text, and no field has the × button: the `Any…`
- * row clears an optional field, and the target is required.
- */
 const RULE_PICKER_SIZE: PickerSize = "md";
 
 export interface RuleFieldsProps {
@@ -31,11 +26,6 @@ export interface RuleFieldsProps {
     onRemoveFolder(): void;
 }
 
-/*
- * The five fields of a rule (design 4.2): requester user, requester team, folder with its
- * subfolders flag, and the target. Each reports its edit as a `RulePatch`; the rule itself is
- * never mutated.
- */
 export const RuleFields = createReactiveComponent(function RuleFields(props: RuleFieldsProps) {
     const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);

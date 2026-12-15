@@ -66,7 +66,6 @@ const router = vi.hoisted(() => {
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();
     const React = await import("react");
-    // The overlay layout of app-admin, reduced to its bar title, content and close button.
     const OverlayLayout = (props: OverlayStubProps) => {
         return React.createElement(
             "div",
@@ -163,7 +162,6 @@ const renderItem = () => {
         </AdminUiProvider>
     );
     const rendered = render(element());
-    // The route changed: the components read `useRoute` again.
     const rerender = () => {
         rendered.rerender(element());
     };
@@ -241,7 +239,6 @@ describe("ReviewContentReviewsOverlaySidebarItem", () => {
         expect(router.goToRoute).not.toHaveBeenCalled();
         expect(router.setRouteParams).not.toHaveBeenCalled();
         expect(router.replaceRouteParams).not.toHaveBeenCalled();
-        // The list's own changes do not close the overlay.
         expect(screen.getByTestId("overlay")).toBeTruthy();
     });
 
@@ -273,7 +270,6 @@ describe("ReviewContentReviewsOverlaySidebarItem", () => {
     it("closes when the route changes, as Open content does", async () => {
         const { rerender } = renderItem();
         await openOverlay();
-        // The same route rendered again keeps the overlay open.
         router.route = { ...router.route, params: { ...router.route.params } };
         rerender();
         expect(screen.getByTestId("overlay")).toBeTruthy();

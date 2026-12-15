@@ -28,7 +28,6 @@ export interface ITakeOverReviewStepUseCaseErrors {
 }
 
 export interface TakeOverReviewStepInput extends ReviewActorInput {
-    /** D111: whether the previous owner is told; omitted means true. Reaches the fact, never stored. */
     notifyPreviousOwner?: boolean;
 }
 
@@ -38,7 +37,6 @@ export interface ITakeOverReviewStepUseCase {
     execute(input: TakeOverReviewStepInput): Promise<Result<ReviewData, UseCaseError>>;
 }
 
-/** Another candidate takes a human step in review (spec 5.1 "take over", D32, D9). */
 export const TakeOverReviewStepUseCase = createAbstraction<ITakeOverReviewStepUseCase>(
     "TakeOverReviewStepUseCase"
 );

@@ -16,9 +16,7 @@ export interface ReviewMessageParams {
     flags: ReviewViewerFlags | null;
     isPublished: boolean;
     isUnpublished: boolean;
-    // The viewer may publish this review by force, so the bar does not say publishing is locked.
     isForcePublish: boolean;
-    // The ids of the viewer's own teams (`Identity.teams`), for the QBZ-25 wording (R232, R247).
     viewerTeamIds: string[];
 }
 
@@ -58,10 +56,6 @@ export class TargetReviewMessage {
     private static readonly LOCK_REJECTED =
         "This revision is locked. Create a new revision to fix it, then request a new review.";
 
-    /*
-     * The bar's message and lock text (README 6, R225, R226, R232, R263). Pure. A running step reads
-     * "{Step} running since {hh:mm}" and a failed one "{Step} failed: {reason}".
-     */
     static of(params: ReviewMessageParams): ReviewMessage {
         const {
             status,
@@ -117,7 +111,6 @@ export class TargetReviewMessage {
         }
 
         if (review.state === ReviewState.Overridden) {
-            // The state tag already reads "Force published", so the message says who and what.
             const name = review.overriddenBy ? review.overriddenBy.displayName.trim() : "";
             let message = "Published without an approved review.";
             if (name !== "") {
@@ -143,10 +136,6 @@ export class TargetReviewMessage {
         );
     }
 
-    /*
-     * The viewer's own teams among the step's candidate teams joined with " and " (QBZ-25); a viewer
-     * outside them gets every candidate team joined with ", " (R232).
-     */
     private static getPoolNames(step: ReviewStep, viewerTeamIds: string[]): string {
         const own = step.candidateTeams.filter(team => viewerTeamIds.includes(team.id));
         if (own.length > 0) {
@@ -179,7 +168,6 @@ export class TargetReviewMessage {
             return { message: `Waiting in the ${names} team pool.`, lockText: lockInReview };
         }
 
-        // A running or failed step says so, before any owner wording (R263).
         const runMessage = TargetReviewStep.runMessage(step);
         if (runMessage !== null) {
             return { message: runMessage, lockText: lockInReview };
@@ -189,7 +177,6 @@ export class TargetReviewMessage {
             return { message: "Review in progress", lockText: lockInReview };
         }
 
-        // Approving is owner-only on the server, so the flag tells us the viewer owns the step.
         if (flags && flags.canApprove) {
             return { message: "You are reviewing this step.", lockText: lockInReview };
         }

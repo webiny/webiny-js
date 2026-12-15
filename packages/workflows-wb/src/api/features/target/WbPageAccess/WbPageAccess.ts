@@ -6,11 +6,6 @@ import type { FolderReadRule } from "@webiny/workflows/api/features/identity/Fol
 import type { WbPageTarget } from "../WbPageTargetReader/abstractions.js";
 import { WbPageAccess as Abstraction } from "./abstractions.js";
 
-/**
- * Write and delete include read, because WB loads the page through `GetPageByIdUseCase` before it
- * updates or trashes it (R82). Folder-level permissions as the ACO CMS decorators apply them to
- * page entries, inline in each check, as `CmsEntryAccess` does (R78).
- */
 class WbPageAccessImpl implements Abstraction.Interface {
     public constructor(
         private permissions: WbPermissions.Interface,
@@ -23,8 +18,6 @@ class WbPageAccessImpl implements Abstraction.Interface {
     }
 
     public canDeleteAnyPage(): Promise<boolean> {
-        // Entity-level `canDelete` treats an own-only permission as "no item, no match"; passing
-        // the current identity as creator makes any delete permission pass.
         const identity = this.identityContext.getIdentity();
         return this.permissions.canDelete("page", { createdBy: { id: identity.id } });
     }
@@ -36,8 +29,6 @@ class WbPageAccessImpl implements Abstraction.Interface {
         if (!(await this.permissions.canAccess("page", target.page))) {
             return false;
         }
-        // Folder-level permissions are skipped when FLP is not in use for the identity (e.g. API
-        // keys) or the page is in the root folder, as the ACO CMS decorators do.
         if (!this.folderLevelPermissions.canUseFolderLevelPermissions()) {
             return true;
         }
@@ -59,8 +50,6 @@ class WbPageAccessImpl implements Abstraction.Interface {
         if (!(await this.permissions.canRead("page"))) {
             return false;
         }
-        // Folder-level permissions are skipped when FLP is not in use for the identity (e.g. API
-        // keys) or for the root folder, as the ACO CMS decorators do.
         if (!this.folderLevelPermissions.canUseFolderLevelPermissions()) {
             return true;
         }
@@ -84,8 +73,6 @@ class WbPageAccessImpl implements Abstraction.Interface {
         if (!(await this.permissions.canEdit("page", target.page))) {
             return false;
         }
-        // Folder-level permissions are skipped when FLP is not in use for the identity (e.g. API
-        // keys) or the page is in the root folder, as the ACO CMS decorators do.
         if (!this.folderLevelPermissions.canUseFolderLevelPermissions()) {
             return true;
         }
@@ -107,8 +94,6 @@ class WbPageAccessImpl implements Abstraction.Interface {
         if (!(await this.permissions.canDelete("page", target.page))) {
             return false;
         }
-        // Folder-level permissions are skipped when FLP is not in use for the identity (e.g. API
-        // keys) or the page is in the root folder, as the ACO CMS decorators do.
         if (!this.folderLevelPermissions.canUseFolderLevelPermissions()) {
             return true;
         }

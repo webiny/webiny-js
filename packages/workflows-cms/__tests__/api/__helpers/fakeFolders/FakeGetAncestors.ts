@@ -7,7 +7,6 @@ import {
 import type { Folder } from "@webiny/api-aco/folder/folder.types.js";
 import { testFolders } from "./testFolders.js";
 
-/** `[folder, parent, ...]`, as ACO's `GetAncestorsRepository` returns it. */
 class FakeGetAncestors implements GetAncestorsUseCase.Interface {
     public async execute(
         params: GetAncestorsParams
@@ -22,7 +21,6 @@ class FakeGetAncestors implements GetAncestorsUseCase.Interface {
     }
 }
 
-/** Walks a folder's parents through `testFolders`. */
 export const registerFakeGetAncestors = (container: Container): void => {
     container.registerInstance(GetAncestorsUseCase, new FakeGetAncestors());
 };

@@ -28,7 +28,6 @@ import { Notifications } from "@webiny/app-admin/features/notifications/abstract
 import { CmsWorkflows } from "~/admin/index.js";
 import { CmsReviewTrashFeature } from "./feature.js";
 
-// The composition root also mounts the other CMS workflow features; they are stubbed as in `src/index.test.tsx`.
 vi.mock("~/admin/Components/CmsEntriesList/CmsReviewMoveEntryAction.js", () => {
     return { CmsReviewMoveEntryAction: () => null };
 });
@@ -219,7 +218,6 @@ describe("CmsReviewTrashFeature", () => {
         expect(guard.runResult.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
 
-        // The bulk delete hands each failed entry to the guard.
         await container
             .resolve(BulkDeleteEntriesByIdsUseCase)
             .execute({ model: MODEL, ids: ["e2"] });

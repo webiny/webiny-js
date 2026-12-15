@@ -14,7 +14,6 @@ export interface ReviewActionDialogProps {
     presenter: ReviewActionDialogPresenter.Interface;
 }
 
-// One dialog for the five step actions, driven entirely by the presenter's view model.
 export const ReviewActionDialog = createReactiveComponent(function ReviewActionDialog(
     props: ReviewActionDialogProps
 ) {
@@ -35,7 +34,6 @@ export const ReviewActionDialog = createReactiveComponent(function ReviewActionD
                 text={vm.cancelLabel}
                 onClick={() => presenter.dismiss()}
             />
-            {/* admin-ui ConfirmAction is always primary; Reject and Cancel review confirm in red. */}
             <Button
                 variant={vm.confirmVariant}
                 text={vm.confirmLabel}
@@ -54,7 +52,6 @@ export const ReviewActionDialog = createReactiveComponent(function ReviewActionD
     const errorMessage = vm.fieldError ?? vm.commentError;
     const validation = { isValid: errorMessage === null, message: errorMessage ?? undefined };
 
-    // The live counter sits at the left under the field, after the reject hint when there is one.
     let note: React.ReactNode = vm.commentNote;
     if (vm.commentCounter !== null) {
         note = (

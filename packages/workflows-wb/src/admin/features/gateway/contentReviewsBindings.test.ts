@@ -22,7 +22,6 @@ import { WbReviewRowProvider } from "./WbReviewRowProvider/abstractions.js";
 import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "@webiny/workflows/shared/notifications/constants.js";
 import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "@webiny/workflows/shared/notifications/constants.js";
 
-// A fake second app's row provider (the shared class, subclassed and bound on its own, R237).
 const FakeContentAdapter = createAbstraction<IReviewContentAdapter>(
     "Fake/Workflows/ContentAdapter"
 );
@@ -40,8 +39,6 @@ const FakeRowProvider = FakeRowProviderAbstraction.createImplementation({
 const handle = vi.fn();
 const notify = vi.fn();
 
-// The leaf dependency of Task 12's gateway (the fake its feature test registers) and the shared
-// service the handler reports to.
 const createContainer = (): Container => {
     const container = new Container();
     container.registerInstance(MainGraphQLClient, { execute: vi.fn() });

@@ -29,7 +29,6 @@ class CmsForcePublishTargetsPresenterImpl implements Abstraction.Interface {
     private models: PickerOption[] = [];
     private failed = false;
     private loaded = false;
-    // Every search starts a new one; an older answer is dropped.
     private searchToken = 0;
     private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -70,14 +69,12 @@ class CmsForcePublishTargetsPresenterImpl implements Abstraction.Interface {
         this.loadOnce();
     }
 
-    // The model list is needed only in the pick mode, and only once.
     private loadOnce(): void {
         if (this.mode === "pick" && !this.loaded) {
             void this.search("");
         }
     }
 
-    // Takes the initial value: all models, or a picked list.
     private sync(value: string[]): void {
         if (value.length === 1 && value[0] === ALL_MODELS) {
             this.mode = "all";
@@ -116,7 +113,6 @@ class CmsForcePublishTargetsPresenterImpl implements Abstraction.Interface {
             await this.load(text);
             return;
         }
-        // The search of typed text starts after the debounce.
         this.searchTimer = setTimeout(() => {
             this.searchTimer = null;
             void this.load(text);
@@ -153,7 +149,6 @@ class CmsForcePublishTargetsPresenterImpl implements Abstraction.Interface {
         this.loaded = true;
     }
 
-    // The name from the CMS models cache, then from the loaded page, then the raw id.
     private getModelName(modelId: string): string {
         const cached = this.modelsCache.getItem(item => item.modelId === modelId);
         if (cached !== undefined) {

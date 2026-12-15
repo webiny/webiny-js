@@ -10,10 +10,6 @@ export interface ModelIconProps {
     fallbackLabel: string;
 }
 
-/*
- * The icon of a content model, drawn from `CmsModel.icon`, or the generic `devices_other` icon for
- * a model without a usable icon (or no model at all, labelled with `fallbackLabel`).
- */
 export const ModelIcon = ({ model, fallbackLabel }: ModelIconProps) => {
     const icon = model ? normalizeIcon(model.icon) : null;
     if (icon && model) {

@@ -41,7 +41,6 @@ class GetCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
         ) {
             return Result.fail(new WorkflowNotFoundError({ id: input.id }));
         }
-        // Security: workflow editors, or identities that can read entries of a bound model.
         let canRead: boolean;
         let canEdit: boolean;
         try {

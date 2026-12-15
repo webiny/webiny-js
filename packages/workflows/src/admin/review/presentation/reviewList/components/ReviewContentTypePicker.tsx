@@ -24,10 +24,6 @@ const toPickerOption = (option: ReviewContentTypeOption): PickerOption => {
     };
 };
 
-/*
- * The content type filter of the list: the shared picker over the options the app supplies,
- * searched client-side by label.
- */
 export const ReviewContentTypePicker = (props: ReviewContentTypePickerProps) => {
     const { options, value, onChange } = props;
     const [search, setSearch] = useState("");

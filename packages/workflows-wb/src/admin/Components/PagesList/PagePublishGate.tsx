@@ -10,13 +10,6 @@ export interface PagePublishGateProps {
     element: React.ReactElement | undefined;
 }
 
-/*
- * Leaves the base "Change status" action alone when it shows "Unpublish"; otherwise shows
- * "Publish" disabled with the reason whenever the API would refuse it
- * (`Workflows/Review/PublishBlocked`): a page whose review is in progress or rejected, or a page
- * with no approved review while a workflow binds the pages. Like the base action, the disabled
- * "Publish" needs the publish permission.
- */
 export const PagePublishGate = createReactiveComponent((props: PagePublishGateProps) => {
     const { page } = usePage();
     const reason = usePageRowPublishDisabledReason();

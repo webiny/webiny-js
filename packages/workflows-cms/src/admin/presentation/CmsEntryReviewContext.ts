@@ -30,7 +30,6 @@ export class CmsEntryReviewContext {
             unsavedChanges
         };
 
-        // Not selected leaves it unset; a selected entry with no stored review reads as `null`.
         const meta: ICmsEntryMetaWithReview = entry.meta;
         if (meta.system !== undefined) {
             params.storedWorkflow = meta.system?.workflow ?? null;
@@ -43,7 +42,6 @@ export class CmsEntryReviewContext {
         return {
             canRequest,
             isPublished: entry.meta?.status === "published",
-            // A revision published before and not published now (R226): it was reviewed before.
             isUnpublished: entry.meta?.status === "unpublished"
         };
     }

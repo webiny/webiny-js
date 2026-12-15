@@ -84,7 +84,6 @@ describe("CmsEntryReviewTargetEditor.read", () => {
         });
         expect(byPath.age.value).toBe(30);
         expect(byPath.active.value).toBe(true);
-        // The CMS reads a datetime as a Date; the AI gets the ISO string.
         const stored = (await readProfile(context, entry.id)).values.joinedOn as Date;
         expect(byPath.joinedOn.value).toBe(stored.toISOString());
         expect(byPath["address.street"].value).toBe("Main Street");
@@ -96,7 +95,6 @@ describe("CmsEntryReviewTargetEditor.read", () => {
         });
         expect(byPath["address.labels"].value).toEqual(["home", "main"]);
         expect(byPath.tags.value).toEqual(["a", "b"]);
-        // Object values carry the stable CMS `_id`.
         expect(byPath.contacts.value).toEqual([
             { _id: expect.any(String), email: "ann@example.com" }
         ]);

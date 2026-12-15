@@ -41,7 +41,6 @@ import {
 } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { CancelCmsEntryReviewsForDeleteUseCase } from "~/api/features/wrappers/CancelCmsEntryReviewsForDelete/index.js";
 
-/** Admin stores the workflow; REQUESTER's review is in progress on one entry. */
 const createScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));
@@ -50,7 +49,6 @@ const createScenario = async () => {
     return { admin, entry, review };
 };
 
-/** WRITER with delete rights and `reassign` (so it may cancel others' reviews), recording events (R80). */
 const createDeleterContext = (
     permissions: SecurityPermission[] = [...CMS_DELETER, WORKFLOWS_REASSIGN],
     identity: IdentityData = WRITER
@@ -131,7 +129,6 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
 
     it("cancels only the deleted revision's review, with the delete reason", async () => {
         const { admin, entry } = await createScenario();
-        // Revision 1's review is in progress; revision 2 gets its own.
         const model = await getAuthorModel(admin);
         const second = expectOk(
             await admin.container
@@ -220,7 +217,6 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
         const entry = await createAuthorEntry(admin, { name: "Locked", folderId: "folder-locked" });
         const review = await requestEntryReview(admin, entry);
         const idle = await createAuthorEntry(admin, { name: "Idle", folderId: "folder-locked" });
-        // ACO `viewer` may read but not write or delete folder content.
         folderLevels.set("folder-locked", new Map([[WRITER.id, "viewer"]]));
         const deleter = await createDeleterContext();
 

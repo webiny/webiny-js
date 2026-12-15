@@ -18,7 +18,6 @@ const DELETED_LABELS: Record<ReferenceKind, string> = {
 export interface ReferenceLabelParams {
     kind: ReferenceKind;
     id: string;
-    // The user's or team's name, the folder's path; `null` when the lookup gave none.
     name: string | null;
     state: ReferenceState;
 }
@@ -31,25 +30,16 @@ export interface RuleReferencesMaps {
 }
 
 export interface ResolveRuleReferencesParams {
-    // What was resolved before; kept, and never changed.
     previous: RuleReferences;
-    // The ids that were asked for.
     requested: RuleReferenceIds;
     users: WorkflowUserSummary[];
     missingUserIds: string[];
     teams: WorkflowTeamSummary[];
     missingTeamIds: string[];
-    // The app's folder list (empty when it did not load).
     folders: AppFolder[];
-    // The `folderExists` answers for the requested folders the list does not hold, by folder id.
     folderExistence: ReadonlyMap<string, boolean>;
 }
 
-/*
- * What the editor has resolved for the references of the rules (R298). An id missing from a map is
- * unresolved (not looked up yet, or the lookup failed) and is never an issue. `userTeamIds` is a
- * user's team ids from `listUsers` (R286); a user without an entry has unknown teams.
- */
 export class RuleReferences {
     readonly users: ReadonlyMap<string, ReferenceLabel>;
     readonly teams: ReadonlyMap<string, ReferenceLabel>;
@@ -67,7 +57,6 @@ export class RuleReferences {
         return new RuleReferences(maps);
     }
 
-    // Nothing resolved: no label, so no reference issue. The presenter starts from this (Task 14).
     static empty(): RuleReferences {
         return new RuleReferences({
             users: new Map(),
@@ -77,12 +66,6 @@ export class RuleReferences {
         });
     }
 
-    /*
-     * Turns the answers of the lookups into labels (R298, `labelFor` owns the texts): found
-     * users and teams by name, ids the server reported missing as deleted, listed folders by path, an
-     * unlisted folder that exists as restricted and one that does not as deleted. A requested folder
-     * with no answer (the existence check failed) stays unresolved. Pure; returns a new object.
-     */
     static resolve(params: ResolveRuleReferencesParams): RuleReferences {
         const withUsers = params.previous.withFoundUsers(params.users);
         const withTeams = withUsers.withFoundTeams(params.teams);
@@ -136,7 +119,6 @@ export class RuleReferences {
         return new RuleReferences({ ...withTeams, users, teams, folders });
     }
 
-    // Found users (from a lookup or a search) join the maps with their team ids; a new object is returned.
     withFoundUsers(users: WorkflowUserSummary[]): RuleReferences {
         if (users.length === 0) {
             return this;
@@ -156,7 +138,6 @@ export class RuleReferences {
         return new RuleReferences({ ...this, users: labels, userTeamIds });
     }
 
-    // Found teams (from a lookup, a search or the step teams) join the maps; a new object is returned.
     withFoundTeams(teams: WorkflowTeamSummary[]): RuleReferences {
         if (teams.length === 0) {
             return this;
@@ -174,7 +155,6 @@ export class RuleReferences {
         return new RuleReferences({ ...this, teams: labels });
     }
 
-    // Drops every entry no rule references any more (after a save the maps are rebuilt from the saved ids).
     pruned(wanted: RuleReferenceIds): RuleReferences {
         const users = RuleReferences.keepWanted(this.users, wanted.userIds);
         const teams = RuleReferences.keepWanted(this.teams, wanted.teamIds);
@@ -192,7 +172,6 @@ export class RuleReferences {
         return new RuleReferences({ users, teams, folders, userTeamIds });
     }
 
-    // The wanted ids no map holds yet: resolved ids (found, deleted or restricted) are never asked again.
     unresolvedIds(wanted: RuleReferenceIds): RuleReferenceIds {
         return {
             userIds: wanted.userIds.filter(id => !this.users.has(id)),
@@ -201,12 +180,6 @@ export class RuleReferences {
         };
     }
 
-    /*
-     * The label of a saved reference per state (R298, D117): the name when found, `Deleted user`,
-     * `Deleted team` or `Deleted folder` when the lookup says it is gone, `Restricted folder` for a
-     * folder the admin cannot see (its name is never shown). The muted look and the icon belong to the
-     * picker option mapper.
-     */
     labelFor(params: ReferenceLabelParams): ReferenceLabel {
         if (params.state === "restricted") {
             return { id: params.id, label: RESTRICTED_FOLDER, state: params.state };

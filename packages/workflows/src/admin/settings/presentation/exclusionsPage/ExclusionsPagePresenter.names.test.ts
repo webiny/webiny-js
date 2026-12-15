@@ -28,7 +28,6 @@ const NAMES: Record<string, string> = {
     "user-cid": "Cid Horvat"
 };
 
-// Answers an ids lookup: a known id with its name, `user-gone` as missing, anything else as `Name {id}`.
 const answerLookup = async (
     params: ListWorkflowUsersUseCase.Params
 ): ListWorkflowUsersUseCase.Return => {
@@ -85,7 +84,6 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
             teamIds: null,
             limit: null
         });
-        // Sorted by name, not by id (Q66).
         expect(presenter.vm.rows.map(row => row.label)).toEqual(["Aaron Babić", "Ana Kovač"]);
         expect(presenter.vm.rows[0].editLabel).toBe("Edit exclusion for Aaron Babić");
         expect(presenter.vm.namesFailed).toBe(false);

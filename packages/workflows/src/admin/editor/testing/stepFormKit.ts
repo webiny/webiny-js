@@ -6,7 +6,6 @@ import { FakeEditorOptionsPresenter } from "./fakeEditorOptionsPresenter.js";
 import { FakeReferenceOptionsPresenter } from "./fakeReferenceOptionsPresenter.js";
 import { FakeStepDrawerPresenter } from "./fakeStepDrawerPresenter.js";
 
-// The fake presenters a step form's renderers resolve through DI, and the container holding them.
 export class StepFormKit {
     readonly container = new Container();
     readonly drawer = new FakeStepDrawerPresenter();

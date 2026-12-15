@@ -9,15 +9,6 @@ import { CmsEntryAccess as Abstraction } from "./abstractions.js";
 import { UNREADABLE_CODES } from "./unreadableCodes.js";
 import { CmsModelGroupService } from "../CmsModelGroupService/index.js";
 
-/**
- * Group and model read first (what `GetModelUseCase` and the group cache enforce for the current
- * identity), then the entry permission, then FLP as `GetEntryByIdWithFlpDecorator`,
- * `UpdateEntryWithFlpDecorator` and `DeleteEntryWithFlpDecorator` (api-aco) apply it.
- *
- * Models with `authorization: false` (entry checks disabled) are still refused at the group check
- * for an identity without group read: `canAccessGroup` does not look at the model's flag. That
- * fails closed and is stricter than the CMS's own entry use cases.
- */
 class CmsEntryAccessImpl implements Abstraction.Interface {
     public constructor(
         private accessControl: AccessControl.Interface,
@@ -41,8 +32,6 @@ class CmsEntryAccessImpl implements Abstraction.Interface {
         if (!canAccessEntry) {
             return false;
         }
-        // Folder-level permissions are skipped when FLP is not in use for the identity (e.g. API
-        // keys) or the entry is in the root folder, as the ACO CMS decorators do.
         if (!this.folderLevelPermissions.canUseFolderLevelPermissions()) {
             return true;
         }
@@ -72,8 +61,6 @@ class CmsEntryAccessImpl implements Abstraction.Interface {
         if (!canAccessEntry) {
             return false;
         }
-        // Folder-level permissions are skipped when FLP is not in use for the identity (e.g. API
-        // keys) or the entry is in the root folder, as the ACO CMS decorators do.
         if (!this.folderLevelPermissions.canUseFolderLevelPermissions()) {
             return true;
         }
@@ -100,8 +87,6 @@ class CmsEntryAccessImpl implements Abstraction.Interface {
         if (!canAccessEntry) {
             return false;
         }
-        // Folder-level permissions are skipped when FLP is not in use for the identity (e.g. API
-        // keys) or the entry is in the root folder, as the ACO CMS decorators do.
         if (!this.folderLevelPermissions.canUseFolderLevelPermissions()) {
             return true;
         }
@@ -127,7 +112,6 @@ class CmsEntryAccessImpl implements Abstraction.Interface {
         if (!canAccessEntries) {
             return false;
         }
-        // As for an entry: skipped when FLP is not in use for the identity or for the root folder.
         if (!this.folderLevelPermissions.canUseFolderLevelPermissions()) {
             return true;
         }

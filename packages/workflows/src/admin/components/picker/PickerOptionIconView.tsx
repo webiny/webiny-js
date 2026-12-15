@@ -30,10 +30,6 @@ export interface PickerOptionIconViewProps {
     muted: boolean;
 }
 
-/*
- * The icon column of a picker row (R307). It is decorative: the label next to it says what the row
- * is, so the accessible label is empty. `data-picker-icon` names the icon for the tests.
- */
 export const PickerOptionIconView = ({ name, muted }: PickerOptionIconViewProps) => {
     let color: "inherit" | "neutral-light" = "inherit";
     if (muted) {

@@ -19,10 +19,6 @@ export interface TestAutomationOverrides {
     maxIterations?: number;
 }
 
-/**
- * The only automation tests use (R157): no definition ships in a source package. `mode` in the
- * step settings picks the outcome; every `run` call is recorded in `runCalls`.
- */
 export class TestAutomationDefinition implements AutomationDefinition.Interface<TestAutomationSettings> {
     public readonly id: string;
     public readonly name: string;
@@ -53,11 +49,6 @@ export class TestAutomationDefinition implements AutomationDefinition.Interface<
     }
 }
 
-/**
- * Registers one test definition on `container` (call it from a `setup` callback of
- * `createContextHandler`) and returns the instance, so the test can read `runCalls` (P1: the one
- * signature, `registerTestAutomation(container, overrides?)`, in every task and package).
- */
 export const registerTestAutomation = (
     container: Container,
     overrides: TestAutomationOverrides = {}
@@ -74,7 +65,6 @@ export interface AutomationStepFixtureParams {
     settings?: Record<string, unknown>;
 }
 
-/** A workflow step of type "automation" whose config selects a definition and its settings. */
 export const createAutomationStep = (params: AutomationStepFixtureParams): WorkflowStep => {
     return {
         id: params.id,

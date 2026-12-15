@@ -8,13 +8,10 @@ export interface PickerLoadFailedProps {
     label: string;
     required?: boolean;
     disabled: boolean;
-    /** The field's validation message, so a refused value stays explained while the list fails. */
     error: string | null;
     onRetry(): void;
 }
 
-// A list a picker needs could not be loaded (R281): the label, the options banner, `Try again`
-// and the field's error.
 export const PickerLoadFailed = (props: PickerLoadFailedProps) => {
     return (
         <div className={"w-full"}>

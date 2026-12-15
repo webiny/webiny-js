@@ -29,24 +29,13 @@ export interface NewDraftParams {
     models: string[];
 }
 
-/*
- * The workflow being edited (R276). The presenter owns the one instance and never lets it reach a
- * component (R234). `baseline` is the loaded workflow; `null` while a draft is open means a draft
- * that was never saved (Create workflow, Save as new), which is dirty from the start. `steps` is
- * replaced, never mutated, and observed by reference so a step's untyped `config` never becomes a
- * MobX proxy.
- */
 export interface ValidateWorkflowDraftParams {
     name: string;
     steps: EditorStep[];
     automations: AutomationDefinition[];
-    // False when the AI editor does not exist: an AI step is then read-only and never blocks Save.
     aiEditable: boolean;
-    // What is resolved for the references of the rules (R298).
     references: RuleReferences;
-    // False while the `review` step type is unavailable (teams off): a People step is read-only and never blocks Save (R304).
     reviewAvailable: boolean;
-    // The loaded steps (empty for a draft never saved): a colour a step was loaded with is never flagged.
     baselineSteps: EditorStep[];
 }
 
@@ -90,12 +79,10 @@ export class WorkflowDraft {
         return this._steps;
     }
 
-    // The loaded string, sent back unchanged (Review Focus 1); null for a draft never saved.
     get savedOn(): string | null {
         return this.baseline === null ? null : this.baseline.savedOn;
     }
 
-    // Who created the loaded workflow and when; null for a draft never saved.
     get createdBy(): EditorActor | null {
         return this.baseline === null ? null : this.baseline.createdBy;
     }
@@ -117,7 +104,6 @@ export class WorkflowDraft {
         return !WorkflowDraft.isEqualJson(this._steps, this.baseline.steps);
     }
 
-    // The loaded steps; empty for a draft never saved.
     get baselineSteps(): EditorStep[] {
         return this.baseline === null ? [] : this.baseline.steps;
     }
@@ -145,7 +131,6 @@ export class WorkflowDraft {
         this._id = workflow.id;
         this._name = workflow.name;
         this._models = [...workflow.models];
-        // The steps are shared with the baseline: never mutate a step in place.
         this._steps = [...workflow.steps];
     }
 
@@ -158,7 +143,6 @@ export class WorkflowDraft {
         this._steps = [];
     }
 
-    // Save as new (R276): the same content and id, nothing saved to compare with.
     detachBaseline(): void {
         this.baseline = null;
     }
@@ -208,13 +192,6 @@ export class WorkflowDraft {
 
     private static readonly RULE_TARGET_FIELD = "config.assignment.rules.target";
 
-    /*
-     * The client-side checks that run before a save (R276, QBZ-12). A step error uses the server's
-     * field vocabulary (R267), so the presenter marks client and server errors the same way. Stale
-     * configuration (a team without members, a missing automation, a retired model, a deleted folder)
-     * is a warning, not a blocker, and is not checked here; a rule target that is no longer valid is an
-     * error (R299).
-     */
     public static validate(params: ValidateWorkflowDraftParams): WorkflowDraftErrors {
         const stepErrors: StepValidationErrors[] = [];
         for (const step of params.steps) {
@@ -337,10 +314,6 @@ export class WorkflowDraft {
         return [];
     }
 
-    /*
-     * The server stores any colour string, so a colour that came from the API (e.g. `#fff`) is kept
-     * as loaded; only a changed colour that is a hex attempt must be `#RRGGBB` (R273).
-     */
     private static isChangedInvalidColour(step: EditorStep, baselineSteps: EditorStep[]): boolean {
         if (!step.color.startsWith("#") || StepColourRules.isHex(step.color)) {
             return false;
@@ -365,11 +338,6 @@ export class WorkflowDraft {
         return [...errors, ...typeErrors];
     }
 
-    /*
-     * Deep equality of JSON values that ignores the key order of objects. The draft compares a step's
-     * untyped `config` with the stored one: a form may rebuild the same config with its keys in
-     * another order, which must not count as a change.
-     */
     public static isEqualJson(left: unknown, right: unknown): boolean {
         if (left === right) {
             return true;

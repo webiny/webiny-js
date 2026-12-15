@@ -3,11 +3,6 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { WorkflowModelProvider as Abstraction } from "~/api/domain/workflow/abstractions/WorkflowModelProvider.js";
 import { WORKFLOW_MODEL_ID } from "~/api/constants.js";
 
-/**
- * No memoization (`ModelsFetcher` caches the model list per request) and no
- * `withoutAuthorization` (private models skip model authorization). Same as `FileModelProvider`
- * in api-file-manager.
- */
 class WorkflowModelProviderImpl implements Abstraction.Interface {
     constructor(private getModel: GetModelUseCase.Interface) {}
 

@@ -5,13 +5,6 @@ import { pageToEditorDocument } from "@webiny/app-website-builder/presentation/p
 import type { IReviewContentReloader } from "@webiny/workflows/admin/review/content/IReviewContentReloader.js";
 import type { IPageEditorDocument } from "~/admin/Components/PageEditor/pageEditorDocument.js";
 
-/*
- * Reloads the page a review is tracking after an AI or automation step may have changed it
- * (R262). The page editor cannot be dirty during a review (autosave is off), so only the revision
- * timestamps decide. `GetPageRepository` returns the `FullPageCache` entry first (A96), so the
- * page is evicted before it is read. The editor is updated in place; the review presenter is never
- * initialised again. `true` means the reloaded page differs from the loaded one.
- */
 export class WbPageContentReloader implements IReviewContentReloader {
     constructor(
         private readonly editor: Editor<IPageEditorDocument>,
@@ -23,8 +16,6 @@ export class WbPageContentReloader implements IReviewContentReloader {
         const document = this.editor.getDocumentState().read();
         const pageId = document.id;
 
-        // The cached page is the newest state the client knows (autosave and publish keep it
-        // current); the document is the fallback.
         let loadedSavedOn = document.savedOn;
         let loadedModifiedOn = document.modifiedOn ?? "";
         const cached = this.cache.getItem(item => item.id === pageId);
@@ -37,7 +28,6 @@ export class WbPageContentReloader implements IReviewContentReloader {
         this.cache.removeItems(item => item.id === pageId);
 
         const result = await this.getPage.execute({ id: pageId });
-        // `reload()` rejects on a failed read; the review presenter reports it.
         if (result.isFail()) {
             throw result.error;
         }

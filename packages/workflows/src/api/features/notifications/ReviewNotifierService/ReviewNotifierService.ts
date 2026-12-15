@@ -30,8 +30,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
     public async notify(params: Abstraction.Params): Promise<void> {
         const { review, stepId, event } = params;
 
-        // One entry per id within a delivery, the first wins (a pool list cannot hold a person
-        // twice, but a custom handler might). A delivery with nobody left is dropped.
         const deliveries: Abstraction.Delivery[] = [];
         for (const delivery of params.deliveries) {
             const recipients = [
@@ -45,11 +43,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
             return;
         }
 
-        /*
-         * One lookup and one read check for the people of every delivery: only those who can
-         * read the content now are told, by any channel. The filter never rejects and fails
-         * closed; this catch only guards a decorator that does (R87).
-         */
         const allIds = deliveries.flatMap(delivery => delivery.recipients.map(item => item.id));
         const recipientIds = [...new Set(allIds)];
         let readers: ReviewRecipientReadFilter.User[];
@@ -75,11 +68,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
             return;
         }
 
-        /*
-         * The sender removes duplicate and empty ids (`identityId: ""` would list every
-         * connection), keeps to the connections of the current tenant, sends in batches and
-         * never rejects. One send per delivery: each has its own text.
-         */
         for (const delivery of readableDeliveries) {
             const data: WorkflowNotificationWebsocketData = {
                 event,
@@ -93,8 +81,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                 link: delivery.message.link,
                 linkLabel: delivery.message.linkLabel
             };
-            // The sender never rejects; this catch only guards a decorator that does (R87), so
-            // the other deliveries and the transports below still run.
             try {
                 // oxlint-disable-next-line no-await-in-loop -- one send per distinct text, a handful at most.
                 await this.websocketSender.send({
@@ -110,10 +96,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
             }
         }
 
-        /*
-         * Every sink gets the deduplicated, readable deliveries; one that throws is logged and
-         * the rest, and the transports below, still run.
-         */
         for (const sink of this.sinks) {
             try {
                 // oxlint-disable-next-line no-await-in-loop -- one call per registered sink, a handful at most.
@@ -124,7 +106,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
             }
         }
 
-        // ---- Transports (R186, R192, R193, R194, R195) -----------------------------------------
         try {
             const step =
                 stepId === null ? undefined : review.steps.find(item => item.id === stepId);
@@ -132,8 +113,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                 return;
             }
 
-            // The last registered transport per id wins (override semantics, so the Map keeps the last
-            // one); ids are visited in the step's own order, one call per id and delivery.
             const registered = new Map(this.transports.map(item => [item.id, item]));
             const selected: NotificationTransport.Interface[] = [];
             for (const transportId of new Set((step.notifications ?? []).map(item => item.id))) {
@@ -151,8 +130,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                 return;
             }
 
-            // At most one URL per link kind. `null` means the mail goes without a link. The link
-            // service logs its own problems.
             const target = {
                 model: review.model,
                 targetId: review.targetId,
@@ -178,7 +155,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
             const details = NotificationMessages.details(review, step.id);
 
             for (const delivery of readableDeliveries) {
-                // Transports get the e-mail data only, never the teams.
                 const [firstUser, ...otherUsers] = delivery.recipients.flatMap(item => {
                     const user = usersById.get(item.id);
                     if (!user) {
@@ -212,7 +188,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                         // oxlint-disable-next-line no-await-in-loop -- one send per selected transport and delivery, a handful at most.
                         await transport.send({ users, message: transportMessage });
                     } catch (error) {
-                        // A third-party transport may put anything in its message: code and name only.
                         this.logger.error(
                             {
                                 ...ErrorLogFields.from(error),

@@ -101,13 +101,11 @@ import { AuthorizedApproveReviewStepUseCase } from "~/api/features/review/Author
 import { AuthorizedRejectReviewStepUseCase } from "~/api/features/review/AuthorizedRejectReviewStep/index.js";
 import { AuthorizedCancelReviewUseCase } from "~/api/features/review/AuthorizedCancelReview/index.js";
 
-// Type-level pin of the public automation exports (R134), checked by `check:test:types`.
 type AutomationExports = [AutomationOutcome, AutomationRunParams, IAutomationDefinition];
 export type { AutomationExports };
 
 describe("WorkflowsFeature registration", () => {
     it("registers every workflows abstraction once (D18)", async () => {
-        // `NotificationTransport` depends on the mailer, which the test context does not provide.
         const { context } = await createContextHandler({
             setup: container => {
                 container.registerInstance(MailerService, {} as MailerService.Interface);
@@ -136,7 +134,6 @@ describe("WorkflowsFeature registration", () => {
         expect(container.resolveAll(StuckStepService)).toHaveLength(1);
         expect(container.resolveAll(StepRunStaleCheckService)).toHaveLength(1);
         expect(container.resolveAll(StepRunnerRegistryService)).toHaveLength(1);
-        // The built-in automation runner; later sub-phases register their own next to it (R168).
         expect(container.resolveAll(StepRunner)).toHaveLength(1);
         expect(container.resolveAll(StartReviewStepUseCase)).toHaveLength(1);
         expect(container.resolveAll(TakeOverReviewStepUseCase)).toHaveLength(1);
@@ -158,23 +155,15 @@ describe("WorkflowsFeature registration", () => {
         expect(container.resolveAll(ReviewSaver)).toHaveLength(1);
         expect(container.resolveAll(ReviewStepReacher)).toHaveLength(1);
         expect(container.resolveAll(StepTypeRegistryService)).toHaveLength(1);
-        // `review` and `automation` (ai-powerups registers `ai`, R177).
         expect(container.resolveAll(StepType)).toHaveLength(2);
         expect(container.resolveAll(AutomationDefinitionRegistryService)).toHaveLength(1);
-        // No built-in automation (R155): developers register definitions.
         expect(container.resolveAll(AutomationDefinition)).toHaveLength(0);
-        // The AI tool registry and the two built-in tools (Task 10)
         expect(container.resolveAll(WorkflowAiToolRegistryService)).toHaveLength(1);
         expect(container.resolveAll(WorkflowAiTool)).toHaveLength(2);
-        /*
-         * No default loader, sync or target read access: the app adapters register one per
-         * namespace. The only read access is the test handler's `FakeReviewTargetReadAccess`.
-         */
         expect(container.resolveAll(ReviewTargetLoader)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetSync)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetReadAccess)).toHaveLength(1);
         expect(container.resolveAll(ReviewTargetFolderChain)).toHaveLength(0);
-        // The editor service is registered; the adapters register the editors (Tasks 11-13).
         expect(container.resolveAll(ReviewTargetEditorService)).toHaveLength(1);
         expect(container.resolveAll(ReviewTargetEditor)).toHaveLength(0);
         expect(container.resolveAll(RoutingEvaluatorService)).toHaveLength(1);

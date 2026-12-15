@@ -9,21 +9,13 @@ export interface TestStepTypeOptions {
     title?: string;
     configSchema?: ZodType | null;
     availability?: StepType.Availability;
-    /** Replaces `availability`; use it to make `describeAvailability` throw. */
     describeAvailability?: () => Promise<StepType.Availability>;
-    /** Defaults to accepting the step as it is. */
     validate?: (params: StepType.ValidateParams) => Result<WorkflowStep, WorkflowValidationError>;
-    /** Defines `checkConfig` on the type; leave it out for a type without one. */
     checkConfig?: (
         params: StepType.ValidateParams
     ) => Promise<Result<void, WorkflowValidationError>>;
 }
 
-/**
- * A step type for tests. `validateCalls` records every `validate` call, in order.
- * `checkConfigCalls` records every `checkConfig` call, in order. Register the
- * `implementation` after `WorkflowsFeature` (a `setup` callback of `createContextHandler`).
- */
 export const createTestStepType = (options: TestStepTypeOptions) => {
     const validateCalls: StepType.ValidateParams[] = [];
     const checkConfigCalls: StepType.ValidateParams[] = [];

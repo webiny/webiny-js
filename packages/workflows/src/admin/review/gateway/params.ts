@@ -4,10 +4,6 @@ import type { ListReviewsParams } from "~/admin/review/appGateway/IReviewAppGate
 import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
-/*
- * The parameters of the review gateway (R347): the review-bound operations take only the review id,
- * the namespace-keyed ones are routed to an app gateway by their namespace or app.
- */
 export interface ReviewStepRef {
     reviewId: string;
     stepId: string;
@@ -57,7 +53,6 @@ export interface ReviewsAcrossAppsWhere {
     state?: ReviewListState;
 }
 
-// The list across every app (D1): no app routes it, the shared workflows query answers it.
 export interface ListReviewsAcrossAppsGatewayParams {
     scope: ReviewsAcrossAppsScope;
     where: ReviewsAcrossAppsWhere;

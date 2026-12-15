@@ -13,10 +13,8 @@ const expectedMessage = `Cannot bind a workflow to the model "${modelDefinition.
 
 const singletonMessage = `Cannot bind a workflow to the model "${modelDefinition.modelId}" because it is a singleton model.`;
 
-/** Every model problem of the handlers marks the models field (R267). */
 const MODELS_ERROR_DATA = { stepId: null, field: "models", workflowId: null, ruleId: null };
 
-/** A workflow editor with no CMS permissions, so no read access to the model. */
 const EDITOR_WITHOUT_MODEL_ACCESS = [{ name: "workflows", editor: true }];
 
 const createUnpublishableContext = async () => {
@@ -133,7 +131,6 @@ describe("Disallow unpublishable models", () => {
 
         const result = await storeWorkflow(await context());
 
-        // The CMS answers a model the caller cannot access with a not-authorized error.
         expect(result.isFail()).toBe(true);
         expect(result.error.code).toBe("Workflows/Workflow/Validation");
         expect(result.error.message).toBe(

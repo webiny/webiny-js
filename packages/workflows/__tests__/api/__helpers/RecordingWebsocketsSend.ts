@@ -5,23 +5,14 @@ import type { WebsocketsError } from "@webiny/api-websockets/features/shared/err
 import { FakeWebsocketFailure } from "./FakeWebsocketFailure.js";
 import type { WebsocketFakeMode } from "./FakeWebsocketConnections.js";
 
-/** One `execute` call: the connections it was given and the whole `{ action, data }` message. */
 export interface SentFrame {
     connections: WebsocketsSendToConnectionsUseCase.Connection[];
     message: WebsocketsSendToConnectionsUseCase.Data<GenericRecord>;
 }
 
-/**
- * `WebsocketsSendToConnectionsUseCase` that records every call instead of sending a frame (a
- * failing or throwing call is recorded too). `mode` makes the calls fail or throw (all, or only
- * the ones whose first connection id is `onlyFor`); `holdMs` keeps a call in flight so a test can
- * measure concurrency. Register with
- * `container.registerInstance(WebsocketsSendToConnectionsUseCase, fake)`.
- */
 export class RecordingWebsocketsSend implements WebsocketsSendToConnectionsUseCase.Interface {
     public readonly sent: SentFrame[] = [];
     public mode: WebsocketFakeMode = "ok";
-    /** When set, `mode` applies only to the sends whose first connection id is this one. */
     public onlyFor: string | null = null;
     public failureMessage = "The websocket send failed.";
     public holdMs = 0;

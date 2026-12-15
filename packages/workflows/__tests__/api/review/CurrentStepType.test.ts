@@ -27,7 +27,6 @@ import { CancelReviewUseCase } from "~/api/features/review/CancelReview/index.js
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
-/** "legal" is a review step, "editorial" an AI step, which is reached as a run (`reachRun`). */
 const createMixedWorkflow = (): Workflow => {
     return createWorkflow({
         steps: [

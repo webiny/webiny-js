@@ -12,7 +12,6 @@ class RepeatingCursorListWorkflows implements ListWorkflowsUseCase.Interface {
         if (page.isFail()) {
             return page;
         }
-        // The repeated cursor leads to an empty page that claims more items behind the same cursor.
         const items = input?.after === REPEATED_CURSOR ? [] : page.value.items;
         return Result.ok({
             ...page.value,
@@ -22,7 +21,6 @@ class RepeatingCursorListWorkflows implements ListWorkflowsUseCase.Interface {
     }
 }
 
-/** Every workflow list page claims more items behind the same cursor; the repeat is empty (`legacyPlugins`). */
 export const repeatListWorkflowsCursor = (container: Container) => {
     container.registerDecorator(
         ListWorkflowsUseCase.createDecorator({

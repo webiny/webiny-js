@@ -4,10 +4,6 @@ import { PublishGate } from "./PublishGate.js";
 
 const EntryAction = ContentEntryListConfig.Browser.Entry.Action;
 
-/*
- * The per-row "status" action (Publish / Unpublish) offers "Publish" disabled when the API would
- * refuse it. The bulk "Publish" has its own gate (`CmsReviewBulkPublishAction`).
- */
 export const CmsReviewPublishEntryAction = EntryAction.createDecorator(Original => {
     return function CmsReviewPublishEntryActionDecorator(props) {
         if (props.name !== "status") {

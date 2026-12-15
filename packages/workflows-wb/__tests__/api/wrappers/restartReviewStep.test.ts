@@ -50,10 +50,6 @@ const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REVIEWER.id]: WB_READER
 };
 
-/**
- * Admin stores the pages workflow and REQUESTER asks for reviews of "Page A" (root) and "Locked"
- * ("folder-locked"); the only step of each is then a failed automation run.
- */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],

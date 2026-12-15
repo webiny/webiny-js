@@ -17,14 +17,12 @@ import { ListWorkflowUsersUseCase } from "~/api/features/config/ListWorkflowUser
 const EDITOR: SecurityPermission[] = [{ name: "workflows", editor: true }];
 const REASSIGNER: SecurityPermission[] = [{ name: "workflows", reassign: true }];
 
-/** The fake gives every user the email `<id>@webiny.test`. */
 const USERS: FakeUser[] = [
     { id: "user-cara", displayName: "Cara Clark", teams: [OTHER_TEAM_ID] },
     { id: "user-anna", displayName: "Anna Adams", teams: [REVIEW_TEAM_ID] },
     { id: "user-bob", displayName: "bob Brown", teams: [] }
 ];
 
-/** Every user lookup throws, as a crashed storage driver does. */
 class ThrowingListUsers implements ListUsersUseCase.Interface {
     public async execute(): ReturnType<ListUsersUseCase.Interface["execute"]> {
         throw new Error("Users are down.");
@@ -38,7 +36,6 @@ const throwing = async (): Promise<never> => {
 interface UsersContextParams extends CmsTestHandlerParams {
     users?: FakeUser[];
     listUsers?: ListUsersUseCase.Interface;
-    /** The teams switch; on unless a test says otherwise. */
     teams?: TeamsFlagValue;
 }
 
@@ -365,7 +362,6 @@ describe("ListWorkflowUsersUseCase (D48, D117, R123, R286)", () => {
         const ids = Array.from({ length: 201 }, (_, index) => `user-${index}`);
 
         const result = await listUsers.execute({ ids });
-        // Counted after de-duplication: 200 distinct ids plus repeats are allowed.
         const deduplicated = await listUsers.execute({ ids: [...ids.slice(0, 200), "user-0"] });
 
         expect(result.error.code).toBe("Workflows/Workflow/Validation");

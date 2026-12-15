@@ -8,5 +8,4 @@ export const StepState = {
     Overridden: "overridden"
 } as const;
 
-// The value object and the union share one name, as the contract names the union.
 export type StepState = (typeof StepState)[keyof typeof StepState];

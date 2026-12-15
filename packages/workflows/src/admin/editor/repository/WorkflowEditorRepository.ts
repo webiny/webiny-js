@@ -64,7 +64,6 @@ class WorkflowEditorRepositoryImpl implements RepositoryAbstraction.Interface {
         return this.call(() => this.gateway.listFolders(params));
     }
 
-    // What the gateway throws is the failed `Result`, unchanged.
     private async call<T>(run: () => Promise<T>): RepositoryAbstraction.Return<T> {
         try {
             return Result.ok(await run());

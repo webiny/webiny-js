@@ -46,19 +46,16 @@ const setup = async () => {
         tool,
         toolContext,
         bypass: context.container.resolve(WorkflowBypassService),
-        /** Stores the running review the context describes. */
         seed: async (): Promise<void> => {
             expectOk(await repository.create(toolContext.review));
             reviewGetFaults.reads = 0;
         },
-        /** Cancels the stored review, as the requester would while the model runs. */
         cancel: async (): Promise<void> => {
             const review = Review.fromData(expectOk(await repository.get("review-1")));
             expectOk(review.cancel({ actor: requester, now: LATER }));
             expectOk(await saver.save(review));
             reviewGetFaults.reads = 0;
         },
-        /** Restarts the step under another task, as the restart use case would. */
         moveToAnotherTask: async (): Promise<void> => {
             const data = expectOk(await repository.get("review-1"));
             data.steps[0].taskId = "task-new";
@@ -226,7 +223,6 @@ describe("updateTargetFields tool (R172, R173)", () => {
         it("writes nothing when the stored review was cancelled during the call", async () => {
             const { tool, toolContext, seed, cancel } = await setup();
             await seed();
-            // `toolContext.review` is the snapshot the run started with: it still looks running.
             await cancel();
 
             const result = await tool.execute({ fields: { title: "New" } }, toolContext);
@@ -314,7 +310,6 @@ describe("updateTargetFields tool (R172, R173)", () => {
             });
             expect(fakeEditor.updateCalls).toEqual([]);
             expect(fakeEditor.content.fields[0].value).toBe("Hello");
-            // The service logged the failed read once; the tool adds no second log.
             expect(loggedErrors).toHaveLength(1);
             expect(loggedErrors[0].message).toBe(
                 "Could not read the review to check the step is current."
@@ -416,7 +411,6 @@ describe("updateTargetFields tool (R172, R173)", () => {
 
             const pending = tool.execute({ fields: { title: "New" } }, toolContext);
             await held.started;
-            // Work started outside the tool, e.g. a save by a user, while the update is in flight.
             const outside = await Promise.resolve().then(() => bypass.isActive());
             const outsideDeferred = await new Promise<boolean>(resolve => {
                 setTimeout(() => resolve(bypass.isActive()), 0);

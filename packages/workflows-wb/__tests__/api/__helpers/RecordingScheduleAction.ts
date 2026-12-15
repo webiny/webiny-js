@@ -4,7 +4,6 @@ import type { GenericRecord } from "@webiny/api/types.js";
 import type { IScheduledAction } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { ScheduleActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
 
-/** Every schedule request that reached the scheduler (past the workflows guard). */
 export const scheduledRequests: ScheduleActionUseCase.Params[] = [];
 
 class RecordingScheduleAction implements ScheduleActionUseCase.Interface {
@@ -28,7 +27,6 @@ class RecordingScheduleAction implements ScheduleActionUseCase.Interface {
     }
 }
 
-/** The scheduler without storage or timers (`legacyPlugins`); the workflows guard decorates it. */
 export const recordScheduleAction = (container: Container) => {
     container.register(
         ScheduleActionUseCase.createImplementation({

@@ -8,11 +8,6 @@ import { ReviewTeamLoader as Abstraction } from "./abstractions.js";
 
 type TeamLookup = Result<Team | null, ListTeamsUseCase.Error>;
 
-/**
- * Registered per request (`inContainerScope`), so the cache lives for one request. One loader per
- * tenant, as the team list is read in the current tenant. A failed list is not kept: its ids are
- * cleared, so a later call reads them again.
- */
 class ReviewTeamLoaderImpl implements Abstraction.Interface {
     private readonly loaders = new Map<string, DataLoader<string, TeamLookup>>();
 
@@ -39,7 +34,6 @@ class ReviewTeamLoaderImpl implements Abstraction.Interface {
         const lookups = await loader.loadMany(uniqueIds);
         const teams: Team[] = [];
         for (const lookup of lookups) {
-            // The batch function never throws through the loader; a thrown error is rethrown.
             if (lookup instanceof Error) {
                 throw lookup;
             }
@@ -57,7 +51,6 @@ class ReviewTeamLoaderImpl implements Abstraction.Interface {
     }
 
     private async listByIds(ids: readonly string[]): Promise<TeamLookup[]> {
-        // `ListTeamsUseCase` needs `security.team`, which a reviewer does not have.
         const listed = await this.identityContext.withoutAuthorization(() => {
             return this.listTeams.execute({ where: { id_in: [...ids] } });
         });

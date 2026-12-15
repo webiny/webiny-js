@@ -5,7 +5,6 @@ import { ReassignDialogPresenter } from "./ReassignDialogPresenter.js";
 export const ReassignDialogPresenterFeature = createFeature({
     name: "Workflows/ReassignDialogPresenter",
     register(container) {
-        // Transient (R212): one instance, and one private picker, per mounted dialog.
         container.register(ReassignDialogPresenter);
     },
     resolve(container) {

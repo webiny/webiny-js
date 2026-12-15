@@ -28,7 +28,6 @@ const PAGE_PARAMS: ReviewTargetLink.Params = {
     targetRevisionId: "page-1#0002"
 };
 
-/* The admin URL the fake `PublicUrls` answers; `null` for no URL. */
 interface AdminUrlState {
     url: string | null;
 }
@@ -102,8 +101,6 @@ const Throwing = ReviewTargetLink.createImplementation({
     dependencies: []
 });
 
-// If `yarn check:test:types` complains about this parameter type, use
-// `Array<ReturnType<typeof ReviewTargetLink.createImplementation>>` instead.
 const setup = async (ports: Array<typeof CmsLike> = [CmsLike, PageLike]) => {
     const { context } = await createContextHandler({
         setup: container => {
@@ -119,7 +116,6 @@ const setup = async (ports: Array<typeof CmsLike> = [CmsLike, PageLike]) => {
     return {
         tenantContext: context.container.resolve(TenantContext),
         service: context.container.resolve(ReviewTargetLinkService),
-        /** The service of `tenant`'s scope, in that scope. */
         inTenant: <T>(
             tenant: Tenant,
             cb: (service: ReviewTargetLinkService.Interface) => Promise<T>

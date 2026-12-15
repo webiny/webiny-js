@@ -27,7 +27,6 @@ export class TestRoutingResult {
 
     private static readonly EARLIER_RULE = "An earlier rule matched.";
 
-    // Copy gap 10: a row with no named condition and no server reason.
     private static readonly UNNAMED_CONDITION = "A condition on this rule does not match.";
 
     private static readonly UNKNOWN_ITEM = "Unknown item";
@@ -36,10 +35,6 @@ export class TestRoutingResult {
 
     private static readonly DELETED_USER = "Deleted user";
 
-    /*
-     * The Test routing result as the design words it (R301), composed from the server's inspection,
-     * the rules of the request and the resolved names. Pure; every sentence comes from data.
-     */
     public static compose(
         inspection: RoutingInspection,
         context: TestRoutingContext
@@ -58,10 +53,6 @@ export class TestRoutingResult {
         };
     }
 
-    /*
-     * The owner's reason line (R301). `position` is the rule's number; a rule id that is in neither
-     * the rules nor the trace counts as no rule.
-     */
     private static composeReasonLine(
         inspection: RoutingInspection,
         context: TestRoutingContext
@@ -93,7 +84,6 @@ export class TestRoutingResult {
         return "";
     }
 
-    // The people routing skipped, with the server's reason verbatim (R301, copy gap 4 for the name).
     private static composeSkippedPeople(
         inspection: RoutingInspection,
         context: TestRoutingContext
@@ -108,10 +98,6 @@ export class TestRoutingResult {
         });
     }
 
-    /*
-     * The strategy row of the result (R301): not used when a rule chose the reviewer, the strategy's
-     * own sentence otherwise.
-     */
     private static composeStrategyLine(
         inspection: RoutingInspection,
         context: TestRoutingContext
@@ -135,7 +121,6 @@ export class TestRoutingResult {
         return TestRoutingResult.composeRotation(inspection, owner.id, owner.displayName, context);
     }
 
-    // One row per rule of the inspection's trace, in the server's order (R289, R301).
     private static composeTraceRows(
         inspection: RoutingInspection,
         context: TestRoutingContext
@@ -145,11 +130,6 @@ export class TestRoutingResult {
         );
     }
 
-    /*
-     * The failed conditions of a not matched rule as one capitalised sentence (R301): `Requester is not
-     * Ivan Horvat and content is not in /Campaigns or its subfolders.` Empty when no named condition
-     * can be described (none failed, or the rule has no such condition).
-     */
     private static describeFailedConditions(
         failed: RoutingCondition[],
         rule: RuleValue,
@@ -170,7 +150,6 @@ export class TestRoutingResult {
         return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.`;
     }
 
-    // A team's name for the Test routing prose: the looked-up name, then the reference label, then `Deleted team`.
     private static getInspectionTeamName(teamId: string, context: TestRoutingContext): string {
         const looked = context.names.teams.get(teamId);
         if (looked !== undefined) {
@@ -183,10 +162,6 @@ export class TestRoutingResult {
         return TestRoutingResult.DELETED_TEAM;
     }
 
-    /*
-     * A user's name for the Test routing prose: the looked-up name, then the label of the reference
-     * maps, then `Deleted user` (R301). Never throws.
-     */
     private static getInspectionUserName(userId: string, context: TestRoutingContext): string {
         const looked = context.names.users.get(userId);
         if (looked !== undefined) {
@@ -199,10 +174,6 @@ export class TestRoutingResult {
         return TestRoutingResult.DELETED_USER;
     }
 
-    /*
-     * The 1-based number of a rule: its position in the rules of the request, else its position in the
-     * inspection's trace; `null` when the id is in neither.
-     */
     private static getRulePosition(
         ruleId: string,
         inspection: RoutingInspection,
@@ -219,10 +190,6 @@ export class TestRoutingResult {
         return null;
     }
 
-    /*
-     * The design prototype's signature (R300): a result is out of date when this string of the
-     * current input differs from the one taken when the request was sent.
-     */
     public static signature(input: TestRoutingInput): string {
         return JSON.stringify([
             input.stepId,
@@ -235,7 +202,6 @@ export class TestRoutingResult {
         ]);
     }
 
-    // The design names the team when the step has exactly one reviewing team.
     private static composeNoRuleReason(context: TestRoutingContext): string {
         const teamIds = context.stepTeamIds;
         if (teamIds === undefined || teamIds.length !== 1) {

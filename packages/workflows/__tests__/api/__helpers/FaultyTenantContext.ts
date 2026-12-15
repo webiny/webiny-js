@@ -8,11 +8,6 @@ export interface TenantFault {
     mode: TenantFaultMode;
 }
 
-/**
- * How `getTenant` behaves: `none` passes through, `missing` returns `null` (no current tenant),
- * `throws` throws. Set it right before the call under test and reset it to `none` after each
- * test.
- */
 export const tenantFault: TenantFault = { mode: "none" };
 
 export const resetTenantFault = (): void => {
@@ -49,11 +44,6 @@ class FaultyTenantContext implements TenantContext.Interface {
     };
 }
 
-/**
- * Makes the current tenant missing or unreadable for a test. `TenantContext` is a singleton that
- * the test handler has already resolved by the time `setup` runs, so a decorator would never wrap
- * it: the helper resolves the real one and registers the faulty wrapper as the instance.
- */
 export const registerFaultyTenantContext = (container: Container): void => {
     const real = container.resolve(TenantContext);
     container.registerInstance(TenantContext, new FaultyTenantContext(real));

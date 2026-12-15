@@ -8,24 +8,16 @@ import { SettingsSchema } from "~/admin/editor/model/SettingsSchema.js";
 import { AutomationConfig } from "~/admin/editor/model/AutomationConfig.js";
 import { ReviewConfig } from "~/admin/editor/model/ReviewConfig.js";
 
-// A folder a rule holds: the id and the folder `type` it was saved with (`folderExists` needs it).
 export interface RuleFolderRef {
     id: string;
     type: string;
 }
 
-// The distinct ids the rules of the open workflow reference (R298).
 export class RuleReferenceIds {
     userIds: string[] = [];
     teamIds: string[] = [];
     folders: RuleFolderRef[] = [];
 
-    /*
-     * The users, teams and folders the rules of every People step reference, and the users of the
-     * `ui: "user"` settings of the Automation steps, distinct and in step and rule order (R298). A
-     * People step of an unavailable `review` row is not resolved (teams off, R290); an Automation step
-     * does not depend on teams. The steps' own teams stay on the 9a path.
-     */
     static collect(
         steps: EditorStep[],
         reviewAvailable: boolean,
@@ -48,10 +40,6 @@ export class RuleReferenceIds {
         return ids;
     }
 
-    /*
-     * The distinct team ids of the People steps and of the `ui: "team"` settings of the Automation
-     * steps, in step order, for one `listTeams({ ids })` call.
-     */
     static collectTeamIds(steps: EditorStep[], automations: AutomationDefinition[]): string[] {
         const ids: string[] = [];
         for (const step of steps) {
@@ -71,7 +59,6 @@ export class RuleReferenceIds {
         if (step.type !== AUTOMATION_STEP_TYPE) {
             return [];
         }
-        // A `ui: "team"` setting holds one team id (R271, R284); its keys come from the definition.
         const config = AutomationConfig.read(step.config);
         const definition = automations.find(item => item.id === config.automationId);
         if (!definition) {
@@ -111,7 +98,6 @@ export class RuleReferenceIds {
         }
     }
 
-    // A `ui: "user"` setting holds one user id; its keys come from the step's definition (R271, R285).
     private static addAutomationUsers(
         ids: RuleReferenceIds,
         step: EditorStep,

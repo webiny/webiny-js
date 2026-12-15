@@ -43,11 +43,6 @@ const notAuthorized = new DomainError({
     message: "Not authorized!"
 });
 
-/*
- * The real bulk use case, decorator and guard, outside a page list bulk run. Only the repository,
- * the confirmation dialog and the review use cases are fakes. `p1` is under review, `p2` is
- * deleted, `p3` is not the user's to delete.
- */
 function setup(decision: "confirm" | "dismiss") {
     const blocked = new Set(["p1"]);
     const repository = {
@@ -105,14 +100,12 @@ describe("BulkDeletePagesByIdsUseCaseReviewDecorator", () => {
             "p3#0001",
             "p1#0001"
         ]);
-        // The repeat keeps the caller's params.
         expect(repository.execute.mock.calls[3][1]).toBe(false);
 
         const items = outcome.value;
         expect(items.map(item => item.id)).toEqual(ids);
         expect(items[0].result.isOk()).toBe(true);
         expect(items[1].result.isOk()).toBe(true);
-        // Any other failure is returned as it is, without a warning.
         expect(items[2].result.error).toBe(notAuthorized);
     });
 

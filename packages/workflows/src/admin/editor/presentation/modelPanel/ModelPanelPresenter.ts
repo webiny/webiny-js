@@ -29,7 +29,6 @@ class ModelPanelPresenterImpl implements Abstraction.Interface {
     private search = "";
     private workflowFilter: ModelWorkflowFilter = "all";
     private selected: WorkflowModelRow | null = null;
-    // Every init, dispose, search and page starts a new generation and an older response is ignored.
     private modelToken = 0;
     private modelSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -129,7 +128,6 @@ class ModelPanelPresenterImpl implements Abstraction.Interface {
             return;
         }
         this.workflowFilter = filter;
-        // A search still waiting for its debounce applies with the new filter.
         this.cancelModelSearchTimer();
         void this.applySearch(this.searchDraft);
     }

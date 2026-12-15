@@ -28,7 +28,6 @@ export interface IListWorkflowsUseCase {
     execute(input?: ListWorkflowsInput): Promise<Result<ListWorkflowsResult, UseCaseError>>;
 }
 
-/** List workflows, optionally by bound model. Internal (D132): no permission check. */
 export const ListWorkflowsUseCase =
     createAbstraction<IListWorkflowsUseCase>("ListWorkflowsUseCase");
 

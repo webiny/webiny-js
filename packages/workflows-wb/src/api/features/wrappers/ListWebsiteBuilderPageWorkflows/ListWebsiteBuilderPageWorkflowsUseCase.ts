@@ -11,7 +11,6 @@ import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/Li
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { ListWebsiteBuilderPageWorkflowsUseCase as UseCase } from "./abstractions.js";
 
-/** v1 binds one workflow per model (D15); a few extra cover the accepted save race (D41). */
 const LIMIT = 10;
 
 class ListWebsiteBuilderPageWorkflowsUseCaseImpl implements UseCase.Interface {

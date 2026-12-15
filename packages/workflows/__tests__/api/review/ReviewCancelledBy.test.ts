@@ -102,7 +102,6 @@ describe("the review model and cancelledBy (A91)", () => {
         expect(settings?.fields.map(child => child.fieldId)).toEqual(
             requesterSettings?.fields.map(child => child.fieldId)
         );
-        // Optional: it carries the same validation as the (optional-by-default) requester object.
         expect(field?.validation).toEqual(requesterField?.validation);
     });
 });

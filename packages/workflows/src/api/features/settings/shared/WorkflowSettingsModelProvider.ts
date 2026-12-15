@@ -3,7 +3,6 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { WorkflowSettingsModelProvider as Abstraction } from "~/api/domain/settings/abstractions/WorkflowSettingsModelProvider.js";
 import { WORKFLOW_SETTINGS_MODEL_ID } from "~/api/constants.js";
 
-/** Same contract as `WorkflowModelProvider`: no memoization, no `withoutAuthorization`. */
 class WorkflowSettingsModelProviderImpl implements Abstraction.Interface {
     constructor(private getModel: GetModelUseCase.Interface) {}
 

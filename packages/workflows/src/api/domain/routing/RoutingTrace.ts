@@ -17,25 +17,19 @@ export interface RoutingDecisionInput {
     strategy: RoutingStrategy;
     candidateTeamIds: string[];
     reason: string | null;
-    /** The skips so far, in decision order. */
     skips: AssignmentDecision[];
     trace: RoutingTraceEntry[];
-    /** The skipped people so far, in decision order (R129). */
     skipped: RoutingSkippedUser[];
-    /** The strategy's candidate order; given only in inspector mode when a strategy ran (R289). */
     strategyOrder?: RoutingUser[];
 }
 
 export class RoutingTrace {
-    // The trace entries of the rules from `fromIndex` on, after the rule that decided (R289):
-    // outcome `notEvaluated`, no reason, no failed conditions.
     static notEvaluated(rules: RoutingRule[], fromIndex: number): RoutingTraceEntry[] {
         return rules.slice(fromIndex).map((rule): RoutingTraceEntry => {
             return { ruleId: rule.id, outcome: "notEvaluated", reason: null, failedConditions: [] };
         });
     }
 
-    // Every entry carries its failed conditions, empty unless a rule did not match (R289).
     static inspection(trace: RoutingTraceEntry[]): RoutingInspectionTraceEntry[] {
         return trace.map(entry => {
             return {
@@ -47,7 +41,6 @@ export class RoutingTrace {
         });
     }
 
-    // The evaluation with its outcome record appended after the skips (R117).
     static evaluation(input: RoutingDecisionInput): RoutingEvaluation {
         const evaluation: RoutingEvaluation = {
             owner: input.owner ? { ...input.owner } : null,

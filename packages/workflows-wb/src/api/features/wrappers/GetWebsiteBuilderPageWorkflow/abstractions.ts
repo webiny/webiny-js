@@ -25,7 +25,6 @@ export interface IGetWebsiteBuilderPageWorkflowUseCase {
     execute(input: GetWebsiteBuilderPageWorkflowInput): Promise<Result<Workflow, UseCaseError>>;
 }
 
-/** One pages workflow, for any signed-in identity (D78); another app's is not found (R46). */
 export const GetWebsiteBuilderPageWorkflowUseCase =
     createAbstraction<IGetWebsiteBuilderPageWorkflowUseCase>(
         "GetWebsiteBuilderPageWorkflowUseCase"

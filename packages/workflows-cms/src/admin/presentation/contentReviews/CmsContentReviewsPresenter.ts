@@ -14,7 +14,6 @@ type PrivateMembers = "listModels" | "notifications" | "identityContext" | "pend
 class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
     private _loading = true;
     private _contentTypes: ContentType[] = [];
-    // The signed-in user the model list was loaded for; a failed list leaves it empty to retry.
     private loadedFor: string | null = null;
     private pendingFor: string | null = null;
     private pending: Promise<void> | null = null;
@@ -48,7 +47,6 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
         return { loading: this._loading, namespaces, options };
     }
 
-    // Called by the Content Reviews page when it opens; loads the model list once per signed-in user.
     init(): Promise<void> {
         return this.loadFor(this.signedInUserId());
     }
@@ -62,14 +60,12 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
     }
 
     private loadFor(userId: string | null): Promise<void> {
-        // No one is signed in yet: the API would refuse the list.
         if (userId === null) {
             return Promise.resolve();
         }
         if (this.loadedFor === userId) {
             return Promise.resolve();
         }
-        // StrictMode runs effects twice; one list is in flight per user.
         if (this.pending && this.pendingFor === userId) {
             return this.pending;
         }
@@ -88,7 +84,6 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
     }
 
     private applyModels(userId: string, models: ListedModel[]): void {
-        // A newer user's list owns the state now.
         if (this.pendingFor !== userId) {
             return;
         }
@@ -108,7 +103,6 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
         this._contentTypes = [];
         this._loading = false;
         console.error("[CmsContentReviewsPresenter] Could not load the content types.", error);
-        // Without the model list the list has no namespaces to follow: say so once per attempt.
         this.notifications.error({
             title: "Could not load the content models",
             description: "Content Reviews will not update live. Reload the page to try again."

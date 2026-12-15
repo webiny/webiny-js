@@ -11,7 +11,6 @@ class CountingDeleteWorkflow implements DeleteWorkflowUseCase.Interface {
     }
 }
 
-/** Records every `DeleteWorkflowUseCase` call in `engineCalls` as "DeleteWorkflow". */
 export const countDeleteWorkflowCalls = (container: Container): void => {
     container.registerDecorator(
         DeleteWorkflowUseCase.createDecorator({

@@ -78,13 +78,11 @@ const setup = async (options: TestStepRunnerOptions = {}) => {
             expectOk(await repository.create(data));
             recordedEvents.length = 0;
         },
-        /** Cancels the stored review, as a requester would while the runner works. */
         cancel: async (): Promise<void> => {
             const review = Review.fromData(expectOk(await repository.get("review-1")));
             expectOk(review.cancel({ actor: requester, now: LATER }));
             expectOk(await saver.save(review));
         },
-        /** Restarts the step under another task, as the restart use case would. */
         moveToAnotherTask: async (): Promise<void> => {
             const data = expectOk(await repository.get("review-1"));
             data.steps[0].taskId = "task-new";
@@ -116,7 +114,6 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
             const { run, seed, runner } = await setup();
             await seed(createFakeStepReview());
 
-            // Three waits for the task id, then the first run (task iteration 4).
             const { result } = run({ iterations: 4 });
 
             await expect(result).resolves.toMatchObject({ status: "done" });
@@ -331,7 +328,6 @@ describe("workflowsStepRun dispatches by the step type (R168)", () => {
                 error: { message: "The step run failed.", code: "Workflows/StepRun/Failed" }
             });
             expect(await read()).toEqual(before);
-            // The raw error is logged only (R146, D188).
             expect(loggedErrors).toHaveLength(1);
             expect(loggedErrors[0].message).toBe("The step run failed with an unexpected error.");
             expect((loggedErrors[0].fields.err as Error).message).toBe("The runner crashed.");

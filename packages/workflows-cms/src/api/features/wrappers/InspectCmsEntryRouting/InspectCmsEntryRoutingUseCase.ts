@@ -12,10 +12,6 @@ import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsFolderType } from "~/shared/CmsFolderType.js";
 import { InspectCmsEntryRoutingUseCase as UseCase } from "./abstractions.js";
 
-/**
- * The folder type is derived from the model (`cms:<modelId>`, R121); the CMS folder port refuses a
- * folder of another type, which the engine reports as a routing failure.
- */
 class InspectCmsEntryRoutingUseCaseImpl implements UseCase.Interface {
     public constructor(
         private viewer: CurrentReviewViewer.Interface,

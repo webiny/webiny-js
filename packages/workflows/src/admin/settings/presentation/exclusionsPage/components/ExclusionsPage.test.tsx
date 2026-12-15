@@ -194,7 +194,6 @@ describe("ExclusionsPage states (R322, R329)", () => {
         expect(screen.queryByTestId("exclusions-table")).toBeNull();
         expect(result.container.querySelector('[data-testid="exclusions-toolbar"]')).not.toBeNull();
 
-        // The toolbar button is the only add action.
         expect(queryAddButtons()).toHaveLength(1);
         expect(within(empty).queryByRole("button")).toBeNull();
     });

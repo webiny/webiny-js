@@ -13,7 +13,6 @@ import { TEST_ROUTING_TAB_MESSAGES } from "./testRoutingMessages.js";
 
 export interface TestRoutingResultProps {
     result: TestRoutingResultVm;
-    // The result no longer matches the configuration: the stale notice above it says so (R300).
     stale: boolean;
 }
 
@@ -23,7 +22,6 @@ const TAG_VARIANTS = {
     Skipped: "warning"
 } as const;
 
-// The result card of the Test routing tab (design README 4, R301). Every text arrives composed.
 export const TestRoutingResult = ({ result, stale }: TestRoutingResultProps) => {
     const ownerIcon = result.ownerIcon === "groups" ? <GroupsIcon /> : <PersonIcon />;
 

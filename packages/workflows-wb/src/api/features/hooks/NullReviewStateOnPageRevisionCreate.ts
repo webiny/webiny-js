@@ -4,20 +4,10 @@ import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/cont
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { PageAfterCreateRevisionFromEventHandler } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 
-// The part of `system` this handler reads; the CMS type leaves `system` open for extension.
 interface PageSystemWithWorkflow {
     workflow?: unknown;
 }
 
-/**
- * Every new page revision starts without a review state (spec 4.5, D59). The page model publishes
- * no CMS entry events and the CMS copies `system` from the source revision, so after Website
- * Builder creates the revision this clears its `system.workflow` with the same system write the
- * review sync uses (only the system write runs without authorization), and updates the page the
- * use case returns. The revision already exists, so a failed write is logged with the page id,
- * not thrown: the revision keeps the copied state, which stays visible in the log instead of a
- * failed request that a retry would turn into another revision.
- */
 class NullReviewStateOnPageRevisionCreateImpl
     implements PageAfterCreateRevisionFromEventHandler.Interface
 {

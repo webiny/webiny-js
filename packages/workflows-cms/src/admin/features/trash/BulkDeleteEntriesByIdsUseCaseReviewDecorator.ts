@@ -6,16 +6,6 @@ import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveRe
 
 type Item = BulkDeleteEntriesByIdsUseCase.Item;
 
-/*
- * The bulk delete doesn't go through `DeleteEntryUseCase`, so its review decorator doesn't see the
- * entries a review refused. This decorator hands each refused entry's result to the guard, as the
- * single-entry decorator does:
- *  - inside the entries list's bulk run (`BulkDeletePresenterReviewDecorator` → `runBulk`), the
- *    guard records the refusal for its one warning and the entry fails with
- *    `EntryActionCancelledError`;
- *  - anywhere else, the guard warns for that entry and, on confirm, deletes it again.
- * Entries that were deleted, or failed for any other reason, are returned unchanged.
- */
 class BulkDeleteEntriesByIdsUseCaseReviewDecoratorImpl
     implements BulkDeleteEntriesByIdsUseCase.Interface
 {
@@ -33,7 +23,6 @@ class BulkDeleteEntriesByIdsUseCaseReviewDecoratorImpl
         }
 
         const items: Item[] = [];
-        // One at a time, so that outside a bulk run the warnings never stack up.
         for (const item of outcome.value) {
             items.push(item.result.isOk() ? item : await this.guardItem(item, params));
         }

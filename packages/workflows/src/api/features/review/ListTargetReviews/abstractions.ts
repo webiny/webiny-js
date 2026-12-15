@@ -4,13 +4,9 @@ import type { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 import type { ReviewState } from "~/shared/review/ReviewState.js";
 
 export interface ListTargetReviewsInput {
-    /** Namespace id, e.g. "cms.article" or "wb.page". */
     model: string;
-    /** The entry or page id, across all revisions. */
     targetId: string;
-    /** Only the reviews of this revision; every revision when omitted. */
     targetRevisionId?: string;
-    /** Only the reviews in this state; every state when omitted. */
     state?: ReviewState;
 }
 
@@ -24,11 +20,6 @@ export interface IListTargetReviewsUseCase {
     execute(input: ListTargetReviewsInput): Promise<Result<ReviewData[], UseCaseError>>;
 }
 
-/**
- * Every review of a target, all revisions or only `targetRevisionId`, in any state or only in
- * `state`. Internal (D132): used by the adapters'
- * move rule (R55).
- */
 export const ListTargetReviewsUseCase = createAbstraction<IListTargetReviewsUseCase>(
     "ListTargetReviewsUseCase"
 );

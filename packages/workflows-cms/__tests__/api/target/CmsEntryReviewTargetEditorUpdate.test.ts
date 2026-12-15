@@ -29,7 +29,6 @@ const createProfileContext = (legacyPlugins: unknown[] = []) => {
     });
 };
 
-/** The created entry as the CMS reads it back, so its values compare with later reads. */
 const createEntry = async (context: CmsContext, values?: CmsEntryValues): Promise<CmsEntry> => {
     const created = await createProfileEntry(context, values);
     return readProfile(context, created.id);
@@ -84,7 +83,6 @@ describe("CmsEntryReviewTargetEditor.update", () => {
             joinedOn: new Date("2025-02-01T09:30:00")
         });
         expect(stored.values.tags).toEqual(["a", "b"]);
-        // Object values carry the stable CMS `_id`.
         expect(stored.values.contacts).toEqual([
             { _id: expect.any(String), email: "ann@example.com" }
         ]);

@@ -5,17 +5,6 @@ import { useDialogs } from "@webiny/app-admin";
 
 const UNNAMED = "this workflow";
 
-/*
- * Protects a dirty draft when the admin leaves the page (R279, QBZ-17). While `dirty` is true, a
- * router transition guard asks `Discard unsaved changes?` through the admin dialogs (the
- * `ContentModelEditor.tsx` pattern) and `beforeunload` raises the browser's own prompt for closing
- * the tab or reloading; its text cannot be customised.
- *
- * The transition guard is registered only while dirty, never for the editor's whole life: the
- * router blocks transitions with history v5's `history.block`, which adds its own `beforeunload`
- * prompt for as long as any blocker is installed, whatever the guard returns. A guard kept while
- * clean made the browser ask "Leave page?" for an editor with nothing unsaved.
- */
 export const useLeaveGuard = (dirty: boolean, name: string): void => {
     const router = useRouter();
     const dialogs = useDialogs();
@@ -52,7 +41,6 @@ export const useLeaveGuard = (dirty: boolean, name: string): void => {
                         accepted = true;
                         routerRef.current.confirmTransition();
                     },
-                    // The admin dialogs also call `onClose` after `onAccept`.
                     onClose: () => {
                         if (!accepted) {
                             routerRef.current.cancelTransition();

@@ -8,11 +8,6 @@ import { ListStepTypesFeature } from "./useCases/listStepTypes/feature.js";
 import { ListWorkflowTeamsFeature } from "./useCases/listWorkflowTeams/feature.js";
 import { ListWorkflowUsersFeature } from "./useCases/listWorkflowUsers/feature.js";
 
-/*
- * The configuration area, registered once by `WorkflowsAdminApp` inside the feature flag gate
- * (R211, R354): the config gateway and repository (singletons) and the seven lookup use cases
- * (transient), used by the workflow editor and the settings page.
- */
 export const WorkflowConfigServicesFeature = createFeature({
     name: "Workflows/WorkflowConfigServices",
     register(container) {

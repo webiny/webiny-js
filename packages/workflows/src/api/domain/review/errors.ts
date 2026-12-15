@@ -51,7 +51,6 @@ export class ReviewInvalidStateError extends BaseError<ReviewInvalidStateErrorDa
     }
 }
 
-// The caller acted on a step that is no longer (or not yet) the current step (R17).
 export class ReviewStepNotCurrentError extends BaseError<ReviewStepNotCurrentErrorData> {
     override readonly code = ReviewErrorCode.StepNotCurrent;
 
@@ -63,11 +62,6 @@ export class ReviewStepNotCurrentError extends BaseError<ReviewStepNotCurrentErr
     }
 }
 
-/*
- * The step has no attempt with this task id (R257): the step is not on the review, or the task id
- * is neither the step's current task nor one of its earlier runs. Keeps the step run read from
- * opening arbitrary background tasks.
- */
 export class ReviewStepRunNotFoundError extends BaseError<ReviewStepRunNotFoundErrorData> {
     override readonly code = ReviewErrorCode.StepRunNotFound;
 
@@ -83,7 +77,6 @@ export interface ReviewActorNotUserErrorData extends ReviewStepErrorData {
     actorType: ActorType;
 }
 
-// Start and take over make a user the owner (spec 5.1); AI and automation never do them.
 export class ReviewActorNotUserError extends BaseError<ReviewActorNotUserErrorData> {
     override readonly code = "Workflows/Review/ActorNotUser" as const;
 
@@ -140,7 +133,6 @@ export interface ReviewStepNotReassignableErrorData extends ReviewStepErrorData 
     ownerType: ActorType | null;
 }
 
-// Reassign needs an `awaiting` or human-owned `inReview` step (D33).
 export class ReviewStepNotReassignableError extends BaseError<ReviewStepNotReassignableErrorData> {
     override readonly code = ReviewErrorCode.StepNotReassignable;
 
@@ -149,7 +141,6 @@ export class ReviewStepNotReassignableError extends BaseError<ReviewStepNotReass
     }
 }
 
-// The chosen user fails the pick rules: requester, not a member, excluded, cannot read (D33, R119).
 export class ReviewReassignTargetInvalidError extends BaseError<ReviewReassignTargetInvalidErrorData> {
     override readonly code = ReviewErrorCode.ReassignTargetInvalid;
 
@@ -179,17 +170,14 @@ export class ReviewWorkflowNotFoundError extends BaseError<ReviewWorkflowNotFoun
 
 export interface ReviewTargetRevisionNotFoundErrorData {
     model: string;
-    // The revision looked for.
     targetRevisionId: string;
 }
 
 export interface ReviewTargetIdNotFoundErrorData {
     model: string;
-    // The target (entry) id looked for, when no revision id is known.
     targetId: string;
 }
 
-// Names the revision or, when no revision id is known, the target (entry) looked for.
 export type ReviewTargetNotFoundErrorData =
     | ReviewTargetRevisionNotFoundErrorData
     | ReviewTargetIdNotFoundErrorData;
@@ -198,7 +186,6 @@ export class ReviewTargetNotFoundError extends BaseError<ReviewTargetNotFoundErr
     override readonly code = "Workflows/Review/TargetNotFound" as const;
 
     constructor(data: ReviewTargetNotFoundErrorData) {
-        // One branch per data shape: `BaseError` takes each union member separately.
         super(
             "targetRevisionId" in data
                 ? {
@@ -214,32 +201,21 @@ export class ReviewTargetNotFoundError extends BaseError<ReviewTargetNotFoundErr
 }
 
 export interface ReviewTargetSyncErrorCause {
-    // The sync failure's code, when it has one; its text stays on the server (R146).
     code?: string;
 }
 
 export interface ReviewTargetSyncErrorData {
-    // The review as saved; the save is not rolled back (R16).
     review: ReviewData;
     cause: ReviewTargetSyncErrorCause;
 }
 
 export interface ReviewTargetSyncErrorParams {
     review: ReviewData;
-    // The sync failure.
     error: PersistenceErrorSource;
 }
 
-/*
- * The review was saved and its events were published, but writing `system.workflow` to the target
- * failed (R16). Returned by `ReviewSaver`; the app target adapters' syncs produce the underlying
- * errors, which can be raw CMS or storage errors. Like `PersistenceError`, the message is fixed,
- * `data` carries only the failure's code, and the raw failure is on `source` for server logs
- * (not enumerable, so it is never serialised) (R146).
- */
 export class ReviewTargetSyncError extends BaseError<ReviewTargetSyncErrorData> {
     override readonly code = ReviewErrorCode.TargetSync;
-    // The raw sync failure, for server logs only; never sent to a client.
     declare public readonly source: PersistenceErrorSource;
 
     constructor(params: ReviewTargetSyncErrorParams) {
@@ -256,18 +232,12 @@ export type ReviewTargetLockedAction = "update" | "move";
 
 export interface ReviewTargetLockedErrorData {
     reviewId: string;
-    // Namespace id of the target.
     model: string;
     targetRevisionId: string;
     reviewState: ReviewState;
     action: ReviewTargetLockedAction;
 }
 
-/*
- * The target cannot change while its review is active: updates are blocked for any active review,
- * including approved and rejected ones (D62, D80); moves only while it is in progress (D84).
- * Thrown by the app adapters' handlers on bound models (R54, R55).
- */
 export class ReviewTargetLockedError extends BaseError<ReviewTargetLockedErrorData> {
     override readonly code = "Workflows/Review/TargetLocked" as const;
 
@@ -283,20 +253,12 @@ export class ReviewTargetLockedError extends BaseError<ReviewTargetLockedErrorDa
 }
 
 export interface ReviewPublishBlockedErrorData {
-    // Namespace id of the target.
     model: string;
     targetRevisionId: string;
-    // The workflow bound to the model.
     workflowId: string;
-    // State of the revision's active review; `null` when it has none.
     reviewState: ReviewState | null;
 }
 
-/*
- * On a workflow-bound model a revision is published only with an approved review (D79); thrown by
- * the app adapters' publish handlers (R53). Also thrown when content is created as published on a
- * bound model without force publish.
- */
 export class ReviewPublishBlockedError extends BaseError<ReviewPublishBlockedErrorData> {
     override readonly code = "Workflows/Review/PublishBlocked" as const;
 
@@ -310,18 +272,12 @@ export class ReviewPublishBlockedError extends BaseError<ReviewPublishBlockedErr
     }
 }
 
-/*
- * Trashing or deleting content with a review in progress is refused (D134); the admin warns and,
- * on confirm, calls the app's cancel-for-delete wrapper and repeats the action (R73, R74). Thrown
- * by the app adapters' trash and delete handlers on bound models.
- */
 export class ReviewActiveOnTrashError extends BaseError<ReviewActiveOnTrashErrorData> {
     override readonly code = ReviewErrorCode.ActiveReviewOnTrash;
 
     public static readonly CANCEL_REASON_TRASHED = "content trashed";
     public static readonly CANCEL_REASON_DELETED = "content deleted";
 
-    // The reason recorded when a review is cancelled because its content is trashed or deleted.
     static cancelReasonFor(action: ReviewActiveOnTrashAction): string {
         if (action === "trash") {
             return ReviewActiveOnTrashError.CANCEL_REASON_TRASHED;
@@ -340,12 +296,6 @@ export class ReviewActiveOnTrashError extends BaseError<ReviewActiveOnTrashError
     }
 }
 
-/*
- * A target editor refused or could not do what the AI tool asked (R172): an unknown or read-only
- * path, a value the target rejects, or no editor for the namespace. The message is shown to the
- * model, so it holds only a validation text or a generic text, never a provider or storage error
- * (the adapter logs that one, R87). Returned by `ReviewTargetEditor` and `ReviewTargetEditorService`.
- */
 export class ReviewTargetEditorError extends BaseError {
     override readonly code = "Workflows/ReviewTarget/EditorError" as const;
 

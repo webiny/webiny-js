@@ -8,12 +8,6 @@ import { CmsEntryContentReloader } from "~/admin/presentation/CmsEntryContentRel
 import { CmsEntryUnsavedChanges } from "~/admin/presentation/CmsEntryUnsavedChanges.js";
 import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
-/*
- * idle: the form is not tied to a review (new entry before its first save, singleton model,
- * nothing loaded).
- * loading: a revision is being loaded, the review status is not asked yet.
- * tracking: the shared presenter was initialised for the loaded revision.
- */
 type ReviewPhase = "idle" | "loading" | "tracking";
 
 interface SaveRevisionOptions {
@@ -56,7 +50,6 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
         return {
             ...base,
             canSave: base.canSave && review.allowsEditing,
-            // The base "New Revision" button reads only this flag and saves through `saveRevision`.
             canCreateNewRevision: base.canCreateNewRevision && review.allowsEditing,
             canPublish: base.canPublish && review.allowsPublishing
         };
@@ -80,7 +73,6 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
             throw error;
         }
 
-        // The editor was reset or moved to another revision while this one was loading.
         if (this.phase !== "loading" || this.revisionId !== id) {
             return;
         }
@@ -113,9 +105,6 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
             const entry = this.original.vm.entry;
             const model = this.original.vm.model;
 
-            // The first save of a new entry creates it without a revision load: the review is
-            // tracked from here, so the new draft gets its review bar and "Save & Publish" asks
-            // the review status before publishing.
             if (!saved || !entry || !ReviewableModel.from(model).isReviewable()) {
                 return saved;
             }
@@ -144,10 +133,6 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
         const review = this.session.presenter.vm;
 
         if (!review.allowsEditing) {
-            // Nothing can be saved while the status is unknown or a review locks the content.
-            // A clean, unlocked approved draft still reports success, so that "Save & Publish"
-            // goes on to publish. A locked entry never does: saving it would create a new
-            // revision.
             const entry = this.original.vm.entry;
             const isCleanDraft = entry !== null && !entry.meta.locked && !this.original.vm.isDirty;
 
@@ -170,7 +155,6 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
             return saved;
         }
 
-        // Saving a locked revision creates a new revision, which has no review yet.
         this.setPhase("tracking", entry.id);
 
         const contentReloader = new CmsEntryContentReloader(this.original, entry.id);
@@ -210,7 +194,6 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
             this.session.presenter.setContext(context);
 
             if (wasForced) {
-                // The API marked the review force published; the bar shows it after a reload.
                 await this.session.presenter.refresh();
             }
         }
@@ -274,10 +257,6 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
         }
     }
 
-    /*
-     * `canSave` of the decorated presenter can change after the revision loaded, so the review
-     * context is refreshed whenever it does.
-     */
     private refreshReviewContext(canSave: boolean): void {
         const entry = this.original.vm.entry;
         const model = this.original.vm.model;

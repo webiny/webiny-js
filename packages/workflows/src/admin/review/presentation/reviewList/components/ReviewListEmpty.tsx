@@ -8,12 +8,10 @@ export interface ReviewListEmptyProps {
     description: string;
     actionLabel: string | null;
     actionIcon?: React.ReactElement;
-    // The action button's look; "tertiary" unless given.
     actionVariant?: ButtonProps["variant"];
     onAction: () => void;
 }
 
-// Empty and failed states share one layout: title, optional description, optional action.
 export const ReviewListEmpty = ({
     title,
     description,

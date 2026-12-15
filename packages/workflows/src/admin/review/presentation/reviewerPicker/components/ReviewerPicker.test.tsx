@@ -63,7 +63,6 @@ describe("ReviewerPicker", () => {
             <ReviewerPicker presenter={presenter} label={"New owner"} showLabel={true} />
         );
 
-        // The visible field label is the only group-level name: the group itself carries no aria-label.
         expect(screen.getByText("New owner", { selector: "span" })).toBeTruthy();
         expect(screen.queryByRole("group", { name: "New owner" })).toBeNull();
     });

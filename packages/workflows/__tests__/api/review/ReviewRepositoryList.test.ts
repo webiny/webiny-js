@@ -17,10 +17,6 @@ import type { ReviewListReadFilter } from "~/api/domain/review/types.js";
 const BOTH_MODELS = [ARTICLE_MODEL, "wb.page"];
 const READ_BOTH = createReadFilter({ models: BOTH_MODELS });
 
-/**
- * r1: awaiting pool row; r2: owned by `reviewer`, other team, requested by `otherReviewer`, AI;
- * r3: failed automation page review, two teams; r4: cancelled, no current step.
- */
 const createSeededRepository = async () => {
     let cmsListCalls = 0;
     const { context } = await createContextHandler({
@@ -84,7 +80,6 @@ interface RepositoryListCase {
     expected: string[];
 }
 
-/** One row per pre-filter key, alone: this is the A40 measurement on each storage. */
 const CASES: RepositoryListCase[] = [
     { name: "no filter", where: {}, expected: ["r01", "r02", "r03", "r04"] },
     {
@@ -185,7 +180,6 @@ describe("ReviewRepository.list (A40)", () => {
     it("sorts by the title sort key both ways, in the order its _gte and _lte compare (B2 design 2)", async () => {
         const { context } = await createContextHandler();
         const repository = context.container.resolve(ReviewRepository);
-        // Mixed case, spaces, digits and punctuation: the sort and the range must agree.
         const titles = [
             "beta 2",
             "Beta 10",
@@ -214,8 +208,6 @@ describe("ReviewRepository.list (A40)", () => {
         expect(descending.items.map(item => item.id)).toEqual(
             [...ascending.items.map(item => item.id)].reverse()
         );
-        // Every key from a position on is what `_gte` of that key returns, in the same order;
-        // every key up to it is what `_lte` returns.
         for (const [index, key] of ascendingKeys.entries()) {
             const from = expectOk(
                 await repository.list({
@@ -296,11 +288,6 @@ interface ReadFilterCase {
     expected: string[];
 }
 
-/**
- * fl1: article, folder-1, by the requester; fl2: article in the root folder, by `reviewer`;
- * fl3: page by `reviewer`; fl4: page by `otherReviewer`; fl5: page by `reviewer` in folder-locked;
- * fl6: article in folder-locked by `reviewer`.
- */
 const READ_FILTER_CASES: ReadFilterCase[] = [
     {
         name: "readable models only",

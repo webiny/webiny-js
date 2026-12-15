@@ -44,33 +44,25 @@ class StuckStepServiceImpl implements Abstraction.Interface {
         }
         const task = read.isOk() ? read.value : null;
         if (!task) {
-            // A missing task gets a grace, measured from when the step started (R152).
             const stepSince = Date.parse(step.startedOn ?? step.reachedOn ?? review.lastChangedOn);
-            // `!(a > b)` also keeps an unparseable time inside the grace.
             if (!(Date.now() - stepSince > STEP_RUN_STUCK_GRACE_MS)) {
                 return review;
             }
         } else {
-            // A pending or running task is alive.
             if (
                 task.taskStatus === TaskDataStatus.PENDING ||
                 task.taskStatus === TaskDataStatus.RUNNING
             ) {
                 return review;
             }
-            // A failed or aborted task may still be followed by the runner's `onError` /
-            // `onAbort` hook, which fails the step with the proper reason: wait out the grace
-            // before treating the step as stuck (R152). A `success` task writes nothing more.
             if (task.taskStatus !== TaskDataStatus.SUCCESS) {
                 const finishedAt = Date.parse(task.finishedOn ?? task.savedOn);
-                // `!(a > b)` also keeps an unparseable time inside the grace.
                 if (!(Date.now() - finishedAt > STEP_RUN_STUCK_GRACE_MS)) {
                     return review;
                 }
             }
         }
 
-        // A task that is gone has no creator to compare, so the requester stands in for it.
         const stale = Review.fromData(review).staleStepRunReason(step.id, {
             id: taskId,
             createdById: task ? task.createdBy.id : review.createdBy.id
@@ -83,9 +75,6 @@ class StuckStepServiceImpl implements Abstraction.Interface {
             return review;
         }
 
-        // The review may have moved on since it was read: a run saves its decision before its
-        // task turns `success`, so a read taken before that save sees the step still in review.
-        // Only the stored review is failed, and only when its step is still this run (D27).
         const stored = await this.repository.get(review.id);
         if (stored.isFail()) {
             this.logger.error(
@@ -111,8 +100,6 @@ class StuckStepServiceImpl implements Abstraction.Interface {
             return stored.value;
         }
 
-        // The runner of the step's type names the reason; a step whose type has no runner (the
-        // flag or licence was turned off) is still failed, with the neutral text (R168).
         const runner = this.runners.get(step.type);
         const stuck = Review.fromData(stored.value);
         const failed = stuck.fail({
@@ -138,8 +125,6 @@ class StuckStepServiceImpl implements Abstraction.Interface {
             if (saved.isOk()) {
                 return saved.value;
             }
-            // The review is saved, only the target sync failed (R16): the step is failed. The
-            // sync failure is still logged (R159).
             if (saved.error instanceof ReviewTargetSyncError) {
                 this.logger.error(
                     {

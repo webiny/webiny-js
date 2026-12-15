@@ -2,7 +2,6 @@ import type { IdentityData } from "@webiny/api-core/features/security/IdentityCo
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
 
-/** The default identity of `createCmsTestHandler`. */
 export const ADMIN: IdentityData = { id: "id-12345678", type: "admin", displayName: "John Doe" };
 export const REQUESTER: IdentityData = {
     id: "user-requester",
@@ -37,25 +36,20 @@ export const NOBODY: IdentityData = {
     displayName: "Nora Nobody"
 };
 
-/** The team of the test workflow's only step. */
 export const REVIEW_TEAM = "team-1";
 
 export const WB_READER: SecurityPermission[] = [{ name: "wb.page", rwd: "r" }];
 export const WB_WRITER: SecurityPermission[] = [{ name: "wb.page", rwd: "rw" }];
-/** Write without read: WB cannot load the page, so it cannot update it (R82). */
 export const WB_WRITE_ONLY: SecurityPermission[] = [{ name: "wb.page", rwd: "w" }];
-/** Reads, writes and deletes pages (may trash and delete them, D134). */
 export const WB_DELETER: SecurityPermission[] = [{ name: "wb.page", rwd: "rwd" }];
 export const WB_DELETE_ONLY: SecurityPermission[] = [{ name: "wb.page", rwd: "d" }];
 export const WB_OWN_DELETER: SecurityPermission[] = [{ name: "wb.page", rwd: "d", own: true }];
 export const WB_OWN_WRITER: SecurityPermission[] = [{ name: "wb.page", rwd: "rw", own: true }];
 export const WORKFLOWS_EDITOR: SecurityPermission = { name: "workflows", editor: true };
-/** Reads, writes, publishes and deletes pages without the force publish flag. */
 export const WB_PUBLISHER_WITHOUT_FORCE_PUBLISH: SecurityPermission[] = [
     { name: "wb.page", rwd: "rwd", pw: "p" },
     WORKFLOWS_EDITOR
 ];
-/** Reads, writes, publishes and deletes pages, and may force publish them past a review. */
 export const WB_FORCE_PUBLISHER: SecurityPermission[] = [
     { name: "wb.page", rwd: "rwd", pw: "p" },
     { name: "workflows", forcePublish: [{ app: "wb", targets: ["page"] }] }

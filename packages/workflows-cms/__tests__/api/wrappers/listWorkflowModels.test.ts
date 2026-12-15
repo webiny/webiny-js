@@ -16,7 +16,6 @@ import { ListCmsEntryWorkflowModelsUseCase } from "~/api/features/wrappers/ListC
 
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...CMS_READER];
 
-/** A context with the extra code models; counts the engine's calls. */
 const createModelsContext = (params: UserContextParams = {}) => {
     return createUserContext({
         ...params,
@@ -28,7 +27,6 @@ const createModelsContext = (params: UserContextParams = {}) => {
     });
 };
 
-/** Admin binds "Test Workflow" to "author" and "Books review" to "book". */
 const createScenario = async () => {
     const admin = await createModelsContext();
     expectOk(await storeWorkflow(admin));
@@ -266,7 +264,6 @@ describe("CMS editor model list wrapper", () => {
 
     it("guards the limit: not finite is 20, fractions floor, the range is 1 to 100", async () => {
         await createScenario();
-        // 4 real bindable models and 150 padding ones, so a default or a clamp is visible.
         const editor = await createModelsContext({
             identity: EDITOR,
             permissions: EDITOR_PERMISSIONS,

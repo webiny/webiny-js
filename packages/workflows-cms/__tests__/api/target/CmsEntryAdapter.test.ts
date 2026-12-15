@@ -112,7 +112,6 @@ describe("CMS target adapter", () => {
                 folder: { id: "folder-1", type: "cms:author" },
                 modelId: "author",
                 title: "Ann",
-                // The model's name, snapshotted for notifications (B2 design 10).
                 contentTypeName: "Author",
                 author: { id: ADMIN.id, displayName: ADMIN.displayName }
             }
@@ -232,7 +231,6 @@ describe("CMS target adapter", () => {
         expect(reader).toBe(true);
         expect(nobody).toBe(false);
         expect(readerWithoutFolder).toBe(false);
-        // The request identity and its permissions are untouched afterwards.
         expect(context.container.resolve(IdentityContext).getIdentity().id).toBe(ADMIN.id);
         expect(await createAuthorEntry(context, { name: "Still admin" })).toBeTruthy();
     });
@@ -259,8 +257,6 @@ describe("CMS target adapter", () => {
             targetId: entry.entryId,
             targetRevisionId: entry.id
         };
-        // The engine asks as the request identity (here a reader), never from inside
-        // withoutAuthorization: the model and group are read as that caller.
         const { context } = createContextHandler({
             identity: READER,
             permissions: CMS_READER,

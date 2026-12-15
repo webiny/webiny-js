@@ -7,10 +7,8 @@ import { ReactComponent as SendIcon } from "@webiny/icons/send.svg";
 import { ReviewWidgetPreview } from "~/admin/review/presentation/reviewWidget/components/ReviewWidgetPreview.js";
 import type { ReviewWidgetRowVm } from "~/admin/review/presentation/reviewWidget/abstractions.js";
 
-// The heading the widgets are listed under in the dashboard "Add widget" drawer.
 const GROUP = "Workflows";
 
-// Sample rows for the "Add widget" drawer previews; the previews load nothing.
 const FOR_ME_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
     {
         reviewId: "preview-1",
@@ -65,12 +63,6 @@ const MY_REQUESTS_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
     }
 ];
 
-/*
- * The two dashboard widgets (R231, D1): For me to review, and My requests. Registered once by
- * `WorkflowsAdminApp`; each lists the reviews of every app, and each app binds its rows through
- * its `ReviewWidgetSource`. Both sit in the right column, For me above My requests: the dashboard
- * has only two free-height columns, and a left / right split of the pair looked unbalanced.
- */
 export const ReviewDashboardWidgets = () => {
     const { Widget } = AdminConfig.Dashboard;
 

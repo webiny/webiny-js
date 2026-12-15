@@ -3,12 +3,6 @@ import { GetBoundWorkflowUseCase } from "~/admin/review/useCases/getBoundWorkflo
 import { BoundWorkflowPresenter as Abstraction } from "./abstractions.js";
 import { ReviewErrorCode } from "~/shared/review/errors.js";
 
-/*
- * Whether a content list's namespace (a CMS model, the Website Builder pages) is bound to a
- * workflow. `GetBoundWorkflowUseCase` reads the app's workflow list once and shares it (one request
- * in flight, cached until a workflow is stored or deleted), so every row asking for the same
- * namespace costs no extra request.
- */
 class DefaultBoundWorkflowPresenter implements Abstraction.Interface {
     private status: Abstraction.Status = "loading";
     private namespace: string | null = null;
@@ -47,7 +41,6 @@ class DefaultBoundWorkflowPresenter implements Abstraction.Interface {
     }
 
     private apply(namespace: string, status: Abstraction.Status): void {
-        // A newer namespace owns the state now.
         if (this.namespace !== namespace) {
             return;
         }

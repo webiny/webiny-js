@@ -14,7 +14,7 @@ import { AuthorizedApproveReviewStepUseCase } from "~/api/features/review/Author
 import { AuthorizedRejectReviewStepUseCase } from "~/api/features/review/AuthorizedRejectReviewStep/index.js";
 import { AuthorizedCancelReviewUseCase } from "~/api/features/review/AuthorizedCancelReview/index.js";
 
-const REVIEW_ACTIONS_TYPE_DEFS = /* GraphQL */ `
+const REVIEW_ACTIONS_TYPE_DEFS = `
     type WorkflowsReviewResponse {
         data: WorkflowsReview
         error: WorkflowsError
@@ -58,10 +58,6 @@ const REVIEW_ACTIONS_TYPE_DEFS = /* GraphQL */ `
     }
 `;
 
-/**
- * The review actions that take only a review id, on the `workflows` root of `/graphql`. The
- * authorized use cases answer for a review of any installed app, under that app's read rules.
- */
 class ReviewActionsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("workflows/ReviewActionsSchemaFactory");
 

@@ -2,7 +2,6 @@ import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { AutomationDefinition } from "@webiny/workflows/api/features/automation/AutomationDefinition/index.js";
 
-/** The only automation the tests register; its id is what the seeded failed step points at. */
 export const TEST_AUTOMATION_ID = "test-automation";
 
 export const testAutomationSettingsSchema = z.object({
@@ -19,11 +18,6 @@ export interface TestAutomationOverrides {
     maxIterations?: number;
 }
 
-/**
- * Package-local copy of the api-workflows test helper (R157, P1: same names and signatures; the
- * api-workflows helpers are not importable here). Restart tests never run the task (no runner
- * here; the handler is Task 12's), so `run` only records the call and approves.
- */
 export class TestAutomationDefinition implements AutomationDefinition.Interface<TestAutomationSettings> {
     public readonly id: string;
     public readonly name: string;
@@ -47,11 +41,6 @@ export class TestAutomationDefinition implements AutomationDefinition.Interface<
     }
 }
 
-/**
- * Registers the test automation and returns the instance. The one signature of every task and
- * package: `registerTestAutomation(container, overrides?)`. Also usable as a `legacyPlugins`
- * entry (the test handler calls function plugins with the container only).
- */
 export const registerTestAutomation = (
     container: Container,
     overrides: TestAutomationOverrides = {}

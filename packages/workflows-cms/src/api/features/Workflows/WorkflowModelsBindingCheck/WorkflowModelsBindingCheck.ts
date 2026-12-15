@@ -7,17 +7,6 @@ import { WorkflowModelsBindingCheck as Abstraction } from "./abstractions.js";
 const MODEL_NOT_FOUND = "Cms/Model/NotFound";
 const MODEL_NOT_AUTHORIZED = "Cms/Model/NotAuthorized";
 
-/*
- * Spec 4.1, D41: a workflow can only bind an existing, public, publishable CMS model. Non-CMS
- * namespaces (`wb.page`) are skipped; the namespace format itself is checked by
- * `WorkflowValidator` before any event is published. Other model read errors propagate.
- *
- * Binding requires read access to the model (R38): a model the caller cannot access fails
- * validation instead of throwing `Cms/Model/NotAuthorized` out of `StoreWorkflowUseCase`. The CMS
- * hides code-defined models the caller cannot access, so those report as not found. The read stays
- * access-controlled on purpose: `GetModelRepository` or an elevated identity would fill the CMS
- * tenant-keyed model cache with a list other callers must not see.
- */
 class WorkflowModelsBindingCheckImpl implements Abstraction.Interface {
     public constructor(private getModel: GetModelUseCase.Interface) {}
 

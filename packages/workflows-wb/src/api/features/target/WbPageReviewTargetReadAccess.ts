@@ -7,27 +7,11 @@ import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader } from "./WbPageTargetReader/index.js";
 import { WbPageAccess } from "./WbPageAccess/index.js";
 
-/** What every candidate's check needs, read once per call as the current identity. */
 interface CandidateReadSubject {
-    /** The candidate check, run as the candidate. */
     check: (folderRule: FolderReadRule | undefined) => Promise<boolean>;
-    /** The folder a rule is needed for; `null` for the root folder. */
     folderId: string | null;
 }
 
-/**
- * `filterReadableUsers` for pages (D61, D133, R48): the page and the folder's permission record
- * are read once per call, as the current identity (Q79); only the WB access check runs as each
- * user, through `CandidateReadAccess` (R67). For a folder without a page (R121) only the
- * folder-level check runs as each user.
- *
- * Contract: reach this only as the request identity, never from inside
- * `withoutAuthorization`. The page model is read through `PageModelProvider`, which uses the CMS
- * model cache (filled per tenant after access filtering), so a read without authorization would
- * cache the unfiltered list for every later caller. `CandidateReadAccess` is the only place that
- * changes identity for the check. Any failure, including a throwing target read, leaves the users
- * out (fail closed, R50).
- */
 class WbPageReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interface {
     public constructor(
         private targets: WbPageTargetReader.Interface,
@@ -79,7 +63,6 @@ class WbPageReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interfa
         });
     }
 
-    /** The page revision, or the folder without a page (R121); `null` when nothing is readable. */
     private async readSubject(
         params: ReviewTargetReadAccess.UsersParams
     ): Promise<CandidateReadSubject | null> {

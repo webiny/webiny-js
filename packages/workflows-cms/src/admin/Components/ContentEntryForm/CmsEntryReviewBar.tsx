@@ -22,7 +22,6 @@ export const CmsEntryReviewBar = ContentEntryFormContent.createDecorator(Origina
             return <Original {...props} />;
         }
 
-        // The bar spans the full width above the form; the form keeps its own top padding.
         return (
             <>
                 <EditorReviewBar

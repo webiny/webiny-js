@@ -27,7 +27,6 @@ import { ReviewStepTakenOverEvent } from "../TakeOverReviewStep/events.js";
 import { ReviewSaver as ReviewSaverAbstraction } from "./abstractions.js";
 import { PersistenceError } from "~/api/domain/PersistenceError.js";
 
-/** How many assignment records are written at once. */
 const ASSIGNMENT_WRITE_CONCURRENCY = 5;
 
 class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
@@ -43,21 +42,14 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
 
     async save(review: Review): ReviewSaverAbstraction.Return {
         review.prepareForSave();
-        // Facts are pulled before persisting. If the save fails they are lost from this instance,
-        // which is fine: every use case discards the instance after a failed save.
         const facts = review.pullFacts();
 
-        // No optimistic locking on reviews (D27). Only `Review.request` records `requested`, so a
-        // review without it already exists: updating it never re-creates one deleted meanwhile.
         const data = review.toData();
         const isNew = facts.some(fact => fact.type === "requested");
         const result = isNew
             ? await this.repository.create(data)
             : await this.repository.update(data);
         if (result.isFail()) {
-            // The automation reach triggers its task before this save (R143). The review will not
-            // carry the task id, so abort the tasks the recorded reaches started. Best effort: the
-            // abort never throws and never changes the error returned here.
             const taskIds: string[] = [];
             for (const fact of facts) {
                 if (fact.type === "stepReached" && fact.taskId) {
@@ -72,11 +64,6 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
         }
         const saved = result.value;
 
-        // The review is saved, so its assignment decisions happened: write them to the log
-        // (R117). Writing after the save leaves no orphaned records when the save fails; a failed
-        // write is logged and never fails the request. The CMS has no create-multiple, so the
-        // records are written a few at a time; their order does not matter, each record carries
-        // its own `assignedOn`.
         const records: AssignmentRecordValues[] = [];
         for (const fact of facts) {
             records.push(...AssignmentRecords.toValues(saved, fact));
@@ -113,7 +100,6 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
         });
         await Promise.all(runs);
 
-        // One sync per namespace; the last registered match wins. No match: nothing to sync.
         let synced: Result<void, Error> = Result.ok();
         const targetSync = this.targetSyncs.findLast(item => item.canSync(saved.model));
         if (targetSync) {
@@ -127,15 +113,8 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
             }
         }
 
-        // The notifications go to a background task, handed over after the sync (the task's read
-        // checks see the synced target) and before the events, so a project handler that throws
-        // cannot cancel them. Also when the sync failed (R16). The queue never rejects.
         await this.notifications.enqueue({ review: saved, facts });
 
-        // The review is saved, so its facts happened: publish them even when the sync failed
-        // (R16). Handler exceptions propagate, as everywhere else in the repo. One at a time, in
-        // fact order: handlers see the facts in the order they happened (a step is reached
-        // before it is started), and a throwing handler stops the facts after it.
         for (const fact of facts) {
             const event = this.createEvent(saved, fact);
             // oxlint-disable-next-line no-await-in-loop -- the facts are published in order, one at a time.

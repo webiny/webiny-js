@@ -10,13 +10,9 @@ import type {
 import type { ListCmsEntryWorkflowsUseCase } from "../ListCmsEntryWorkflows/index.js";
 
 export interface ListCmsEntryWorkflowModelsInput {
-    /** Case-insensitive, on the model name and the model id. */
     search?: string | null;
-    /** `true`: only models with a workflow, `false`: only without, unset: all. */
     hasWorkflow?: boolean | null;
-    /** Default 20, max 100. */
     limit?: number | null;
-    /** `meta.cursor` of the previous page. */
     after?: string | null;
 }
 
@@ -27,11 +23,9 @@ export interface CmsEntryWorkflowModelWorkflow {
 }
 
 export interface CmsEntryWorkflowModel {
-    /** Namespace id, `cms.<modelId>`, as a workflow's `models` holds it. */
     model: string;
     modelId: string;
     name: string;
-    /** The workflow bound to the model (one model per workflow, D15). */
     workflow: CmsEntryWorkflowModelWorkflow | null;
 }
 
@@ -62,10 +56,6 @@ export interface IListCmsEntryWorkflowModelsUseCase {
     ): Promise<Result<ListCmsEntryWorkflowModelsResult, UseCaseError>>;
 }
 
-/**
- * The models the workflow editor can bind, one page at a time (D116, R99): needs `editor`; only
- * readable, public, publishable models; each row names its bound workflow.
- */
 export const ListCmsEntryWorkflowModelsUseCase =
     createAbstraction<IListCmsEntryWorkflowModelsUseCase>("ListCmsEntryWorkflowModelsUseCase");
 

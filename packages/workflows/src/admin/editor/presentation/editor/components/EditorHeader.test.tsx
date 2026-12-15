@@ -127,7 +127,6 @@ describe("EditorHeader", () => {
         expect(block.contains(actions)).toBe(false);
         expect(line.className).toContain("truncate");
         expect(line.getAttribute("title")).toBe(line.textContent);
-        // The actions are no children of the header: they share the title column's row.
         expect(actions.parentElement).toBe(block.parentElement);
     });
 

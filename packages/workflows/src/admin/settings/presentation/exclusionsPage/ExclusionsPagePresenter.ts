@@ -27,16 +27,10 @@ const TABS: ExclusionTabVm[] = [
     { id: "all", label: "All" }
 ];
 
-/*
- * The Reviewer exclusions page (R318, R322, R329): loads the whole list once the viewer may manage
- * it, keeps it as the last-loaded list, and builds the rows, tabs, search and empty states. The
- * dialogs read and write through it as their `ExclusionsSource`.
- */
 class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     private canManage = false;
     private timeZone = "UTC";
     private status: ExclusionsPageStatus = "loading";
-    // The list from the last load or the last successful save (R318).
     private exclusions: WorkflowExclusion[] = [];
     private names = new Map<string, SettingsUserName>();
     private namesFailed = false;
@@ -44,9 +38,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     private search = "";
     private sortDirection: ExclusionsSortDirection = "asc";
     private dialog: ExclusionDialogRequest | null = null;
-    // Every load and dispose starts a new one; an older answer is dropped.
     private loadToken = 0;
-    // Every name lookup, load and dispose starts a new one; an older lookup's answer is dropped (R321).
     private namesToken = 0;
 
     constructor(
@@ -74,7 +66,6 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     }
 
     get vm(): Abstraction.ViewModel {
-        // The status is computed for the moment the view model is read; the page does not tick (R319).
         const now = Date.now();
         const rows = this.buildRows(now);
         return {
@@ -107,7 +98,6 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
             return;
         }
         this.loadToken += 1;
-        // A lookup of an earlier list is dropped; the new list starts its own.
         this.namesToken += 1;
         const token = this.loadToken;
         this.status = "loading";
@@ -124,14 +114,9 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
             return;
         }
         this.applyLoaded(settings);
-        // The list is ready now, so the lookup runs.
         await this.retryNames();
     }
 
-    /*
-     * Names the users of the list (R321): the ids without a name, in chunks of 200, concurrently.
-     * A failed chunk leaves its ids unknown and shows the banner; `NotAuthorized` shows no access.
-     */
     async retryNames(): Promise<void> {
         if (this.status !== "ready") {
             return;
@@ -163,7 +148,6 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     }
 
     openAdd(): void {
-        // Nothing opens before a list is loaded: a save from an unloaded list would wipe the record (R329).
         if (this.status !== "ready") {
             return;
         }
@@ -217,11 +201,9 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
             });
             this.names = names;
         }
-        // After an add the new entry is active, so the Active tab shows it (Q66).
         if (params.change === "add") {
             this.tab = "active";
         }
-        // Names only for ids the saved record brings that the page does not know yet (R318).
         void this.retryNames();
     }
 
@@ -260,7 +242,6 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
             this.status = "noAccess";
             return;
         }
-        // A transport failure and any other server error show the same load error (Copy gap 3).
         this.status = "failed";
     }
 

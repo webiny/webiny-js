@@ -6,7 +6,6 @@ import type {
 import type { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 
 export interface WebsiteBuilderPageFolderExistsInput {
-    /** A page folder id; the type is always `wb:page`. */
     id: string;
 }
 
@@ -23,10 +22,6 @@ export interface IWebsiteBuilderPageFolderExistsUseCase {
     execute(input: WebsiteBuilderPageFolderExistsInput): Promise<Result<boolean, UseCaseError>>;
 }
 
-/**
- * Whether a page folder a rule names still exists (D69, R125): `editor` only, the answer only, for
- * folders the editor may not be able to open.
- */
 export const WebsiteBuilderPageFolderExistsUseCase =
     createAbstraction<IWebsiteBuilderPageFolderExistsUseCase>(
         "WebsiteBuilderPageFolderExistsUseCase"

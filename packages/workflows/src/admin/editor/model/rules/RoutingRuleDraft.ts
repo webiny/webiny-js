@@ -11,11 +11,6 @@ export class RoutingRuleDraft {
 
     private static readonly UNKNOWN_ITEM = "Unknown item";
 
-    /*
-     * A new rule (R296): no conditions and the pool of the first reviewing team as its target, or no
-     * target when the step has no teams. The design preselects a member of that team; that needs a
-     * member lookup before the card appears, so the pool is the default (one pick from a person).
-     */
     public static create(teamIds: string[], existingIds: string[]): RuleValue {
         const id = RoutingRuleDraft.newId(existingIds);
         const firstTeamId = teamIds[0];
@@ -30,11 +25,6 @@ export class RoutingRuleDraft {
         };
     }
 
-    /*
-     * The only generator of rule ids (R294): `r` and 12 random lowercase alphanumeric characters,
-     * retried until the id is not among `existing`. Called when a rule is added, and at load for a
-     * stored rule that has no usable id (R314); never on reorder.
-     */
     public static newId(existing: string[]): string {
         let id = `r${RoutingRuleDraft.createSuffix()}`;
         while (existing.includes(id)) {
@@ -43,20 +33,10 @@ export class RoutingRuleDraft {
         return id;
     }
 
-    /*
-     * The restricted folder's `Remove` (QBZ-15): the folder condition goes, and with it the subfolders
-     * flag, which the folder value holds. The rest of the rule stays.
-     */
     public static clearFolder(rule: RuleValue): RuleValue {
         return { ...rule, folder: null };
     }
 
-    /*
-     * The one-line summary of a rule (the design's `ruleSummary`, R313): `If requester is in Marketing
-     * and content is in /Campaigns (incl. subfolders) → Ivan Horvat`, or `Always → Legal team pool`.
-     * The clause for conditions the editor cannot show is copy gap 11. With `stepTeamIds`, a target
-     * outside the reviewing teams is marked `(not in reviewing teams)`, as the target picker shows it.
-     */
     public static describe(
         rule: RuleValue,
         references: RuleReferences,
@@ -69,11 +49,6 @@ export class RoutingRuleDraft {
         return `${prefix} → ${target}`;
     }
 
-    /*
-     * Whether a rule's resolved target is outside the reviewing teams (R299, R307): a found user whose
-     * known teams hold none of `stepTeamIds`, or a found team that is not one of them. A deleted or
-     * unresolved target, and a user whose teams are unknown, is not. Pure.
-     */
     public static isTargetOutsideTeams(
         target: RuleTargetValue,
         stepTeamIds: string[],
@@ -97,10 +72,6 @@ export class RoutingRuleDraft {
         return !stepTeamIds.includes(target.id);
     }
 
-    /*
-     * True when the rule holds a stored condition the editor cannot show (R313): `modelId`, an unknown
-     * key or a malformed editable condition. A summary must not read `Always` for such a rule.
-     */
     public static hasPreservedConditions(rule: RuleValue): boolean {
         const conditions = rule.preserved.conditions;
         if (conditions === undefined) {
@@ -169,7 +140,6 @@ export class RoutingRuleDraft {
         if (target.type === "user") {
             text = RoutingRuleDraft.getLabel(references.users, target.id);
         }
-        // The same mark as the target picker's label (R307).
         if (
             stepTeamIds !== undefined &&
             RoutingRuleDraft.isTargetOutsideTeams(target, stepTeamIds, references)

@@ -11,7 +11,6 @@ class CountingStoreWorkflow implements StoreWorkflowUseCase.Interface {
     }
 }
 
-/** Records every `StoreWorkflowUseCase` call in `engineCalls` as "StoreWorkflow". */
 export const countStoreWorkflowCalls = (container: Container): void => {
     container.registerDecorator(
         StoreWorkflowUseCase.createDecorator({ decorator: CountingStoreWorkflow, dependencies: [] })

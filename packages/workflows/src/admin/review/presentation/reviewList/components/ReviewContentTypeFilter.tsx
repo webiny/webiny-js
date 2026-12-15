@@ -11,11 +11,6 @@ export interface ReviewContentTypeFilterProps {
     onChange(value: string | null): void;
 }
 
-/*
- * The content model filter of the list: a Filter icon button (B13) that opens a popover with the
- * content model picker. The button's name says when a filter is active; picking a value applies
- * it and closes the popover.
- */
 export const ReviewContentTypeFilter = (props: ReviewContentTypeFilterProps) => {
     const { options, value, onChange } = props;
     const [open, setOpen] = useState(false);

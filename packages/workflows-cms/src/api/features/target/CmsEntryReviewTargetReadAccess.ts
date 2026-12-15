@@ -11,30 +11,12 @@ import { CmsModelGroupService } from "./CmsModelGroupService/index.js";
 import { CandidateFolderReadRules } from "@webiny/workflows/api/features/identity/CandidateFolderReadRules/index.js";
 import type { FolderReadRule } from "@webiny/workflows/api/features/identity/FolderReadRule.js";
 
-/** What every candidate's check needs, read once per call as the current identity. */
 interface CandidateReadSubject {
-    /** The candidate check, run as the candidate. */
     check: (folderRule: FolderReadRule | undefined) => Promise<boolean>;
-    /** The folder a rule is needed for; `null` for the root folder. */
     folderId: string | null;
-    /** The model the check reads, to find a guard that handles it. */
     model: Pick<CmsModel, "modelId">;
 }
 
-/**
- * `filterReadableUsers` for `cms.*` targets (D61, D133, R48, R121). The model, group, revision and
- * the folder's permission record are read once per call, as the current identity, so nothing is
- * read as the other users (A19) and nothing is read per user (Q79); only the CMS access check
- * (group read, model read, entry and folder access, R72) runs as each user, through
- * `CandidateReadAccess` (R67), which wraps it in `withIdentity` and `withAuthorization`.
- *
- * Contract: this class does not widen access itself, and the CMS model cache is filled
- * per tenant after access filtering. A whole AI step run executes inside `withoutAuthorization`
- * (R161), so the model and group reads of the AI editor happen there; the access checks here
- * apply after the cache and run as the candidate user through `CandidateReadAccess`, the only
- * place that changes identity for the check. Any failure, including a throwing target or model
- * read, leaves the users out (fail closed, R50).
- */
 class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interface {
     public constructor(
         private targets: CmsEntryTargetReader.Interface,
@@ -80,7 +62,6 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
             folderRule = this.folderRules.create({ folderId, users: params.users });
         }
 
-        // A guard decides from the request, so it cannot vouch for a team's members.
         const isGuarded = this.modelAccessGuards.some(guard => guard.canHandle(model));
 
         return this.candidates.filterReadable({
@@ -92,10 +73,6 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
         });
     }
 
-    /**
-     * The target revision (or, for a folder without a revision, the model and group, R121) as the
-     * current identity; `null` when there is nothing anyone can read.
-     */
     private async readSubject(
         params: ReviewTargetReadAccess.UsersParams
     ): Promise<CandidateReadSubject | null> {
@@ -115,8 +92,6 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
             };
         }
 
-        // Without an entry (the routing inspector): the model and folder only, so a user shown as
-        // readable can still lack access to one entry (own-only permissions, A47).
         const modelId = CmsNamespace.parse(params.model)?.modelId ?? null;
         if (!modelId) {
             return null;

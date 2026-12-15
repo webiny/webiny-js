@@ -17,7 +17,6 @@ const ReviewGatedMenuItem = createReactiveComponent((props: ReviewGatedMenuItemP
     const session = useCmsEntryReview();
     const { entry, model } = formPresenter.vm;
     const isReviewed = entry !== null && ReviewableModel.from(model).isReviewable();
-    // A published entry offers "Schedule unpublish", which no review blocks.
     const schedulesPublish = entry?.meta.status !== "published";
 
     if (isReviewed && schedulesPublish && !session.presenter.vm.allowsScheduling) {
@@ -27,12 +26,6 @@ const ReviewGatedMenuItem = createReactiveComponent((props: ReviewGatedMenuItemP
     return props.children;
 });
 
-/*
- * "Schedule publish" needs what publishing needs (the API refuses the schedule with
- * `Workflows/Review/PublishBlocked` otherwise), so it is hidden rather than disabled (R226) unless
- * the review allows publishing without a force publish; "Schedule unpublish" of a published entry is left alone. There is
- * a possibility that this decorator will not do anything, because the scheduler is not turned on.
- */
 export const CmsEntryReviewScheduleMenuItem = MenuItemAction.createDecorator(Original => {
     return function CmsEntryReviewScheduleMenuItemDecorator(props) {
         if (props.name !== "schedule") {

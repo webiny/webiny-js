@@ -4,10 +4,6 @@ import type { ReviewTransitionName } from "./ReviewTransitionName.js";
 import type { StepState } from "./StepState.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
-/*
- * The codes of the review errors the admin reads. The API-only codes stay with the API; the
- * admin-only ones stay with the admin.
- */
 export const ReviewErrorCode = {
     NotFound: "Workflows/Review/NotFound",
     Validation: "Workflows/Review/Validation",
@@ -39,7 +35,6 @@ export interface ReviewInvalidStateErrorData {
 
 export interface ReviewStepNotCurrentErrorData {
     reviewId: string;
-    // The step the caller acted on.
     stepId: string;
     currentStepId: string | null;
 }
@@ -57,7 +52,6 @@ export interface ReviewStepErrorData {
 
 export interface ReviewReassignTargetInvalidErrorData extends ReviewStepErrorData {
     userId: string;
-    // One of the fixed routing reasons (R112), never an exclusion's own text (D89, D97).
     reason: string;
 }
 
@@ -67,17 +61,11 @@ export interface ReviewAlreadyActiveErrorData {
 }
 
 export interface ReviewWorkflowNotFoundErrorData {
-    // The namespace (model) no workflow binds.
     model: string;
 }
 
 export interface ReviewActiveOnTrashErrorData {
-    // Namespace id of the targets.
     model: string;
     action: ReviewActiveOnTrashAction;
-    /*
-     * Every in-progress review the action would end, each with its target, title and current
-     * step; one target for trash and delete, possibly several for `deleteMultiple`.
-     */
     reviews: WorkflowBlockingReview[];
 }

@@ -133,12 +133,10 @@ describe("CmsWorkflows composition", () => {
         container.registerInstance(ListModelsUseCase, {
             execute: async () => Result.ok([])
         } as unknown as ListModelsUseCase.Interface);
-        // The admin registers the signed-in identity; the model list waits for one.
         container.registerInstance(IdentityContext, createWorkflowsIdentityContext());
         container.registerInstance(Notifications, {
             error: vi.fn()
         } as unknown as Notifications.Interface);
-        // app-aco's module registers the folder model provider in the real admin.
         container.registerInstance(FolderModelProvider, {
             getModel: vi.fn().mockRejectedValue(new Error("The folder model is not needed here.")),
             getGraphQLSelection: vi.fn().mockResolvedValue("{ id title parentId }")
@@ -148,7 +146,6 @@ describe("CmsWorkflows composition", () => {
 
     it("sends the routing inspection of the editor through the CMS gateway with the flag on", async () => {
         const container = createContainer(true);
-        // The data layer of app-workflows, which WorkflowsAdminApp registers in the admin.
         WorkflowEditorRepositoryFeature.register(container);
         InspectRoutingFeature.register(container);
 
@@ -265,7 +262,6 @@ describe("CmsWorkflows composition", () => {
 
         expect(adapter.appKind).toBe("cms");
         expect(adapter.contentAdapter).toBe(contentAdapter);
-        // The CMS editor gateway is registered under the shared app gateway token (R347).
         const gateways = container.resolveAll(WorkflowEditorAppGateway);
         expect(gateways).toHaveLength(1);
         expect(gateways[0].app).toBe("cms");
@@ -330,7 +326,6 @@ describe("CmsWorkflows composition", () => {
             data: createEditorWorkflowDto({ id: "workflow-wb", models: ["wb.page"] }),
             error: null
         });
-        // A factory runs each time a routing gateway collects the app gateways, so it counts the builds.
         const createWbGateway = vi.fn(() => wbGateway);
         container.registerFactory(WorkflowEditorAppGateway, createWbGateway);
 
@@ -406,12 +401,10 @@ describe("CmsWorkflows composition", () => {
 
     it("routes CMS namespaces to the CMS gateway and the page namespace to the other app, built after the render (Review Focus 10, R362)", async () => {
         const container = createContainer(true);
-        // The review data features of app-workflows, as WorkflowsAdminApp registers them.
         ReviewServicesFeature.register(container);
         const wbStub = createFakeReviewAppGateway("wb", ["wb.page"]);
         const phases: string[] = [];
         let phase = "render";
-        // The routing gateway collects the app gateways once, when it is built (R349).
         container.registerFactory(ReviewAppGateway, () => {
             phases.push(phase);
             return wbStub;

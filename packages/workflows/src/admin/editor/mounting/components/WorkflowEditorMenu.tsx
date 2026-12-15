@@ -10,7 +10,6 @@ export interface WorkflowEditorMenuProps {
     route: Route<any>;
 }
 
-// The "Workflows" menu item of one app, shown only with the workflows `editor` permission (D162).
 export const WorkflowEditorMenu = ({ name, parent, route }: WorkflowEditorMenuProps) => {
     const router = useRouter();
     const permission = useWorkflowsPermission();

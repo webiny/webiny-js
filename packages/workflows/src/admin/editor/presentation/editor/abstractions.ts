@@ -12,30 +12,22 @@ import type { StepWarningLine } from "~/admin/editor/model/StepWarningLine.js";
 import type { StepFieldError } from "~/admin/editor/model/StepFieldError.js";
 import type { WorkflowEditorAppAdapter } from "~/admin/editor/WorkflowEditorAppAdapter.js";
 
-/*
- * The per-app parts the shared view passes in (the 8a mounting pattern). The editor use cases come
- * through DI and route by `app.appKind` (R348, R353).
- */
 export interface WorkflowEditorInitParams {
     app: WorkflowEditorAppAdapter;
-    // The model to open first; an unknown id (or one past the first page) opens the first model.
     initialModelId?: string;
 }
 
 export type WorkflowEditorStatus = "loading" | "ready" | "failed" | "noAccess";
 
-// What the right side shows: nothing, a loading workflow, a model without a workflow, or a draft.
 export type WorkflowEditorDetailKind = "none" | "loading" | "empty" | "workflow";
 
 export interface WorkflowHeaderVm {
     name: string;
     nameError: string | null;
-    // `Applies to {Model} ({appliesToLabel}) · Created by {name} on {dd.mm.yyyy}`; no `Created by` part for a draft never saved.
     appliesTo: string;
     dirty: boolean;
     saving: boolean;
     canSave: boolean;
-    // A workflow that exists on the server can be deleted; a new draft cannot.
     canDelete: boolean;
 }
 
@@ -48,29 +40,19 @@ export interface OptionsBannerVm {
     message: string;
 }
 
-// One step card, render-ready (R234).
 export interface StepCardVm {
     id: string;
     number: number;
-    // `Untitled step` when the draft title is empty.
     title: string;
-    // A `var(--color-...)` preset, `#RRGGBB`, or the neutral fallback for an empty colour.
     color: string;
-    // `People`, `Automation`, `AI` or the server title of an unknown type (R269).
     typeLabel: string;
     type: string;
     summary: string;
-    // The key and value rows of the expanded body (`Reviewing teams`, `Model`, ...); empty when there are none.
     details: StepDetailRow[];
-    // The step's own description, or null when empty.
     description: string | null;
     readOnly: boolean;
-    // The step and rule lines with their severity: an `error` line is a live rule error (R299).
     warnings: StepWarningLine[];
-    // The first client or server error of the step, shown as the card strip, or null.
     error: string | null;
-    // Where the strip sits among `warnings` so the lines keep their order: a rule's error stands at
-    // its rule's position (before that rule's warnings); any other error ends the list.
     errorIndex: number;
     canMoveUp: boolean;
     canMoveDown: boolean;
@@ -78,25 +60,20 @@ export interface StepCardVm {
 
 export interface WorkflowFlowVm {
     steps: StepCardVm[];
-    // `Add at least one step.` or a server `steps` error, shown in the `No steps yet` box.
     stepsError: string | null;
-    // The bound model's name, used in the empty-steps copy; empty when no workflow is open.
     modelName: string;
 }
 
 export interface TypePickerVm {
-    // Where the chosen step is inserted.
     index: number;
     options: StepTypeOption[];
 }
 
-// The card the view scrolls into view after a failed save; `nonce` changes on every request.
 export interface ScrollRequestVm {
     stepId: string;
     nonce: number;
 }
 
-// What the drawer sends to Test routing; the presenter adds the model id (R300).
 export interface DrawerInspectParams {
     stepConfig: RoutingStepConfig;
     requesterId: string;
@@ -106,7 +83,6 @@ export interface DrawerInspectParams {
 export interface DialogReviewVm {
     reviewId: string;
     title: string;
-    // `Step {n} of {N} · {step}`.
     position: string;
     url: string;
 }
@@ -120,16 +96,9 @@ export type WorkflowEditorDialogKind =
     | "blockedDelete"
     | "reloadWorkflow";
 
-/*
- * The one dialog the editor's presenters share (Task 18 renders it). `confirmLabel` is null when
- * only the secondary button exists (the blocked delete dialog's Close). `note` is a closing
- * sentence below the list. `destructive` styles the confirm button, `cancelDestructive` the
- * secondary one.
- */
 export interface WorkflowEditorDialogVm {
     kind: WorkflowEditorDialogKind;
     testId: string;
-    // False for a dialog whose buttons decide the draft: Escape and overlay do nothing.
     dismissible: boolean;
     icon: EditorDialogIcon;
     title: string;
@@ -145,11 +114,6 @@ export interface WorkflowEditorDialogVm {
 
 export type SaveBannerKind = "message" | "duplicate" | "transport";
 
-/*
- * The destructive banner under the header after a failed save. `title` is null for a one-line
- * banner. The view shows Reload when `canReload` (it calls `reloadDuplicate`), Try again when
- * `canRetry` (`retrySave`) and a dismiss button when `dismissible` (`dismissBanner`).
- */
 export interface SaveBannerVm {
     kind: SaveBannerKind;
     title: string | null;
@@ -161,16 +125,12 @@ export interface SaveBannerVm {
 
 export interface IWorkflowEditorViewModel {
     status: WorkflowEditorStatus;
-    // The message of a failed load (`status` `failed`), else null.
     error: string | null;
     detail: WorkflowEditorDetailKind;
-    // The open workflow or draft, null when none.
     header: WorkflowHeaderVm | null;
-    // The open model has no workflow, else null.
     empty: EmptyWorkflowVm | null;
     flow: WorkflowFlowVm;
     typePicker: TypePickerVm | null;
-    // The step the drawer shows, or null (R284).
     openStepId: string | null;
     scrollRequest: ScrollRequestVm | null;
     optionsBanner: OptionsBannerVm | null;
@@ -181,58 +141,37 @@ export interface IWorkflowEditorViewModel {
 export interface IWorkflowEditorPresenter {
     readonly vm: IWorkflowEditorViewModel;
     init(params: WorkflowEditorInitParams): Promise<void>;
-    // Runs `init` again after a failed load (and reopens the model whose workflow did not load).
     retry(): Promise<void>;
-    // Reloads every option list and the team names of the open workflow.
     retryOptions(): Promise<void>;
-    // Validates, then stores the draft with the loaded `savedOn` (R276).
     save(): Promise<void>;
-    // Try again of the transport banner.
     retrySave(): Promise<void>;
     dismissBanner(): void;
-    // Reload of the duplicate banner: asks, then opens the workflow the model already has.
     reloadDuplicate(): void;
-    // The `Delete workflow` menu item: asks first (R278).
     requestDelete(): void;
-    // The row menu: opens the model, then starts the same flow as the no-workflow state's button.
     createWorkflowForModel(modelId: string): Promise<void>;
-    // The row menu: opens the model, then asks to delete its workflow like the header's button.
     requestDeleteWorkflowForModel(modelId: string): Promise<void>;
     selectModel(modelId: string): Promise<void>;
     createWorkflow(): void;
     setName(name: string): void;
     openTypePicker(index: number): void;
     closeTypePicker(): void;
-    // Opens the step (R284).
     openStep(stepId: string): void;
     closeStep(): void;
-    // Returns the new step's id (and opens it), or null when the type is not addable.
     addStep(index: number, type: string): string | null;
     moveStep(from: number, to: number): void;
     requestDeleteStep(stepId: string): void;
-    // Accessors for the step drawer (Task 14), not part of the VM (R234).
     getStep(stepId: string): EditorStep | null;
     updateStep(stepId: string, patch: EditorStepPatch): void;
     getStepFieldErrors(stepId: string): StepFieldError[];
-    // The open drawer has edits not yet applied: `vm.header.dirty` counts them (the leave guard).
     setOpenStepEdited(edited: boolean): void;
     isStepReadOnly(stepId: string): boolean;
-    // A save is in flight: the drawer disables its fields until it ends.
     isSaving(): boolean;
-    // The open model's namespace (`cms.article`, `wb.page`), null with no model open.
     getNamespace(): string | null;
-    // The step's warning lines as the card shows them, with the rule lines (R312).
     getStepWarnings(stepId: string): StepWarningLine[];
-    // The selected row's bare model id, never derived from the namespace (R292, R300).
     getModelId(): string | null;
-    // What routing would do with the drawer's draft step; a failure is the use case's failed `Result`.
     inspectRouting(params: DrawerInspectParams): InspectRoutingUseCase.Return;
-    // The names of an inspection's candidates, skipped people and narrowed team: the maps first, then
-    // only the unknown ids; a failed lookup resolves with what is known (R301).
     resolveInspectionNames(inspection: RoutingInspection): Promise<InspectionNames>;
-    // The primary button of the open dialog.
     confirmDialog(): Promise<void>;
-    // The secondary button of the open dialog.
     cancelDialog(): void;
     dispose(): void;
 }

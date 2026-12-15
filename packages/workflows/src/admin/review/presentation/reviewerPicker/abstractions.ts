@@ -11,13 +11,10 @@ export interface ReviewerPickerOptionVm {
     label: string;
     value: string;
     disabled: boolean;
-    // The member's team names, joined; "" when none.
     teams: string;
-    // "Current owner" or "Unavailable[: reason]"; null for a selectable person.
     note: string | null;
 }
 
-// Render-ready (R234). `eligibleCount` counts selectable people, ignoring the search.
 export interface IReviewerPickerViewModel {
     options: ReviewerPickerOptionVm[];
     value: string | null;

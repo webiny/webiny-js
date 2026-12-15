@@ -129,7 +129,6 @@ describe("BulkPublishGate", () => {
     });
 
     it("keeps the bulk Publish blocked for a listed user: lists have no force publish", async () => {
-        // The gate reads the rows' review state only; the editor's force publish never reaches it.
         list.selection = { selectedIds: new Set(["b"]), allSelected: false };
         renderGate(WORKFLOW);
 

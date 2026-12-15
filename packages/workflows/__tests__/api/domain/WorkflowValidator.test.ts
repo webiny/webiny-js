@@ -8,12 +8,10 @@ import {
 import type { WorkflowStep, WorkflowValues } from "~/api/domain/workflow/types.js";
 import { createReviewStep, createWorkflowValues } from "~tests/api/__helpers/fixtures.js";
 
-/** Accepts every step as it is; the step type checks are tested with the step types. */
 const acceptStep: WorkflowStepValidator = step => {
     return Result.ok(step);
 };
 
-/** The models the tests' apps know. */
 const KNOWN_MODELS = ["cms.article", "cms.a", "cms.b", "wb.page"];
 
 const isKnownModel = (model: string): boolean => {

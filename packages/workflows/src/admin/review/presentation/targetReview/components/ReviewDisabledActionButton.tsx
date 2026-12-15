@@ -10,11 +10,6 @@ export interface ReviewDisabledActionButtonProps {
     reason: string;
 }
 
-/*
- * An action the editor cannot offer right now (Request review with unsaved changes). Like the
- * disabled Publish it is `aria-disabled` and focusable with no click handler, so the tooltip shows
- * the reason on hover and focus, and a visually hidden element describes the button.
- */
 export const ReviewDisabledActionButton = (props: ReviewDisabledActionButtonProps) => {
     const { action, reason } = props;
     const descriptionId = useId();

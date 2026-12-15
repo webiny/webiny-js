@@ -60,7 +60,6 @@ describe("createRuleId (R294)", () => {
 
     it("retries when the first candidate is already taken", () => {
         const random = vi.spyOn(Math, "random");
-        // The first candidate is twelve times the first character (`raaaaaaaaaaaa`), the second twelve times the character at 0.5.
         for (let index = 0; index < 12; index++) {
             random.mockReturnValueOnce(0);
         }

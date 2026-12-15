@@ -6,10 +6,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
-/**
- * Tells the requester every step approved the revision (R181, R183). The channels are the last
- * step's: it is the step that approved. Catches everything (R182, R87).
- */
 class ReviewApprovedNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,

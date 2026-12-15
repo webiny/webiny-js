@@ -11,10 +11,6 @@ export interface IListAutomationDefinitionsErrors {
 
 type UseCaseError = IListAutomationDefinitionsErrors[keyof IListAutomationDefinitionsErrors];
 
-/*
- * Lists the automation definitions an automation step can run. A failure is the failed `Result`:
- * the API's error as a `DomainError` with its code and data.
- */
 export interface IListAutomationDefinitionsUseCase {
     execute(): Promise<Result<AutomationDefinition[], UseCaseError>>;
 }

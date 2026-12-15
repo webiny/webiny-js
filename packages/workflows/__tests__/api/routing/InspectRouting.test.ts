@@ -150,7 +150,6 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
             candidateIds: [],
             candidateCount: 0
         });
-        // The records keep the fixed reason (D89, D97); the inspection returns no records (D104).
         expect(result.value).not.toHaveProperty("records");
     });
 
@@ -222,7 +221,6 @@ describe("InspectRoutingUseCase (D45, D118, R121)", () => {
             { ruleId: "rule-bob", outcome: "notEvaluated", reason: null, failedConditions: [] },
             { ruleId: "rule-team", outcome: "notEvaluated", reason: null, failedConditions: [] }
         ]);
-        // Every rule's user target is checked up front, in one adapter call (Q79).
         expect(readChecks.map(call => call.userId)).toEqual(["user-anna", "user-bob"]);
     });
 

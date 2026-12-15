@@ -4,7 +4,6 @@ import { TEST_WB_PAGE_MODEL_ID } from "~tests/api/__helpers/TestWorkflowModelPar
 import { WorkflowModelParser } from "~/api/features/model/WorkflowModelParser/index.js";
 import { WorkflowModelParserService } from "~/api/features/model/WorkflowModelParserService/index.js";
 
-/** A parser of another app, registered after the test parser. */
 class BlogWorkflowModelParserImpl implements WorkflowModelParser.Interface {
     public parse(model: string): WorkflowModelParser.Parsed | null {
         return model === "blog.post" ? { app: "blog", modelId: "post" } : null;

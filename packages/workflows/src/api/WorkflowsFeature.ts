@@ -84,44 +84,31 @@ import { ReviewActionsSchemaFactory } from "~/api/graphql/ReviewActionsSchemaFac
 export const WorkflowsFeature = createFeature({
     name: "Workflows",
     register(container: Container) {
-        // Advanced publishing workflow is license-gated. Check the effective flag at register time
-        // (the license is refreshed pre-register) so nothing is wired up without the entitlement.
         if (!container.resolve(FeatureFlags).get().isEnabled("advancedPublishingWorkflow")) {
             return;
         }
 
-        // Private CMS models, registered early so HeadlessCmsInitializerImpl picks them up when
-        // it builds the model list during the enhance phase.
         container.register(WorkflowModel);
         container.register(ReviewModel);
         container.register(AssignmentModel);
         container.register(WorkflowSettingsModel);
 
-        // Notifications (internal, no permission check, D133)
         NotificationTransportFeature.register(container);
-        // Who is told about review events, and how (R182, R199)
         ReviewNotificationsFeature.register(container);
 
-        // Workflow models, read by the parsers the app adapters register
         WorkflowModelFeature.register(container);
 
-        // Step types (R131): the registry and the built-in review and automation types
         StepTypesFeature.register(container);
-        // Automation definitions written by developers (R133); none ships (R155)
         AutomationDefinitionRegistryFeature.register(container);
-        // AI tools an AI step may allowlist (R167)
         WorkflowAiToolRegistryFeature.register(container);
-        // The built-in tools readTarget and updateTargetFields (R173)
         BuiltInAiToolsFeature.register(container);
 
-        // Workflows
         WorkflowSharedFeature.register(container);
         GetWorkflowFeature.register(container);
         ListWorkflowsFeature.register(container);
         StoreWorkflowFeature.register(container);
         DeleteWorkflowFeature.register(container);
 
-        // Reviews
         ReviewSharedFeature.register(container);
         ReviewLifecycleFeature.register(container);
         RequestReviewFeature.register(container);
@@ -135,45 +122,34 @@ export const WorkflowsFeature = createFeature({
         CancelReviewFeature.register(container);
         OverrideReviewFeature.register(container);
         ReviewActionsFeature.register(container);
-        // Stuck detection on single reads (R152)
         StuckStepFeature.register(container);
 
-        // Target queries for the app target adapters and wrappers
         GetTargetReviewFeature.register(container);
         GetActiveTargetReviewFeature.register(container);
         ListTargetReviewsFeature.register(container);
         ListReviewsByTargetsFeature.register(container);
-        // Team names of a review step's candidate teams (R208).
         ListReviewCandidateTeamsFeature.register(container);
-        // Review lists for the app wrappers (spec 11)
         ListReviewsFeature.register(container);
         ListReviewedModelsFeature.register(container);
-        // The dashboard lists across apps (D1); the apps register their read filter providers.
         ListReviewsAcrossAppsFeature.register(container);
         DeleteTargetReviewsFeature.register(container);
-        // Keeps the review's stored folder in sync when the target changes folder.
         SyncTargetFolderFeature.register(container);
         CancelTargetReviewsFeature.register(container);
         GetBoundWorkflowFeature.register(container);
         ReadableBlockingReviewsFeature.register(container);
 
-        // Routing (spec 6): who gets a step when it is reached
         RoutingEvaluatorFeature.register(container);
         RoutingStrategyFeature.register(container);
-        // Routing reads for the editor's inspector and the request and reassign dialogs (R120, R121)
         InspectRoutingFeature.register(container);
         ListStepCandidatesFeature.register(container);
 
-        // Assignment log (written after each review save, R117; read by the get-review wrappers)
         AssignmentSharedFeature.register(container);
         ListReviewAssignmentsFeature.register(container);
 
-        // Settings
         WorkflowSettingsSharedFeature.register(container);
         GetWorkflowSettingsFeature.register(container);
         SaveWorkflowSettingsFeature.register(container);
 
-        // Shared configuration operations behind `editor` (D133 point 2, R97)
         GetWorkflowSettingsForEditorFeature.register(container);
         SaveWorkflowSettingsForEditorFeature.register(container);
         ListWorkflowStepTypesFeature.register(container);
@@ -183,7 +159,6 @@ export const WorkflowsFeature = createFeature({
         ListWorkflowUsersFeature.register(container);
         ListWorkflowTeamsFeature.register(container);
 
-        // Building blocks for the app wrappers (D132)
         WorkflowsPermissionsFeature.register(container);
         WorkflowEditorAccessFeature.register(container);
         CurrentUserTeamsFeature.register(container);
@@ -193,26 +168,18 @@ export const WorkflowsFeature = createFeature({
         TeamReadShortcutFeature.register(container);
         ReviewTeamLoaderFeature.register(container);
 
-        // Bypass context for the automation run (D36, D62, R150); only the save block reads it
         WorkflowBypassServiceFeature.register(container);
 
-        // Step run tasks (R142-R145): the abort service shared by the saver, the reach and cancel
         ReviewTaskAbortServiceFeature.register(container);
         StepRunReachServiceFeature.register(container);
-        // The step runners the task dispatches to, and the built-in automation runner (R168)
         StepRunnerRegistryFeature.register(container);
         AutomationStepRunnerFeature.register(container);
-        // The stored-review stale check for runners whose call outlives the run start (R175)
         StepRunStaleCheckFeature.register(container);
-        // The private task that runs a workflow step (R142)
         StepRunScopeFeature.register(container);
-        // The publish rule and its call-chain state, shared by the publish hooks of every app
         PublishRuleFeature.register(container);
         WorkflowStepRunTaskFeature.register(container);
-        // Reading the kept task of one step attempt for the app wrappers (R257, D161)
         GetReviewStepRunFeature.register(container);
 
-        // GraphQL on /graphql: the `workflows` root and the shared types (R88, R100)
         container.register(WorkflowsSchemaFactory);
         container.register(ReviewActionsSchemaFactory);
     }

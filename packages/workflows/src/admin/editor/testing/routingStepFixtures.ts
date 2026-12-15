@@ -19,11 +19,9 @@ export interface StoredRuleOptions {
     requesterUserId?: string;
     requesterTeamId?: string;
     folder?: StoredFolder;
-    // `null` leaves the rule without a target; the default is the team `team-1`.
     target?: StoredTarget | null;
 }
 
-// A rule exactly as the server stores it: `{ id, conditions, target }`.
 export const createStoredRule = (options: StoredRuleOptions): Record<string, unknown> => {
     const conditions: Record<string, unknown> = {};
     if (options.requesterUserId !== undefined) {
@@ -46,7 +44,6 @@ export const createStoredRule = (options: StoredRuleOptions): Record<string, unk
     return rule;
 };
 
-// A People step (`step-1` unless named) with the strategy `none`, the toggle off and these rules.
 export const createRoutingStep = (
     rules: Record<string, unknown>[],
     teams: string[] = ["team-1"],
@@ -69,7 +66,6 @@ export const createListedUser = (
     return { id, displayName, teamIds, teams: [] };
 };
 
-// An inspection where no rule matched and nobody was chosen: the step waits in the team pool.
 export const createTestInspection = (
     overrides: Partial<RoutingInspection> = {}
 ): RoutingInspection => {

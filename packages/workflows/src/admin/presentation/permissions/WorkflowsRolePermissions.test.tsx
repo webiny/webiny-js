@@ -25,7 +25,6 @@ interface HarnessProps {
     onChange: (value: Permission[]) => void;
 }
 
-// A row editor with one button that narrows the app to the `article` target.
 const NarrowTargets = ({ onChange }: ForcePublishApp.RendererProps) => {
     return (
         <button type={"button"} onClick={() => onChange(["article"])}>
@@ -45,7 +44,6 @@ const createContainer = (): Container => {
     return container;
 };
 
-// The role form keeps the list in its form state; the harness does the same with React state.
 const Harness = ({ initial, onChange }: HarnessProps) => {
     const [value, setValue] = useState<Permission[]>(initial);
     const change = (next: Permission[]): void => {

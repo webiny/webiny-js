@@ -20,8 +20,6 @@ import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";
 
-/** The stored field each list sort reads; titles sort by the storage-only `titleSortKey`. */
-// Values fields sort with the `values_` prefix (CMS sort mapper).
 const REPOSITORY_SORT: Record<ReviewListSort, `${string}_ASC` | `${string}_DESC`> = {
     lastChangedOn_ASC: "values_lastChangedOn_ASC",
     lastChangedOn_DESC: "values_lastChangedOn_DESC",
@@ -29,25 +27,15 @@ const REPOSITORY_SORT: Record<ReviewListSort, `${string}_ASC` | `${string}_DESC`
     title_DESC: "values_titleSortKey_DESC"
 };
 
-/** At most one review per revision is active (D23); a few extra hits cover stale list results. */
 const ACTIVE_BY_TARGET_LIMIT = 10;
 const COUNT_PAGE_SIZE = 100;
-/** The most entries one `DeleteMultipleEntriesUseCase` call deletes. */
 const DELETE_MULTIPLE_LIMIT = 50;
-/** Target ids per `targetId_in` query; keeps each query's terms list small. */
 const TARGET_IDS_PER_QUERY = 100;
 
 type ReviewEntryListPage = Awaited<ListLatestEntriesUseCase.Return<ReviewEntryValues>>;
 
-/** Keeps a confirmed primary row: the listed condition still holds on it (R18). */
 type ConfirmedReviewFilter = (review: ReviewData) => boolean;
 
-/**
- * Adds the read filter of a list to its CMS where (Q77): readable namespaces with `model_in`,
- * own-only namespaces with `model_in` and the target author, the two as an `OR` when the viewer has
- * both kinds, and denied folders with `targetContext.folder.id_not_in`. A review in the root folder
- * has no folder id, which `not_in` never excludes. Changes `where` and its `values`.
- */
 const applyReadFilter = (where: CmsEntryListWhere, read: ReviewListReadFilter): void => {
     const values: CmsEntryListWhereValues = where.values ?? {};
     where.values = values;
@@ -79,14 +67,7 @@ const applyReadFilter = (where: CmsEntryListWhere, read: ReviewListReadFilter): 
     }
 };
 
-/**
- * Lists go through `ListLatestEntriesUseCase`, which reads OpenSearch on ddb-os. OpenSearch is
- * filled asynchronously, so a listed hit can be stale (a cancelled review still `isActive: true`)
- * and a just-written review can be missing. Every hit is confirmed with a primary-storage read
- * before `isActive` or `state` is trusted (R18). A review written but not yet indexed is still
- * missed: two concurrent requests on one revision can both pass, and a delete can pass while a
- * request is in flight. That race is accepted, like D27 and D15.
- */
+// Listed hits can be stale on OpenSearch, so each is confirmed with a primary-storage read.
 class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
     constructor(
         private modelProvider: ReviewModelProvider.Interface,
@@ -122,7 +103,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
             return Result.ok([]);
         }
         const model = await this.modelProvider.get();
-        // A review is stored as revision 1 only, so a review id maps to one revision id.
         const revisionIds = uniqueIds.map(id => createIdentifier({ id, version: 1 }));
         const result = await this.getEntriesByIds.execute<ReviewEntryValues>(model, revisionIds);
         if (result.isFail()) {
@@ -134,7 +114,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
             const review = ReviewEntryMapper.fromEntry(entry);
             byId.set(review.id, review);
         }
-        // Storage returns the entries in no particular order; keep the order of `ids`.
         const reviews: ReviewData[] = [];
         for (const id of uniqueIds) {
             const review = byId.get(id);
@@ -164,7 +143,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
             return Result.fail(new ReviewPersistenceError(result.error));
         }
 
-        // Primary-storage rows of the listed hits, in list order; a hit deleted since is left out.
         const listedIds = result.value.entries.map(entry => parseIdentifier(entry.id).id);
         const primary = await this.getMany(listedIds);
         if (primary.isFail()) {
@@ -183,9 +161,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
     async listReviewedModels(): Promise<Result<string[], ReviewPersistenceError>> {
         const model = await this.modelProvider.get();
         const result = await this.getUniqueFieldValues.execute(model, {
-            // Active reviews only: the review lists return nothing else (`ReviewListQuery.where()`
-            // sets `isActive: true`). The folder rules cover only these models, so if the lists
-            // ever return inactive reviews, this set must include them too.
             where: { latest: true, values: { isActive: true } },
             fieldId: "model"
         });
@@ -199,7 +174,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
     async listInProgressByWorkflow(
         workflowId: string
     ): Promise<Result<ReviewData[], ReviewPersistenceError>> {
-        // One batch read per page confirms the listed rows (R18, Q78).
         return this.listConfirmed({ workflowId, state: "inProgress" }, review => {
             return review.workflowId === workflowId && review.state === "inProgress";
         });
@@ -208,7 +182,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
     async listInReviewByOwners(
         ownerIds: string[]
     ): Promise<Result<ReviewData[], ReviewPersistenceError>> {
-        // An empty `In` list throws on OpenSearch (DDB returns nothing): answer without querying.
         if (ownerIds.length === 0) {
             return Result.ok([]);
         }
@@ -235,7 +208,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
             }
 
             for (const entry of result.value.entries) {
-                // Index rows, not confirmed (A46); the filter is checked again on the row.
                 const review = ReviewEntryMapper.fromEntry(entry);
                 if (
                     review.isActive &&
@@ -282,7 +254,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
     ): Promise<Result<ReviewData[], ReviewPersistenceError>> {
         const targetIds = [...new Set(params.targetIds)];
         const reviews: ReviewData[] = [];
-        // One query per chunk: a fixed number of queries for any number of targets.
         for (const chunk of ReviewRepositoryImpl.chunk(targetIds, TARGET_IDS_PER_QUERY)) {
             const values: CmsEntryListWhereValues = {
                 model: params.model,
@@ -307,10 +278,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
         return Result.ok(reviews);
     }
 
-    /**
-     * Every listed review matching `values`, page by page, each page confirmed with one batch read
-     * of primary storage (R18, Q78). `keep` checks the listed condition again on the primary row.
-     */
     private async listConfirmed(
         values: CmsEntryListWhereValues,
         keep: ConfirmedReviewFilter
@@ -350,7 +317,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
         params: ReviewRepositoryAbstraction.ListParams
     ): Promise<Result<ReviewRepositoryAbstraction.ListResult, ReviewPersistenceError>> {
         const { where } = params;
-        // An empty `In` list throws on OpenSearch (DDB returns nothing): answer without querying.
         const emptyIn =
             (where.read.models.length === 0 && where.read.ownOnlyModels.length === 0) ||
             where.currentCandidateTeamIds_in?.length === 0 ||
@@ -415,24 +381,20 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
         }
 
         if (where.stepOwnerId !== undefined) {
-            // Matches when any step of the list holds this owner id.
             values.steps = { owner: { id: where.stepOwnerId } };
         }
 
         const listWhere: CmsEntryListWhere = { values };
         const and: CmsEntryListWhere[] = [];
-        // A second `currentOwnerId` condition next to `currentOwnerId_not`, so it goes in an AND.
         if (where.hasCurrentOwner) {
             and.push({ values: { currentOwnerId_not: null } });
         }
-        // An OR of its own, next to the read filter's top-level OR (B7).
         if (where.involvedUser) {
             const { userId, teamIds } = where.involvedUser;
             const involved: CmsEntryListWhere[] = [
                 { values: { requester: { id: userId } } },
                 { values: { steps: { owner: { id: userId } } } }
             ];
-            // An empty `In` list throws on OpenSearch: a viewer without teams leaves it out.
             if (teamIds.length > 0) {
                 involved.push({ values: { currentCandidateTeamIds_in: [...teamIds] } });
             }
@@ -442,7 +404,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
             listWhere.AND = and;
         }
         applyReadFilter(listWhere, where.read);
-        // An empty list would match nothing on some storages: leave the filter out.
         if (where.id_not_in?.length) {
             listWhere.entryId_not_in = [...where.id_not_in];
         }
@@ -466,7 +427,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
         const model = await this.modelProvider.get();
         const created = await this.createEntry.execute<ReviewEntryValues>(model, {
             id: review.id,
-            // The aggregate's `now`, so `createdOn` matches the `requested` fact (A5).
             createdOn: review.createdOn,
             values: ReviewEntryMapper.toValues(review)
         });
@@ -499,8 +459,6 @@ class ReviewRepositoryImpl implements ReviewRepositoryAbstraction.Interface {
             return Result.ok();
         }
         const model = await this.modelProvider.get();
-        // Deletes permanently (every revision); ids that are not found are skipped. The model is
-        // private, so its access checks pass and the workflows hooks ignore its events.
         for (const chunk of ReviewRepositoryImpl.chunk(uniqueIds, DELETE_MULTIPLE_LIMIT)) {
             // oxlint-disable-next-line no-await-in-loop -- one delete-multiple call per chunk of the CMS limit.
             const result = await this.deleteMultipleEntries.execute(model, { entries: chunk });

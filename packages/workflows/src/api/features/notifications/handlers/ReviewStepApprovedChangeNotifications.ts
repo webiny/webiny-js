@@ -5,12 +5,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewChangeNotifierService } from "~/api/features/notifications/ReviewChangeNotifierService/abstractions.js";
 
-/**
- * Sends the silent change message when a step is approved and the review goes on (R253, R254):
- * to the requester and the next owner, minus the actor when the actor is a user. When the review
- * is not `inProgress` this was the final approval, which already sends the `approved`
- * notification, so nothing is sent. Catches everything (R182, R87).
- */
 class ReviewStepApprovedChangeNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private changeNotifier: ReviewChangeNotifierService.Interface,

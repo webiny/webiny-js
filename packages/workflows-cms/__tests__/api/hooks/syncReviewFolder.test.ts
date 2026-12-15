@@ -35,7 +35,6 @@ const move = async (context: CmsContext, entry: CmsEntry, folderId: string) => {
     return context.container.resolve(MoveEntryUseCase).execute(model, entry.id, folderId);
 };
 
-/** A new draft revision; the approved one is locked against updates. */
 const createRevision = async (context: CmsContext, entry: CmsEntry) => {
     const model = await getAuthorModel(context);
     return expectOk(
@@ -65,7 +64,6 @@ const listIds = async (context: CmsContext, input: ListCmsEntryReviewsUseCase.In
     return page.items.map(item => item.review.id);
 };
 
-/** The admin stores the workflow; "Ann" in "folder-1" has an approved review. */
 const createApprovedScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));

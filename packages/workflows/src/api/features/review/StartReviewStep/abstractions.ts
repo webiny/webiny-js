@@ -29,7 +29,6 @@ export interface IStartReviewStepUseCase {
     execute(input: ReviewActorInput): Promise<Result<ReviewData, UseCaseError>>;
 }
 
-/** A candidate takes an awaiting step from the pool (spec 5.1 "start"). */
 export const StartReviewStepUseCase =
     createAbstraction<IStartReviewStepUseCase>("StartReviewStepUseCase");
 

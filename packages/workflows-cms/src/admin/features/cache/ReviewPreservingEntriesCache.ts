@@ -4,12 +4,6 @@ import type { IListCachePredicate } from "@webiny/app-admin/features/listCache/i
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import type { ICmsEntryMetaWithReview } from "~/admin/types.js";
 
-/*
- * Only the entry list and entry reads select `meta.system.workflow`; the entries the mutations
- * return (update, publish, restore, ...) do not, and adding one replaces the cached row. An added
- * entry without a workflow selection keeps the cached revision's workflow; a different revision
- * of the entry (a new one) has no review of its own yet, so it keeps nothing.
- */
 export class ReviewPreservingEntriesCache implements IListCache<CmsContentEntry> {
     constructor(private readonly cache: IListCache<CmsContentEntry>) {}
 

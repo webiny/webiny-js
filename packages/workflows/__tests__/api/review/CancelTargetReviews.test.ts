@@ -19,10 +19,6 @@ import { CancelTargetReviewsUseCase } from "~/api/features/review/CancelTargetRe
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
-/**
- * article-1#0001: in progress (review-1); article-1#0002: in progress (review-2);
- * article-1#0003: cancelled (review-3); article-2#0001: in progress (review-4), another target.
- */
 const createTargetReviews = async () => {
     recordedEvents.length = 0;
     const trigger = new RecordingReviewNotificationTaskTrigger();
@@ -77,7 +73,6 @@ describe("CancelTargetReviewsUseCase", () => {
             })
         );
 
-        // review-3 is listed too, but it is no longer in progress.
         expect(listed.map(review => review.id).sort()).toEqual([
             "review-1",
             "review-2",

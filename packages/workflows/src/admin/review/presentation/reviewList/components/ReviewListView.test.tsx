@@ -111,7 +111,6 @@ const renderView = (options: RenderOptions = {}) => {
     container.registerInstance(IdentityContext, identityContext);
     const listReviews = { execute: vi.fn<ListReviewsUseCase.Interface["execute"]>() };
     container.registerInstance(ListReviewsUseCase, listReviews);
-    // The real row dialogs and details drawer, over use-case fakes (D186).
     const fakes = createReviewUseCaseFakes();
     registerReviewUseCaseFakes(container, fakes);
     container.registerInstance(ReviewToasts, { show: vi.fn() });
@@ -155,7 +154,6 @@ const renderView = (options: RenderOptions = {}) => {
         );
     };
     const rendered = renderWithAdminUi(element(options));
-    // The route changed: the page renders the view again with the new values.
     const rerenderRoute = (route: RerenderOptions) => {
         rendered.rerender(<AdminUiProvider>{element(route)}</AdminUiProvider>);
     };
@@ -163,7 +161,6 @@ const renderView = (options: RenderOptions = {}) => {
     return { activity, listReviews, fakes, rerenderRoute };
 };
 
-// The review a row's dialog or drawer reads: one current step, every action allowed.
 const loadedReview = (reviewId: string, step: Partial<ReviewStep>): ReviewWithFlags => {
     const current = createStep(step);
     const review = createReview({
@@ -198,7 +195,6 @@ const columnHeader = (name: string): HTMLElement => {
     return screen.getByRole("columnheader", { name: new RegExp(`^${name}`) });
 };
 
-// The table shows the sort arrow, labelled "Sort column", only in the sorted column's header.
 const isSortedBy = (name: string): boolean => {
     return within(columnHeader(name)).queryByText("Sort column") !== null;
 };
@@ -385,7 +381,6 @@ describe("ReviewListView", () => {
 
         expect(await screen.findByText(/The list has been refreshed\./)).toBeTruthy();
         await waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(2));
-        // The dialog stays open for the conflict message; only the list refetched.
         expect(screen.getByText("Someone else acted first")).toBeTruthy();
     });
 
@@ -456,7 +451,6 @@ describe("ReviewListView", () => {
         fireEvent.keyDown(more, { key: "Enter" });
         expect(await screen.findByRole("menuitem", { name: "Reassign" })).toBeTruthy();
         expect(screen.getByRole("menuitem", { name: "Cancel review" })).toBeTruthy();
-        // The item's onClick sits on its inner element, so click the label.
         fireEvent.click(screen.getByText("Reassign"));
 
         expect(await screen.findByText("Reassign “Legal sign-off”")).toBeTruthy();
@@ -471,7 +465,6 @@ describe("ReviewListView", () => {
         expect(fakes.getReview.execute).toHaveBeenLastCalledWith({
             reviewId: "r1"
         });
-        // The row's content type label and URL reach the drawer's content link.
         const contentLink = (await screen.findByText(/^Type .+ · .+\(#\d+\)$/)).closest("a");
         expect(contentLink?.getAttribute("href")).toMatch(/^\/cms\/content-entries\//);
     });
@@ -518,7 +511,6 @@ describe("ReviewListView", () => {
         await screen.findByText("Start “Legal sign-off”?");
         expect(listReviews.execute).toHaveBeenCalledTimes(1);
 
-        // A conflict in the drawer's dialog makes the drawer report a change.
         fireEvent.click(lastButton("Start"));
 
         await waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(2));
@@ -955,7 +947,6 @@ describe("ReviewListView", () => {
         fireEvent.click(input);
         fireEvent.click(screen.getByText("Article"));
         await waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(2));
-        // Picking a content model writes nothing to the route.
         expect(onRouteChange).not.toHaveBeenCalled();
 
         rerenderRoute({ initialScope: "all", initialState: "all" });
@@ -1032,7 +1023,6 @@ describe("ReviewListView", () => {
         const row = within(rowOf("Spring campaign"));
         expect(row.getByText("Failed")).toBeTruthy();
         expect(row.getByText("AI tone check")).toBeTruthy();
-        // The owner is no longer a column: it is in the hover text of the workflow status.
         expect(row.getByTitle("AI tone check · AI tone check")).toBeTruthy();
         expect(row.queryByRole("button", { name: "Restart" })).toBeNull();
 
@@ -1251,7 +1241,6 @@ describe("ReviewListView", () => {
             expect.objectContaining({ sort: "lastChangedOn_DESC" })
         );
 
-        // Never unsorted: a third click goes back to ascending.
         clickHeader("Modified");
 
         await waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(3));
@@ -1291,7 +1280,6 @@ describe("ReviewListView", () => {
         expect(within(menu).getByText("Modified")).toBeTruthy();
 
         fireEvent.click(within(menu).getByRole("checkbox", { name: "Requested by" }));
-        // The open menu hides the rest of the page from roles: close it before reading the headers.
         fireEvent.keyDown(menu, { key: "Escape" });
         await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 

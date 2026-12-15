@@ -25,11 +25,9 @@ export interface FakeExclusionsPagePresenter extends PagePresenter {
     getTimeZone: Mock<ExclusionsSource["getTimeZone"]>;
     getUserName: Mock<ExclusionsSource["getUserName"]>;
     applySaved: Mock<ExclusionsSource["applySaved"]>;
-    // Replaces the view model; reactive components re-render.
     setVm(vm: ExclusionsPageVm): void;
 }
 
-// A page presenter that records every command and renders the given view model.
 export const createFakeExclusionsPagePresenter = (
     vm: ExclusionsPageVm = createExclusionsPageViewModel()
 ): FakeExclusionsPagePresenter => {

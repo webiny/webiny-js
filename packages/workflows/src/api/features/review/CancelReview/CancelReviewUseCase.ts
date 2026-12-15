@@ -22,8 +22,6 @@ class CancelReviewUseCaseImpl implements CancelReviewUseCaseAbstraction.Interfac
         }
         const review = Review.fromData(loaded.value);
 
-        // The running task of the current step, read before the cancel clears the current step
-        // (D25, R151).
         const runningTaskId = review.getRunningTaskId();
 
         const cancelled = review.cancel({
@@ -36,10 +34,6 @@ class CancelReviewUseCaseImpl implements CancelReviewUseCaseAbstraction.Interfac
         }
 
         const saved = await this.saver.save(review);
-        // Abort once the cancel is persisted: the save succeeded, or only the target sync failed
-        // (R16) and the review is cancelled all the same. A failed save leaves the review in
-        // progress, so its task keeps running. An abort failure is logged by the service and never
-        // changes the result (R151).
         if (saved.isOk() || saved.error instanceof ReviewTargetSyncError) {
             await this.taskAbort.abort({
                 taskIds: runningTaskId ? [runningTaskId] : [],

@@ -24,10 +24,6 @@ export interface IStartReviewStepErrors {
 
 type UseCaseError = IStartReviewStepErrors[keyof IStartReviewStepErrors];
 
-/*
- * The viewer starts reviewing a step. A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IStartReviewStepUseCase {
     execute(params: StartReviewStepUseCaseParams): Promise<Result<Review, UseCaseError>>;
 }

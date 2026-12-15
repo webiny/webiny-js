@@ -44,7 +44,6 @@ class StoreCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
             return Result.fail(new WorkflowValidationError(CMS_MODELS_ONLY, { field: "models" }));
         }
 
-        // Never overwrite another app's workflow under the same id (R46).
         const existing = await this.getWorkflow.execute({ id: input.workflow.id });
         if (existing.isFail() && !(existing.error instanceof WorkflowNotFoundError)) {
             return Result.fail(existing.error);

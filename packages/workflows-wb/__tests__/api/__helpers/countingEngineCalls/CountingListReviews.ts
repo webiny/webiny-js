@@ -11,7 +11,6 @@ class CountingListReviews implements ListReviewsUseCase.Interface {
     }
 }
 
-/** Records every `ListReviewsUseCase` call in `engineCalls` as "ListReviews". */
 export const countListReviewsCalls = (container: Container): void => {
     container.registerDecorator(
         ListReviewsUseCase.createDecorator({ decorator: CountingListReviews, dependencies: [] })

@@ -56,7 +56,6 @@ const DEFINITION: TaskDefinition.Metadata = {
 
 type HookName = "onError" | "onMaxIterations" | "onAbort";
 
-/** `runner` null registers no runner of the fake type: only the built-in automation runner exists. */
 const setup = async (runner: TestStepRunner | null) => {
     const { context } = await createContextHandler({
         setup: container => {

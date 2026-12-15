@@ -11,7 +11,6 @@ class CountingInspectRouting implements InspectRoutingUseCase.Interface {
     }
 }
 
-/** Records every `InspectRoutingUseCase` call in `engineCalls` as "InspectRouting". */
 export const countInspectRoutingCalls = (container: Container): void => {
     container.registerDecorator(
         InspectRoutingUseCase.createDecorator({

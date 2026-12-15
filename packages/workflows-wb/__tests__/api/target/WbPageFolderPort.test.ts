@@ -28,7 +28,6 @@ import {
 import { WbPageFolderExistsService } from "~/api/features/target/WbPageFolderExistsService/index.js";
 import { canUserReadInFolder } from "~tests/api/__helpers/userReadChecks.js";
 
-/** Real ACO folders; the default admin (`*`) unless given; READER reads pages. */
 const createAcoContext = (params: UserContextParams = {}) => {
     return createUserContext({
         ...params,
@@ -53,7 +52,6 @@ const folderExists = (context: CmsContext, id: string) => {
     return context.container.resolve(WbPageFolderExistsService).exists(id);
 };
 
-/** Marketing > Campaigns > Spring and Legal (root level), all page folders. */
 const createPageFolders = async (context: CmsContext) => {
     const marketing = await createWbFolder(context, { title: "Marketing", slug: "marketing" });
     const campaigns = await createWbFolder(context, {
@@ -70,7 +68,6 @@ const createPageFolders = async (context: CmsContext) => {
     return { marketing, campaigns, spring, legal };
 };
 
-/** One rule: pages under the given folder (descendants included) go to REVIEWER. */
 const folderRule = (folderId: string): ReviewStepAssignmentConfig => {
     return {
         strategy: "none",
@@ -147,7 +144,6 @@ describe("WB folder port", () => {
         const context = await createAcoContext({ legacyPlugins: [failFolderReads] });
         const chain = getFolderChain(context);
 
-        // The failing folder read would reject with "Storage is down." if it were reached.
         await expect(chain.listFolderChainIds({ model: "wb.page", folderId: "" })).rejects.toThrow(
             '"" is not a valid folder id.'
         );
@@ -240,7 +236,6 @@ describe("WB folder port", () => {
         );
         const reader = await createAcoContext({ identity: READER, permissions: WB_READER });
 
-        // Control: the permission-applying ACO read refuses READER, so the grant is in force.
         const readerGet = await reader.container.resolve(GetFolderUseCase).execute(spring.id);
         const adminGet = await admin.container.resolve(GetFolderUseCase).execute(spring.id);
         expect(readerGet.isFail() && readerGet.error.code).toBe("Aco/Folder/NotAuthorizedError");

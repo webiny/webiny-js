@@ -7,7 +7,6 @@ import type { WorkflowPersistenceError } from "@webiny/workflows/api/domain/work
 
 export interface CmsEntryFolderExistsInput {
     id: string;
-    /** ACO folder type, `cms:<modelId>`. */
     type: string;
 }
 
@@ -23,10 +22,6 @@ export interface ICmsEntryFolderExistsUseCase {
     execute(input: CmsEntryFolderExistsInput): Promise<Result<boolean, UseCaseError>>;
 }
 
-/**
- * Whether a folder a rule names still exists (D69, R125): `editor` only, the answer only, for
- * folders the editor may not be able to open.
- */
 export const CmsEntryFolderExistsUseCase = createAbstraction<ICmsEntryFolderExistsUseCase>(
     "CmsEntryFolderExistsUseCase"
 );

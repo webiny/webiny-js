@@ -4,8 +4,6 @@ import { WorkflowStepRunTaskDefinition } from "./WorkflowStepRunTaskDefinition.j
 export const WorkflowStepRunTaskFeature = createFeature({
     name: "Workflows/WorkflowStepRunTask",
     register(container) {
-        // Only the definition is registered; the runner builds the handler with
-        // `resolveImplementation(definition.handler)`, as for every other task.
         container.register(WorkflowStepRunTaskDefinition);
     }
 });

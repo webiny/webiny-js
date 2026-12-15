@@ -3,7 +3,6 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { ReviewModelProvider as ReviewModelProviderAbstraction } from "~/api/domain/review/abstractions/ReviewModelProvider.js";
 import { REVIEW_MODEL_ID } from "~/api/constants.js";
 
-/** Same contract as `WorkflowModelProvider`: no memoization, no `withoutAuthorization`. */
 class ReviewModelProviderImpl implements ReviewModelProviderAbstraction.Interface {
     constructor(private getModel: GetModelUseCase.Interface) {}
 

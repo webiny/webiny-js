@@ -24,7 +24,6 @@ export interface DrawerSetup {
     container: Container;
 }
 
-// The real drawer presenter over fake editor, options and reference presenters; `configure` adjusts them.
 export const createDrawerSetup = (
     steps: EditorStep[],
     configure?: (setup: DrawerSetup) => void
@@ -47,7 +46,6 @@ export const createDrawerSetup = (
     return setup;
 };
 
-// A People step `step-1` with two rules that target the users `user-1` and `user-2`.
 export const createTwoRulesStep = (): EditorStep => {
     return createRoutingStep([
         createStoredRule({ id: "r-1", target: { type: "user", id: "user-1" } }),
@@ -55,7 +53,6 @@ export const createTwoRulesStep = (): EditorStep => {
     ]);
 };
 
-// The id of the tab the form shows, null for a form without tabs.
 export const getActiveTab = (presenter: StepDrawerPresenter.Interface): string | null => {
     const form = presenter.vm.form;
     if (form === null) {
@@ -85,7 +82,6 @@ export const withTarget = (rule: RuleValue, type: "user" | "team", id: string): 
     return { ...rule, target: { type, id } };
 };
 
-// Edits the rules of the open People form as an admin does.
 export const editRules = (
     presenter: StepDrawerPresenter.Interface,
     update: (rules: RuleValue[]) => RuleValue[]
@@ -123,7 +119,6 @@ export const editTeams = (presenter: StepDrawerPresenter.Interface, teams: strin
     form.setData({ ...form.getData(), teams }, { dirty: true });
 };
 
-// References where this user is known to be gone (a deleted target, R298).
 export const deletedUser = (id: string) => {
     return createRuleReferences({ users: [{ id, label: "Deleted user", state: "deleted" }] });
 };

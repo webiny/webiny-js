@@ -6,7 +6,6 @@ import type {
 import type { ReviewTargetEditorField } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
 
 export class CmsEntryEditorFields {
-    // The field types the AI may write. Everything else is read-only.
     private static readonly WRITABLE_FIELD_TYPES: string[] = [
         "text",
         "long-text",
@@ -15,7 +14,6 @@ export class CmsEntryEditorFields {
         "datetime"
     ];
 
-    // What the model reads when a field failed validation with a message it must not see.
     static readonly GENERIC_VALIDATION_MESSAGE = "The value could not be validated.";
 
     private static readonly PREDEFINED_VALUE_MESSAGE =
@@ -33,18 +31,10 @@ export class CmsEntryEditorFields {
         return new CmsEntryEditorFields(model, values);
     }
 
-    // The fields of a CMS revision as the target editor shows them: every field, nested `object`
-    // fields flattened to dotted paths, `writable` only for top-level or nested-object fields of a
-    // writable type that are not `multipleValues` (`field.list`). A list object is one read-only
-    // row and is never descended into, so nothing inside a `multipleValues` object is writable.
     list(): ReviewTargetEditorField[] {
         return CmsEntryEditorFields.flatten(this.model.fields, this.values, []);
     }
 
-    // Whether `value` has the JavaScript type the CMS field type stores. The CMS update path
-    // validates validators, required and datetime formats but does not type-check (the GraphQL
-    // schema does that for API writes), so the editor does it before writing. `null` clears a field
-    // and is always accepted, so the model's own `required` validator decides.
     static isValue(type: string, value: unknown): boolean {
         if (value === null) {
             return true;
@@ -63,7 +53,6 @@ export class CmsEntryEditorFields {
         }
     }
 
-    // What the model should send for a writable field type, for the error text.
     static describe(type: string): string {
         switch (type) {
             case "number":
@@ -77,18 +66,11 @@ export class CmsEntryEditorFields {
         }
     }
 
-    // The `values` of the entry update for dotted-path writes. The CMS update merges top-level keys
-    // only, so a nested write has to carry its whole object: every object on the way is a copy of
-    // the current one with the new leaf set (siblings survive), and a `null` or missing object is
-    // created. Only the touched top-level keys are in the patch. The paths are already checked
-    // against the model (`list`), so they are field ids. The current values are never mutated.
     static toValuesPatch(
         current: CmsEntryValues,
         updates: Record<string, unknown>
     ): Record<string, unknown> {
         const patch: Record<string, unknown> = {};
-        // Objects this call created: only those may be written into. A copy of an object carries the
-        // current nested objects by reference, so those must be copied before they are changed.
         const copies = new Set<Record<string, unknown>>();
         for (const [path, value] of Object.entries(updates)) {
             const segments = path.split(".");
@@ -114,11 +96,6 @@ export class CmsEntryEditorFields {
         return patch;
     }
 
-    // The CMS validation turns a validator that THREW into its raw `ex.message`, and a validator
-    // nobody registered into `There are no "<name>" validators defined.` Neither may reach the
-    // model. A message is safe to show when it is one the model author configured on that field
-    // (`validation[].message`, `listValidation[].message`) or one of the CMS's own fixed datetime
-    // and predefined-value texts. Returns the message when safe, otherwise `null`.
     static safeValidationMessage(
         model: Pick<CmsModel, "fields">,
         path: string[],
@@ -184,9 +161,6 @@ export class CmsEntryEditorFields {
         return CmsEntryEditorFields.toDatetimeString(value, subtype);
     }
 
-    // A datetime value as the CMS write validator accepts it. The CMS reads a datetime as a `Date`;
-    // the AI gets a string: `YYYY-MM-DD` for `date`, an ISO string otherwise. Strings pass
-    // unchanged and an invalid `Date` is `null`.
     private static toDatetimeString(value: unknown, subtype: unknown): unknown {
         if (!(value instanceof Date)) {
             return value;

@@ -6,10 +6,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
-/**
- * Tells the new owner of a reassigned step that it is theirs and the old owner (a user) that they
- * no longer own it (R181, R183). Catches everything (R182, R87).
- */
 class ReviewStepReassignedNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,
@@ -34,7 +30,6 @@ class ReviewStepReassignedNotificationsImpl implements ReviewNotificationHandler
                 return;
             }
 
-            // The new owner. Every name goes through `ReviewActor.nameIn` (R189a).
             if (fact.owner.type === "user") {
                 const newOwners = ReviewActor.from(fact.actor).withoutSelf([
                     { id: fact.owner.id, displayName: fact.owner.displayName }
@@ -59,8 +54,6 @@ class ReviewStepReassignedNotificationsImpl implements ReviewNotificationHandler
                 }
             }
 
-            // The old owner, when it was a user (an awaiting step has none; AI and automation
-            // owners are never told, D58).
             if (fact.previousOwner && fact.previousOwner.type === "user") {
                 const oldOwners = ReviewActor.from(fact.actor).withoutSelf([
                     { id: fact.previousOwner.id, displayName: fact.previousOwner.displayName }

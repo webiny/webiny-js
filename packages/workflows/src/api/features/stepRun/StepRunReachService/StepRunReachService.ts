@@ -29,10 +29,6 @@ class StepRunReachServiceImpl implements Abstraction.Interface {
         const data = review.toData();
         const requester = data.createdBy;
 
-        // The trigger runs as the requester, never as `actor` (the approver of the previous step,
-        // the restarter or the task itself): the task's `createdBy` must be the requester, which
-        // the run handler checks (R148, R149). `TaskService.trigger` is unchanged; the identity
-        // is switched for this call only and restored by `withIdentity`.
         let reason = failure;
         let taskId: string | null = null;
         if (reason === null) {
@@ -47,7 +43,6 @@ class StepRunReachServiceImpl implements Abstraction.Interface {
                     });
                 });
                 if (triggered.isFail()) {
-                    // The raw message can carry internals: logged, never stored (R146).
                     this.logger.error(
                         {
                             err: PersistenceError.sourceOf(triggered.error),
@@ -69,8 +64,6 @@ class StepRunReachServiceImpl implements Abstraction.Interface {
             }
         }
 
-        // The task id is stored by the one save. If the step cannot be reached after a successful
-        // trigger, nothing will ever carry that id, so the task is aborted here.
         const reached = review.reachRun({ actor, owner, taskId, now });
         if (reached.isFail()) {
             if (taskId !== null) {
@@ -85,10 +78,7 @@ class StepRunReachServiceImpl implements Abstraction.Interface {
             return Result.ok();
         }
 
-        // No task exists: record the reach without one, then fail the step with the reason. The
-        // step stays restartable (D8); the use case saves the failed review as usual.
         const failed = review.fail({ stepId: step.id, reason, now });
-        // Whatever `fail` returns is returned, never ignored (R159).
         if (failed.isFail()) {
             return Result.fail(failed.error);
         }

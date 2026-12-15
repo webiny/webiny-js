@@ -34,14 +34,12 @@ const setup = async () => {
             expectOk(await repository.create(data));
             reviewGetFaults.reads = 0;
         },
-        /** Cancels the stored review, as a requester would while the runner works. */
         cancel: async (): Promise<void> => {
             const review = Review.fromData(expectOk(await repository.get("review-1")));
             expectOk(review.cancel({ actor: requester, now: LATER }));
             expectOk(await saver.save(review));
             reviewGetFaults.reads = 0;
         },
-        /** Restarts the step under another task, as the restart use case would. */
         moveToAnotherTask: async (): Promise<void> => {
             const data = expectOk(await repository.get("review-1"));
             data.steps[0].taskId = "task-new";
@@ -155,7 +153,6 @@ describe("StepRunStaleCheckService (R175, Review Focus 1)", () => {
             "Could not read the review to check the step is current."
         );
         expect(loggedErrors[0].fields).toEqual({
-            // The raw cause under pino's err key, not the fixed persistence message.
             err: expect.objectContaining({ message: "Storage is down." }),
             taskId: "task-1",
             reviewId: "review-1",
@@ -198,7 +195,7 @@ describe("StepRunStaleCheckService (R175, Review Focus 1)", () => {
 
         const before = expectOk(await service.isStale(params));
         expect(reviewGetFaults.reads).toBe(1);
-        await cancel(); // resets the read counter
+        await cancel();
         const after = expectOk(await service.isStale(params));
         const again = expectOk(await service.isStale(params));
 

@@ -1,8 +1,7 @@
 import { ERROR_FIELDS } from "./reviewFields.js";
 import { REVIEW_WITH_FLAGS_FIELDS } from "./reviewFields.js";
 
-// The reviews of every app in one list (D1): the shared workflows query, not an app's own.
-export const LIST_REVIEWS_ACROSS_APPS = /* GraphQL */ `
+export const LIST_REVIEWS_ACROSS_APPS = `
     query ListReviewsAcrossApps(
         $scope: WorkflowsReviewsAcrossAppsScope!
         $where: WorkflowsReviewsAcrossAppsWhere

@@ -31,7 +31,6 @@ describe("WB trash and delete with a review in progress (D134)", () => {
         const review = await requestPageReview(context, page);
         const trashPage = context.container.resolve(TrashPageUseCase);
 
-        // WB publishes the before event outside a try, so the handler's error rejects (A26).
         await expect(trashPage.execute({ id: page.id })).rejects.toMatchObject({
             code: "Workflows/Review/ActiveReviewOnTrash",
             data: {
@@ -169,7 +168,6 @@ describe("WB review cleanup after a page delete (R56, R81)", () => {
                 fields: expect.objectContaining({ model: "wb.page", targetId: page.entryId })
             }
         ]);
-        // The review is orphaned (A34).
         const orphan = await context.container.resolve(GetReviewUseCase).execute({ id: review.id });
         expect(orphan.isOk()).toBe(true);
     });

@@ -19,7 +19,6 @@ import type { ReviewData } from "~/api/domain/review/types.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { GetReviewUseCase } from "~/api/features/review/GetReview/index.js";
 
-/** One review ("review-1") is stored; `runner` null registers no runner of the fake type. */
 const setup = async (seed: ReviewData, runner: TestStepRunner | null) => {
     const { context } = await createContextHandler({
         setup: container => {
@@ -30,7 +29,6 @@ const setup = async (seed: ReviewData, runner: TestStepRunner | null) => {
             }
         }
     });
-    // The storage outlives the context within a test, so a second setup replaces the review.
     const repository = context.container.resolve(ReviewRepository);
     const existing = await repository.get(seed.id);
     expectOk(existing.isOk() ? await repository.update(seed) : await repository.create(seed));

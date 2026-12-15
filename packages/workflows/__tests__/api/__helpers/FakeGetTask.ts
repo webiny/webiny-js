@@ -10,20 +10,11 @@ import { requester } from "./fixtures.js";
 
 const NOW = "2026-10-09T10:00:00.000Z";
 
-/**
- * Task reads from a map of task id to status. `calls` records every id that was read and
- * `failure`, when set, fails every read with a persistence error. Reset it with `reset()` in `beforeEach`.
- */
 export class FakeGetTask implements GetTaskUseCase.Interface {
     public readonly calls: string[] = [];
     public failure: Error | null = null;
     private readonly tasks = new Map<string, TaskService.Task>();
 
-    /**
-     * `createdById` defaults to the requester: the trigger runs as the requester (R149).
-     * `finishedOn` defaults to a time long past the stuck grace (R152); pass a recent one to test
-     * the grace.
-     */
     public set(
         id: string,
         status: TaskDataStatus,
@@ -46,7 +37,6 @@ export class FakeGetTask implements GetTaskUseCase.Interface {
         });
     }
 
-    /** Stores a task as given, for tests that need times, a run count, an input or an output. */
     public put(task: TaskService.Task): void {
         this.tasks.set(task.id, task);
     }

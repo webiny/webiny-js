@@ -9,14 +9,6 @@ import type {
 import { REVIEW_NOTIFICATIONS_TASK_DEFINITION_ID } from "~/api/features/notifications/shared/constants.js";
 import { createFakeTaskController } from "./FakeTaskController.js";
 
-/**
- * Stands in for the real trigger in the engine tests: the review notifications task runs at once,
- * inside the saving call, so a test sees the notifications right after the save. The input goes
- * through JSON like a stored task input, the handler is the one the runner builds, and it runs
- * under `withoutAuthorization` like a task. A queued task keeps the request caches out of it; this
- * one shares them, so read counts differ from production. Register with
- * `container.registerInstance(ReviewNotificationTaskTrigger, new InlineReviewNotificationTaskTrigger(container))`.
- */
 export class InlineReviewNotificationTaskTrigger
     implements ReviewNotificationTaskTrigger.Interface
 {

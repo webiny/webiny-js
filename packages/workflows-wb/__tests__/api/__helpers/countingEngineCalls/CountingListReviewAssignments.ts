@@ -13,7 +13,6 @@ class CountingListReviewAssignments implements ListReviewAssignmentsUseCase.Inte
     }
 }
 
-/** Records every `ListReviewAssignmentsUseCase` call in `engineCalls` as "ListReviewAssignments". */
 export const countListReviewAssignmentsCalls = (container: Container): void => {
     container.registerDecorator(
         ListReviewAssignmentsUseCase.createDecorator({

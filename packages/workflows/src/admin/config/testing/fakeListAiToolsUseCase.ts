@@ -8,7 +8,6 @@ export interface FakeListAiToolsUseCase extends ListAiToolsUseCase.Interface {
     execute: Mock<ListAiToolsUseCase.Interface["execute"]>;
 }
 
-// No AI tool; tests override the answer.
 export const createFakeListAiToolsUseCase = (): FakeListAiToolsUseCase => {
     const none: AiTool[] = [];
     return { execute: vi.fn().mockResolvedValue(Result.ok(none)) };

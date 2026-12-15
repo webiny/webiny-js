@@ -16,16 +16,12 @@ const customStep = (id: string, config: unknown, title = `Custom ${id}`): Workfl
 };
 
 interface CheckState {
-    /** While true every `checkConfig` fails. */
     fail: boolean;
-    /** While true every `checkConfig` throws. */
     throws: boolean;
 }
 
 interface SetupOptions {
-    /** The `validate` of the "custom" type; defaults to accepting the step as it is. */
     validate?: TestStepTypeOptions["validate"];
-    /** More step types to register next to "custom", e.g. one whose own `validate` fails. */
     extraTypes?: ReturnType<typeof createTestStepType>[];
 }
 

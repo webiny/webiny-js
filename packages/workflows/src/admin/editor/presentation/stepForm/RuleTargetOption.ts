@@ -9,7 +9,6 @@ import type { ReferencesStatus } from "~/admin/editor/presentation/referenceOpti
 import type { UserOptionsState } from "~/admin/editor/presentation/referenceOptions/abstractions.js";
 
 export interface RuleTargetOptionsParams {
-    // The ids of the reviewing teams as the form holds them now.
     stepTeamIds: string[];
     teamNames: ReadonlyMap<string, string>;
     members: UserOptionsState;
@@ -19,22 +18,15 @@ export interface RuleTargetOptionsParams {
 }
 
 export interface RuleTargetOptions {
-    // The pools of the reviewing teams, then the members found by the last search.
     options: PickerOption[];
-    // The option the picker shows for the saved target; null for none or for an id nobody knows.
     selected: PickerOption | null;
 }
 
 export class RuleTargetOption {
-    // The picker value of a rule target (R307): `user:<id>` or `team:<id>`.
     public static toId(target: RuleTargetValue): string {
         return `${target.type}:${target.id}`;
     }
 
-    /*
-     * The rule target a picker value stands for: the inverse of `toRuleTargetOptionId`, split at the
-     * first colon. Null for an unknown type, an empty id or a value with no colon.
-     */
     public static parse(optionId: string): RuleTargetValue | null {
         const colon = optionId.indexOf(":");
         if (colon === -1) {
@@ -55,20 +47,11 @@ export class RuleTargetOption {
         return null;
     }
 
-    /*
-     * The options of a rule's `Then assign to` picker and the option of its saved target (R307, R298):
-     * `{Team} team pool` per reviewing team (value `team:<id>`), then the members of the reviewing
-     * teams (value `user:<id>`, sub line = their team names). A saved target is shown as listed, or, when
-     * it left the reviewing teams, as `{Name} (not in reviewing teams)`; a deleted user or team is
-     * muted (`Deleted user`, `Deleted team`); an unresolved one shows the neutral label until it
-     * resolves. The editor shows no exclusion and no read-access note (Q50).
-     */
     public static options(params: RuleTargetOptionsParams): RuleTargetOptions {
         const { stepTeamIds, teamNames, members, target } = params;
 
         const options: PickerOption[] = [];
         for (const teamId of stepTeamIds) {
-            // A deleted team cannot be chosen: its saved target shows as Deleted team.
             if (params.references.teams.get(teamId)?.state === "deleted") {
                 continue;
             }
@@ -88,11 +71,6 @@ export class RuleTargetOption {
             selected = RuleTargetOption.getSelectedUserTarget(params, target);
         }
 
-        /*
-         * The picker shows the listed option of the chosen id, so a member search that still lists a
-         * target who left the reviewing teams would hide the mark: the listed entry takes the selected
-         * option's label.
-         */
         const chosen = selected;
         if (chosen !== null) {
             const listed = options.findIndex(option => option.id === chosen.id);
@@ -147,7 +125,6 @@ export class RuleTargetOption {
         const { stepTeamIds, teamNames, references, referencesStatus } = params;
         const optionId = RuleTargetOption.toId(target);
         const label = references.teams.get(target.id);
-        // A deleted team is shown as deleted even while its id is still in the step's teams (Q59.1).
         if (label !== undefined && label.state === "deleted") {
             return { ...StepFormPickerOption.forReference(label, "team"), id: optionId };
         }
@@ -191,7 +168,6 @@ export class RuleTargetOption {
             return option;
         }
 
-        // A user whose teams are unknown (the lookup failed) is not flagged.
         const teamIds = references.userTeamIds.get(target.id);
         if (teamIds === undefined || RuleTargetOption.isInSomeTeam(teamIds, stepTeamIds)) {
             return option;

@@ -7,10 +7,6 @@ interface TaskErrorLike {
     data?: unknown;
 }
 
-/**
- * The parts of the background-task controller the "delete model and entries" task uses, for
- * running its handler directly (the task runner is not part of this package's harness).
- */
 export const createTaskController = (): TaskController.Interface => {
     const controller = {
         response: {

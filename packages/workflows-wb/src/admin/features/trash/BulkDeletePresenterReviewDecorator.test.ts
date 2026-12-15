@@ -132,7 +132,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
         });
         const blocked = new Set(["p1", "p3"]);
         const deleted: string[] = [];
-        // Only the repository is a fake: the presenter, the bulk use case and both decorators are real.
         const deletePageRepository = {
             execute: vi.fn(async (target: Page, _permanently: boolean) => {
                 const entryId = target.id.split("#")[0];
@@ -151,7 +150,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
 
         const container = new Container();
         container.registerInstance(Confirmation, { confirm } as unknown as Confirmation.Interface);
-        // The real guard reports the first-pass count through Notifications (Task 33).
         const notifications = { notify: vi.fn(), success: vi.fn(), warning: vi.fn() };
         container.registerInstance(
             Notifications,
@@ -185,7 +183,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
 
         await presenter.execute(items);
 
-        // First pass: p2 was done, p1 and p3 were refused (Q28, Task 33).
         expect(notifications.warning).toHaveBeenCalledTimes(1);
         expect(notifications.warning).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -209,7 +206,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
             targetRevisionId: null,
             action: "trash"
         });
-        // First run: all three pages; the retry: only the two blocked ones, each once.
         expect(deletePageRepository.execute.mock.calls.map(call => call[0].id)).toEqual([
             "p1#0001",
             "p2#0001",
@@ -218,7 +214,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
             "p3#0001"
         ]);
         expect(deleted).toEqual(["p2", "p1", "p3"]);
-        // The results dialog shows the retry, which deleted both blocked pages.
         expect(presenter.vm.results).toMatchObject([
             { id: "p1#0001", status: "success", message: "Page successfully deleted." },
             { id: "p3#0001", status: "success", message: "Page successfully deleted." }

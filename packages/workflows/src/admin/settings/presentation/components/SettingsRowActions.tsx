@@ -8,13 +8,11 @@ export interface SettingsRowActionsProps {
     removeLabel: string;
     editTitle: string;
     removeTitle: string;
-    // False hides Edit (a row that cannot be edited can still be removed).
     editable: boolean;
     onEdit(): void;
     onRemove(): void;
 }
 
-// Edit and Remove; the click stops here so a row click does not open Edit too.
 export const SettingsRowActions = (props: SettingsRowActionsProps) => {
     const onEdit = (event: React.MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();

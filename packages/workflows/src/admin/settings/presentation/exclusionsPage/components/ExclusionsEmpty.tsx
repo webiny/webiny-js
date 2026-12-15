@@ -9,7 +9,6 @@ export interface ExclusionsEmptyProps {
     onClearSearch(): void;
 }
 
-// The empty states of R322: Clear search when the VM says so; Add exclusion is the toolbar's only.
 export const ExclusionsEmpty = ({ empty, onClearSearch }: ExclusionsEmptyProps) => {
     let actions: React.ReactNode = null;
     if (empty.showClearSearch) {

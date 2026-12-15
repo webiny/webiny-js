@@ -18,7 +18,6 @@ export interface IRejectReviewStepUseCaseErrors {
     stepNotCurrent: ReviewStepNotCurrentError;
     notOwner: ReviewNotOwnerError;
     notCandidate: ReviewNotCandidateError;
-    /** The comment is shorter than 10 characters after trimming (D100). */
     validation: ReviewValidationError;
     persistence: ReviewPersistenceError;
     targetSync: ReviewTargetSyncError;
@@ -30,7 +29,6 @@ export interface IRejectReviewStepUseCase {
     execute(input: ReviewDecisionInput): Promise<Result<ReviewData, UseCaseError>>;
 }
 
-/** The owner rejects the current step; the review is rejected for this revision (D10). */
 export const RejectReviewStepUseCase =
     createAbstraction<IRejectReviewStepUseCase>("RejectReviewStepUseCase");
 

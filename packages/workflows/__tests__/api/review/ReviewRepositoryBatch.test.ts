@@ -20,7 +20,6 @@ interface TargetReviewParams {
     isActive?: boolean;
 }
 
-/** A review of a target revision; revision 1 unless given. */
 const createTargetReview = (params: TargetReviewParams): ReviewData => {
     const revision = String(params.revision ?? 1).padStart(4, "0");
     const review = createListedReview({
@@ -103,7 +102,6 @@ describe("ReviewRepository batch reads (Q78)", () => {
 
         expect(ids(listed).sort()).toEqual(["lt1", "lt2", "lt3"]);
         expect(none).toEqual([]);
-        // One query and one batch read for the one chunk; none for no targets.
         expect(cmsEntryReads).toEqual({
             listLatestEntries: 1,
             getEntriesByIds: 1,
@@ -203,7 +201,6 @@ describe("ReviewRepository batch reads (Q78)", () => {
             await context.container.resolve(ListReviewedModelsUseCase).execute()
         );
 
-        // "cms.other" has only a cancelled (inactive) review, which no list returns.
         expect(models.sort()).toEqual([ARTICLE_MODEL, "wb.page"]);
         expect(first.sort()).toEqual([ARTICLE_MODEL, "wb.page"]);
         expect(second.sort()).toEqual([ARTICLE_MODEL, "wb.page"]);

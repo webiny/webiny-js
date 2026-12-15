@@ -47,7 +47,6 @@ const model = vi.hoisted(() => {
     return { publishable: true, modelId: "code-article", name: "Code Article" };
 });
 
-// The props the overlay gave the shared list view.
 const viewProps = vi.hoisted(() => {
     return { current: null as ReviewListViewProps | null };
 });

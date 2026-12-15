@@ -11,11 +11,6 @@ export interface ReviewListDialogsProps {
     rowProvider: IReviewRowProvider;
 }
 
-/*
- * Mounts the row action dialog or the details drawer the presenter asks for, on the row's
- * namespace (R353), only for a namespace the row provider binds. The list passes no `reviewsUrl`:
- * it is Content Reviews itself (R214).
- */
 export const ReviewListDialogs = createReactiveComponent((props: ReviewListDialogsProps) => {
     const { presenter, rowProvider } = props;
     const dialog = presenter.vm.dialog;

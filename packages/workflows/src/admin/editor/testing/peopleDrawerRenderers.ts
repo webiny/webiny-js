@@ -17,12 +17,6 @@ export type PeopleDrawerRenderers = Record<
     React.ComponentType<{ field: FormModel.FieldVM }>
 >;
 
-/*
- * What `WorkflowEditorConfig` registers for the People step form, as the `renderers` map of
- * `FormView`. The stock `objectAccordionSingle` renderer is listed because the Assignment tab is an
- * object field rendered by it (without a container). The stock switch of `allowManualPick` is not listed: `FormView` leaves a field
- * without a renderer out, which these tests do not need.
- */
 export const PEOPLE_DRAWER_RENDERERS: PeopleDrawerRenderers = {
     objectAccordionSingle: ObjectRenderer,
     [STEP_FORM_RENDERER.colour]: StepColourRenderer,

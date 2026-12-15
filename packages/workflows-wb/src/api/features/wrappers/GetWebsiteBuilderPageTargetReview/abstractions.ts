@@ -9,7 +9,6 @@ import type { ListReviewAssignmentsUseCase } from "@webiny/workflows/api/feature
 import type { ReviewWithAssignmentsAndViewerFlags } from "@webiny/workflows/api/domain/assignment/types.js";
 
 export interface GetWebsiteBuilderPageTargetReviewInput {
-    /** The page revision id (`<pageId>#<version>`). */
     targetRevisionId: string;
 }
 
@@ -30,11 +29,6 @@ export interface IGetWebsiteBuilderPageTargetReviewUseCase {
     ): Promise<Result<ReviewWithAssignmentsAndViewerFlags | null, UseCaseError>>;
 }
 
-/**
- * The active review of a page revision for the reading user, or `null` (spec 10, D23). Needs read
- * access to the page, checked before the review is read; a missing page reads as unreadable, as
- * in the guard. Steps carry their assignment-log entries, redacted like the get by id (R96).
- */
 export const GetWebsiteBuilderPageTargetReviewUseCase =
     createAbstraction<IGetWebsiteBuilderPageTargetReviewUseCase>(
         "GetWebsiteBuilderPageTargetReviewUseCase"

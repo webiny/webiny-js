@@ -9,7 +9,6 @@ import { AI_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 import { createEditorOptions } from "./createEditorOptions.js";
 
-// The option lists with a settable `vm` and a mocked `load`, for the step drawer's tests.
 export class FakeEditorOptionsPresenter implements EditorOptionsPresenter.Interface {
     vm: IEditorOptionsViewModel;
     load: Mock<() => Promise<void>> = vi.fn().mockResolvedValue(undefined);

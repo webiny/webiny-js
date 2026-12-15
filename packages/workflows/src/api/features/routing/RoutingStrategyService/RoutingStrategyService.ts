@@ -8,12 +8,6 @@ import { WorkflowModelParserService } from "~/api/features/model/WorkflowModelPa
 import { RoutingStrategyService as Abstraction } from "./abstractions.js";
 
 const WORKFLOW_PAGE_SIZE = 100;
-/**
- * The most pages of the tied candidates' outcomes the least-loaded tie-break reads. A candidate not
- * found within them counts as never assigned: every record of theirs is older than all records read,
- * so they still go before every found candidate; only their order among themselves falls back to
- * user id order.
- */
 const MAX_TIE_HISTORY_PAGES = 5;
 
 type AssignmentListPage = Awaited<ReturnType<AssignmentRepository.Interface["list"]>>;
@@ -33,11 +27,6 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
         }
 
         if (params.strategy === "roundRobin") {
-            // The step's last assignee: the newest outcome with a user (start, take over and
-            // reassign count too). Pool outcomes have no user and are filtered out in storage,
-            // skips are not outcomes, so one record answers. "Newest" is the repository's
-            // `createdOn` order, stored as `assignedOn` (records are written right after the
-            // review save).
             let lastAssigneeId: string | null = null;
             if (params.workflowId) {
                 const latest = await this.assignments.list({
@@ -57,9 +46,6 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
             return Result.ok(RoutingCandidates.orderRoundRobin(params.candidates, lastAssigneeId));
         }
 
-        // Least loaded (D137): in-review reviews owned per candidate, in the review's app only,
-        // without the review being routed (a candidate who owned its previous step).
-        // `null` when no app knows the model: then no review counts as load and no history is read.
         const app = this.modelParser.parse(params.model)?.app ?? null;
         const candidateIds = params.candidates.map(candidate => candidate.id);
         const owned = await this.reviews.listInReviewByOwners(candidateIds);
@@ -79,13 +65,10 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
             loads.set(review.currentOwnerId, (loads.get(review.currentOwnerId) ?? 0) + 1);
         }
 
-        // Ties matter only at the lowest load: the strategy asks those candidates first, the
-        // rest are ordered by load and user id. Ties among higher loads read no history.
         const lowestLoad = Math.min(...candidateIds.map(id => loads.get(id) ?? 0));
         const tiedIds = candidateIds.filter(id => (loads.get(id) ?? 0) === lowestLoad);
         const lastAssignedOn = new Map<string, string>();
         if (app && tiedIds.length > 1) {
-            // The latest outcome of each tied candidate in the workflows of the same app.
             const workflowIds: string[] = [];
             let workflowsAfter: string | null = null;
             do {
@@ -110,12 +93,6 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
                 workflowsAfter = next && next !== workflowsAfter ? next : null;
             } while (workflowsAfter);
 
-            // The latest record of each tied candidate, from one list of all their records:
-            // newest first, scanned until every tied candidate has one (more pages only when a
-            // candidate has no recent record), at most `MAX_TIE_HISTORY_PAGES` pages. "Latest" is
-            // the repository's `createdOn` order, stored as `assignedOn` (records are written right
-            // after the review save). An empty `workflowId_in` matches nothing, so no read is
-            // needed.
             if (workflowIds.length > 0) {
                 const tiedCount = new Set(tiedIds).size;
                 let recordsAfter: string | null = null;
@@ -143,7 +120,6 @@ class RoutingStrategyServiceImpl implements Abstraction.Interface {
                     const next = meta.hasMoreItems ? meta.cursor : null;
                     const done =
                         lastAssignedOn.size === tiedCount || pagesRead >= MAX_TIE_HISTORY_PAGES;
-                    // A repeated cursor would loop forever; treat it as the end.
                     recordsAfter = !done && next && next !== recordsAfter ? next : null;
                 } while (recordsAfter);
             }

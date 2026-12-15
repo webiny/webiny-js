@@ -12,7 +12,6 @@ export const AUTOMATION_ACTOR = createActor({
     displayName: "Send webhook"
 });
 
-// An AI step "AI tone check" that is running since 14:20.
 export const createRunningAiStep = (overrides: Partial<ReviewStep> = {}): ReviewStep => {
     return createStep({
         id: "step-1",
@@ -26,7 +25,6 @@ export const createRunningAiStep = (overrides: Partial<ReviewStep> = {}): Review
     });
 };
 
-// An automation step "Notify web team" that is running since 14:20.
 export const createRunningAutomationStep = (overrides: Partial<ReviewStep> = {}): ReviewStep => {
     return createStep({
         id: "step-1",
@@ -40,7 +38,6 @@ export const createRunningAutomationStep = (overrides: Partial<ReviewStep> = {})
     });
 };
 
-// The automation step above, failed at 14:25 with its reason in the comment.
 export const createFailedAutomationStep = (overrides: Partial<ReviewStep> = {}): ReviewStep => {
     return createRunningAutomationStep({
         state: StepState.Failed,

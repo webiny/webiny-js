@@ -5,18 +5,8 @@ import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/Li
 import { ModelBoundToWorkflowError } from "~/api/domain/errors.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/** v1 binds one workflow per model (D15); a few extra cover the accepted save race (D41). */
 const BOUND_WORKFLOWS_LIMIT = 10;
 
-/**
- * Refuses every run of the "delete model and entries" task for a model bound to a workflow (D134
- * point 4, R64), before anything is deleted. `triggerTask(definition: "deleteModelAndEntries")`
- * starts the task without `DeleteModelOperations.fullyDeleteModel`, so the guard there alone can
- * be bypassed. Registered against `TaskHandler`, so it wraps every task's handler and acts only on
- * this task, identified by `params.definition`. The runner runs tasks without authorization, so
- * no model is read here: the binding is looked up by the input's model id. A failed lookup refuses
- * the run (fail closed); the runner turns the throw into a task error.
- */
 class DeleteModelTaskBoundToWorkflowDecoratorImpl implements TaskHandler.Interface {
     public constructor(
         private listWorkflows: ListWorkflowsUseCase.Interface,

@@ -32,7 +32,7 @@ const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...WB_READER];
 const TASK_ID = "task-old";
 
-const GET_STEP_RUN = /* GraphQL */ `
+const GET_STEP_RUN = `
     query GetStepRun($reviewId: ID!, $stepId: ID!, $taskId: ID!) {
         workflows {
             getReviewStepRun(reviewId: $reviewId, stepId: $stepId, taskId: $taskId) {
@@ -55,7 +55,6 @@ const GET_STEP_RUN = /* GraphQL */ `
     }
 `;
 
-/** A `/graphql` user with the scripted task read and the engine call counter. */
 const graphQLUserFor = (identity: IdentityData | null, permissions: SecurityPermission[]) => {
     return asGraphQLUser({
         identity,
@@ -65,14 +64,12 @@ const graphQLUserFor = (identity: IdentityData | null, permissions: SecurityPerm
     });
 };
 
-/** Runs the query and returns `data.websiteBuilder.getReviewStepRun`. */
 const run = async (user: ReturnType<typeof asGraphQLUser>, variables: Record<string, unknown>) => {
     const body = await user.run(GET_STEP_RUN, variables);
     expect(body.errors).toBeUndefined();
     return body.data.workflows.getReviewStepRun;
 };
 
-/** Admin stores the pages workflow and REQUESTER asks for a review of "Page A"; its step failed as `task-old`. */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],

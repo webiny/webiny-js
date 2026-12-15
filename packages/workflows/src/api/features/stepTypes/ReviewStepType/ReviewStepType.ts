@@ -15,14 +15,8 @@ const fail = (message: string, stepId: string, field: string, ruleId: string | n
     return Result.fail(new WorkflowValidationError(message, { stepId, field, ruleId }));
 };
 
-/** Why the type cannot be added while teams are off (R290, Q59.5). */
 const TEAMS_NOT_ENABLED_REASON = "Teams are not enabled.";
 
-/**
- * The built-in review step (spec 4.1, R131): a person reviews, the step is routed to a team
- * (spec 6). Reaching a step resolves its assignment (`StepAssignmentResolver`) and applies it.
- * It needs teams: with the teams switch off it reports itself unavailable (R290).
- */
 class ReviewStepTypeImpl implements StepType.Interface {
     public readonly type = REVIEW_STEP_TYPE;
     public readonly title = "Review";
@@ -34,8 +28,6 @@ class ReviewStepTypeImpl implements StepType.Interface {
     ) {}
 
     public async describeAvailability(): Promise<StepType.Availability> {
-        // R287: read again on every call, never cached at registration. A throw reaches the step
-        // type list, which turns it into its fixed persistence error.
         const teamsEnabled = this.featureFlags.get().isEnabled(TEAMS_FEATURE_FLAG);
         if (!teamsEnabled) {
             return { available: false, unavailableReason: TEAMS_NOT_ENABLED_REASON };
@@ -44,7 +36,6 @@ class ReviewStepTypeImpl implements StepType.Interface {
     }
 
     public validate({ step }: StepType.ValidateParams) {
-        // A rule without a target is named by its id, before the schema reports it by index.
         const withoutTarget = ReviewStepConfigReader.ruleWithoutTarget(step.config);
         if (withoutTarget) {
             return fail(
@@ -66,8 +57,6 @@ class ReviewStepTypeImpl implements StepType.Interface {
             );
         }
 
-        // At least one team, unique rule ids, and team targets among the step's teams (spec 4.1, 6). User targets
-        // need a user lookup, so `StoreWorkflowUseCase` checks them after this validation (R122).
         const problem = ReviewStepConfigReader.problemIn(parsed.data);
         if (problem?.type === "noTeams") {
             return fail(`Step "${step.title}" needs at least one team.`, step.id, "config.teams");

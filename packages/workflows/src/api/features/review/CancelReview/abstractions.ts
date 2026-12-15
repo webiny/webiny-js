@@ -21,7 +21,6 @@ export interface ICancelReviewUseCase {
     execute(input: CancelReviewInput): Promise<Result<ReviewData, UseCaseError>>;
 }
 
-/** Cancel an in-progress review; the target is unlocked (D25, D75). */
 export const CancelReviewUseCase = createAbstraction<ICancelReviewUseCase>("CancelReviewUseCase");
 
 export namespace CancelReviewUseCase {

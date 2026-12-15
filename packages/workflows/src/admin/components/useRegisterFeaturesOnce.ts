@@ -3,7 +3,6 @@ import { useContainer } from "@webiny/app";
 import type { Container } from "@webiny/di";
 import type { FeatureDefinition } from "@webiny/feature/admin";
 
-// Each remount appends a registration and builds a new singleton; the old ones stay referenced by the container.
 const registered = new WeakMap<Container, Set<FeatureDefinition<any, []>>>();
 
 export const useRegisterFeaturesOnce = (features: FeatureDefinition<any, []>[]) => {

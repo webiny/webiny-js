@@ -16,7 +16,6 @@ const features = [
     StepDrawerPresenterFeature
 ];
 
-// The screen behind the lazy chunk; it registers the editor features before the view resolves them.
 const WorkflowEditorScreen = (props: WorkflowEditorRouteViewProps) => {
     useRegisterFeaturesOnce(features);
 

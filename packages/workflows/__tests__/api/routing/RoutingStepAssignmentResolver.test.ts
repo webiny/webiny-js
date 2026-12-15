@@ -202,7 +202,6 @@ const legalStep = (assignment: Partial<ReviewStepAssignmentConfig>): WorkflowSte
     };
 };
 
-/** The resolver's params for the first step of a review requested with `workflow`. */
 const reachParams = (workflow: Workflow, picks: ReviewPick[] = []) => {
     const review = expectOk(
         Review.request({
@@ -320,7 +319,6 @@ describe("RoutingStepAssignmentResolver", () => {
             target: { type: "team" as const, id: LEGAL_TEAM_ID }
         };
 
-        // Save-time validation needs a team target among the step's teams.
         const toLegalStep: WorkflowStep = {
             ...createReviewStep({ id: "legal", title: "Legal review" }),
             config: {
@@ -376,7 +374,6 @@ describe("RoutingStepAssignmentResolver", () => {
                 .resolve(AssignmentRepository)
                 .list({ where: { reviewId: review.id } })
         ).items;
-        // The storage list order is not fixed, so sort by kind and then by user.
         const sorted = [...records].sort(
             (a, b) => a.kind.localeCompare(b.kind) || a.userId.localeCompare(b.userId)
         );
@@ -463,7 +460,6 @@ describe("RoutingStepAssignmentResolver", () => {
                 { id: requester.id, displayName: requester.displayName, teams: [REVIEW_TEAM_ID] }
             ])
         );
-        // Everyone can read: only the membership leaves nobody but the requester.
         readableUsers.add(requester.id);
         readableUsers.add("user-anna");
         readableUsers.add(BOB.id);
@@ -537,7 +533,6 @@ describe("RoutingStepAssignmentResolver", () => {
                 candidateTeamIds: [REVIEW_TEAM_ID],
                 assignment: { source: "pool", reason: ROUTING_FAILED_REASON },
                 records: [
-                    // The requester skip was decided before the strategy failed and is kept (R116).
                     ...(keepsRequesterSkip
                         ? [
                               {

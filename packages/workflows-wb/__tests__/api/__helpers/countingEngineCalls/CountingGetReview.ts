@@ -11,7 +11,6 @@ class CountingGetReview implements GetReviewUseCase.Interface {
     }
 }
 
-/** Records every `GetReviewUseCase` call in `engineCalls` as "GetReview". */
 export const countGetReviewCalls = (container: Container): void => {
     container.registerDecorator(
         GetReviewUseCase.createDecorator({ decorator: CountingGetReview, dependencies: [] })

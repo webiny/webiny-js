@@ -6,14 +6,9 @@ export interface FakeSortablePresenter extends SortablePresenter.Interface {
     init: Mock<SortablePresenter.Interface["init"]>;
     getItemProps: Mock<SortablePresenter.Interface["getItemProps"]>;
     dispose: Mock<SortablePresenter.Interface["dispose"]>;
-    // The config of the first `init` call.
     config(): SortablePresenter.Config;
 }
 
-/*
- * A sortable presenter that records its calls. `itemOverrides` changes the item props of one index
- * (for example `{ 1: { isDragging: true } }`); the refs are mocks.
- */
 export const createFakeSortable = (
     itemOverrides: Record<number, Partial<SortablePresenter.ItemProps>> = {}
 ): FakeSortablePresenter => {

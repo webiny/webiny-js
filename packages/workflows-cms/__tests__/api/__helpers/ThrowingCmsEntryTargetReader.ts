@@ -23,7 +23,6 @@ class MalformedModelTargetReader implements CmsEntryTargetReader.Interface {
         if (!target) {
             return null;
         }
-        // A model whose `fields` is gone: `CmsEntryEditorFields.list` throws on it.
         return { ...target, model: { ...target.model, fields: undefined as never } };
     }
 
@@ -34,7 +33,6 @@ class MalformedModelTargetReader implements CmsEntryTargetReader.Interface {
     }
 }
 
-/** Makes every target read return a model with no `fields` (`legacyPlugins`). */
 export const malformedModelCmsEntryTargetReader = (container: Container) => {
     container.registerDecorator(
         CmsEntryTargetReader.createDecorator({
@@ -44,7 +42,6 @@ export const malformedModelCmsEntryTargetReader = (container: Container) => {
     );
 };
 
-/** Makes every target read throw (`legacyPlugins`). Entry creation does not use the reader. */
 export const throwingCmsEntryTargetReader = (container: Container) => {
     container.registerDecorator(
         CmsEntryTargetReader.createDecorator({ decorator: ThrowingTargetReader, dependencies: [] })

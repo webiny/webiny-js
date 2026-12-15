@@ -16,7 +16,6 @@ export interface EditorHeaderProps {
     onDelete(): void;
 }
 
-// The card's header: name, Unsaved changes tag, applies-to line, Delete workflow, Save (design README 3).
 export const EditorHeader = ({ header, onNameChange, onSave, onDelete }: EditorHeaderProps) => {
     let saveText = "Save";
     if (header.saving) {
@@ -32,7 +31,6 @@ export const EditorHeader = ({ header, onNameChange, onSave, onDelete }: EditorH
         onDelete();
     };
 
-    // The resting title of EditableTitle is a plain div, so the keyboard trigger wraps it here.
     const [editingName, setEditingName] = useState(false);
     const nameTriggerEnabled = !editingName && !header.saving;
     const handleNameKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -72,8 +70,6 @@ export const EditorHeader = ({ header, onNameChange, onSave, onDelete }: EditorH
         nameError = <FormComponentErrorMessage invalid text={header.nameError} />;
     }
 
-    // `SimpleFormHeader` gives half of its width to its children, so it gets none here: the title
-    // column then spans the whole header and this row lays out the name block and the actions.
     const title = (
         <div className="flex items-center gap-sm min-w-0">
             <div className="flex flex-col gap-xxs min-w-0 grow">

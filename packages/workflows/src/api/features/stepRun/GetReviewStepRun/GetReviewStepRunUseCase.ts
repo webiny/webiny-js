@@ -12,7 +12,6 @@ import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewReposit
 import { ReviewPersistenceError, ReviewStepRunNotFoundError } from "~/api/domain/review/errors.js";
 import { GetReviewStepRunUseCase as UseCase } from "./abstractions.js";
 
-// What the review knows about one attempt: its times, its outcome and its fixed reason.
 interface StepRunAttempt {
     startedOn: string | null;
     finishedOn: string | null;
@@ -40,8 +39,6 @@ class GetReviewStepRunUseCaseImpl implements UseCase.Interface {
             return Result.fail(loaded.error);
         }
 
-        // Only the step's own task ids are read: its current task or one of its earlier runs.
-        // Any other id, another step's or another review's, is refused before the task is read.
         const step = loaded.value.steps.find(item => item.id === input.stepId);
         const isCurrent = step?.taskId === input.taskId;
         const isEarlier = step?.runs.some(run => run.taskId === input.taskId);
@@ -67,9 +64,6 @@ class GetReviewStepRunUseCaseImpl implements UseCase.Interface {
         return Result.ok(info);
     }
 
-    // Builds the step run info of one attempt from the review's step and the task. `outcome` and
-    // `reason` come from the review, never from the task; times prefer the review's record and
-    // fall back to the task's. Nothing else of the task is read.
     private static infoOf(
         step: ReviewStep,
         taskId: string,
@@ -93,7 +87,6 @@ class GetReviewStepRunUseCaseImpl implements UseCase.Interface {
         };
     }
 
-    // The current attempt reads its outcome from the step's state.
     private static currentAttempt(step: ReviewStep): StepRunAttempt {
         const attempt: StepRunAttempt = {
             startedOn: step.startedOn,
@@ -126,9 +119,6 @@ class GetReviewStepRunUseCaseImpl implements UseCase.Interface {
         };
     }
 
-    // The run count of the automation itself, computed as `WorkflowStepRunTaskHandler` does: the
-    // task's `iterations` also count the waits for the task id (`output.idWaits`, which defaults to
-    // `iterations - 1` when it was never stored), and those are not runs.
     private static runCount(task: TaskService.Task): number {
         const storedWaits = task.output?.idWaits;
         const idWaits = typeof storedWaits === "number" ? storedWaits : task.iterations - 1;

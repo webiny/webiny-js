@@ -87,7 +87,6 @@ const Probe = () => {
         return {
             name: menu.name,
             parent: menu.parent ?? null,
-            // A guard, not a cast: only an element whose props can be read is kept.
             element: React.isValidElement<Record<string, unknown>>(menu.element)
                 ? menu.element
                 : undefined
@@ -109,10 +108,8 @@ const app = createFakeAppAdapter("wb");
 
 const { Menu } = AdminConfig;
 
-// The router renders nothing without a route, so a sentinel keeps the probe mounted.
 const sentinelRoute = new Route({ name: "Test/Sentinel", path: "/test/sentinel" });
 
-// The real mounting feature resolves the two tokens, which the test registers as instances.
 const mount = async (): Promise<Captured> => {
     const container = new Container();
     container.registerInstance(WbWorkflowEditorAppAdapter, app);
@@ -136,7 +133,6 @@ const mount = async (): Promise<Captured> => {
     );
 
     const probe = await screen.findByTestId("probe");
-    // The sentinel menu proves the configs flushed, so a missing editor route or menu is real.
     await vi.waitFor(() => {
         expect(probe.getAttribute("data-menus")).toContain("test.sentinel");
     });
@@ -180,7 +176,6 @@ describe("WebsiteBuilderWorkflowsMenu", () => {
             throw new Error("The editor route is not registered.");
         }
 
-        // The route view reads the model to open from the route, then renders the editor view.
         const suspense = findElements(route.element, Suspense);
 
         expect(suspense).toHaveLength(1);

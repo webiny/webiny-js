@@ -24,7 +24,6 @@ import { TYPE_FIELDS } from "~tests/api/__helpers/graphql.js";
 import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 
-/** The first team exists (defined in code); the second one was deleted after the workflow was saved. */
 const LIVE_TEAM = "team-1";
 const DELETED_TEAM = "team-gone";
 
@@ -34,7 +33,6 @@ class ReviewTeamFactory implements TeamFactory.Interface {
     }
 }
 
-/** The team lookup fails with a storage error. */
 class FailingListTeamsImpl implements ListTeamsUseCase.Interface {
     public constructor(private decoratee: ListTeamsUseCase.Interface) {}
 
@@ -62,7 +60,7 @@ const ERROR = "error { code message data }";
 const STEPS = "steps { id candidateTeamIds candidateTeams { id name } }";
 const REVIEW = `id title state ${STEPS}`;
 
-const GET_REVIEW = /* GraphQL */ `
+const GET_REVIEW = `
     query GetReview($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -73,7 +71,7 @@ const GET_REVIEW = /* GraphQL */ `
     }
 `;
 
-const GET_TARGET_REVIEW = /* GraphQL */ `
+const GET_TARGET_REVIEW = `
     query GetTargetReview($revisionId: ID!) {
         websiteBuilder {
             getWebsiteBuilderPageTargetReview(revisionId: $revisionId) {
@@ -84,7 +82,7 @@ const GET_TARGET_REVIEW = /* GraphQL */ `
     }
 `;
 
-const LIST_REVIEWS = /* GraphQL */ `
+const LIST_REVIEWS = `
     query ListReviews($scope: WorkflowsReviewListScope!) {
         websiteBuilder {
             listWebsiteBuilderPageReviews(scope: $scope) {
@@ -96,7 +94,7 @@ const LIST_REVIEWS = /* GraphQL */ `
     }
 `;
 
-const REQUEST_REVIEW = /* GraphQL */ `
+const REQUEST_REVIEW = `
     mutation RequestReview($revisionId: ID!) {
         websiteBuilder {
             requestWebsiteBuilderPageReview(revisionId: $revisionId) {
@@ -128,7 +126,6 @@ const EXPECTED_STEP: StepRow = {
     candidateTeams: [{ id: LIVE_TEAM, name: "Reviewers" }]
 };
 
-/** The pages workflow, whose only step lists a live and a deleted team. */
 const createTwoTeamWorkflow = (): WorkflowValues => {
     const values = createWbWorkflowValues();
     return {
@@ -145,7 +142,6 @@ const createTwoTeamWorkflow = (): WorkflowValues => {
     };
 };
 
-/** Admin stores the two-team workflow; "Page A" has a review, "Quiet page" has none. */
 const createScenario = async () => {
     const admin = await createUserContext({ legacyPlugins: [registerTeams] });
     expectOk(

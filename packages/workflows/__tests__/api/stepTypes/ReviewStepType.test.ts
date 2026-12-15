@@ -21,7 +21,6 @@ import {
     targetContext
 } from "~tests/api/__helpers/fixtures.js";
 
-/** Records resolver calls and puts every step in the pool. */
 class RecordingStepAssignmentResolver implements StepAssignmentResolver.Interface {
     public readonly calls: StepAssignmentResolver.Params[] = [];
 

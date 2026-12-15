@@ -61,7 +61,6 @@ describe("AutomationStepType (R133, R137, R138)", () => {
             const result = stepType.validate({ step, workflow: workflowWith(step) });
 
             expect(result.isOk()).toBe(true);
-            // Stored as entered (R137): the defaults are applied again on every use.
             expect(result.value?.config).toEqual({
                 automationId: TEST_AUTOMATION_ID,
                 settings: {}

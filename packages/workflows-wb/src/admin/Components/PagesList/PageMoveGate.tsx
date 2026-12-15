@@ -7,7 +7,6 @@ export interface PageMoveGateProps {
     element: React.ReactElement | undefined;
 }
 
-// The API refuses to move a page whose review is in progress (`Workflows/Review/TargetLocked`).
 export const PageMoveGate = (props: PageMoveGateProps) => {
     const { page } = usePage();
 

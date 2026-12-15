@@ -26,11 +26,6 @@ import { ExclusionsEmpty } from "./ExclusionsEmpty.js";
 import { ExclusionsTable } from "./ExclusionsTable.js";
 import { ExclusionsToolbar } from "./ExclusionsToolbar.js";
 
-/*
- * The Reviewer exclusions page (R322, R329). The view passes the viewer's `editor` permission and
- * time zone to `init` (R337) and renders only the presenter's view model. The open dialog is
- * `vm.dialog`; its host is keyed by kind and user, so a switch (Remove entry) remounts it.
- */
 export const ExclusionsPage = createReactiveComponent(function ExclusionsPage() {
     const { presenter } = useFeature(ExclusionsPagePresenterFeature);
     const permission = useWorkflowsPermission();
@@ -82,8 +77,6 @@ export const ExclusionsPage = createReactiveComponent(function ExclusionsPage() 
             );
         }
 
-        // The table runs edge to edge under the filters band, like the Content Reviews list; the
-        // empty state keeps the page's padding.
         let list: React.ReactNode = <ExclusionsTable presenter={presenter} />;
         if (vm.empty !== null) {
             list = (
@@ -111,8 +104,6 @@ export const ExclusionsPage = createReactiveComponent(function ExclusionsPage() 
         );
     }
 
-    // The ready body is laid out edge to edge like the Content Reviews list; the other states
-    // keep the page's side and bottom padding.
     if (vm.status !== "ready") {
         body = <div className="px-lg pb-lg">{body}</div>;
     }

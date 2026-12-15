@@ -5,7 +5,6 @@ export interface IWorkflowSettingsModelProvider {
     get(): Promise<CmsModel>;
 }
 
-/** Provides the tenant's `wbyWorkflowSettings` model on demand. */
 export const WorkflowSettingsModelProvider = createAbstraction<IWorkflowSettingsModelProvider>(
     "WorkflowSettingsModelProvider"
 );

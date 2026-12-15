@@ -1,13 +1,8 @@
 import React from "react";
 import type { WorkflowPickerProps } from "~/admin/components/picker/WorkflowPicker.js";
 
-// The text the stub's search button reports to `onSearch`.
 export const WORKFLOW_PICKER_STUB_SEARCH = "camp";
 
-/*
- * Replaces `WorkflowPicker` in the tests of its callers (`vi.mock("~/admin/components/picker/WorkflowPicker.js", ...)`).
- * `data-testid` is `picker-{label}`; `data-option-details` is the options as JSON.
- */
 export const WorkflowPickerStub = (props: WorkflowPickerProps) => {
     const optionIds = props.options.map(option => option.id).join(",");
     const details = JSON.stringify(props.options);

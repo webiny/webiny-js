@@ -1,7 +1,7 @@
 import { ERROR_FIELDS } from "./reviewFields.js";
 import { REVIEW_FIELDS } from "./reviewFields.js";
 
-export const TAKE_OVER_REVIEW_STEP = /* GraphQL */ `
+export const TAKE_OVER_REVIEW_STEP = `
     mutation TakeOverReviewStep($reviewId: ID!, $stepId: ID!, $notifyPreviousOwner: Boolean) {
         workflows {
             takeOverReviewStep(

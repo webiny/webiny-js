@@ -18,7 +18,6 @@ const WORKFLOW = { id: "workflow-1", namespaces: ["cms.article"] } as unknown as
 
 type BoundWorkflowResult = Awaited<GetBoundWorkflowUseCase.Return>;
 
-// No workflow binds the namespace: the use case's NotFound failure, read as "unbound".
 const noWorkflow = (): BoundWorkflowResult => {
     return Result.fail(new ReviewWorkflowNotFoundError({ model: "cms.article" }));
 };

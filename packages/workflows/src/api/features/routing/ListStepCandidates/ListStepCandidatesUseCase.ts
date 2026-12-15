@@ -16,7 +16,6 @@ import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluator
 import { ListStepCandidatesUseCase as UseCase } from "./abstractions.js";
 import { REVIEW_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
 
-/** A member as a picker row (R120): the exclusion's own reason first, then no read access. */
 const toStepCandidate = (member: RoutingMember, stepTeamIds: string[]): StepCandidate => {
     const teamIds = stepTeamIds.filter(teamId => member.teamIds.includes(teamId));
     if (member.exclusion) {
@@ -49,7 +48,6 @@ class ListStepCandidatesUseCaseImpl implements UseCase.Interface {
         let params: RoutingMembersParams;
 
         if ("reviewId" in input) {
-            // Reassign: the review's snapshot, with the teams the step was reached with.
             const loaded = await this.reviewRepository.get(input.reviewId);
             if (loaded.isFail()) {
                 return Result.fail(loaded.error);
@@ -63,14 +61,12 @@ class ListStepCandidatesUseCaseImpl implements UseCase.Interface {
                     )
                 );
             }
-            // The reassign transition's own rules: no candidates for a step it would refuse.
             const allowed = Review.fromData(review).checkReassign({ stepId: input.stepId });
             if (allowed.isFail()) {
                 return Result.fail(allowed.error);
             }
             params = RoutingMembersQuery.forStep({ review, step, now });
         } else {
-            // Request: the stored workflow's step, before any review exists.
             const loaded = await this.workflowRepository.get(input.workflowId);
             if (loaded.isFail()) {
                 return Result.fail(loaded.error);
@@ -98,7 +94,6 @@ class ListStepCandidatesUseCaseImpl implements UseCase.Interface {
                     new ReviewValidationError(`Step "${step.title}" is not a review step.`)
                 );
             }
-            // A pick is ignored on a step that does not allow one (D22), so nothing is listed.
             if (!ReviewStepConfigReader.allowsReviewerPick(step)) {
                 return Result.fail(
                     new ReviewValidationError(
@@ -119,7 +114,6 @@ class ListStepCandidatesUseCaseImpl implements UseCase.Interface {
             };
         }
 
-        // Members, exclusions and read checks (as the request identity) in one place.
         let listed: Result<RoutingMember[], RoutingDependencyError>;
         try {
             listed = await this.routing.listMembers(params);

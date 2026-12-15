@@ -8,7 +8,6 @@ export interface FakeListWorkflowUsersUseCase extends ListWorkflowUsersUseCase.I
     execute: Mock<ListWorkflowUsersUseCase.Interface["execute"]>;
 }
 
-// A user lookup that finds nobody; tests override the answer.
 export const createFakeListWorkflowUsersUseCase = (): FakeListWorkflowUsersUseCase => {
     const nobody: WorkflowUserList = { users: [], missingIds: [] };
     return { execute: vi.fn().mockResolvedValue(Result.ok(nobody)) };

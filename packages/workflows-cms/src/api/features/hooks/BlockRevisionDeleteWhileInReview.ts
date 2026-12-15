@@ -2,10 +2,6 @@ import { EntryRevisionBeforeDeleteEventHandler } from "@webiny/api-headless-cms/
 import { ReviewTargetRemovalGuard } from "@webiny/workflows/api/features/review/ReviewTargetRemovalGuard/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/**
- * Deleting one revision is refused while that revision's review is in progress (D134, R73).
- * Deleting the only revision deletes the entry, which `BlockDeleteWhileInReview` guards.
- */
 class BlockRevisionDeleteWhileInReviewImpl
     implements EntryRevisionBeforeDeleteEventHandler.Interface
 {

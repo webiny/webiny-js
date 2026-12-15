@@ -43,10 +43,8 @@ const registerFakes = (container: Container) => {
     container.register(FakeGetFlp);
 };
 
-/** Has model and entry read, but the group permission lacks read. */
 const NO_GROUP_READER_ID = "user-no-group-read";
 
-/** The default admin (`*`) with the extra code models, the fake FLP and throwing access checks. */
 const createAdminContext = async (): Promise<CmsContext> => {
     const { context } = createContextHandler({
         legacyPlugins: [...createExtraModelPlugins(), registerFakes, throwOnAccessChecks],
@@ -75,7 +73,6 @@ const folderExists = (context: CmsContext, id: string, type: string) => {
     return context.container.resolve(CmsEntryFolderExistsService).exists({ id, type });
 };
 
-/** "folder-parent" > "folder-child" > "folder-grandchild", and "folder-sibling", all "author". */
 const addAuthorFolders = () => {
     addTestFolder({ id: "folder-parent", type: "cms:author" });
     addTestFolder({ id: "folder-child", type: "cms:author", parentId: "folder-parent" });
@@ -223,9 +220,7 @@ describe("CMS folder port", () => {
             });
         };
 
-        // The same fake FLP denies the folder while it is in use...
         const inUse = await readLocked(await createReadAccess([]));
-        // ...and is never asked once it is not in use for the identity.
         const notInUse = await readLocked(await createReadAccess([disableFolderLevelPermissions]));
 
         expect(inUse).toBe(false);
@@ -262,7 +257,6 @@ describe("CMS folder port", () => {
 
         expect(await folderExists(context, "folder-missing", "cms:author")).toBe(false);
         expect(await folderExists(context, "folder-book", "cms:author")).toBe(false);
-        // An empty id or one with "#" would be read as a revision by the ACO repository.
         expect(await folderExists(context, "", "cms:author")).toBe(false);
         expect(await folderExists(context, "folder-child#0001", "cms:author")).toBe(false);
     });

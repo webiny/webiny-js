@@ -11,7 +11,6 @@ class CountingListStepCandidates implements ListStepCandidatesUseCase.Interface 
     }
 }
 
-/** Records every `ListStepCandidatesUseCase` call in `engineCalls` as "ListStepCandidates". */
 export const countListStepCandidatesCalls = (container: Container): void => {
     container.registerDecorator(
         ListStepCandidatesUseCase.createDecorator({

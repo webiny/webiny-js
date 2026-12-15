@@ -17,22 +17,14 @@ import { TestRoutingState } from "~/admin/editor/presentation/stepDrawer/TestRou
 import "../stepFormRendererNames.js";
 
 export interface TestRoutingRendererProps {
-    // FormView passes the element's props; the Test routing element has none.
     field: unknown;
 }
 
-/*
- * The Test routing tab (R300, R301, R315): the layout element `workflowTestRouting`. It renders the
- * drawer presenter's `TestRoutingVm` and calls its plain callbacks; the state, the run token and
- * the composed result sentences live in the presenter and the model (R234). It never runs a test by
- * itself: the admin presses `Test routing`, `Test again` or `Try again`.
- */
 export const TestRoutingRenderer = createReactiveComponent(function TestRoutingRenderer(
     _props: TestRoutingRendererProps
 ) {
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
     const inputs = useTestRoutingInputs();
-    // A read-only step has no Test routing state: the tab shows the idle one.
     const idle = TestRoutingState.initial();
     const vm =
         drawer.vm.testRouting ?? TestRoutingState.toVm({ state: idle, currentSignature: "" });
@@ -40,7 +32,6 @@ export const TestRoutingRenderer = createReactiveComponent(function TestRoutingR
         void drawer.runTest();
     };
     const running = vm.status === "running";
-    // A run attempted without a requester shows the requester's validation error and does not run.
     const [attempted, setAttempted] = useState(false);
     const hasRequester = vm.requesterId !== null;
     let requesterError: string | null = null;

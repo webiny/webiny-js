@@ -10,12 +10,10 @@ import { AutomationScope } from "~/shared/automation/AutomationScope.js";
 export interface StepTypeOptionsParams {
     stepTypes: EditorStepType[];
     automations: AutomationDefinition[];
-    // The workflow's model, e.g. `cms.article` or `wb.page`.
     namespace: string;
     appKind: WorkflowAppKind;
 }
 
-// Render-ready (R234): the type picker shows `label`, `description` and, when not addable, `reason`.
 export interface StepTypeOption {
     type: string;
     label: string;
@@ -42,17 +40,12 @@ export class StepTypeOptions {
 
     private static readonly AUTOMATION_REASON_WB = "No automations are available for pages.";
 
-    // The picker order: People, Automation, AI. A type the picker has no slot for follows, in the order returned.
     private static readonly PICKER_ORDER: string[] = [
         REVIEW_STEP_TYPE,
         AUTOMATION_STEP_TYPE,
         AI_STEP_TYPE
     ];
 
-    /*
-     * Every type from `listStepTypes`, in the picker order, with whether it can be added and why not
-     * (R269, D122, D35, QBZ-97). Pure.
-     */
     static of(params: StepTypeOptionsParams): StepTypeOption[] {
         const ordered = [...params.stepTypes].sort(
             (a, b) => StepTypeOptions.getPickerRank(a.type) - StepTypeOptions.getPickerRank(b.type)
@@ -96,7 +89,6 @@ export class StepTypeOptions {
                 reason: item.available ? null : item.unavailableReason
             };
         }
-        // A type the editor has no form for is listed but never addable; no design copy exists for it.
         return { addable: false, reason: item.unavailableReason };
     }
 

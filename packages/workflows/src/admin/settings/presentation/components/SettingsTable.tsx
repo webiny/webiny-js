@@ -6,32 +6,21 @@ import type { DataTableSorting } from "@webiny/admin-ui";
 import type { SettingsUserVm } from "~/admin/settings/presentation/userNames/SettingsUserVm.js";
 import { SettingsUserCell } from "./SettingsUserCell.js";
 
-// A row as `DataTable` takes it: the user part with the `id` the table keys rows by.
 export interface SettingsTableRow extends SettingsUserVm {
     id: string;
 }
 
 export interface SettingsTableProps<TRow extends SettingsTableRow> {
     testId: string;
-    // The header of the first column, which shows the user.
     userHeader: string;
     rows: TRow[];
-    // The columns between the user column and the actions column. Keep the object stable.
     columns: DataTableColumns<TRow>;
-    // The last column. Keep the function stable.
     renderActions(row: TRow): React.ReactNode;
-    // With a direction the User column sorts, ascending or descending, never unsorted.
     sortDirection?: "asc" | "desc";
     onToggleSort?(): void;
-    // A click anywhere on a row, with the row's user id (the row actions stop their own clicks).
     onRowClick?(userId: string): void;
 }
 
-/*
- * The table of a Settings > Workflows list, edge to edge: the user column first, the page's own
- * columns, then the row actions. The list is fully loaded, so the User column sorts on the client
- * through the page; the other columns can be hidden from the header's column settings.
- */
 export const SettingsTable = <TRow extends SettingsTableRow>(props: SettingsTableProps<TRow>) => {
     const { testId, userHeader, rows, renderActions, sortDirection, onToggleSort, onRowClick } =
         props;
@@ -67,10 +56,6 @@ export const SettingsTable = <TRow extends SettingsTableRow>(props: SettingsTabl
         return [{ id: "label", desc: sortDirection === "desc" }];
     }, [sortDirection]);
 
-    /*
-     * `DataTable` rows take no click handler, so the click is read here from the user cell of the
-     * clicked row; the header row has no user cell.
-     */
     const onClick = (event: React.MouseEvent<HTMLDivElement>) => {
         if (onRowClick === undefined || !(event.target instanceof Element)) {
             return;

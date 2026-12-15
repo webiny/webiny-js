@@ -8,10 +8,8 @@ import { StepState } from "~/shared/review/StepState.js";
 export interface ConflictMessageParams {
     kind: ReviewActionKind;
     stepId: string | null;
-    // The review re-read after the conflict; `null` when the re-read failed.
     review: Review | null;
     now: Date;
-    // Content Reviews refreshes its list behind a conflicting action (R220, QBZ-31).
     listRefreshed: boolean;
 }
 
@@ -25,7 +23,6 @@ export class ReviewActionConflict {
 
     private static readonly LIST_REFRESHED = "The list has been refreshed.";
 
-    // `{action}` of QBZ-2: the user's action as a noun.
     private static readonly ACTION_NOUNS: Record<ReviewActionKind, string> = {
         start: "start",
         takeOver: "take-over",
@@ -36,23 +33,17 @@ export class ReviewActionConflict {
         restart: "restart"
     };
 
-    /*
-     * One message per cause (QBZ-2), read from the re-read review. Pure. The time is the review's
-     * `lastChangedOn`; a review that cannot be re-read gets a generic text.
-     */
     static message(params: ConflictMessageParams): ConflictMessage {
         const result = ReviewActionConflict.getCauseMessage(params);
         if (!params.listRefreshed) {
             return result;
         }
-        // R220: a conflict on any action started from Content Reviews ends with the list note.
         return {
             title: result.title,
             message: `${result.message} ${ReviewActionConflict.LIST_REFRESHED}`
         };
     }
 
-    // Who cancelled the review (Q23); a review cancelled before that was stored reads "Someone".
     private static getCancellerName(review: Review): string {
         if (!review.cancelledBy) {
             return "Someone";
@@ -94,8 +85,6 @@ export class ReviewActionConflict {
 
         const name = TargetReviewStep.ownerLabel(step);
 
-        // R266: a restart that lost a race with another restart. The review does not store who
-        // restarted, so the text says "Someone" (the design names the person).
         if (kind === "restart" && TargetReviewStep.isRunning(step)) {
             return {
                 title: ReviewActionConflict.TITLE,

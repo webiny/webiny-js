@@ -29,7 +29,6 @@ export const createWorkflowValues = (
     };
 };
 
-/** The test workflow with the given routing on its only step (team "team-1"). */
 export const createWorkflowValuesWithAssignment = (
     assignment: ReviewStepAssignmentConfig
 ): WorkflowValues => {
@@ -42,7 +41,6 @@ export const createWorkflowValuesWithAssignment = (
     };
 };
 
-/** The default identity of `createCmsTestHandler`, as a workflow actor (R58). */
 export const ADMIN_ACTOR: Actor = {
     type: "user",
     id: "id-12345678",

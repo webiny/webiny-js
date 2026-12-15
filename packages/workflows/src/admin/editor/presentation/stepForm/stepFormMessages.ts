@@ -1,6 +1,5 @@
 import { StepColourRules } from "~/admin/editor/domain/StepColourRules.js";
 
-// Copy of the common and People step forms (research-spec.md 4, contract-review-1.md string list, Q43).
 export const STEP_FORM_MESSAGES = {
     titleRequired: "Enter a title for this step.",
     teamsRequired: "Choose at least one reviewing team.",

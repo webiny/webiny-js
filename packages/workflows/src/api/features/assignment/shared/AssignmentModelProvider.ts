@@ -3,7 +3,6 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { AssignmentModelProvider as Abstraction } from "~/api/domain/assignment/abstractions/AssignmentModelProvider.js";
 import { ASSIGNMENT_MODEL_ID } from "~/api/constants.js";
 
-/** Same contract as `WorkflowModelProvider`: no memoization, no `withoutAuthorization`. */
 class AssignmentModelProviderImpl implements Abstraction.Interface {
     constructor(private getModel: GetModelUseCase.Interface) {}
 

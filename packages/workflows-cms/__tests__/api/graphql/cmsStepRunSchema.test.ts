@@ -30,7 +30,7 @@ const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...CMS_READER];
 const TASK_ID = "task-old";
 
-const GET_STEP_RUN = /* GraphQL */ `
+const GET_STEP_RUN = `
     query GetStepRun($reviewId: ID!, $stepId: ID!, $taskId: ID!) {
         workflows {
             getReviewStepRun(reviewId: $reviewId, stepId: $stepId, taskId: $taskId) {
@@ -53,7 +53,6 @@ const GET_STEP_RUN = /* GraphQL */ `
     }
 `;
 
-/** A `/graphql` client as the identity, with the scripted task read and the engine call counter. */
 const clientFor = (identity: IdentityData | null, permissions: SecurityPermission[]) => {
     return createGraphQLClient({
         identity,
@@ -68,14 +67,12 @@ const clientFor = (identity: IdentityData | null, permissions: SecurityPermissio
     });
 };
 
-/** Runs an operation and returns `data.cms`; a GraphQL-level error fails the test. */
 const run = async (client: GraphQLClient, variables: Record<string, unknown>) => {
     const body = await client(GET_STEP_RUN, variables);
     expect(body.errors).toBeUndefined();
     return body.data.workflows.getReviewStepRun;
 };
 
-/** Admin stores the workflow and REQUESTER asks for a review of "Ann"; its step failed as `task-old`. */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],

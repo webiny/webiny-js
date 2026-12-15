@@ -65,7 +65,6 @@ const mountRoot = (enabled: boolean) => {
 
     const container = new Container();
     container.register(BaseTableRowMapper);
-    // The workflows engine registers the shared handler once, outside the app.
     container.register(ReviewCacheSyncHandler);
     container.registerInstance(PageListCache, listCache);
     container.registerInstance(FullPageCache, fullCache);

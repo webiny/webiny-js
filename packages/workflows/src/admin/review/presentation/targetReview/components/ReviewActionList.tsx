@@ -13,10 +13,6 @@ export interface ReviewActionListProps {
     onSelect: (kind: TargetReviewActionKind, stepId: string | null) => void;
 }
 
-/*
- * The actions of the bar and the details drawer footer: a button each, except Cancel review and
- * Reassign, which share one overflow menu that renders only when one of them is available.
- */
 export const ReviewActionList = (props: ReviewActionListProps) => {
     const { actions, busy, onSelect } = props;
     const { buttons, menu } = TargetReviewActions.split(actions);

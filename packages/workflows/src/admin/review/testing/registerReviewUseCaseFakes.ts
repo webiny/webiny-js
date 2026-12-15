@@ -11,7 +11,6 @@ import { StartReviewStepUseCase } from "~/admin/review/useCases/startReviewStep/
 import { TakeOverReviewStepUseCase } from "~/admin/review/useCases/takeOverReviewStep/abstractions.js";
 import type { ReviewUseCaseFakes } from "./createReviewUseCaseFakes.js";
 
-// Registers each fake under its use-case token, in place of the review services feature (R355).
 export const registerReviewUseCaseFakes = (
     container: Container,
     fakes: ReviewUseCaseFakes

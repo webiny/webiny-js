@@ -1,6 +1,5 @@
 import { createUserHandler, type UserContextParams } from "./userContext.js";
 
-/** A user that sends GraphQL requests to `/graphql`; `run` returns the response body. */
 export const asGraphQLUser = (params: UserContextParams = {}) => {
     const handler = createUserHandler(params);
     return {
@@ -12,7 +11,7 @@ export const asGraphQLUser = (params: UserContextParams = {}) => {
     };
 };
 
-const ERROR_FIELDS = /* GraphQL */ `
+const ERROR_FIELDS = `
     error {
         code
         message
@@ -20,7 +19,7 @@ const ERROR_FIELDS = /* GraphQL */ `
     }
 `;
 
-const WORKFLOW_FIELDS = /* GraphQL */ `
+const WORKFLOW_FIELDS = `
     id
     name
     models
@@ -33,7 +32,7 @@ const WORKFLOW_FIELDS = /* GraphQL */ `
     }
 `;
 
-const REVIEW_FIELDS = /* GraphQL */ `
+const REVIEW_FIELDS = `
     id
     model
     targetId
@@ -58,7 +57,7 @@ const REVIEW_FIELDS = /* GraphQL */ `
     }
 `;
 
-const FLAGS_FIELDS = /* GraphQL */ `
+const FLAGS_FIELDS = `
     flags {
         canStart
         canTakeOver
@@ -70,8 +69,7 @@ const FLAGS_FIELDS = /* GraphQL */ `
     }
 `;
 
-/** A review read: steps carry their assignment-log entries (R96). */
-const REVIEW_DETAIL_FIELDS = /* GraphQL */ `
+const REVIEW_DETAIL_FIELDS = `
     review {
         ${REVIEW_FIELDS}
         steps {
@@ -89,7 +87,7 @@ const REVIEW_DETAIL_FIELDS = /* GraphQL */ `
     ${FLAGS_FIELDS}
 `;
 
-export const LIST_WORKFLOWS = /* GraphQL */ `
+export const LIST_WORKFLOWS = `
     query ListWorkflows {
         websiteBuilder {
             listWebsiteBuilderPageWorkflows {
@@ -104,7 +102,7 @@ export const LIST_WORKFLOWS = /* GraphQL */ `
     }
 `;
 
-export const GET_WORKFLOW = /* GraphQL */ `
+export const GET_WORKFLOW = `
     query GetWorkflow($id: ID!) {
         websiteBuilder {
             getWebsiteBuilderPageWorkflow(id: $id) {
@@ -115,7 +113,7 @@ export const GET_WORKFLOW = /* GraphQL */ `
     }
 `;
 
-export const STORE_WORKFLOW = /* GraphQL */ `
+export const STORE_WORKFLOW = `
     mutation StoreWorkflow($data: WorkflowsWorkflowInput!, $savedOn: String) {
         websiteBuilder {
             storeWebsiteBuilderPageWorkflow(data: $data, savedOn: $savedOn) {
@@ -126,7 +124,7 @@ export const STORE_WORKFLOW = /* GraphQL */ `
     }
 `;
 
-export const DELETE_WORKFLOW = /* GraphQL */ `
+export const DELETE_WORKFLOW = `
     mutation DeleteWorkflow($id: ID!) {
         websiteBuilder {
             deleteWebsiteBuilderPageWorkflow(id: $id) {
@@ -137,7 +135,7 @@ export const DELETE_WORKFLOW = /* GraphQL */ `
     }
 `;
 
-export const GET_REVIEW = /* GraphQL */ `
+export const GET_REVIEW = `
     query GetReview($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -148,7 +146,7 @@ export const GET_REVIEW = /* GraphQL */ `
     }
 `;
 
-export const GET_TARGET_REVIEW = /* GraphQL */ `
+export const GET_TARGET_REVIEW = `
     query GetTargetReview($revisionId: ID!) {
         websiteBuilder {
             getWebsiteBuilderPageTargetReview(revisionId: $revisionId) {
@@ -159,7 +157,7 @@ export const GET_TARGET_REVIEW = /* GraphQL */ `
     }
 `;
 
-export const LIST_REVIEWS = /* GraphQL */ `
+export const LIST_REVIEWS = `
     query ListReviews(
         $scope: WorkflowsReviewListScope!
         $where: WbPageReviewListWhere
@@ -189,7 +187,7 @@ export const LIST_REVIEWS = /* GraphQL */ `
     }
 `;
 
-export const REQUEST_REVIEW = /* GraphQL */ `
+export const REQUEST_REVIEW = `
     mutation RequestReview($revisionId: ID!, $picks: [WorkflowsReviewPickInput!]) {
         websiteBuilder {
             requestWebsiteBuilderPageReview(revisionId: $revisionId, picks: $picks) {
@@ -200,7 +198,7 @@ export const REQUEST_REVIEW = /* GraphQL */ `
     }
 `;
 
-export const START_STEP = /* GraphQL */ `
+export const START_STEP = `
     mutation StartStep($reviewId: ID!, $stepId: ID!) {
         workflows {
             startReviewStep(reviewId: $reviewId, stepId: $stepId) {
@@ -211,7 +209,7 @@ export const START_STEP = /* GraphQL */ `
     }
 `;
 
-export const TAKE_OVER_STEP = /* GraphQL */ `
+export const TAKE_OVER_STEP = `
     mutation TakeOverStep($reviewId: ID!, $stepId: ID!, $notifyPreviousOwner: Boolean) {
         workflows {
             takeOverReviewStep(
@@ -226,7 +224,7 @@ export const TAKE_OVER_STEP = /* GraphQL */ `
     }
 `;
 
-export const APPROVE_STEP = /* GraphQL */ `
+export const APPROVE_STEP = `
     mutation ApproveStep($reviewId: ID!, $stepId: ID!, $comment: String) {
         workflows {
             approveReviewStep(
@@ -241,7 +239,7 @@ export const APPROVE_STEP = /* GraphQL */ `
     }
 `;
 
-export const REJECT_STEP = /* GraphQL */ `
+export const REJECT_STEP = `
     mutation RejectStep($reviewId: ID!, $stepId: ID!, $comment: String) {
         workflows {
             rejectReviewStep(
@@ -256,7 +254,7 @@ export const REJECT_STEP = /* GraphQL */ `
     }
 `;
 
-export const CANCEL_REVIEW = /* GraphQL */ `
+export const CANCEL_REVIEW = `
     mutation CancelReview($reviewId: ID!) {
         workflows {
             cancelReview(reviewId: $reviewId) {
@@ -267,7 +265,7 @@ export const CANCEL_REVIEW = /* GraphQL */ `
     }
 `;
 
-export const CANCEL_REVIEWS_FOR_DELETE = /* GraphQL */ `
+export const CANCEL_REVIEWS_FOR_DELETE = `
     mutation CancelReviewsForDelete(
         $pageId: ID!
         $revisionId: ID
@@ -286,7 +284,7 @@ export const CANCEL_REVIEWS_FOR_DELETE = /* GraphQL */ `
     }
 `;
 
-export const GET_PAGE_SYSTEM = /* GraphQL */ `
+export const GET_PAGE_SYSTEM = `
     query GetPageSystem($id: ID!) {
         websiteBuilder {
             getPageById(id: $id) {
@@ -311,7 +309,7 @@ export const GET_PAGE_SYSTEM = /* GraphQL */ `
     }
 `;
 
-export const TYPE_FIELDS = /* GraphQL */ `
+export const TYPE_FIELDS = `
     query TypeFields($name: String!) {
         __type(name: $name) {
             fields {
@@ -321,7 +319,7 @@ export const TYPE_FIELDS = /* GraphQL */ `
     }
 `;
 
-const CANDIDATE_FIELDS = /* GraphQL */ `
+const CANDIDATE_FIELDS = `
     id
     displayName
     excluded
@@ -329,7 +327,7 @@ const CANDIDATE_FIELDS = /* GraphQL */ `
     teams
 `;
 
-const INSPECTION_FIELDS = /* GraphQL */ `
+const INSPECTION_FIELDS = `
     owner {
         id
         displayName
@@ -353,7 +351,7 @@ const INSPECTION_FIELDS = /* GraphQL */ `
     candidateCount
 `;
 
-export const LIST_STEP_CANDIDATES = /* GraphQL */ `
+export const LIST_STEP_CANDIDATES = `
     query ListStepCandidates($workflowId: ID!, $stepId: ID!, $revisionId: ID!) {
         websiteBuilder {
             listWebsiteBuilderPageStepCandidates(
@@ -368,7 +366,7 @@ export const LIST_STEP_CANDIDATES = /* GraphQL */ `
     }
 `;
 
-export const LIST_REVIEW_STEP_CANDIDATES = /* GraphQL */ `
+export const LIST_REVIEW_STEP_CANDIDATES = `
     query ListReviewStepCandidates($reviewId: ID!, $stepId: ID!) {
         workflows {
             listReviewStepCandidates(reviewId: $reviewId, stepId: $stepId) {
@@ -379,7 +377,7 @@ export const LIST_REVIEW_STEP_CANDIDATES = /* GraphQL */ `
     }
 `;
 
-export const INSPECT_ROUTING = /* GraphQL */ `
+export const INSPECT_ROUTING = `
     query InspectRouting($stepConfig: JSON!, $requesterId: ID!, $folderId: ID) {
         websiteBuilder {
             inspectWebsiteBuilderPageRouting(
@@ -394,7 +392,7 @@ export const INSPECT_ROUTING = /* GraphQL */ `
     }
 `;
 
-export const FOLDER_EXISTS = /* GraphQL */ `
+export const FOLDER_EXISTS = `
     query FolderExists($id: ID!) {
         websiteBuilder {
             websiteBuilderPageFolderExists(id: $id) {
@@ -405,7 +403,7 @@ export const FOLDER_EXISTS = /* GraphQL */ `
     }
 `;
 
-export const REASSIGN_STEP = /* GraphQL */ `
+export const REASSIGN_STEP = `
     mutation ReassignStep($reviewId: ID!, $stepId: ID!, $userId: ID!) {
         workflows {
             reassignReviewStep(
@@ -420,7 +418,7 @@ export const REASSIGN_STEP = /* GraphQL */ `
     }
 `;
 
-export const RESTART_STEP = /* GraphQL */ `
+export const RESTART_STEP = `
     mutation RestartStep($reviewId: ID!, $stepId: ID!) {
         workflows {
             restartReviewStep(reviewId: $reviewId, stepId: $stepId) {

@@ -18,12 +18,6 @@ export interface ReviewStepItemProps {
     onOpenTask(stepId: string, taskId: string): void;
 }
 
-/*
- * One step of the review as an accordion item: the state icon, title, type and state tags in the
- * header; owner, times, comment, failure, issues and attempts in the body. The item is open by
- * default when the view model says so, and opens again when a refresh makes it the one to read.
- * Must render inside an `Accordion`.
- */
 export const ReviewStepItem = (props: ReviewStepItemProps) => {
     const { step } = props;
     const [open, setOpen] = useState(step.expanded);
@@ -97,10 +91,6 @@ export const ReviewStepItem = (props: ReviewStepItemProps) => {
                 onOpenChange={setOpen}
                 interactive={hasDetails}
             >
-                {/* The accordion content keeps 48px on the right for the trigger's chevron; the
-                    detail cards run to the item's 16px padding like the design. The content
-                    already ends in 24px of bottom padding, so the negative margin takes 8px of
-                    it back to leave 16px, the card's side padding. */}
                 <div className={"flex flex-col gap-sm -mb-sm -mr-xl"}>
                     {step.failedReason !== null && (
                         <Alert data-role={"failed-reason"} type={"danger"} variant={"subtle"}>

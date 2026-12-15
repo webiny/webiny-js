@@ -376,7 +376,6 @@ describe("Review.restart (R140, R153, D82)", () => {
                 reason: REASON
             }
         ]);
-        // Failed from pending: no task was ever started (R139).
         expect(fromFinishedOn.toData().steps[0].runs).toEqual([
             { taskId: null, startedOn: LATER, finishedOn: LATER, outcome: "failed", reason: REASON }
         ]);
@@ -552,7 +551,6 @@ describe("Review reach by step type", () => {
     });
 
     it("refuses to reach a review step as a run step", () => {
-        // A review step that is still to be reached.
         const data = createRequestedReview().toData();
         data.steps[0] = {
             ...data.steps[0],

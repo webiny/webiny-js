@@ -9,12 +9,6 @@ export interface WorkflowEditorModelRouteSyncProps {
     route: Route<any>;
 }
 
-/*
- * Keeps the open model in the route's `?modelId=` so a model's workflow can be shared. It replaces
- * the URL instead of pushing, so Back leaves the page. The open model only changes when a switch
- * happened (a cancelled or blocked switch leaves it as it was), and the first model the editor
- * opens by default is written as well.
- */
 export const WorkflowEditorModelRouteSync = createReactiveComponent(
     (props: WorkflowEditorModelRouteSyncProps) => {
         const { route: matched, replaceRouteParams } = useRoute(props.route);
@@ -27,7 +21,6 @@ export const WorkflowEditorModelRouteSync = createReactiveComponent(
         }
         const urlModelId = matched?.params?.modelId;
 
-        // Fires only when the open model changes, not when the URL param does.
         useEffect(() => {
             if (activeModelId === undefined || activeModelId === urlModelId) {
                 return;

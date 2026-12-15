@@ -4,7 +4,6 @@ import { Skeleton } from "@webiny/admin-ui";
 const PANEL_ROWS = [0, 1, 2, 3, 4, 5];
 const FLOW_CARDS = [0, 1, 2];
 
-// The static skeleton of the model panel and the flow (design README 4, loading state).
 export const EditorLoading = () => {
     return (
         <div data-testid="editor-loading" className="flex h-main-content">

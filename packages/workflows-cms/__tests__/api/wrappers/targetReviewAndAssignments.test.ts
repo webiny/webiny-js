@@ -32,10 +32,6 @@ import { SKIP_RECORD_REASON, seedAssignmentRecords } from "~tests/api/__helpers/
 import { GetCmsEntryTargetReviewUseCase } from "~/api/features/wrappers/GetCmsEntryTargetReview/index.js";
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
-/**
- * Admin stores the workflow, creates "Ann" (reviewed), "Bob" (no review) and "Locked" (reviewed,
- * in "folder-locked").
- */
 const createScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));
@@ -98,7 +94,6 @@ describe("CMS target review wrapper and assignment entries", () => {
 
         expect(result?.review.id).toBe(review.id);
         expect(result?.flags).toMatchObject({ canStart: true, canCancel: false });
-        // The request wrote the pool outcome when the step was reached (R117).
         expect(result?.review.steps.map(step => step.id)).toEqual([STEP_ID]);
         expect(result?.review.steps[0].assignments).toMatchObject([
             {

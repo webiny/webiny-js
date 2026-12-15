@@ -32,7 +32,6 @@ const toIdentity = (identity: CmsIdentity): WorkflowIdentity => {
     };
 };
 
-/** Maps workflows to and from `wbyWorkflow` entries. */
 export class WorkflowEntryMapper {
     public static toValues(values: WorkflowValues): WorkflowEntryValues {
         return {

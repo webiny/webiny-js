@@ -20,10 +20,6 @@ export interface ICancelReviewErrors {
 
 type UseCaseError = ICancelReviewErrors[keyof ICancelReviewErrors];
 
-/*
- * Cancels a review. A failure is the failed `Result`: the API's error as a `DomainError` with its
- * code and data, recognized with `error.is(code)`.
- */
 export interface ICancelReviewUseCase {
     execute(params: CancelReviewUseCaseParams): Promise<Result<Review, UseCaseError>>;
 }

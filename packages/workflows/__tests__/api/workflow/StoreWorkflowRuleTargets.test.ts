@@ -34,7 +34,6 @@ const USERS: FakeUser[] = [
     { id: OUTSIDER_ID, displayName: "Otto Outsider", teams: ["team-x"] }
 ];
 
-/** Every user lookup throws, as a crashed storage driver does. */
 class ThrowingListUsers implements ListUsersUseCase.Interface {
     public async execute(): ReturnType<ListUsersUseCase.Interface["execute"]> {
         throw new Error("Users are down.");
@@ -49,7 +48,6 @@ const teamRule = (id: string, teamId: string) => {
     return { id, conditions: {}, target: { type: "team", id: teamId } };
 };
 
-/** "legal" (team REVIEW_TEAM_ID) has `rules`; "editorial" (team OTHER_TEAM_ID) `editorialRules`. */
 const createValues = (rules: unknown[], editorialRules: unknown[] = []): WorkflowValues => {
     return createWorkflowValues({
         steps: [
@@ -69,7 +67,6 @@ const setup = async (listUsers: ListUsersUseCase.Interface | null = null) => {
     const { context } = await createContextHandler({
         setup: container => {
             container.registerInstance(ListUsersUseCase, listUsers ?? users);
-            // REVIEW_TEAM_ID and OTHER_TEAM_ID exist; any other team target is a deleted team.
             container.registerInstance(
                 ListTeamsUseCase,
                 new FakeListTeams([
@@ -183,7 +180,6 @@ describe("StoreWorkflowUseCase: rule user targets (spec 6, R122)", () => {
             workflowId: null,
             ruleId: "rule-2"
         });
-        // Refused by the step type, before the member lookup.
         expect(users.calls).toEqual([]);
         const read = await getWorkflow.execute({ id: "workflow-1" });
         expect(read.error.code).toBe("Workflows/Workflow/NotFound");

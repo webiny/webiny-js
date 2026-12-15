@@ -35,7 +35,6 @@ const createUseCases = async () => {
     const remove = context.container.resolve(DeleteWorkflowUseCase);
 
     return {
-        // The actor is the editor in every test here; WorkflowEventActor.test.ts covers it.
         storeWorkflow: {
             execute: (input: StoreWithoutActor) => store.execute({ ...input, actor: editor })
         },

@@ -16,17 +16,6 @@ import { WbPageAccess } from "./WbPageAccess/index.js";
 import { WbPageEditorFields } from "./WbPageEditorFields.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
-/**
- * The `wb.page` editor of the AI step's built-in tools (spec 9.3, R172). `read` returns the whole
- * page (the element tree as a summary); `update` writes `properties.title` and the SEO scalars
- * `properties.seo.{title,description,canonicalUrl,noIndex,noFollow}` only, atomically, as the full
- * merged `properties` through the page update (`properties` only, so the element tree, bindings,
- * metadata and location are never in the write). The page is read as the request identity and
- * `WbPageAccess.canRead` decides whether it is visible; the write goes through
- * `UpdatePageUseCase`, which checks the write permission itself. The save-block bypass is the
- * tool's business (R173): this class neither reads nor sets it. Throws and failed Results become
- * failed Results with a fixed text, the real error is logged (R87).
- */
 class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
     public constructor(
         private targets: WbPageTargetReader.Interface,
@@ -55,8 +44,6 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                 return Result.fail(new ReviewTargetEditorError("The target was not found."));
             }
 
-            // Inside the try: a malformed page makes these throw, and that must be a failed
-            // Result, never a rejection (R87).
             return Result.ok({
                 title: target.page.properties.title,
                 fields: WbPageEditorFields.from(target.page).list()
@@ -92,7 +79,6 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                 return Result.fail(new ReviewTargetEditorError("The target was not found."));
             }
 
-            // A Map, so a key such as "__proto__" is just an unknown path.
             const fields = new Map<string, ReviewTargetEditorField>();
             for (const field of WbPageEditorFields.from(target.page).list()) {
                 fields.set(field.path, field);
@@ -126,7 +112,6 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
         try {
             const result = await this.updatePage.execute(params.targetRevisionId, { properties });
             if (result.isFail()) {
-                // The page use case wraps CMS messages, so its text is never shown to the model.
                 this.logger.error(
                     {
                         err: PersistenceError.sourceOf(result.error),

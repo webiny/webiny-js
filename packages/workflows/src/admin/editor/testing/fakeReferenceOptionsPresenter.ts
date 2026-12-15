@@ -39,7 +39,6 @@ export const createReferenceOptionsVm = (
     };
 };
 
-// The lookups with a settable `vm` and mocked commands, for the step drawer's tests.
 export class FakeReferenceOptionsPresenter implements ReferenceOptionsPresenter.Interface {
     vm: IReferenceOptionsViewModel = createReferenceOptionsVm();
     members: UserOptionsState = createUserOptions();

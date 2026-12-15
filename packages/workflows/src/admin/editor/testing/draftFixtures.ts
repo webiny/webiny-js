@@ -16,7 +16,6 @@ export const SETTINGS_SCHEMA: JsonSchema = {
     required: ["url"]
 };
 
-// A People step: id `step-1`, team `team-1`, the review defaults, `e-mail` ticked.
 export const createReviewStep = (overrides: Partial<EditorStep> = {}): EditorStep => {
     return createEditorStep({ title: "Legal sign-off", ...overrides });
 };
@@ -32,7 +31,6 @@ export const createAutomationStep = (overrides: Partial<EditorStep> = {}): Edito
     });
 };
 
-// An AI step on the default model of `createAiModel` (`openai/gpt-4o`, "GPT-4o").
 export const createAiStep = (overrides: Partial<EditorStep> = {}): EditorStep => {
     return createEditorStep({
         id: "step-3",
@@ -48,7 +46,6 @@ export const createAiStep = (overrides: Partial<EditorStep> = {}): EditorStep =>
     });
 };
 
-// The three types as the server lists them; `ai` has a config schema, so the AI editor exists.
 export const createStepTypes = (): EditorStepType[] => {
     return [
         createEditorStepType({ type: "review", title: "Review", configSchema: { type: "object" } }),
@@ -61,7 +58,6 @@ export const createStepTypes = (): EditorStepType[] => {
     ];
 };
 
-// Covers every model and has the settings schema above.
 export const createWebhookAutomation = (
     overrides: Partial<AutomationDefinition> = {}
 ): AutomationDefinition => {

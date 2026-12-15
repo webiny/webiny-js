@@ -1,7 +1,6 @@
 import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
 import { ADMIN } from "./identities.js";
 
-/** A stand-in `wb.page` loader, so CMS tests can create a Website Builder review (R46). */
 class FakeWbPageTargetLoaderImpl implements ReviewTargetLoader.Interface {
     public canLoad(model: string): boolean {
         return model === "wb.page";

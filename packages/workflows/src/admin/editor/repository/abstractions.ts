@@ -23,12 +23,6 @@ type RepositoryError = IWorkflowEditorRepositoryErrors[keyof IWorkflowEditorRepo
 
 type RepositoryReturn<T> = Promise<Result<T, RepositoryError>>;
 
-/*
- * The editor's area repository (R343): it calls `WorkflowEditorGateway` and maps the DTOs to the
- * editor's domain types. No cache. A failure of the gateway is the failed `Result`, the gateway's error wrapped in a
- * `DomainError`: the API's code (a workflow error's, such as
- * `Workflows/Workflow/Validation`) and data are kept.
- */
 export interface IWorkflowEditorRepository {
     listModels(params: ListWorkflowModelsUseCase.Params): RepositoryReturn<WorkflowModelPage>;
     getWorkflow(params: GetWorkflowUseCase.Params): RepositoryReturn<EditorWorkflow>;

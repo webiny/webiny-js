@@ -11,7 +11,6 @@ class CountingApproveReviewStep implements ApproveReviewStepUseCase.Interface {
     }
 }
 
-/** Records every `ApproveReviewStepUseCase` call in `engineCalls` as "ApproveReviewStep". */
 export const countApproveReviewStepCalls = (container: Container): void => {
     container.registerDecorator(
         ApproveReviewStepUseCase.createDecorator({

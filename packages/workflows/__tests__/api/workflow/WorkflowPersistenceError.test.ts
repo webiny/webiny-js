@@ -4,10 +4,6 @@ import { ReviewPersistenceError } from "~/api/domain/review/errors.js";
 
 const RAW = "Table workflows-secret is not reachable.";
 
-/**
- * Every own field of the error, enumerable or not, except its server-only `source` and `stack`:
- * what a client could get. `JSON.stringify(error)` alone skips the non-enumerable `message`.
- */
 const clientFields = (error: Error): string => {
     const fields: Record<string, unknown> = {};
     for (const key of Object.getOwnPropertyNames(error)) {

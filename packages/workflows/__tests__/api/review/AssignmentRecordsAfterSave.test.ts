@@ -31,7 +31,6 @@ import type { ReviewStepReachedEvent } from "~/api/features/review/ReviewStepRea
 const RECORD_WRITE_FAILED =
     "Could not write an assignment record; the review was saved without it.";
 
-/** A skip, then the rule outcome: what a routing resolver hands back (R117). */
 const RULE_RECORDS: AssignmentDecision[] = [
     {
         kind: "skip",
@@ -172,7 +171,6 @@ describe("Assignment records after save (R117, R118)", () => {
 
         expectOk(await requestReview.execute(createRequestInput()));
 
-        // The CMS storage publishes its own entry events; only the workflow calls matter here.
         expect(callLog.filter(entry => !entry.startsWith("event:Cms/"))).toEqual([
             "record",
             "record",

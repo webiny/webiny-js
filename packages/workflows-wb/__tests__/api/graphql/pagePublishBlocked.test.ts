@@ -5,7 +5,7 @@ import { requestPageReview, storeWbWorkflow } from "~tests/api/__helpers/engine.
 import { WB_PUBLISHER_WITHOUT_FORCE_PUBLISH } from "~tests/api/__helpers/identities.js";
 import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
 
-const PUBLISH_PAGE = /* GraphQL */ `
+const PUBLISH_PAGE = `
     mutation PublishPage($id: ID!) {
         websiteBuilder {
             publishPage(id: $id) {
@@ -30,7 +30,6 @@ describe("publishPage on /graphql with a pages workflow (A26, R103)", () => {
         const page = await createPage(admin, { title: "Page A" });
         const unreviewed = await createPage(admin, { title: "Page B" });
         await requestPageReview(admin, page);
-        // A non-full-access identity: full access force publishes past an unapproved review.
         const user = asGraphQLUser({ permissions: WB_PUBLISHER_WITHOUT_FORCE_PUBLISH });
 
         const inReview = await user.run(PUBLISH_PAGE, { id: page.id });

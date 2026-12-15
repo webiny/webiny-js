@@ -1,10 +1,8 @@
 import { ReviewTargetFolderChain } from "~/api/features/review/ReviewTargetFolderChain/index.js";
 import { ARTICLE_MODEL } from "./fixtures.js";
 
-/** Folder id to its chain (the folder, then ancestors). Unknown folders are their own chain. */
 export const folderChains = new Map<string, string[]>();
 
-/** Every chain request, in order. Reset per test. */
 export const folderChainCalls: ReviewTargetFolderChain.Params[] = [];
 
 export interface FolderChainFaults {

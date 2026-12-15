@@ -439,7 +439,6 @@ describe("StepCard", () => {
         it("opens a step that had a warning when an error appears", () => {
             const warning: StepWarningLine = { text: "Legal has no members.", severity: "warning" };
             const view = renderCard(createProps({ step: { ...STEP, warnings: [warning] } }));
-            // The user collapses the item that opened with its warning.
             fireEvent.click(screen.getByText("Legal sign-off"));
             expect(screen.queryByText("Legal has no members.")).toBeNull();
 

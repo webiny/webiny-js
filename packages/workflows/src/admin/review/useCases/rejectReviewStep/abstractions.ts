@@ -26,10 +26,6 @@ export interface IRejectReviewStepErrors {
 
 type UseCaseError = IRejectReviewStepErrors[keyof IRejectReviewStepErrors];
 
-/*
- * Rejects a step with a comment. A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IRejectReviewStepUseCase {
     execute(params: RejectReviewStepUseCaseParams): Promise<Result<Review, UseCaseError>>;
 }

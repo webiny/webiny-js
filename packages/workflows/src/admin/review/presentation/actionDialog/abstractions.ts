@@ -6,9 +6,7 @@ import type { TargetReviewActionIcon } from "../targetReview/abstractions.js";
 export interface ReviewActionDialogInitParams {
     request: ReviewActionRequest;
     reviewsUrl: string | null;
-    // Content Reviews refreshes its list behind a conflicting action; the message says so (R220).
     listRefreshed?: boolean;
-    // Called once after a conflict, so the host can refresh what it shows.
     onConflict?: () => void;
     onDone: () => void;
     onClose: () => void;
@@ -16,11 +14,9 @@ export interface ReviewActionDialogInitParams {
 
 export interface ReviewActionConflictVm {
     title: string;
-    // Ends with the kept-comment sentence when a comment was typed.
     message: string;
 }
 
-// Render-ready (R234).
 export interface IReviewActionDialogViewModel {
     status: "loading" | "ready" | "failed";
     title: string;

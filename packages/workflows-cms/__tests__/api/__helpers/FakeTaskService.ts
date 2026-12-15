@@ -7,7 +7,6 @@ export interface TriggeredTask {
     definition: string;
     name: string | undefined;
     input: TaskService.TaskInput | undefined;
-    /** The identity in force when `trigger` was called (R149). */
     identityId: string;
     identityType: string;
 }
@@ -22,15 +21,11 @@ export type FakeTaskFault = "none" | "fail" | "throw";
 export interface FakeTaskFaults {
     trigger: FakeTaskFault;
     abort: FakeTaskFault;
-    /** The message of a failed or thrown `trigger`; the default when `null`. */
     triggerMessage: string | null;
 }
 
-/** Every `trigger` call, in order. Clear it with `resetFakeTasks()` in `beforeEach`. */
 export const triggeredTasks: TriggeredTask[] = [];
-/** Every `abort` call, in order. */
 export const abortedTasks: AbortedTask[] = [];
-/** Set `trigger` or `abort` to `"fail"` (failed Result) or `"throw"` for the next calls; the messages carry no trailing period because the engine's fail reasons append one. */
 export const fakeTaskFaults: FakeTaskFaults = {
     trigger: "none",
     abort: "none",
@@ -41,7 +36,6 @@ interface FakeTaskErrorParams {
     message: string;
 }
 
-/** `BaseError` has a protected constructor; the fake fails with this subclass. */
 class FakeTaskError extends BaseError {
     public override readonly code = "FakeTask/Error";
 
@@ -63,8 +57,6 @@ export const resetFakeTasks = (): void => {
 
 const NOW = "2026-10-09T10:00:00.000Z";
 
-// `TaskService.trigger` and `abort` are generic over the task input and output; the fake returns a
-// plain task, so the Results are cast with `as never` (a test helper, never production code).
 class FakeTaskServiceImpl implements TaskService.Interface {
     public constructor(private identityContext: IdentityContext.Interface) {}
 

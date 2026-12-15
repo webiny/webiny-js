@@ -40,7 +40,6 @@ interface MatchCase {
 const ALL_SCOPES: ReviewListScope[] = ["assignedToMe", "pool", "teamInReview", "myRequests", "all"];
 const ALL_STATES: ReviewListState[] = ["all", "inReview", "failed", "approved", "rejected"];
 
-/** A row that each scope keeps for the `reviewer` viewer (member of `REVIEW_TEAM_ID`). */
 const MATCHING: Record<ReviewListScope, Partial<ListedReviewParams>> = {
     assignedToMe: { stepState: "inReview", ownerId: reviewer.id },
     pool: { stepState: "awaiting" },
@@ -49,7 +48,6 @@ const MATCHING: Record<ReviewListScope, Partial<ListedReviewParams>> = {
     all: {}
 };
 
-/** isActive, model and titleContains apply to every scope. */
 const COMMON_CASES: MatchCase[] = ALL_SCOPES.flatMap(scope => [
     { name: "active", scope, review: MATCHING[scope], expected: true },
     {
@@ -170,7 +168,6 @@ const SCOPE_CASES: MatchCase[] = [
 interface StateCase {
     name: string;
     review: Partial<ListedReviewParams>;
-    /** The states that keep the review. */
     states: ReviewListState[];
 }
 
@@ -229,7 +226,6 @@ interface InvolvedCase {
     expected: boolean;
 }
 
-/** `all` for a viewer without `reassign` (B7): only the reviews that involve the viewer. */
 const INVOLVED_CASES: InvolvedCase[] = [
     {
         name: "requested by the viewer",
@@ -274,7 +270,6 @@ const INVOLVED_CASES: InvolvedCase[] = [
     }
 ];
 
-/** `assignedToMe` keeps a finished review for every user who owned one of its steps (B9). */
 const OWNED_STEP_CASES: MatchCase[] = [
     {
         name: "approved, the viewer owned the first step only",
@@ -418,7 +413,6 @@ describe("review lists with a step failed through Review.fail (D112)", () => {
 
         expect(matches(review, "all", "user-viewer")).toBe(false);
         expect(matches(review, "all", "user-viewer", "inReview")).toBe(true);
-        // The automation actor owns it: nobody's assigned-to-me list shows it (A54).
         expect(matches(review, "assignedToMe", requester.id, "all")).toBe(false);
     });
 });

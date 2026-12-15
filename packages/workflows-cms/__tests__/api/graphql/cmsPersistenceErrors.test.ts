@@ -3,10 +3,9 @@ import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
 import { failListWorkflows } from "~tests/api/__helpers/FailingListWorkflows.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 
-/** The raw text `failListWorkflows` fails with. */
 const RAW = "Storage is down.";
 
-const LIST_WORKFLOWS = /* GraphQL */ `
+const LIST_WORKFLOWS = `
     query ListWorkflows {
         cms {
             listCmsEntryWorkflows {
@@ -43,7 +42,6 @@ describe("CMS workflows GraphQL storage failures", () => {
             data: { cause: {} }
         });
         expect(JSON.stringify(body)).not.toContain(RAW);
-        // Pino serialises an Error with its message and stack only under the `err` key.
         const logged = loggedErrors.find(entry => entry.fields.err instanceof Error);
         const cause = logged?.fields.err as Error | undefined;
         expect(cause?.message).toBe(RAW);

@@ -5,11 +5,6 @@ import {
     type IStoreValue
 } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
 
-/**
- * Stands in for the background-task implementation (not registered in this package's harness), so
- * tests see whether `fullyDeleteModel` reached it. Register with
- * `container.registerInstance(DeleteModelOperations, operations)`; decorators still apply.
- */
 export class RecordingDeleteModelOperations implements DeleteModelOperations.Interface {
     public readonly fullyDeleted: string[] = [];
 

@@ -1,6 +1,5 @@
 import type { ExclusionRowVm } from "~/admin/settings/presentation/exclusionsPage/abstractions.js";
 
-// An active row of a found user with a reason and an end date in Zagreb; `overrides` win.
 export const createExclusionRowVm = (overrides: Partial<ExclusionRowVm> = {}): ExclusionRowVm => {
     return {
         userId: "user-1",

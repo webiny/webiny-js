@@ -22,7 +22,6 @@ class AuthorizedGetReviewStepRunUseCaseImpl implements UseCase.Interface {
             return Result.fail(authorized.error);
         }
 
-        // Operators only (R258): the requester is not exempt.
         const { viewer } = authorized.value;
         if (!ReviewViewerPolicy.for(viewer).canViewStepRun()) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: ACTION }));

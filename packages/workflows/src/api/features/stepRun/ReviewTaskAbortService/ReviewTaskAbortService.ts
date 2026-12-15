@@ -23,8 +23,6 @@ class ReviewTaskAbortServiceImpl implements Abstraction.Interface {
                     (result.error instanceof TaskAbortError ||
                         result.error instanceof TaskNotFoundError)
                 ) {
-                    // The task is no longer pending or running, or it already cleaned itself up
-                    // (R179): nothing left to abort.
                     this.logger.info({ taskId }, "The step run task had already ended.");
                 } else if (result.isFail()) {
                     this.logger.error(

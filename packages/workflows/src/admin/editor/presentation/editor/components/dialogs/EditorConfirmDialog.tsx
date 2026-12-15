@@ -12,16 +12,9 @@ export interface EditorDialogProps {
 }
 
 export interface EditorConfirmDialogProps extends EditorDialogProps {
-    // Content between the body and the note (the blocked dialog's review list).
     children?: React.ReactNode;
 }
 
-/*
- * The shell of every editor dialog: title, body, optional content and note from the view model, a
- * tertiary Cancel button and an optional primary button. The dialog is open while it is mounted;
- * the presenter owns its state. It has no close button; a dismissible dialog cancels on Escape and
- * overlay; nothing closes while busy.
- */
 export const EditorConfirmDialog = (props: EditorConfirmDialogProps) => {
     const { dialog, onConfirm, onCancel, children } = props;
 

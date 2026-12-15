@@ -29,7 +29,6 @@ const expectFixedFailure = (
     expect(
         JSON.stringify({ message: result.error.message, data: result.error.data })
     ).not.toContain(rawText);
-    // The cause travels on the error and the resolver logs it once; the use case logs nothing.
     expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(rawText);
     expect(loggedErrors).toEqual([]);
 };
@@ -38,7 +37,6 @@ beforeEach(() => {
     loggedErrors.length = 0;
 });
 
-/** Turns the `aiPowerups` flag on; every other flag answers as before. */
 class AiPowerupsEnabledFeatureFlags implements FeatureFlags.Interface {
     constructor(private decoratee: FeatureFlags.Interface) {}
 
@@ -54,7 +52,6 @@ const throwing = async (): Promise<never> => {
     throw new Error("Permissions are down.");
 };
 
-/** Throws when `aiPowerups` is read; every other flag answers as before. */
 class ThrowsOnAiPowerupsFeatureFlags implements FeatureFlags.Interface {
     constructor(private decoratee: FeatureFlags.Interface) {}
 
@@ -72,7 +69,6 @@ class ThrowsOnAiPowerupsFeatureFlags implements FeatureFlags.Interface {
 }
 
 interface StepTypesContextParams extends CmsTestHandlerParams {
-    /** The teams switch; on unless a test says otherwise. */
     teams?: TeamsFlagValue;
 }
 
@@ -285,8 +281,6 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
         const { listStepTypes } = await createStepTypesContext({
             setup: container => {
                 container.register(ai.implementation);
-                // The `aiPowerups` flag is not read when an `ai` type is registered; the review
-                // row still reads the teams flag.
                 container.registerDecorator(
                     FeatureFlags.createDecorator({
                         decorator: ThrowsOnAiPowerupsFeatureFlags,

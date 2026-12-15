@@ -18,7 +18,6 @@ export interface ExclusionDialogSetup {
     toasts: FakeWorkflowEditorToasts;
 }
 
-// An Add / Edit dialog presenter over one fake per injected use case (R355).
 export const createExclusionDialogSetup = (): ExclusionDialogSetup => {
     const updateWorkflowSettings = createFakeUpdateWorkflowSettingsUseCase();
     const listWorkflowUsers = createFakeListWorkflowUsersUseCase();

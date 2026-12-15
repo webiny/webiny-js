@@ -36,11 +36,6 @@ const move = (context: CmsContext, page: WbPage, folderId: string) => {
     return context.container.resolve(MovePageUseCase).execute({ id: page.id, folderId });
 };
 
-/**
- * Publishes the after-update event of an update that moved the page to `folderId`. `UpdatePage`
- * hands `location` to the CMS update, which applies only `wbyAco_location`, so a page update does
- * not relocate the page today; the handler is driven with the event it would receive.
- */
 const publishFolderUpdate = (context: CmsContext, page: WbPage, folderId: string) => {
     return context.container.resolve(EventPublisher).publish(
         new PageAfterUpdateEvent({
@@ -63,10 +58,6 @@ const listIds = async (context: CmsContext, input: ListWebsiteBuilderPageReviews
     return page.items.map(item => item.review.id);
 };
 
-/**
- * The admin stores the pages workflow and creates three page folders (moves need real ones);
- * "Page A" in the first folder has a review: approved unless `cancelled`.
- */
 const createScenario = async (legacyPlugins: unknown[] = [], cancelled = false) => {
     const admin = await createUserContext({ legacyPlugins: [registerAco, ...legacyPlugins] });
     await storeWbWorkflow(admin);

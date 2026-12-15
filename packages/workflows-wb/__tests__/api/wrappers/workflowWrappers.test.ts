@@ -46,7 +46,6 @@ const createEditorContext = () => {
     return createUserContext({ identity: EDITOR, permissions: [WORKFLOWS_EDITOR, ...WB_READER] });
 };
 
-/** As `createEditorContext`, recording every published event (R80). */
 const createRecordingEditorContext = () => {
     recordedEvents.length = 0;
     return createUserContext({
@@ -64,7 +63,6 @@ const createReaderContext = () => {
     return createUserContext({ identity: READER, permissions: WB_READER });
 };
 
-/** A context that counts the engine's workflow calls; setup contexts do not. */
 const createCountingContext = (params: UserContextParams) => {
     return createUserContext({
         ...params,
@@ -90,7 +88,6 @@ const get = (context: CmsContext, id: string) => {
     return context.container.resolve(GetWebsiteBuilderPageWorkflowUseCase).execute({ id });
 };
 
-/** A Headless CMS workflow stored through the engine (no wrapper). */
 const storeCmsWorkflow = async (context: CmsContext) => {
     return expectOk(
         await context.container.resolve(StoreWorkflowUseCase).execute({
@@ -330,7 +327,6 @@ describe("WB workflow wrappers", () => {
     it("lists at most five readable blocking reviews and keeps the exact count (D115)", async () => {
         const admin = await createUserContext();
         await storeWbWorkflow(admin);
-        // Locked and readable pages interleaved, so the result does not depend on list order.
         const lockedRevisionIds: string[] = [];
         for (let i = 1; i <= 6; i++) {
             const locked = await createPage(admin, {
@@ -379,7 +375,6 @@ describe("WB workflow wrappers", () => {
         expect(data.count).toBe(55);
         expect(data.reviews).toEqual([]);
         expect(targetReads).toHaveLength(50);
-        // One batch read for the 50 checked pages, not one read per review (Q79).
         expect(targetBatchReads).toHaveLength(1);
     }, 120_000);
 
@@ -402,7 +397,6 @@ describe("WB workflow wrappers", () => {
         const data = blocked.error.data as WorkflowHasActiveReviewsErrorData;
         expect(blocked.error.code).toBe("Workflows/Workflow/HasActiveReviews");
         expect(data.count).toBe(2);
-        // One read for both pages, so one throwing page fails the read of both (fail closed).
         expect(data.reviews).toEqual([]);
         expect(targetBatchReads).toHaveLength(1);
         expect([...targetBatchReads[0]].sort()).toEqual([broken.id, open.id].sort());

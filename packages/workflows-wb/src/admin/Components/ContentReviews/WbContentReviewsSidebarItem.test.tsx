@@ -57,7 +57,6 @@ const rowProvider = vi.hoisted(() => {
     return { getBinding: () => null };
 });
 
-// The props the overlay gave the shared list view.
 const viewProps = vi.hoisted((): ViewPropsStub => {
     return { current: null };
 });

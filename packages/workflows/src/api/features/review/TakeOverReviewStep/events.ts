@@ -4,9 +4,6 @@ import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/ind
 import type { ReviewStepTakenOverFact } from "~/api/domain/review/facts.js";
 import type { ReviewEventPayload } from "../shared/events.js";
 
-/**
- * ReviewStepTakenOverEvent - published after the review is saved.
- */
 export class ReviewStepTakenOverEvent extends DomainEvent<
     ReviewEventPayload<ReviewStepTakenOverFact>
 > {

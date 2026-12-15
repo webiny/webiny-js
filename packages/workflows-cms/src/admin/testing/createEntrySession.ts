@@ -12,7 +12,6 @@ export interface EntrySession {
     setVm(overrides: Partial<TargetReviewPresenter.ViewModel>): void;
 }
 
-// A session over a fake presenter whose view model a test sets (R355: no use cases travel in it).
 export function createEntrySession(
     initial: Partial<TargetReviewPresenter.ViewModel> = {}
 ): EntrySession {

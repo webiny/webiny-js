@@ -19,11 +19,6 @@ export interface TestUser {
     teams: string[];
 }
 
-/**
- * The stored admin users routing sees (R111), as in the CMS package. REQUESTER is a member of the
- * review team here so "minus the requester" is exercised; the reviewers' own team lookup
- * (`FakeListUserTeams` in `userContext.ts`) is unchanged.
- */
 export const TEST_USERS: TestUser[] = [
     { identity: REQUESTER, teams: [REVIEW_TEAM] },
     { identity: REVIEWER, teams: [REVIEW_TEAM] },
@@ -45,7 +40,6 @@ const toAdminUser = (user: TestUser): AdminUser => {
     };
 };
 
-/** `ListUsersUseCase` over a fixed directory, honouring `id_in` and `teams_in` like the storage. */
 export class FakeListUsers implements ListUsersUseCase.Interface {
     public constructor(private users: TestUser[]) {}
 
@@ -63,10 +57,6 @@ export class FakeListUsers implements ListUsersUseCase.Interface {
     }
 }
 
-/**
- * The directory for routing (`legacyPlugins`): `ListUsersUseCase`, whose users the candidate
- * checks evaluate (R68). Give the users their page permissions with `permissionsByIdentity`.
- */
 export const registerTestUsers = (container: Container) => {
     container.registerInstance(ListUsersUseCase, new FakeListUsers(TEST_USERS));
 };

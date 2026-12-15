@@ -1,9 +1,5 @@
 import { createModelGroupPlugin, createModelPlugin } from "@webiny/api-headless-cms";
 
-/**
- * A public CMS model next to the pages, so WB tests can store a Headless CMS workflow and prove the
- * WB wrappers never touch it (R46).
- */
 export const ARTICLE_NAMESPACE = "cms.article";
 
 const group = {

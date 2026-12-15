@@ -74,7 +74,6 @@ describe("ReviewNotificationsFeature registration (R182, R199, R253)", () => {
         expect(container.resolveAll(ReviewChangeNotifierService)).toHaveLength(1);
         expect(container.resolveAll(NotificationRecipientService)).toHaveLength(1);
         expect(container.resolveAll(ReviewTargetLinkService)).toHaveLength(1);
-        // The CMS and Website Builder adapters register the ports in their own packages.
         expect(container.resolveAll(ReviewTargetLink)).toHaveLength(0);
     });
 

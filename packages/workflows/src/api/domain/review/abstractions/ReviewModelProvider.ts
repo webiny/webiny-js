@@ -5,7 +5,6 @@ export interface IReviewModelProvider {
     get(): Promise<CmsModel>;
 }
 
-/** Provides the tenant's `wbyWorkflowReview` model on demand. */
 export const ReviewModelProvider = createAbstraction<IReviewModelProvider>("ReviewModelProvider");
 
 export namespace ReviewModelProvider {

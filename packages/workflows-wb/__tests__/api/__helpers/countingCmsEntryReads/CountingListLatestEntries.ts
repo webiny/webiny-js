@@ -19,7 +19,6 @@ class CountingListLatestEntries implements ListLatestEntriesUseCase.Interface {
     }
 }
 
-/** Counts every `ListLatestEntriesUseCase` call into `cmsEntryReads`. */
 export const countListLatestEntriesReads = (container: Container): void => {
     container.registerDecorator(
         ListLatestEntriesUseCase.createDecorator({

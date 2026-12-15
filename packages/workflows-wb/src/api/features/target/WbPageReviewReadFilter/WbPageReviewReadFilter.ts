@@ -37,7 +37,6 @@ class WbPageReviewReadFilterImpl implements Abstraction.Interface {
             return Result.fail(new ReviewPersistenceError(error));
         }
 
-        // Folder rules only when pages have active reviews: otherwise no row can match.
         const reviewedModels = await this.listReviewedModels.execute();
         if (reviewedModels.isFail()) {
             return Result.fail(reviewedModels.error);

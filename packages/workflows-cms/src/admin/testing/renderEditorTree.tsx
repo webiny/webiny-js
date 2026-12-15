@@ -51,16 +51,6 @@ function createFakeRevisionsPresenter(): RevisionsListPresenter.Interface {
     };
 }
 
-/*
- * The config components (and the form decorators) are rendered next to the editor config, as the
- * app does it: `ContentEntryEditorWithConfig` renders its children only once the registered
- * properties are collected, so config components cannot live inside it. One width property is
- * always registered, so the gate opens even when a component under test registers nothing.
- *
- * Renders what the editor renders: the header buttons through `Buttons` (so `useButtons()` works),
- * and every registered action's element for the options menu. The names list shows what is
- * registered, whatever it renders.
- */
 const ActionsProbe = () => {
     const { buttonActions, menuItemActions } = useContentEntryEditorConfig();
     const buttonNames = buttonActions.map(action => action.name).join(",");

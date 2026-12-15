@@ -24,11 +24,6 @@ const readApp = (namespace: string): WorkflowAppKind => {
     });
 };
 
-/*
- * A fake of the routing review gateway (R355) for the repository and use-case tests: `getApp`
- * answers `wb` for `wb.page` and `cms` for a `cms.*` namespace, and throws the routing gateway's
- * message for any other; every operation is a bare `vi.fn()` that the test answers.
- */
 export const createFakeReviewGateway = (): FakeReviewGateway => {
     return {
         getApp: vi.fn(readApp),

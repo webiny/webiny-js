@@ -27,7 +27,6 @@ export interface IApproveReviewStepUseCase {
     execute(input: ReviewDecisionInput): Promise<Result<ReviewData, UseCaseError>>;
 }
 
-/** The owner approves the current step; the next step is reached, or the review is approved. */
 export const ApproveReviewStepUseCase = createAbstraction<IApproveReviewStepUseCase>(
     "ApproveReviewStepUseCase"
 );

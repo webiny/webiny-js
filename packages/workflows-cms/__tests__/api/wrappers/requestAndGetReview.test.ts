@@ -20,7 +20,6 @@ import {
 import { RequestCmsEntryReviewUseCase } from "~/api/features/wrappers/RequestCmsEntryReview/index.js";
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
-/** Admin stores the workflow and creates an entry in the root and one in "folder-locked". */
 const createScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));
@@ -32,10 +31,6 @@ const createScenario = async () => {
     return { admin, entry, lockedEntry };
 };
 
-/**
- * A context that counts the engine's calls and can throw on target reads and access checks; setup
- * contexts do not.
- */
 const createCountingContext = (params: UserContextParams) => {
     return createUserContext({
         ...params,

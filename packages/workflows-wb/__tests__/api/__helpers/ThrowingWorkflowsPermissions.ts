@@ -6,7 +6,6 @@ const fail = (): never => {
     throw new Error("Loading the identity's permissions failed.");
 };
 
-/** Every `workflows` permission check throws, as a failed permission load does. */
 class ThrowingWorkflowsPermissionsImpl implements WorkflowsPermissions.Interface {
     public async isFullAccess(): Promise<boolean> {
         return fail();
@@ -29,7 +28,6 @@ class ThrowingWorkflowsPermissionsImpl implements WorkflowsPermissions.Interface
     }
 }
 
-/** The `workflows` permission checks throw (`legacyPlugins`). */
 export const throwOnWorkflowsPermissions = (container: Container) => {
     container.registerInstance(WorkflowsPermissions, new ThrowingWorkflowsPermissionsImpl());
 };

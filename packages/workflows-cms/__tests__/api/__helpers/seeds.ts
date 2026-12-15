@@ -12,10 +12,6 @@ export const SKIP_RECORD_REASON = "The requester cannot review their own content
 
 export type FailedStepType = "ai" | "automation";
 
-/**
- * Seeds a failed AI (default) or automation step directly in storage, for tests that need a
- * review already in `failed`, such as the restart tests.
- */
 export const seedFailedStep = async (
     context: CmsContext,
     review: ReviewData,
@@ -34,11 +30,6 @@ export const seedFailedStep = async (
 
 export const FAILED_REASON = "The automation failed.";
 
-/**
- * Stores the review with its only step failed as an automation step that ran once as `task-old`,
- * straight through the repository: what a failed run leaves behind (R140, R146). Restarting it
- * re-reaches the registered test automation as the requester.
- */
 export const seedFailedAutomationStep = async (
     context: CmsContext,
     review: ReviewData,
@@ -68,11 +59,6 @@ export const seedFailedAutomationStep = async (
     return expectOk(await context.container.resolve(ReviewRepository).update(failed));
 };
 
-/**
- * Replaces the log of the only step with two known records: an outcome (the pool) and, a minute
- * later, a skip of the requester. Newest first, the skip comes first. The record the request
- * wrote when the step was reached (R117) is removed first.
- */
 export const seedAssignmentRecords = async (
     context: CmsContext,
     review: ReviewData
@@ -118,11 +104,6 @@ export interface SeededReviewTarget {
     targetRevisionId: string;
 }
 
-/**
- * Stores a copy of the review under another id, namespace and target, straight through the
- * repository. Reaches a state the engine refuses to create: a review on a model a workflow
- * cannot be bound to.
- */
 export const seedReviewOnTarget = async (
     context: CmsContext,
     review: ReviewData,

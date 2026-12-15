@@ -14,10 +14,8 @@ import {
 
 export const AUTOMATION_STEP_ID = "automation";
 
-/** The owner of an automation step: the requester's id, type `automation` (R141). */
 export const automationActor = ReviewActor.automationFor(requester);
 
-/** An automation step ("automation") followed by the review step "editorial". */
 export const createAutomationWorkflow = (): Workflow => {
     return createWorkflow({
         steps: [
@@ -27,7 +25,6 @@ export const createAutomationWorkflow = (): Workflow => {
     });
 };
 
-/** Requested, nothing reached: the automation step is `pending`. The `requested` fact stays. */
 export const createPendingAutomationReview = (): Review => {
     return expectOk(
         Review.request({
@@ -45,7 +42,6 @@ export const createPendingAutomationReview = (): Review => {
     );
 };
 
-/** The automation step reached with `taskId` and `inReview`. Facts are cleared. */
 export const createRunningAutomationReview = (taskId: string | null = "task-1"): Review => {
     const review = createPendingAutomationReview();
     expectOk(review.reachRun({ actor: requester, owner: automationActor, taskId, now: NOW }));
@@ -53,7 +49,6 @@ export const createRunningAutomationReview = (taskId: string | null = "task-1"):
     return review;
 };
 
-/** The running automation step failed at `now`. Facts are cleared. */
 export const createFailedAutomationReview = (
     reason = "The automation failed: boom.",
     now = "2026-10-09T11:00:00.000Z"

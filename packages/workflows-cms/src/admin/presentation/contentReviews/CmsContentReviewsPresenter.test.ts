@@ -57,7 +57,6 @@ const setup = (execute: () => Promise<ListedModel[]>, params: SetupParams = {}) 
     const notifications = { notify: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn() };
     const container = new Container();
     container.registerInstance(ListModelsUseCase, {
-        // The fake answers like the list's source; this turns it into the use case's `Result`.
         execute: async () => {
             try {
                 return Result.ok(await execute());

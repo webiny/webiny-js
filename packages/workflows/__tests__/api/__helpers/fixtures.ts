@@ -17,7 +17,6 @@ export const REVIEW_TEAM_ID = "team-reviewers";
 export const OTHER_TEAM_ID = "team-other";
 export const ARTICLE_MODEL = "cms.article";
 
-/** Returns the value of an ok result; throws the error otherwise, so setup fails at its cause. */
 export const expectOk = <TValue, TError>(result: Result<TValue, TError>): TValue => {
     if (result.isFail()) {
         throw result.error;
@@ -93,7 +92,6 @@ export const otherReviewer: Actor = {
     displayName: "Olga Reviewer"
 };
 
-/** The workflow editor who stores and deletes workflows (R58). */
 export const editor: Actor = {
     type: "user",
     id: "user-editor",
@@ -101,7 +99,6 @@ export const editor: Actor = {
     identityType: "admin"
 };
 
-/** AI owners carry the requester's id (D58) and are named by the step title (D107). */
 export const aiActor: Actor = {
     type: "ai",
     id: "user-requester",
@@ -116,7 +113,6 @@ export const targetContext: TargetContext = {
     author: { id: "user-requester", displayName: "Rita Requester" }
 };
 
-/** The outcome record of a step that went to the pool without a reason. */
 export const poolOutcomeRecord = (): AssignmentDecision => {
     return { kind: "outcome", userId: null, source: "pool", ruleId: null, by: null, reason: null };
 };
@@ -135,11 +131,9 @@ export interface RequestedReviewParams {
     targetRevisionId?: string;
     picks?: ReviewPick[];
     workflow?: Workflow;
-    /** Defaults to the `requester` fixture. */
     requester?: Actor;
 }
 
-/** A review whose first step was reached into the pool. Facts are left in place. */
 export const createRequestedReview = (params: RequestedReviewParams = {}): Review => {
     const targetRevisionId = params.targetRevisionId ?? "article-1#0001";
     const review = expectOk(
@@ -166,7 +160,6 @@ export const createRequestedReview = (params: RequestedReviewParams = {}): Revie
     return review;
 };
 
-/** A review whose first step ("legal") was started by `reviewer`. Facts are cleared. */
 export const createStartedReview = (params: RequestedReviewParams = {}): Review => {
     const review = createRequestedReview(params);
     expectOk(
@@ -181,14 +174,12 @@ export const createStartedReview = (params: RequestedReviewParams = {}): Review 
     return review;
 };
 
-/** What the save path persists: prepared for save, facts discarded. */
 export const toSaveData = (review: Review): ReviewData => {
     review.prepareForSave();
     review.pullFacts();
     return review.toData();
 };
 
-/** One AI finding; override any field. */
 export const createAiIssue = (overrides: Partial<AiIssue> = {}): AiIssue => {
     return {
         fieldPath: "seo.title",
@@ -199,7 +190,6 @@ export const createAiIssue = (overrides: Partial<AiIssue> = {}): AiIssue => {
     };
 };
 
-/** A fact no notification handler handles: an override. */
 export const createUnhandledFact = (): ReviewFact => {
     return {
         type: "overridden",

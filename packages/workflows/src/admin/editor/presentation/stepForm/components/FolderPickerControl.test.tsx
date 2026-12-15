@@ -47,7 +47,6 @@ const createProps = (
     };
 };
 
-// Renders the control over a fake reference presenter that lists the two folders, adjusted by `vm`.
 const renderControl = (
     props: Partial<FolderPickerControlProps> = {},
     vm: Partial<IReferenceOptionsViewModel> = {}

@@ -11,7 +11,6 @@ class GetBoundWorkflowUseCaseImpl implements UseCaseAbstraction.Interface {
         if (result.isFail()) {
             return Result.fail(result.error);
         }
-        // The workflow that binds the namespace (R351).
         const workflow = result.value.find(item => item.namespaces.includes(params.namespace));
         if (!workflow) {
             return Result.fail(new ReviewWorkflowNotFoundError({ model: params.namespace }));

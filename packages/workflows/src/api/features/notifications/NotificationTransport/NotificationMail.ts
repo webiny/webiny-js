@@ -1,13 +1,11 @@
 import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
 import type { NotificationTransport } from "./abstractions.js";
 
-/** The two bodies of a notification e-mail. */
 export interface NotificationMailBodies {
     text: string;
     html: string;
 }
 
-/** One row of the details table: a fixed label and a one-line value. */
 interface NotificationMailRow {
     label: string;
     value: string;
@@ -16,7 +14,6 @@ interface NotificationMailRow {
 export class NotificationMail {
     private static readonly GREETING = "Hi,";
 
-    // Plain inline CSS: e-mail clients ignore style sheets. Neutral greys only.
     private static readonly TEXT_COLOR = "#333333";
     private static readonly MUTED_COLOR = "#6b6b6b";
     private static readonly BOX_COLOR = "#f5f5f5";
@@ -31,9 +28,6 @@ export class NotificationMail {
     private static readonly BUTTON_STYLE = `${NotificationMail.FONT_FAMILY}display:inline-block;padding:10px 16px;border-radius:4px;background:#333333;color:#ffffff;font-size:14px;line-height:1.5;text-decoration:none;`;
     private static readonly FOOTER_STYLE = `${NotificationMail.FONT_FAMILY}margin:0;color:${NotificationMail.MUTED_COLOR};font-size:14px;line-height:1.5;`;
 
-    // The text and HTML bodies of a notification e-mail: a greeting, the message, the details
-    // table, the link as a button and the footer. Every value in the HTML is escaped; the text
-    // part mirrors the HTML as lines. Parts the message does not carry are left out.
     static render(message: NotificationTransport.Message): NotificationMailBodies {
         const rows = message.details ? NotificationMail.rowsOf(message.details) : [];
         const footer = message.footer?.trim() ?? "";
@@ -79,8 +73,6 @@ export class NotificationMail {
         return { text: textParts.join("\n\n"), html };
     }
 
-    // Escapes the five characters that matter in HTML text and attribute values. The ampersand goes
-    // first so the other replacements are not escaped twice.
     static escapeHtml(value: string): string {
         return value
             .replace(/&/g, "&amp;")

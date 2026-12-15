@@ -5,11 +5,6 @@ import { ReactComponent as PagesIcon } from "@webiny/icons/web.svg";
 import { WbReviewContentAdapter } from "~/admin/features/gateway/WbReviewContentAdapter/abstractions.js";
 import { WbWorkflowEditorAppAdapter as AdapterAbstraction } from "./abstractions.js";
 
-/*
- * The Website Builder knowledge of the shared editor view (R280): one model, Pages, so there is no
- * list to load and one fixed icon. The folders are the page folders, type `wb:page`, whatever the
- * model id (R292).
- */
 class WbWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
     public readonly appKind = "wb";
     public readonly panelLabel = "Website Builder";
@@ -17,9 +12,7 @@ class WbWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
 
     constructor(public readonly contentAdapter: WbReviewContentAdapter.Interface) {}
 
-    async init(): Promise<void> {
-        // Pages need nothing loaded.
-    }
+    async init(): Promise<void> {}
 
     renderModelIcon(): React.ReactNode {
         return <Icon icon={<PagesIcon />} label="Pages" size="sm" color="neutral-light" />;

@@ -25,7 +25,6 @@ import {
 
 const TEAM = "team-candidates";
 
-/** Eight members of one team; the even ones read CMS content, member 0 is denied the folder. */
 const MEMBERS: TestUser[] = Array.from({ length: 8 }, (_, index) => {
     return {
         identity: { id: `member-${index}`, type: "admin", displayName: `Member ${index}` },
@@ -35,7 +34,6 @@ const MEMBERS: TestUser[] = Array.from({ length: 8 }, (_, index) => {
 
 const READABLE_IDS = ["member-2", "member-4", "member-6"];
 
-/** Three matching user-target rules: members 0 and 1 cannot read, member 2 can. */
 const USER_RULES_STEP: ReviewStepConfig = {
     teams: [TEAM],
     assignment: {
@@ -52,7 +50,6 @@ const ROUND_ROBIN_STEP: ReviewStepConfig = {
     assignment: { allowManualPick: false, strategy: "roundRobin", rules: [] }
 };
 
-/** Counts user reads: the candidates are the users routing listed, so none is read. */
 const userReads = { count: 0 };
 
 class CountingGetUser implements GetUserUseCase.Interface {
@@ -151,7 +148,6 @@ describe("CMS candidate read checks (Q79)", () => {
         });
 
         expect(evaluated.isOk()).toBe(true);
-        // Member 0 cannot read the folder and member 1 has no CMS permission (id order).
         expect(evaluated.value.owner?.id).toBe("member-2");
         expect(evaluated.value.skipped.map(skip => skip.userId)).toEqual(["member-0", "member-1"]);
         expect(cmsEntryReads.getRevisionById).toBe(1);

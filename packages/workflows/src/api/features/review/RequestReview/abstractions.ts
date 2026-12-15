@@ -13,13 +13,10 @@ import type {
 } from "~/api/domain/review/errors.js";
 
 export interface RequestReviewInput {
-    /** Namespace id of the target, e.g. "cms.article" (D15). */
     model: string;
     targetId: string;
     targetRevisionId: string;
-    /** Reviewer picks per step (D22). Only malformed picks are rejected here (spec 6). */
     picks?: ReviewPick[];
-    /** The requester, built by the app wrapper, which also checks write access (D77, D132). */
     actor: Actor;
 }
 
@@ -30,7 +27,6 @@ export interface IRequestReviewUseCaseErrors {
     validation: ReviewValidationError;
     invalidState: ReviewInvalidStateError;
     stepNotCurrent: ReviewStepNotCurrentError;
-    /** From the shared save path; a new review is always created, so it is not expected here. */
     notFound: ReviewNotFoundError;
     persistence: ReviewPersistenceError;
     targetSync: ReviewTargetSyncError;
@@ -42,7 +38,6 @@ export interface IRequestReviewUseCase {
     execute(input: RequestReviewInput): Promise<Result<ReviewData, UseCaseError>>;
 }
 
-/** Start a review of a target revision with the workflow bound to its model (spec 5.1). */
 export const RequestReviewUseCase =
     createAbstraction<IRequestReviewUseCase>("RequestReviewUseCase");
 

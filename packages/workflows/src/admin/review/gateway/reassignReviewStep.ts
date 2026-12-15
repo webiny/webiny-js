@@ -1,7 +1,7 @@
 import { ERROR_FIELDS } from "./reviewFields.js";
 import { REVIEW_FIELDS } from "./reviewFields.js";
 
-export const REASSIGN_REVIEW_STEP = /* GraphQL */ `
+export const REASSIGN_REVIEW_STEP = `
     mutation ReassignReviewStep($reviewId: ID!, $stepId: ID!, $userId: ID!) {
         workflows {
             reassignReviewStep(reviewId: $reviewId, stepId: $stepId, userId: $userId) {

@@ -9,7 +9,6 @@ export interface NoWorkflowStateProps {
     onCreate(): void;
 }
 
-// The open model has no workflow: the title and description come from the presenter (design README 3).
 export const NoWorkflowState = ({ title, description, onCreate }: NoWorkflowStateProps) => {
     return (
         <EmptyState

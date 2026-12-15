@@ -17,7 +17,6 @@ import { SaveWorkflowSettingsForEditorUseCase } from "~/api/features/config/Save
 const FUTURE = "2999-01-01T00:00:00.000Z";
 const PAST = "2000-01-01T00:00:00.000Z";
 
-/** `cms.*` is harmless: private models skip entry authorization, so only the workflows rule is tested. */
 const EDITOR: SecurityPermission[] = [{ name: "workflows", editor: true }, { name: "cms.*" }];
 const REASSIGNER: SecurityPermission[] = [{ name: "workflows", reassign: true }, { name: "cms.*" }];
 

@@ -5,7 +5,6 @@ import { ReviewDetailsPresenter } from "./ReviewDetailsPresenter.js";
 export const ReviewDetailsPresenterFeature = createFeature({
     name: "Workflows/ReviewDetailsPresenter",
     register(container) {
-        // Transient (R212): the editor drawer and the list drawer are independent instances.
         container.register(ReviewDetailsPresenter);
     },
     resolve(container) {

@@ -21,18 +21,12 @@ export class ExclusionList {
         showClearSearch: false
     };
 
-    // The rows of a tab, in the list's order (R322).
     static filter(list: WorkflowExclusion[], params: FilterExclusionsParams): WorkflowExclusion[] {
         const { tab, now } = params;
 
         return list.filter(exclusion => ExclusionList.matchesTab(exclusion, tab, now));
     }
 
-    /*
-     * The rows sorted by their name label (R322, Q66): case-insensitive, `sensitivity: "base"`; a user
-     * with no label in `labels` sorts by the raw id. `Deleted user` is a label like any other; equal
-     * labels sort by user id. A new list.
-     */
     static sort(
         list: WorkflowExclusion[],
         labels: ReadonlyMap<string, string>
@@ -54,7 +48,6 @@ export class ExclusionList {
         return sorted;
     }
 
-    // The rows whose user's display name contains the search, ignoring case; a blank search keeps every row.
     static search(
         list: WorkflowExclusion[],
         labels: Map<string, string>,
@@ -70,11 +63,6 @@ export class ExclusionList {
         });
     }
 
-    /*
-     * The list with `entry` in it (R318): it replaces the entry of the same user in place, else it is
-     * appended. Every other entry stays the same object in the same order; the given list is not
-     * changed.
-     */
     static upsert(list: WorkflowExclusion[], entry: WorkflowExclusion): WorkflowExclusion[] {
         const index = list.findIndex(exclusion => exclusion.userId === entry.userId);
         if (index === -1) {
@@ -85,16 +73,10 @@ export class ExclusionList {
         return next;
     }
 
-    // The list without the user's entry (R318); every other entry stays the same object in the same order.
     static remove(list: WorkflowExclusion[], userId: string): WorkflowExclusion[] {
         return list.filter(exclusion => exclusion.userId !== userId);
     }
 
-    /*
-     * The reason a save sends (R328, Q65): trimmed; `null` when nothing is left; cut to 500 characters
-     * after trimming. The input's `maxLength` already stops typing past 500; the cut covers pasted or
-     * loaded text.
-     */
     static normaliseReason(reason: string): string | null {
         const trimmed = reason.trim();
         if (trimmed === "") {
@@ -106,11 +88,6 @@ export class ExclusionList {
         return trimmed;
     }
 
-    /*
-     * The empty state of the table (R322, design DS:241, B27): a search that matches no one in a
-     * non-empty list, on any tab; an empty Expired tab; an empty Active or All tab (`Add exclusion`
-     * shows there).
-     */
     static emptyState(params: EmptyStateParams): ExclusionsEmptyVm {
         const { total, tab, search } = params;
 

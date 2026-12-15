@@ -9,7 +9,6 @@ export const ActiveReviewTrashFeature = createFeature({
     register(container) {
         container.register(ActiveReviewBlockCollector).inSingletonScope();
         container.register(ActiveReviewGuard).inSingletonScope();
-        // Transient (R212): every dialog gets its own presenter.
         container.register(ActiveReviewWarningPresenter);
     },
     resolve(container) {

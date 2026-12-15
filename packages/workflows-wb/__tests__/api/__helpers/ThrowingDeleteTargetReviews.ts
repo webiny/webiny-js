@@ -9,7 +9,6 @@ class ThrowingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interfac
     }
 }
 
-/** The review cleanup throws (`legacyPlugins`). */
 export const throwDeleteTargetReviews = (container: Container) => {
     container.registerDecorator(
         DeleteTargetReviewsUseCase.createDecorator({

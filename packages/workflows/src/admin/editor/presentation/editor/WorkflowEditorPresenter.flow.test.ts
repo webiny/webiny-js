@@ -310,7 +310,6 @@ describe("WorkflowEditorPresenter: move, update and delete a step", () => {
 
     it("applies a step edit and clears nothing else", async () => {
         const { presenter } = await withThreeSteps();
-        // A save refused by the client checks marks the untitled step `a`.
         presenter.updateStep("a", { title: "" });
         await presenter.save();
         const errorsOfA = presenter.getStepFieldErrors("a");

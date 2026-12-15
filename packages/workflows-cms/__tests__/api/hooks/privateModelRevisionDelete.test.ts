@@ -18,16 +18,10 @@ import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 const BLOCK_HANDLER = "BlockRevisionDeleteWhileInReviewImpl";
 const CLEANUP_HANDLER = "DeleteReviewsOnRevisionDeleteImpl";
 
-/** Only the workflow handlers: other packages' handlers are not under test here. */
 const pickByName = <THandler extends object>(handlers: THandler[], name: string): THandler[] => {
     return handlers.filter(handler => handler.constructor.name === name);
 };
 
-/**
- * Website Builder pages are entries of a private CMS model. The CMS revision hooks must ignore a
- * private model (A87), so deleting a page revision runs only the Website Builder hooks
- * (`BlockPageRevisionDeleteWhileInReview`, `DeleteReviewsOnPageRevisionDelete`).
- */
 describe("CMS revision hooks ignore the private model (A87, R52)", () => {
     beforeEach(() => {
         engineCalls.length = 0;

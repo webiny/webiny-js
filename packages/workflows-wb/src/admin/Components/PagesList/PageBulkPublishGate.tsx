@@ -12,11 +12,6 @@ export interface PageBulkPublishGateProps {
     element: React.ReactElement | undefined;
 }
 
-/*
- * Shows the bulk "Publish" disabled with the reason when the API would refuse a selected page
- * (the row rule of `PagePublishGate`), instead of running and failing. The base action is only
- * configured for users who may publish.
- */
 export const PageBulkPublishGate = createReactiveComponent((props: PageBulkPublishGateProps) => {
     const listPresenter = usePageListPresenter();
     const { presenter } = useFeature(BoundWorkflowFeature);

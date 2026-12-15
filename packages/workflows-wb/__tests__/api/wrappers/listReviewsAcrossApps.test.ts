@@ -25,10 +25,6 @@ import { cmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
 import { countCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
 import { resetCmsEntryReads } from "~tests/api/__helpers/CountingCmsEntryReads.js";
 
-/**
- * Admin stores the pages workflow; REQUESTER's reviews of a root page and of a page in
- * "folder-locked", both awaiting team-1.
- */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);
@@ -39,7 +35,6 @@ const createScenario = async () => {
     return { review, lockedReview };
 };
 
-/** A context as the identity that counts the engine calls, the page reads and the entry reads. */
 const asUser = (identity: IdentityData, permissions: SecurityPermission[]) => {
     return createUserContext({
         identity,
@@ -75,12 +70,10 @@ describe("review list across apps with the app read filters (D1, C1)", () => {
         const result = expectOk(await list(reviewer, { scope: "pool" }));
 
         expect(sortedIds(result.items)).toEqual([review.id, lockedReview.id].sort());
-        // One engine list; no page or entry is read (D1).
         expect(engineCalls).toEqual(["ListReviews"]);
         expect(targetReads).toEqual([]);
         expect(cmsEntryReads.getEntryById).toBe(0);
         expect(cmsEntryReads.getRevisionById).toBe(0);
-        // The review records' own batch confirm (Q78): reviews are stored as entries.
         expect(cmsEntryReads.getEntriesByIds).toBe(1);
     });
 

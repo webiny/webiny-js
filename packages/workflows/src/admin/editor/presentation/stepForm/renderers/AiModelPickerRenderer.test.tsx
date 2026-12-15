@@ -33,7 +33,6 @@ interface ModelPickerStubProps {
     onSearch(search: string): void;
 }
 
-// A stub of the Task 4 picker: it exposes the props the renderer passes and two buttons.
 vi.mock("~/admin/components/picker/WorkflowPicker.js", async () => {
     const react = await import("react");
     return {
@@ -92,7 +91,6 @@ const aiModels = (overrides: Partial<AiModelsSetup> = {}): AiModelsSetup => {
     };
 };
 
-// The list state comes from the options presenter, the picker's options from the drawer.
 const createKit = (setup: AiModelsSetup): StepFormKit => {
     const kit = new StepFormKit();
     let status: "loading" | "ready" | "failed" = "ready";

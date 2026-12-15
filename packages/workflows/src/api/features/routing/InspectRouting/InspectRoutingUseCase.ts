@@ -17,8 +17,6 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
     constructor(private routing: RoutingEvaluatorService.Interface) {}
 
     async execute(input: UseCase.Input): UseCase.Return {
-        // A rule without a target is named by its id, before the schema reports it by index. The
-        // editor tests incomplete rules too, so this is a message for Test routing (R288).
         const withoutTarget = ReviewStepConfigReader.ruleWithoutTarget(input.stepConfig);
         if (withoutTarget) {
             return Result.fail(
@@ -38,8 +36,6 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
                 )
             );
         }
-        // Save refuses a step without teams, rules sharing an id and a team target outside the
-        // step's teams (spec 4.1, 6); the inspector does too, before any lookup.
         const problem = ReviewStepConfigReader.problemIn(parsed.data);
         if (problem?.type === "noTeams") {
             return Result.fail(
@@ -67,9 +63,6 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
             );
         }
 
-        // An unsaved config has no stored workflow: no round-robin history, no pick. Read access
-        // is checked at folder level as the request identity (A47). Inspector mode
-        // explains every rule (R289).
         let evaluated: Result<RoutingEvaluation, RoutingDependencyError>;
         try {
             evaluated = await this.routing.evaluate({

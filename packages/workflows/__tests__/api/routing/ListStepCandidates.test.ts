@@ -41,7 +41,6 @@ const REQUEST_INPUT = {
     requesterId: requester.id
 };
 
-/** Anna can read; Bob is excluded with a reason; Cara's exclusion expired, but she cannot read. */
 const EXPECTED_ROWS = [
     {
         id: "user-anna",
@@ -159,7 +158,6 @@ describe("ListStepCandidatesUseCase (D97, D128, R120)", () => {
             await context.container.resolve(ListStepCandidatesUseCase).execute(REQUEST_INPUT)
         );
 
-        // Cara is in the step's two teams and Anna in one; the user's other teams are left out.
         expect(rows.map(row => [row.id, row.teamIds])).toEqual([
             ["user-anna", [REVIEW_TEAM_ID]],
             ["user-bob", [REVIEW_TEAM_ID]],

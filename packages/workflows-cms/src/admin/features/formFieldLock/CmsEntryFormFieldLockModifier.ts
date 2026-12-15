@@ -3,7 +3,6 @@ import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractio
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { CmsEntryFormFieldLock } from "./abstractions.js";
 
-// Hands every entry form the editor builds to the field lock.
 class CmsEntryFormFieldLockModifierImpl implements ContentEntryFormModelModifier.Interface {
     constructor(private fieldLock: CmsEntryFormFieldLock.Interface) {}
 

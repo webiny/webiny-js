@@ -8,6 +8,5 @@ export const WorkflowSettingsGateway = createAbstraction<IWorkflowSettingsGatewa
 
 export namespace WorkflowSettingsGateway {
     export type Interface = IWorkflowSettingsGateway;
-    // Thrown, never returned: the repository turns it into a failed `Result`.
     export type Error = GatewayError;
 }

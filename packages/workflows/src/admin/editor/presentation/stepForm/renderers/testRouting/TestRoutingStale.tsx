@@ -8,7 +8,6 @@ export interface TestRoutingStaleProps {
     onRetest(): void;
 }
 
-// A shown result no longer matches the configuration or the inputs (R300); it is never re-run by itself.
 export const TestRoutingStale = (props: TestRoutingStaleProps) => {
     return (
         <Alert

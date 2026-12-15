@@ -6,12 +6,6 @@ import { ModelIcon } from "~/admin/utils/ModelIcon.js";
 import { CmsFolderType } from "~/shared/CmsFolderType.js";
 import { CmsWorkflowEditorAppAdapter as AdapterAbstraction } from "./abstractions.js";
 
-/*
- * The CMS knowledge of the shared editor view (R280): the models list fills the admin
- * `ModelsCache` (the editor's own list carries no icons), the icon is drawn from `CmsModel.icon`.
- * `ListModelsUseCase` fills the cache once and serves it afterwards. The folder type of a model
- * is `cms:<modelId>` (R292).
- */
 class CmsWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
     public readonly appKind = "cms";
     public readonly panelLabel = "Content models";
@@ -24,8 +18,6 @@ class CmsWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
     ) {}
 
     async init(): Promise<void> {
-        // The icons are cosmetic; an editor without CMS model permissions must still get the
-        // editor, so a failed list is ignored.
         await this.listModels.execute();
     }
 

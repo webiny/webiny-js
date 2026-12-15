@@ -39,7 +39,6 @@ import {
     REASSIGN_STEP
 } from "~tests/api/__helpers/graphql.js";
 
-/** Page permissions of the users routing evaluates as candidates. */
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REQUESTER.id]: WB_WRITER,
     [REVIEWER.id]: WB_READER,
@@ -56,7 +55,6 @@ const REVISION_ID_ERROR = {
     data: null
 };
 
-/** An unsaved step config with one rule: pages under the folder (descendants) go to REVIEWER. */
 const folderRuleConfig = (folderId: string) => {
     return {
         teams: [REVIEW_TEAM],
@@ -86,7 +84,6 @@ const registerTeams = (container: Container) => {
     container.registerInstance(TeamFactory, new ReviewTeamFactory());
 };
 
-/** A `/graphql` user with the directory, real ACO folders and the engine call counter. */
 const graphQLUserFor = (identity: IdentityData | null, permissions: SecurityPermission[]) => {
     return asGraphQLUser({
         identity,
@@ -96,7 +93,6 @@ const graphQLUserFor = (identity: IdentityData | null, permissions: SecurityPerm
     });
 };
 
-/** Runs an operation and returns `data.websiteBuilder`; a GraphQL-level error fails the test. */
 const run = async (
     user: ReturnType<typeof asGraphQLUser>,
     query: string,
@@ -107,17 +103,11 @@ const run = async (
     return { ...body.data.websiteBuilder, ...body.data.workflows };
 };
 
-/**
- * Admin stores the pages workflow (pool of "team-1"), excludes OTHER_REVIEWER ("On holiday.")
- * and REQUESTER asks for a review of "Page A" (root). The step waits in the pool. "Quiet page"
- * has no review.
- */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],
         permissionsByIdentity: CANDIDATE_PERMISSIONS
     });
-    // The request picker lists only for a step that allows a pick (D22).
     await storeWbWorkflowWithAssignment(admin, {
         strategy: "none",
         allowManualPick: true,
@@ -134,7 +124,6 @@ const createScenario = async () => {
     return { admin, page, quietPage, review };
 };
 
-/** Real ACO folders: Campaigns > Spring (pages). */
 const createFolders = async () => {
     const admin = await createUserContext({ legacyPlugins: [registerAco] });
     const campaigns = await createWbFolder(admin, { title: "Campaigns", slug: "campaigns" });

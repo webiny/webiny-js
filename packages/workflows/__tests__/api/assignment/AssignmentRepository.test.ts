@@ -28,7 +28,6 @@ const record = (overrides: Partial<AssignmentRecordValues>): AssignmentRecordVal
     };
 };
 
-/** review-1/legal: pool at 10:00, take over at 11:00; review-2/editorial: pick at 12:00. */
 const createLog = async () => {
     const repository = await createRepository();
     const pool = expectOk(await repository.create(record({ reason: "No eligible candidates." })));

@@ -164,7 +164,6 @@ describe("AssignmentStrategyRenderer (R297, R305)", () => {
         expect(hint).toBeDefined();
 
         const toggle = screen.getByRole("switch");
-        // The hint sits under the label and above the switch (design order).
         expect(
             hint.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();

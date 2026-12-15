@@ -26,7 +26,6 @@ import { countCancelTargetReviewsCalls } from "./countingEngineCalls/CountingCan
 
 export { engineCalls } from "./countingEngineCalls/engineCalls.js";
 
-/** Records every workflow and review lookup the handlers make in `engineCalls` (`legacyPlugins`). */
 export const countEngineCalls = (container: Container) => {
     countGetWorkflowCalls(container);
     countStoreWorkflowCalls(container);

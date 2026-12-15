@@ -21,7 +21,6 @@ class FakeGetFolderRepository implements GetFolderRepository.Interface {
     }
 }
 
-/** Reads folders from `testFolders`, failing the ids in `failingFolderReads`. */
 export const registerFakeGetFolderRepository = (container: Container): void => {
     container.registerInstance(GetFolderRepository, new FakeGetFolderRepository());
 };

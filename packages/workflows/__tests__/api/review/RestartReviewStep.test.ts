@@ -35,7 +35,6 @@ import { RestartReviewStepUseCase } from "~/api/features/review/RestartReviewSte
 const LATER = "2026-10-09T11:00:00.000Z";
 const FAILURE = "The automation failed: boom.";
 
-/** The automation step failed at `LATER`; its first attempt ran as "task-old". */
 const createFailedReview = (): Review => {
     const review = createRunningAutomationReview("task-old");
     expectOk(review.fail({ stepId: AUTOMATION_STEP_ID, reason: FAILURE, now: LATER }));
@@ -44,9 +43,7 @@ const createFailedReview = (): Review => {
 
 interface SetupParams {
     seed?: ReviewData;
-    /** Register the test automation; without it the definition is missing. */
     defined?: boolean;
-    /** The review is saved but the target sync fails (R16). */
     failSync?: boolean;
 }
 

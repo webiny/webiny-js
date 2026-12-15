@@ -32,15 +32,10 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
     private action: TargetReviewOpenAction | null = null;
     private contentNotice: ReviewContentNoticeVm | null = null;
     private loadToken = 0;
-    // Bumped by `init` and `dispose`: a reload that settles after either must not set the notice.
     private generation = 0;
-    // A load is on the wire, including the publish and reload that finish it (R260).
     private inFlight = false;
-    // True while the presenter is inside its own `activity.notify` call (R260).
     private notifying = false;
-    // A signal arrived during a load: one more refresh runs when that load settles (R260).
     private refreshQueued = false;
-    // The stored review summary says the revision has none: the next load skips the lookup.
     private skipReviewLookup = false;
     private unsubscribe: (() => void) | null = null;
 
@@ -138,7 +133,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // Only the first load after `init` may skip the lookup; read and reset before any await.
         const skipReviewLookup = this.skipReviewLookup;
         this.skipReviewLookup = false;
 
@@ -166,7 +160,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
                     return;
                 }
                 if (reviewResult.isFail()) {
-                    // A revision with no review is "none", not a failure.
                     if (!reviewResult.error.is("Workflows/Review/TargetReviewNotFound")) {
                         this.applyFailure(reviewResult.error);
                         return;
@@ -194,15 +187,12 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
 
         try {
             await this.eventPublisher.publish(event);
-        } catch {
-            // A failing cache writer must not break the bar; the state above is already applied.
-        }
+        } catch {}
 
         const finished = TargetReviewStep.finishedAutomated(
             previous ? previous.review : null,
             current ? current.review : null
         );
-        // A dispose or a re-init during the publish await makes this reload stale: skip it.
         if (
             finished !== null &&
             params.contentReloader !== null &&
@@ -211,9 +201,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             let changed = false;
             try {
                 changed = await params.contentReloader.reload();
-            } catch {
-                // A failing reload shows no notice; the review state above is already applied.
-            }
+            } catch {}
             if (changed && generation === this.generation) {
                 const notice = TargetReviewStep.contentNotice(finished);
                 this.setContentNotice(notice);
@@ -241,7 +229,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.closeAction();
         await this.refresh();
 
-        // The review after the action; a cancel leaves none, so the one read before it stands in.
         let reviewId: string | null = null;
         if (this.review) {
             reviewId = this.review.review.id;
@@ -314,11 +301,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    /*
-     * A signal of this presenter's review or revision refreshes it once (R260). Its own signal is
-     * ignored (the own action refreshes itself), and a signal during a load queues one more refresh
-     * instead of starting a parallel one.
-     */
     private handleSignal(signal: ReviewActivity.Signal): void {
         const params = this.params;
         if (!params || this.notifying) {

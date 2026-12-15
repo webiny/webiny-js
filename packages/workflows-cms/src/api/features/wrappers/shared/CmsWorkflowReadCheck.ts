@@ -10,9 +10,6 @@ export interface CmsWorkflowReadCheckParams {
     accessControl: AccessControl.Interface;
 }
 
-// Security: a Headless CMS workflow is readable by workflow editors and by those who can read the
-// entries of at least one model it is bound to; readers who are not editors get the reader view (no
-// routing rules). Model access is evaluated once per model id.
 export class CmsWorkflowReadCheck {
     private canEdit: Promise<boolean> | undefined;
     private readonly modelAccess = new Map<string, Promise<boolean>>();

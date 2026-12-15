@@ -151,7 +151,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
         });
         const blocked = new Set(["e1", "e3"]);
         const deleted: string[] = [];
-        // Only the repository is a fake: the presenter, the bulk use case and both decorators are real.
         const deleteEntryRepository = {
             execute: vi.fn(async (params: DeleteParams) => {
                 if (blocked.has(params.id)) {
@@ -172,7 +171,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
         container.register(ActiveReviewBlockCollector).inSingletonScope();
         container.register(ActiveReviewGuard).inSingletonScope();
         registerTrashUseCaseFakes(container, useCases);
-        // The real guard reports the first-pass count through Notifications (Task 33).
         const notifications = createNotifications();
         container.registerInstance(
             Notifications,
@@ -213,7 +211,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
             "review-e3"
         ]);
         expect(useCases.cancelReviewsForDelete.execute).toHaveBeenCalledTimes(2);
-        // First run: all three entries, by entry id; the retry: only the two blocked ones, each once.
         expect(deleteEntryRepository.execute.mock.calls.map(call => call[0].id)).toEqual([
             "e1",
             "e2",
@@ -222,7 +219,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
             "e3"
         ]);
         expect(deleted).toEqual(["e2", "e1", "e3"]);
-        // The results dialog shows the retry, which moved both blocked entries to the trash.
         expect(presenter.vm.results).toMatchObject([
             { id: "e1", status: "success", message: "Entry successfully moved to trash." },
             { id: "e3", status: "success", message: "Entry successfully moved to trash." }

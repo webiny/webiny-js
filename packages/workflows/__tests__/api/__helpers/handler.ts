@@ -23,22 +23,11 @@ import { RecordingWebsocketsSend } from "./RecordingWebsocketsSend.js";
 import { FakeReviewTargetReadAccess } from "./FakeReviewTargetReadAccess.js";
 import { TestWorkflowModelParser } from "./TestWorkflowModelParser.js";
 
-/** The part of the request context the tests read. `getContext()` is otherwise `Record<string, any>`. */
 export interface WorkflowsTestContext {
     container: Container;
 }
 
-/**
- * Request context with `WorkflowsFeature` registered. `params.setup` runs after it, so tests can
- * register fakes and decorators on top of the workflows abstractions. The same handler also serves
- * GraphQL on `/graphql`: `invoke`, `createQuery`, `createMutation` and `introspect`.
- */
 export interface WorkflowsContextHandlerParams extends CmsTestHandlerParams {
-    /**
-     * `"inline"` (default) runs the review notifications task inside the saving call, so a test
-     * sees the notifications right after the save. `"queued"` keeps the real trigger: the task is
-     * handed to the fake `TaskService` and nothing runs.
-     */
     notificationTasks?: "inline" | "queued";
 }
 
@@ -48,21 +37,11 @@ export const createContextHandler = async (params: WorkflowsContextHandlerParams
         ...handlerParams,
         setup: async container => {
             WorkflowsFeature.register(container);
-            // The app adapters register the model parsers; the engine tests stand in for them.
             container.register(TestWorkflowModelParser);
-            /*
-             * And the read access adapters: notifications check that their recipients can read
-             * the content. Nobody can until a test adds them to `readableUsers`.
-             */
             container.register(FakeReviewTargetReadAccess);
-            // `ReviewSaver` aborts tasks through `TaskService`; the test containers have no
-            // background-tasks feature. A test that needs another one registers it in `setup`.
             container.register(FakeTaskService);
-            // Single review reads look at the step's task (stuck detection, R152).
             container.registerInstance(GetTaskUseCase, fakeGetTask);
-            // Deleting a review cleans up the tasks of its step attempts (R256); recorded here.
             container.registerInstance(CleanupTaskSubtreeUseCase, recordingCleanup);
-            // The review notifications task deletes its own record when it ends.
             container.registerInstance(DeleteTaskUseCase, recordingDeleteTask);
             if (notificationTasks === "inline") {
                 container.registerInstance(
@@ -70,11 +49,7 @@ export const createContextHandler = async (params: WorkflowsContextHandlerParams
                     new InlineReviewNotificationTaskTrigger(container)
                 );
             }
-            // The review notification handlers (R182) depend on the mailer and the websocket use
-            // cases, which the test context does not provide. Inert instances, so no test sends a
-            // mail or a frame; a test's own `registerInstance` in `params.setup` wins.
             container.registerInstance(MailerService, new RecordingMailer());
-            // The e-mail transport sends through `SendMailUseCase`, which calls the instance above.
             SendMailFeature.register(container);
             container.registerInstance(
                 WebsocketsListConnectionsUseCase,

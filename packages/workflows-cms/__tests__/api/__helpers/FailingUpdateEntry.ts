@@ -8,7 +8,6 @@ import type {
 } from "@webiny/api-headless-cms/types/index.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 
-/** One field error an `EntryValidationError` carries. */
 export interface UpdateEntryValidationItem {
     fieldId: string;
     parents: string[];
@@ -16,13 +15,10 @@ export interface UpdateEntryValidationItem {
 }
 
 export interface UpdateEntryFaults {
-    /** Makes `UpdateEntryUseCase` throw. */
     throwing: boolean;
-    /** Makes `UpdateEntryUseCase` fail with an `EntryValidationError` carrying these items. */
     validationData: UpdateEntryValidationItem[] | null;
 }
 
-/** Reset it in `beforeEach`. */
 export const updateEntryFaults: UpdateEntryFaults = { throwing: false, validationData: null };
 
 class FailingUpdateEntry implements UpdateEntryUseCase.Interface {
@@ -46,7 +42,6 @@ class FailingUpdateEntry implements UpdateEntryUseCase.Interface {
     }
 }
 
-/** Makes `UpdateEntryUseCase` throw or fail validation as `updateEntryFaults` says (`legacyPlugins`). */
 export const failUpdateEntry = (container: Container) => {
     container.registerDecorator(
         UpdateEntryUseCase.createDecorator({ decorator: FailingUpdateEntry, dependencies: [] })

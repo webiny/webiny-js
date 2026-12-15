@@ -2,12 +2,6 @@ import { useState } from "react";
 import type { PickerOption } from "./PickerOption.js";
 import { PickerOptions } from "./PickerOptions.js";
 
-/*
- * The admin-ui pickers keep its own chip list: it adds a chip for a new value, but never
- * removes a chip or updates a label when its props change. The key this hook returns changes when
- * a chosen item was removed or its label or warning changed, so the picker remounts and shows the
- * props again; a pure addition (the picker already added the chip itself) keeps the key.
- */
 export const usePickerRemountKey = (chosen: PickerOption[]): number => {
     const entries = chosen.map(PickerOptions.chosenEntry);
     const signature = entries.join(",");

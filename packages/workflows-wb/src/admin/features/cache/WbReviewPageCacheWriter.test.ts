@@ -34,7 +34,6 @@ const createPage = (id: string, entryId: string, title: string): Page => {
     });
 };
 
-// A deep copy, so that a write that changes the cached objects in place is still seen.
 const snapshot = (cache: ListCache<Page>): unknown => {
     return JSON.parse(JSON.stringify(cache.getItems()));
 };

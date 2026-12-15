@@ -7,17 +7,11 @@ import { CmsReviewContentAdapter } from "./CmsReviewContentAdapter/CmsReviewCont
 import { ReviewContentAdapter } from "@webiny/workflows/admin/review/content/abstractions.js";
 import { CmsReviewGateway } from "./CmsReviewGateway/CmsReviewGateway.js";
 
-/*
- * The CMS review registrations: the review gateway under the shared `ReviewAppGateway` token
- * (R347), the content adapter, the Content Reviews row provider, the dashboard widget source
- * (D1) and the shared content adapter registration the websocket handlers use.
- */
 export const CmsReviewFeature = createFeature({
     name: "CmsWorkflows/Review",
     register(container) {
         container.register(CmsReviewGateway).inSingletonScope();
         container.register(CmsReviewContentAdapter).inSingletonScope();
-        // The shared websocket handlers pick the adapter by namespace.
         container.registerFactory(ReviewContentAdapter, () => {
             return container.resolve(AdapterAbstraction);
         });

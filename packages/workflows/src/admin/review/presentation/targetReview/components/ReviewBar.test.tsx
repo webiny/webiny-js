@@ -148,7 +148,6 @@ describe("ReviewBar", () => {
                 "You don't have access to this content or its review. Ask an administrator if you need it."
             )
         ).toBeTruthy();
-        // The EmptyState illustration sits in a centred (text-center) block; the old Alert has none.
         expect(container.querySelector(".text-center svg[aria-hidden='true']")).not.toBeNull();
         expect(screen.queryByText("Try again")).toBeNull();
     });
@@ -310,7 +309,6 @@ describe("ReviewBar", () => {
             .getAllByRole("button")
             .map(button => button.textContent)
             .filter(text => ["Cancel review", "Restart"].includes(text ?? ""));
-        // Cancel review lives in the More review actions menu, only Restart stays a button.
         expect(labels).toEqual(["Restart"]);
 
         fireEvent.click(screen.getByText("Restart"));
@@ -541,7 +539,6 @@ describe("ReviewBar, overflow menu", () => {
         const items = await screen.findAllByRole("menuitem");
         expect(items.map(item => item.textContent)).toEqual(["Cancel review", "Reassign"]);
 
-        // The item's onClick sits on its inner element, so click the label.
         fireEvent.click(screen.getByText("Reassign"));
         expect(presenter.openAction).toHaveBeenCalledWith("reassign", "step-2");
     });

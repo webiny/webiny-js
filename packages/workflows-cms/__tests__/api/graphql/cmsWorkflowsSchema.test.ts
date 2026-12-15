@@ -35,7 +35,7 @@ const META = "meta { cursor hasMoreItems }";
 const WORKFLOW = "id name models savedOn";
 const REVIEW = "id title model targetId targetRevisionId state currentStepState currentOwnerId";
 
-const LIST_WORKFLOWS = /* GraphQL */ `
+const LIST_WORKFLOWS = `
     query ListWorkflows {
         cms {
             listCmsEntryWorkflows {
@@ -47,7 +47,7 @@ const LIST_WORKFLOWS = /* GraphQL */ `
     }
 `;
 
-const GET_WORKFLOW = /* GraphQL */ `
+const GET_WORKFLOW = `
     query GetWorkflow($id: ID!) {
         cms {
             getCmsEntryWorkflow(id: $id) {
@@ -58,7 +58,7 @@ const GET_WORKFLOW = /* GraphQL */ `
     }
 `;
 
-const GET_WORKFLOW_STEPS = /* GraphQL */ `
+const GET_WORKFLOW_STEPS = `
     query GetWorkflowSteps($id: ID!) {
         cms {
             getCmsEntryWorkflow(id: $id) {
@@ -69,7 +69,7 @@ const GET_WORKFLOW_STEPS = /* GraphQL */ `
     }
 `;
 
-const LIST_WORKFLOW_STEPS = /* GraphQL */ `
+const LIST_WORKFLOW_STEPS = `
     query ListWorkflowSteps {
         cms {
             listCmsEntryWorkflows {
@@ -80,7 +80,7 @@ const LIST_WORKFLOW_STEPS = /* GraphQL */ `
     }
 `;
 
-const STORE_WORKFLOW = /* GraphQL */ `
+const STORE_WORKFLOW = `
     mutation StoreWorkflow($data: WorkflowsWorkflowInput!, $savedOn: String) {
         cms {
             storeCmsEntryWorkflow(data: $data, savedOn: $savedOn) {
@@ -91,7 +91,7 @@ const STORE_WORKFLOW = /* GraphQL */ `
     }
 `;
 
-const DELETE_WORKFLOW = /* GraphQL */ `
+const DELETE_WORKFLOW = `
     mutation DeleteWorkflow($id: ID!) {
         cms {
             deleteCmsEntryWorkflow(id: $id) {
@@ -102,7 +102,7 @@ const DELETE_WORKFLOW = /* GraphQL */ `
     }
 `;
 
-const GET_REVIEW = /* GraphQL */ `
+const GET_REVIEW = `
     query GetReview($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -119,7 +119,7 @@ const GET_REVIEW = /* GraphQL */ `
     }
 `;
 
-const GET_TARGET_REVIEW = /* GraphQL */ `
+const GET_TARGET_REVIEW = `
     query GetTargetReview($modelId: ID!, $revisionId: ID!) {
         cms {
             getCmsEntryTargetReview(modelId: $modelId, revisionId: $revisionId) {
@@ -136,7 +136,7 @@ const GET_TARGET_REVIEW = /* GraphQL */ `
     }
 `;
 
-const LIST_REVIEWS = /* GraphQL */ `
+const LIST_REVIEWS = `
     query ListReviews(
         $scope: WorkflowsReviewListScope!
         $where: CmsEntryReviewListWhere
@@ -163,7 +163,7 @@ const LIST_REVIEWS = /* GraphQL */ `
     }
 `;
 
-const LIST_MODELS = /* GraphQL */ `
+const LIST_MODELS = `
     query ListModels($search: String, $limit: Int, $after: String) {
         cms {
             listCmsEntryWorkflowModels(search: $search, limit: $limit, after: $after) {
@@ -175,7 +175,7 @@ const LIST_MODELS = /* GraphQL */ `
     }
 `;
 
-const REQUEST_REVIEW = /* GraphQL */ `
+const REQUEST_REVIEW = `
     mutation RequestReview(
         $modelId: ID!
         $revisionId: ID!
@@ -194,7 +194,7 @@ const REQUEST_REVIEW = /* GraphQL */ `
     }
 `;
 
-const START_STEP = /* GraphQL */ `
+const START_STEP = `
     mutation StartStep($reviewId: ID!, $stepId: ID!) {
         workflows {
             startReviewStep(reviewId: $reviewId, stepId: $stepId) {
@@ -205,7 +205,7 @@ const START_STEP = /* GraphQL */ `
     }
 `;
 
-const TAKE_OVER_STEP = /* GraphQL */ `
+const TAKE_OVER_STEP = `
     mutation TakeOverStep($reviewId: ID!, $stepId: ID!, $notifyPreviousOwner: Boolean) {
         workflows {
             takeOverReviewStep(
@@ -220,7 +220,7 @@ const TAKE_OVER_STEP = /* GraphQL */ `
     }
 `;
 
-const APPROVE_STEP = /* GraphQL */ `
+const APPROVE_STEP = `
     mutation ApproveStep($reviewId: ID!, $stepId: ID!, $comment: String) {
         workflows {
             approveReviewStep(reviewId: $reviewId, stepId: $stepId, comment: $comment) {
@@ -231,7 +231,7 @@ const APPROVE_STEP = /* GraphQL */ `
     }
 `;
 
-const REJECT_STEP = /* GraphQL */ `
+const REJECT_STEP = `
     mutation RejectStep($reviewId: ID!, $stepId: ID!, $comment: String) {
         workflows {
             rejectReviewStep(reviewId: $reviewId, stepId: $stepId, comment: $comment) {
@@ -242,7 +242,7 @@ const REJECT_STEP = /* GraphQL */ `
     }
 `;
 
-const CANCEL_REVIEW = /* GraphQL */ `
+const CANCEL_REVIEW = `
     mutation CancelReview($reviewId: ID!) {
         workflows {
             cancelReview(reviewId: $reviewId) {
@@ -253,7 +253,7 @@ const CANCEL_REVIEW = /* GraphQL */ `
     }
 `;
 
-const CANCEL_REVIEWS_FOR_DELETE = /* GraphQL */ `
+const CANCEL_REVIEWS_FOR_DELETE = `
     mutation CancelReviewsForDelete(
         $modelId: ID!
         $entryId: ID!
@@ -276,17 +276,12 @@ const CANCEL_REVIEWS_FOR_DELETE = /* GraphQL */ `
 
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...CMS_READER];
 
-/** Runs an operation and returns `data.cms`; a GraphQL-level error fails the test. */
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();
     return { ...body.data.cms, ...body.data.workflows };
 };
 
-/**
- * Admin stores the workflow, creates "Ann" (reviewed by REQUESTER), "Bob" (no review) and
- * "Locked" (reviewed by REQUESTER, in "folder-locked").
- */
 const createScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));
@@ -604,7 +599,6 @@ describe("CMS workflows GraphQL", () => {
                 data: { id: "wb-workflow" }
             });
         }
-        // Read through the engine: the CMS list never shows another app's workflows.
         const admin = await createUserContext();
         const stillThere = expectOk(
             await admin.container.resolve(GetWorkflowUseCase).execute({ id: "wb-workflow" })
@@ -782,7 +776,6 @@ describe("CMS workflows GraphQL", () => {
             container.registerDecorator(RecordingEventPublisher);
         };
 
-        /** The reviewer starts the step, then OTHER_REVIEWER takes it over with the given variables. */
         const startThenTakeOver = async (variables: Record<string, unknown>) => {
             const { review } = await createScenario();
             const reviewer = createGraphQLClient({

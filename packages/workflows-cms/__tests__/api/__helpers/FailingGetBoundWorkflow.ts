@@ -11,7 +11,6 @@ class FailingGetBoundWorkflow implements GetBoundWorkflowUseCase.Interface {
     }
 }
 
-/** The binding lookup fails (`legacyPlugins`). */
 export const failGetBoundWorkflow = (container: Container) => {
     container.registerDecorator(
         GetBoundWorkflowUseCase.createDecorator({

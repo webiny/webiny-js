@@ -2,11 +2,6 @@ import { EntryAfterPublishEventHandler } from "@webiny/api-headless-cms/features
 import { ForcedPublishReviewOverride } from "@webiny/workflows/api/features/review/ForcedPublishReviewOverride/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/**
- * After a publish. Marks the review of a force published revision `overridden` (force publish spec, section 4).
- * Runs only when the publish rule marked the revision in this publish. A failure (a failed result
- * or a throw, a fact subscriber's included) is logged, not thrown: the entry is already published.
- */
 class OverrideReviewOnForcedPublishImpl implements EntryAfterPublishEventHandler.Interface {
     public constructor(private forcedOverride: ForcedPublishReviewOverride.Interface) {}
 

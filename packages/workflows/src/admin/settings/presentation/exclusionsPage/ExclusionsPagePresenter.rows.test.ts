@@ -36,7 +36,6 @@ const NAMES: Record<string, string> = {
     "user-ben": "Ben Babić"
 };
 
-// Answers an ids lookup the server's way: a named id is found, every other id is missing.
 const answerLookup = async (
     params: ListWorkflowUsersUseCase.Params
 ): ListWorkflowUsersUseCase.Return => {
@@ -50,7 +49,6 @@ const answerLookup = async (
     return Result.ok(list);
 };
 
-// A loaded page whose name lookup finds Ana and Ben and reports every other user as deleted.
 const createNamedPage = async (exclusions: WorkflowExclusion[]): Promise<ExclusionsPageSetup> => {
     const setup = createExclusionsPageSetup(exclusions);
     setup.listWorkflowUsers.execute.mockImplementation(answerLookup);

@@ -21,7 +21,6 @@ import {
 } from "./abstractions.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
-/** The viewer has no entry permission at all, so no entry is readable. */
 const ENTRIES_NOT_AUTHORIZED = "Cms/Entry/NotAuthorized";
 
 class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
@@ -53,7 +52,6 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
             return Result.ok([]);
         }
 
-        // Every dependency failure and throw below is a failed Result (R87).
         try {
             const model = await this.getModel.execute(input.modelId);
             if (model.isFail()) {
@@ -62,7 +60,6 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
                 }
                 return Result.fail(new ReviewPersistenceError(model.error));
             }
-            // `null` for a private model.
             const namespace = CmsNamespace.forModel(model.value)?.toString();
             if (!namespace) {
                 return Result.ok([]);
@@ -83,7 +80,6 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
                 return Result.ok([]);
             }
 
-            // One engine call for every entry (Q79): one query per 100 ids, confirmed in a batch.
             const listed = await this.listReviewsByTargets.execute({
                 model: namespace,
                 targetIds: entryIds,
@@ -102,8 +98,6 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
                 return Result.ok([]);
             }
 
-            // The entry permissions (own) and the folder are entry-level, so the latest
-            // revision answers for every revision of the entry.
             const idsWithReviews = entryIds.filter(entryId => inProgress.has(entryId));
             const latest = await this.getLatestEntries.execute(model.value, idsWithReviews);
             if (latest.isFail()) {
@@ -112,7 +106,6 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
                 }
                 return Result.fail(new ReviewPersistenceError(latest.error));
             }
-            // The folder rules are read once for the model; every check below is in memory.
             const folderRule = await this.deniedFolders.createFolderReadRule([model.value.modelId]);
             const readableIds = new Set<string>();
             for (const entry of latest.value) {
@@ -126,7 +119,6 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
                 }
             }
 
-            // In the order of the input ids, each entry's reviews in list order.
             const blocking: WorkflowBlockingReview[] = [];
             for (const entryId of entryIds) {
                 if (!readableIds.has(entryId)) {

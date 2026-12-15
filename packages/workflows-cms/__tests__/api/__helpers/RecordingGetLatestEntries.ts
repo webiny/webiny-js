@@ -2,7 +2,6 @@ import type { Container } from "@webiny/di";
 import type { CmsModel, CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import { GetLatestEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
 
-/** The ids of every latest-entries read, one list per call. Clear it in `beforeEach`. */
 export const latestEntryReads: string[][] = [];
 
 class RecordingGetLatestEntries implements GetLatestEntriesByIdsUseCase.Interface {
@@ -17,7 +16,6 @@ class RecordingGetLatestEntries implements GetLatestEntriesByIdsUseCase.Interfac
     }
 }
 
-/** Records every latest-entries read in `latestEntryReads` (`legacyPlugins`). */
 export const recordLatestEntryReads = (container: Container) => {
     container.registerDecorator(
         GetLatestEntriesByIdsUseCase.createDecorator({

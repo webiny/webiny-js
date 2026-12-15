@@ -6,7 +6,6 @@ import { WorkflowsRolePermissions } from "./WorkflowsRolePermissions.js";
 
 const { Security } = AdminConfig;
 
-// The Workflows group of the role and API key forms: a custom element, not the schema renderer (R333).
 export const SecurityPermissions = () => {
     return (
         <AdminConfig>

@@ -680,7 +680,6 @@ describe("WorkflowEditorPresenter: saving never stays stuck", () => {
         const malformed = createEditorWorkflow();
         const models = malformed.models;
         let reads = 0;
-        // Only the first read throws, which is the one applySaved makes.
         Object.defineProperty(malformed, "models", {
             get() {
                 reads += 1;

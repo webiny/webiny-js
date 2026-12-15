@@ -34,7 +34,6 @@ interface PickerStubProps {
     onChange(id: string | null): void;
 }
 
-// Stub of the shared picker: it exposes the props the renderer passes and three buttons.
 vi.mock("~/admin/components/picker/WorkflowPicker.js", async () => {
     const react = await import("react");
     return {

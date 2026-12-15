@@ -1,10 +1,8 @@
 import { ReviewTargetLoader } from "~/api/features/review/ReviewTargetLoader/index.js";
 import { ARTICLE_MODEL, targetContext } from "./fixtures.js";
 
-/** A target id the fake loader reports as missing. */
 export const MISSING_TARGET_ID = "article-missing";
 
-/** Loads "cms.article" targets only; title is "Article <targetId>". */
 class FakeReviewTargetLoaderImpl implements ReviewTargetLoader.Interface {
     canLoad(model: string): boolean {
         return model === ARTICLE_MODEL;

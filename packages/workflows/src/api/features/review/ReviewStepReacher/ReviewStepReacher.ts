@@ -16,11 +16,6 @@ class ReviewStepReacherImpl implements ReviewStepReacherAbstraction.Interface {
 
         const stepType = this.stepTypes.get(step.type);
         if (!stepType) {
-            // A workflow saved before its step type was removed keeps running from its snapshot
-            // (A53), so an unregistered type fails the step instead of leaving it pending. Like a
-            // run step that cannot start (R168), the step is reached first, without a task, so the
-            // reach is recorded; the built-in review type is always registered, so this is a run
-            // type and the requester's automation actor owns it.
             const reached = params.review.reachRun({
                 actor: params.actor,
                 owner: ReviewActor.automationFor(params.review.toData().createdBy),
@@ -35,7 +30,6 @@ class ReviewStepReacherImpl implements ReviewStepReacherAbstraction.Interface {
                 reason: `The step type "${step.type}" is not available.`,
                 now: params.now
             });
-            // Whatever `fail` returns is returned, never ignored (R159).
             if (failed.isFail()) {
                 return Result.fail(failed.error);
             }

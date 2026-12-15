@@ -41,7 +41,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
     private fieldError: string | null = null;
     private dialogError: string | null = null;
     private conflict: ReviewActionConflictVm | null = null;
-    // The title and body as they were when the conflict hit; a re-read must not rebuild them.
     private frozen: FrozenCopy | null = null;
     private token = 0;
 
@@ -138,7 +137,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             body = this.frozen.body;
         }
         if (this.conflict !== null) {
-            // Only a typed comment is worth keeping; it is read-only text to copy.
             showComment = this.comment.trim() !== "";
             commentLabel = CONFLICT_COMMENT_LABEL;
             commentRequired = false;
@@ -237,7 +235,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
 
         this.startSubmit();
 
-        // The success toast is set before each call, so a TargetSync failure (R266) shows it too.
         let error: BaseError<any> | null = null;
         if (request.kind === "start") {
             toast = { kind: "started", stepTitle, personName: null, reviewsUrl };
@@ -255,7 +252,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             });
             error = result.isFail() ? result.error : null;
         } else if (request.kind === "approve") {
-            // Until the approval returns a review, the next step is the one after in order.
             const index = loaded.review.steps.findIndex(item => item.id === stepId);
             const following = loaded.review.steps[index + 1];
             toast = {
@@ -308,11 +304,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             const errorKind = ReviewActionError.classify(error);
 
             if (errorKind === "targetSync") {
-                /*
-                 * R266: the action was saved and only the content sync failed, so it is done; the
-                 * toast warns that the content was not updated. An approval has no returned
-                 * review, so the next step comes from a re-read.
-                 */
                 if (toast.kind === "approved") {
                     const fresh = await this.reread(request.reviewId);
                     if (token !== this.token) {
@@ -363,7 +354,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
     }
 
     dismiss(): void {
-        // A dialog that is submitting stays open: closing it would lose the success path.
         if (this.params && !this.submitting) {
             this.params.onClose();
         }
@@ -405,13 +395,11 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
         this.status = "ready";
     }
 
-    // A re-read after a failed action; a failed re-read is `null`.
     private async reread(reviewId: string): Promise<ReviewWithFlags | null> {
         const result = await this.getReviewUseCase.execute({ reviewId });
         return result.isOk() ? result.value : null;
     }
 
-    // No error: the review loaded without the requested step.
     private applyLoadFailure(error?: BaseError<any>): void {
         this.status = "failed";
         if (!error) {
@@ -457,7 +445,6 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
             const cancelled: Review = fresh.review;
             const cancelledUnderneath =
                 cancelled.state === ReviewState.Cancelled || !cancelled.isActive;
-            // In the editor the dialog names the step; Content Reviews keeps its own title (LS1).
             if (
                 cancelledUnderneath &&
                 params &&

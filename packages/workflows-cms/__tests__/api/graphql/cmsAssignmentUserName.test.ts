@@ -24,7 +24,6 @@ import { seedAssignmentRecords } from "~tests/api/__helpers/seeds.js";
 import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 
-/** Knows `REQUESTER` by name; every other id has no user. Fails every list when `failing`. */
 class SkippedUsers implements ListUsersUseCase.Interface {
     public constructor(private failing: boolean) {}
 
@@ -62,7 +61,7 @@ const registerFailingUsers = (container: Container) => {
 
 const ERROR = "error { code message data }";
 
-const GET_REVIEW = /* GraphQL */ `
+const GET_REVIEW = `
     query GetReview($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -90,7 +89,6 @@ interface AssignmentRow {
 
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...CMS_READER];
 
-/** Admin stores the workflow; "Ann" has a review whose only step has a skip and an outcome entry. */
 const createScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));

@@ -6,12 +6,6 @@ import type { GetSettingsParams } from "~/admin/settings/domain/GetSettingsParam
 import { WorkflowSettingsDtoMapper } from "~/admin/settings/gateway/WorkflowSettingsDtoMapper.js";
 import { WorkflowSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
 
-/*
- * One implementation for every app: the settings live on the shared `workflows` root and the
- * gateway is bound once (R317). A save replaces each list it carries whole and the server returns
- * it as saved (D106, A108), so the saved record is mapped and returned. What the gateway throws is
- * the failed `Result`, unchanged.
- */
 class WorkflowSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: WorkflowSettingsGateway.Interface) {}
 

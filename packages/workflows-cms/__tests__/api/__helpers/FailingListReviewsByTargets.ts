@@ -11,7 +11,6 @@ class FailingListReviewsByTargets implements ListReviewsByTargetsUseCase.Interfa
     }
 }
 
-/** The review list of many targets fails (`legacyPlugins`). */
 export const failListReviewsByTargets = (container: Container) => {
     container.registerDecorator(
         ListReviewsByTargetsUseCase.createDecorator({

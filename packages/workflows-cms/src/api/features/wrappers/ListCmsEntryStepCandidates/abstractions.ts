@@ -15,7 +15,6 @@ import type { WorkflowNotFoundError } from "@webiny/workflows/api/domain/workflo
 export interface ListCmsEntryStepCandidatesInput {
     workflowId: string;
     stepId: string;
-    /** Namespace id, `cms.<modelId>`. */
     model: string;
     targetId: string;
     targetRevisionId: string;
@@ -38,11 +37,6 @@ export interface IListCmsEntryStepCandidatesUseCase {
     execute(input: ListCmsEntryStepCandidatesInput): Promise<Result<StepCandidate[], UseCaseError>>;
 }
 
-/**
- * Who could take a step of a review the viewer is about to request (spec 10, D128, R120): write
- * access to the revision, as for the request itself (D77); a workflow of another app is not found
- * (R46, R128); exclusion reasons only for `editor` / `reassign` (D97).
- */
 export const ListCmsEntryStepCandidatesUseCase =
     createAbstraction<IListCmsEntryStepCandidatesUseCase>("ListCmsEntryStepCandidatesUseCase");
 

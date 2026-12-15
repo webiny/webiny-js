@@ -17,18 +17,6 @@ const updateTargetFieldsInputSchema = zod.object({
 
 type UpdateTargetFieldsInput = zod.infer<typeof updateTargetFieldsInputSchema>;
 
-/**
- * Built-in tool (R173): the only writer of the content under review. The target comes from the
- * review snapshot in the context, never from the model (Review Focus 2). Order: re-check that the
- * step still belongs to this task by re-reading the STORED review (a cancel, a delete or a restart
- * during the model call, Review Focus 1). The check is fail-closed: when it fails (the stored
- * review could not be read; the service already logged it) nothing is written. Then write through
- * the target editor inside the bypass, with the write awaited inside `run` (`AsyncLocalStorage`:
- * inactive the moment `update` returns or throws, never active for a save outside the tool, Review
- * Focus 4). Which paths may be written is the adapter's rule (R172); a refusal or a throw is a tool
- * answer and never fails the step. It holds no per-call state: the registry keeps one instance per
- * container.
- */
 class UpdateTargetFieldsToolImpl implements WorkflowAiTool.Interface<UpdateTargetFieldsInput> {
     public readonly name = UPDATE_TARGET_FIELDS_TOOL_NAME;
     public readonly title = "Update target fields";
@@ -54,22 +42,18 @@ class UpdateTargetFieldsToolImpl implements WorkflowAiTool.Interface<UpdateTarge
             return { ok: false, error: AI_TOOL_NO_FIELDS_MESSAGE };
         }
         try {
-            // Right before the write, outside the bypass. The snapshot in `context.review` is the
-            // review as the run started with it, so the stored one is read (R175).
             const stale = await this.staleCheck.isStale({
                 reviewId: context.review.id,
                 stepId: context.step.id,
                 task: context.task
             });
             if (stale.isFail()) {
-                // The service logged it; refuse instead of writing on an unverified step.
                 return { ok: false, error: AI_TOOL_STEP_CHECK_FAILED_MESSAGE };
             }
             if (stale.value) {
                 return { ok: false, error: AI_TOOL_STEP_NOT_RUNNING_MESSAGE };
             }
 
-            // The write is awaited INSIDE `run`: the scope ends with the callback's promise.
             const result = await this.bypass.run(() =>
                 this.editors.update({
                     model: context.review.model,

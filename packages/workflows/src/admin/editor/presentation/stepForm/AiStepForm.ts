@@ -10,13 +10,11 @@ import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
 import type { AiModel } from "~/admin/editor/domain/types.js";
 
 export interface AiStepFormParams {
-    // The AI step without the licence (R275, QBZ-47): every field is disabled.
     readOnly: boolean;
 }
 
 export interface AiModelOptionsParams {
     models: AiModel[];
-    // The list loaded successfully (it may still be empty).
     loaded: boolean;
     query: string;
     selectedId: string | null;
@@ -29,10 +27,6 @@ export interface AiModelOptions {
 }
 
 export class AiStepForm {
-    /*
-     * The AI step form (R270, R275): the common fields, Instructions, Model, Tools and Notify via. One
-     * body, no tabs. A new step has no model (QBZ-89).
-     */
     public static build(params: AiStepFormParams): FormModelFactory.Config {
         const { readOnly } = params;
 
@@ -83,7 +77,6 @@ export class AiStepForm {
         };
     }
 
-    // The AI step as form values: the common fields, the instructions, the model (null for none) and every stored tool name.
     public static toFormData(step: EditorStep): AiFormValues {
         const config = AiConfig.read(step.config);
         const common = CommonStepForm.toFormData(step);
@@ -96,12 +89,6 @@ export class AiStepForm {
         return { ...common, instructions: config.instructions, model, tools: config.tools };
     }
 
-    /*
-     * What Done writes for an AI step: the common fields and the config
-     * `{ instructions, model, tools }` (R270, Review Focus 3). The instructions go back untouched, the
-     * tools include the names the list no longer offers, a step with no model writes an empty one so
-     * the server names the field.
-     */
     public static toPatch(step: EditorStep, values: AiFormValues): EditorStepPatch {
         const common = CommonStepForm.toPatch(step, values);
 
@@ -115,12 +102,6 @@ export class AiStepForm {
         };
     }
 
-    /*
-     * The model picker's options (R275): client-side search over the loaded list; the stored model
-     * always shows. One the loaded list does not offer is retired (QBZ-8): its label says so and it
-     * carries the warning, which does not block saving. While the list is not loaded the stored id
-     * stands for the name, with no warning because nothing is known.
-     */
     public static modelOptions(params: AiModelOptionsParams): AiModelOptions {
         const { models, loaded, query, selectedId } = params;
         const needle = query.trim().toLowerCase();

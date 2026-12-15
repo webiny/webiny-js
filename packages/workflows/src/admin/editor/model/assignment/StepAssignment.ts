@@ -11,7 +11,6 @@ interface ReadConditions {
     requesterUserId: string | null;
     requesterTeamId: string | null;
     folder: RuleFolderValue | null;
-    // Unknown condition keys and malformed editable conditions, kept raw.
     leftover: Record<string, unknown>;
 }
 
@@ -33,11 +32,6 @@ export class StepAssignment {
 
     private static readonly KNOWN_CONDITION_KEYS = ["requesterUserId", "requesterTeamId", "folder"];
 
-    /*
-     * Parses the stored assignment object (`ReviewConfig.read(...).assignment`) into the typed value
-     * (R293, R295, R314). `null` (a step without an assignment) reads as the review defaults. Nothing
-     * the editor does not edit is dropped: `StepAssignment.toConfig` writes it back.
-     */
     public static read(assignment: Record<string, unknown> | null): AssignmentValue {
         if (assignment === null) {
             return { strategy: "none", allowManualPick: false, rules: [], preserved: {} };
@@ -55,7 +49,6 @@ export class StepAssignment {
             preserved.strategy = stored;
         }
 
-        // A stored `rules` value that is not a list is kept raw.
         if (assignment.rules !== undefined && !Array.isArray(assignment.rules)) {
             preserved.rules = assignment.rules;
         }
@@ -73,11 +66,6 @@ export class StepAssignment {
         return value;
     }
 
-    /*
-     * The stored shape of an assignment (R293, R295): every key and condition the editor does not edit
-     * is written back unchanged, an absent optional condition is omitted (never `null`), `conditions`
-     * is always an object because the server requires it. Called only by `PeopleStepForm.toPatch`.
-     */
     public static toConfig(value: AssignmentValue): Record<string, unknown> {
         const config: Record<string, unknown> = {};
         Object.assign(config, value.preserved);
@@ -85,7 +73,6 @@ export class StepAssignment {
             config.strategy = value.strategy;
         }
         config.allowManualPick = value.allowManualPick;
-        // A stored `rules` value that is not a list stays as it was until a rule is added.
         const keepRawRules =
             value.preserved.rules !== undefined &&
             value.rules.length === 0 &&
@@ -96,10 +83,6 @@ export class StepAssignment {
         return config;
     }
 
-    /*
-     * The review config the server requires in full (`research-api.md` gap 9): a step without an
-     * assignment gets it. 9a does not edit the assignment (R270), it only creates and carries it.
-     */
     public static initial(): DefaultAssignment {
         return { strategy: "none", allowManualPick: false, rules: [] };
     }
@@ -156,7 +139,6 @@ export class StepAssignment {
         return null;
     }
 
-    // Reads an optional id condition; a present value that is not a usable id is kept raw in `leftover`.
     private static readOptionalId(
         source: Record<string, unknown>,
         key: string,
@@ -195,7 +177,6 @@ export class StepAssignment {
         if (Object.keys(conditions.leftover).length > 0) {
             preserved.conditions = conditions.leftover;
         }
-        // Conditions that are not an object (a string, a list, null) are kept raw.
         if (source.conditions !== undefined && !StepAssignment.isRecord(source.conditions)) {
             preserved.conditions = source.conditions;
         }
@@ -213,7 +194,6 @@ export class StepAssignment {
         };
     }
 
-    // A stored id is kept when it is usable and not seen yet (R314); every other rule gets a new one.
     private static pickRuleId(
         source: Record<string, unknown>,
         seen: Set<string>,
@@ -239,7 +219,6 @@ export class StepAssignment {
                 unreadRules.push({ index, value: entry });
             }
         }
-        // Every stored id is reserved first, so a generated id never collides with a later rule's id.
         const taken: string[] = [];
         for (const source of sources) {
             if (StepAssignment.isNonEmptyString(source.id)) {
@@ -263,7 +242,6 @@ export class StepAssignment {
         const preserved = rule.preserved.conditions;
         const edited =
             rule.requesterUserId !== null || rule.requesterTeamId !== null || rule.folder !== null;
-        // Stored conditions that are not an object are written back as they were, until a condition is set.
         if (preserved !== undefined && !StepAssignment.isRecord(preserved) && !edited) {
             return preserved;
         }
@@ -286,7 +264,6 @@ export class StepAssignment {
         return conditions;
     }
 
-    // The rules as stored: the entries the editor cannot read return to their positions.
     private static rulesToConfig(value: AssignmentValue): unknown[] {
         const rules: unknown[] = value.rules.map(StepAssignment.ruleToConfig);
         const unread = [...(value.unreadRules ?? [])].sort((a, b) => a.index - b.index);
@@ -299,7 +276,6 @@ export class StepAssignment {
 
     private static ruleToConfig(rule: RuleValue): Record<string, unknown> {
         const config: Record<string, unknown> = {};
-        // The preserved keys first: the known keys below always win over them.
         Object.assign(config, rule.preserved);
         config.id = rule.id;
         config.conditions = StepAssignment.conditionsToConfig(rule);

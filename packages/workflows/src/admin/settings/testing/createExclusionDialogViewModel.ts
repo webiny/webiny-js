@@ -1,6 +1,5 @@
 import type { ExclusionDialogVm } from "~/admin/settings/presentation/exclusionDialog/abstractions.js";
 
-// An empty Add dialog in Zagreb on 20 Oct 2026, nothing picked, not saving; `overrides` win.
 export const createExclusionDialogViewModel = (
     overrides: Partial<ExclusionDialogVm> = {}
 ): ExclusionDialogVm => {

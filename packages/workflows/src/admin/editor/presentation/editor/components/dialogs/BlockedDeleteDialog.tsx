@@ -5,10 +5,6 @@ import { ReactComponent as OpenInNewIcon } from "@webiny/icons/open_in_new.svg";
 import { EditorConfirmDialog } from "./EditorConfirmDialog.js";
 import type { EditorDialogProps } from "./EditorConfirmDialog.js";
 
-/*
- * The workflow has running reviews (R278, QBZ-19): the count and advice text, the blocking
- * reviews (each a link to its content) and only Close.
- */
 export const BlockedDeleteDialog = (props: EditorDialogProps) => {
     const { dialog } = props;
 

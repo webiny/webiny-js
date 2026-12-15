@@ -23,7 +23,6 @@ class AuthorizedReassignReviewStepUseCaseImpl implements UseCase.Interface {
         }
 
         const { viewer } = authorized.value;
-        // Permission only: whether the step can be reassigned is the engine's (1b R41).
         if (!ReviewViewerPolicy.for(viewer).canReassign()) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: ACTION }));
         }

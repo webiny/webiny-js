@@ -34,13 +34,10 @@ export interface ReviewDetailsViewModelInput {
     review: ReviewWithFlags | null;
     error: string | null;
     openAction: TargetReviewOpenAction | null;
-    // The viewer may open the background task of an attempt: workflows editor or reassign (R258).
     canViewStepRun: boolean;
     stepRun: ReviewStepRunPanelVm;
     now: Date;
-    // Names the fields of AI issues (RD5); empty when the host has none.
     fieldLabels: ReviewFieldLabels;
-    // The content type's label and the link to the content; `null` when the host has none.
     contentTypeLabel: string | null;
     contentUrl: string | null;
 }
@@ -49,7 +46,6 @@ interface AttemptRow {
     number: number;
     startedOn: string;
     finishedOn: string | null;
-    // The outcome of the attempt, `null` while it is running.
     outcome: string | null;
     reason: string | null;
     taskId: string | null;
@@ -63,10 +59,6 @@ export interface StepRunPanelInput {
     info: ReviewStepRunInfo | null;
 }
 
-/*
- * The lead of a skipped entry while the server could not resolve a name (`userDisplayName` is
- * `null` or blank, R251). A raw user id is never shown.
- */
 export const SKIPPED_PERSON_LABEL = "A person";
 
 export const STEP_RUN_PANEL_TITLE = "Background task";
@@ -80,7 +72,6 @@ export class ReviewDetailsViewModel {
 
     private static readonly DATE_TIME = /^(.+), (\d{2}:\d{2})$/;
 
-    // A step that was not finished when the review was cancelled shows a neutral Cancelled tag.
     private static readonly UNFINISHED_STATES: StepState[] = [
         StepState.Awaiting,
         StepState.InReview,
@@ -92,17 +83,12 @@ export class ReviewDetailsViewModel {
         variant: "neutral-base-outline"
     };
 
-    // Only AI and automation steps have attempts (D82); a people step has one decision, not runs.
     private static readonly AUTOMATED_STEP_TYPES: string[] = ["ai", "automation"];
 
     private static readonly WHOLE_CONTENT = "Whole content";
 
     private static readonly NO_SUGGESTION = "—";
 
-    /*
-     * The render-ready view model of the drawer (R234). Pure. `now` is a parameter so times are
-     * deterministic. A cancelled review keeps its header and keeps its steps read-only and loses actions (QBZ-1).
-     */
     static build(input: ReviewDetailsViewModelInput): ReviewDetailsPresenter.ViewModel {
         const {
             status,
@@ -132,7 +118,6 @@ export class ReviewDetailsViewModel {
 
         const review = withFlags.review;
         const stateTag = ReviewStateTag.forReview(review.state);
-        // Only a finished review has a state tag; a cancelled one keeps its own.
         let headerTag: TargetReviewTag | null = stateTag;
         if (review.state === ReviewState.Cancelled) {
             headerTag = {
@@ -148,8 +133,6 @@ export class ReviewDetailsViewModel {
         if (input.contentTypeLabel) {
             contentLabel = `${input.contentTypeLabel} · ${contentLabel}`;
         }
-        // The formatter returns a bare clock time, `Yesterday {time}` or `{date}, {time}` (follows the viewer's day boundary);
-        // the requested line reads them as "today at", "yesterday at" and "on {date} at".
         let requestedText = ReviewTime.formatted(review.createdOn, now);
         if (ReviewDetailsViewModel.BARE_TIME.test(requestedText)) {
             requestedText = `today at ${requestedText}`;
@@ -172,7 +155,6 @@ export class ReviewDetailsViewModel {
             requestedTitle: ReviewTime.full(review.createdOn)
         };
 
-        // A cancelled review is read-only: no step open by default and no actions.
         const cancelled = review.state === ReviewState.Cancelled;
         let expandedStepId: string | null = null;
         if (!cancelled) {
@@ -218,12 +200,6 @@ export class ReviewDetailsViewModel {
         };
     }
 
-    /*
-     * The attempts of an AI or automation step, oldest first (R261): every `runs[]` record, then the
-     * current attempt as the last row when the step has started and is running or has an outcome.
-     * `canViewStepRun` is the operator rule (R258): the task link shows only with it and only for a
-     * row with a task id. A people step lists nothing. Pure.
-     */
     static attempts(step: ReviewStep, canViewStepRun: boolean): ReviewAttemptVm[] {
         if (!ReviewDetailsViewModel.AUTOMATED_STEP_TYPES.includes(step.type)) {
             return [];
@@ -268,16 +244,10 @@ export class ReviewDetailsViewModel {
         return attempts;
     }
 
-    // The issues an AI step reported, in the design's table cells (R264). Pure.
     static aiIssues(step: ReviewStep, fieldLabels: ReviewFieldLabels): ReviewAiIssueVm[] {
         return step.issues.map(issue => ReviewDetailsViewModel.toIssueVm(issue, fieldLabels));
     }
 
-    /*
-     * "Reached 6 Oct, 10:41 · started 11:05 · finished 11:20" (QBZ-54): the date once when start and
-     * finish fall on the day of "reached". `null` for a step that was not reached or whose reached
-     * date is unparsable; an unparsable started or finished date is left out. Pure.
-     */
     static stepTimes(step: ReviewStep, now: Date): string | null {
         if (step.reachedOn === null) {
             return null;
@@ -314,11 +284,6 @@ export class ReviewDetailsViewModel {
         return text;
     }
 
-    /*
-     * The hover text of a step's "Times" line: every event with its full date, time and timezone.
-     * `null` for a step that was not reached or whose reached date is unparsable; an unparsable
-     * started or finished date is left out. Pure.
-     */
     static stepTimesTitle(step: ReviewStep): string | null {
         if (step.reachedOn === null) {
             return null;
@@ -344,11 +309,6 @@ export class ReviewDetailsViewModel {
         return parts.join(" · ");
     }
 
-    /*
-     * "Why this owner" (design prototype, D127): hidden for AI and automation owners (R216, QBZ-63)
-     * and for a step without an assignment. A rule id is not a name, so a rule reads "Assigned by a
-     * routing rule". Pure.
-     */
     static whyOwner(step: ReviewStep): string | null {
         if (step.owner !== null && step.owner.type !== "user") {
             return null;
@@ -385,11 +345,6 @@ export class ReviewDetailsViewModel {
         }
     }
 
-    /*
-     * The step the drawer opens by default: the one in review or awaiting its owner, else the step
-     * that stopped the review (rejected, failed or force published), else the last approved one. `null` before any
-     * step was reached. A problem is never collapsed away: the stopping step is always the open one.
-     */
     static expandedStepId(steps: ReviewStep[]): string | null {
         const active = steps.find(
             step => step.state === StepState.InReview || step.state === StepState.Awaiting
@@ -413,11 +368,6 @@ export class ReviewDetailsViewModel {
         return null;
     }
 
-    /*
-     * The render-ready task panel (R264): closed, loading, an error, "gone" (the task record no longer
-     * exists, the use case returned `null`) or the rows of the task. The task id, the outcome, the
-     * input, output and logs are never part of it (R146). Pure.
-     */
     static stepRunPanel(input: StepRunPanelInput): ReviewStepRunPanelVm {
         if (!input.open) {
             return { open: false, loading: false, error: null, gone: false, rows: [] };
@@ -440,7 +390,6 @@ export class ReviewDetailsViewModel {
         };
     }
 
-    // The reason of a failed step has its own field and box (`failedReason`), not a quoted comment.
     private static getComment(step: ReviewStep): string | null {
         if (step.state === StepState.Failed) {
             return null;
@@ -467,8 +416,6 @@ export class ReviewDetailsViewModel {
         return name;
     }
 
-    // "This review was cancelled by Nina Cole on Tue 6 Oct 2026, 14:20 CEST." The date comes from
-    // the full formatter of the hover texts; an unparsable date drops the "on" part.
     private static getCancelledText(review: Review): string {
         let who = "Someone";
         if (review.cancelledBy !== null) {
@@ -484,8 +431,6 @@ export class ReviewDetailsViewModel {
         return `This review was cancelled by ${who} on ${date}.`;
     }
 
-    // "This review was force published by Maja Kos on Tue 6 Oct 2026, 14:20 CEST." Same formatting as
-    // the cancelled text; the date is the time of the force publish.
     private static getOverriddenText(review: Review): string {
         let who = "Someone";
         if (review.overriddenBy !== null) {
@@ -520,8 +465,6 @@ export class ReviewDetailsViewModel {
         return skipped;
     }
 
-    // "Failed at 10:05: reason", the time in the format of the Times row (DS 2.0). Without a usable
-    // time the message reads "Failed: reason".
     private static getFailedReason(step: ReviewStep, now: Date): string | null {
         if (step.state !== StepState.Failed) {
             return null;
@@ -590,7 +533,6 @@ export class ReviewDetailsViewModel {
         return ReviewTime.timeOfDay(date);
     }
 
-    // "10:00–10:05", or "since 10:00" while the attempt has no end (R261).
     private static getSpan(startedOn: string, finishedOn: string | null): string {
         const started = ReviewDetailsViewModel.formatClock(startedOn);
         if (started === "") {
@@ -693,7 +635,6 @@ export class ReviewDetailsViewModel {
         return "neutral-light";
     }
 
-    // The first path segment is the field id: it takes the field's label; the rest stays as is.
     private static getFieldName(fieldPath: string, fieldLabels: ReviewFieldLabels): string {
         const [fieldId, ...rest] = fieldPath.split(".");
         // Own keys only: the path comes from the AI, so "constructor" must not hit Object.prototype.
@@ -749,7 +690,6 @@ export class ReviewDetailsViewModel {
         }
     }
 
-    // A row without a value is left out: there is no copy for an empty value (R264).
     private static getRows(info: ReviewStepRunInfo): ReviewStepRunPanelRowVm[] {
         const rows: ReviewStepRunPanelRowVm[] = [
             { label: "Status", value: ReviewDetailsViewModel.getStatusLabel(info.status) }

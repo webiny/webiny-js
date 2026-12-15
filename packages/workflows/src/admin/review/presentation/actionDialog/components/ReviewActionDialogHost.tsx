@@ -14,7 +14,6 @@ export interface ReviewActionDialogHostProps {
     onClose: () => void;
 }
 
-// One presenter per mounted dialog (transient, R212): init on mount, dispose on unmount.
 export const ReviewActionDialogHost = (props: ReviewActionDialogHostProps) => {
     const { request, reviewsUrl, listRefreshed, onConflict, onDone, onClose } = props;
     const { presenter } = useFeature(ReviewActionDialogPresenterFeature);

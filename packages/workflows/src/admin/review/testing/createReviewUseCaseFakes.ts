@@ -15,12 +15,10 @@ import type { TakeOverReviewStepUseCase } from "~/admin/review/useCases/takeOver
 import { createReview } from "./reviewFixtures.js";
 import { createReviewWithFlags } from "./reviewFixtures.js";
 
-// One use case's `execute` as a vitest mock (R355).
 export interface UseCaseFake<TExecute extends (...args: any[]) => any> {
     execute: Mock<TExecute>;
 }
 
-// One fake per use case the details drawer and the action dialogs inject, by use-case name.
 export interface ReviewUseCaseFakes {
     getReview: UseCaseFake<GetReviewUseCase.Interface["execute"]>;
     getStepRun: UseCaseFake<GetStepRunUseCase.Interface["execute"]>;
@@ -34,12 +32,6 @@ export interface ReviewUseCaseFakes {
     restartReviewStep: UseCaseFake<RestartReviewStepUseCase.Interface["execute"]>;
 }
 
-/*
- * Fresh fakes with the defaults of the old bundle fake: the review loads with its flags, no task
- * is found (`Workflows/Review/StepRunGone`), nobody can be picked, and every action resolves
- * the default review, each as a `Result`. Tests override one with
- * `mockResolvedValue(Result.ok(...))` or `mockResolvedValue(Result.fail(...))`.
- */
 export const createReviewUseCaseFakes = (): ReviewUseCaseFakes => {
     const review = createReview();
     const reviewWithFlags = createReviewWithFlags(review);

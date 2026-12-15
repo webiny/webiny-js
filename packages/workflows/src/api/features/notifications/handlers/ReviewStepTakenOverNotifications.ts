@@ -6,11 +6,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
-/**
- * Tells the previous owner of a step that somebody took it over (D111, R181, R183), unless the
- * taker opted out (`fact.notifyPreviousOwner`, R185) or the previous owner is an AI or an
- * automation. Catches everything (R182, R87).
- */
 class ReviewStepTakenOverNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,

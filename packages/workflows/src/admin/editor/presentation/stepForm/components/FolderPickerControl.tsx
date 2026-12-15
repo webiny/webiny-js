@@ -15,29 +15,17 @@ export interface FolderPickerControlProps {
     label: string;
     description?: string;
     placeholder: string;
-    // The clear row (`Any folder`) or null for none.
     anyLabel: string | null;
-    // The saved folder id.
     value: string | null;
     disabled: boolean;
     error: string | null;
-    // The restricted folder's `Remove` (QBZ-15); null when the control has no such button.
     onRemove: (() => void) | null;
-    // The height of the field; the picker's default (`lg`) when not set.
     size?: PickerSize;
-    // Show the clear row's label as the value while nothing is chosen (see `WorkflowPicker`).
     anyAsValue?: boolean;
-    // Whether a chosen value has the × button; the picker's default (true) when not set.
     clearable?: boolean;
     onChange(folderId: string | null): void;
 }
 
-/*
- * A single folder picker (R292, R307, D117): the complete folder list filtered on the client by the
- * typed text, the saved id shown by its path when listed, else as `Deleted folder` or, for a
- * folder the admin cannot see, as the disabled `Restricted folder` with a `Remove` button and the
- * hint (QBZ-15). The search text is the only state, and it is visual.
- */
 export const FolderPickerControl = createReactiveComponent(function FolderPickerControl(
     props: FolderPickerControlProps
 ) {

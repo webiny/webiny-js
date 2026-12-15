@@ -7,10 +7,6 @@ import { WbPageTargetReader as Abstraction } from "./abstractions.js";
 
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";
 
-/**
- * The page model is private (`authorization: false`), so `PageModelProvider` reads it for any
- * identity as the current one; nothing reads models without authorization (A19).
- */
 class WbPageTargetReaderImpl implements Abstraction.Interface {
     public constructor(
         private pageModelProvider: PageModelProvider.Interface,
@@ -41,7 +37,6 @@ class WbPageTargetReaderImpl implements Abstraction.Interface {
         }
 
         const model = await this.pageModelProvider.get();
-        // One batch read for every revision (Q79); trashed revisions are left out.
         const revisionIds = [...new Set(params.targetRevisionIds)];
         const entries = await this.getEntriesByIds.execute(model, revisionIds);
         if (entries.isFail()) {

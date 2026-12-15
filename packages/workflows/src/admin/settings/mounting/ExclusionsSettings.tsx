@@ -7,16 +7,8 @@ import { useRouter } from "@webiny/app-admin";
 import { useWorkflowsPermission } from "~/admin/presentation/permissions/useWorkflowsPermission.js";
 import { ExclusionsRoute } from "~/admin/settings/routes.js";
 
-const ExclusionsScreen = lazy(
-    () => import(/* webpackChunkName: "workflow-exclusions" */ "./ExclusionsScreen.js")
-);
+const ExclusionsScreen = lazy(() => import("./ExclusionsScreen.js"));
 
-/*
- * The Reviewer exclusions route and its Settings menu entries (R330). The route is registered
- * whenever `WorkflowsAdminApp` renders (the flag is on); without the workflows `editor` permission
- * the page shows the no-access view (R329, Q61). The Workflows group and its item show only with
- * `editor` (QBZ-90); the server keeps its own checks.
- */
 export const ExclusionsSettings = () => {
     const router = useRouter();
     const permission = useWorkflowsPermission();

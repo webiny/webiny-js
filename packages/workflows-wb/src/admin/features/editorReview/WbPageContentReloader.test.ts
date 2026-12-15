@@ -148,8 +148,6 @@ describe("WbPageContentReloader", () => {
         await reloader.reload();
 
         expect(updateDocument).toHaveBeenCalledTimes(1);
-        // The only collaborator that is called is the read use case: no page update or save
-        // use case exists on the reloader, and the cache is left without the page (no write-back).
         expect(getPage.execute).toHaveBeenCalledTimes(1);
         expect(cache.getItem(page => page.id === PAGE_ID)).toBeUndefined();
         expect(cache.getItems()).toHaveLength(1);

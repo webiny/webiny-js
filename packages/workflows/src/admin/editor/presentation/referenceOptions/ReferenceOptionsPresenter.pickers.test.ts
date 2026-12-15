@@ -18,7 +18,6 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-// Lets every pending promise continuation run (the tests use real timers except where they fake them).
 const flush = (): Promise<void> => {
     return new Promise<void>(resolve => setTimeout(resolve, 0));
 };

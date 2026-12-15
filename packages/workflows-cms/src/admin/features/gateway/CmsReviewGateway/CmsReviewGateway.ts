@@ -29,7 +29,6 @@ class CmsReviewGatewayImpl implements GatewayAbstraction.Interface {
 
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    // Every `cms.<modelId>` namespace (R347).
     canHandle(namespace: string): boolean {
         return CmsNamespace.parse(namespace) !== null;
     }

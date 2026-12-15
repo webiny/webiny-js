@@ -23,7 +23,6 @@ export interface ReviewStepAttemptsProps {
     onOpenTask(taskId: string): void;
 }
 
-// The attempts of an AI or automation step, oldest first, each with its outcome and task link.
 export const ReviewStepAttempts = (props: ReviewStepAttemptsProps) => {
     return (
         <div data-role={"attempts"} className={"flex flex-col gap-xs"}>

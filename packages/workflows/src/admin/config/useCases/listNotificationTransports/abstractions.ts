@@ -11,10 +11,6 @@ export interface IListNotificationTransportsErrors {
 
 type UseCaseError = IListNotificationTransportsErrors[keyof IListNotificationTransportsErrors];
 
-/*
- * Lists the notification transports a step can notify through. A failure is the failed `Result`:
- * the API's error as a `DomainError` with its code and data.
- */
 export interface IListNotificationTransportsUseCase {
     execute(): Promise<Result<NotificationTransport[], UseCaseError>>;
 }

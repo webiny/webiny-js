@@ -11,7 +11,6 @@ class CountingReassignReviewStep implements ReassignReviewStepUseCase.Interface 
     }
 }
 
-/** Records every `ReassignReviewStepUseCase` call in `engineCalls` as "ReassignReviewStep". */
 export const countReassignReviewStepCalls = (container: Container): void => {
     container.registerDecorator(
         ReassignReviewStepUseCase.createDecorator({

@@ -19,8 +19,6 @@ export interface PageContentHandles {
     permissions: { canEdit: Mock<(entity: string, item?: PageContentOwnableItem) => boolean> };
 }
 
-// What `PageReviewBar` needs from `app-website-builder`: the full page cache, the get use case and
-// the page permissions (a user who can edit pages unless a test says otherwise).
 export const registerPageContent = (container: Container): PageContentHandles => {
     const cache = new ListCache<Page>("id");
     const getPage = {

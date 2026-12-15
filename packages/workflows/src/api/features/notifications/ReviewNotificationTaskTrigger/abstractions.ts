@@ -6,10 +6,6 @@ export interface ReviewNotificationTriggerParams {
 }
 
 export interface IReviewNotificationTaskTrigger {
-    // Starts one review notifications task for all the items. Items without a fact some
-    // `ReviewNotificationHandler` handles are left out; with none left, no task starts. Never
-    // rejects: a failed or throwing start is logged and the save that called it stays successful
-    // (R196).
     trigger(params: ReviewNotificationTriggerParams): Promise<void>;
 }
 

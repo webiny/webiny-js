@@ -15,11 +15,6 @@ export interface FakeWorkflowEditorGateway extends WorkflowEditorGateway.Interfa
     listFolders: Mock<WorkflowEditorGateway.Interface["listFolders"]>;
 }
 
-/*
- * The editor's area gateway as a test double for the use-case tests (R355): it answers DTOs, as
- * the routing gateway does after unwrapping. Defaults: the default model page, workflow and routing
- * inspection, `true` for a folder and no folders.
- */
 export const createFakeEditorGateway = (): FakeWorkflowEditorGateway => {
     const page = createWorkflowModelPageDto();
     const workflow = createEditorWorkflowDto();

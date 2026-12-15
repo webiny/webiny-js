@@ -59,7 +59,6 @@ const wbRowProvider: IReviewRowProvider = {
 
 type ListResult = ReviewListPage | Error;
 
-// The injected list use case (R355): answers the given results in order, then empty pages.
 const createListReviews = (...results: ListResult[]) => {
     const execute = vi.fn<ListReviewsAcrossAppsUseCase.Interface["execute"]>();
     execute.mockResolvedValue(Result.ok(page([])));
@@ -165,7 +164,6 @@ describe("review dashboard widgets", () => {
         expect(within(row).getByText("Legal sign-off · Type Article (CMS)")).toBeTruthy();
         expect(row.querySelector("[style*='background-color']")).not.toBeNull();
         expect(within(row).getByText("Failed")).toBeTruthy();
-        // The Failed tag is text only: the row has no icon.
         expect(row.querySelectorAll("svg")).toHaveLength(0);
     });
 
@@ -265,7 +263,6 @@ describe("review dashboard widgets", () => {
     it("refreshes both widgets on a signal of any app and switches the segment of one only", async () => {
         const mineItem = createReviewListItem({ id: "a", title: "Mine" });
         const requestedItem = createReviewListItem({ id: "b", title: "Requested" });
-        // One injected use case answers both widgets, by the list each asks for.
         const execute = vi.fn<ListReviewsAcrossAppsUseCase.Interface["execute"]>(async params => {
             if (params.scope === "myRequests") {
                 return Result.ok(page([requestedItem]));

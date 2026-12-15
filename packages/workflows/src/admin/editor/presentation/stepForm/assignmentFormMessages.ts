@@ -1,7 +1,3 @@
-/*
- * Copy of the People step's Assignment tab and its pickers (R285, R297, R307, R308, R313;
- * `research-spec.md` 4.2 and 7). Strings with a parameter are functions so the sentence stays whole.
- */
 export const ASSIGNMENT_FORM_MESSAGES = {
     tabGeneral: "General",
     tabAssignment: "Assignment",

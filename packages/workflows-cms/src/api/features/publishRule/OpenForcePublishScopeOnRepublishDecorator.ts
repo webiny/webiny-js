@@ -2,11 +2,6 @@ import { RepublishEntryUseCase } from "@webiny/api-headless-cms/features/content
 import type { CmsEntryValues, CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
 
-/**
- * Opens the forced-publish marker scope around the whole republish (force publish spec, section 3),
- * so the marker the publish rule writes in the before-republish handler reaches the after-republish
- * handlers. An open scope is reused.
- */
 class OpenForcePublishScopeOnRepublishDecoratorImpl implements RepublishEntryUseCase.Interface {
     public constructor(
         private forcePublishMarkers: ForcePublishMarkers.Interface,

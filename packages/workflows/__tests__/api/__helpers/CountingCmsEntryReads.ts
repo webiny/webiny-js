@@ -10,7 +10,6 @@ import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEn
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
 import { GetUniqueFieldValuesUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetUniqueFieldValues/index.js";
 
-/** Storage calls the CMS entry use cases made, of every model. Reset it per test. */
 export interface CmsEntryReads {
     listLatestEntries: number;
     getEntriesByIds: number;
@@ -95,7 +94,6 @@ class CountingGetUniqueFieldValues implements GetUniqueFieldValuesUseCase.Interf
     }
 }
 
-/** Registers decorators that count the CMS entry reads into `cmsEntryReads`. */
 export const countCmsEntryReads = (container: Container): void => {
     container.registerDecorator(
         ListLatestEntriesUseCase.createDecorator({

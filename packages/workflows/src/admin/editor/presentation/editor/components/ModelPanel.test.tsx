@@ -53,7 +53,6 @@ const createPanel = (overrides: Partial<IModelPanelViewModel> = {}): IModelPanel
     };
 };
 
-// The list and its commands come from the panel presenter; the row actions are props.
 const renderPanel = (panel: IModelPanelViewModel = createPanel()) => {
     const presenter = new FakeModelPanelPresenter(panel);
     const container = new Container();
@@ -244,7 +243,6 @@ describe("ModelPanel", () => {
 
         openMenu("Article");
         expect(screen.queryByRole("menuitem", { name: "Create workflow" })).toBeNull();
-        // The item's onClick sits on its inner element, so click the label.
         fireEvent.click(screen.getByText("Delete workflow"));
 
         expect(props.onDeleteWorkflow).toHaveBeenCalledWith("article");
@@ -256,7 +254,6 @@ describe("ModelPanel", () => {
 
         openMenu("Author");
         expect(screen.queryByRole("menuitem", { name: "Delete workflow" })).toBeNull();
-        // The item's onClick sits on its inner element, so click the label.
         fireEvent.click(screen.getByText("Create workflow"));
 
         expect(props.onCreateWorkflow).toHaveBeenCalledWith("author");

@@ -27,12 +27,8 @@ class NotificationRecipientServiceImpl implements Abstraction.Interface {
             );
         }
 
-        // The same params `ListStepCandidatesUseCase` builds for a review's step (R120).
         const membersParams = RoutingMembersQuery.forStep({ review, step, now });
 
-        // `listMembers` returns every member except the requester, with `exclusion` and
-        // `canRead`, and filters nothing (R194). Its user lookup and its read checks (as the
-        // request identity) are its own business: nothing is wrapped here.
         let listed: Result<RoutingMember[], RoutingDependencyError>;
         try {
             listed = await this.routing.listMembers(membersParams);
@@ -43,8 +39,6 @@ class NotificationRecipientServiceImpl implements Abstraction.Interface {
             return Result.fail(new WorkflowPersistenceError(listed.error));
         }
 
-        // The member's teams that are the step's candidates, in the step's order: the pool
-        // message names them.
         const pool: Abstraction.PoolRecipient[] = [];
         for (const member of listed.value) {
             if (!member.exclusion && member.canRead) {
@@ -71,8 +65,6 @@ class NotificationRecipientServiceImpl implements Abstraction.Interface {
         for (let start = 0; start < unique.length; start += MAX_USER_LIST_LIMIT) {
             const chunk = unique.slice(start, start + MAX_USER_LIST_LIMIT);
 
-            // `ListUsersUseCase` needs `adminUsers.user`: a lookup of the people to tell, not an
-            // access decision. Only this call runs without authorization.
             let listed: Result<AdminUser[], ListUsersUseCase.Error>;
             try {
                 // oxlint-disable-next-line no-await-in-loop -- one query per chunk of user ids.

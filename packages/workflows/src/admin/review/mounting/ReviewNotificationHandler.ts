@@ -9,11 +9,6 @@ interface WorkflowsNotificationMessage extends IncomingGenericData {
     data?: WorkflowsNotificationData;
 }
 
-/*
- * Turns `workflows.notification` websocket messages into toasts. Each app registers its content
- * adapter under `ReviewContentAdapter`; messages of a namespace no adapter handles are ignored
- * (R223).
- */
 class ReviewNotificationHandlerImpl implements WebsocketEventHandler.Interface {
     constructor(
         private service: ReviewNotificationService.Interface,
@@ -25,8 +20,6 @@ class ReviewNotificationHandlerImpl implements WebsocketEventHandler.Interface {
             return;
         }
 
-        // The envelope is `{ action, data }`; the data is the phase 7 contract (R187). A malformed
-        // message is ignored rather than allowed to throw inside the event publisher.
         const message: WorkflowsNotificationMessage = event.payload;
         const data = message.data;
         if (!data || typeof data.namespace !== "string") {
@@ -38,7 +31,7 @@ class ReviewNotificationHandlerImpl implements WebsocketEventHandler.Interface {
             return;
         }
 
-        // A toast must never break the event publisher: a failure is logged and dropped.
+        // A toast must never break the event publisher: log and drop a failure.
         try {
             const url = adapter.getContentUrl({
                 namespace: data.namespace,

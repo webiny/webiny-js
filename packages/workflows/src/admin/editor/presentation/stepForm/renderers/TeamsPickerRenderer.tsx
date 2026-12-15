@@ -10,11 +10,6 @@ import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/re
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import "../stepFormRendererNames.js";
 
-/*
- * Teams (R282): the chip picker of the People step's `teams` list, and a clearable single picker
- * for a plain text field (the `team` ui hint of an automation setting, R271). Both read the team
- * list the drawer provides; the pickers draw the label, the description and the required marker.
- */
 export const TeamsPickerRenderer = createFieldRenderer<"workflowTeamsPicker">(({ field }) => {
     const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);

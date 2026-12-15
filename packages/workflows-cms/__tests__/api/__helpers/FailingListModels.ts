@@ -11,7 +11,6 @@ class FailingListModels implements ListModelsUseCase.Interface {
     }
 }
 
-/** Every model list fails with a persistence error, not `Cms/Model/NotAuthorized` (`legacyPlugins`). */
 export const failListModels = (container: Container) => {
     container.registerDecorator(
         ListModelsUseCase.createDecorator({ decorator: FailingListModels, dependencies: [] })

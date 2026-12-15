@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { ICmsEntrySystem } from "@webiny/api-headless-cms/types/types.js";
-// Consumers see the augmentation through the package entry point, which re-exports `types.ts`.
 import type { IWorkflowsSecurityPermission } from "~/api/index.js";
 import type { ReviewSystemWorkflow } from "~/shared/review/ReviewSystemWorkflow.js";
 

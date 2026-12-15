@@ -21,11 +21,6 @@ type RepositoryError = IWorkflowConfigRepositoryErrors[keyof IWorkflowConfigRepo
 
 type RepositoryReturn<T> = Promise<Result<T, RepositoryError>>;
 
-/*
- * The configuration lookups mapped to domain types, one repository for the config area (R343),
- * shared by its seven use cases. It caches nothing. A failure of the gateway is the failed
- * `Result`, the gateway's error wrapped in a `DomainError`.
- */
 export interface IWorkflowConfigRepository {
     listStepTypes(): RepositoryReturn<EditorStepType[]>;
     listAutomationDefinitions(): RepositoryReturn<AutomationDefinition[]>;

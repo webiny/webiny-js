@@ -23,11 +23,9 @@ import { RuleWarnings } from "./RuleWarnings.js";
 
 export interface RuleCardProps {
     rule: RuleValue;
-    // The position of the rule in the list, zero-based; the title is `Rule {index + 1}`.
     index: number;
     total: number;
     readOnly: boolean;
-    // The live issues of this rule (R299) and the server errors of this rule (R303).
     issues: RuleIssue[];
     errors: RuleErrorVm[];
     onChange(patch: RulePatch): void;
@@ -37,12 +35,6 @@ export interface RuleCardProps {
     onDelete(): void;
 }
 
-/*
- * One routing rule (design 4.2, R299, R303, R313): a top border, the header with the number and the move and
- * delete buttons, the readable summary, the five fields and the rule's warnings. The section is
- * controlled: it reports edits and never holds the rule. A rule's errors show under its fields; its
- * warnings show as warning alerts at the end of the section, also when the rule has an error.
- */
 export const RuleCard = createReactiveComponent(function RuleCard(props: RuleCardProps) {
     const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
@@ -54,7 +46,6 @@ export const RuleCard = createReactiveComponent(function RuleCard(props: RuleCar
         drawer.vm.assignment.stepTeamIds
     );
     const title = ASSIGNMENT_FORM_MESSAGES.ruleTitle(index + 1);
-    // Every warning of the rule shows, also next to a field error (design: Rule 2 has both).
     const warnings = messages.warnings;
 
     const actions = (

@@ -63,11 +63,9 @@ const ThrowingReviewSaver = ReviewSaver.createDecorator({
 interface SetupParams {
     seed?: ReviewData;
     failSync?: boolean;
-    /** Puts `FailingReviewGet` in front of the repository; `reviewGetFaults` drives it. */
     failableGet?: boolean;
 }
 
-/** One review ("review-1" on "article-1#0001") is stored; the recorders are empty afterwards. */
 const setup = async (params: SetupParams = {}) => {
     const { context } = await createContextHandler({
         setup: container => {
@@ -108,8 +106,6 @@ describe("Stuck detection on single reads (D28, R152)", () => {
         saverFaults.throwNext = false;
         reviewGetFaults.mode = null;
         reviewGetFaults.reads = 0;
-        // One frozen clock for the step times the tests build and the service compares (only
-        // `Date`, so the async stores keep their real timers); a day after the fake tasks finished.
         vi.useFakeTimers({ toFake: ["Date"] });
         vi.setSystemTime(new Date("2026-10-10T10:00:00.000Z"));
     });
@@ -183,7 +179,6 @@ describe("Stuck detection on single reads (D28, R152)", () => {
 
     it("fails the step when the task record is gone and the step is older than the grace", async () => {
         const seed = toSaveData(createRunningAutomationReview("task-1"));
-        // pins the step older than STEP_RUN_STUCK_GRACE_MS regardless of the fixture's reach time
         seed.steps[0].startedOn = new Date(
             Date.now() - STEP_RUN_STUCK_GRACE_MS - 1000
         ).toISOString();
@@ -364,9 +359,7 @@ describe("Stuck detection on single reads (D28, R152)", () => {
     it("leaves a step its run decided after the review was read (the run saves before its task succeeds)", async () => {
         fakeGetTask.set("task-1", TaskDataStatus.SUCCESS);
         const { stuckSteps, reviews } = await setup();
-        // Read while the step was still in review...
         const snapshot = expectOk(await reviews.get("review-1"));
-        // ...then the run approved the step and its task turned `success`.
         const decided = Review.fromData(snapshot);
         expectOk(
             decided.approve({
@@ -420,7 +413,6 @@ describe("Stuck detection on single reads (D28, R152)", () => {
 });
 
 describe("Stuck detection grace boundaries (R152)", () => {
-    // Only `Date` is faked, after the setup, so the async stores keep their real timers.
     const NOW = new Date("2026-10-14T12:00:00.000Z");
     const ago = (ms: number): string => new Date(NOW.getTime() - ms).toISOString();
 
@@ -491,7 +483,6 @@ describe("Stuck detection grace boundaries (R152)", () => {
         const seed = toSaveData(createRunningAutomationReview("task-1"));
         seed.steps[0].startedOn = null;
         seed.steps[0].reachedOn = ago(STEP_RUN_STUCK_GRACE_MS + 1000);
-        // The review changed within the grace: only reachedOn can make the step stuck.
         seed.lastChangedOn = ago(1000);
         const { getReview } = await setup({ seed });
         freezeTime();

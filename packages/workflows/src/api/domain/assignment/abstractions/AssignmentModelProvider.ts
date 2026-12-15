@@ -5,7 +5,6 @@ export interface IAssignmentModelProvider {
     get(): Promise<CmsModel>;
 }
 
-/** Provides the tenant's `wbyWorkflowAssignment` model on demand. */
 export const AssignmentModelProvider =
     createAbstraction<IAssignmentModelProvider>("AssignmentModelProvider");
 

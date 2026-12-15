@@ -17,12 +17,6 @@ import type { Permission } from "@webiny/app-admin";
 import { renderWithAdminUi } from "~/admin/review/testing/renderWithAdminUi.js";
 import { WorkflowsRolePermissions } from "./WorkflowsRolePermissions.js";
 
-/*
- * `PermissionRenderer` asks `useAuthentication()` for the `aacl` permission. The hook needs the
- * login features in a DI container, which this test does not build, so the hook's module is
- * replaced by an identity without permissions (the schema below has no Custom level, so `aacl`
- * does not matter).
- */
 vi.mock("@webiny/app-admin/presentation/security/hooks/useAuthentication.js", () => {
     const identity = {
         getPermission: () => {
@@ -50,11 +44,6 @@ interface RoleFormHarnessProps {
     onChange: (value: Permission[]) => void;
 }
 
-/*
- * Two permission groups over one list, as the role form renders them (`Permissions.tsx`): a foreign
- * schema group and the Workflows element. The `form` element makes the Radix select render its
- * hidden native select, which the test drives.
- */
 const RoleFormHarness = ({ initial, onChange }: RoleFormHarnessProps) => {
     const [value, setValue] = useState<Permission[]>(initial);
     const change = (next: Permission[]): void => {

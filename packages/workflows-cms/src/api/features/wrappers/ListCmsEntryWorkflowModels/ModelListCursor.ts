@@ -2,7 +2,6 @@ interface ParsedModelListCursor {
     offset?: unknown;
 }
 
-// Where the next page of the editor model list starts.
 export class ModelListCursor {
     private constructor(public readonly offset: number) {}
 
@@ -10,7 +9,6 @@ export class ModelListCursor {
         return new ModelListCursor(offset);
     }
 
-    // `null` for anything `encode` does not produce.
     static decode(value: string): ModelListCursor | null {
         let parsed: unknown;
         try {
@@ -28,7 +26,6 @@ export class ModelListCursor {
         return new ModelListCursor(offset);
     }
 
-    // Opaque: base64 of JSON `{ offset }`.
     encode(): string {
         return Buffer.from(JSON.stringify({ offset: this.offset })).toString("base64");
     }

@@ -24,7 +24,6 @@ class DeleteWorkflowUseCaseImpl implements UseCase.Interface {
         }
         const workflow = existing.value;
 
-        // Finished reviews keep their snapshot and do not block the delete (D81).
         const inProgress = await this.reviewRepository.listInProgressByWorkflow(workflow.id);
         if (inProgress.isFail()) {
             return Result.fail(new WorkflowPersistenceError(inProgress.error));

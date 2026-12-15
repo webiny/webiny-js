@@ -16,7 +16,6 @@ const createScenario = async () => {
     const page = await createPage(admin, { title: "Page A" });
     const otherPage = await createPage(admin, { title: "Page B" });
     const review = await requestPageReview(admin, page);
-    // The order tests compare `lastChangedOn`; keep the two requests in different milliseconds.
     await new Promise(resolve => setTimeout(resolve, 5));
     const otherReview = await requestPageReview(admin, otherPage);
     const cmsReview = await createCmsReview(admin);

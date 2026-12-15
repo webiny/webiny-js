@@ -43,7 +43,6 @@ const automations = (overrides: Partial<AutomationsSetup> = {}): AutomationsSetu
     };
 };
 
-// The list state comes from the options presenter, the cards and warnings from the drawer.
 const createKit = (setup: AutomationsSetup): StepFormKit => {
     const kit = new StepFormKit();
     let status: "loading" | "ready" | "failed" = "ready";

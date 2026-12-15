@@ -12,7 +12,6 @@ export interface FakeSessionHandle {
     setKind(kind: FakeReviewKind): void;
 }
 
-// A session over a fake presenter whose view model follows the given kind (R355: no use cases travel in it).
 export const createFakeSession = (
     initialKind: FakeReviewKind = "none",
     isUnpublished: boolean = false,

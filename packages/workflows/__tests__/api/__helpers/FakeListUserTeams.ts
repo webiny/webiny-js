@@ -16,10 +16,6 @@ export const createTeam = (id: string): Team => {
     };
 };
 
-/**
- * Answers team lookups from a fixed map, records every asked user id, and fails the next
- * `failuresLeft` calls with a storage error.
- */
 export class FakeListUserTeams implements ListUserTeamsUseCase.Interface {
     public readonly calls: string[] = [];
     public failuresLeft = 0;

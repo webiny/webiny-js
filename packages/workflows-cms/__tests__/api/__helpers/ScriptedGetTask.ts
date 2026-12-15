@@ -18,9 +18,7 @@ export interface ScriptedTaskParams {
 }
 
 export interface ScriptedTaskReads {
-    /** Fails every read with a persistence error when set. */
     failure: Error | null;
-    /** Every task id that was read, in order. */
     ids: string[];
 }
 
@@ -30,7 +28,6 @@ const tasks = new Map<string, TaskService.Task>();
 
 export const scriptedTaskReads: ScriptedTaskReads = { failure: null, ids: [] };
 
-/** Stores a task the scripted read answers with. */
 export const putScriptedTask = (id: string, params: ScriptedTaskParams = {}): void => {
     tasks.set(id, {
         id,
@@ -50,7 +47,6 @@ export const putScriptedTask = (id: string, params: ScriptedTaskParams = {}): vo
     });
 };
 
-/** Clears the stored tasks, the failure and the recorded reads; call it in `beforeEach`. */
 export const resetScriptedTasks = (): void => {
     tasks.clear();
     scriptedTaskReads.failure = null;
@@ -73,7 +69,6 @@ class ScriptedGetTask implements GetTaskUseCase.Interface {
     }
 }
 
-/** Replaces the context's `NoopGetTask` (`legacyPlugins`: function plugins run last, last wins). */
 export const registerScriptedGetTask = (container: Container) => {
     container.registerInstance(GetTaskUseCase, new ScriptedGetTask());
 };

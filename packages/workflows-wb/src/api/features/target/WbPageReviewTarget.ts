@@ -4,7 +4,6 @@ import { WB_PAGE_CONTENT_TYPE_NAME, WB_PAGE_FOLDER_TYPE } from "~/api/constants.
 import type { WbPageTargetReader } from "./WbPageTargetReader/index.js";
 
 export class WbPageReviewTarget {
-    // Title and typed `TargetContext` of a page revision.
     static fromTarget(target: WbPageTargetReader.Target): ReviewTarget {
         const { model, page } = target;
         const title = page.properties.title;
@@ -19,7 +18,6 @@ export class WbPageReviewTarget {
                 folder,
                 modelId: model.modelId,
                 title,
-                // Snapshotted for notifications: pages have one content type.
                 contentTypeName: WB_PAGE_CONTENT_TYPE_NAME,
                 author: { id: page.createdBy.id, displayName: page.createdBy.displayName }
             }

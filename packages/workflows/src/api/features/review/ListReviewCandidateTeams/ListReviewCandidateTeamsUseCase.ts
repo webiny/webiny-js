@@ -23,8 +23,6 @@ class ListReviewCandidateTeamsUseCaseImpl
             return Result.ok([]);
         }
 
-        // One loader call; the loader batches the calls of every step resolved in the same tick
-        // into one team list for the request (Q79).
         let loaded: Result<Team[], ReviewTeamLoader.Error>;
         try {
             loaded = await this.teamLoader.load(teamIds);
@@ -46,7 +44,6 @@ class ListReviewCandidateTeamsUseCaseImpl
             return Result.fail(new ReviewPersistenceError(loaded.error));
         }
 
-        // A deleted team is left out; the step still keeps its id in `candidateTeamIds`.
         const teams: ReviewCandidateTeam[] = loaded.value.map(team => {
             return { id: team.id, name: team.name };
         });

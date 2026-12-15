@@ -12,12 +12,6 @@ import type { ListAppFoldersUseCase } from "~/admin/editor/useCases/listAppFolde
 import type { ListWorkflowModelsUseCase } from "~/admin/editor/useCases/listWorkflowModels/abstractions.js";
 import type { StoreWorkflowUseCase } from "~/admin/editor/useCases/storeWorkflow/abstractions.js";
 
-/*
- * The editor's area gateway (R343, R347): it hands each operation to the app gateway registered
- * for `params.app`, unwraps the envelope and returns the DTO. It throws only `GatewayError`: for
- * an error envelope or a missing answer (R346), a failure of the app gateway, and an app nobody
- * registered. `folderExists` resolves `false` as an answer.
- */
 export interface IWorkflowEditorGateway {
     listModels(params: ListWorkflowModelsUseCase.Params): Promise<WorkflowModelPageDto>;
     getWorkflow(params: GetWorkflowUseCase.Params): Promise<EditorWorkflowDto>;
@@ -34,6 +28,5 @@ export const WorkflowEditorGateway = createAbstraction<IWorkflowEditorGateway>(
 
 export namespace WorkflowEditorGateway {
     export type Interface = IWorkflowEditorGateway;
-    // Thrown, never returned: the repository turns it into a failed `Result`.
     export type Error = GatewayError;
 }

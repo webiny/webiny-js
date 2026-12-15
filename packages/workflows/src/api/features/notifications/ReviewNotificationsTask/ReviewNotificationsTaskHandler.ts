@@ -20,13 +20,6 @@ type HookParams = TaskHandler.LifecycleHookParams<
     ReviewNotificationsTaskOutput
 >;
 
-// Delivers the notifications of every saved review's facts, one fact at a time, every handler
-// that can handle the fact in registration order. The cursor lives in the task output and is
-// written before a fact is handled, so a repeated iteration skips a fact it already started: a
-// notification is never sent twice, and one interrupted mid-way is lost. Before the second and
-// later facts of an iteration the task checks the time left; when it is short the rest goes to
-// the next iteration, and the last allowed iteration ends with the timeout error instead. The
-// task record is deleted once the task ends, because it holds the review snapshot.
 class ReviewNotificationsTaskHandlerImpl implements TaskHandler.Interface<
     ReviewNotificationsTaskInput,
     ReviewNotificationsTaskOutput

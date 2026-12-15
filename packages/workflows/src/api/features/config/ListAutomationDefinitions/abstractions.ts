@@ -21,11 +21,6 @@ export interface IListAutomationDefinitionsUseCase {
     execute(): Promise<Result<AutomationDefinitionInfo[], UseCaseError>>;
 }
 
-/**
- * The automations a workflow author can add as a step, with the JSON schema of each one's
- * settings (spec 7.2, D133 point 2, R138): needs `workflows.editor`. Sorted by name. The shared
- * `listAutomationDefinitions` GraphQL operation calls this.
- */
 export const ListAutomationDefinitionsUseCase =
     createAbstraction<IListAutomationDefinitionsUseCase>("ListAutomationDefinitionsUseCase");
 

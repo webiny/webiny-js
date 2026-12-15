@@ -3,11 +3,6 @@ import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publis
 import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/*
- * Creating a revision as published is a publish on a model bound to a workflow (replaces D134 point
- * 2). A new revision has no review, so only force publish lets it through. The marker scope is opened
- * here because nothing after a create reads the marker. Private models are left to their app.
- */
 class RequireApprovedReviewOnRevisionCreatePublishedImpl
     implements EntryRevisionBeforeCreateEventHandler.Interface
 {

@@ -9,14 +9,6 @@ import type { GenericRecord } from "@webiny/api/types.js";
 import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/**
- * A scheduled publish runs the publish rule when it is due; a refused one publishes nothing and
- * stays scheduled. So scheduling (or rescheduling) the publish of a CMS entry revision is refused
- * with the publish rule's own error (`Workflows/Review/PublishBlocked`) whenever publishing it now
- * would be (`ApprovedReviewPublishRule`). Unpublish, other namespaces and private models (Website
- * Builder pages, R52) pass through; a model that cannot be read is left to the scheduler's own
- * errors.
- */
 class RequireApprovedReviewOnSchedulePublishDecoratorImpl
     implements ScheduleActionUseCase.Interface
 {

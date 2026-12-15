@@ -27,11 +27,6 @@ const createBookEntry = async (context: CmsContext, model: CmsModel, title: stri
     );
 };
 
-/**
- * A database model "book": the model holds its group's slug ("book-group"), the group has a
- * generated id, so the two differ (as for every model on a database group, such as the installed
- * "Ungrouped"). Admin binds the workflow to it, creates "Ann" (reviewed) and "Bob" (no review).
- */
 const createScenario = async () => {
     const admin = await createUserContext({
         permissionsByIdentity: { [READER.id]: CMS_READER }
@@ -77,7 +72,6 @@ describe("A model's group is found by its slug, not its id", () => {
     it("answers the target review for a full-access admin", async () => {
         const { admin, ann, bob } = await createScenario();
 
-        // Was `Workflows/Workflow/NotAuthorized`: the group was looked up by id and not found.
         const unreviewed = expectOk(await getTargetReview(admin, bob));
 
         expect(unreviewed).toBeNull();

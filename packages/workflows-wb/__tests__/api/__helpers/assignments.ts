@@ -7,16 +7,10 @@ import { STEP_ID } from "./engine.js";
 import { REVIEWER } from "./identities.js";
 
 export interface SeededAssignments {
-    /** Pool fall-through, newest (10:00). */
     outcome: AssignmentRecord;
-    /** REVIEWER's excluded pick, older (09:00). */
     skip: AssignmentRecord;
 }
 
-/**
- * Replaces the log of the review's only step with two known records, written straight to the
- * repository. The record the request wrote when the step was reached (R117) is removed first.
- */
 export const seedAssignments = async (
     context: CmsContext,
     review: ReviewData

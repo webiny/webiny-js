@@ -31,7 +31,6 @@ interface ListFaults {
     failList: boolean;
 }
 
-/** Real records, read in pages of 2 through a wrapper that counts the list calls. */
 const createAssignmentContext = async () => {
     const { context } = await createContextHandler();
     const assignments = context.container.resolve(AssignmentRepository);
@@ -42,7 +41,6 @@ const createAssignmentContext = async () => {
 
     const faults: ListFaults = { failList: false };
     let listCalls = 0;
-    // The use case gets this wrapper; the seeding above used the real repository.
     context.container.registerInstance(AssignmentRepository, {
         create: values => assignments.create(values),
         list: async params => {
@@ -124,7 +122,6 @@ describe("ListReviewAssignmentsUseCase (R96)", () => {
     });
 });
 
-/** Has a workflows permission, but no users permission, as a reviewer has. */
 const REVIEWER_PERMISSIONS: SecurityPermission[] = [{ name: "workflows", reassign: true }];
 
 const MAJA: FakeUser = { id: "user-maja", displayName: "Maja Kos", teams: [] };
@@ -134,7 +131,6 @@ interface NamesSetupParams {
     permissions?: SecurityPermission[];
 }
 
-/** Records of one review for two known users (twice for one of them), a deleted user and the pool. */
 const createNamesContext = async (params: NamesSetupParams = {}) => {
     const users = new FakeListUsers([MAJA, RITA]);
     const { context } = await createContextHandler({

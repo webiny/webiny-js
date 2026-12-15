@@ -2,7 +2,6 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import type { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 
-// The admin notification queue as a fake: every method a vitest mock, so tests read its calls.
 export interface FakeNotifications extends Notifications.Interface {
     notify: Mock<Notifications.Interface["notify"]>;
     success: Mock<Notifications.Interface["success"]>;

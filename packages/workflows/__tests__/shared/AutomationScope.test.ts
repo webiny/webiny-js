@@ -12,9 +12,7 @@ describe("AutomationScope (D35, R136)", () => {
         { automation: ["cms.article"], workflow: ["cms.page"], covered: false },
         { automation: ["cms.article", "wb.page"], workflow: ["wb.page"], covered: true },
         { automation: ["cms.*", "wb.page"], workflow: ["wb.page"], covered: true },
-        // A prefix is not a namespace: "cms.*" does not cover "cmsx.article".
         { automation: ["cms.*"], workflow: ["cmsx.article"], covered: false },
-        // The wildcard needs something after the dot.
         { automation: ["cms.*"], workflow: ["cms."], covered: false }
     ])(
         "automation $automation, workflow $workflow: $covered",

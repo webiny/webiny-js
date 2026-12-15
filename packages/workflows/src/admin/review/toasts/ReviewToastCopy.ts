@@ -6,10 +6,6 @@ export interface ReviewToastText {
 }
 
 export class ReviewToastCopy {
-    /*
-     * The own-action toast texts (QBZ-93; Start per QBZ-82). Pure. The params are typed per kind, so
-     * every text has what it needs.
-     */
     static of(params: ReviewToastParams): ReviewToastText {
         switch (params.kind) {
             case "requested":

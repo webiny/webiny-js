@@ -65,7 +65,6 @@ import { ReviewTargetLink } from "~/api/features/notifications/ReviewTargetLink/
 import { WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
-/** A tenant that is not the root tenant of the test context. */
 const TENANT_ID = "tenant-a";
 const ADMIN_URL = "https://admin.example.com";
 const TITLE = "Article article-1";
@@ -73,10 +72,8 @@ const REJECT_COMMENT = "The links are broken.";
 const MAIL_FAILED = "Could not send a workflow notification e-mail.";
 const WEBSOCKET_FAILED = "Could not send a workflow websocket notification.";
 const SECRET = "SECRET-e2e-failure";
-/** A pool member of the root tenant only: the run in `tenant-a` must never find them. */
 const ROOT_ONLY_REVIEWER_ID = "user-root-reviewer";
 
-/** The routing users, all in `tenant-a`, and one reviewer who exists only in the root tenant. */
 const DIRECTORY_USERS: FakeUser[] = [
     ...ROUTING_USERS.map(user => ({ ...user, tenant: TENANT_ID })),
     { id: ROOT_ONLY_REVIEWER_ID, displayName: "Rhea Root", teams: [REVIEW_TEAM_ID] }
@@ -89,7 +86,6 @@ const DEFINITION: TaskDefinition.Metadata = {
     maxIterations: STEP_RUN_MAX_ITERATIONS
 };
 
-/** The automation step "Check links" notifies by e-mail; its settings pick the outcome. */
 const createAutomationReviewStep = (settings: Record<string, unknown>): WorkflowStep => {
     return {
         ...createAutomationStep({ id: AUTOMATION_STEP_ID, title: "Check links", settings }),
@@ -97,7 +93,6 @@ const createAutomationReviewStep = (settings: Record<string, unknown>): Workflow
     };
 };
 
-/** A pool review step after the automation: reaching it runs the pool lookups (R183). */
 const createPoolReviewStep = (): WorkflowStep => {
     return {
         ...createReviewStep({ id: "editorial", title: "Editorial review" }),
@@ -105,10 +100,6 @@ const createPoolReviewStep = (): WorkflowStep => {
     };
 };
 
-/**
- * A review whose automation step "Check links" is running as `task-1`, and which notifies by
- * e-mail. By default the workflow is that one step: approving it approves the review.
- */
 const createNotifyingAutomationReview = (
     settings: Record<string, unknown>,
     steps: WorkflowStep[] = [createAutomationReviewStep(settings)]
@@ -138,10 +129,7 @@ const setup = async () => {
     const connections = new FakeWebsocketConnections();
     const sends = new RecordingWebsocketsSend();
     const directory = new FakeListUsers(DIRECTORY_USERS);
-    // The container of the tenant scope `setup` last ran in: right after the first `inTenant`
-    // builds `tenant-a`'s scope, that one.
     let lastScopeContainer: Container | null = null;
-    // The routing context adds the read-access fakes the pool lookup needs.
     const { context } = await createRoutingContext({
         setup: container => {
             lastScopeContainer = container;
@@ -163,7 +151,6 @@ const setup = async () => {
     const tenant = { ...tenantContext.getTenant(), id: TENANT_ID };
     const tenantScopes = container.resolve(TenantScopes);
 
-    /** The container of `tenant-a`'s scope while `inTenant` runs: the review and its run live there. */
     let tenantContainer: Container | null = null;
     let tenantScopeContainer: Container | null = null;
     const inScope = (): Container => {
@@ -180,7 +167,6 @@ const setup = async () => {
         directory,
         tenantContext,
         rootTenantId,
-        /** Runs `callback` in `tenant-a`'s scope: the review lives in it. */
         inTenant: <TValue>(callback: () => Promise<TValue>): Promise<TValue> => {
             return tenantScopes.withTenant(tenant, async scope => {
                 tenantScopeContainer ??= lastScopeContainer;
@@ -194,7 +180,6 @@ const setup = async () => {
                 }
             });
         },
-        /** The current tenant, inside `inTenant`. */
         currentTenantId: (): string => inScope().resolve(TenantContext).getTenant().id,
         seed: async (review: Review): Promise<void> => {
             expectOk(await inScope().resolve(ReviewSaver).save(review));
@@ -206,12 +191,6 @@ const setup = async () => {
         read: async (): Promise<ReviewData> => {
             return expectOk(await inScope().resolve(ReviewRepository).get("review-1"));
         },
-        /**
-         * One iteration of the step run task, driven the way the runner does (R157). It calls
-         * `handler.run` directly, so it is NOT inside the task runner's `withoutAuthorization`
-         * (D26): authorization is on here, and the `authorizationEnabled === false` assertions
-         * below prove that the recipient service wraps its own lookups (D36).
-         */
         run: async () => {
             const { controller, task } = createFakeTaskController({ iterations: 1 });
             const handler = inScope().resolveImplementation(
@@ -228,10 +207,6 @@ describe("review notifications inside the background-task step run (R188, R195, 
         resetFakeTasks();
         recordedEvents.length = 0;
         loggedErrors.length = 0;
-        /*
-         * Only recipients who can read the content are told: the requester can, unless a test
-         * takes it away.
-         */
         readableUsers.add(requester.id);
     });
 
@@ -262,7 +237,6 @@ describe("review notifications inside the background-task step run (R188, R195, 
                 userIds: [requester.id]
             }
         ]);
-        // The run logs the automation's own failure; the notification logs nothing.
         expect(loggedErrors.map(item => item.message)).toEqual(["The automation threw."]);
     });
 
@@ -296,7 +270,6 @@ describe("review notifications inside the background-task step run (R188, R195, 
             sends,
             mailer
         } = await setup();
-        // The same user is connected in the root tenant and in `tenant-a`: only the second counts.
         connections.connect(requester.id, rootTenantId, "conn-root");
         connections.connect(requester.id, TENANT_ID, "conn-tenant-a");
 
@@ -314,12 +287,10 @@ describe("review notifications inside the background-task step run (R188, R195, 
 
         expect(stored.state).toBe("rejected");
         expect(workflowEventTypes()).toEqual(["Workflows/Review/StepRejected"]);
-        // One frame, to the tenant-a connection only: the root connection of the same user got nothing.
         expect(sends.sent).toHaveLength(1);
         expect(sends.sent[0].connections).toEqual([
             { connectionId: "conn-tenant-a", endpoint: "wss://websockets.test" }
         ]);
-        // The automation is named by its step title (D107), never by the requester's name it carries.
         expect(sends.sent[0].message.data).toMatchObject({
             event: "rejected",
             reviewId: "review-1",
@@ -328,7 +299,6 @@ describe("review notifications inside the background-task step run (R188, R195, 
             title: `“${TITLE}” was rejected at Check links`,
             body: `Check links: “${REJECT_COMMENT}”. Create a new revision to fix it.`
         });
-        // One mail to the requester, with a link that opens the review's own tenant.
         expect(mailer.sent).toHaveLength(1);
         expect(mailer.sent[0].bcc).toEqual(["user-requester@webiny.test"]);
         expect(mailer.sent[0].subject).toBe(`Rejected: ${TITLE} (Check links)`);
@@ -403,7 +373,6 @@ describe("review notifications inside the background-task step run (R188, R195, 
         expect(directory.calls.some(call => call.input.where?.id_in?.includes(requester.id))).toBe(
             true
         );
-        // Every lookup ran in the review's tenant, not the root tenant.
         expect(directory.calls.map(call => call.tenant)).toEqual(
             directory.calls.map(() => TENANT_ID)
         );
@@ -414,7 +383,6 @@ describe("review notifications inside the background-task step run (R188, R195, 
         readableUsers.add("user-anna");
         readableUsers.add(ROOT_ONLY_REVIEWER_ID);
         connections.connect("user-anna", TENANT_ID, "conn-anna-a");
-        // The root-only reviewer is in the pool team and could read the target, but lives in the root tenant.
         connections.connect(ROOT_ONLY_REVIEWER_ID, TENANT_ID, "conn-root-reviewer-a");
         connections.connect(requester.id, TENANT_ID, "conn-requester-a");
 
@@ -435,8 +403,6 @@ describe("review notifications inside the background-task step run (R188, R195, 
             "Workflows/Review/StepApproved",
             "Workflows/Review/StepReached"
         ]);
-        // The pool is told with a notification. The requester gets the silent change message
-        // (R253): the automation actor never drops the requester (R254, D58).
         const notifications = sends.sent.filter(
             frame => frame.message.action === WORKFLOWS_NOTIFICATION_WEBSOCKET_ACTION
         );
@@ -464,7 +430,6 @@ describe("review notifications inside the background-task step run (R188, R195, 
         });
         expect(mailer.sent).toHaveLength(1);
         expect(mailer.sent[0].bcc).toEqual(["user-anna@webiny.test"]);
-        // The member lookup (`teams_in`) and the e-mail lookup (`id_in`) both ran, all unauthorized.
         expect(directory.calls.some(call => call.input.where?.teams_in !== undefined)).toBe(true);
         expect(directory.calls.some(call => call.input.where?.id_in !== undefined)).toBe(true);
         for (const call of directory.calls) {

@@ -13,11 +13,6 @@ export interface IWorkflowSettingsRepositoryErrors {
 
 type RepositoryError = IWorkflowSettingsRepositoryErrors[keyof IWorkflowSettingsRepositoryErrors];
 
-/*
- * The settings area's data (R343): it calls the settings gateway and maps DTO to domain, and, for
- * a save, domain to DTO (R351). No cache. A failure of the gateway is the failed `Result`, the gateway's error wrapped in a
- * `DomainError`.
- */
 export interface IWorkflowSettingsRepository {
     getSettings(params: GetSettingsParams): Promise<Result<WorkflowSettings, RepositoryError>>;
     updateSettings(

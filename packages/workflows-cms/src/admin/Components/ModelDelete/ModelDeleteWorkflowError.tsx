@@ -11,11 +11,6 @@ import { Routes } from "~/admin/routes.js";
 import { ModelDeleteCopy } from "~/admin/Components/ModelDelete/ModelDeleteCopy.js";
 import "./ModelBoundToWorkflowError.js";
 
-/*
- * A model delete the server refused because a workflow uses the model (UI-18, QBZ-38): names the
- * workflow in one sentence with an Open workflow link for someone who may manage workflows; anyone
- * else gets the heading and the ask. Any other error stays as it was.
- */
 export const ModelDeleteWorkflowError = FullyDeleteModelError.createDecorator(Original => {
     return function ModelDeleteWorkflowErrorDecorator(props) {
         const router = useRouter();
@@ -35,7 +30,6 @@ export const ModelDeleteWorkflowError = FullyDeleteModelError.createDecorator(Or
             canManage: permission.editor
         });
 
-        // Opens the editor on the model whose delete was refused.
         const workflowLink = router.getLink(Routes.ContentModels.Workflows, {
             modelId: props.model.modelId
         });

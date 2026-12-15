@@ -7,13 +7,10 @@ import type {
 import type { WorkflowsNotAuthenticatedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
-/** The most entry ids one call checks (R265); the admin sends chunks of this size. */
 export const BLOCKING_REVIEWS_MAX_IDS = 200;
 
 export interface ListCmsEntryBlockingReviewsInput {
-    /** The model id, without the `cms.` prefix. */
     modelId: string;
-    /** Entry ids, not revision ids. At most `BLOCKING_REVIEWS_MAX_IDS`. */
     entryIds: string[];
 }
 
@@ -33,11 +30,6 @@ export interface IListCmsEntryBlockingReviewsUseCase {
     ): Promise<Result<WorkflowBlockingReview[], UseCaseError>>;
 }
 
-/**
- * The reviews in progress of a list of entries, for the admin's bulk trash of all loaded rows
- * (R265, D164): only entries the viewer can read are considered, so the answer never names a
- * review of content the viewer cannot see. Everything unreadable or unbound answers an empty list.
- */
 export const ListCmsEntryBlockingReviewsUseCase =
     createAbstraction<IListCmsEntryBlockingReviewsUseCase>("ListCmsEntryBlockingReviewsUseCase");
 

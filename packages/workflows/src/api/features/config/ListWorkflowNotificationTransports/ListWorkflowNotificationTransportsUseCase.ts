@@ -16,8 +16,6 @@ class ListWorkflowNotificationTransportsUseCaseImpl implements UseCase.Interface
             return Result.fail(access.error);
         }
 
-        // One row per id: the last registration overrides, as when notifying (the Map keeps the
-        // first registration's position and the last one's value).
         const registered = new Map(this.transports.map(transport => [transport.id, transport]));
         const rows: NotificationTransportInfo[] = Array.from(registered.values()).map(transport => {
             return {

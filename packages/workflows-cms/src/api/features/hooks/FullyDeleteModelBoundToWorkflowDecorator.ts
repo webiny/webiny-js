@@ -9,16 +9,8 @@ import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/Li
 import { ModelBoundToWorkflowError } from "~/api/domain/errors.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/** v1 binds one workflow per model (D15); a few extra cover the accepted save race (D41). */
 const BOUND_WORKFLOWS_LIMIT = 10;
 
-/**
- * Refuses to start the "fully delete model" background task for a model bound to a workflow
- * (D134 point 4, R64). The task deletes every entry and folder before it calls
- * `DeleteModelUseCase`, so the use-case decorator alone would fire after the content is gone.
- * `fullyDeleteModel` reports errors by throwing (its GraphQL resolver maps them), so this throws
- * too. The other operations pass through.
- */
 class FullyDeleteModelBoundToWorkflowDecoratorImpl implements DeleteModelOperations.Interface {
     public constructor(
         private getModel: GetModelUseCase.Interface,
@@ -36,8 +28,6 @@ class FullyDeleteModelBoundToWorkflowDecoratorImpl implements DeleteModelOperati
     }
 
     public async fullyDeleteModel(modelId: string): Promise<IDeleteCmsModelTask> {
-        // A caller who cannot read and delete the model gets the CMS's own error from the decorated
-        // chain, never the bound workflows' ids and names (R64).
         const model = await this.getModel.execute(modelId);
         if (model.isFail()) {
             return this.decoratee.fullyDeleteModel(modelId);

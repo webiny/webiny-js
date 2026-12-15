@@ -5,20 +5,10 @@ import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/cont
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { GraduateVariantUseCase } from "@webiny/api-website-builder/features/experiments/GraduateVariant/index.js";
 
-// The part of `system` this decorator reads; the CMS type leaves `system` open for extension.
 interface PageSystemWithWorkflow {
     workflow?: unknown;
 }
 
-/**
- * A graduated variant is a new page revision, so it starts without a review state (spec 4.5,
- * D59). Graduation creates the revision through the CMS directly and the page model publishes no
- * CMS entry events, so no revision-create rule runs. After a successful graduation this clears
- * the revision's `system.workflow` with the same system write the review sync uses (only the
- * system write runs without authorization). The revision and the graduated experiment already
- * exist, so a failed write is logged with the page id, not returned, and the page keeps the
- * copied state.
- */
 class NullReviewStateOnGraduatedVariantDecoratorImpl implements GraduateVariantUseCase.Interface {
     public constructor(
         private identityContext: IdentityContext.Interface,

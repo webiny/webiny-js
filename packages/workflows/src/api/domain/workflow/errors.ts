@@ -17,7 +17,6 @@ export class WorkflowNotFoundError extends BaseError<WorkflowNotFoundErrorData> 
     }
 }
 
-// The stored workflow changed after the caller loaded it (D131).
 export class WorkflowConflictError extends BaseError<WorkflowConflictErrorData> {
     override readonly code = WorkflowErrorCode.Conflict;
 
@@ -44,9 +43,6 @@ export class WorkflowValidationError extends BaseError<WorkflowValidationErrorDa
         });
     }
 
-    // The error field of a step config problem that a schema found: `config.<path>` with the zod
-    // issue path joined by dots (array indexes are path parts), or `config` when the issue has no
-    // path.
     static fieldOf(path: readonly PropertyKey[]): string {
         if (path.length === 0) {
             return "config";
@@ -54,7 +50,6 @@ export class WorkflowValidationError extends BaseError<WorkflowValidationErrorDa
         return `config.${path.map(String).join(".")}`;
     }
 
-    // Duck-typed so errors thrown by handlers in other packages are recognised.
     static is(error: unknown): error is WorkflowValidationError {
         return (
             error instanceof Error &&
@@ -71,11 +66,6 @@ export class WorkflowPersistenceError extends PersistenceError {
     }
 }
 
-/*
- * A lookup the workflow editor needs failed: the user directory, the teams, the notification
- * transports or the viewer's permissions. Not the workflow storage, so the client is not told
- * that the workflow could not be read or saved; the raw cause stays on `source` (R146).
- */
 export class WorkflowLookupError extends PersistenceError {
     override readonly code = "Workflows/Workflow/Lookup" as const;
 
@@ -84,7 +74,6 @@ export class WorkflowLookupError extends PersistenceError {
     }
 }
 
-// D81, D115.
 export class WorkflowHasActiveReviewsError extends BaseError<WorkflowHasActiveReviewsErrorData> {
     override readonly code = WorkflowErrorCode.HasActiveReviews;
 

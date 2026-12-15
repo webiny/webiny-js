@@ -4,12 +4,6 @@ import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/revie
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
-/**
- * Deletes every review of a permanently deleted CMS entry with its assignment records (spec 9.3,
- * R56). Trashing keeps them: the entry can be restored. A failure (a failed result or a throw) is logged, not thrown: the entry
- * is already deleted, and a throw would make the use case report a failure and publish its error
- * event for a delete that happened (R81). The reviews then stay orphaned (A34).
- */
 class DeleteReviewsOnEntryDeleteImpl implements EntryAfterDeleteEventHandler.Interface {
     public constructor(
         private deleteTargetReviews: DeleteTargetReviewsUseCase.Interface,

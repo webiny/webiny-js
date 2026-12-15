@@ -7,7 +7,6 @@ export interface OptionsFailureBannerProps {
     onRetry(): void;
 }
 
-// A step option list failed to load while the editor loaded (Q43, R281); Try again reloads it.
 export const OptionsFailureBanner = ({ banner, onRetry }: OptionsFailureBannerProps) => {
     return (
         <EditorBanner

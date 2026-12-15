@@ -14,19 +14,11 @@ export interface ListTeamsParams {
 
 export interface ListUsersParams {
     search: string | null;
-    // A lookup by id ignores `search`, `limit` and `teamIds` on the server (R286).
     ids: string[] | null;
-    // Only users who are in any of these teams; `null` for every user.
     teamIds: string[] | null;
     limit: number | null;
 }
 
-/*
- * The configuration lookups on the shared `workflows` root. One implementation serves every app.
- * Every method returns the envelope's data and throws only `GatewayError`: for an envelope with an
- * error or without data (R346), and for a failure of the client. The repository turns it into a
- * failed `Result`.
- */
 export interface IWorkflowConfigGateway {
     listStepTypes(): Promise<EditorStepTypeDto[]>;
     listAutomationDefinitions(): Promise<AutomationDefinitionDto[]>;

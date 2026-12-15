@@ -1,6 +1,5 @@
 import type { TargetReviewPresenter } from "~/admin/review/presentation/targetReview/abstractions.js";
 
-// A target review view model of an in-progress review on step 2 of 3; override any field.
 export const createTargetReviewViewModel = (
     overrides: Partial<TargetReviewPresenter.ViewModel> = {}
 ): TargetReviewPresenter.ViewModel => {

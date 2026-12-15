@@ -127,7 +127,6 @@ describe("RuleReferences.resolve (R298)", () => {
             label: "Deleted folder",
             state: "deleted"
         });
-        // No answer for f4 (the existence check failed): it stays unresolved.
         expect(references.folders.has("f4")).toBe(false);
     });
 

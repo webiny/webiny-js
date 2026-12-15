@@ -16,7 +16,6 @@ export interface StepTypeIconProps extends React.SVGProps<SVGSVGElement> {
     name: StepTypeIconName;
 }
 
-// A parent may resize the icon through `React.cloneElement`, so the props go to the SVG.
 export const StepTypeIcon = ({ name, ...props }: StepTypeIconProps) => {
     const Icon = ICONS[name];
     return <Icon {...props} />;

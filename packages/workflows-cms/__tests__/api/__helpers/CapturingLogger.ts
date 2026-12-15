@@ -6,7 +6,6 @@ export interface LoggedError {
     fields: Record<string, unknown>;
 }
 
-/** Errors logged through `Logger`, captured by `captureLoggedErrors`. Clear it in `beforeEach`. */
 export const loggedErrors: LoggedError[] = [];
 
 class CapturingLogger implements Logger.Interface {
@@ -39,7 +38,6 @@ class CapturingLogger implements Logger.Interface {
     }
 }
 
-/** Captures logged errors into `loggedErrors` instead of printing them (`legacyPlugins`). */
 export const captureLoggedErrors = (container: Container) => {
     container.registerDecorator(
         Logger.createDecorator({ decorator: CapturingLogger, dependencies: [] })

@@ -4,12 +4,6 @@ import { ReviewNotificationQueue } from "~/api/features/notifications/ReviewNoti
 import { CancelReviewUseCase } from "../CancelReview/abstractions.js";
 import { CancelTargetReviewsUseCase as CancelTargetReviewsUseCaseAbstraction } from "./abstractions.js";
 
-/**
- * Each review goes through `CancelReviewUseCase`, so it is saved, `system.workflow` is cleared and
- * the cancelled event is published exactly as for a normal cancel. Stops at the first failure;
- * reviews cancelled before it stay cancelled. The cancels run in one notification batch: one
- * review notifications task serves all the cancelled reviews.
- */
 class CancelTargetReviewsUseCaseImpl implements CancelTargetReviewsUseCaseAbstraction.Interface {
     constructor(
         private cancelReview: CancelReviewUseCase.Interface,
@@ -30,10 +24,6 @@ class CancelTargetReviewsUseCaseImpl implements CancelTargetReviewsUseCaseAbstra
             if (review.state !== "inProgress") {
                 continue;
             }
-            // `CancelReviewUseCase` reads the review again by id, although the caller passed it
-            // confirmed: kept on purpose. It cancels what storage holds now, not the caller's
-            // snapshot, and cancel-for-delete passes only in-progress reviews (one per revision at
-            // most), so the extra read is one or two per delete.
             // oxlint-disable-next-line no-await-in-loop -- one cancel (a save and its events) per review; stops at the first failure.
             const result = await this.cancelReview.execute({
                 reviewId: review.id,

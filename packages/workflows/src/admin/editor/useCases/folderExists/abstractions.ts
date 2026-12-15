@@ -6,7 +6,6 @@ import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import type { FolderExistsParams } from "~/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 
 export interface FolderExistsUseCaseParams extends FolderExistsParams {
-    // The app whose folder a rule names; the operation routes by it (R348).
     app: WorkflowAppKind;
 }
 
@@ -17,11 +16,6 @@ export interface IFolderExistsErrors {
 
 type UseCaseError = IFolderExistsErrors[keyof IFolderExistsErrors];
 
-/*
- * Whether a rule's folder still exists. `false` for a deleted folder is an answer, not an error; a
- * missing answer fails (R346). A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IFolderExistsUseCase {
     execute(params: FolderExistsUseCaseParams): Promise<Result<boolean, UseCaseError>>;
 }

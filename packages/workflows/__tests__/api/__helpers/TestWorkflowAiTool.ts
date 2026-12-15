@@ -14,9 +14,7 @@ export interface TestAiToolOverrides {
     description?: string;
     label?: string;
     summary?: string;
-    /** Declared on the tool as given; absent by default, which means false. */
     changesContent?: boolean;
-    /** What `execute` answers; by default the context ids it was given, so a test can see where an id came from. */
     result?: WorkflowAiTool.Result;
 }
 
@@ -25,10 +23,6 @@ export interface TestAiToolCall {
     context: WorkflowAiTool.Context;
 }
 
-/**
- * The only tool the registry and list tests use. Every `execute` call is recorded in
- * `executeCalls`. The default answer echoes the ids from the context, never from the input.
- */
 export class TestWorkflowAiTool implements WorkflowAiTool.Interface<TestAiToolInput> {
     public readonly name: string;
     public readonly title: string;
@@ -70,10 +64,6 @@ export class TestWorkflowAiTool implements WorkflowAiTool.Interface<TestAiToolIn
     }
 }
 
-/**
- * Registers one test tool on `container` (call it from a `setup` callback of
- * `createContextHandler`) and returns the instance, so the test can read `executeCalls`.
- */
 export const registerTestAiTool = (
     container: Container,
     overrides: TestAiToolOverrides = {}

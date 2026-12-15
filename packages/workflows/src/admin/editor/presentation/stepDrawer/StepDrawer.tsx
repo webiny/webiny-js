@@ -19,21 +19,13 @@ import { StepDrawerTabsRenderer } from "./StepDrawerTabsRenderer.js";
 import { StepDrawerWarnings } from "./StepDrawerWarnings.js";
 
 export interface StepDrawerProps {
-    // `vm.openStepId` of the editor: the drawer opens for it and closes when it is null.
     stepId: string | null;
 }
 
-/*
- * The step drawer (design README 4, R284): 560px, over the editor. An effect opens it for the
- * editor's `openStepId` and closes it when that is null. Closing it itself (Done, the X, Escape, the
- * scrim) applies the edits to the unsaved workflow and tells the editor through its `closeStep()`;
- * only the page-level Save persists anything (D92).
- */
 export const StepDrawer = createReactiveComponent(function StepDrawer(props: StepDrawerProps) {
     const { stepId } = props;
     const { presenter } = useFeature(StepDrawerPresenterFeature);
     const defaultLayoutRenderers = useLayoutRenderers();
-    // The form's tabs show their field error counts (B23); every other layout keeps its renderer.
     const layoutRenderers = useMemo((): LayoutRenderers => {
         return { ...defaultLayoutRenderers, [STEP_FORM_RENDERER.stepTabs]: StepDrawerTabsRenderer };
     }, [defaultLayoutRenderers]);
@@ -60,7 +52,6 @@ export const StepDrawer = createReactiveComponent(function StepDrawer(props: Ste
 
     const activeTabId = StepDrawerLayout.activeTabId(vm.form);
 
-    // The step's own warnings (team warnings) end the Assignment tab, after its last field.
     let tabWarnings: React.ReactNode = null;
     if (activeTabId === PEOPLE_TAB.assignment) {
         tabWarnings = <StepDrawerWarnings warnings={StepDrawerLayout.levelWarnings(vm.warnings)} />;

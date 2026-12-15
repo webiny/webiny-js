@@ -22,7 +22,6 @@ class GetTargetReviewUseCaseImpl implements GetTargetReviewUseCaseAbstraction.In
         if (!loaded.value) {
             return Result.ok(null);
         }
-        // A step whose task ended without a result is failed on the way out (R152).
         return Result.ok(await this.stuckSteps.check(loaded.value));
     }
 }

@@ -10,7 +10,6 @@ export interface SwitchAutomationDialogProps {
     onCancel: () => void;
 }
 
-// "Switch to “{automation}”?" (QBZ-14). The drawer presenter owns when it shows and what the buttons do.
 export const SwitchAutomationDialog = createReactiveComponent(function SwitchAutomationDialog(
     props: SwitchAutomationDialogProps
 ) {

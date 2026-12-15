@@ -50,7 +50,7 @@ const registerTeams = (container: Container) => {
     container.registerInstance(TeamFactory, new ReviewTeamFactory());
 };
 
-const LIST_STEP_CANDIDATES = /* GraphQL */ `
+const LIST_STEP_CANDIDATES = `
     query ListStepCandidates(
         $workflowId: ID!
         $stepId: ID!
@@ -71,7 +71,7 @@ const LIST_STEP_CANDIDATES = /* GraphQL */ `
     }
 `;
 
-const LIST_REVIEW_STEP_CANDIDATES = /* GraphQL */ `
+const LIST_REVIEW_STEP_CANDIDATES = `
     query ListReviewStepCandidates($reviewId: ID!, $stepId: ID!) {
         workflows {
             listReviewStepCandidates(reviewId: $reviewId, stepId: $stepId) {
@@ -82,7 +82,7 @@ const LIST_REVIEW_STEP_CANDIDATES = /* GraphQL */ `
     }
 `;
 
-const INSPECT_ROUTING = /* GraphQL */ `
+const INSPECT_ROUTING = `
     query InspectRouting(
         $stepConfig: JSON!
         $modelId: ID!
@@ -103,7 +103,7 @@ const INSPECT_ROUTING = /* GraphQL */ `
     }
 `;
 
-const FOLDER_EXISTS = /* GraphQL */ `
+const FOLDER_EXISTS = `
     query FolderExists($id: ID!, $type: String!) {
         cms {
             cmsEntryFolderExists(id: $id, type: $type) {
@@ -114,7 +114,7 @@ const FOLDER_EXISTS = /* GraphQL */ `
     }
 `;
 
-const REASSIGN_STEP = /* GraphQL */ `
+const REASSIGN_STEP = `
     mutation ReassignStep($reviewId: ID!, $stepId: ID!, $userId: ID!) {
         workflows {
             reassignReviewStep(reviewId: $reviewId, stepId: $stepId, userId: $userId) {
@@ -125,7 +125,7 @@ const REASSIGN_STEP = /* GraphQL */ `
     }
 `;
 
-const GET_REVIEW = /* GraphQL */ `
+const GET_REVIEW = `
     query GetReview($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -136,7 +136,6 @@ const GET_REVIEW = /* GraphQL */ `
     }
 `;
 
-/** CMS permissions of the users routing evaluates as candidates. */
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REQUESTER.id]: CMS_WRITER,
     [REVIEWER.id]: CMS_READER,
@@ -147,7 +146,6 @@ const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...CMS_READER];
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...CMS_READER];
 const ON_HOLIDAY = "On holiday.";
 
-/** One rule: entries under "folder-parent" (descendants included) go to REVIEWER. */
 const FOLDER_RULE_CONFIG = {
     teams: [REVIEW_TEAM],
     assignment: {
@@ -165,7 +163,6 @@ const FOLDER_RULE_CONFIG = {
     }
 };
 
-/** A `/graphql` client as the identity, with the directory and the engine call counter. */
 const clientFor = (identity: IdentityData | null, permissions: SecurityPermission[]) => {
     return createGraphQLClient({
         identity,
@@ -180,23 +177,17 @@ const clientFor = (identity: IdentityData | null, permissions: SecurityPermissio
     });
 };
 
-/** Runs an operation and returns `data.cms`; a GraphQL-level error fails the test. */
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();
     return { ...body.data.cms, ...body.data.workflows };
 };
 
-/**
- * Admin stores the workflow (pool of "team-1"), excludes OTHER_REVIEWER ("On holiday.") and
- * REQUESTER asks for a review of "Ann" (root). The step waits in the pool.
- */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],
         permissionsByIdentity: CANDIDATE_PERMISSIONS
     });
-    // The request picker lists only for a step that allows a pick (D22).
     expectOk(
         await storeWorkflow(
             admin,

@@ -21,7 +21,6 @@ import { ActiveReviewTrashFeature } from "../feature.js";
 import { ActiveReviewWarningDialog } from "./ActiveReviewWarningDialog.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 
-// Radix needs these in jsdom.
 class ResizeObserverStub {
     observe() {}
     unobserve() {}

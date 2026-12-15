@@ -34,7 +34,6 @@ const withWorkflow = (steps: EditorStep[]): EditorPresenterSetup => {
     return setup;
 };
 
-// `listUsers({ ids })` answers the directory's users and reports the other ids as missing.
 const answerUsers = (setup: EditorPresenterSetup, directory: WorkflowUserSummary[]): void => {
     setup.listWorkflowUsers.execute.mockImplementation(async params => {
         const ids = params.ids ?? [];
@@ -403,7 +402,6 @@ describe("ReferenceOptionsPresenter: saved references (R298, D117, Review Focus 
                 }
             }
         });
-        // The lookups run deferred: let them settle before checking what was asked.
         await flushPromises();
 
         expect(setup.referenceOptions.vm.referencesStatus.loading).toBe(false);
@@ -544,7 +542,6 @@ describe("ReferenceOptionsPresenter: saved references (R298, D117, Review Focus 
         });
         setup.listWorkflowUsers.execute.mockClear();
         setup.referenceOptions.retryReferences();
-        // The retry and its lookups run deferred: let them settle before checking what was asked.
         await flushPromises();
 
         expect(setup.referenceOptions.vm.referencesStatus.loading).toBe(false);

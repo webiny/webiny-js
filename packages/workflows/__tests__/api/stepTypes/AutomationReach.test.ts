@@ -34,7 +34,6 @@ interface CreateReviewOptions {
     requester?: Actor;
 }
 
-/** The automation step "Check links" followed by the review step "Editorial review". */
 const createReview = (options: CreateReviewOptions = {}): Review => {
     const workflow = createWorkflow({
         steps: [
@@ -285,7 +284,6 @@ describe("AutomationStepType.reach (R146, R149)", () => {
 
     it("aborts the triggered task when the step cannot be reached after it", async () => {
         const context = await createContext();
-        // The step is already in review, so `reachRun` refuses it after the trigger succeeded.
         const review = createRunningAutomationReview("task-0");
         const step = review.toData().steps[0];
         const automation = context.container.resolve(StepTypeRegistryService).get("automation")!;

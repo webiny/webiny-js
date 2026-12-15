@@ -10,7 +10,6 @@ import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 const { Browser } = ContentEntryListConfig;
 
-// Opens the reviews of the entries list's model in an overlay over the list, as the trash bin does.
 const ContentReviewsSidebarOverlay = () => {
     const { model } = useModel();
     const { rowProvider } = useFeature(CmsReviewFeature);
@@ -30,7 +29,6 @@ const ContentReviewsSidebarOverlay = () => {
     );
 };
 
-// The "Content Reviews" item of the content entries sidebar; it opens the model's reviews overlay.
 export const CmsContentReviewsSidebarItem = () => {
     return (
         <ContentEntryListConfig>

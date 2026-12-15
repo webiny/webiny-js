@@ -11,7 +11,6 @@ import { ListBlockingReviewsUseCase } from "@webiny/workflows/admin/review/useCa
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
-// The server refuses more ids per call (BLOCKING_REVIEWS_MAX_IDS, R265).
 const PRECHECK_CHUNK_SIZE = 200;
 
 class BulkDeletePresenterReviewDecoratorImpl implements BulkDeletePresenter.Interface {
@@ -40,12 +39,9 @@ class BulkDeletePresenterReviewDecoratorImpl implements BulkDeletePresenter.Inte
                     await this.decoratee.execute(batch, false);
                 }
             });
-            // The per-item results are shown even when the warning was dismissed (8a).
             return true;
         }
 
-        // All loaded rows go to one background task that swallows the workflows refusal (R265),
-        // so the reviews in progress are asked for first, by entry id, in chunks of 200.
         const entryIds = Array.from(new Set(items.map(item => item.entryId)));
         const model = this.modelAccessor.getModel();
         const namespace = CmsNamespace.fromModelId(model.modelId).toString();

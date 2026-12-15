@@ -17,12 +17,6 @@ import { ListWebsiteBuilderPageStepCandidatesUseCase as UseCase } from "./abstra
 
 const ACTION = "list the step's candidates";
 
-/**
- * The page checks are `RequestWebsiteBuilderPageReviewUseCase`'s: the entity-level write
- * permission before anything is read (R75), a page the viewer cannot see is not found, a visible
- * page without write access is not authorized. A workflow of another app is not found (R128).
- * The viewer is the requester the engine leaves out of the list.
- */
 class ListWebsiteBuilderPageStepCandidatesUseCaseImpl implements UseCase.Interface {
     public constructor(
         private viewer: CurrentReviewViewer.Interface,
@@ -33,7 +27,6 @@ class ListWebsiteBuilderPageStepCandidatesUseCaseImpl implements UseCase.Interfa
     ) {}
 
     public async execute(input: UseCase.Input): UseCase.Return {
-        // A failed team or permission load is a persistence error, never a rejection (R87).
         let viewer: Awaited<CurrentReviewViewer.Return>;
         try {
             viewer = await this.viewer.get();
@@ -85,7 +78,6 @@ class ListWebsiteBuilderPageStepCandidatesUseCaseImpl implements UseCase.Interfa
         if (workflow.isFail()) {
             return Result.fail(workflow.error);
         }
-        // R128, R46: another app's workflow is not found here; its name never leaks.
         if (
             !WorkflowModels.from(workflow.value.models).isAppWorkflow(
                 namespace => namespace === WB_PAGE_NAMESPACE

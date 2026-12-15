@@ -2,7 +2,6 @@ import type { ModelDeleteWorkflowCopy } from "./ModelDeleteWorkflowCopy.js";
 import type { ModelDeleteWorkflowCopyParams } from "./ModelDeleteWorkflowCopy.js";
 
 export class ModelDeleteCopy {
-    // The copy of a model delete refused because a workflow uses the model (UI-18, QBZ-38). Pure.
     static of(params: ModelDeleteWorkflowCopyParams): ModelDeleteWorkflowCopy {
         const { modelName, workflowName, canManage } = params;
         if (canManage) {

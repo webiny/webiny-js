@@ -16,11 +16,6 @@ export interface IUpdateWorkflowSettingsErrors {
 
 type UseCaseError = IUpdateWorkflowSettingsErrors[keyof IUpdateWorkflowSettingsErrors];
 
-/*
- * Replaces each list of the tenant's workflow settings the params carry (a list left out stays)
- * and returns the record as saved (D106, A108). A failure is the failed `Result`: the API's error
- * as a `DomainError` with its code and data.
- */
 export interface IUpdateWorkflowSettingsUseCase {
     execute(params: WorkflowSettingsUpdate): Promise<Result<WorkflowSettings, UseCaseError>>;
 }

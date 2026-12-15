@@ -3,7 +3,6 @@ import { StepTypeRegistryService } from "./StepTypeRegistryService/StepTypeRegis
 import { ReviewStepType } from "./ReviewStepType/ReviewStepType.js";
 import { AutomationStepType } from "./AutomationStepType/AutomationStepType.js";
 
-/** The step type registry and the built-in step types (R131). */
 export const StepTypesFeature = createFeature({
     name: "Workflows/StepTypes",
     register(container) {

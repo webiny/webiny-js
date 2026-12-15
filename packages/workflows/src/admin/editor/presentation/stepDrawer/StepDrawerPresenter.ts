@@ -51,10 +51,8 @@ import { RuleIssues } from "./RuleIssues.js";
 import { StepDrawerLayout } from "./StepDrawerLayout.js";
 import { STEP_DRAWER_MESSAGES } from "./stepDrawerMessages.js";
 
-// The form field that carries the rule list and the Assignment tab's error mark (R293, R302).
 const RULES_PATH = "assignment.rules";
 
-// A field marked with a step error, the value it had when it was marked and the error's server field.
 interface MarkedField {
     path: string;
     message: string;
@@ -62,7 +60,6 @@ interface MarkedField {
     field: string;
 }
 
-// A rule error: the rule, the field of the card it shows under, and that field's value when marked.
 interface MarkedRule {
     ruleId: string;
     ruleField: RuleIssue["field"];
@@ -79,16 +76,13 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
     private topError: string | null = null;
     private pendingAutomationId: string | null = null;
     private storedSettings: unknown = undefined;
-    // Typed settings kept while their definition is missing (the list reloads), for the next rebuild.
     private heldSettings: unknown = null;
     private settingsBaseline = "null";
     private aiQuery = "";
     private stopWatching: Array<() => void> = [];
     private markedFields: MarkedField[] = [];
     private markedRules: MarkedRule[] = [];
-    // The step's errors whose field the form does not have yet (an automation's settings before its definition).
     private unplacedErrors: StepFieldError[] = [];
-    // The Test routing state of the open step and the token of its latest run (R300).
     private testRouting: TestRoutingState = TestRoutingState.initial();
     private testToken = 0;
 
@@ -151,7 +145,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
 
         const readOnly = this.isReadOnly();
-        // The licence alert and the teams notice belong to the step type, not to a save in flight.
         const typeReadOnly = this.isTypeReadOnly();
         let licenceAlert: Abstraction.ViewModel["licenceAlert"] = null;
         if (this.kind === "ai" && typeReadOnly) {
@@ -243,9 +236,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // An unfinished hex stays in the field and never reaches the draft (R273): keep the drawer
-        // open. The loaded colour is not checked: a value stored through the API (e.g. `#fff`) is
-        // kept as it is, as Save keeps it.
         const colourUnchanged = this.getFieldText("color") === step.color;
         const colourValid = colourUnchanged
             ? true
@@ -340,14 +330,12 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             if (input === null) {
                 return;
             }
-            // The configuration on screen, as Save would send it (R300).
             const patch = PeopleStepForm.toPatch(step, values);
             const draftStep: EditorStep = { ...step, ...patch };
             const stepInput = EditorStepDraft.toInput(draftStep);
             const config = ReviewConfig.read(stepInput.config);
             const stepConfig: RoutingStepConfig = {
                 teams: config.teams,
-                // The spread gives a plain object type, which is assignable to the record.
                 assignment: config.assignment ?? { ...StepAssignment.initial() }
             };
 
@@ -379,7 +367,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             });
             this.finishTest(result);
         } catch {
-            // Reading the form or composing the result failed: shown as no answer.
             if (token === this.testToken) {
                 this.failTest(TEST_ROUTING_MESSAGES.noResponse);
             }
@@ -390,7 +377,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.reset();
     }
 
-    // Writes the edited form to the editor; nothing when it was not edited or the step is read-only.
     private apply(): void {
         const step = this.step;
         const form = this.form;
@@ -404,7 +390,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.editor.updateStep(this.stepId, patch);
     }
 
-    // Closes and tells the editor, so `vm.openStepId` becomes null (R284).
     private finish(): void {
         const wasOpen = this.step !== null;
         this.reset();
@@ -418,7 +403,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             stop();
         }
         this.stopWatching = [];
-        // The edits of the step that closes no longer count as unsaved (applied or dropped).
         if (this.step !== null) {
             this.editor.setOpenStepEdited(false);
         }
@@ -439,7 +423,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.aiQuery = "";
     }
 
-    // Read-only by the step's type or licence (R270, R275, R309).
     private isTypeReadOnly(): boolean {
         if (this.step === null) {
             return false;
@@ -447,7 +430,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return this.editor.isStepReadOnly(this.stepId);
     }
 
-    // The step's type, or a save in flight: the editor ignores edits then, so the fields are disabled.
     private isReadOnly(): boolean {
         if (this.step === null) {
             return false;
@@ -456,7 +438,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
     }
 
     private watch(): void {
-        // The first edit clears the message at the top (QBZ-11).
         const stopDirty = reaction(
             () => (this.form ? this.form.isDirty : false),
             dirty => {
@@ -465,13 +446,10 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 }
             }
         );
-        // The editor counts edits not yet applied as unsaved, so its leave guard covers them.
         const stopEdited = reaction(
             () => (this.form ? this.form.isDirty : false),
             edited => this.editor.setOpenStepEdited(edited)
         );
-        // Definitions that arrive after the drawer opened: rebuild the automation form with its settings.
-        // A list that reloads is empty until it is ready again: a rebuild then would drop the settings.
         const stopDefinitions = reaction(
             () => {
                 const automations = this.options.vm.automations;
@@ -484,25 +462,21 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 }
             }
         );
-        // The step types arrive and the AI editor turns out to be missing (or present): rebuild the form.
         const stopReadOnly = reaction(
             () => this.isReadOnly(),
             readOnly => {
                 this.rebuildKeepingEdits();
-                // The searches skipped while read-only run now (the member search follows its own key).
                 if (!readOnly && this.kind === "review") {
                     this.referenceOptions.searchTeams("");
                     this.referenceOptions.searchUsers("");
                 }
             }
         );
-        // Editing a field marked with a step error clears that error (R276), for every field alike.
         const stopMarked = reaction(
             () => (this.form ? JSON.stringify(this.form.getData()) : ""),
             () => this.clearEditedMarks()
         );
 
-        // The step is gone (deleted, workflow replaced): close and tell the editor.
         const stopStep = reaction(
             () => this.editor.getStep(this.stepId) === null,
             gone => {
@@ -512,8 +486,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             }
         );
 
-        // The rule target picker lists the members of the step's teams (R307): ask when the drawer
-        // opens and again whenever the team set changes.
         const stopMembers = reaction(
             () => this.getMemberSearchKey(),
             () => {
@@ -540,7 +512,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.topError = null;
     }
 
-    // The step's errors when it opens: they replace the marks; one whose field the form lacks shows at the top.
     private applyStepErrors(errors: StepFieldError[]): void {
         this.markedFields = [];
         this.markedRules = [];
@@ -550,11 +521,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    /*
-     * A rebuilt form keeps the marks still live and places the errors whose field the old form
-     * lacked. The editor's errors are not read again: a mark the admin cleared by editing stays
-     * cleared. A mark whose field the new form lacks waits to be placed again.
-     */
     private restoreMarks(): void {
         const form = this.form;
         if (form === null) {
@@ -574,7 +540,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.unplacedErrors = this.markErrors(unplaced);
     }
 
-    // Marks the fields the errors name, beside the marks there are; returns the errors whose field the form lacks.
     private markErrors(errors: StepFieldError[]): StepFieldError[] {
         const form = this.form;
         let focused = false;
@@ -591,7 +556,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             let ruleMark: MarkedRule | null = null;
             if (path === RULES_PATH) {
                 ruleMark = this.findRuleMark(error);
-                // A rule error whose rule is gone shows at the top (R303).
                 if (ruleMark === null) {
                     this.showTopError(error.message);
                     continue;
@@ -617,7 +581,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return unplaced;
     }
 
-    // The rule an error names, as it is in the form now; null when it names none or the rule is gone.
     private findRuleMark(error: StepFieldError): MarkedRule | null {
         const ruleId = error.ruleId;
         if (ruleId === null) {
@@ -627,7 +590,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         if (rule === undefined) {
             return null;
         }
-        // A card-level error (the rule itself) shows on the target field and the card's border.
         const ruleField = RuleIssues.errorField(error.field) ?? "target";
         return {
             ruleId,
@@ -650,7 +612,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 remaining.push(marked);
                 continue;
             }
-            // A validation that already replaced the server message stays.
             const field = form.field(marked.path);
             if (field.vm.validation.message === marked.message) {
                 field.resetValidation();
@@ -661,7 +622,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    // A rule error ends when its field was edited or its rule was removed (R303).
     private clearEditedRuleMarks(): void {
         if (this.markedRules.length === 0) {
             return;
@@ -682,7 +642,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    // The summary mark of the rule list stays while any rule error remains.
     private isStillMarked(marked: MarkedField): boolean {
         if (marked.path === RULES_PATH) {
             return this.markedRules.length > 0;
@@ -699,7 +658,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         });
     }
 
-    // The tab that holds an error still marked: the fields first, then the rules (R302).
     private getErrorTab(): StepErrorTab | null {
         const errors: StepFieldError[] = [];
         for (const marked of this.markedFields) {
@@ -709,14 +667,12 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             errors.push({ field: marked.field, message: marked.message, ruleId: marked.ruleId });
         }
         const tab = EditorStepDraft.errorTab(errors);
-        // A read-only step has no Assignment tab to show.
         if (tab === "assignment" && this.isReadOnly()) {
             return null;
         }
         return tab;
     }
 
-    // Errors and warnings of the rules as the form has them now (R299); none for a read-only step.
     private getLiveIssues(): RuleIssue[] {
         if (this.step === null || this.kind !== "review" || this.isReadOnly()) {
             return [];
@@ -727,7 +683,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return RoutingRuleList.issues(rules, { stepTeamIds, references });
     }
 
-    // The live rule lines (by rule position, errors first), then the editor's lines minus its rule lines (they carry a `ruleId` and are rebuilt live).
     private getWarnings(
         issues: RuleIssue[],
         errors: RuleErrorVm[],
@@ -743,7 +698,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return [...ruleLines, ...base];
     }
 
-    // The rules of the People form as edited; empty for any other form.
     private getFormRules(): RuleValue[] {
         if (this.form === null || this.kind !== "review") {
             return [];
@@ -779,7 +733,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         };
     }
 
-    // What the Test routing signature and the composer read: the People form as it is now.
     private getTestRoutingInput(values: PeopleFormValues): TestRoutingInput | null {
         if (this.kind !== "review") {
             return null;
@@ -812,7 +765,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return TestRoutingState.toVm({ state: this.testRouting, currentSignature });
     }
 
-    // The team set and whether the step can be edited: a flip to editable asks again.
     private getMemberSearchKey(): string {
         return `${this.isReadOnly()}:${this.getSelectedTeamIds().join(",")}`;
     }
@@ -831,7 +783,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return JSON.stringify(current ?? null);
     }
 
-    // The read-only state changed: rebuild the form and keep what was typed, its dirty state and the live marks.
     private rebuildKeepingEdits(): void {
         if (this.step === null) {
             return;
@@ -907,7 +858,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         }
 
         const definition = this.findDefinition(automationId);
-        // Typed settings whose definition is missing for now are held until a rebuild finds it again.
         this.heldSettings = definition === null ? typedSettings : null;
         const readOnly = this.isReadOnly();
         const formDefinition = AutomationStepForm.build({ definition, readOnly });
@@ -1004,7 +954,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return null;
     }
 
-    // The raw text of a form field, "" included (the title shows `Untitled step` when cleared).
     private getFieldText(name: string): string | null {
         if (this.form === null) {
             return null;
@@ -1017,7 +966,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return null;
     }
 
-    // The team ids held by `ui: "team"` settings of the open automation form.
     private getSettingTeamIds(): string[] {
         if (this.form === null || this.kind !== "automation") {
             return [];
@@ -1051,7 +999,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         return [];
     }
 
-    // The `assignment.strategy` value as the form holds it; null for another form or an unknown stored strategy (R314).
     private getStrategy(): string | null {
         if (this.form === null || this.kind !== "review") {
             return null;
@@ -1090,7 +1037,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.switchAutomation(id);
     }
 
-    // Another automation: a new form without the settings marks and errors of the one it replaces.
     private switchAutomation(id: string): void {
         this.replaceAutomationForm(id, undefined, true);
         this.markedFields = this.markedFields.filter(
@@ -1105,7 +1051,6 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
         this.pendingAutomationId = id;
     }
 
-    // Every known team a team field holds: the People list, or a `ui: "team"` setting (R284).
     private getSelectedTeams(): PickerOption[] {
         const heldIds = [...this.getSelectedTeamIds(), ...this.getSettingTeamIds()];
         const known = this.referenceOptions.vm.teams.known;

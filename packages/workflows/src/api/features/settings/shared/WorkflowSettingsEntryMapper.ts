@@ -39,7 +39,6 @@ export class WorkflowSettingsEntryMapper {
         };
     }
 
-    // CMS returns `datetime` values as `Date` when read from storage and as strings on write.
     private static toIsoString(value: unknown): string | null {
         if (value instanceof Date) {
             return value.toISOString();

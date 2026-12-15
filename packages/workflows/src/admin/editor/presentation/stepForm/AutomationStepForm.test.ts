@@ -18,7 +18,6 @@ const createForm = (definition = WEBHOOK) => {
     return createTestFormModelFactory().create(AutomationStepForm.build({ definition }));
 };
 
-// Task 8's automation step with the title and Notify via the common-field assertions below expect.
 const automationStep = (settings: unknown = { url: "https://x.test", timeout: 30 }) => {
     return createAutomationStep({
         id: "step-1",
@@ -152,7 +151,6 @@ describe("getAutomationFormData", () => {
 
 describe("getAutomationStepPatch (R270, Review Focus 3)", () => {
     it("writes exactly the Automation config keys: automationId and settings", () => {
-        // A stored key the editor does not know is not written back.
         const step = createAutomationStep({
             id: "step-1",
             config: {

@@ -6,16 +6,9 @@ import type { WorkflowUserSummary } from "~/admin/editor/domain/types.js";
 import { SEARCH_DEBOUNCE_MS } from "~/admin/editor/presentation/editor/constants.js";
 import { USER_SEARCH_LIMIT } from "~/admin/editor/presentation/editor/constants.js";
 
-/*
- * The user search of the Add dialogs (Reviewer exclusions, Force publish): the results of the last
- * search and whether it failed. The search starts now for an empty text and after the debounce
- * otherwise; an older answer is dropped. It is an action, so the timer's run changes the state the
- * way a call of the presenter does.
- */
 export class WorkflowUserSearch {
     public results: WorkflowUserSummary[] = [];
     public failed = false;
-    // Every search and dispose starts a new one; an older answer is dropped.
     private token = 0;
     private timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -48,7 +41,6 @@ export class WorkflowUserSearch {
                 return;
             }
             if (result.isFail()) {
-                // The next search retries (R325).
                 this.failed = true;
                 return;
             }

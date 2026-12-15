@@ -11,7 +11,6 @@ const features = [
     RemoveExclusionDialogPresenterFeature
 ];
 
-// The screen behind the lazy chunk; it registers the exclusions features before the page resolves them.
 const ExclusionsScreen = () => {
     useRegisterFeaturesOnce(features);
 

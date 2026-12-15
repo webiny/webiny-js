@@ -11,12 +11,6 @@ import type { ReviewStepNotCurrentErrorData } from "~/shared/review/errors.js";
 import type { ReviewStepRunNotFoundErrorData } from "~/shared/review/errors.js";
 import type { ReviewWorkflowNotFoundErrorData } from "~/shared/review/errors.js";
 
-/*
- * Review errors, with the same codes and data as the API's review errors. An error the API
- * returns arrives as a `DomainError` with one of these codes: the classes describe its type, and
- * `error.is(code)` recognizes it. The admin raises an error itself as an instance of its class.
- */
-
 export class ReviewNotFoundError extends BaseError<ReviewNotFoundErrorData> {
     override readonly code = ReviewErrorCode.NotFound;
 
@@ -25,11 +19,6 @@ export class ReviewNotFoundError extends BaseError<ReviewNotFoundErrorData> {
     }
 }
 
-/*
- * Admin-only: the content revision has no review. The API answers a target review read with no
- * review as an empty answer, not an error, so this code exists only in the admin. Callers treat it
- * as "no review", not as a failure.
- */
 export class TargetReviewNotFoundError extends BaseError<ReviewTarget> {
     override readonly code = "Workflows/Review/TargetReviewNotFound" as const;
 
@@ -57,7 +46,6 @@ export class ReviewInvalidStateError extends BaseError<ReviewInvalidStateErrorDa
     }
 }
 
-// The caller acted on a step that is no longer (or not yet) the current step (R17).
 export class ReviewStepNotCurrentError extends BaseError<ReviewStepNotCurrentErrorData> {
     override readonly code = ReviewErrorCode.StepNotCurrent;
 
@@ -69,7 +57,6 @@ export class ReviewStepNotCurrentError extends BaseError<ReviewStepNotCurrentErr
     }
 }
 
-// The step has no run with this task id (R257): the task id is not one of the step's runs.
 export class ReviewStepRunNotFoundError extends BaseError<ReviewStepRunNotFoundErrorData> {
     override readonly code = ReviewErrorCode.StepRunNotFound;
 
@@ -81,11 +68,6 @@ export class ReviewStepRunNotFoundError extends BaseError<ReviewStepRunNotFoundE
     }
 }
 
-/*
- * Admin-only: the run's task record is gone (R257). The API answers it with an empty answer, not
- * an error, so this code exists only in the admin; `Workflows/Review/StepRunNotFound` is the API's
- * different refusal of a task id that is not one of the step's runs.
- */
 export class ReviewStepRunGoneError extends BaseError<ReviewStepRunNotFoundErrorData> {
     override readonly code = "Workflows/Review/StepRunGone" as const;
 
@@ -152,10 +134,6 @@ export class ReviewAlreadyActiveError extends BaseError<ReviewAlreadyActiveError
     }
 }
 
-/*
- * No workflow binds the namespace. The admin raises it when the namespace's app has no workflow for
- * it; the API returns it when a review is requested on such a namespace.
- */
 export class ReviewWorkflowNotFoundError extends BaseError<ReviewWorkflowNotFoundErrorData> {
     override readonly code = ReviewErrorCode.WorkflowNotFound;
 
@@ -165,14 +143,12 @@ export class ReviewWorkflowNotFoundError extends BaseError<ReviewWorkflowNotFoun
 }
 
 export interface ReviewTargetSyncErrorData {
-    // The review as saved; the save is not rolled back (R16).
     review: unknown;
     cause: {
         code?: string;
     };
 }
 
-// The review was saved, but writing it to its content failed (R266).
 export class ReviewTargetSyncError extends BaseError<ReviewTargetSyncErrorData> {
     override readonly code = ReviewErrorCode.TargetSync;
 
@@ -181,7 +157,6 @@ export class ReviewTargetSyncError extends BaseError<ReviewTargetSyncErrorData> 
     }
 }
 
-// Trashing or deleting content with a review in progress is refused (D134, R73).
 export class ReviewActiveOnTrashError extends BaseError<ReviewActiveOnTrashErrorData> {
     override readonly code = ReviewErrorCode.ActiveReviewOnTrash;
 

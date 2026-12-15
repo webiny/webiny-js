@@ -36,8 +36,6 @@ interface FormViewStubProps {
     form: { layout: FormViewStubNodeVm[] };
 }
 
-// The real FormView needs the admin config to find renderers; the stub lists the fields it was given
-// and proves the options presenter resolves inside the form.
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();
     const react = await import("react");

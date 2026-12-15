@@ -11,11 +11,8 @@ import type {
 import type { RequestReviewUseCase } from "@webiny/workflows/api/features/review/RequestReview/index.js";
 
 export interface RequestWebsiteBuilderPageReviewInput {
-    /** The page id. */
     targetId: string;
-    /** The page revision id. */
     targetRevisionId: string;
-    /** Reviewer picks per step (D22); malformed picks are rejected by the engine (R61). */
     picks?: ReviewPick[];
 }
 
@@ -34,10 +31,6 @@ export interface IRequestWebsiteBuilderPageReviewUseCase {
     execute(input: RequestWebsiteBuilderPageReviewInput): Promise<Result<ReviewData, UseCaseError>>;
 }
 
-/**
- * Request a review of a page revision; needs write access to it (spec 5.1, D77). A missing page is
- * not found; a page without write access (including folder access) is not authorized.
- */
 export const RequestWebsiteBuilderPageReviewUseCase =
     createAbstraction<IRequestWebsiteBuilderPageReviewUseCase>(
         "RequestWebsiteBuilderPageReviewUseCase"

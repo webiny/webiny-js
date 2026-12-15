@@ -5,13 +5,8 @@ import { ReviewListReadFilterProvider } from "@webiny/workflows/api/features/rev
 import { BindableModel } from "~/api/domain/BindableModel.js";
 import { CmsEntryReviewReadFilter } from "./CmsEntryReviewReadFilter/index.js";
 
-/** `ListModelsUseCase` fails with this when the identity can read no model at all. */
 const MODEL_NOT_AUTHORIZED = "Cms/Model/NotAuthorized";
 
-/**
- * The `cms.*` part of the review list across apps (D1, C1): the read filter of the CMS review
- * list over every bindable model the viewer can list (R94). Permissions and folder rules only.
- */
 class CmsEntryReviewListReadFilterProviderImpl implements ReviewListReadFilterProvider.Interface {
     public constructor(
         private listModels: ListModelsUseCase.Interface,

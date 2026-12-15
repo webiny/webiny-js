@@ -33,10 +33,6 @@ export interface TargetReviewViewModelInput {
 }
 
 export class TargetReviewViewModel {
-    /*
-     * Builds the render-ready view model of the bar from the presenter's private state (R234). Pure:
-     * every rule lives in the small functions it calls, so the presenter only holds state.
-     */
     static build(input: TargetReviewViewModelInput): TargetReviewPresenter.ViewModel {
         const withFlags = input.status === "active" ? input.review : null;
         const review = withFlags ? withFlags.review : null;
@@ -69,8 +65,6 @@ export class TargetReviewViewModel {
             requestBlockReason: null
         });
         if (input.status === "none") {
-            // A published revision with no review (legacy or force published): the
-            // bar tells the viewer to create a new revision, so it offers no review of this one.
             const canRequest = input.canRequest && !input.isPublished;
             actions = TargetReviewActions.of({
                 flags: null,
@@ -94,7 +88,6 @@ export class TargetReviewViewModel {
         let ownerName: string | null = null;
         let stepStateTag: TargetReviewTag | null = null;
         let stepStateTooltip: string | null = null;
-        // A finished review has no step line, step tag or owner: its message and tag say it all.
         if (display && review && review.state === ReviewState.InProgress) {
             const running = TargetReviewStep.isRunning(display.step);
             stepMeta = `Step ${display.index + 1} of ${display.total}: ${display.step.title}`;

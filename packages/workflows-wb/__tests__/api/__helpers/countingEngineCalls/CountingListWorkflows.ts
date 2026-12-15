@@ -11,7 +11,6 @@ class CountingListWorkflows implements ListWorkflowsUseCase.Interface {
     }
 }
 
-/** Records every `ListWorkflowsUseCase` call in `engineCalls` as "ListWorkflows". */
 export const countListWorkflowsCalls = (container: Container): void => {
     container.registerDecorator(
         ListWorkflowsUseCase.createDecorator({ decorator: CountingListWorkflows, dependencies: [] })

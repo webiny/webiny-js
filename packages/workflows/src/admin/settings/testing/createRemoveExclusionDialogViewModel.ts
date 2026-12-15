@@ -1,6 +1,5 @@
 import type { RemoveExclusionDialogVm } from "~/admin/settings/presentation/removeDialog/abstractions.js";
 
-// The Remove dialog of a found user, not removing; `overrides` win.
 export const createRemoveExclusionDialogViewModel = (
     overrides: Partial<RemoveExclusionDialogVm> = {}
 ): RemoveExclusionDialogVm => {

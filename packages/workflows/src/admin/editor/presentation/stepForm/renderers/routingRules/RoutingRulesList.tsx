@@ -26,12 +26,6 @@ export interface RoutingRulesListProps {
     field: FormModel.FieldVM;
 }
 
-/*
- * The routing rule list (design 4.2, R294, R296, R313): the header, the empty note and one card
- * per rule. The rules are the form field's value; every command writes a new list through the
- * Task 10 helpers, so ids stay stable and nothing the editor does not edit is lost. The only
- * state is the live region's text, a visual one, and a ref for the pending keyboard move.
- */
 export const RoutingRulesList = createReactiveComponent(function RoutingRulesList({
     field
 }: RoutingRulesListProps) {
@@ -45,7 +39,6 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
     const [announcement, setAnnouncement] = useState("");
     const orderKey = rules.map(rule => rule.id).join("|");
 
-    // After a keyboard move: announce the new position and keep focus on the moved card's button.
     useEffect(() => {
         const request = moveRequestRef.current;
         const root = rootRef.current;
@@ -58,7 +51,6 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
         }
         moveRequestRef.current = null;
         const moved = ASSIGNMENT_FORM_MESSAGES.ruleMoved(index + 1, rules.length);
-        // The same text twice is no change to a screen reader: clear it, then set it on the next tick.
         setAnnouncement("");
         if (announceTimerRef.current !== null) {
             window.clearTimeout(announceTimerRef.current);
@@ -68,7 +60,6 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
             setAnnouncement(moved);
         }, 0);
 
-        // The pressed arrow, or the other one when the rule reached the first or last position.
         let label: string = ASSIGNMENT_FORM_MESSAGES.moveRuleDown;
         if (request.direction === "up") {
             label = ASSIGNMENT_FORM_MESSAGES.moveRuleUp;
@@ -92,7 +83,7 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
         }
     }, [orderKey]);
 
-    // A timer that is still pending when the list goes away must not set state.
+    // A pending timer must not set state after the list unmounts.
     useEffect(() => {
         return () => {
             if (announceTimerRef.current !== null) {
@@ -119,7 +110,6 @@ export const RoutingRulesList = createReactiveComponent(function RoutingRulesLis
             to = index - 1;
         }
         const next = RoutingRuleList.move(rules, index, to);
-        // Nothing moves, or the field ignores the write: there is no move to announce or follow.
         if (next === rules || readOnly) {
             moveRequestRef.current = null;
             return;

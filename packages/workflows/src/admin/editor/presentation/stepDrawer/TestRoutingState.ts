@@ -6,10 +6,8 @@ import { WorkflowErrorCode } from "~/shared/workflow/errors.js";
 
 export type TestRoutingStatus = "idle" | "running" | "done" | "failed";
 
-// The Test routing state of one open step (R300); the drawer presenter replaces it, never mutates it.
 export interface BuildTestRoutingVmParams {
     state: TestRoutingState;
-    // `TestRoutingResult.signature` of the inputs as they are now.
     currentSignature: string;
 }
 
@@ -19,7 +17,6 @@ export class TestRoutingState {
     status!: TestRoutingStatus;
     result!: TestRoutingResultVm | null;
     errorMessage!: string | null;
-    // The signature of the inputs when the last request was sent; null before the first run.
     signature!: string | null;
 
     public static initial(): TestRoutingState {
@@ -33,11 +30,6 @@ export class TestRoutingState {
         };
     }
 
-    /*
-     * The render-ready Test routing state (R234, R300). A done result is stale when the current
-     * signature differs from the one taken when the request was sent; the old result is kept. A failed
-     * run has no result. Pure.
-     */
     public static toVm(params: BuildTestRoutingVmParams): TestRoutingVm {
         const state = params.state;
         const running = state.status === "running";
@@ -56,11 +48,6 @@ export class TestRoutingState {
         };
     }
 
-    /*
-     * The failure text of a Test routing run (R300, R306): a Validation error carries the server's
-     * message (a rule without a target, a target outside the teams); a failure without an answer and
-     * any other server error, `NotAuthorized` included, show that the server did not respond. Pure.
-     */
     public static failureMessage(error: InspectRoutingUseCase.Error): string {
         if (error.is(WorkflowErrorCode.Validation)) {
             return `${TEST_ROUTING_MESSAGES.failedPrefix}${error.message}`;

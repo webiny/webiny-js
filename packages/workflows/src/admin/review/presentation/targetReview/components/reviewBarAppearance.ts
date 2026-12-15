@@ -36,7 +36,6 @@ export const REVIEW_ACTION_ICONS: Record<TargetReviewActionIcon, SvgComponent> =
     refresh: RefreshIcon
 };
 
-// The icon of a step tag: the awaiting, in review, running and failed tags have one.
 export const REVIEW_TAG_ICONS: Record<TargetReviewTagIcon, SvgComponent> = {
     progress_activity: ProgressActivityIcon,
     sync_problem: SyncProblemIcon,
@@ -44,7 +43,6 @@ export const REVIEW_TAG_ICONS: Record<TargetReviewTagIcon, SvgComponent> = {
     rate_review: RateReviewIcon
 };
 
-// The icon of the "Content updated by {step}" notice (R262).
 export const REVIEW_NOTICE_ICONS: Record<ReviewContentNoticeIcon, SvgComponent> = {
     bolt: BoltIcon,
     auto_awesome: AutoAwesomeIcon
@@ -60,7 +58,6 @@ export const REVIEW_TILE_ICONS: Record<TargetReviewTile, SvgComponent> = {
     cancel: CancelIcon
 };
 
-// The colour of the state tile icon.
 export const REVIEW_TILE_ICON_COLORS: Record<TargetReviewTile, IconProps["color"]> = {
     rule: "neutral-strong",
     rate_review: "accent",

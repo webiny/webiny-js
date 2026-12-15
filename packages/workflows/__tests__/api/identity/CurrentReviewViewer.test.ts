@@ -17,10 +17,8 @@ import {
 import { CurrentReviewViewer } from "~/api/features/identity/CurrentReviewViewer/index.js";
 import { ReviewViewerPolicy } from "~/api/domain/review/ReviewViewerPolicy.js";
 
-/** The default identity of `createCmsTestHandler`. */
 const DEFAULT_USER_ID = "id-12345678";
 
-/** An API key identity, as api-core's `ApiKeyAuthenticator` builds it (`type: "api-key"`). */
 const apiKeyIdentity = (): AuthenticatedIdentity => {
     return new AuthenticatedIdentity({
         id: "api-key-1",
@@ -106,7 +104,6 @@ describe("CurrentReviewViewer", () => {
             },
             teamIds: []
         });
-        // No team: the key cannot start a pool step, but it can cancel the review it requested.
         const othersReview = toSaveData(createRequestedReview());
         expect(
             ReviewViewerPolicy.for(current).flagsFor(othersReview, current.teamIds).canStart

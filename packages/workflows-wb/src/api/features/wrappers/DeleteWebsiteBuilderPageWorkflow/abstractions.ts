@@ -27,10 +27,6 @@ export interface IDeleteWebsiteBuilderPageWorkflowUseCase {
     execute(input: DeleteWebsiteBuilderPageWorkflowInput): Promise<Result<Workflow, UseCaseError>>;
 }
 
-/**
- * Delete the pages workflow (spec 4.1, D132): needs `workflows.editor`. When reviews are in
- * progress, the error keeps the exact count and lists up to 5 the caller can read (D115, R57).
- */
 export const DeleteWebsiteBuilderPageWorkflowUseCase =
     createAbstraction<IDeleteWebsiteBuilderPageWorkflowUseCase>(
         "DeleteWebsiteBuilderPageWorkflowUseCase"

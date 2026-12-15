@@ -18,7 +18,6 @@ const STEP_TEAM = "team-step";
 const LEGAL_TEAM = "team-legal";
 const OTHER_TEAM = "team-other";
 
-/** Code-defined teams: their id is their slug. */
 class TestTeamFactory implements TeamFactory.Interface {
     public async execute(): TeamFactory.Return {
         return [STEP_TEAM, LEGAL_TEAM, OTHER_TEAM].map(slug => {
@@ -27,7 +26,6 @@ class TestTeamFactory implements TeamFactory.Interface {
     }
 }
 
-/** The `id_in` of every team list, one entry per call. Clear it per test. */
 const teamLists: string[][] = [];
 
 class RecordingListTeamsImpl implements ListTeamsUseCase.Interface {
@@ -46,10 +44,6 @@ const RecordingListTeams = ListTeamsUseCase.createDecorator({
     dependencies: []
 });
 
-/**
- * Members of the step team, all page readers. Even members are also in the legal team, which has
- * a `viewer` grant on the folder; odd members are in another team without a grant.
- */
 const createMembers = (count: number): TestUser[] => {
     return Array.from({ length: count }, (_, index) => {
         const extraTeam = index % 2 === 0 ? LEGAL_TEAM : OTHER_TEAM;
@@ -77,7 +71,6 @@ const listReadableMembers = async (memberCount: number): Promise<string[]> => {
         ]
     });
     const page = await createPage(context, { title: "Page A", folderId: "folder-1" });
-    // The folder grants only the legal team; no user has a permission of their own.
     folderTeamLevels.set("folder-1", new Map([[LEGAL_TEAM, "viewer"]]));
     teamLists.length = 0;
     folderRecordReads.count = 0;
@@ -142,10 +135,6 @@ const teamMembers = (ids: string[], teams: string[] = [STEP_TEAM]): TestUser[] =
     });
 };
 
-/**
- * Members of the step team with no permissions of their own, unless `ownPermissions` gives them
- * some. A member is readable through the team's own grant (`permissionsByTeam`) or not at all.
- */
 const filterReadableThroughTeam = async (params: TeamCheckParams): Promise<string[]> => {
     const context = await createUserContext({
         permissionsByIdentity: params.ownPermissions ?? {},
@@ -229,7 +218,6 @@ describe("WB candidate team-level read check (P14)", () => {
     });
 
     it("falls back to each member when the team's role is own-only, keeping the author", async () => {
-        // The page is created by the request identity, who is also a member.
         const readable = await filterReadableThroughTeam({
             members: teamMembers([ADMIN.id, "m-1", "m-2"]),
             teamPermissions: WB_OWN_WRITER,

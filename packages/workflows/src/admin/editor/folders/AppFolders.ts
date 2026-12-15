@@ -1,6 +1,5 @@
 import type { AppFolder } from "~/admin/editor/domain/types.js";
 
-// What the path needs of a folder; an ACO `FolderDto` fits it, so no `app-aco` import (R292).
 export interface FolderNode {
     id: string;
     title: string;
@@ -8,10 +7,6 @@ export interface FolderNode {
 }
 
 export class AppFolders {
-    /*
-     * The folders of an app as the rule folder picker lists them: the root row (`rootId`) dropped, the
-     * order of the input kept and each path built from the titles through `parentId` as `/A/B`.
-     */
     public static build(folders: FolderNode[], rootId: string): AppFolder[] {
         const listed = folders.filter(folder => folder.id !== rootId);
         const byId = new Map<string, FolderNode>();
@@ -31,7 +26,6 @@ export class AppFolders {
 
         while (parentId !== null) {
             const parent = byId.get(parentId);
-            // A parent that is not listed (hidden from the admin, or the root) ends the path.
             if (!parent || visited.has(parent.id)) {
                 break;
             }

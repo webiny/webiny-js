@@ -10,12 +10,6 @@ import { EditorOptionsPresenterFeature } from "~/admin/editor/presentation/edito
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import "../stepFormRendererNames.js";
 
-/*
- * Model (R275, QBZ-8, QBZ-89): the single picker over `listAiModels`. A failed or empty list
- * disables it and says why; the stored model stays shown (the options carry it as `selected`, with
- * the retired warning when the loaded list does not offer it). The picker draws the label and the
- * required marker; the hint (`note`) follows the messages.
- */
 export const AiModelPickerRenderer = createFieldRenderer<"workflowAiModel">(({ field }) => {
     const { presenter: editorOptions } = useFeature(EditorOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);

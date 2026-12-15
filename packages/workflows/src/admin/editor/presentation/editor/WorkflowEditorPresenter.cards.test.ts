@@ -43,7 +43,6 @@ const openWith = async (rules: Record<string, unknown>[]): Promise<EditorPresent
     const setup = createEditorPresenterSetup();
     const step = createReviewStep({ config: peopleConfig(rules) });
     setup.getWorkflow.execute.mockResolvedValue(Result.ok(createEditorWorkflow({ steps: [step] })));
-    // The folder of the second rule is in no list and `folderExists` says it is gone.
     setup.listAppFolders.execute.mockResolvedValue(Result.ok([]));
     setup.folderExists.execute.mockResolvedValue(Result.ok(false));
     await setup.presenter.init(setup.params);
@@ -97,7 +96,6 @@ describe("WorkflowEditorPresenter: People step card lines (R299, R303, R308, R30
         expect(cardOf(presenter).warnings).toEqual([
             warningLine("Rule 1: The folder no longer exists.", "r2")
         ]);
-        // The lookups run deferred: let them settle before counting the folder checks.
         await flushPromises();
         expect(folderExists.execute).toHaveBeenCalledTimes(1);
     });

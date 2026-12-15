@@ -13,7 +13,6 @@ class CountingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interfac
     }
 }
 
-/** Records every `DeleteTargetReviewsUseCase` call in `engineCalls` as "DeleteTargetReviews". */
 export const countDeleteTargetReviewsCalls = (container: Container): void => {
     container.registerDecorator(
         DeleteTargetReviewsUseCase.createDecorator({

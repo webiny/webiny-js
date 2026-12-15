@@ -6,9 +6,7 @@ import type { SettingsUserName } from "~/admin/settings/presentation/userNames/S
 
 export interface FakeExclusionsSourceOptions {
     exclusions?: WorkflowExclusion[];
-    // Default `Europe/Zagreb`.
     timeZone?: string;
-    // The names the page knows; any other id is unknown and labelled with the id.
     names?: SettingsUserName[];
 }
 
@@ -21,7 +19,6 @@ export interface FakeExclusionsSource extends ExclusionsSource {
     closeDialog: Mock<ExclusionsSource["closeDialog"]>;
 }
 
-// A page as the dialogs see it: a fixed list, zone and names, and recorded writes.
 export const createFakeExclusionsSource = (
     options: FakeExclusionsSourceOptions = {}
 ): FakeExclusionsSource => {

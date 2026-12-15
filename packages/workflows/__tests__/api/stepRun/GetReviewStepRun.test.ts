@@ -21,7 +21,6 @@ import type { StepRunTaskStatus } from "~/shared/review/StepRunTaskStatus.js";
 const FAILED_REASON = "The automation failed.";
 const CURRENT_FINISHED = "2026-10-09T11:00:00.000Z";
 
-/** An earlier attempt of the automation step; its task is `task-0`. */
 const EARLIER_RUN: ReviewStepRun = {
     taskId: "task-0",
     startedOn: "2026-10-09T09:00:00.000Z",
@@ -59,7 +58,6 @@ const putTask = (id: string, params: TaskParams = {}): void => {
     fakeGetTask.put(task);
 };
 
-/** Changes the automation step of a review; the other step stays as it is. */
 const withAutomationStep = (
     review: ReviewData,
     change: (step: ReviewStep) => ReviewStep
@@ -73,13 +71,11 @@ const withAutomationStep = (
     return { ...review, steps };
 };
 
-/** review-1: the automation step failed as `task-1`, after the earlier attempt `task-0`. */
 const createFailedReviewData = (): ReviewData => {
     const base = toSaveData(createFailedAutomationReview(FAILED_REASON, CURRENT_FINISHED));
     return withAutomationStep(base, step => ({ ...step, runs: [EARLIER_RUN] }));
 };
 
-/** review-1: the automation step is running as `task-1`. */
 const createRunningReviewData = (): ReviewData => {
     return toSaveData(createRunningAutomationReview("task-1"));
 };

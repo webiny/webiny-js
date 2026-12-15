@@ -84,7 +84,6 @@ const signal = (namespace: string) => {
     return { namespace, source: "remote" as const, reviewId: null, targetRevisionId: null };
 };
 
-// Two apps register a source each: CMS and WB.
 const setup = (kind: ReviewWidgetKind, teamCount = 1) => {
     const container = new Container();
     const listReviews = { execute: vi.fn<ListReviewsAcrossAppsUseCase.Interface["execute"]>() };

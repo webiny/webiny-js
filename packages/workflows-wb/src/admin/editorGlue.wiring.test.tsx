@@ -75,7 +75,6 @@ vi.mock("@webiny/workflows/admin/review/editor/components/EditorReviewBar.js", a
 
 const { Ui } = PageEditorConfig;
 
-// A fake second app's editor session, bound over the same shared presenter token (R237).
 const FakeOtherAppReview = createAbstraction<IEditorReviewSession>("Fake/Workflows/OtherAppReview");
 
 class FakeOtherAppReviewSessionImpl extends EditorReviewSession implements IEditorReviewSession {}

@@ -10,10 +10,6 @@ export interface ReviewBarFailedProps {
     presenter: TargetReviewPresenter.Interface;
 }
 
-/*
- * A failed load (QBZ-1): the bar card with a cloud_off tile, the title, the lock text and Try
- * again. A read without access (R225) is an empty state with no retry.
- */
 export const ReviewBarFailed = createReactiveComponent(function ReviewBarFailed(
     props: ReviewBarFailedProps
 ) {

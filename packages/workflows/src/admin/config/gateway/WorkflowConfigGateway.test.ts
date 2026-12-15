@@ -19,7 +19,6 @@ import { WorkflowConfigGateway as GatewayAbstraction } from "./abstractions.js";
 import { WorkflowConfigGateway } from "./WorkflowConfigGateway.js";
 
 interface OperationCase {
-    // The method name, which is also the field on the `workflows` root.
     name: string;
     run: (gateway: GatewayAbstraction.Interface) => Promise<unknown>;
 }
@@ -208,7 +207,6 @@ describe("WorkflowConfigGateway", () => {
         expect(request.query).toContain("listAiTools");
         expect(request.query).toContain(EDITOR_AI_TOOL_FIELDS);
         expect(request.query).toContain("changesContent");
-        // The model-facing text is never requested: the admin shows label and summary only.
         const selection = request.query.slice(request.query.indexOf("listAiTools"));
         expect(selection).toContain("label");
         expect(selection).toContain("summary");

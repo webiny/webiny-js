@@ -23,10 +23,8 @@ import {
     requestEntryReview
 } from "~tests/api/__helpers/engine.js";
 
-/* A non-full-access identity: full access force publishes past an unapproved review. */
 const WITHOUT_FORCE_PUBLISH = { permissions: [...CMS_PUBLISHER, WORKFLOWS_EDITOR] };
 
-/* May publish and unpublish, but has no force publish. */
 const PUBLISH_AND_UNPUBLISH = {
     permissions: [
         { name: "cms.contentModelGroup", rwd: "r" },
@@ -205,7 +203,6 @@ describe("CMS publish rule (D79, D121)", () => {
 
         expect(created.status).toBe("published");
         expect(revision.status).toBe("published");
-        // A revision being created has no review, so its lookup is skipped.
         expect(engineCalls).not.toContain("GetActiveTargetReview");
     });
 
@@ -279,7 +276,6 @@ describe("CMS republish rule (D79, R53)", () => {
     it("republishes an already published revision (refresh)", async () => {
         const context = await createTestContext();
         const model = await getAuthorModel(context);
-        // Created as published by a force publisher.
         const created = expectOk(
             await context.container.resolve(CreateEntryUseCase).execute(model, {
                 values: { name: "Imported" },

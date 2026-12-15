@@ -25,7 +25,7 @@ const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
 
 const STEP_FIELDS = "id state comment taskId runs { taskId outcome reason }";
 
-const RESTART_STEP = /* GraphQL */ `
+const RESTART_STEP = `
     mutation RestartStep($reviewId: ID!, $stepId: ID!) {
         workflows {
             restartReviewStep(reviewId: $reviewId, stepId: $stepId) {
@@ -36,7 +36,7 @@ const RESTART_STEP = /* GraphQL */ `
     }
 `;
 
-const GET_REVIEW_FLAGS = /* GraphQL */ `
+const GET_REVIEW_FLAGS = `
     query GetReviewFlags($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -59,7 +59,6 @@ const GET_REVIEW_FLAGS = /* GraphQL */ `
     }
 `;
 
-/** A `/graphql` client as the identity, with the directory, the test automation and the engine call counter. */
 const clientFor = (identity: IdentityData | null, permissions: SecurityPermission[]) => {
     return createGraphQLClient({
         identity,
@@ -75,14 +74,12 @@ const clientFor = (identity: IdentityData | null, permissions: SecurityPermissio
     });
 };
 
-/** Runs an operation and returns `data.cms`; a GraphQL-level error fails the test. */
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();
     return body.data.workflows;
 };
 
-/** Admin stores the workflow and REQUESTER asks for a review of "Ann"; its only step then failed. */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],

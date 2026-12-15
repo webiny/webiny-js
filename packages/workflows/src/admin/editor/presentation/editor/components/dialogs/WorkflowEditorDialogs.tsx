@@ -9,7 +9,6 @@ export interface WorkflowEditorDialogsProps {
     onCancel(): void;
 }
 
-// Mounts the dialog of the presenter's `vm.dialog`, or nothing.
 export const WorkflowEditorDialogs = ({
     dialog,
     onConfirm,

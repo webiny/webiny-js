@@ -28,22 +28,10 @@ export interface ReviewListViewProps {
     namespaces: string[];
     showContentType: boolean;
     contentTypeFilter: IReviewContentTypeFilter | null;
-    // From the route; the presenter falls back to the defaults for a missing or invalid value.
     initialScope?: ReviewListScope | null;
     initialState?: ReviewListState | null;
-    /*
-     * Writes the scope and state the list shows to the route, after a choice in the controls,
-     * "Clear filters" or a fallback of the route's own values. A route change that comes back
-     * with the shown values does not reload the list. Without it the list keeps them in memory.
-     */
     onRouteChange?: (params: ReviewListRouteParams) => void;
-    /*
-     * The one content model every request is narrowed to, outside the filters: it is not counted
-     * as a filter and "Clear filters" keeps it. Pass it with `showContentType` off, as the column
-     * and filter have nothing to show.
-     */
     fixedContentTypeId?: string | null;
-    // The heading above the search; `null` shows none (the host names the list itself).
     title?: string | null;
 }
 
@@ -78,7 +66,6 @@ export const ReviewListView = createReactiveComponent((props: ReviewListViewProp
     const { presenter } = useFeature(ReviewListPresenterFeature);
     const namespacesKey = namespaces.join("|");
 
-    // Writes the shown scope and state to the route when they differ from it.
     const writeRoute = () => {
         if (!onRouteChange) {
             return;
@@ -90,7 +77,6 @@ export const ReviewListView = createReactiveComponent((props: ReviewListViewProp
         onRouteChange({ scope, state });
     };
 
-    // A route that names a scope or state shows the values really applied after a fallback.
     const writeRouteFallback = () => {
         if (initialScope === null && initialState === null) {
             return;
@@ -98,7 +84,6 @@ export const ReviewListView = createReactiveComponent((props: ReviewListViewProp
         writeRoute();
     };
 
-    // The route's values are read when the list opens; later route changes go to `applyRoute`.
     useEffect(() => {
         void presenter.init({
             app,
@@ -114,9 +99,6 @@ export const ReviewListView = createReactiveComponent((props: ReviewListViewProp
         };
     }, [presenter, app, rowProvider, namespacesKey, showContentType, fixedContentTypeId]);
 
-    // A route changed from outside (a link, back or forward) or by `writeRoute`; the presenter
-    // ignores the values it already shows, so the search and the content model filter stay. On
-    // mount it runs after `init` and only writes a fallback back to the route.
     useEffect(() => {
         void presenter.applyRoute({ scope: initialScope, state: initialState });
         writeRouteFallback();
@@ -198,7 +180,6 @@ export const ReviewListView = createReactiveComponent((props: ReviewListViewProp
 
     return (
         <div>
-            {/* The header of the CMS entry list (app-admin ListView.Header), without the title icon. */}
             <div className="flex flex-col gap-md">
                 {heading}
                 <div className={title === null ? "px-md py-sm" : "px-md pb-sm"}>
@@ -210,7 +191,6 @@ export const ReviewListView = createReactiveComponent((props: ReviewListViewProp
                 </div>
             </div>
             <Separator />
-            {/* One filters row under the search: the review state at the start, the scope at the end. */}
             <div
                 data-role="review-list-filters"
                 className="bg-neutral-subtle px-lg py-sm-plus flex flex-wrap items-center justify-between gap-sm"
@@ -220,7 +200,6 @@ export const ReviewListView = createReactiveComponent((props: ReviewListViewProp
             </div>
             <Separator />
             {notices}
-            {/* The table has no frame; its content shares the lg left and right edge of the title, filters and notices. */}
             {body}
             <ReviewListDialogs presenter={presenter} rowProvider={rowProvider} />
         </div>

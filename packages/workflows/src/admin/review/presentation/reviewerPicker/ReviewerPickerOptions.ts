@@ -2,10 +2,6 @@ import type { StepCandidate } from "~/admin/review/domain/types.js";
 import type { ReviewerPickerOptionVm } from "./abstractions.js";
 
 export class ReviewerPickerOptions {
-    /*
-     * The picker options (R209, R230): the current owner noted "Current owner", excluded people noted
-     * "Unavailable[: reason]" (the reason only when the server sent it, D97), both disabled. Pure.
-     */
     static of(
         candidates: StepCandidate[],
         currentOwnerId: string | null

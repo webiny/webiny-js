@@ -14,30 +14,18 @@ import type { StepState } from "~/shared/review/StepState.js";
 
 export interface ListedReviewParams {
     id: string;
-    /** Minutes after 10:00 for `lastChangedOn`; give every seeded review its own, so no ties. */
     minute: number;
     model?: string;
     title?: string;
-    /** Defaults to the `requester` fixture. */
     requester?: Actor;
     isActive?: boolean;
     state?: ReviewState;
-    /** Default "awaiting". */
     stepState?: StepState | null;
-    /** The current owner; also stored as the owner of the first step, as the save path would. */
     ownerId?: string | null;
-    /**
-     * User owners of the steps by index ("legal", "editorial"), `null` for none; replaces the
-     * first step's owner from `ownerId` (B9).
-     */
     stepOwnerIds?: (string | null)[];
-    /** Default `[REVIEW_TEAM_ID]`. */
     teamIds?: string[];
-    /** Default "review". */
     stepType?: string | null;
-    /** The target's folder; default the `targetContext` fixture's "folder-1", `null` is root. */
     folderId?: string | null;
-    /** The target's author; default the `targetContext` fixture's (the `requester`). */
     authorId?: string;
 }
 
@@ -52,11 +40,6 @@ const toStepOwner = (id: string | null | undefined): Actor | null => {
     return { type: "user", id, displayName: id };
 };
 
-/**
- * A review with the list fields set directly, as the save path would store them. Lists read the
- * top-level fields and the step owners; the rest of the steps stay those of a freshly requested
- * review.
- */
 export const createListedReview = (params: ListedReviewParams): ReviewData => {
     const base = toSaveData(
         createRequestedReview({
@@ -99,7 +82,6 @@ export const createListedReview = (params: ListedReviewParams): ReviewData => {
     };
 };
 
-/** Saves through the repository: nothing produces these states yet (R93). */
 export const seedListedReviews = async (
     repository: ReviewRepository.Interface,
     reviews: ListedReviewParams[]
@@ -109,7 +91,6 @@ export const seedListedReviews = async (
     }
 };
 
-/** Reads every target of these namespaces as the `reviewer` fixture, no folder denied. */
 export const createReadFilter = (
     overrides: Partial<ReviewListReadFilter> = {}
 ): ReviewListReadFilter => {
@@ -122,10 +103,6 @@ export const createReadFilter = (
     };
 };
 
-/**
- * The `reviewer` fixture as viewer, member of `REVIEW_TEAM_ID`, with `reassign`, every article
- * readable: the pool in review, oldest change first by default.
- */
 export const createListInput = (
     overrides: Partial<ListReviewsUseCase.Input> = {}
 ): ListReviewsUseCase.Input => {

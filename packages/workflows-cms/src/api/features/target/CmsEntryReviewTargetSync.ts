@@ -5,13 +5,6 @@ import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/cont
 import { ReviewTargetSync } from "@webiny/workflows/api/features/review/ReviewTargetSync/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/**
- * Writes `system.workflow` on the CMS revision (spec 4.5, D52, R63). The model is read as the
- * current identity, never without authorization: an access-free read could fill the tenant-keyed
- * CMS model cache with an unfiltered list (A19). Only the system write runs without authorization,
- * so a reviewer with read access can move the review on. `UpdateEntrySystemUseCase` publishes
- * `EntryBeforeUpdateSystem`, not `EntryBeforeUpdate`, so the save block does not apply (D62).
- */
 class CmsEntryReviewTargetSyncImpl implements ReviewTargetSync.Interface {
     public constructor(
         private identityContext: IdentityContext.Interface,

@@ -16,7 +16,6 @@ import {
 } from "~tests/api/__helpers/TestAutomationDefinition.js";
 import { createReviewStep, createWorkflowValues, editor } from "~tests/api/__helpers/fixtures.js";
 
-/** Settings are `{ count: "5" }` as entered; the schema turns the string into a number. */
 class TransformAutomation implements AutomationDefinition.Interface {
     public readonly id = "transform-automation";
     public readonly name = "Transform automation";
@@ -83,10 +82,7 @@ describe("StoreWorkflowUseCase: automation steps (D35, D37, R137)", () => {
         expect(stored.isOk()).toBe(true);
         const read = await getWorkflow.execute({ id: "workflow-1" });
         const config = read.value?.steps[0].config as { settings: Record<string, unknown> };
-        // The string the author submitted, not the number the transform produces (R137).
         expect(config.settings).toEqual({ count: "5" });
-        // A second save of the stored workflow validates the same value again, and every use
-        // (reach, run) parses it again.
         const definition = new TransformAutomation();
         const parsed = AutomationSettings.parse(definition.settingsSchema, config.settings);
         expect(parsed.value).toEqual({ count: 5 });

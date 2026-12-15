@@ -11,7 +11,6 @@ class CountingRejectReviewStep implements RejectReviewStepUseCase.Interface {
     }
 }
 
-/** Records every `RejectReviewStepUseCase` call in `engineCalls` as "RejectReviewStep". */
 export const countRejectReviewStepCalls = (container: Container): void => {
     container.registerDecorator(
         RejectReviewStepUseCase.createDecorator({

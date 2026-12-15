@@ -8,11 +8,6 @@ import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/re
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import "../stepFormRendererNames.js";
 
-/*
- * A single user (R285, R307): the `user` ui hint of an Automation setting, a `text` field holding
- * the user id. It reads the user search and the resolved references from the options the drawer
- * provides; the label, description, required marker, disabled flag and error come from the field.
- */
 export const UserPickerRenderer = createFieldRenderer<"workflowUserPicker">(({ field }) => {
     const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);

@@ -55,7 +55,6 @@ vi.mock("@webiny/app-headless-cms/admin/hooks/usePermission.js", () => {
     };
 });
 
-// The element the mount registered for the route; tests render it like the router would.
 const registered = vi.hoisted(() => {
     return { element: null as React.ReactElement | null };
 });
@@ -66,8 +65,6 @@ vi.mock(
         const React = await import("react");
         const { createReactiveComponent } = await import("@webiny/app-admin");
         return {
-            // Registers the page like the real route; the page is reactive and loads the
-            // content types on mount, like the real one.
             ReviewContentReviewsRoute: (props: RouteStubProps) => {
                 const Page = createReactiveComponent((pageProps: RouteStubProps) => {
                     const vm = pageProps.contentTypes.vm;
@@ -128,7 +125,6 @@ const createContainer = (
     container.registerInstance(CmsReviewContentAdapter, adapter);
     container.registerInstance(CmsReviewRowProvider, rowProvider);
     container.registerInstance(ListModelsUseCase, {
-        // The fake answers like the list's source; this turns it into the use case's `Result`.
         execute: async () => {
             try {
                 return Result.ok(await execute());
@@ -137,7 +133,6 @@ const createContainer = (
             }
         }
     } as unknown as ListModelsUseCase.Interface);
-    // The admin registers the signed-in identity; the model list waits for one.
     container.registerInstance(IdentityContext, createWorkflowsIdentityContext());
     container.registerInstance(Notifications, notifications);
     CmsContentReviewsPresenterFeature.register(container);

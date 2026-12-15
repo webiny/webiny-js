@@ -25,11 +25,6 @@ interface ExclusionsTabItem {
     value: string;
 }
 
-/*
- * Search by name (no visible label; it filters the loaded rows on the client) with Add exclusion at
- * the right of the same row, and the Active / Expired / All tabs on a row of their own (R322,
- * R329). Search and tabs only forward to the presenter; Add exclusion shows once a list is loaded.
- */
 export const ExclusionsToolbar = ({
     tab,
     tabs,
@@ -79,8 +74,6 @@ export const ExclusionsToolbar = ({
                     {add}
                 </div>
             </div>
-            {/* The filters band, the same as the Content Reviews list: between two full-width
-                separators. */}
             <Separator />
             <div
                 data-role="exclusions-filters"

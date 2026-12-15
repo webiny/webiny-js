@@ -33,7 +33,6 @@ const AUTOMATION_ACTOR = ReviewActor.automationFor(requester);
 const AI_START_FAILURE = "The AI review could not be started.";
 const AUTOMATION_START_FAILURE = "The automation could not be started.";
 
-/** A pending `ai` step "AI check" followed by the review step "Editorial review". */
 const createAiReview = (): Review => {
     const workflow = createWorkflow({
         steps: [
@@ -282,7 +281,6 @@ describe("StepRunReachService (R143, R149, R159, R164, R168)", () => {
 
     it("aborts the triggered task and returns the error when the step cannot be reached after it", async () => {
         const context = await createContext();
-        // The step is already in review, so `reachRun` refuses it after the trigger succeeded.
         const review = createRunningAutomationReview("task-0");
         const [step] = review.toData().steps;
 

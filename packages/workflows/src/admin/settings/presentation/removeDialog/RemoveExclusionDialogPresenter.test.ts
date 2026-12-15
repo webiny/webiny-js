@@ -39,10 +39,6 @@ interface RemoveSetup {
     toasts: FakeWorkflowEditorToasts;
 }
 
-/*
- * A Remove dialog presenter over one fake per injected use case (R355). The container holds
- * exactly the presenter's R352 dependencies, so resolving it proves it needs nothing else.
- */
 const createRemoveSetup = (): RemoveSetup => {
     const updateWorkflowSettings = createFakeUpdateWorkflowSettingsUseCase();
     const toasts = createFakeEditorToasts();

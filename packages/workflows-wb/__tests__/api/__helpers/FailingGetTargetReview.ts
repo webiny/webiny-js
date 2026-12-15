@@ -11,7 +11,6 @@ class FailingGetTargetReview implements GetTargetReviewUseCase.Interface {
     }
 }
 
-/** The revision's review lookup fails (`legacyPlugins`). */
 export const failGetTargetReview = (container: Container) => {
     container.registerDecorator(
         GetTargetReviewUseCase.createDecorator({

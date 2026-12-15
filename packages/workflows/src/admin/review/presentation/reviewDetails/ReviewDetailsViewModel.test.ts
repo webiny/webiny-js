@@ -917,7 +917,6 @@ const run = (overrides: Partial<ReviewStepRun> = {}): ReviewStepRun => {
     };
 };
 
-// The AI step "AI tone check", failed 10:00-10:05 with its task and reason.
 const aiStep = (overrides: Partial<ReviewStep> = {}): ReviewStep => {
     return createRunningAiStep({
         state: StepState.Failed,
@@ -1285,7 +1284,6 @@ describe("ReviewDetailsViewModel.stepTimesTitle", () => {
     });
 });
 
-// A failed run on top of Task 8's builder defaults (done, approved, one iteration).
 const FAILED_RUN: Partial<ReviewStepRunInfo> = {
     status: "failed",
     startedOn: shortAt(9, 0),

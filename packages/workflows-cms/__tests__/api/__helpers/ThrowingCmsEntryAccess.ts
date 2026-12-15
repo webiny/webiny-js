@@ -9,7 +9,6 @@ export type CmsEntryAccessCheck =
     | "canDeleteAnyEntry"
     | "canReadInFolder";
 
-/** Access checks that throw, as an FLP lookup or a model read can. Clear it in `afterEach`. */
 export const throwingAccessChecks = new Set<CmsEntryAccessCheck>();
 
 const fail = (check: CmsEntryAccessCheck): never => {
@@ -55,7 +54,6 @@ class ThrowingCmsEntryAccessImpl implements CmsEntryAccess.Interface {
     }
 }
 
-/** Makes the checks in `throwingAccessChecks` throw (`legacyPlugins`). */
 export const throwOnAccessChecks = (container: Container) => {
     container.registerDecorator(
         CmsEntryAccess.createDecorator({

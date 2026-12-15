@@ -6,12 +6,6 @@ import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.
 import { WB_PAGE_FOLDER_TYPE } from "~/api/constants.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
-/**
- * A page update can carry a new `location`, which relocates the page without `MovePage`. When it
- * changed the folder, this writes the new folder into the page's active reviews, like
- * `SyncReviewFolderOnPageMove`. A failure (a failed result or a throw) is logged, not thrown: the
- * page is already updated (R81).
- */
 class SyncReviewFolderOnPageUpdateImpl implements PageAfterUpdateEventHandler.Interface {
     public constructor(
         private syncTargetFolder: SyncTargetFolderUseCase.Interface,

@@ -28,10 +28,6 @@ const holder = vi.hoisted((): RenderersHolder => {
     return { renderers: {} };
 });
 
-/*
- * The real FormView with the real People renderers (the map of Task 22b), passed lazily because
- * the map imports app-admin, which this file mocks.
- */
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();
     const react = await import("react");
@@ -75,7 +71,6 @@ const createPeopleStep = (): EditorStep => {
     });
 };
 
-// Two rules without a target: each holds a live error, with no Save attempt.
 const createTwoUntargetedRulesStep = (): EditorStep => {
     return createReviewStep({
         config: {
@@ -309,7 +304,6 @@ describe("StepDrawer chrome (R302, R309, R312)", () => {
         });
 
         expect(screen.getByRole("dialog").style.width).toBe("560px");
-        // Unticks the `e-mail` transport the step notifies through.
         act(() => {
             fireEvent.click(screen.getByRole("checkbox", { name: /E-mail/ }));
         });

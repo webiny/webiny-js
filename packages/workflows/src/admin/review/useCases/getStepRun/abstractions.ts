@@ -20,11 +20,6 @@ export interface IGetStepRunErrors {
 
 type UseCaseError = IGetStepRunErrors[keyof IGetStepRunErrors];
 
-/*
- * What happened in one run of an automated step, failing with `Workflows/Review/StepRunNotFound`
- * when its task record is gone (R257). A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IGetStepRunUseCase {
     execute(params: GetStepRunUseCaseParams): Promise<Result<ReviewStepRunInfo, UseCaseError>>;
 }

@@ -52,7 +52,6 @@ import { InspectCmsEntryRoutingUseCase } from "~/api/features/wrappers/InspectCm
 import { CmsEntryFolderExistsUseCase } from "~/api/features/wrappers/CmsEntryFolderExists/index.js";
 import type { ReviewReassignTargetInvalidErrorData } from "@webiny/workflows/shared/review/errors.js";
 
-/** CMS permissions of the users routing evaluates as candidates (`CandidateReadAccess`). */
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
     [REQUESTER.id]: CMS_WRITER,
     [REVIEWER.id]: CMS_READER,
@@ -63,17 +62,11 @@ const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...CMS_READER];
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...CMS_READER];
 const ON_HOLIDAY = "On holiday.";
 
-/**
- * Admin stores the workflow (pool of "team-1": REQUESTER, REVIEWER, OTHER_REVIEWER), excludes
- * OTHER_REVIEWER ("On holiday.") and REQUESTER asks for reviews of "Ann" (root) and "Locked"
- * ("folder-locked"). Both steps wait in the pool.
- */
 const createScenario = async () => {
     const admin = await createUserContext({
         legacyPlugins: [registerTestUsers],
         permissionsByIdentity: CANDIDATE_PERMISSIONS
     });
-    // The request picker lists only for a step that allows a pick (D22).
     expectOk(
         await storeWorkflow(
             admin,
@@ -99,7 +92,6 @@ const createScenario = async () => {
     return { admin, entry, lockedEntry, review, lockedReview };
 };
 
-/** REVIEWER cannot read "folder-locked"; the requester, the reassigner and OTHER_REVIEWER can. */
 const lockFolderForReviewer = () => {
     folderLevels.set(
         "folder-locked",
@@ -112,7 +104,6 @@ const lockFolderForReviewer = () => {
     );
 };
 
-/** A context as the identity with the directory, counting the engine's calls. */
 const asUser = (
     identity: IdentityData | null,
     permissions: SecurityPermission[],
@@ -139,7 +130,6 @@ const reassign = (context: CmsContext, reviewId: string, userId: string) => {
         .execute({ reviewId, stepId: STEP_ID, userId });
 };
 
-/** The revision a request dialog asks about. */
 interface TargetRevision {
     entryId: string;
     id: string;
@@ -173,7 +163,6 @@ const folderExists = (context: CmsContext, id: string, type: string) => {
     return context.container.resolve(CmsEntryFolderExistsUseCase).execute({ id, type });
 };
 
-/** One rule: entries under "folder-parent" (descendants included) go to REVIEWER. */
 const FOLDER_RULE_CONFIG = {
     teams: [REVIEW_TEAM],
     assignment: {

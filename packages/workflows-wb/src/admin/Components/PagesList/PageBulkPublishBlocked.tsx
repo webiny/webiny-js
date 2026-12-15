@@ -6,9 +6,6 @@ export interface PageBulkPublishBlockedProps {
     reason: string;
 }
 
-/*
- * The bulk "Publish" shown disabled, with the reason as its tooltip and for assistive technology.
- */
 export const PageBulkPublishBlocked = ({ reason }: PageBulkPublishBlockedProps) => {
     const descriptionId = useId();
 

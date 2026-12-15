@@ -4,14 +4,6 @@ import { GetAncestorsUseCase } from "@webiny/api-aco/features/folder/GetAncestor
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsFolderType } from "~/shared/CmsFolderType.js";
 
-/**
- * The folder of a `cms.<modelId>` target and its ancestors, nearest first, for the routing rules'
- * folder condition (spec 6, R113, R114). Read through ACO's repository, which applies no
- * folder-level permissions (the folder model is private with `authorization: false`): routing
- * matches the folder tree, not what the requester may see. Read at step reach, so a moved parent
- * counts. A missing folder, a folder of another type and a failed read throw; the engine falls
- * through to the pool (R116).
- */
 class CmsEntryReviewTargetFolderChainImpl implements ReviewTargetFolderChain.Interface {
     public constructor(
         private getFolder: GetFolderRepository.Interface,

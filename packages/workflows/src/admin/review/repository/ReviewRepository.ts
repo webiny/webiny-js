@@ -35,13 +35,6 @@ const mapWorkflows = (dtos: WorkflowDto[]): ReviewWorkflow[] => {
     return dtos.map(ReviewDtoMapper.workflow);
 };
 
-/*
- * Maps the routing gateway's DTOs to the domain and caches the workflow list per app (R350). The
- * cache holds the load's promise, so concurrent and later reads of one app share one request. A
- * failed load is forgotten only while it is still the cached one, so a load dropped by
- * `invalidateWorkflows` that settles later never touches the newer one. What the gateway throws is
- * the failed `Result`, unchanged.
- */
 class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     private workflows = new Map<WorkflowAppKind, Promise<ReviewWorkflow[]>>();
 
@@ -209,7 +202,6 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
         });
     }
 
-    // What the gateway throws is the failed `Result`, unchanged.
     private async call<T>(run: () => Promise<T>): RepositoryAbstraction.Return<T> {
         try {
             return Result.ok(await run());

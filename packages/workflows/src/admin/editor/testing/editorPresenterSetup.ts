@@ -65,7 +65,6 @@ import { WorkflowEditorToasts } from "~/admin/editor/toasts/abstractions.js";
 import { createWorkflowsIdentityContext } from "~/admin/review/testing/createWorkflowsIdentityContext.js";
 
 export interface EditorPresenterSetupOptions {
-    // Whether the viewer has the workflows `editor` permission; default true.
     editor?: boolean;
     reassign?: boolean;
     appKind?: WorkflowAppKind;
@@ -73,7 +72,6 @@ export interface EditorPresenterSetupOptions {
 
 export interface EditorPresenterSetup {
     presenter: WorkflowEditorPresenter.Interface;
-    // The singletons the editor coordinates, resolved from the same container.
     panel: ModelPanelPresenter.Interface;
     editorOptions: EditorOptionsPresenter.Interface;
     referenceOptions: ReferenceOptionsPresenter.Interface;
@@ -97,13 +95,6 @@ export interface EditorPresenterSetup {
     params: WorkflowEditorInitParams;
 }
 
-/*
- * A presenter with one fake per injected use case (R355) and fakes for everything else it talks
- * to. Defaults: the viewer is an editor; one model row `Article` bound to the workflow `Article
- * review` with one People step on the team `Editors` (Task 5's fakes); all three step types, the AI
- * editor present with one model and one tool; one automation covering every model; the e-mail
- * transport; one team; no user.
- */
 export const createEditorPresenterSetup = (
     options: EditorPresenterSetupOptions = {}
 ): EditorPresenterSetup => {
@@ -112,8 +103,6 @@ export const createEditorPresenterSetup = (
         editor: options.editor ?? true,
         reassign: options.reassign ?? false
     };
-    // The defaults of the old bundle fake: one model row bound to the default workflow, which every
-    // read, store and delete answers; a rule decision for the inspection; every folder exists.
     const workflow = createEditorWorkflow();
     const modelPage = createWorkflowModelPage();
     const inspection = createRoutingInspection();

@@ -17,11 +17,6 @@ import type { ReviewActiveOnTrashErrorData } from "~/shared/review/errors.js";
 import type { WorkflowBlockingReview } from "~/shared/workflow/WorkflowBlockingReview.js";
 import type { ReviewActiveOnTrashAction } from "~/shared/review/ReviewActiveOnTrashAction.js";
 
-/*
- * The warning dialog runs the confirm's work itself (its `run` param, a `Result`): a failed run
- * shows its error in the open dialog, and the dialog confirms only after a successful run. So
- * `Confirmation.confirm` resolves only on a successful confirm or on cancel (`false`).
- */
 class ActiveReviewGuardImpl implements Abstraction.Interface {
     constructor(
         private cancelReviewsForDeleteUseCase: CancelReviewsForDeleteUseCase.Interface,
@@ -46,12 +41,10 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
         }
 
         if (this.collector.collects(data)) {
-            // An active bulk run owns this target: record it for `runBulk` and report "not done".
             this.collector.add(data);
             return Result.fail(cancelled());
         }
 
-        // On confirm each distinct target is cancelled and the action repeated once.
         const targets = BlockingReviews.distinctTargets(data.reviews);
         const confirmed = await this.confirmWarning<TValue>({
             reviews: data.reviews,
@@ -73,10 +66,6 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
         return Result.ok(confirmed.value);
     }
 
-    /*
-     * Opens the warning with `run` as its confirm's work. Resolves with the value of the run that
-     * succeeded, or `false` when the warning is dismissed.
-     */
     private async confirmWarning<TValue>(params: {
         reviews: WorkflowBlockingReview[];
         action: ReviewActiveOnTrashAction;
@@ -109,9 +98,6 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
         return done;
     }
 
-    /*
-     * Cancels the reviews of each distinct target; stops at the first failed cancel.
-     */
     private async cancelTargets(
         targets: ReturnType<typeof BlockingReviews.distinctTargets>,
         targetRevisionId: string | null,

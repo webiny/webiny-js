@@ -43,19 +43,6 @@ import type { RejectReviewParams } from "./params.js";
 import type { ReviewStepRef } from "./params.js";
 import type { TakeOverReviewParams } from "./params.js";
 
-/*
- * Serves every review operation (R347). The namespace-keyed operations route to the first app
- * gateway whose `canHandle(namespace)` is true, an app-wide list to the first whose `app` matches.
- * The operations that take only a review id (get, step run, step candidates, start, take over,
- * reassign, restart, approve, reject, cancel) run on the shared workflows root of the main client,
- * as does the list across apps: the API resolves the review's app. The envelope is unwrapped here,
- * once for every app (R346). Whatever fails (an error envelope, a missing answer, the app gateway's
- * own failure, or a namespace or app nobody claims) is thrown as a `GatewayError`.
- * `getTargetReview` and `getStepRun` answer `null` as a value; the repository turns it into its
- * NotFound error. Registration order (R349): this singleton collects the app gateways when it is
- * first built. Nothing that renders in the plugin pass may resolve it, or a repository or use case
- * built on it; route elements, editors and widgets resolve it after every app has registered.
- */
 class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     constructor(
         private appGateways: ReviewAppGateway.Interface[],
@@ -75,7 +62,6 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async getTargetReview(params: ReviewTarget): Promise<ReviewWithFlagsDto | null> {
-        // `null` is an answer: the repository turns it into the NotFound error.
         const { data } = await unwrapGraphQLResponse(() => {
             return this.forNamespace(params.namespace).getTargetReview(params);
         });
@@ -121,7 +107,6 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async getStepRun(params: GetStepRunParams): Promise<ReviewStepRunInfoDto | null> {
-        // `null` is an answer: the repository turns it into the NotFound error.
         const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<

@@ -5,7 +5,6 @@ import { EditorOptionsPresenter } from "./EditorOptionsPresenter.js";
 export const EditorOptionsPresenterFeature = createFeature({
     name: "Workflows/EditorOptionsPresenter",
     register(container) {
-        // A singleton, so the editor and the step form share one set of lists; the editor's `dispose` resets it.
         container.register(EditorOptionsPresenter).inSingletonScope();
     },
     resolve(container) {

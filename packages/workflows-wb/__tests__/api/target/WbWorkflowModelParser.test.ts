@@ -5,7 +5,6 @@ import { createContextHandler } from "~tests/api/__helpers/handler.js";
 
 let parser: WorkflowModelParserService.Interface;
 
-// Per test: the request reads its tenant from storage, whose test tables exist only during a test.
 beforeEach(async () => {
     const { container } = await createContextHandler().context();
     parser = container.resolve(WorkflowModelParserService);

@@ -14,10 +14,6 @@ import type { WorkflowEditorInitParams } from "~/admin/editor/presentation/edito
 import type { WorkflowEditorPresenter } from "~/admin/editor/presentation/editor/abstractions.js";
 import { createEditorViewModel } from "./createEditorViewModel.js";
 
-/*
- * The editor presenter as the step drawer sees it: the draft operations over plain MobX state, so the
- * drawer's reactions fire when the read-only state changes. The commands are mocks.
- */
 export class FakeEditorPresenter implements WorkflowEditorPresenter.Interface {
     vm: WorkflowEditorPresenter.ViewModel = createEditorViewModel();
     steps: EditorStep[];

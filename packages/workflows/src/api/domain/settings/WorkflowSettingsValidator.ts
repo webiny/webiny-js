@@ -6,7 +6,6 @@ const fail = (message: string, userId: string) => {
     return Result.fail(new WorkflowSettingsValidationError(message, { userId }));
 };
 
-/** One entry per user (D105); end dates are stored as UTC instants (D43, D110). */
 export class WorkflowSettingsValidator {
     public static validate(
         settings: WorkflowSettings

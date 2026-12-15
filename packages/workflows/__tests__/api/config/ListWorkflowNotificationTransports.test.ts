@@ -25,7 +25,6 @@ const expectFixedFailure = (
     expect(
         JSON.stringify({ message: result.error.message, data: result.error.data })
     ).not.toContain(rawText);
-    // The cause travels on the error and the resolver logs it once; the use case logs nothing.
     expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(rawText);
     expect(loggedErrors).toEqual([]);
 };
@@ -53,7 +52,6 @@ const createListContext = async (params: CmsTestHandlerParams = {}) => {
     const { context } = await createContextHandler({
         ...params,
         setup: async container => {
-            // The built-in e-mail transport depends on the mailer, which the test context lacks.
             container.registerInstance(MailerService, {} as MailerService.Interface);
             await params.setup?.(container);
         }

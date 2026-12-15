@@ -17,13 +17,11 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
         private identityContext: IdentityContext.Interface,
         private folderLevelPermissions: FolderLevelPermissions.Interface,
         private teamLoader: ReviewTeamLoader.Interface,
-        // Registered with ACO's folder-level permissions; absent with the no-op ones.
         private getFlp?: GetFlpUseCase.Interface
     ) {}
 
     public create(params: Abstraction.Params): FolderReadRule {
         const usersById = new Map(params.users.map(user => [user.id, user]));
-        // Read once, on the first check, and shared by every candidate of the rule.
         let stored: Promise<FolderPermission[]> | null = null;
         let teamSlugs: Promise<Map<string, string>> | null = null;
 
@@ -37,7 +35,6 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
             if (!teamSlugs) {
                 const teamIds = params.users.flatMap(user => user.teams ?? []);
                 teamSlugs = this.teamLoader.load(teamIds).then(loaded => {
-                    // A failed lookup grants no team permission, as `ListUserTeamsUseCase` does.
                     const teams = loaded.isOk() ? loaded.value : [];
                     return new Map(teams.map(team => [team.id, team.slug]));
                 });
@@ -66,7 +63,6 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
                 const slugs = await loadTeamSlugs();
                 return (user.teams ?? []).some(teamId => {
                     const slug = slugs.get(teamId);
-                    // A team that did not load cannot be told apart from a denying one.
                     return !slug || noAccessTargets.includes(`${TEAM_TARGET_PREFIX}${slug}`);
                 });
             },
@@ -75,7 +71,6 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
                     return false;
                 }
                 if (!this.getFlp) {
-                    // No stored folder permissions to read once: the folder rules decide alone.
                     const permissions =
                         await this.folderLevelPermissions.getFolderLevelPermissions(folderId);
                     return this.folderLevelPermissions.canAccessFolderContent({
@@ -86,16 +81,6 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
                 const stored = await loadStored();
                 let withDefaults: FolderPermission[];
                 if (this.folderLevelPermissions.canUseTeams()) {
-                    /*
-                     * A copy of `GetDefaultPermissionsWithTeams` (@webiny/api-aco,
-                     * packages/api-aco/src/features/flp/FolderLevelPermissions/useCases/
-                     * GetDefaultPermissions/GetDefaultPermissionsWithTeams.ts): each team of the
-                     * candidate with a `team:<slug>` permission on the folder grants the candidate
-                     * that level, then ACO's `GetDefaultPermissions` applies the defaults.
-                     * Copied because ACO loads the current identity's teams once per call, and
-                     * each candidate is a separate call; here the teams of all candidates are
-                     * loaded once. Keep it in step with that file.
-                     */
                     const identity = this.identityContext.getIdentity();
                     const permissions = [...stored];
                     const hasTeamGrants = stored.some(permission => {
@@ -126,7 +111,6 @@ class CandidateFolderReadRulesImpl implements Abstraction.Interface {
                 } else {
                     withDefaults = await this.folderLevelPermissions.getDefaultPermissions(stored);
                 }
-                // In memory: the candidate's own permissions are already loaded for the check.
                 return this.folderLevelPermissions.canAccessFolderContent({
                     permissions: withDefaults,
                     rwd: "r"

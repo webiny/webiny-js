@@ -8,7 +8,6 @@ export class ReviewNamespace {
         return new ReviewNamespace(value);
     }
 
-    // The app label of a namespace from its prefix (`cms.article`, `wb.page`); empty for an unknown app.
     get appLabel(): string {
         const [prefix] = this.value.split(".");
         if (!ReviewNamespace.isAppKind(prefix)) {

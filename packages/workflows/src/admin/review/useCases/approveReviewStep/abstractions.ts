@@ -26,10 +26,6 @@ export interface IApproveReviewStepErrors {
 
 type UseCaseError = IApproveReviewStepErrors[keyof IApproveReviewStepErrors];
 
-/*
- * Approves a step, with an optional comment. A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IApproveReviewStepUseCase {
     execute(params: ApproveReviewStepUseCaseParams): Promise<Result<Review, UseCaseError>>;
 }

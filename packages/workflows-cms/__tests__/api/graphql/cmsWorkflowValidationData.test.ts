@@ -8,7 +8,7 @@ import { EDITOR } from "~tests/api/__helpers/identities.js";
 import { CMS_READER, WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
 import { createGraphQLClient } from "~tests/api/__helpers/graphql.js";
 
-const STORE_WORKFLOW = /* GraphQL */ `
+const STORE_WORKFLOW = `
     mutation StoreWorkflow($data: WorkflowsWorkflowInput!, $savedOn: String) {
         cms {
             storeCmsEntryWorkflow(data: $data, savedOn: $savedOn) {

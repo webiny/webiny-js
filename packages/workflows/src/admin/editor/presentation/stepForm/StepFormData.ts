@@ -1,4 +1,3 @@
-// The values of each step form, as `form.getData()` returns them (an untouched text field is null).
 import type { RuleValue } from "~/admin/editor/model/assignment/RuleValue.js";
 import type { RoutingStrategy } from "~/shared/workflow/RoutingStrategy.js";
 
@@ -9,7 +8,6 @@ export interface CommonFormValues {
     notifications: string[] | null;
 }
 
-// The Assignment tab as form values (R293); `strategy` is null for a stored strategy the editor does not know (R314).
 export interface AssignmentFormValues {
     strategy: RoutingStrategy | null;
     allowManualPick: boolean;

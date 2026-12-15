@@ -3,10 +3,6 @@ import type { ReviewChangedEvent } from "~/admin/review/events/ReviewChangedEven
 import { ReviewChangedHandler } from "~/admin/review/events/ReviewChangedHandler.js";
 import { SystemWorkflow } from "~/shared/review/SystemWorkflow.js";
 
-/*
- * The one handler that keeps an app's content list cache in step with the review (R213). Each app
- * registers its writer under `ReviewCacheWriter`; the writer that handles the namespace writes.
- */
 class ReviewCacheSyncHandlerImpl implements ReviewChangedHandler.Interface {
     constructor(private writers: ReviewCacheWriter.Interface[]) {}
 

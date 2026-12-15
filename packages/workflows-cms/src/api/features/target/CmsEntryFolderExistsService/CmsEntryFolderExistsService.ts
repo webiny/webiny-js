@@ -7,11 +7,6 @@ import { CmsEntryFolderExistsService as Abstraction } from "./abstractions.js";
 const UNREADABLE_MODEL_CODES = ["Cms/Model/NotFound", "Cms/Model/NotAuthorized"];
 const FOLDER_NOT_FOUND = "Aco/Folder/NotFound";
 
-/**
- * The model is read as the current identity (the editor), so the answer never covers a model
- * they cannot bind (D116); the folder through ACO's repository, which applies no folder-level
- * permissions (D69).
- */
 class CmsEntryFolderExistsServiceImpl implements Abstraction.Interface {
     public constructor(
         private getModel: GetModelUseCase.Interface,
@@ -19,7 +14,6 @@ class CmsEntryFolderExistsServiceImpl implements Abstraction.Interface {
     ) {}
 
     public async exists(params: Abstraction.Params): Promise<boolean> {
-        // The ACO repository reads "<id>#<n>" as a revision; such an id is never a folder.
         if (!params.id || params.id.includes("#")) {
             return false;
         }

@@ -1,6 +1,5 @@
 import type { StepDrawerPresenter } from "~/admin/editor/presentation/stepDrawer/abstractions.js";
 
-// A closed drawer's view model: nothing open, every list empty; a test overrides what it asserts on.
 export const createStepDrawerVm = (
     overrides: Partial<StepDrawerPresenter.ViewModel> = {}
 ): StepDrawerPresenter.ViewModel => {

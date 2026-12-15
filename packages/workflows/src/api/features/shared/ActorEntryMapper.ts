@@ -1,7 +1,6 @@
 import type { Actor } from "~/api/domain/review/types.js";
 import type { ActorType } from "~/shared/review/ActorType.js";
 
-/** How an `Actor` is stored in an object field of a private model. */
 export interface ActorEntryValues {
     type: string;
     id: string;
@@ -9,7 +8,6 @@ export interface ActorEntryValues {
     identityType: string | null;
 }
 
-/** Maps actors to and from object fields; used by the review and assignment-log mappers. */
 export class ActorEntryMapper {
     public static toEntry(actor: Actor): ActorEntryValues {
         return {

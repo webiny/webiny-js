@@ -26,18 +26,13 @@ class ReassignReviewStepUseCaseImpl implements ReassignReviewStepUseCaseAbstract
         const data = loaded.value;
         const review = Review.fromData(data);
 
-        // The state and same-owner rules first (R126): a refused reassign costs no user lookup,
-        // settings read or read check.
         const allowed = review.checkReassignTo({ stepId: input.stepId, userId: input.userId });
         if (allowed.isFail()) {
             return Result.fail(allowed.error);
         }
-        // The guard found the step: it is the review's current step.
         const step = data.steps.find(item => item.id === input.stepId)!;
         const now = new Date();
 
-        // The chosen user is validated like a pick (R112); the read check runs as the request
-        // identity inside the service. A throwing port is a routing failure too.
         let checked: Result<RoutingUserCheck, RoutingDependencyError>;
         try {
             checked = await this.routing.checkUser({

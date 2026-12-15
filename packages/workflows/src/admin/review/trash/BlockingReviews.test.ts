@@ -106,7 +106,6 @@ describe("BlockingReviews.parse", () => {
     });
 });
 
-// The review blocks on its second of three steps, "Legal".
 const LEGAL_STEP: Partial<WorkflowBlockingReview> = {
     stepPosition: 2,
     stepCount: 3,

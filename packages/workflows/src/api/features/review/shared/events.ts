@@ -16,19 +16,11 @@ import type { ReviewStepTakenOverEvent } from "../TakeOverReviewStep/events.js";
 import type { ReviewStepRestartedEvent } from "../RestartReviewStep/events.js";
 import type { ReviewStepReachedEvent } from "../ReviewStepReacher/events.js";
 
-/**
- * Every review event carries the persisted review (ids, workflow snapshot, steps) and the fact
- * (actor, step id, from/to state, comment), enough for a later "Workflows" audit app (spec 9.5).
- */
 export interface ReviewEventPayload<TFact extends ReviewFact> {
     review: ReviewData;
     fact: TFact;
 }
 
-/**
- * ReviewStepFailedEvent - published after the review is saved.
- * The review stays in progress; the step can be restarted, D8.
- */
 export class ReviewStepFailedEvent extends DomainEvent<ReviewEventPayload<ReviewStepFailedFact>> {
     eventType = "Workflows/Review/StepFailed" as const;
 
@@ -46,7 +38,6 @@ export namespace ReviewStepFailedEventHandler {
     export type Event = ReviewStepFailedEvent;
 }
 
-/** Every review event, one per `ReviewFact`; `ReviewSaver` publishes them. */
 export type ReviewEvent =
     | ReviewRequestedEvent
     | ReviewStepReachedEvent

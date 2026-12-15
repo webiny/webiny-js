@@ -14,12 +14,6 @@ export interface IGetTargetReviewErrors {
 
 type UseCaseError = IGetTargetReviewErrors[keyof IGetTargetReviewErrors];
 
-/*
- * The review of a content revision with the viewer's flags, failing with
- * `Workflows/Review/TargetReviewNotFound` when the revision has none: callers treat that as "no
- * review", not as a failure. A failure is the failed `Result`: the API's error as a `DomainError`
- * with its code and data, recognized with `error.is(code)`.
- */
 export interface IGetTargetReviewUseCase {
     execute(params: ReviewTarget): Promise<Result<ReviewWithFlags, UseCaseError>>;
 }

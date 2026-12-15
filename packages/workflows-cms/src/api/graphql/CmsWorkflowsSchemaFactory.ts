@@ -26,7 +26,6 @@ import type { ReviewActiveOnTrashAction } from "@webiny/workflows/shared/review/
 
 interface StoreCmsEntryWorkflowArgs {
     data: WorkflowValues;
-    /** The `savedOn` the editor loaded (D131); a string, not `DateTime` (R104). */
     savedOn?: string | null;
 }
 
@@ -56,19 +55,13 @@ interface ListCmsEntryStepCandidatesArgs {
 }
 
 interface InspectCmsEntryRoutingArgs {
-    /** The unsaved step config (`JSON`); the engine validates it. */
     stepConfig: unknown;
     modelId: string;
     requesterId: string;
-    /** Missing or `null`: the root folder. */
     folderId?: string | null;
 }
 
-/**
- * CMS envelopes, inputs and root fields. Every other type is a shared `Workflows*` type of the
- * api-workflows schema (R100), built into the same `/graphql` document.
- */
-const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
+const CMS_WORKFLOWS_TYPE_DEFS = `
     type CmsEntryWorkflowResponse {
         data: WorkflowsWorkflow
         error: WorkflowsError
@@ -132,7 +125,7 @@ const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
     }
 
     input CmsEntryReviewListWhere {
-        "The model id, without the cms. prefix (R94)."
+        "The model id, without the cms. prefix."
         modelId: String
         titleContains: String
         "Default all; applies to every scope."
@@ -201,18 +194,12 @@ const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
     }
 `;
 
-/**
- * Headless CMS workflow and review operations on the `cms` root of `/graphql` (R88, D136). Each
- * resolver calls its wrapper use case inline (D132); the wrappers check identity, permissions and
- * target access. Registered only with the `advancedPublishingWorkflow` license (R100).
- */
 class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("workflows-cms/CmsWorkflowsSchemaFactory");
 
     public async execute(builder: GraphQLSchemaFactory.SchemaBuilder): GraphQLSchemaFactory.Return {
         builder.addTypeDefs(CMS_WORKFLOWS_TYPE_DEFS);
 
-        // Workflows
         builder.addResolver({
             path: "CmsQuery.listCmsEntryWorkflows",
             dependencies: [ListCmsEntryWorkflowsUseCase, Logger],
@@ -228,7 +215,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         }
                         return new ListErrorResponse(result.error);
                     }
-                    // Unpaged (R59): one page with every CMS workflow.
                     return new ListResponse(result.value, { cursor: null, hasMoreItems: false });
                 };
             }
@@ -322,7 +308,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        // Review reads
         builder.addResolver<GetCmsEntryTargetReviewArgs>({
             path: "CmsQuery.getCmsEntryTargetReview",
             dependencies: [GetCmsEntryTargetReviewUseCase, Logger],
@@ -331,7 +316,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 logger: Logger.Interface
             ) => {
                 return async ({ args }) => {
-                    // A malformed revision id is a validation error, never a throw (R107).
                     if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")
@@ -401,7 +385,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        // Review actions
         builder.addResolver<RequestCmsEntryReviewArgs>({
             path: "CmsMutation.requestCmsEntryReview",
             dependencies: [RequestCmsEntryReviewUseCase, Logger],
@@ -410,8 +393,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 logger: Logger.Interface
             ) => {
                 return async ({ args }) => {
-                    // The entry id comes from the revision id, `<entryId>#<version>` (R88); a
-                    // malformed one is a validation error, never a throw (R107).
                     if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")
@@ -442,7 +423,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 logger: Logger.Interface
             ) => {
                 return async ({ args }) => {
-                    // A given revision id must be well formed (R107).
                     if (
                         args.revisionId !== null &&
                         args.revisionId !== undefined &&
@@ -469,7 +449,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        // Routing (R120, R121, R124, R125)
         builder.addResolver<ListCmsEntryStepCandidatesArgs>({
             path: "CmsQuery.listCmsEntryStepCandidates",
             dependencies: [ListCmsEntryStepCandidatesUseCase, Logger],
@@ -478,7 +457,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 logger: Logger.Interface
             ) => {
                 return async ({ args }) => {
-                    // A malformed revision id is a validation error, never a throw (R107).
                     if (!RevisionId.isValid(args.revisionId)) {
                         return new ErrorResponse(
                             new ReviewValidationError("The revision id is not valid.")

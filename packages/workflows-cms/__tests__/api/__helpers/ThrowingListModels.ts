@@ -9,7 +9,6 @@ class ThrowingListModels implements ListModelsUseCase.Interface {
     }
 }
 
-/** Every model list throws, as a failed model cache load does (`legacyPlugins`). */
 export const throwOnListModels = (container: Container) => {
     container.registerDecorator(
         ListModelsUseCase.createDecorator({ decorator: ThrowingListModels, dependencies: [] })

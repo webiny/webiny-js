@@ -3,12 +3,9 @@ import type { TargetReviewActionVm } from "./abstractions.js";
 import type { TargetReviewActionKind } from "./abstractions.js";
 
 export interface ReviewActionsParams {
-    // `null` when there is no active review.
     flags: ReviewViewerFlags | null;
-    // The current step of the review; `null` for Request review.
     stepId: string | null;
     canRequest: boolean;
-    // Why Request review is blocked right now, `null` when it is not.
     requestBlockReason: string | null;
 }
 
@@ -18,13 +15,8 @@ export interface SplitReviewActions {
 }
 
 export class TargetReviewActions {
-    // The actions that live in the overflow menu next to the buttons, on the bar and in the drawer.
     private static readonly OVERFLOW_KINDS: TargetReviewActionKind[] = ["cancel", "reassign"];
 
-    /*
-     * The actions of the bar and the drawer footer: README 6 labels and icons, ordered ghost,
-     * tertiary, secondary, primary. Only server flags decide what is offered (D5, D54).
-     */
     static of(params: ReviewActionsParams): TargetReviewActionVm[] {
         const { flags, stepId, canRequest, requestBlockReason } = params;
         const actions: TargetReviewActionVm[] = [];
@@ -117,7 +109,6 @@ export class TargetReviewActions {
         return actions;
     }
 
-    // Cancel review and Reassign go into the overflow menu; every other action stays a button.
     static split(actions: TargetReviewActionVm[]): SplitReviewActions {
         return {
             buttons: actions.filter(

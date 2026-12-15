@@ -25,15 +25,7 @@ import type { RejectReviewParams } from "./params.js";
 import type { ReviewStepRef } from "./params.js";
 import type { TakeOverReviewParams } from "./params.js";
 
-/*
- * The app-neutral review gateway (R347). It routes each namespace-keyed call to the app gateway that
- * serves it, runs the review-id-only calls on the workflows root, and unwraps the envelope (R346): it returns DTOs and throws only `GatewayError`, with the API's code,
- * message and data, for an error envelope, a missing answer, a failure of the app gateway, and a
- * namespace or app nobody claims (R361). `getTargetReview` and `getStepRun` answer `null` as a
- * value. `listReviewsAcrossApps` is not routed: the shared workflows query lists every app at once.
- */
 export interface IReviewGateway {
-    // The app of the gateway that claims the namespace; the workflow cache key (R350).
     getApp(namespace: string): WorkflowAppKind;
     listWorkflows(app: WorkflowAppKind): Promise<WorkflowDto[]>;
     getTargetReview(params: ReviewTarget): Promise<ReviewWithFlagsDto | null>;

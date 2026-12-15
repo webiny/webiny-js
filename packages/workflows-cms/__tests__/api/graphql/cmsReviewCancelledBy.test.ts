@@ -18,7 +18,7 @@ import { WORKFLOWS_REASSIGN } from "~tests/api/__helpers/permissions.js";
 const ERROR = "error { code message data }";
 const REVIEW = "id state isActive cancelledBy { id displayName }";
 
-const GET_REVIEW = /* GraphQL */ `
+const GET_REVIEW = `
     query GetReview($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -29,7 +29,7 @@ const GET_REVIEW = /* GraphQL */ `
     }
 `;
 
-const CANCEL_REVIEW = /* GraphQL */ `
+const CANCEL_REVIEW = `
     mutation CancelReview($reviewId: ID!) {
         workflows {
             cancelReview(reviewId: $reviewId) {
@@ -40,7 +40,7 @@ const CANCEL_REVIEW = /* GraphQL */ `
     }
 `;
 
-const CANCEL_REVIEWS_FOR_DELETE = /* GraphQL */ `
+const CANCEL_REVIEWS_FOR_DELETE = `
     mutation CancelReviewsForDelete(
         $modelId: ID!
         $entryId: ID!
@@ -57,7 +57,6 @@ const CANCEL_REVIEWS_FOR_DELETE = /* GraphQL */ `
 
 const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...CMS_READER];
 
-/** Admin stores the workflow; REQUESTER has a review of "Ann". */
 const createScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));

@@ -9,23 +9,17 @@ export interface ReadCheckCall {
     scope: ReadCheckScope;
     targetRevisionId: string | null;
     folderId: string | null;
-    /** Must be `true`: read checks run as the request identity. */
     authorizationEnabled: boolean;
 }
 
-/** Users the fake lets read every "cms.article" target and folder. Reset per test. */
 export const readableUsers = new Set<string>();
 
-/** Every read check, in order. Reset per test. */
 export const readChecks: ReadCheckCall[] = [];
 
-/** Users whose read check throws. Reset per test. */
 export const throwingReadChecks = new Set<string>();
 
-/** Teams whose members may read, like a folder's team grant. Reset per test. */
 export const readableTeams = new Set<string>();
 
-/** What `canCurrentIdentityRead` answers; "unhandled" makes `canHandle` refuse. Reset per test. */
 export const currentIdentityRead: { outcome: "allow" | "deny" | "throw" | "unhandled" } = {
     outcome: "allow"
 };
@@ -36,7 +30,6 @@ export interface ReadAccessCall {
     userIds: string[];
 }
 
-/** Every `filterReadableUsers` call, in order. Reset per test. */
 export const readAccessCalls: ReadAccessCall[] = [];
 
 class FakeReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interface {
@@ -53,7 +46,6 @@ class FakeReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interface
         return currentIdentityRead.outcome === "allow";
     }
 
-    /** Checks the users one by one, as the real adapters do, and records each check. */
     public async filterReadableUsers(
         params: ReviewTargetReadAccess.UsersParams
     ): Promise<string[]> {

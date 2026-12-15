@@ -4,10 +4,6 @@ import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/ind
 import type { ReviewStepRestartedFact } from "~/api/domain/review/facts.js";
 import type { ReviewEventPayload } from "../shared/events.js";
 
-/**
- * ReviewStepRestartedEvent - published after the review is saved.
- * The failed step is pending again; the caller re-reaches it.
- */
 export class ReviewStepRestartedEvent extends DomainEvent<
     ReviewEventPayload<ReviewStepRestartedFact>
 > {

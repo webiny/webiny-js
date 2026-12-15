@@ -34,7 +34,6 @@ class ListReviewAssignmentsUseCaseImpl implements UseCase.Interface {
             records.push(...page.value.items);
             const { meta } = page.value;
             const next = meta.hasMoreItems ? meta.cursor : null;
-            // A repeated cursor would loop forever; treat it as the end.
             after = next && next !== after ? next : null;
         } while (after);
 
@@ -43,7 +42,6 @@ class ListReviewAssignmentsUseCaseImpl implements UseCase.Interface {
         ];
         const names = new Map<string, string>();
         if (userIds.length > 0) {
-            // `ListUsers` needs a users permission, which a reviewer does not have.
             let listed: UserListResult;
             try {
                 listed = await this.identityContext.withoutAuthorization(() => {

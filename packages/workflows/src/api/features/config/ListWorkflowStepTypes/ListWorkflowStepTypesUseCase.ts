@@ -23,7 +23,6 @@ class ListWorkflowStepTypesUseCaseImpl implements UseCase.Interface {
             return Result.fail(access.error);
         }
 
-        // One row per registered type, by `type` (R138).
         const rowsByType = new Map<string, WorkflowStepTypeInfo>();
         try {
             for (const stepType of this.stepTypes.list()) {
@@ -34,8 +33,6 @@ class ListWorkflowStepTypesUseCaseImpl implements UseCase.Interface {
                     title: stepType.title,
                     available: availability.available,
                     unavailableReason: availability.unavailableReason,
-                    // Input side (what the author fills in); the surrounding try/catch turns a
-                    // schema that cannot be converted into a persistence error (R87, R138).
                     configSchema: stepType.configSchema
                         ? zod.toJSONSchema(stepType.configSchema, {
                               io: "input",
@@ -48,9 +45,6 @@ class ListWorkflowStepTypesUseCaseImpl implements UseCase.Interface {
             return Result.fail(new WorkflowPersistenceError(error));
         }
 
-        // While no `ai` type is registered (ai-powerups registers it only when `aiPowerups` and
-        // `advancedPublishingWorkflow` are both on, R177), the row stays, as it was before the
-        // registry: AI steps need the AI powerups entitlement (D130, R132, R166).
         if (!rowsByType.has(AI_STEP_TYPE)) {
             const aiAvailable = this.featureFlags.get().isEnabled("aiPowerups");
             rowsByType.set(AI_STEP_TYPE, {
@@ -62,7 +56,6 @@ class ListWorkflowStepTypesUseCaseImpl implements UseCase.Interface {
             });
         }
 
-        // Fixed display order first, then the other types in registration order (R138).
         const displayOrder = [REVIEW_STEP_TYPE, AI_STEP_TYPE, AUTOMATION_STEP_TYPE];
         const rows = [
             ...displayOrder

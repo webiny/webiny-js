@@ -13,18 +13,11 @@ import { WorkflowEditorLayout } from "./WorkflowEditorLayout.js";
 
 export interface WorkflowEditorViewProps {
     app: WorkflowEditorAppAdapter;
-    // The route's breadcrumb name; the open model's crumb is registered under `<name>.model`.
     breadcrumbName: string;
-    // The route whose `?modelId=` follows the open model; without it the URL is left alone.
     route?: Route<any>;
-    // The model to open on the first load; later changes of it do not re-run `init`.
     initialModelId?: string;
 }
 
-/*
- * The shared editor view the CMS and WB packages mount. Only the app adapter arrives as a prop and
- * goes to `presenter.init`; the editor's use cases come through DI (R353).
- */
 export const WorkflowEditorView = createReactiveComponent(function WorkflowEditorView(
     props: WorkflowEditorViewProps
 ) {
@@ -33,7 +26,6 @@ export const WorkflowEditorView = createReactiveComponent(function WorkflowEdito
     const { presenter: panel } = useFeature(ModelPanelPresenterFeature);
     const initialModelId = useRef(props.initialModelId).current;
 
-    // The per-app mounting components pass a singleton: a new identity would re-run `init` and drop the draft.
     useEffect(() => {
         void presenter.init({ app, initialModelId });
         return () => {
@@ -41,7 +33,6 @@ export const WorkflowEditorView = createReactiveComponent(function WorkflowEdito
         };
     }, [presenter, app, initialModelId]);
 
-    // A model without a workflow has no flow yet, so its name comes from the open row first.
     const { vm } = presenter;
     const activeRow = panel.vm.rows.find(row => row.active);
     const modelName = activeRow ? activeRow.name : vm.flow.modelName;

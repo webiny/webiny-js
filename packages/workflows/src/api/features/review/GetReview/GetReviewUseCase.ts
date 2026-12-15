@@ -14,7 +14,6 @@ class GetReviewUseCaseImpl implements GetReviewUseCaseAbstraction.Interface {
         if (loaded.isFail()) {
             return Result.fail(loaded.error);
         }
-        // A step whose task ended without a result is failed on the way out (R152).
         return Result.ok(await this.stuckSteps.check(loaded.value));
     }
 }

@@ -25,28 +25,16 @@ const toStoredError = (error: IResponseError | Error): IResponseError => {
 
 export interface FakeTaskControllerParams<I extends ITaskInput = StepRunTaskInput> {
     taskId?: string;
-    /** Defaults to the requester: the trigger runs as the requester (R149). */
     createdById?: string;
-    /** `iterations` of the task; 1 on the first run. */
     iterations?: number;
     input?: I;
-    /** The definition id and name of the task; the step run task's when omitted. */
     definitionId?: string;
-    /** What the previous iteration wrote with `updateOutput`. */
     output?: ITaskOutput;
-    /** Makes `updateOutput` throw, as a storage failure would. */
     outputUpdateError?: Error;
-    /** What `controller.runtime.getRemainingMilliseconds()` answers; 900000 when omitted (R175). */
     remainingMilliseconds?: number;
-    /** What `controller.runtime.isCloseToTimeout(seconds)` answers; `false` when omitted. */
     isCloseToTimeout?: (seconds?: number) => boolean;
 }
 
-/**
- * A `TaskController` for driving a task handler directly (R157): `response` builds the same
- * result objects as the runner's (`continue` ignores a wait below one second, like the real one),
- * `state` is backed by plain variables and `outputUpdates` records every `updateOutput` call.
- */
 export const createFakeTaskController = <I extends ITaskInput = StepRunTaskInput>(
     params: FakeTaskControllerParams<I> = {}
 ) => {
@@ -82,8 +70,6 @@ export const createFakeTaskController = <I extends ITaskInput = StepRunTaskInput
                 input,
                 wait: options && options.seconds >= 1 ? options.seconds : undefined
             }),
-            // Like `DatabaseResponse`, every own property of the error is stored, non-enumerable
-            // ones included, so a test sees what would reach the task output.
             error: (error: IResponseError | Error | string) => ({
                 status: TaskResultStatus.ERROR,
                 error: typeof error === "string" ? { message: error } : toStoredError(error)

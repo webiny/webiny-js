@@ -12,11 +12,6 @@ export interface IListBlockingReviewsErrors {
 
 type UseCaseError = IListBlockingReviewsErrors[keyof IListBlockingReviewsErrors];
 
-/*
- * The reviews in progress of the given targets, for the bulk pre-check (R265). The Website Builder
- * answers an empty list without a request. A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IListBlockingReviewsUseCase {
     execute(
         params: ListBlockingReviewsParams

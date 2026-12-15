@@ -4,11 +4,6 @@ import { ASSIGNMENT_FORM_MESSAGES } from "../assignmentFormMessages.js";
 import { FolderPickerControl } from "../components/FolderPickerControl.js";
 import "../stepFormRendererNames.js";
 
-/*
- * A single folder (R292, R307): a `text` field holding a folder id, over the app's folder list. A
- * restricted folder is disabled and its `Remove` clears the field (QBZ-15). No 9b form field uses
- * it: the rule card and Test routing compose `FolderPickerControl` or a plain picker themselves.
- */
 export const FolderPickerRenderer = createFieldRenderer<"workflowFolderPicker">(({ field }) => {
     const invalid = field.validation.isValid === false;
     const error = invalid ? (field.validation.message ?? null) : null;

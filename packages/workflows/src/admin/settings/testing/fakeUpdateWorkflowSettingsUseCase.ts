@@ -9,7 +9,6 @@ export interface FakeUpdateWorkflowSettingsUseCase extends UpdateWorkflowSetting
     execute: Mock<UpdateWorkflowSettingsUseCase.Interface["execute"]>;
 }
 
-// The server returns the saved record (A108); the fake answers the list it was sent.
 const echoSettings = (settings: WorkflowSettingsUpdate): UpdateWorkflowSettingsUseCase.Return => {
     const saved: WorkflowSettings = {
         exclusions: settings.exclusions ?? []

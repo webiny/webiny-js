@@ -2,10 +2,6 @@ import { Result } from "@webiny/feature/api";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ListReviewedModelsUseCase as ListReviewedModelsUseCaseAbstraction } from "./abstractions.js";
 
-/**
- * Registered per request (`inContainerScope`), so the cache lives for one request. Only a
- * successful read is cached; a failed one is read again on the next call.
- */
 class ListReviewedModelsUseCaseImpl implements ListReviewedModelsUseCaseAbstraction.Interface {
     private models: string[] | null = null;
 

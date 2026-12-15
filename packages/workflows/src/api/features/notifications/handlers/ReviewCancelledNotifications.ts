@@ -6,12 +6,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
-/**
- * Tells the user who owned the current step that the review was cancelled (R181, R183). A pool
- * step (`awaiting`) has no owner, an AI or automation owner is never told, and the cancel does not
- * clear `step.owner`, so the owner is read from the step, never from `review.currentOwnerId`.
- * Catches everything (R182, R87).
- */
 class ReviewCancelledNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,

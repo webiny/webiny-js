@@ -6,15 +6,6 @@ import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveRe
 
 type Item = BulkDeletePagesByIdsUseCase.Item;
 
-/*
- * The bulk delete doesn't go through `DeletePageUseCase`, so its review decorator doesn't see the
- * pages a review refused. This decorator hands each refused page's result to the guard, as the
- * single-page decorator does:
- *  - inside the page list's bulk run (`BulkDeletePresenterReviewDecorator` → `runBulk`), the guard
- *    records the refusal for its one warning and the page fails with `PageActionCancelledError`;
- *  - anywhere else, the guard warns for that page and, on confirm, deletes it again.
- * Pages that were deleted, or failed for any other reason, are returned unchanged.
- */
 class BulkDeletePagesByIdsUseCaseReviewDecoratorImpl
     implements BulkDeletePagesByIdsUseCase.Interface
 {
@@ -30,7 +21,6 @@ class BulkDeletePagesByIdsUseCaseReviewDecoratorImpl
         }
 
         const items: Item[] = [];
-        // One at a time, so that outside a bulk run the warnings never stack up.
         for (const item of outcome.value) {
             items.push(item.result.isOk() ? item : await this.guardItem(item, params));
         }

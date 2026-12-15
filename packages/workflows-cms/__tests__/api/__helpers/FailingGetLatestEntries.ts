@@ -14,7 +14,6 @@ class FailingGetLatestEntries implements GetLatestEntriesByIdsUseCase.Interface 
     }
 }
 
-/** The latest-entries read fails (`legacyPlugins`). */
 export const failGetLatestEntries = (container: Container) => {
     container.registerDecorator(
         GetLatestEntriesByIdsUseCase.createDecorator({

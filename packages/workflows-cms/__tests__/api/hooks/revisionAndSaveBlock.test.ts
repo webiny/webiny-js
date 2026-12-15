@@ -28,7 +28,6 @@ const createWorkflowContext = async (legacyPlugins: unknown[] = []) => {
     return { context, workflow };
 };
 
-/** No workflow is bound to the test model. */
 const createUnboundContext = async (legacyPlugins: unknown[] = []) => {
     return createTestContext({ withWorkflow: false, legacyPlugins });
 };
@@ -130,7 +129,6 @@ describe("Revision create and save block", () => {
         const blocked = await updateName(context, entry.id, "By a person");
 
         expect(bypassedCalls).toEqual([]);
-        // Without the bypass the same save looks both up, and the counters see it.
         expect(blocked.error.code).toBe("Workflows/Review/TargetLocked");
         expect(engineCalls).toEqual(
             expect.arrayContaining(["GetBoundWorkflow", "GetActiveTargetReview"])
@@ -158,7 +156,6 @@ describe("Revision create and save block", () => {
         const entry = await createAuthorEntry(context, { name: "Ann" });
         const review = await requestEntryReview(context, entry);
 
-        // The workflow and the review are private CMS entries saved through UpdateEntryUseCase.
         const storedAgain = await storeWorkflow(
             context,
             { ...createWorkflowValues(), name: "Renamed workflow" },

@@ -8,13 +8,10 @@ import { TEST_ROUTING_TAB_MESSAGES } from "./testRoutingMessages.js";
 
 export interface TestRoutingPickerProps {
     value: string | null;
-    // The chosen option with its label, so the field keeps it when a search narrows the list.
     selected: PickerOption | null;
     options: PickerOption[];
-    // The list failed to load: the picker is replaced by the options banner.
     failed: boolean;
     retry(): void;
-    // The field's validation error, e.g. a run attempted without a requester.
     error: string | null;
     onSearch(query: string): void;
     onChange(id: string | null): void;
@@ -45,7 +42,6 @@ const PickerFailure = ({ label, retry }: PickerFailureProps) => {
     );
 };
 
-// The Requester and Folder pickers of the Test routing tab (R315). Plain props, no state.
 export const TestRoutingInputs = (props: TestRoutingInputsProps) => {
     const { requester, folder } = props;
 

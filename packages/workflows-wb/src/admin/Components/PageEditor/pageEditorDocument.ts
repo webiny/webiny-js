@@ -7,7 +7,6 @@ export interface IPageEditorDocumentIdentity {
 
 export interface IPageEditorDocument extends EditorDocument {
     status: WbStatus;
-    // The editor document is the loaded page spread, so the revision timestamps are on it.
     savedOn?: string;
     modifiedOn?: string | null;
     createdBy?: IPageEditorDocumentIdentity | null;

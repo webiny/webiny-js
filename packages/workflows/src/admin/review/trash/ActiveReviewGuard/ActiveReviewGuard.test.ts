@@ -41,7 +41,6 @@ function createRefusal(reviews: WorkflowBlockingReview[], action: "trash" | "del
     });
 }
 
-// The error `runResult` fails with when the warning is dismissed or a bulk run collected the refusal.
 class CancelledError extends BaseError {
     override readonly code = "Test/Cancelled" as const;
 
@@ -52,21 +51,13 @@ class CancelledError extends BaseError {
 
 const cancelled = () => new CancelledError();
 
-// What a guarded use case answers.
 type ActionResult<T> = Promise<Result<T, DomainError>>;
 
-// The open warning: the dialog's Confirm and Cancel buttons.
 interface OpenDialog {
     onConfirm(data?: unknown): Promise<void>;
     onCancel(): void;
 }
 
-/*
- * Mirrors `ActiveReviewWarningDialog` over `ConfirmationImpl` (no `execute`): Confirm runs the
- * params' `run`; a failed `Result` is recorded (the dialog shows its error and stays open) and
- * leaves the outer promise pending until a later confirm or a cancel (`false`); a successful run
- * confirms. The dialog confirms or dismisses as soon as it opens.
- */
 function createConfirmation(decision: "confirm" | "dismiss") {
     const dialogs: OpenDialog[] = [];
     const confirmErrors: unknown[] = [];
@@ -99,7 +90,6 @@ function createConfirmation(decision: "confirm" | "dismiss") {
     };
 }
 
-// Like `createConfirmation("confirm")`, but the dialog confirms only after `release`.
 function createDeferredConfirmation() {
     let release: () => void = () => undefined;
     const gate = new Promise<void>(resolve => {
@@ -473,7 +463,6 @@ describe("ActiveReviewGuard.runBulk", () => {
         const failed: string[] = [];
         const run = vi.fn(async (batch: Item[], _isRetry: boolean) => {
             for (const item of batch) {
-                // Like the presenters: a failed result is "not deleted", reported as failed.
                 const result = await guard.runResult({
                     action: async (): ActionResult<boolean> => {
                         if (blocked.has(item.entryId)) {

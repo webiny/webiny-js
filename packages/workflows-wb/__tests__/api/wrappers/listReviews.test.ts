@@ -39,27 +39,18 @@ import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkfl
 import { ListWebsiteBuilderPageReviewsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
 import type { ListWebsiteBuilderPageReviewsInput } from "~/api/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
 
-/**
- * Admin stores the pages workflow; REQUESTER's reviews of a root page and of a page in
- * "folder-locked" (both awaiting team-1), then a Headless CMS review in the same team.
- */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);
     const page = await createPage(admin, { title: "Page A" });
     const lockedPage = await createPage(admin, { title: "Locked", folderId: "folder-locked" });
     const review = await requestPageReview(admin, page);
-    // The order tests compare `lastChangedOn`; keep the two requests in different milliseconds.
     await new Promise(resolve => setTimeout(resolve, 5));
     const lockedReview = await requestPageReview(admin, lockedPage);
     const cmsReview = await createCmsReview(admin);
     return { admin, page, lockedPage, review, lockedReview, cmsReview };
 };
 
-/**
- * A context as the identity that counts the engine's calls, the target reads and the CMS entry
- * reads; setup contexts do not.
- */
 const asUser = (
     identity: IdentityData | null,
     permissions: SecurityPermission[],
@@ -283,17 +274,13 @@ describe("WB review list wrapper", () => {
             return reviewIds(page.items).sort();
         };
 
-        // The current step is the reviewer's team's; the requester asked for both.
         expect(await listAll(REVIEWER)).toEqual(both);
         expect(await listAll(REQUESTER)).toEqual(both);
-        // Neither the requester, in a current team, nor the owner of a step.
         expect(await listAll(READER)).toEqual([]);
     });
 
     it("lists a failed AI step for a viewer with reassign (D112)", async () => {
         const { admin, review } = await createScenario();
-        // Seeded straight through the repository so the test controls the failed step exactly (the
-        // runner produces them for real, R146).
         expectOk(
             await admin.container.resolve(ReviewRepository).update({
                 ...review,

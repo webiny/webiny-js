@@ -46,7 +46,6 @@ const FULL_MESSAGE: NotificationTransport.Message = {
     details: DETAILS
 };
 
-/** The inner HTML of the e-mail container, without the wrapper and the inline styles. */
 const stripStyles = (html: string): string => html.replace(/ style="[^"]*"/g, "");
 const unwrap = (html: string): string => {
     const stripped = stripStyles(html);
@@ -369,7 +368,6 @@ describe("MailNotificationTransport (R193)", () => {
             transport.send({ users: toRecipients(createUsers(120)), message: MESSAGE })
         ).resolves.toBeUndefined();
 
-        // The first chunk finds no transport; the other two are not tried.
         expect(mailer.sent).toHaveLength(1);
         expect(loggedErrors).toEqual([]);
     });
@@ -479,7 +477,6 @@ describe("MailNotificationTransport (R193)", () => {
         const mailer = new RecordingMailer();
         const transport = await createTransport(mailer);
 
-        // A one character subject is below the mailer schema's minimum of 2.
         await expect(
             transport.send({
                 users: toRecipients(createUsers(1)),

@@ -60,11 +60,6 @@ vi.mock("@webiny/workflows/admin/review/editor/components/EditorReviewBar.js", a
     };
 });
 
-/*
- * The workflow editor route, the Content Reviews route, menu and sidebar item and the "open in new window"
- * option need routing and menu providers and are not what this test asserts (Task 11's composition test
- * stubs the same modules).
- */
 vi.mock("~/admin/Routes/index.js", () => {
     return { CmsWorkflowEditor: () => null };
 });
@@ -133,7 +128,6 @@ const ActionsProbe = () => {
     const { buttonActions, menuItemActions } = useContentEntryEditorConfig();
     const names = [...buttonActions, ...menuItemActions].map(action => action.name);
 
-    // Only the schedule item is rendered, the other menu items need the router.
     const scheduleActions = menuItemActions.filter(action => action.name === "schedule");
 
     return (

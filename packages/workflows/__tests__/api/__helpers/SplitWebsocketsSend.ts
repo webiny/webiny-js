@@ -5,13 +5,6 @@ import type { WebsocketsError } from "@webiny/api-websockets/features/shared/err
 import { RecordingWebsocketsSend, type SentFrame } from "./RecordingWebsocketsSend.js";
 import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
 
-/**
- * `RecordingWebsocketsSend` that keeps the silent `workflows.reviewChanged` frames apart: `sent`
- * holds the notification frames only (so the phase 7 assertions on `sent` stay true) and `changes`
- * holds the change frames. A change frame is always answered with `Result.ok()`: `mode`, `onlyFor`
- * and `holdMs` apply to the notification frames. Register with
- * `container.registerInstance(WebsocketsSendToConnectionsUseCase, fake)`.
- */
 export class SplitWebsocketsSend extends RecordingWebsocketsSend {
     public readonly changes: SentFrame[] = [];
 

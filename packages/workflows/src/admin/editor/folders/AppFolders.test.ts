@@ -63,7 +63,6 @@ describe("buildAppFolders", () => {
     });
 
     it("ends the path at a parent the admin cannot see", () => {
-        // The permission-filtered list has no folder `hidden`; its visible child is listed from its own title up.
         const result = AppFolders.build(
             [
                 folder(ROOT, "Home", "0"),

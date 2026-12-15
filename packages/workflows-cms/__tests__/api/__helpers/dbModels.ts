@@ -3,11 +3,6 @@ import { CreateGroupUseCase } from "@webiny/api-headless-cms/features/contentMod
 import { CreateModelUseCase } from "@webiny/api-headless-cms/features/contentModel/CreateModel/index.js";
 import { expectOk } from "./entries.js";
 
-/**
- * Creates a database model (not a code model) with one "title" field, in its own group (the model
- * holds the group slug, as the CMS does; the group id is generated, so it differs). Needs a
- * context with CMS write access to groups and models (the default `*`).
- */
 export const createDbModel = async (
     context: CmsContext,
     modelId: string,

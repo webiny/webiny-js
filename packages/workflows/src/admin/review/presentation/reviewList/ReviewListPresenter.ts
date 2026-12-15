@@ -30,13 +30,11 @@ import type { ReviewListScope } from "~/shared/review/ReviewListScope.js";
 import type { ReviewListSort } from "~/shared/review/ReviewListSort.js";
 import type { ReviewListState } from "~/shared/review/ReviewListState.js";
 
-// The search input applies its draft after this long without typing.
 const SEARCH_DEBOUNCE_MS = 300;
 
 const NEW_REVIEWS_NOTICE = "New reviews are available.";
 const LOAD_FAILED_MESSAGE = "The server did not respond. Try again in a moment.";
 
-// The server caps a list page at 100 rows (`MAX_REVIEW_LIST_LIMIT`).
 const MAX_REFRESH_LIMIT = 100;
 
 interface ReviewListEntry {
@@ -59,19 +57,14 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
     private _heldIds: string[] = [];
     private _error: string | null = null;
     private _dialog: ReviewListDialogVm | null = null;
-    // The app the list was opened for; the list use case routes by it (R348).
     private app: WorkflowAppKind | null = null;
     private rowProvider: IReviewRowProvider | null = null;
     private showContentType = false;
-    // The content model every request is narrowed to, outside the filters; `null` for none.
     private fixedContentTypeId: string | null = null;
     private unsubscribe: (() => void) | null = null;
-    // A generation: every load, reload and dispose starts a new one, and a response of an older
-    // generation is ignored. An in-flight refetch only counts for the generation it started in.
     private loadToken = 0;
     private refreshingToken: number | null = null;
     private refreshQueued = false;
-    // A live signal that arrived while a first-page load was in flight; consumed once it applies.
     private signalDuringLoad = false;
     private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -112,13 +105,10 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         });
     }
 
-    // The relative times are computed when the view model is read; they are as fresh as the last
-    // state change (a refetch, a scope switch), which is enough for "12 min ago" granularity.
     get vm(): Abstraction.ViewModel {
         const now = new Date();
         const rows = this._entries.map(entry => this.toRowVm(entry, now));
         const hasFilters = this._search.trim() !== "" || this._contentTypeId !== null;
-        // The same test as the empty copy: "Clear filters" shows only beside the filtered text.
         const isFiltered = ReviewListRoute.isFiltered(hasFilters, this._state);
         const hasTeams = this.identityContext.getIdentity().teams.length > 0;
 
@@ -200,7 +190,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // The search and the content model filter are kept, as on a scope switch (B11).
         this._scope = scope;
         this._state = state;
         this._sort = ReviewListFilter.from(scope, state).defaultSort();
@@ -223,8 +212,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // The state is kept unless the pair is empty by definition (B2 design 1). The search and
-        // the content model filter are kept; paging and the sort reset to the scope's (B11).
         this._scope = scope;
         if (ReviewListFilter.from(scope, this._state).isEmpty()) {
             this._state = ReviewListRoute.defaultState(scope);
@@ -368,7 +355,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // The toolbar's Refresh (B13): the first page again with every choice kept.
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
         const result = await this.listReviewsUseCase.execute(request);
@@ -425,7 +411,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        // "Try again" on a failed list: a full reload with the skeleton.
         if (this._status === "failed") {
             const reloadToken = this.beginLoad(false);
             const reloadRequest = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
@@ -458,12 +443,10 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         const request = this.createParams(app, limit, null);
 
         const result = await this.listReviewsUseCase.execute(request);
-        // A failed background refetch keeps the visible rows; the next signal or "Show" tries again.
         if (result.isOk() && token === this.loadToken) {
             this.applyRefresh(result.value);
         }
 
-        // A newer generation (reload, scope switch, dispose) owns the flags now.
         if (token !== this.loadToken) {
             return;
         }
@@ -556,8 +539,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    // Starts a new generation and resets what a first-page load replaces. `keepRows` keeps the
-    // rows on screen (used by "Show").
     private beginLoad(keepRows: boolean): number {
         this.loadToken += 1;
         this.refreshQueued = false;
@@ -589,7 +570,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         this.consumeSignalDuringLoad();
     }
 
-    // A signal that arrived during the load is answered by one refetch now that the rows exist.
     private consumeSignalDuringLoad(): void {
         if (!this.signalDuringLoad) {
             return;
@@ -598,7 +578,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         void this.refresh();
     }
 
-    // "Show" failed: the rows stay on screen, only the message is added.
     private applyKeepRowsFailure(): void {
         this._error = LOAD_FAILED_MESSAGE;
     }
@@ -659,7 +638,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
                 return;
             }
 
-            // The refetch window may not reach a row that sorts after its last row: keep it.
             const outsideWindow =
                 listed.meta.hasMoreItems &&
                 ReviewListRowView.isBeyondRefetchWindow(entry.row, lastReturned, this._sort);
@@ -668,17 +646,11 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
                 entries.push({ row: entry.row, highlighted: false });
                 return;
             }
-            // A row the server no longer lists left the list: it is dropped.
         });
 
         const fresh = incoming.filter(row => !known.has(row.reviewId));
         this._entries = entries;
         this._heldIds = fresh.map(row => row.reviewId);
-        /*
-         * The refetch cursor points after its window. It replaces the loaded one only when the
-         * window covered every loaded row; with rows kept beyond it, or a "Load more" in flight
-         * (which sets the cursor itself), the next page still starts after the last loaded row.
-         */
         if (!keptBeyondWindow && !this._loadingMore) {
             this._cursor = listed.meta.cursor;
             this._hasMore = listed.meta.hasMoreItems;
@@ -702,7 +674,6 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         if (search) {
             where.titleContains = search;
         }
-        // A fixed content model wins over the filter, which the list hides with it.
         const contentTypeId = this.fixedContentTypeId ?? this._contentTypeId;
         if (contentTypeId) {
             where.modelId = contentTypeId;

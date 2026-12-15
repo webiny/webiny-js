@@ -42,10 +42,6 @@ import { ListCmsEntryReviewsUseCase } from "~/api/features/wrappers/ListCmsEntry
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 
-/**
- * Admin stores the workflow; REQUESTER asks for a review of "Ann" (root folder) and of "Locked"
- * ("folder-locked"). Both first steps wait in the pool of the reviewers' team.
- */
 const createScenario = async () => {
     const admin = await createUserContext();
     expectOk(await storeWorkflow(admin));
@@ -59,10 +55,6 @@ const createScenario = async () => {
     return { admin, entry, lockedEntry, review, lockedReview };
 };
 
-/**
- * A context that counts the engine's calls, the target reads and the CMS entry reads; setup
- * contexts do not.
- */
 const createCountingContext = (params: UserContextParams) => {
     return createUserContext({
         ...params,
@@ -226,10 +218,8 @@ describe("CMS review list wrapper", () => {
             return page.items.map(item => item.review.id).sort();
         };
 
-        // The current step is the reviewer's team's; the requester asked for both.
         expect(await listAll(reviewer)).toEqual(both);
         expect(await listAll(requester)).toEqual(both);
-        // Neither the requester, in a current team, nor the owner of a step.
         expect(await listAll(reader)).toEqual([]);
     });
 
@@ -432,8 +422,6 @@ describe("CMS review list wrapper", () => {
             await list(await asRequester(), { scope: "myRequests", where: { modelId: "book" } })
         );
 
-        // An approved review stays active, so "book" gets folder rules and the review is listed
-        // only while its folder is readable. The cancelled one is never in a list.
         expect(readable.items.map(item => item.review.id)).toEqual([finished.id]);
         expect(denied.items).toEqual([]);
     });
@@ -460,7 +448,6 @@ describe("CMS review list wrapper", () => {
     it("lists with a fixed number of storage reads and no target read, whatever the number of rows (Q78)", async () => {
         const { admin } = await createScenario();
         folderLevels.set("folder-locked", new Map([[REVIEWER.id, "no-access"]]));
-        // Four readable models (author, article, book, termEntry); only "author" has reviews.
         const reviewer = await createCountingContext({
             identity: REVIEWER,
             permissions: CMS_READER,
@@ -491,7 +478,6 @@ describe("CMS review list wrapper", () => {
         expect(cmsEntryReads.getRevisionById).toBe(0);
         expect(cmsEntryReads.getEntryById).toBe(0);
         expect(cmsEntryReads.getEntriesByIds).toBe(1);
-        // One query for the reviewed namespaces, then folder rules of the one reviewed model.
         expect(cmsEntryReads.getUniqueFieldValues).toBe(1);
         expect(fewFolderLists).toBe(1);
         expect(folderPermissionLists.count).toBe(fewFolderLists);

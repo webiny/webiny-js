@@ -12,7 +12,6 @@ import { ReviewChangeNotifierService } from "~/api/features/notifications/Review
 import { ReviewStepRestartedChangeNotifications } from "~/api/features/notifications/handlers/ReviewStepRestartedChangeNotifications.js";
 
 const HANDLER_FAILED = "A workflow notification handler failed.";
-/** A user with `workflows.reassign`: the wrapper checked it, the engine only records it (D132). */
 const MANAGER: Actor = { type: "user", id: "user-manager", displayName: "Mona Manager" };
 
 const createFact = (overrides: Partial<ReviewStepRestartedFact> = {}): ReviewStepRestartedFact => {

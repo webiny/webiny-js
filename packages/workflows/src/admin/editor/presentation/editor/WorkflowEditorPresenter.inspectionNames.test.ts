@@ -29,7 +29,6 @@ const answerUsers = (setup: EditorPresenterSetup, directory: WorkflowUserSummary
     });
 };
 
-// An opened editor whose only rule targets `user-1`, so the maps know Ada and the team Editors.
 const openedSetup = async (): Promise<EditorPresenterSetup> => {
     const setup = createEditorPresenterSetup();
     setup.getWorkflow.execute.mockResolvedValue(

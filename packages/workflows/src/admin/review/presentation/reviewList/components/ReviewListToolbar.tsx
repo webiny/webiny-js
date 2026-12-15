@@ -17,7 +17,6 @@ export const ReviewListToolbar = createReactiveComponent((props: ReviewListToolb
     const { presenter, showContentType, contentTypeFilter } = props;
     const vm = presenter.vm;
 
-    // The content model filter exists only where the list has content models (Headless CMS, B6).
     let contentTypeSelect: React.ReactNode = null;
     if (showContentType && contentTypeFilter) {
         contentTypeSelect = (

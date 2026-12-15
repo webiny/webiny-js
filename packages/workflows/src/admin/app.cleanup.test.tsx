@@ -8,16 +8,9 @@ import * as barrel from "~/admin/index.js";
 
 const srcDir = import.meta.dirname;
 
-/*
- * The names the admin layers refactor removed (R358): the use-case bundles, their interfaces and
- * fakes, the per-app bundle tokens, the review bridges, the old app kind and the old file paths.
- * This file is the only one allowed to spell them.
- */
 const REMOVED_BUNDLE_PATTERN =
     /IReviewUseCases|IReviewReadUseCases|IReviewActionUseCases|IReviewListUseCases|IReviewCancelForDeleteUseCases|\bReviewUseCases\b|CmsReviewUseCases|WbReviewUseCases|IWorkflowConfigUseCases|WorkflowConfigUseCases|IWorkflowSettingsUseCases|WorkflowSettingsUseCases|IWorkflowEditorUseCases|WorkflowEditorUseCases|CmsWorkflowEditorUseCases|WbWorkflowEditorUseCases|createFakeUseCases|createFakeEditorUseCases|createFakeConfigUseCases|createFakeSettingsUseCases|CmsReviewAppGateway|WbReviewAppGateway|WorkflowEditorAppKind|editor\/useCases\/toOperationError|review\/gateway\/IReviewGateway/;
 
-// The old review code (R219), the old editor API and the removed permissions API (R334): the files
-// that once carried them must not again.
 const OLD_CODE_PATTERN = /WorkflowState|workflowState|domain\/events|~\/routes\.js/;
 
 const SHARED_FILES = ["app.tsx", "index.tsx", "types.ts"];
@@ -39,7 +32,6 @@ const SOURCE_FILE_PATTERN = /\.tsx?$/;
 
 const THIS_FILE = "app.cleanup.test.tsx";
 
-// Every `.ts` and `.tsx` file under `src`, relative to it, except this test.
 const listSourceFiles = (): string[] => {
     const entries = fs.readdirSync(srcDir, { recursive: true, encoding: "utf-8" });
     return entries.filter(entry => SOURCE_FILE_PATTERN.test(entry) && entry !== THIS_FILE);

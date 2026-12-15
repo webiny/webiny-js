@@ -11,7 +11,6 @@ class CountingTakeOverReviewStep implements TakeOverReviewStepUseCase.Interface 
     }
 }
 
-/** Records every `TakeOverReviewStepUseCase` call in `engineCalls` as "TakeOverReviewStep". */
 export const countTakeOverReviewStepCalls = (container: Container): void => {
     container.registerDecorator(
         TakeOverReviewStepUseCase.createDecorator({

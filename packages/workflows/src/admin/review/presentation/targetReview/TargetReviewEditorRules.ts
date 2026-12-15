@@ -5,18 +5,14 @@ import type { TargetReviewStatus } from "./abstractions.js";
 export interface EditorRulesParams {
     status: TargetReviewStatus;
     reviewKind: TargetReviewKind;
-    // The revision was published before and is not published now (R226, Q19).
     isUnpublished: boolean;
-    // The user is on the publishing override list for the target's namespace.
     canForcePublish: boolean;
 }
 
 export interface EditorRules {
     allowsEditing: boolean;
     allowsPublishing: boolean;
-    // Publishing is allowed only because the user may force publish a blocked review.
     isForcePublish: boolean;
-    // `allowsPublishing && !isForcePublish`: a listed user never schedules a blocked entry.
     allowsScheduling: boolean;
     publishDisabledReason: string | null;
     moveDisabledReason: string | null;
@@ -37,14 +33,6 @@ export class TargetReviewEditorRules {
     private static readonly IN_REVIEW =
         "This revision is in review. Publishing is allowed once every step approves.";
 
-    /*
-     * Who may edit, publish and move (R226, D79, D80, D85, D121). Unknown status locks everything
-     * (QBZ-1); no active review (including a cancelled one) unlocks editing (D75). A revision with no
-     * review that was published before and is unpublished now may publish again (Q19: it was reviewed
-     * before it was published). A listed user (`canForcePublish`) publishes a review that would block
-     * (none, rejected, in progress) by force; scheduling is never offered then. Switches on `status`,
-     * `reviewKind`, `isUnpublished` and `canForcePublish` only. Pure.
-     */
     static of(params: EditorRulesParams): EditorRules {
         const { status, reviewKind, isUnpublished, canForcePublish } = params;
 
@@ -122,7 +110,6 @@ export class TargetReviewEditorRules {
         };
     }
 
-    // Publishing is allowed as it is: editing stays open only when no review locks the revision.
     private static publishable(allowsEditing: boolean): EditorRules {
         return {
             allowsEditing,

@@ -9,7 +9,6 @@ export interface FakeListStepTypesUseCase extends ListStepTypesUseCase.Interface
     execute: Mock<ListStepTypesUseCase.Interface["execute"]>;
 }
 
-// The three step types, all available and without a config schema; tests override the answer.
 export const createFakeListStepTypesUseCase = (): FakeListStepTypesUseCase => {
     const review = createEditorStepType({ type: "review", title: "Review" });
     const automation = createEditorStepType({ type: "automation", title: "Automation" });

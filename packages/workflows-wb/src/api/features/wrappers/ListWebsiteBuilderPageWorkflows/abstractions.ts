@@ -19,7 +19,6 @@ export interface IListWebsiteBuilderPageWorkflowsUseCase {
     execute(): Promise<Result<Workflow[], UseCaseError>>;
 }
 
-/** The pages workflow (at most one in v1, D15), for any signed-in identity (D78, R59). */
 export const ListWebsiteBuilderPageWorkflowsUseCase =
     createAbstraction<IListWebsiteBuilderPageWorkflowsUseCase>(
         "ListWebsiteBuilderPageWorkflowsUseCase"

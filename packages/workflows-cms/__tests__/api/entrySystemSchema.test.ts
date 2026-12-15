@@ -4,7 +4,7 @@ import { createAuthorEntry, expectOk } from "~tests/api/__helpers/entries.js";
 import { requestEntryReview } from "~tests/api/__helpers/engine.js";
 import { createContextHandler } from "~tests/api/__handler/context.js";
 
-const CMS_ENTRY_SYSTEM_WORKFLOW_FIELDS = /* GraphQL */ `
+const CMS_ENTRY_SYSTEM_WORKFLOW_FIELDS = `
     {
         __type(name: "CmsEntrySystemWorkflow") {
             fields {
@@ -14,7 +14,7 @@ const CMS_ENTRY_SYSTEM_WORKFLOW_FIELDS = /* GraphQL */ `
     }
 `;
 
-const GET_AUTHOR_SYSTEM = /* GraphQL */ `
+const GET_AUTHOR_SYSTEM = `
     query GetAuthor($revision: ID!) {
         getAuthor(revision: $revision) {
             data {

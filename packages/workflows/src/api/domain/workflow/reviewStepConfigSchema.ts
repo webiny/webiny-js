@@ -20,10 +20,6 @@ const routingRuleSchema = zod.object({
     })
 });
 
-/**
- * Config of a "review" step (spec 4.1): the `configSchema` of the built-in `ReviewStepType`
- * (R131). Stored as JSON on the workflow and review models.
- */
 export const reviewStepConfigSchema = zod.object({
     teams: zod.array(zod.string().min(1, "Team ID is required.")),
     assignment: zod.object({

@@ -60,7 +60,6 @@ describe("Model delete block (D41, D64)", () => {
                 .execute({ id: workflow.id, actor: ADMIN_ACTOR })
         );
 
-        // Under `test:os` the workflow list must not lag behind the delete (A37).
         const deleted = await ctx.container.resolve(DeleteModelUseCase).execute("book");
 
         expect(deleted.isOk()).toBe(true);
@@ -91,7 +90,6 @@ describe("Model delete block (D41, D64)", () => {
 
         expect(refused.isFail()).toBe(true);
         expect(refused.error.code).toBe("Cms/Model/NotAuthorized");
-        // Nothing about the bound workflow reaches the caller (R64).
         expect(refused.error.data).toBeUndefined();
         expect(refused.error.message).not.toContain("workflow");
     });
@@ -99,11 +97,6 @@ describe("Model delete block (D41, D64)", () => {
     it("refuses to delete a bound singleton model before its entry is deleted", async () => {
         const { context } = createContextHandler();
         const ctx = await context();
-        /*
-         * A singleton cannot be bound to a workflow any more, but a binding made before that rule
-         * (or before the model became a singleton) must still block the delete. Bind while the
-         * model is a regular one, then make it a singleton.
-         */
         const regular = await createDbModel(ctx, "settings");
         const entry = expectOk(
             await ctx.container.resolve(CreateEntryUseCase).execute(regular, {
@@ -211,8 +204,6 @@ describe("Fully delete model task (D134 point 4)", () => {
             .resolve(DeleteModelOperations)
             .fullyDeleteModel("book");
 
-        // The recording stands in for the task operations, whose own checks refuse the reader;
-        // the guard never answers with the bound workflow.
         expect(task.id).toBe("task-1");
         expect(operations.fullyDeleted).toEqual(["book"]);
     });
@@ -229,7 +220,6 @@ describe("Fully delete model task (D134 point 4)", () => {
 });
 
 describe("Delete model task run (triggerTask, D134 point 4)", () => {
-    /** Runs the task's handler as the task runner does: decorated, without authorization. */
     const runDeleteModelTask = async (context: CmsContext, modelId: string) => {
         const definition = context.container.resolveImplementation(DeleteModelTask);
         const handler = context.container.resolveImplementation(definition.handler);

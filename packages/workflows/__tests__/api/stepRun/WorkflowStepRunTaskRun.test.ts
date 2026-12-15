@@ -47,7 +47,6 @@ import type { StepRunTaskInput } from "~/api/features/stepRun/types.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
-/** The one-step workflow "Check links": approving the step approves the review. */
 const createReview = (
     settings: Record<string, unknown> = {},
     taskId: string | null = "task-1"
@@ -99,7 +98,6 @@ const createApprovedReview = (): Review => {
     return review;
 };
 
-/** Records whether the bypass was active and who the identity was while the automation ran. */
 class RunProbeDefinition extends TestAutomationDefinition {
     public readonly activeDuringRun: boolean[] = [];
     public readonly identityDuringRun: string[] = [];
@@ -126,7 +124,6 @@ class UnknownOutcomeDefinition extends TestAutomationDefinition {
     }
 }
 
-/** The identity in force at every `ApproveReviewStepUseCase.execute` call of the handler. */
 const approveIdentities: string[] = [];
 
 class ApproveIdentityProbeImpl implements ApproveReviewStepUseCase.Interface {
@@ -147,14 +144,11 @@ const ApproveIdentityProbe = ApproveReviewStepUseCase.createDecorator({
 });
 
 interface SetupParams {
-    /** Overrides of the default test automation (`registerTestAutomation`). */
     overrides?: TestAutomationOverrides;
-    /** Replaces the default test automation with this one. */
     custom?: (
         bypass: WorkflowBypassService.Interface,
         identityContext: IdentityContext.Interface
     ) => TestAutomationDefinition;
-    /** Registers no automation at all. */
     none?: boolean;
 }
 
@@ -204,11 +198,9 @@ const setup = async (params: SetupParams = {}) => {
         seedData: async (data: ReviewData): Promise<void> => {
             expectOk(await repository.create(data));
         },
-        /** Replaces the stored review. */
         replaceData: async (data: ReviewData): Promise<void> => {
             expectOk(await repository.update(data));
         },
-        /** Cancels the stored review, as a requester would while the automation runs. */
         cancel: async (): Promise<void> => {
             const review = Review.fromData(expectOk(await repository.get("review-1")));
             expectOk(review.cancel({ actor: requester, now: LATER }));
@@ -395,7 +387,6 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
             const { run, seed, read, definition } = await setup();
             await seed(createReview({ mode: "wait" }));
 
-            // One wait for the task id (task iteration 1), then the first run (task iteration 2).
             const first = run({ iterations: 2 });
             const firstResult = await first.result;
             const second = run({
@@ -486,7 +477,6 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
             });
             await seed(createReview({ mode: "wait" }));
 
-            // Three waits for the task id, then three runs: the third run exceeds the limit of 2.
             const first = run({ iterations: 4 });
             await first.result;
             const second = run({ iterations: 5, output: { idWaits: 3, state: { iterations: 1 } } });
@@ -523,7 +513,6 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
             await expect(result).resolves.toMatchObject({ status: "done" });
             await expectFailed(read, "The automation failed.");
             expect(bypass.isActive()).toBe(false);
-            // The raw message is logged, never stored (R146).
             expect(loggedErrors.map(logged => logged.message)).toEqual(["The automation threw."]);
             expect((loggedErrors[0].fields.err as Error).message).toBe(
                 "The test automation threw."
@@ -580,7 +569,6 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
         it("writes nothing when the review was cancelled while the automation ran", async () => {
             const { run, seed, read, cancel, definition } = await setup();
             await seed(createReview());
-            // The cancel lands after the guard passed and before the failure would be written.
             definition.run = async () => {
                 await cancel();
                 throw new Error("The automation failed after the cancel.");
@@ -593,7 +581,6 @@ describe("workflowsStepRun run handler (R142-R146, R148, R161-R163)", () => {
             expect(stored.state).toBe("cancelled");
             expect(stored.steps[0].state).toBe("inReview");
             expect(workflowEventTypes()).toEqual(["Workflows/Review/Cancelled"]);
-            // Only the automation's own error is logged; the discarded failure write is info.
             expect(loggedErrors.map(logged => logged.message)).toEqual(["The automation threw."]);
         });
     });

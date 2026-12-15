@@ -5,7 +5,6 @@ import { DiContainerProvider } from "@webiny/app";
 import { StepDrawer } from "~/admin/editor/presentation/stepDrawer/StepDrawer.js";
 import type { DrawerSetup } from "./drawerPresenterKit.js";
 
-// Renders the step drawer over the setup's container; the returned function opens it for a step id (null closes).
 export const renderStepDrawer = (setup: DrawerSetup): ((stepId: string | null) => void) => {
     const wrap = (stepId: string | null) => {
         return (

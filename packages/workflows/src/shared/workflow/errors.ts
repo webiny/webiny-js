@@ -18,11 +18,6 @@ export interface WorkflowConflictErrorData {
     savedBy: WorkflowIdentity;
 }
 
-/*
- * Where a validation problem is (R267, R288). `stepId` is null for a problem of the whole
- * workflow; `field` is null when no field can be named; `workflowId` is the other workflow of the
- * duplicate-model error; `ruleId` is the routing rule of a rule-level failure, null otherwise.
- */
 export interface WorkflowValidationErrorData {
     stepId: string | null;
     field: string | null;
@@ -31,8 +26,6 @@ export interface WorkflowValidationErrorData {
 }
 
 export interface WorkflowHasActiveReviewsErrorData {
-    // The exact number of reviews in progress, regardless of what the caller can read (D115).
     count: number;
-    // The reviews blocking the delete; app wrappers keep the first 5 the caller can read (R57).
     reviews: WorkflowBlockingReview[];
 }

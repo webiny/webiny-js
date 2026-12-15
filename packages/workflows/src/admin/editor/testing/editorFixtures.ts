@@ -24,7 +24,6 @@ import type { WorkflowModelRowDto } from "~/admin/editor/gateway/dto.js";
 import type { WorkflowUserDto } from "~/admin/editor/gateway/dto.js";
 import type { WorkflowUserListDto } from "~/admin/editor/gateway/dto.js";
 
-// `savedOn` is a string the server compares as it is (D131): fixtures use a millisecond ISO value.
 export const EDITOR_CREATED_ON = "2026-10-17T08:00:00.000Z";
 export const EDITOR_SAVED_ON = "2026-10-18T09:15:30.123Z";
 

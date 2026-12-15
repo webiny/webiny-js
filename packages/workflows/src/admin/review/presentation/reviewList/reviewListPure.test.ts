@@ -51,16 +51,13 @@ describe("review list pure functions", () => {
     it("reads the clicked sort field from the table's next sorting", () => {
         const byTitle = [{ id: "title", desc: false }];
         const byChange = [{ id: "lastChange", desc: true }];
-        // The sorted column clicked again: its direction flips.
         expect(ReviewListSorting.clickedField(byTitle, [{ id: "title", desc: true }])).toBe(
             "title"
         );
-        // Another column clicked, alone or added as a second sort.
         expect(ReviewListSorting.clickedField(byTitle, byChange)).toBe("lastChangedOn");
         expect(ReviewListSorting.clickedField(byTitle, [...byTitle, ...byChange])).toBe(
             "lastChangedOn"
         );
-        // A column the list does not sort by.
         expect(
             ReviewListSorting.clickedField(byTitle, [{ id: "requesterName", desc: false }])
         ).toBe(null);

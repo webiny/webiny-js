@@ -26,10 +26,6 @@ export interface ITakeOverReviewStepErrors {
 
 type UseCaseError = ITakeOverReviewStepErrors[keyof ITakeOverReviewStepErrors];
 
-/*
- * The viewer takes over a step another person owns. A failure is the failed `Result`: the API's
- * error as a `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface ITakeOverReviewStepUseCase {
     execute(params: TakeOverReviewStepUseCaseParams): Promise<Result<Review, UseCaseError>>;
 }

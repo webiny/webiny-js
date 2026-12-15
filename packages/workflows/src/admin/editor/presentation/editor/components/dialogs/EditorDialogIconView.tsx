@@ -23,7 +23,6 @@ export interface EditorDialogIconViewProps {
     name: EditorDialogIcon;
 }
 
-// The dialog header clones this element to size it; it inherits its colour (see "Design deviates").
 export const EditorDialogIconView = ({ name }: EditorDialogIconViewProps) => {
     return <Icon icon={ICONS[name]} label={""} data-dialog-icon={name} />;
 };

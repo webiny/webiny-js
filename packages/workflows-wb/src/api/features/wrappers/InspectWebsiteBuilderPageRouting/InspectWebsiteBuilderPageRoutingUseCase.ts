@@ -9,10 +9,6 @@ import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WB_PAGE_FOLDER_TYPE } from "~/api/constants.js";
 import { InspectWebsiteBuilderPageRoutingUseCase as UseCase } from "./abstractions.js";
 
-/**
- * The folder type is always `wb:page` (R121); the WB folder port refuses a folder of another
- * type, which the engine reports as a routing failure.
- */
 class InspectWebsiteBuilderPageRoutingUseCaseImpl implements UseCase.Interface {
     public constructor(
         private viewer: CurrentReviewViewer.Interface,

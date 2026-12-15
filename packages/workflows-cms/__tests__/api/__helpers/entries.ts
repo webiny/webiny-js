@@ -4,10 +4,8 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { model } from "~tests/api/__cms/models.js";
 
-/** The review namespace of the test model. */
 export const AUTHOR_NAMESPACE = `cms.${model.modelId}`;
 
-/** Returns the value of an ok result; throws the error otherwise, so setup fails at its cause. */
 export const expectOk = <TValue, TError>(result: Result<TValue, TError>): TValue => {
     if (result.isFail()) {
         throw result.error;
@@ -21,11 +19,9 @@ export const getAuthorModel = async (context: CmsContext): Promise<CmsModel> => 
 
 export interface AuthorEntryParams {
     name: string;
-    /** Defaults to the root folder. */
     folderId?: string;
 }
 
-/** Creates an "author" entry as the context's identity. */
 export const createAuthorEntry = async (
     context: CmsContext,
     params: AuthorEntryParams
@@ -39,7 +35,6 @@ export const createAuthorEntry = async (
     );
 };
 
-/** Creates an entry of any code model that has the "author" fields, as the context's identity. */
 export const createModelEntry = async (
     context: CmsContext,
     modelId: string,

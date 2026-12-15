@@ -6,13 +6,6 @@ import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/re
 import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
 import type { TestRoutingInputsProps } from "./TestRoutingInputs.js";
 
-/*
- * Turns the reference presenter's `users` and `folders` and the drawer's `testRouting` into the props of the two inputs (R315).
- * Users are searched on the server through the reference presenter; the folder list is complete, so
- * its search is a client-side filter over it (R292). Two trivial visual states: the folder search
- * text, and the option just picked as requester, which keeps its label when the next search no
- * longer lists the person.
- */
 export const useTestRoutingInputs = (): TestRoutingInputsProps => {
     const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);

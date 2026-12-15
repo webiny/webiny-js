@@ -1,7 +1,6 @@
 import React from "react";
 import { EmptyState } from "@webiny/admin-ui";
 
-// The no-permission state (design README 4).
 export const EditorNoPermission = () => {
     return (
         <div className="flex items-center justify-center h-full">

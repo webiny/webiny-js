@@ -46,7 +46,6 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
             return Result.ok({ items: [], meta: { cursor: null, hasMoreItems: false } });
         }
 
-        // A missing or non-finite limit takes the default; others round down into 1..100 (R92).
         const requestedLimit =
             typeof input.limit === "number" && Number.isFinite(input.limit)
                 ? Math.floor(input.limit)
@@ -63,7 +62,6 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
         const query = ReviewListQuery.from(match, readFilter);
         const repositoryWhere = query.where();
         if (position) {
-            // Resume at the cursor's value; the rows already examined at it are left out.
             switch (sort) {
                 case "lastChangedOn_ASC":
                     repositoryWhere.lastChangedOn_gte = position.value;
@@ -84,7 +82,6 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
 
         const items: ReviewData[] = [];
         let examined = 0;
-        // The repository's own cursor pages within this call only.
         let after: string | null = null;
         for (;;) {
             // oxlint-disable-next-line no-await-in-loop -- one query per page, up to the scan limit.
@@ -99,8 +96,6 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
             }
 
             const rows = page.value.items;
-            // The list index can be stale on ddb-os: trust only the primary rows (R18), read in one
-            // batch per page (Q78). A row missing from the result was deleted after it was listed.
             const rowIds = rows.map(row => row.id);
             // oxlint-disable-next-line no-await-in-loop -- one batch read per page confirms the page.
             const primary = await this.repository.getMany(rowIds);
@@ -114,17 +109,12 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
 
             for (const row of rows) {
                 if (position && (items.length >= limit || examined >= this.limits.maxScan)) {
-                    // Item-level cursor: the next call resumes at this row (R92). The rest of the
-                    // page was confirmed but not examined, so it is listed again by the next call.
                     return Result.ok({
                         items,
                         meta: { cursor: position.encode(), hasMoreItems: true }
                     });
                 }
                 examined++;
-                // The listed row's own value keeps the cursor in the order the list is read in,
-                // even when the primary row is newer (R18). The title sort key is derived from the
-                // listed title, as the mapper stored it.
                 const titleSortKey = ReviewTitleSortKey.from(row.title);
                 const value = byTitle ? titleSortKey.toString() : row.lastChangedOn;
                 if (position && position.value === value) {
@@ -145,7 +135,6 @@ class ListReviewsUseCaseImpl implements ListReviewsUseCaseAbstraction.Interface 
 
             const { meta } = page.value;
             const next = meta.hasMoreItems ? meta.cursor : null;
-            // A repeated cursor would loop forever; treat it as the end.
             if (!next || next === after) {
                 return Result.ok({ items, meta: { cursor: null, hasMoreItems: false } });
             }

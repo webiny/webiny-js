@@ -1,15 +1,7 @@
 import { createModelPlugin } from "@webiny/api-headless-cms";
 
-/** The review namespace of the profile model. */
 export const PROFILE_NAMESPACE = "cms.profile";
 
-/**
- * A code model for the CMS target editor tests: writable scalars, a nested object (two levels
- * deep, with a read-only reference `address.landlord` and a read-only multiple-values text
- * `address.labels` inside it, so a write next to them can prove they survive, Review Focus 3), a
- * multiple-values text, a multiple-values object and a reference (R172). `name` is
- * required and `age` must be at least 0, so the CMS validators have something to refuse.
- */
 export const profileModel = {
     modelId: "profile",
     name: "Profile",

@@ -9,13 +9,6 @@ interface WorkflowReviewChangedMessage extends IncomingGenericData {
     data?: WorkflowReviewChangedData;
 }
 
-/*
- * Turns `workflows.reviewChanged` websocket messages into a refetch signal (R253, R260). The
- * message is silent: nothing is shown, the bar, the drawer, the lists and the widgets refetch what
- * shows the review. Each app registers its content adapter under `ReviewContentAdapter`; messages
- * of a namespace no adapter handles are ignored (R237). `ReviewActivity.notify` isolates listener
- * failures, so a failing listener cannot break the event publisher.
- */
 class ReviewChangeMessageHandlerImpl implements WebsocketEventHandler.Interface {
     constructor(
         private activity: ReviewActivity.Interface,
@@ -27,8 +20,6 @@ class ReviewChangeMessageHandlerImpl implements WebsocketEventHandler.Interface 
             return;
         }
 
-        // The envelope is `{ action, data }`. A malformed message is ignored rather than allowed
-        // to throw inside the event publisher.
         const message: WorkflowReviewChangedMessage = event.payload;
         const data = message.data;
         if (!data || typeof data.namespace !== "string") {

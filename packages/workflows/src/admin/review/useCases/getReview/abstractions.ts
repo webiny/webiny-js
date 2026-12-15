@@ -16,10 +16,6 @@ export interface IGetReviewErrors {
 
 type UseCaseError = IGetReviewErrors[keyof IGetReviewErrors];
 
-/*
- * One review with the viewer's flags. A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IGetReviewUseCase {
     execute(params: GetReviewUseCaseParams): Promise<Result<ReviewWithFlags, UseCaseError>>;
 }

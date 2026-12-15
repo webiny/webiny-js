@@ -104,7 +104,6 @@ describe("workflowsStepRun timeout signal (R175, user answer Q4)", () => {
         runner.runImpl = async params => {
             abortedBefore = params.signal.aborted;
             timerIndex = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === budget);
-            // Fire the handler's timer by hand, as the clock would at `budget`.
             (setTimeoutSpy.mock.calls[timerIndex][0] as () => void)();
             abortedAfter = params.signal.aborted;
             return { type: "approved" };
@@ -203,10 +202,6 @@ describe("workflowsStepRun timeout signal (R175, user answer Q4)", () => {
     });
 });
 
-// The stale check is not built here: a runner that needs it injects `StepRunStaleCheckService`
-// (tested in `StepRunStaleCheckService.test.ts`) and throttles its own calls; the throttle and
-// the sticky answer are tested with the AI runner (Task 19).
-
 describe("workflowsStepRun re-entry of a singleRun runner (R170, R175)", () => {
     beforeEach(() => {
         resetFakeTasks();
@@ -225,7 +220,6 @@ describe("workflowsStepRun re-entry of a singleRun runner (R170, R175)", () => {
             throw new Error("The process died.");
         };
 
-        // First invocation: three waits for the task id, then the run (task iteration 4).
         await expect(runController(first)).resolves.toEqual({
             status: "error",
             error: { message: "The step run failed.", code: "Workflows/StepRun/Failed" }
@@ -236,7 +230,6 @@ describe("workflowsStepRun re-entry of a singleRun runner (R170, R175)", () => {
         expect(runner.runCalls[0].iteration).toBe(1);
         expect((await read()).steps[0]).toMatchObject({ state: "inReview", comment: null });
 
-        // The platform invokes the task again (iteration 5): the stored output fixes `idWaits`.
         const second = createFakeTaskController({ iterations: 5, output: first.outputUpdates[0] });
         await expect(runController(second)).resolves.toMatchObject({ status: "done" });
 
@@ -249,7 +242,6 @@ describe("workflowsStepRun re-entry of a singleRun runner (R170, R175)", () => {
             comment: "The fake step failed."
         });
         expect(workflowEventTypes()).toEqual(["Workflows/Review/StepFailed"]);
-        // The first invocation's crash is logged, raw; the task stored only the fixed error.
         expect(loggedErrors.map(logged => logged.message)).toEqual([
             "The step run failed with an unexpected error."
         ]);

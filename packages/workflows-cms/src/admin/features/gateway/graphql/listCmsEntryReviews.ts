@@ -1,7 +1,7 @@
 import { ERROR_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { REVIEW_WITH_FLAGS_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 
-export const LIST_CMS_ENTRY_REVIEWS = /* GraphQL */ `
+export const LIST_CMS_ENTRY_REVIEWS = `
     query ListCmsEntryReviews(
         $scope: WorkflowsReviewListScope!
         $where: CmsEntryReviewListWhere

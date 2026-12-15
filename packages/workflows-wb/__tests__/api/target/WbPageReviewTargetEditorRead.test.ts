@@ -60,7 +60,6 @@ describe("WbPageReviewTargetEditor.read", () => {
         expect(result.isOk()).toBe(true);
         const content = result.value;
         expect(content.title).toBe("Home");
-        // The order of the stored keys is the store's business; the set and the verdicts are not.
         expect(content.fields.map(item => [item.path, item.writable]).sort()).toEqual(
             [
                 ["properties.title", true],

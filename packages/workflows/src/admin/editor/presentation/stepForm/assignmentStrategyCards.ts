@@ -1,6 +1,5 @@
 import type { AssignmentStrategyCard } from "./AssignmentStrategyCard.js";
 
-// The strategy cards, in the design's order, with its names and descriptions (R297, `STRATS`).
 export const ASSIGNMENT_STRATEGY_CARDS: AssignmentStrategyCard[] = [
     {
         value: "none",

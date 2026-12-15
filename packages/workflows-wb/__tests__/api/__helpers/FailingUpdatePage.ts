@@ -4,13 +4,10 @@ import { PageValidationError } from "@webiny/api-website-builder/domain/page/err
 import { UpdatePageUseCase } from "@webiny/api-website-builder/features/pages/UpdatePage/index.js";
 
 export interface UpdatePageFaults {
-    /** Makes `UpdatePageUseCase` throw. */
     throwing: boolean;
-    /** Makes `UpdatePageUseCase` fail with a `PageValidationError` carrying raw provider text. */
     validation: boolean;
 }
 
-/** Reset it in `beforeEach`. */
 export const updatePageFaults: UpdatePageFaults = { throwing: false, validation: false };
 
 class FailingUpdatePage implements UpdatePageUseCase.Interface {
@@ -29,7 +26,6 @@ class FailingUpdatePage implements UpdatePageUseCase.Interface {
     }
 }
 
-/** Makes `UpdatePageUseCase` throw or fail validation as `updatePageFaults` says (`legacyPlugins`). */
 export const failUpdatePage = (container: Container) => {
     container.registerDecorator(
         UpdatePageUseCase.createDecorator({ decorator: FailingUpdatePage, dependencies: [] })

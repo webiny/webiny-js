@@ -17,23 +17,17 @@ import type {
 } from "./types.js";
 
 export class NotificationMessages {
-    // The footer of a message sent to the reviewers of a step (pool, assigned).
     private static readonly STEP_REVIEWER_FOOTER =
         "You get this e-mail because you review this step and it notifies by e-mail.";
 
-    // The footer of a message sent to the requester (approved, rejected, failed).
     private static readonly REQUESTER_FOOTER =
         "You get this e-mail because you requested this review.";
 
-    // The footer of a message sent to the user who owns or owned a step (reassigned, taken over,
-    // cancelled).
     private static readonly PREVIOUS_REVIEWER_FOOTER =
         "You get this e-mail because you owned this step.";
 
-    // How many team names a message names before it counts the rest.
     private static readonly NAMED_TEAMS = 2;
 
-    // The requester's review is approved by every step.
     static approved(params: ApprovedMessageParams): NotificationMessage {
         const { contentTitle } = params;
         return {
@@ -47,7 +41,6 @@ export class NotificationMessages {
         };
     }
 
-    // A user owns a step: reached by routing or reassigned to them.
     static assigned(params: AssignedMessageParams): NotificationMessage {
         const { contentTitle, stepTitle, reason, reassignedBy } = params;
         let why = reason ?? "assigned to you";
@@ -65,7 +58,6 @@ export class NotificationMessages {
         };
     }
 
-    // The owner of a step whose review was cancelled.
     static cancelled(params: CancelledMessageParams): NotificationMessage {
         const { contentTitle, stepTitle, canceller, reason } = params;
         const title = `The review of “${contentTitle}” was cancelled`;
@@ -104,7 +96,6 @@ export class NotificationMessages {
         };
     }
 
-    // An AI or automation step failed; the requester is told.
     static failed(params: FailedMessageParams): NotificationMessage {
         const { contentTitle, stepTitle, reason } = params;
         return {
@@ -118,7 +109,6 @@ export class NotificationMessages {
         };
     }
 
-    // A step reached the team pool.
     static poolReached(params: PoolReachedMessageParams): NotificationMessage {
         const { contentTitle, stepTitle, requester, teamNames } = params;
         let pool = `the ${teamNames} team pool`;
@@ -136,7 +126,6 @@ export class NotificationMessages {
         };
     }
 
-    // The old owner of a reassigned step.
     static reassigned(params: ReassignedMessageParams): NotificationMessage {
         const { contentTitle, stepTitle, operator, newOwner } = params;
         return {
@@ -150,7 +139,6 @@ export class NotificationMessages {
         };
     }
 
-    // The requester's review was rejected.
     static rejected(params: RejectedMessageParams): NotificationMessage {
         const { contentTitle, stepTitle, decider } = params;
         let comment = "";
@@ -158,7 +146,6 @@ export class NotificationMessages {
             comment = NotificationMessages.clampComment(params.comment);
         }
         if (comment === "") {
-            // An AI or automation decider is the step itself, so it is not named twice.
             let line = `Rejected at ${stepTitle} by ${decider}. Create a new revision to fix it, then request a new review.`;
             if (decider === stepTitle) {
                 line = `Rejected at ${stepTitle}. Create a new revision to fix it, then request a new review.`;
@@ -184,7 +171,6 @@ export class NotificationMessages {
         };
     }
 
-    // The previous owner of a step somebody took over.
     static takenOver(params: TakenOverMessageParams): NotificationMessage {
         const { contentTitle, stepTitle, taker } = params;
         return {
@@ -198,9 +184,6 @@ export class NotificationMessages {
         };
     }
 
-    // The details a transport shows for a review's step, or `undefined` when the step is not in
-    // the review. The content type is the name snapshotted at request time, `null` for older
-    // reviews.
     static details(review: ReviewData, stepId: string | null): NotificationDetails | undefined {
         const index = stepId === null ? -1 : review.steps.findIndex(item => item.id === stepId);
         const step = review.steps[index];
@@ -218,8 +201,6 @@ export class NotificationMessages {
         };
     }
 
-    // The `{reason}` of an `assigned` message. `rule` carries no rule name (a rule id is not a
-    // name); a pool start, take over, reassign or a missing source reads "assigned to you".
     static assignmentReason(
         source: AssignmentSource | null | undefined,
         requesterName: string
@@ -238,8 +219,6 @@ export class NotificationMessages {
         }
     }
 
-    // Joins team names for a message: "A", "A and B", and from three on the first two names and
-    // the count of the rest, "A, B and 2 more". Blank names are left out; no names gives "".
     static joinTeamNames(names: string[]): string {
         const named = NotificationMessages.NAMED_TEAMS;
         const items = names.map(name => name.trim()).filter(name => name !== "");
@@ -253,15 +232,11 @@ export class NotificationMessages {
         return `${items.slice(0, named).join(", ")} and ${rest} more`;
     }
 
-    // Collapses every CR, LF and run of whitespace to one space and trims. The mail subject holds
-    // user content (content and step titles), so a line break in it must not become a header.
+    // Content and step titles are user content: a line break must not become a header.
     static toSingleLine(value: string): string {
         return value.replace(/\s+/g, " ").trim();
     }
 
-    // The rejection comment as a message shows it: trimmed, and cut so that the result, including
-    // the appended `…`, is at most `NOTIFICATION_COMMENT_MAX_LENGTH` code points. Counted by code
-    // point, so an emoji is never split.
     private static clampComment(comment: string): string {
         const trimmed = comment.trim();
         const characters = Array.from(trimmed);

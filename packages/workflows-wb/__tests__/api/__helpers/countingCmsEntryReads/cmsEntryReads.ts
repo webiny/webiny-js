@@ -1,4 +1,3 @@
-/** Storage calls the CMS entry use cases made, of every model. Reset it per test. */
 export interface CmsEntryReads {
     listLatestEntries: number;
     getEntriesByIds: number;

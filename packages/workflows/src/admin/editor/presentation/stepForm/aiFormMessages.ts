@@ -1,4 +1,3 @@
-// Copy of the AI step form (research2-admin.md 5; QBZ-8, QBZ-39, QBZ-46, QBZ-47, QBZ-89, R281).
 export const AI_FORM_MESSAGES = {
     descriptionPlaceholder: "What this AI check is for. Shown to the requester and reviewers.",
     instructionsPlaceholder: "Check tone of voice, flag any personal data…",

@@ -46,7 +46,6 @@ const update = (
     });
 };
 
-/** The stored `properties` of a page revision. */
 const readProperties = async (context: CmsContext, page: WbPage) => {
     return (await readPage(context, page.id)).values.properties as Record<string, unknown>;
 };

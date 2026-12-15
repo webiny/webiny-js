@@ -5,7 +5,6 @@ import { CmsFolderType } from "~/shared/CmsFolderType.js";
 import type { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 
 export class CmsReviewTarget {
-    // Title and typed `TargetContext` of a CMS revision.
     static fromTarget(target: CmsEntryTargetReader.Target): ReviewTarget {
         const { model, entry } = target;
         const title = getEntryTitle(model, entry);
@@ -20,7 +19,6 @@ export class CmsReviewTarget {
                 folder,
                 modelId: model.modelId,
                 title,
-                // Snapshotted for notifications: the model's name at request time.
                 contentTypeName: model.name,
                 author: { id: entry.createdBy.id, displayName: entry.createdBy.displayName }
             }

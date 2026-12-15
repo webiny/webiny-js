@@ -40,10 +40,6 @@ const createChildTenant = async (context: CmsContext, tenantId: string) => {
     );
 };
 
-/**
- * Stores a real admin user in the current tenant, or in `tenant`'s scope (setup, so without
- * authorization).
- */
 const storeUser = async (context: CmsContext, id: string, tenant?: Tenant) => {
     const current = context.container.resolve(TenantContext).getTenant();
     await context.container.resolve(TenantScopes).withTenant(tenant ?? current, async scope => {
@@ -65,8 +61,6 @@ describe("CMS target adapter, tenant membership of stored admin users (R68)", ()
         folderLevels.clear();
     });
 
-    // The adapter filters no tenants itself: it checks the users it is given (CandidateReadAccess,
-    // A20). Tenant membership comes from routing's user list, which this test pins.
     it("checks the users routing lists, and routing lists only the current tenant's (R68)", async () => {
         const { context: getContext } = createContextHandler({
             legacyPlugins: [registerFakes],
@@ -80,7 +74,6 @@ describe("CMS target adapter, tenant membership of stored admin users (R68)", ()
             .resolveAll(ReviewTargetReadAccess)
             .find(item => item.canHandle(AUTHOR_NAMESPACE))!;
 
-        // Routing lists the candidates as the system, in the current tenant only.
         const listed = expectOk(
             await context.container.resolve(IdentityContext).withoutAuthorization(() => {
                 return context.container

@@ -26,10 +26,6 @@ export class ReviewActionError {
         ReviewErrorCode.AlreadyActive
     ];
 
-    /*
-     * R220: how a failed review action maps to dialog behaviour, by the code of the failed `Result`'s
-     * error. A failure with no code of its own (`DomainError.DEFAULT_CODE`) is "generic". Pure.
-     */
     static classify(error: BaseError<any>): ReviewActionErrorKind {
         if (ReviewActionError.CONFLICT_CODES.includes(error.code)) {
             return "conflict";
@@ -43,18 +39,12 @@ export class ReviewActionError {
         if (error.is(ReviewErrorCode.NotFound)) {
             return "notFound";
         }
-        // R266: the review was saved, only the content sync failed.
         if (error.is(ReviewErrorCode.TargetSync)) {
             return "targetSync";
         }
         return "generic";
     }
 
-    /*
-     * The dialog-level text of a failed review call. A server rejection that is not classified shows
-     * the server's own message; a failure with no code of its own (`DomainError.DEFAULT_CODE`, the
-     * server did not answer) or with an empty message gets the "did not respond" text. Pure.
-     */
     static message(
         kind: ReviewActionErrorKind,
         error: BaseError<any>,

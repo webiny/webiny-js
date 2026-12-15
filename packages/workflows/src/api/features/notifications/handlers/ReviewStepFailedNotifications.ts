@@ -5,11 +5,6 @@ import type { ReviewFact } from "~/api/domain/review/facts.js";
 import { ReviewNotificationHandler } from "~/api/features/notifications/ReviewNotificationHandler/index.js";
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 
-/**
- * Tells the requester a step failed (R181, R183). The actor is never dropped (R184): the actor of
- * a failure can be the requester as a user (R140), who must still hear about it. The message
- * holds `fact.reason` only, a fixed text (R146 mirror). Catches everything (R182, R87).
- */
 class ReviewStepFailedNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,

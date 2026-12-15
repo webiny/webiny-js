@@ -9,7 +9,6 @@ export interface PickerChipProps {
     onRemove(id: string): void;
 }
 
-// A chosen item of the multi picker; an option with a warning gets a warning icon and the text as title.
 export const PickerChip = ({ option, disabled, onRemove }: PickerChipProps) => {
     if (option.warning === null) {
         return (

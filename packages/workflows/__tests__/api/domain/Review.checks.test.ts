@@ -33,7 +33,6 @@ const checkParams = (actor: Actor, overrides: CheckParamsOverrides = {}) => {
     };
 };
 
-/** The first step ("legal") is owned by an AI actor from step reached. */
 const createAiOwnedReview = (): Review => {
     const review = expectOk(
         Review.request({
@@ -277,7 +276,6 @@ describe("Review checks", () => {
         const review = createRequestedReview();
 
         expect(review.isRequestedBy(requester)).toBe(true);
-        // AI actors carry the requester's id (D58) but are not the requester.
         expect(review.isRequestedBy(aiActor)).toBe(false);
         expect(review.isRequestedBy(reviewer)).toBe(false);
     });

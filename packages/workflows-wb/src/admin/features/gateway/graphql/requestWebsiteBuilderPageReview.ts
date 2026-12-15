@@ -1,7 +1,7 @@
 import { ERROR_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { REVIEW_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 
-export const REQUEST_WEBSITE_BUILDER_PAGE_REVIEW = /* GraphQL */ `
+export const REQUEST_WEBSITE_BUILDER_PAGE_REVIEW = `
     mutation RequestWebsiteBuilderPageReview(
         $revisionId: ID!
         $picks: [WorkflowsReviewPickInput!]

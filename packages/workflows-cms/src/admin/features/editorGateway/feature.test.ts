@@ -65,7 +65,6 @@ describe("CmsWorkflowEditorFeature", () => {
     describe("the shared editor use cases over the CMS gateway", () => {
         beforeEach(() => {
             WorkflowEditorRepositoryFeature.register(container);
-            // The store and delete use cases clear the review workflow cache (R350).
             ReviewRepositoryFeature.register(container);
             ListWorkflowModelsFeature.register(container);
             GetWorkflowFeature.register(container);

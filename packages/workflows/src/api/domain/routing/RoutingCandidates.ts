@@ -7,32 +7,25 @@ export interface RoutingCandidatesInput {
     members: RoutingDirectoryUser[];
     candidateTeamIds: string[];
     requesterId: string;
-    /** Active exclusions only (`ExclusionPeriod`). */
     exclusions: WorkflowExclusion[];
 }
 
 export interface StrategySkipsParams {
-    /** The requester's pick, which the pick branch already records. */
     pickedUserId: string | null;
-    /** The users a rule already skipped, which the rule branch records. */
     ruleSkippedUserIds: string[];
 }
 
 export interface StrategySkip {
     userId: string;
     displayName: string;
-    /** The fixed reason for the record (D89, D97). */
     reason: RoutingSkipReason;
-    /** The reason the inspector shows: an exclusion's own text when it has one (R129). */
     shownReason: string;
 }
 
 export interface RoutingUserEligibilityParams {
     userId: string;
     requesterId: string;
-    /** Members of the candidate teams. */
     memberIds: string[];
-    /** Active exclusions only (`ExclusionPeriod`). */
     exclusions: WorkflowExclusion[];
 }
 
@@ -43,8 +36,6 @@ export class RoutingCandidates {
         return new RoutingCandidates(input);
     }
 
-    // The strategy candidates in their stable order (R111): members of the candidate teams, minus
-    // the requester and active exclusions, sorted by user id. Read access is checked later, lazily.
     list(): RoutingUser[] {
         const input = this.input;
         return input.members
@@ -59,9 +50,6 @@ export class RoutingCandidates {
             .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
 
-    // The members of the candidate teams that `list` drops: the requester and the actively
-    // excluded, sorted by user id. The requester wins when both apply, and the picked user is left
-    // out because the pick branch records them, as are the users a rule already skipped.
     skips(params: StrategySkipsParams): StrategySkip[] {
         const input = this.input;
         const skips: StrategySkip[] = [];
@@ -97,9 +85,6 @@ export class RoutingCandidates {
         return skips.sort((a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0));
     }
 
-    // Why a person target cannot get the step, before the read check (R112): the requester, then
-    // membership, then exclusion. The requester comes first, so a requester outside the step's
-    // teams gets the requester reason. `null` when they pass; the caller checks read access next.
     static skipReason(params: RoutingUserEligibilityParams): RoutingSkipReason | null {
         if (params.userId === params.requesterId) {
             return ROUTING_SKIP_REASONS.requester;
@@ -113,7 +98,6 @@ export class RoutingCandidates {
         return null;
     }
 
-    // The team a matched team-target rule narrowed the candidates to; null for any other rule.
     static narrowedTeamId(rules: RoutingRule[], ruleId: string | null): string | null {
         const rule = rules.find(item => item.id === ruleId);
         if (rule && rule.target.type === "team") {
@@ -122,9 +106,6 @@ export class RoutingCandidates {
         return null;
     }
 
-    // Least loaded (R115, D137): fewest in-review reviews first; ties go to the least recently
-    // assigned (no entry = never assigned = least recent), then to user id order. `loads` and
-    // `lastAssignedOn` are keyed by user id; a missing load is 0.
     static orderLeastLoaded(
         candidates: RoutingUser[],
         loads: ReadonlyMap<string, number>,
@@ -153,9 +134,6 @@ export class RoutingCandidates {
         });
     }
 
-    // Round robin (R115): the candidates (sorted by user id) starting with the first id after the
-    // last assignee, wrapping around. A last assignee who is no longer a candidate still marks the
-    // position; without one the order is unchanged.
     static orderRoundRobin(
         candidates: RoutingUser[],
         lastAssigneeId: string | null

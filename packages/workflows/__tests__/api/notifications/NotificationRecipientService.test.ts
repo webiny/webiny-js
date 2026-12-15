@@ -27,7 +27,6 @@ import { RoutingEvaluatorService } from "~/api/features/routing/RoutingEvaluator
 import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/index.js";
 import { NotificationRecipientServiceFeature } from "~/api/features/notifications/NotificationRecipientService/feature.js";
 
-/** The first step of the default review is "legal"; it was reached into the pool of the review team. */
 const createReviewData = (): ReviewData => {
     return createRequestedReview().toData();
 };
@@ -47,12 +46,10 @@ const toMember = (id: string, overrides: Partial<RoutingMember> = {}): RoutingMe
     };
 };
 
-/** Answers `listMembers` with a fixed list, a failure or a throw, and records how it was called. */
 class StubRouting implements RoutingEvaluatorService.Interface {
     public members: RoutingMember[] = [];
     public mode: "ok" | "fail" | "throw" = "ok";
     public readonly calls: RoutingMembersParams[] = [];
-    /** Whether authorization was on during the last call; `null` before `watch`. */
     public authorizationEnabled: boolean | null = null;
     private identityContext: IdentityContext.Interface | null = null;
 
@@ -130,7 +127,6 @@ describe("NotificationRecipientService.listPool (R183, R194)", () => {
             }
         });
         const service = routing.context.container.resolve(NotificationRecipientService);
-        // Anna and Bob can read, Cara cannot. Bob is excluded. The requester is in the team too.
         readableUsers.add("user-anna");
         readableUsers.add("user-bob");
         routing.settings.exclusions = [{ userId: "user-bob", reason: "On leave" }];
@@ -158,7 +154,6 @@ describe("NotificationRecipientService.listPool (R183, R194)", () => {
 
         const result = await service.listPool(createPoolParams(createReviewData()));
 
-        // Cara is in the legal team too, which is not a candidate of the step.
         expect(result.value).toEqual([
             { id: "user-anna", displayName: "Anna", teamIds: [REVIEW_TEAM_ID] },
             { id: "user-bob", displayName: "Bob", teamIds: [REVIEW_TEAM_ID] },
@@ -177,8 +172,6 @@ describe("NotificationRecipientService.listPool (R183, R194)", () => {
 
         await service.listPool(createPoolParams(createReviewData()));
 
-        // The routing service's own membership lookup runs without authorization (D48); the
-        // read checks it makes per member run with it.
         expect(routing.users.calls).toEqual([
             { input: { where: { teams_in: [REVIEW_TEAM_ID] } }, authorizationEnabled: false }
         ]);
@@ -337,7 +330,6 @@ describe("NotificationRecipientService.listUsers (R194, A67)", () => {
                 authorizationEnabled: false
             }
         ]);
-        // Only the lookup ran without authorization.
         expect(identityContext.isAuthorizationEnabled()).toBe(true);
     });
 

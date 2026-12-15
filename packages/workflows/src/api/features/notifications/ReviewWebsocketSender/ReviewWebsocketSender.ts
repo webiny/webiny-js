@@ -21,8 +21,6 @@ class ReviewWebsocketSenderImpl implements Abstraction.Interface {
     public async send(params: Abstraction.SendParams): Promise<void> {
         const { reviewId, event, action, data } = params;
 
-        // One entry per id. An empty or missing id never reaches the list use case:
-        // `identityId: ""` would list every connection.
         const uniqueIds = [...new Set(params.recipientIds)];
         const recipientIds = uniqueIds.filter(id => typeof id === "string" && id !== "");
         if (recipientIds.length === 0) {
@@ -38,8 +36,6 @@ class ReviewWebsocketSenderImpl implements Abstraction.Interface {
         }
 
         if (typeof tenantId !== "string" || tenantId === "") {
-            // No current tenant: nothing is sent (a frame must never leave the review's tenant),
-            // and the failure is logged once for all recipients.
             this.logger.error(
                 { ...ErrorLogFields.from(tenantError), reviewId, event },
                 WEBSOCKET_TEXT
@@ -71,7 +67,6 @@ class ReviewWebsocketSenderImpl implements Abstraction.Interface {
                             return;
                         }
 
-                        // The same user can be connected in other tenants (A63).
                         const connections = listed.value
                             .filter(connection => connection.tenant === currentTenantId)
                             .map(connection => ({

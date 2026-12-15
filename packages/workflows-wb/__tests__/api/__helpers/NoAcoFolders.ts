@@ -17,11 +17,6 @@ class NoAncestors implements GetAncestorsUseCase.Interface {
     }
 }
 
-/**
- * ACO is not part of this package's harness, but the folder-chain ports of both apps need its
- * folder reads whenever the engine resolves them: no folder exists and nothing has ancestors.
- * Tests that need real folders register ACO after these stand-ins (4.4 Task 11's `registerAco`).
- */
 export const registerNoAcoFolders = (container: Container) => {
     container.registerInstance(GetFolderRepository, new NoFolder());
     container.registerInstance(GetAncestorsUseCase, new NoAncestors());

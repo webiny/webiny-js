@@ -11,7 +11,6 @@ class CountingGetBoundWorkflow implements GetBoundWorkflowUseCase.Interface {
     }
 }
 
-/** Records every `GetBoundWorkflowUseCase` call in `engineCalls` as "GetBoundWorkflow". */
 export const countGetBoundWorkflowCalls = (container: Container): void => {
     container.registerDecorator(
         GetBoundWorkflowUseCase.createDecorator({

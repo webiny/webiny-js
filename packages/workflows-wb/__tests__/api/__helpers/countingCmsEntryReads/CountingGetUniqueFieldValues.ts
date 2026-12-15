@@ -15,7 +15,6 @@ class CountingGetUniqueFieldValues implements GetUniqueFieldValuesUseCase.Interf
     }
 }
 
-/** Counts every `GetUniqueFieldValuesUseCase` call into `cmsEntryReads`. */
 export const countGetUniqueFieldValuesReads = (container: Container): void => {
     container.registerDecorator(
         GetUniqueFieldValuesUseCase.createDecorator({

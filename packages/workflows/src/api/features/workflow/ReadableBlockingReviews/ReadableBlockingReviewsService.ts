@@ -20,7 +20,6 @@ class ReadableBlockingReviewsServiceImpl implements Abstraction.Interface {
         } catch {
             return [];
         }
-        // In the engine's order, whatever order the check answers in.
         const readableIds = new Set(readable.map(review => review.reviewId));
         const ordered = checked.filter(review => readableIds.has(review.reviewId));
         return ordered.slice(0, MAX_BLOCKING_REVIEWS);

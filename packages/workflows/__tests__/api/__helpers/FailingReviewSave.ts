@@ -7,7 +7,6 @@ export interface ReviewSaveFaults {
     failNext: boolean;
 }
 
-/** Set `failNext` to fail the next `create` or `update` once; everything else passes through. */
 export const reviewSaveFaults: ReviewSaveFaults = { failNext: false };
 
 export const resetReviewSaveFaults = (): void => {

@@ -251,7 +251,6 @@ describe("RequestReviewUseCase", () => {
             "Workflows/Review/StepReached"
         ]);
 
-        // The saved review is active, so a retry is refused instead of creating a second one.
         const retry = await requestReview.execute(createRequestInput());
         expect(retry.error.code).toBe("Workflows/Review/AlreadyActive");
     });

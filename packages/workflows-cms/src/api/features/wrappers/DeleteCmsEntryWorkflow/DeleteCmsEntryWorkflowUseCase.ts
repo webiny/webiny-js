@@ -59,9 +59,6 @@ class DeleteCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
 
         const deleted = await this.deleteWorkflow.execute({ id: input.id, actor: actor.value });
         if (deleted.isFail() && deleted.error instanceof WorkflowHasActiveReviewsError) {
-            // The first 5 the caller can read, at most 50 checked; the count stays exact (D115, R76).
-            // The targets are read in one batch per model and checked in memory (Q79); a failed
-            // read throws, which the service counts as unreadable.
             const reviews = await this.readableBlockingReviews.filter(
                 deleted.error.data.reviews,
                 async blockingReviews => {
@@ -71,10 +68,8 @@ class DeleteCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
                         revisionIds.push(review.targetRevisionId);
                         revisionIdsByModel.set(review.model, revisionIds);
                     }
-                    // Keyed by namespace and revision id.
                     const targets = new Map<string, CmsEntryTargetReader.Target>();
                     for (const [model, targetRevisionIds] of revisionIdsByModel) {
-                        // One read per model of the workflow, not per review.
                         // oxlint-disable-next-line no-await-in-loop -- one batch read per model of the workflow.
                         const read = await this.targets.readMany({ model, targetRevisionIds });
                         for (const target of read) {

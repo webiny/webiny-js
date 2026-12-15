@@ -25,10 +25,6 @@ import { SyncTargetFolderUseCase } from "~/api/features/review/SyncTargetFolder/
 
 const LATER = "2026-10-09T12:00:00.000Z";
 
-/**
- * article-1#0001: review-1, approved; article-1#0002: review-2, in progress; article-1#0003:
- * review-3, cancelled; article-2#0001: review-4, in progress. All in "folder-1".
- */
 const setup = async () => {
     const { context } = await createContextHandler({
         setup: container => {
@@ -38,7 +34,6 @@ const setup = async () => {
     });
     const reviews = context.container.resolve(ReviewRepository);
 
-    // A one-step workflow, so approving the step approves the review.
     const approved = createStartedReview({
         id: "review-1",
         workflow: createWorkflow({
@@ -110,13 +105,11 @@ describe("SyncTargetFolderUseCase", () => {
         const inProgress = expectOk(await reviews.get("review-2"));
         expect(inProgress.targetContext.folder).toEqual({ id: "folder-2", type: "cms:article" });
 
-        // The cancelled review and another target's review keep their folder.
         const cancelled = expectOk(await reviews.get("review-3"));
         expect(cancelled.isActive).toBe(false);
         expect(cancelled.targetContext.folder?.id).toBe("folder-1");
         expect(expectOk(await reviews.get("review-4")).targetContext.folder?.id).toBe("folder-1");
 
-        // Not a review save: no workflows event and no target write.
         expect(workflowEventTypes()).toEqual([]);
         expect(recordedSyncs).toEqual([]);
     });

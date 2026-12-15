@@ -31,7 +31,6 @@ export interface FakeEditorViewPresenter extends WorkflowEditorViewPresenter {
     cancelDialog: Mock<WorkflowEditorViewPresenter["cancelDialog"]>;
 }
 
-// A narrow presenter that records every command; `addStep` adds nothing (null) unless a test says so.
 export const createFakeEditorViewPresenter = (
     vm: WorkflowEditorPresenter.ViewModel = createEditorViewModel()
 ): FakeEditorViewPresenter => {

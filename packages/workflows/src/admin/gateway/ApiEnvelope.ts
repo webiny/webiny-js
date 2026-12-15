@@ -8,13 +8,6 @@ import type {
 export class ApiEnvelope {
     private static readonly MISSING_ANSWER_MESSAGE = "The request failed.";
 
-    /*
-     * Runs a workflows operation through `unwrapGraphQLResponse` and also refuses an envelope with
-     * neither data nor error (R346): every workflows operation answers with data, so a missing answer
-     * is a `GatewayError` too. `isAnswer` says what counts as an answer; by default anything but
-     * `null` and `undefined` (`folderExists` answers `false`). Like `unwrapGraphQLResponse`, it
-     * returns `{ data, meta? }`, with `meta` when the envelope has one (a list operation).
-     */
     static async data<TData, TMeta = unknown>(
         call: () => Promise<GraphQLResponseEnvelope<TData | null, TMeta>>,
         isAnswer: (data: TData | null | undefined) => data is TData = ApiEnvelope.isPresent

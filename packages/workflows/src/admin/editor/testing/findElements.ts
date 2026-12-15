@@ -4,11 +4,6 @@ interface TreeProps {
     children?: React.ReactNode;
 }
 
-/**
- * Collects the elements of `type` in a React node tree without rendering it (a route's `element`).
- * An element is collected only when its type is `type`, so its props are that component's props;
- * a host tag such as "title" gives elements with `children`.
- */
 export function findElements<TProps>(
     node: React.ReactNode,
     type: React.JSXElementConstructor<TProps>

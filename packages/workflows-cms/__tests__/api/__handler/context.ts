@@ -43,15 +43,10 @@ export const createContextHandler = (
             registerNoopFlp,
             params?.legacyPlugins || []
         ],
-        // Mirror the production stack (registerApiRequestStack.ts): core workflows first, then the
-        // CMS integration.
         setup: container => {
             WorkflowsFeature.register(container);
             CmsWorkflowsFeature.register(container);
-            // Tests bind `wb.page` workflows to prove another app's data reads as not found (R46).
             container.register(FakeWbWorkflowModelParser);
-            // The review notification handlers (api-workflows) need a mailer and the websocket use
-            // cases; this context has no request stack. Inert, so nothing is sent.
             container.registerInstance(MailerService, new InertMailer());
             SendMailFeature.register(container);
             container.registerInstance(
@@ -62,18 +57,13 @@ export const createContextHandler = (
                 WebsocketsSendToConnectionsUseCase,
                 new InertWebsocketsSend()
             );
-            // The saver aborts tasks through `TaskService`; this context has no background tasks.
             container.register(FakeTaskService);
-            // The saver hands its notifications to a trigger; no task runs here.
             container.registerInstance(
                 ReviewNotificationTaskTrigger,
                 new NoopReviewNotificationTaskTrigger()
             );
-            // Single reads resolve the task read for stuck detection; no background tasks here.
             container.registerInstance(GetTaskUseCase, NoopGetTask);
-            // Deleting a review cleans up its step tasks (R256); no background tasks here.
             container.registerInstance(CleanupTaskSubtreeUseCase, NoopCleanupTaskSubtree);
-            // ACO is not registered; the CMS folder port reads these stand-ins.
             registerFakeFolders(container);
         },
         testProjectLicense: params?.testProjectLicense ?? testLicence
@@ -84,11 +74,8 @@ export const createContextHandler = (
         tenant: { id: "root" },
         opensearch: createTestOpenSearchClient(),
         handler,
-        /** `getContext()` is `Record<string, any>` unless typed; the tests read the CMS context. */
         context: () => handler.getContext<CmsContext>(),
-        /** The main `/graphql` endpoint (the `cms` root lives there). */
         invoke: handler.invoke,
-        /** The CMS endpoints (`/cms/manage` by default). */
         invokeCms: handler.invokeCms,
         createQuery: handler.createQuery,
         createMutation: handler.createMutation,

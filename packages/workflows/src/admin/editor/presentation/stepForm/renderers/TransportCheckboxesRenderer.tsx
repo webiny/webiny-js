@@ -14,13 +14,8 @@ import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDraw
 import { WRAPPING_LABEL_CLASS_NAME } from "./wrappingLabelClassName.js";
 import "../stepFormRendererNames.js";
 
-// Notify via always follows another field of the General tab, so it opens with the section divider.
 const SECTION_CLASS_NAME = "w-full flex flex-col gap-md";
 
-/*
- * Notify via (R272, D129, D151): one checkbox per listed transport. Ids on the step that are not
- * listed are kept on every change and never shown.
- */
 export const TransportCheckboxesRenderer = createFieldRenderer<"workflowTransports">(
     ({ field }) => {
         const { presenter: editorOptions } = useFeature(EditorOptionsPresenterFeature);

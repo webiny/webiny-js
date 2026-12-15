@@ -6,13 +6,6 @@ import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsFolderType } from "~/shared/CmsFolderType.js";
 
-/**
- * An update can relocate the entry (`UpdateEntryDataFactory` sets `location` from
- * `wbyAco_location`) without a move event. When it changed the folder, this writes the new folder
- * into the entry's active reviews, like `SyncReviewFolderOnEntryMove`: public CMS models only,
- * bound or not. A failure (a failed result or a throw) is logged, not thrown: the entry is already
- * updated (R81).
- */
 class SyncReviewFolderOnEntryUpdateImpl implements EntryAfterUpdateEventHandler.Interface {
     public constructor(
         private syncTargetFolder: SyncTargetFolderUseCase.Interface,

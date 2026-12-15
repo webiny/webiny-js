@@ -31,7 +31,6 @@ const matchedInspection = (): RoutingInspection => {
     });
 };
 
-// An open People step with two rules, a requester chosen and a result ready for the evaluator.
 const openWithRequester = (): DrawerSetup => {
     const setup = createDrawerSetup([createTwoRulesStep()]);
     setup.editor.inspectRouting.mockResolvedValue(Result.ok(matchedInspection()));
@@ -197,7 +196,6 @@ describe("StepDrawerPresenter: running a test (R300, R301, Review Focus 6)", () 
         presenter.setTestRequester("user-1");
         presenter.setTestFolder("f-1");
         editAssignment(presenter, { strategy: "roundRobin", allowManualPick: true });
-        // A rule without a target is sent too: the server answers with its own message.
         editRules(presenter, rules => {
             const incomplete = {
                 id: "r-3",
@@ -388,7 +386,6 @@ describe("StepDrawerPresenter: a builder that throws while running a test (final
     it("ends in the failed state and does not reject", async () => {
         const { presenter, editor } = openWithRequester();
         const form = presenter.vm.form;
-        // A form value no step input can be built from.
         form?.setData({ ...form.getData(), assignment: { rules: "oops" } });
 
         await expect(presenter.runTest()).resolves.toBeUndefined();

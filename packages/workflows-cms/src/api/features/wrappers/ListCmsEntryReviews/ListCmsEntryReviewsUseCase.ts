@@ -8,7 +8,6 @@ import { CmsEntryReviewReadFilter } from "~/api/features/target/CmsEntryReviewRe
 import { BindableModel } from "~/api/domain/BindableModel.js";
 import { ListCmsEntryReviewsUseCase as UseCase } from "./abstractions.js";
 
-/** `ListModelsUseCase` fails with this when the identity can read no model at all. */
 const MODEL_NOT_AUTHORIZED = "Cms/Model/NotAuthorized";
 
 class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
@@ -20,7 +19,6 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
     ) {}
 
     public async execute(input: UseCase.Input): UseCase.Return {
-        // A failed team or permission load is a persistence error, never a rejection (R87).
         let viewer: Awaited<CurrentReviewViewer.Return>;
         try {
             viewer = await this.viewer.get();
@@ -30,7 +28,6 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
         if (viewer.isFail()) {
             return Result.fail(viewer.error);
         }
-        // The models the viewer can list (R94); a viewer who can read none gets an empty page.
         let models: Awaited<ListModelsUseCase.Return>;
         try {
             models = await this.listModels.execute({ includePrivate: false, includePlugins: true });
@@ -48,7 +45,6 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
                 model => modelId === null || modelId === undefined || model.modelId === modelId
             );
 
-        // Read access as the CMS entry list applies it, once per call, as query filters (Q77).
         const readFilter = await this.readFilter.build(listedModels);
         if (readFilter.isFail()) {
             return Result.fail(readFilter.error);
@@ -62,7 +58,6 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
             scope: input.scope,
             viewerUserId: viewer.value.actor.id,
             viewerTeamIds: viewer.value.teamIds,
-            // `all` is open to everyone; without `reassign` it lists only their reviews (B7).
             viewerCanReassign: ReviewViewerPolicy.for(viewer.value).canReassign(),
             readFilter: readable,
             where: listWhere,
@@ -74,7 +69,6 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
             return Result.fail(page.error);
         }
 
-        // A listed row is readable by construction; the flags need no target access (A43).
         return Result.ok({
             items: page.value.items.map(review => {
                 return {

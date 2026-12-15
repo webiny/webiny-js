@@ -17,7 +17,6 @@ const compareTeams = (a: Team, b: Team): number => {
     return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 };
 
-/** Counts, for each team, the users whose `teams` contain it. A team with no user is 0. */
 const toWorkflowTeams = (teams: Team[], users: AdminUser[]): WorkflowTeamSummary[] => {
     const counts = new Map<string, number>();
     for (const team of teams) {
@@ -55,19 +54,15 @@ class ListWorkflowTeamsUseCaseImpl implements UseCase.Interface {
         if (ids && ids.length === 0) {
             return Result.ok({ teams: [], missingIds: [] });
         }
-        // Counted after de-duplication, the number of ids the lookup asks for.
         if (ids && ids.length > MAX_TEAM_LIST_LIMIT) {
             return Result.fail(new WorkflowValidationError("Too many team ids."));
         }
 
-        // R287, R290: read again on every request. With teams off nothing is queried and the
-        // editor gets an empty list.
         const teamsEnabled = this.featureFlags.get().isEnabled(TEAMS_FEATURE_FLAG);
         if (!teamsEnabled) {
             return Result.ok({ teams: [], missingIds: [] });
         }
 
-        // A name lookup, not an access decision: `ListTeams` needs `security.team`.
         let listedTeams: Result<Team[], ListTeamsUseCase.Error>;
         try {
             listedTeams = await this.identityContext.withoutAuthorization(() => {
@@ -93,7 +88,6 @@ class ListWorkflowTeamsUseCaseImpl implements UseCase.Interface {
                 }
             }
         } else {
-            // A missing or non-finite limit takes the default; others round down into 1..200.
             const requestedLimit =
                 typeof input.limit === "number" && Number.isFinite(input.limit)
                     ? Math.floor(input.limit)
@@ -112,8 +106,6 @@ class ListWorkflowTeamsUseCaseImpl implements UseCase.Interface {
             return Result.ok({ teams: [], missingIds });
         }
 
-        // The member count: one scan of the tenant's users, which carry their team ids. A
-        // membership count, not an access decision: `ListUsers` needs `adminUsers.user`.
         const teamIds = teams.map(team => team.id);
         let listedUsers: Result<AdminUser[], ListUsersUseCase.Error>;
         try {

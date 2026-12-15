@@ -9,7 +9,6 @@ export interface ReviewWidgetRowProps {
     row: ReviewWidgetRowVm;
 }
 
-// One review of a dashboard widget: title (linked when the content is reachable), step dot and line, a text-only state tag.
 export const ReviewWidgetRow = ({ row }: ReviewWidgetRowProps) => {
     let title: React.ReactNode = row.title;
     if (row.contentUrl) {

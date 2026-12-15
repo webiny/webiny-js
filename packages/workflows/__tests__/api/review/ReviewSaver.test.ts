@@ -202,7 +202,6 @@ describe("ReviewSaver", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error.code).toBe("Workflows/Review/TargetSync");
-        // The raw failure stays on the server (R146): fixed message, raw error on `source` only.
         expect(result.error.message).toBe("The review was saved, but updating its content failed.");
         expect(result.error.message).not.toContain(TARGET_SYNC_THROW);
         expect((result.error as ReviewTargetSyncError).source.message).toBe(TARGET_SYNC_THROW);
@@ -258,7 +257,6 @@ describe("Review lifecycle defaults", () => {
             .resolve(StepAssignmentResolver)
             .resolve({ review, step: review.steps[0], now: new Date(NOW) });
 
-        // No admin user is stored: the pick is not a member, the step goes to the pool (spec 6).
         expect(resolution).toEqual({
             owner: null,
             candidateTeamIds: [REVIEW_TEAM_ID],

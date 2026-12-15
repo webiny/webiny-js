@@ -9,22 +9,13 @@ import type { StepErrorTab } from "./stepDrawerTabs.js";
 
 export interface StepDrawerBannersProps {
     licenceAlert: StepDrawerAlertVm | null;
-    // The teams-off notice (R309).
     notice: string | null;
     topError: string | null;
-    // The tab holding an error (R302), or null.
     errorTab: StepErrorTab | null;
-    // The tab the form has open, or null when the form has no tabs.
     activeTabId: string | null;
     onShowErrorTab(): void;
 }
 
-/*
- * What sits above the form in the step drawer, in the order of the design: the licence alert, the
- * teams-off notice, the error with no field and the banner for an error on another tab. The
- * `Check this step` block is gone (B23): errors and warnings show at their fields and as counts on
- * the tabs. Plain props, no state (the presenter owns it, R234).
- */
 export const StepDrawerBanners = (props: StepDrawerBannersProps) => {
     const { licenceAlert, notice, topError, errorTab, activeTabId } = props;
 

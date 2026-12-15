@@ -17,15 +17,12 @@ import type { AutomationCardVm } from "~/admin/editor/presentation/stepDrawer/ab
 import { SettingsSchema } from "~/admin/editor/model/SettingsSchema.js";
 
 export interface AutomationStepFormParams {
-    // The chosen definition; null for a step with no (or an unlisted) automation: no settings field.
     definition: AutomationDefinition | null;
-    // Every field is disabled while a save is in flight (the editor ignores edits then).
     readOnly?: boolean;
 }
 
 export interface AutomationCardsParams {
     definitions: AutomationDefinition[];
-    // The workflow's model, e.g. `cms.article` or `wb.page`; null when no model is open (R284): nothing covers it.
     namespace: string | null;
     selectedId: string | null;
 }
@@ -43,15 +40,10 @@ export interface SwitchConfirmationParams {
 }
 
 export class AutomationStepForm {
-    // The `team` hint of a setting renders as the teams picker and the `user` hint as the user picker (R271, R285).
     private static readonly SETTINGS_OPTIONS: JsonSchemaFieldOptions = {
         uiRenderers: { team: STEP_FORM_RENDERER.teams, user: STEP_FORM_RENDERER.userPicker }
     };
 
-    /*
-     * The Automation step form (R270, R274): the common fields, the automation cards, the settings
-     * generated from the definition's JSON schema, and Notify via. One body, no tabs.
-     */
     public static build(params: AutomationStepFormParams): FormModelFactory.Config {
         const { definition } = params;
         const readOnly = params.readOnly ?? false;
@@ -68,7 +60,6 @@ export class AutomationStepForm {
                     .text()
                     .label("Automation")
                     .renderer(STEP_FORM_RENDERER.automations)
-                    // The server refuses a step with no automation (`config.automationId`).
                     .required(AUTOMATION_FORM_MESSAGES.automationRequired)
                     .afterChange(CommonStepForm.validateAfterChange("automationId"))
                     .disabled(readOnly);
@@ -96,11 +87,6 @@ export class AutomationStepForm {
         };
     }
 
-    /*
-     * The Automation step as form values: the common fields, the stored automation id (null for none)
-     * and the settings converted to form data by the adapter (R271). A definition with no schema has
-     * no settings form.
-     */
     public static toFormData(
         step: EditorStep,
         definition: AutomationDefinition | null
@@ -121,11 +107,6 @@ export class AutomationStepForm {
         return { ...common, automationId, settings };
     }
 
-    /*
-     * What Done writes for an Automation step: the common fields and the config
-     * `{ automationId, settings }` (R270, Review Focus 3). Settings go back through the adapter; a
-     * definition with no schema keeps the stored settings of the same automation.
-     */
     public static toPatch(
         step: EditorStep,
         values: AutomationFormValues,
@@ -134,7 +115,6 @@ export class AutomationStepForm {
         const stored = AutomationConfig.read(step.config);
         const common = CommonStepForm.toPatch(step, values);
 
-        // The stored settings belong to the stored automation only; a switched step starts empty (QBZ-14).
         let settings: unknown = {};
         if (values.automationId === stored.automationId) {
             settings = stored.settings;
@@ -173,10 +153,6 @@ export class AutomationStepForm {
             });
     }
 
-    /*
-     * The cards of the automation field (D35, R274): the definitions covering the workflow's model,
-     * plus the stored one even when it does not cover it, so the field never points at a hidden card.
-     */
     public static cards(params: AutomationCardsParams): AutomationCardVm[] {
         const { definitions, namespace, selectedId } = params;
         const cards: AutomationCardVm[] = [];
@@ -197,7 +173,6 @@ export class AutomationStepForm {
         return cards;
     }
 
-    // The reason shown when no automation covers the model (R269, QBZ-44): pages in the Website Builder.
     public static emptyText(namespace: string | null): string {
         if (namespace !== null && namespace.startsWith("wb.")) {
             return AUTOMATION_FORM_MESSAGES.noAutomationsForPages;
@@ -205,7 +180,6 @@ export class AutomationStepForm {
         return AUTOMATION_FORM_MESSAGES.noAutomationsForModel;
     }
 
-    // The settings schema's top-level `description` (definitions have no description field, R274), or null.
     public static schemaDescription(schema: JsonSchema | null): string | null {
         const record: unknown = schema;
         if (!AutomationStepForm.isRecord(record)) {
@@ -218,25 +192,14 @@ export class AutomationStepForm {
         return null;
     }
 
-    /*
-     * True when a top-level setting of the schema carries the `team` ui hint: the drawer then asks
-     * for the first team results, so the setting's picker has options (R284). The key list is Task 9's
-     * `getTeamSettingKeys`, which also feeds the editor's team-name lookup.
-     */
     public static hasTeamSetting(schema: JsonSchema | null): boolean {
         return SettingsSchema.teamKeys(schema).length > 0;
     }
 
-    /*
-     * True when a top-level setting of the schema carries the `user` ui hint: the drawer then asks for
-     * the first user results, so the setting's picker has options (R285). The key list is
-     * `getUserSettingKeys` (Task 14), which also tells which saved ids to resolve.
-     */
     public static hasUserSetting(schema: JsonSchema | null): boolean {
         return SettingsSchema.userKeys(schema).length > 0;
     }
 
-    // The texts of "Switch to “{automation}”?" (QBZ-14); the signing-secret clause is dropped (D67).
     public static switchConfirmation(
         params: SwitchConfirmationParams
     ): SwitchAutomationConfirmationVm {

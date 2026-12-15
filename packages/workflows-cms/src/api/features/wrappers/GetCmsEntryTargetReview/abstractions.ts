@@ -12,7 +12,6 @@ import type { GetTargetReviewUseCase } from "@webiny/workflows/api/features/revi
 import type { ListReviewAssignmentsUseCase } from "@webiny/workflows/api/features/assignment/ListReviewAssignments/index.js";
 
 export interface GetCmsEntryTargetReviewInput {
-    /** Namespace id, `cms.<modelId>`. */
     model: string;
     targetRevisionId: string;
 }
@@ -35,11 +34,6 @@ export interface IGetCmsEntryTargetReviewUseCase {
     ): Promise<Result<ReviewWithAssignmentsAndViewerFlags | null, UseCaseError>>;
 }
 
-/**
- * The active review of a CMS entry revision with the viewer's flags and redacted assignment
- * entries, or `null` (spec 10, R96). Needs read access to the revision: a missing, trashed or
- * unreadable revision is `NotAuthorized` (R108); a namespace of another app is not found (R46).
- */
 export const GetCmsEntryTargetReviewUseCase = createAbstraction<IGetCmsEntryTargetReviewUseCase>(
     "GetCmsEntryTargetReviewUseCase"
 );

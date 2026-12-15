@@ -1,4 +1,3 @@
-// Copy of the Test routing tab (design README 4, research-spec.md 4.5 and 7, R300).
 export const TEST_ROUTING_TAB_MESSAGES = {
     intro: "Test who would get this step, using the configuration on screen, including unsaved changes. Nothing is assigned and nobody is notified.",
     requesterLabel: "Requester",

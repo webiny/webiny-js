@@ -25,37 +25,15 @@ export interface WorkflowPickerProps {
     disabled: boolean;
     error: string | null;
     label: string;
-    // The hint under the field (admin-ui `note`, C8).
     description?: string;
     required?: boolean;
-    /*
-     * The label of a first clear row (R307): picking it gives `null`, and the field shows it as its
-     * placeholder text while nothing is chosen and nothing is typed. It wins over `placeholder`.
-     */
     anyLabel?: string | null;
-    /*
-     * Show the clear row as the chosen value while nothing is chosen, so `anyLabel` renders as a
-     * value instead of placeholder text (like a select's `all` option). `onChange` still gives `null`.
-     * The list then lists every option on open: it does not filter by the input text (the shown
-     * label), so `options` must already be the results of the `onSearch` text.
-     */
     anyAsValue?: boolean;
-    // The icon in front of the field while no muted item is chosen; "none" for no icon. Defaults to "search".
     icon?: PickerFieldIcon;
-    // Whether a chosen value can be cleared with the × button. Defaults to true.
     clearable?: boolean;
-    // The height of the field. Defaults to the admin-ui default (`lg`).
     size?: PickerSize;
 }
 
-/*
- * The shared searchable single picker (R282, R307, UI-3) over admin-ui `AutoComplete`. `options`
- * are the search results (shown up to 50); `selected` is the chosen item with its label, so the
- * input keeps it when a search narrows the list. A chosen id nobody knows shows as "Unknown item".
- * The chosen item's warning shows under the input, because the single input has no renderer for it
- * (A100). An option can be muted, disabled and carry an icon; a chosen muted option shows its icon
- * in the input. `anyLabel` adds the clear row.
- */
 export const WorkflowPicker = (props: WorkflowPickerProps) => {
     const { value, selected, options, onSearch, onChange, placeholder, disabled, error } = props;
     const anyLabel = props.anyLabel ?? null;
@@ -84,10 +62,6 @@ export const WorkflowPicker = (props: WorkflowPickerProps) => {
         onSearch("");
     });
 
-    /*
-     * The input holds only the label, so a chosen muted item (a deleted user or team, D117) shows
-     * its muted icon in front of it, as it does in the list.
-     */
     let startIcon: IconElement | undefined = undefined;
     if (icon !== "none") {
         startIcon = <PickerFieldIconView name={icon} />;
@@ -108,7 +82,6 @@ export const WorkflowPicker = (props: WorkflowPickerProps) => {
     }
 
     const handleOpenChange = (open: boolean) => {
-        // The parent searched for the typed text; it starts over when the picker closes.
         if (!open && query !== "") {
             setQuery("");
             onSearch("");

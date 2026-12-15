@@ -18,7 +18,6 @@ export interface ExclusionsTableProps {
     presenter: ExclusionsPagePresenter.Interface;
 }
 
-// A row as `DataTable` takes it: the row view model with the `id` the table keys rows by.
 interface ExclusionsTableEntry extends ExclusionRowVm {
     id: string;
 }
@@ -27,7 +26,6 @@ interface ExclusionCellProps {
     row: ExclusionRowVm;
 }
 
-// Active as a warning tag, Expired as a neutral tag (R323, QBZ-76).
 const ExclusionStatusTag = ({ row }: ExclusionCellProps) => {
     if (row.status === "active") {
         return <Tag variant="warning" content={row.statusLabel} data-status="active" />;
@@ -36,10 +34,6 @@ const ExclusionStatusTag = ({ row }: ExclusionCellProps) => {
     return <Tag variant="neutral-light" content={row.statusLabel} data-status="expired" />;
 };
 
-/*
- * Every entry of the current tab and filter, in the presenter's order (R322, R323). A click
- * anywhere on a row opens Edit. The User column sorts through the presenter.
- */
 export const ExclusionsTable = createReactiveComponent((props: ExclusionsTableProps) => {
     const { presenter } = props;
     const vm = presenter.vm;

@@ -3,15 +3,10 @@ import type { ReviewActivityListener } from "./abstractions.js";
 import type { ReviewActivitySignal } from "./abstractions.js";
 
 interface ReviewActivitySubscription {
-    // `null` follows every namespace.
     namespaces: string[] | null;
     listener: ReviewActivityListener;
 }
 
-/*
- * The live-update bus (R210). Own actions and incoming notifications signal it; list and widget
- * presenters subscribe to their namespaces and refetch. No polling, no stored state.
- */
 class ReviewActivityImpl implements Abstraction.Interface {
     private subscriptions = new Set<ReviewActivitySubscription>();
 
@@ -34,11 +29,6 @@ class ReviewActivityImpl implements Abstraction.Interface {
         };
     }
 
-    /*
-     * Delivery iterates a snapshot of the subscriptions taken when `notify` starts: a listener
-     * added during delivery only sees later signals, one removed during delivery may still
-     * receive the current signal.
-     */
     notify(signal: ReviewActivitySignal): void {
         for (const subscription of [...this.subscriptions]) {
             const { namespaces } = subscription;

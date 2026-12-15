@@ -176,7 +176,6 @@ describe("WorkflowPicker", () => {
         expect(afterFirst).toBe(input);
         expect(afterFirst.value).toBe("Sales");
 
-        // The second pick remounts the picker; the focus goes back to the new input.
         afterFirst.focus();
         fireEvent.change(afterFirst, { target: { value: "Leg" } });
         fireEvent.click(await screen.findByText("Legal"));
@@ -237,7 +236,6 @@ describe("WorkflowPicker", () => {
         fireEvent.change(screen.getByRole("combobox"), { target: { value: "le" } });
         expect(props.onSearch).toHaveBeenLastCalledWith("le");
 
-        // The label arrives: the picker remounts, which resets its input to the label.
         const resolved = createPickerOption({ id: "t9", label: "Finance" });
         rerender(
             <AdminUiProvider>

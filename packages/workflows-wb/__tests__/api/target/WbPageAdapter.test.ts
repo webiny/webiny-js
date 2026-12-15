@@ -134,12 +134,10 @@ describe("WB page adapter", () => {
                 folder: { id: "folder-1", type: "wb:page" },
                 modelId: PAGE_MODEL_ID,
                 title: "Page A",
-                // Pages have one content type name (B2 design 10).
                 contentTypeName: "Page",
                 author: { id: ADMIN.id, displayName: ADMIN.displayName }
             }
         });
-        // The CMS adapter does not claim pages (R52).
         expect(loaders.filter(item => item.canLoad("wb.page"))).toHaveLength(1);
     });
 
@@ -183,8 +181,6 @@ describe("WB page adapter", () => {
         const admin = await createAdminContext();
         const page = await createPage(admin, { title: "Page A" });
         const params = { model: "wb.page", targetId: page.entryId, targetRevisionId: page.id };
-        // The engine asks as the request identity (here a reader), never from inside
-        // withoutAuthorization: the page model is read as that caller.
         const context = await createUserContext({
             identity: READER,
             permissions: WB_READER,
@@ -356,7 +352,6 @@ describe("WB page adapter", () => {
         const review = await requestPageReview(context, page);
         const updatePage = context.container.resolve(UpdatePageUseCase);
 
-        // WB publishes the before event outside a try, so the handler's error rejects (A26).
         await expect(
             updatePage.execute(page.id, { properties: { title: "Changed" } })
         ).rejects.toMatchObject({
@@ -396,7 +391,6 @@ describe("WB page adapter", () => {
         await requestPageReview(context, inProgress);
         const publishPage = context.container.resolve(PublishPageUseCase);
 
-        // WB publishes the before event outside a try, so the handler's error rejects (A26).
         await expect(publishPage.execute({ id: withoutReview.id })).rejects.toMatchObject({
             code: "Workflows/Review/PublishBlocked",
             data: { reviewState: null }
@@ -417,7 +411,6 @@ describe("WB page adapter", () => {
         });
         const page = await createPage(context, { title: "Page A" });
 
-        // WB publishes the before event outside a try, so the handler's error rejects (A26).
         await expect(
             context.container.resolve(PublishPageUseCase).execute({ id: page.id })
         ).rejects.toMatchObject({ code: "Workflows/Workflow/Persistence" });
@@ -428,11 +421,9 @@ describe("WB page adapter", () => {
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "Page A", folderId: "folder-1" });
         const review = await requestPageReview(context, page);
-        // The save block only covers the revision in review; the folder rule covers the others.
         const revision = expectOk(
             await context.container.resolve(CreatePageRevisionFromUseCase).execute({ id: page.id })
         );
-        // A page update that carries a new `location` relocates the page without `MovePage`.
         const updatePage = context.container.resolve(UpdatePageUseCase);
 
         await expect(
@@ -513,8 +504,6 @@ describe("WB page adapter", () => {
         expect(republished.isOk()).toBe(true);
     });
 
-    /* Moves go to the root folder: a move now checks the target folder exists, and these tests
-       run without ACO folders. */
     it("moves a page of an unbound model without looking up reviews", async () => {
         const context = await createUserContext({
             legacyPlugins: [

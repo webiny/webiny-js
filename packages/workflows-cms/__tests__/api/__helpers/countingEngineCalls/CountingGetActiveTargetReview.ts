@@ -13,7 +13,6 @@ class CountingGetActiveTargetReview implements GetActiveTargetReviewUseCase.Inte
     }
 }
 
-/** Records every `GetActiveTargetReviewUseCase` call in `engineCalls` as "GetActiveTargetReview". */
 export const countGetActiveTargetReviewCalls = (container: Container): void => {
     container.registerDecorator(
         GetActiveTargetReviewUseCase.createDecorator({

@@ -7,7 +7,6 @@ export interface SettingsPageHeaderProps {
     sub: string;
 }
 
-// The title and sub line of a Settings > Workflows page, always shown.
 export const SettingsPageHeader = ({ title, sub }: SettingsPageHeaderProps) => {
     return (
         <div className="flex flex-col pt-md px-lg pb-md">

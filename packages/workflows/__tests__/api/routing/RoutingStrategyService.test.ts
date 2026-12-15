@@ -14,15 +14,12 @@ const BOB = { id: "user-bob", displayName: "Bob" };
 const CARA = { id: "user-cara", displayName: "Cara" };
 const CANDIDATES: RoutingUser[] = [ANNA, BOB, CARA];
 
-/** Every `AssignmentRepository.list` call, in order. Reset per context. */
 const assignmentListCalls: AssignmentRepository.ListParams[] = [];
 
 interface ListPaging {
-    /** The page size the repository is asked for; `null` keeps the caller's (default 100). */
     limit: number | null;
 }
 
-/** Paging tests use small pages, so a few records cross page boundaries. Reset per context. */
 const listPaging: ListPaging = { limit: null };
 
 class RecordingAssignmentListImpl implements AssignmentRepository.Interface {
@@ -48,10 +45,6 @@ class RecordingAssignmentListImpl implements AssignmentRepository.Interface {
     }
 }
 
-/**
- * An outcome history without end: every page holds 100 records of Anna and Bob and has a next
- * page, so a tied Cara is never found. Records every `list` call like the recording decorator.
- */
 class EndlessAnnaBobHistoryImpl extends RecordingAssignmentListImpl {
     public override async list(
         params: AssignmentRepository.ListParams
@@ -62,7 +55,6 @@ class EndlessAnnaBobHistoryImpl extends RecordingAssignmentListImpl {
             ...assignmentRecord({
                 userId: index % 2 === 0 ? ANNA.id : BOB.id,
                 source: "leastLoaded",
-                // Newest first: Anna's first record is newer than Bob's.
                 assignedOn: new Date(
                     Date.UTC(2026, 9, 9) - (page * 100 + index) * 1000
                 ).toISOString()
@@ -132,7 +124,6 @@ describe("RoutingStrategyService: round robin (R115)", () => {
         const { order, assignments } = await createStrategyContext();
         const seeds = [
             assignmentRecord({ userId: BOB.id, source: "roundRobin" }),
-            // Newer, but not an assignee: a skip and a pool outcome.
             assignmentRecord({
                 userId: CARA.id,
                 source: "roundRobin",
@@ -141,7 +132,6 @@ describe("RoutingStrategyService: round robin (R115)", () => {
                 assignedOn: "2026-10-09T11:00:00.000Z"
             }),
             assignmentRecord({ assignedOn: "2026-10-09T12:00:00.000Z" }),
-            // Newer, but another step and another workflow.
             assignmentRecord({
                 userId: ANNA.id,
                 stepId: "editorial",
@@ -174,7 +164,6 @@ describe("RoutingStrategyService: round robin (R115)", () => {
                 })
             )
         );
-        // Three pool outcomes, newer than Anna's: more than a page of two.
         for (const second of ["00", "01", "02"]) {
             expectOk(
                 await assignments.create(
@@ -185,7 +174,6 @@ describe("RoutingStrategyService: round robin (R115)", () => {
         assignmentListCalls.length = 0;
 
         expect(await order("roundRobin")).toEqual([BOB.id, CARA.id, ANNA.id]);
-        // Pool outcomes are filtered out in storage: one query of one record, whatever the history.
         expect(assignmentListCalls).toHaveLength(1);
     });
 
@@ -228,7 +216,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
             inReviewData("review-b2", BOB.id, "wb.page"),
             inReviewData("review-b3", BOB.id, "wb.page"),
             inReviewData("review-b4", BOB.id, "wb.page"),
-            // Not load: an inactive review.
             { ...inReviewData("review-c1", CARA.id, "cms.article"), isActive: false }
         ];
         for (const seed of seeds) {
@@ -236,7 +223,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
         }
 
         expect(await order("leastLoaded", "cms.article")).toEqual([CARA.id, BOB.id, ANNA.id]);
-        // Website Builder: Anna and Cara have none and were never assigned, so id order.
         expect(await order("leastLoaded", "wb.page")).toEqual([ANNA.id, CARA.id, BOB.id]);
     });
 
@@ -270,7 +256,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
                 source: "picked",
                 assignedOn: "2026-10-09T10:00:00.000Z"
             }),
-            // Ignored: another app's workflow, and a skip.
             assignmentRecord({
                 userId: CARA.id,
                 workflowId: "workflow-wb",
@@ -294,7 +279,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
 
     it("does not count the review being routed as load", async () => {
         const { order, reviews } = await createStrategyContext();
-        // Anna owns only the routed review (its previous step); Bob owns another one.
         expectOk(await reviews.create(inReviewData("review-routed", ANNA.id, "cms.article")));
         expectOk(await reviews.create(inReviewData("review-b1", BOB.id, "cms.article")));
 
@@ -327,7 +311,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
         }
         assignmentListCalls.length = 0;
 
-        // Bob was never assigned, so he goes before Anna; Cara has load.
         expect(await order("leastLoaded", "cms.article")).toEqual([BOB.id, ANNA.id, CARA.id]);
         expect(assignmentListCalls).toEqual([
             {
@@ -344,7 +327,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
     it("lists the history of any number of tied candidates once", async () => {
         const { order, assignments, workflows } = await createStrategyContext();
         expectOk(await workflows.create(createWorkflowValues({ id: "workflow-1" })));
-        // Each candidate several times; Bob least recently, then Cara, then Anna.
         const latestHour: Record<string, number> = { [ANNA.id]: 15, [BOB.id]: 11, [CARA.id]: 13 };
         for (const candidate of CANDIDATES) {
             for (let hour = 8; hour <= latestHour[candidate.id]; hour++) {
@@ -369,7 +351,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
         const { order, assignments, workflows } = await createStrategyContext();
         listPaging.limit = 2;
         expectOk(await workflows.create(createWorkflowValues({ id: "workflow-1" })));
-        // Cara's only outcome is behind two pages of Anna's and Bob's.
         expectOk(
             await assignments.create(
                 assignmentRecord({
@@ -392,7 +373,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
         }
         assignmentListCalls.length = 0;
 
-        // Anna's latest (10:00:03) is newer than Bob's (10:00:02); Cara's is on the third page.
         expect(await order("leastLoaded", "cms.article")).toEqual([CARA.id, BOB.id, ANNA.id]);
         expect(assignmentListCalls).toHaveLength(3);
     });
@@ -401,7 +381,6 @@ describe("RoutingStrategyService: least loaded (R115, D137)", () => {
         const { order, workflows } = await createStrategyContext(EndlessAnnaBobHistoryImpl);
         expectOk(await workflows.create(createWorkflowValues({ id: "workflow-1" })));
 
-        // Cara has no record within the pages read, so she goes first; Bob's latest is older.
         expect(await order("leastLoaded", "cms.article")).toEqual([CARA.id, BOB.id, ANNA.id]);
         expect(assignmentListCalls.map(call => call.after)).toEqual([null, "1", "2", "3", "4"]);
     });

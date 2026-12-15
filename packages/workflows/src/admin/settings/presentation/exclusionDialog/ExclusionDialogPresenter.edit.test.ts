@@ -120,7 +120,6 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
     });
 
     it("keeps a stored instant that is not the end of a local day", async () => {
-        // Saved by an admin in New York: 23:59 there is 06:59 the next morning in Zagreb.
         const dan = createExclusion({
             userId: "user-dan",
             reason: null,

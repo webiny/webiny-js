@@ -8,16 +8,10 @@ import {
 import type { FolderAccessLevel, FolderPermission, ListFlpsParams } from "@webiny/api-aco/types.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 
-/**
- * Folder id → user id → access level. Folders not listed give the current identity `owner`.
- * Reset it in `afterEach`.
- */
 export const folderLevels = new Map<string, Map<string, FolderAccessLevel>>();
 
-/** Whether teams are on for folder permissions (`canUseTeams`). Reset it in `afterEach`. */
 export const folderTeams = { enabled: false };
 
-/** How many times `listFolderLevelPermissions` ran. Reset it in `afterEach`. */
 export const folderPermissionLists = { count: 0 };
 
 export const toFolderPermissions = (levels: Map<string, FolderAccessLevel>): FolderPermission[] => {
@@ -26,16 +20,11 @@ export const toFolderPermissions = (levels: Map<string, FolderAccessLevel>): Fol
     });
 };
 
-/** One entry of `IFolderLevelPermissions.listFolderLevelPermissions` (structurally identical). */
 interface FolderPermissionsListItem {
     id: string;
     permissions: FolderPermission[];
 }
 
-/**
- * FLP that is on for admin identities (like the real one) and decides with the real ACO
- * `CanAccessFolder` and `CanAccessFolderContent`; folder permissions come from `folderLevels` (A28).
- */
 class FakeFolderLevelPermissionsImpl implements FolderLevelPermissions.Interface {
     public constructor(private identityContext: IdentityContext.Interface) {}
 
@@ -58,7 +47,6 @@ class FakeFolderLevelPermissionsImpl implements FolderLevelPermissions.Interface
         return false;
     }
 
-    /** Like the real FLP: only gates admin identities, then asks ACO's `CanAccessFolder`. */
     public async canAccessFolder(params: CanAccessFolderParams): Promise<boolean> {
         if (!this.canUseFolderLevelPermissions()) {
             return true;
@@ -90,7 +78,6 @@ class FakeFolderLevelPermissionsImpl implements FolderLevelPermissions.Interface
         return true;
     }
 
-    /** A folder without permissions gives the current identity `owner`, as unlisted folders do. */
     public async getDefaultPermissions(
         permissions: FolderPermission[]
     ): Promise<FolderPermission[]> {
@@ -101,10 +88,6 @@ class FakeFolderLevelPermissionsImpl implements FolderLevelPermissions.Interface
         return permissions;
     }
 
-    /**
-     * Every folder of `folderLevels`, whatever the type: the fake keeps no folder types. Like the
-     * ACO storage, a list needs `parentId` or `path_startsWith` next to the type.
-     */
     public async listFolderLevelPermissions(
         params: ListFlpsParams
     ): Promise<FolderPermissionsListItem[]> {

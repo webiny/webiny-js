@@ -92,7 +92,6 @@ const DETAILS_MESSAGE: NotificationMessage = {
     footer: "You get this e-mail because you owned this step."
 };
 
-/** The details every transport gets for the "legal" step of `createReview`. */
 const LEGAL_DETAILS: NotificationTransport.MessageDetails = {
     contentType: "Article",
     contentTitle: "Article 1",
@@ -102,10 +101,6 @@ const LEGAL_DETAILS: NotificationTransport.MessageDetails = {
     requester: "Rita Requester"
 };
 
-/**
- * Two steps with different channels (Review Focus 8): "legal" lists `chat` twice, an unknown
- * `missing` and `chat-b`; "editorial" lists `chat-b` only; "plain" lists nothing.
- */
 const createReview = (): ReviewData => {
     const workflow = createWorkflow({
         steps: [
@@ -123,7 +118,6 @@ const createReview = (): ReviewData => {
     return createStartedReview({ workflow }).toData();
 };
 
-/** The same review, but "legal" notifies through the built-in e-mail transport. */
 const createMailReview = (): ReviewData => {
     const review = createReview();
     review.steps[0].notifications = [{ id: "e-mail" }];
@@ -152,10 +146,6 @@ class ThrowingRecipientService implements NotificationRecipientService.Interface
     }
 }
 
-/**
- * What a test changes in a `notify` call. `recipients` and `message` make the one delivery most
- * tests need; `deliveries` replaces it.
- */
 interface NotifyOverrides {
     review?: ReviewData;
     stepId?: string | null;
@@ -167,7 +157,6 @@ interface NotifyOverrides {
 
 interface SetupParams {
     users?: ListUsersUseCase.Interface;
-    /** The admin users the default user lookup knows; `USERS` when omitted. */
     directory?: FakeUser[];
     link?: ReviewTargetLinkService.Interface;
     recipients?: NotificationRecipientService.Interface;
@@ -349,7 +338,6 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
 
             await notify();
 
-            // Order-independent: batches run concurrently.
             const frames = sends.sent
                 .map(frame => frame.connections.map(item => item.connectionId).sort())
                 .sort((a, b) => a[0].localeCompare(b[0]));
@@ -1076,7 +1064,6 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
 
             expect(chatB.sent).toHaveLength(1);
             expect(chatB.sent[0].message.url).toBeNull();
-            // The websocket sender reads the tenant too, and logs its own failure.
             expect(loggedErrors.filter(item => item.message === LINK_TEXT)).toHaveLength(1);
             expect(loggedErrors.map(item => item.message)).toEqual([WEBSOCKET_TEXT, LINK_TEXT]);
         });
@@ -1144,7 +1131,6 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
 
             await notify({ stepId: "legal" });
             await notify({ review: createMailReview(), stepId: "legal" });
-            // The third notification fails at the user lookup, before anything goes out.
             users.throwsLeft = 1;
             users.throwMessage = `The user lookup crashed ${SECRET}.`;
             await notify({ review: createMailReview(), stepId: "legal" });

@@ -11,7 +11,6 @@ class CountingCancelReview implements CancelReviewUseCase.Interface {
     }
 }
 
-/** Records every `CancelReviewUseCase` call in `engineCalls` as "CancelReview". */
 export const countCancelReviewCalls = (container: Container): void => {
     container.registerDecorator(
         CancelReviewUseCase.createDecorator({ decorator: CountingCancelReview, dependencies: [] })

@@ -33,7 +33,6 @@ class CmsReviewCacheWriterImpl implements Abstraction.Interface {
         }
 
         cache.updateItems((entry: CmsContentEntry) => {
-            // Only the revision the review belongs to is updated, never a newer one.
             if (entry.id !== ref.targetRevisionId) {
                 return entry;
             }

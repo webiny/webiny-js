@@ -124,7 +124,6 @@ describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
 
             await send();
 
-            // Order-independent: batches run concurrently.
             const frames = sends.sent
                 .map(frame => frame.connections.map(item => item.connectionId).sort())
                 .sort((a, b) => a[0].localeCompare(b[0]));

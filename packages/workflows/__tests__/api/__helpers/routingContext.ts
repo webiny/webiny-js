@@ -25,10 +25,6 @@ import { OTHER_TEAM_ID, requester, REVIEW_TEAM_ID } from "./fixtures.js";
 
 export const LEGAL_TEAM_ID = "team-legal";
 
-/**
- * Reviewers Anna, Bob and Cara (Cara also in legal), Dan in another team, and the requester, who
- * is a member of the reviewers' team too. Sorted by id: anna, bob, cara, dan, requester.
- */
 export const ROUTING_USERS: FakeUser[] = [
     { id: "user-anna", displayName: "Anna", teams: [REVIEW_TEAM_ID] },
     { id: "user-bob", displayName: "Bob", teams: [REVIEW_TEAM_ID] },
@@ -37,7 +33,6 @@ export const ROUTING_USERS: FakeUser[] = [
     { id: requester.id, displayName: requester.displayName, teams: [REVIEW_TEAM_ID] }
 ];
 
-/** Clears the module-level state of the read access and folder chain fakes. */
 export const resetRoutingFakes = (): void => {
     readableUsers.clear();
     currentIdentityRead.outcome = "allow";
@@ -50,11 +45,6 @@ export const resetRoutingFakes = (): void => {
     folderChainFaults.throwNext = false;
 };
 
-/**
- * Context with the routing fakes: `ROUTING_USERS` as the admin users, the requester in the
- * "other" team, settings without exclusions, and the "cms.article" read access and folder chain
- * fakes. `params.setup` runs after the fakes are registered.
- */
 export const createRoutingContext = async (params: CmsTestHandlerParams = {}) => {
     const users = new FakeListUsers(ROUTING_USERS);
     const teams = new FakeListUserTeams(new Map([[requester.id, [createTeam(OTHER_TEAM_ID)]]]));
@@ -64,7 +54,6 @@ export const createRoutingContext = async (params: CmsTestHandlerParams = {}) =>
         setup: async container => {
             container.registerInstance(ListUsersUseCase, users);
             container.registerInstance(ListUserTeamsUseCase, teams);
-            // The routing teams exist, so a save with a team target passes the deleted-team check (D174).
             container.registerInstance(
                 ListTeamsUseCase,
                 new FakeListTeams([

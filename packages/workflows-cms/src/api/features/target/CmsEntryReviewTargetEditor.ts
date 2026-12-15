@@ -16,14 +16,6 @@ import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { CmsEntryEditorFields } from "./CmsEntryEditorFields.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
-/**
- * The `cms.<modelId>` editor of the AI step's built-in tools (spec 9.3, R172). `read` returns the
- * whole revision; `update` writes top-level and nested object fields of the five writable types by
- * dotted path, atomically, through the CMS entry update (so field validators run). The model and
- * group are read as the request identity through `CmsEntryTargetReader`. The save-block
- * bypass is the tool's business (R173): this class neither reads nor sets it. Throws become failed
- * Results with a text safe to show the model (R87).
- */
 class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
     public constructor(
         private targets: CmsEntryTargetReader.Interface,
@@ -47,8 +39,6 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                 return Result.fail(new ReviewTargetEditorError("The target was not found."));
             }
 
-            // Inside the try: a malformed model makes these throw, and that must be a failed
-            // Result, never a rejection (R87).
             return Result.ok({
                 title: getEntryTitle(target.model, target.entry),
                 fields: CmsEntryEditorFields.from(target.model, target.entry.values).list()
@@ -82,7 +72,6 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
             }
             target = read;
 
-            // A Map, so a key such as "__proto__" is just an unknown path.
             const fields = new Map<string, ReviewTargetEditorField>();
             for (const field of CmsEntryEditorFields.from(
                 target.model,
@@ -131,8 +120,6 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                             item.error
                         );
                         if (safe === null) {
-                            // A validator that threw, or one nobody registered: raw text, never
-                            // shown to the model.
                             this.logger.error(
                                 {
                                     err: PersistenceError.sourceOf(item.error),

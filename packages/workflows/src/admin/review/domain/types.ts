@@ -86,7 +86,6 @@ export interface ReviewTargetAuthor {
 export interface ReviewTargetContext {
     folder: ReviewTargetFolder | null;
     modelId: string;
-    // The content type's display name when the review was requested; null on older reviews.
     contentTypeName: string | null;
     title: string;
     author: ReviewTargetAuthor;
@@ -142,7 +141,6 @@ export interface ReviewWorkflowStep {
     typeTitle: string | null;
     allowManualPick: boolean;
     assignedAutomatically: boolean;
-    /** The names of the step's teams, in the step's order; empty for a step that has none. */
     candidateTeamNames: string[];
 }
 
@@ -161,31 +159,21 @@ export interface ReviewTarget {
 export interface StepCandidate {
     id: string;
     displayName: string;
-    /** The names of the member's teams among the step's teams, in the step's order. */
     teamNames: string[];
     excluded: boolean;
     excludedReason: string | null;
 }
 
-/*
- * What workflows tells about one step's background task (R257): only these fields, never the task
- * input, output or logs (R146).
- */
 export interface ReviewStepRunInfo {
     taskId: string;
     status: StepRunTaskStatus;
     startedOn: string | null;
     finishedOn: string | null;
-    // The automation's own run count, computed by the server.
     iterations: number;
     outcome: string | null;
     reason: string | null;
 }
 
-/*
- * One row of a review list, app-neutral (R206). Private state of `ReviewListPresenter`, never a
- * view model (R234).
- */
 export interface ReviewListRow {
     namespace: string;
     reviewId: string;
@@ -195,14 +183,12 @@ export interface ReviewListRow {
     reviewState: ReviewState;
     stepId: string | null;
     stepTitle: string | null;
-    // The current step's colour; null without a current step, so the row renders no dot.
     stepColor: string | null;
     stepState: StepState | null;
     owner: ReviewActor | null;
     requester: ReviewActor;
     lastChangedOn: string;
     contentTypeId: string;
-    // The content type's display name from the review record; null on older reviews.
     contentTypeName: string | null;
     flags: ReviewViewerFlags;
 }
@@ -212,7 +198,6 @@ export interface ReviewListMeta {
     hasMoreItems: boolean;
 }
 
-// `meta.system.workflow` of a target revision in the shape the lists select (R213).
 export interface SystemWorkflowValue {
     workflowId: string;
     reviewState: ReviewState;

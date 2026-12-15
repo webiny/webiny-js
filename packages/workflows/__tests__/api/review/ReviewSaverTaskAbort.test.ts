@@ -19,7 +19,6 @@ import type { Review } from "~/api/domain/review/Review.js";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import { ReviewSaver } from "~/api/features/review/ReviewSaver/abstractions.js";
 
-/** The automation step reached with `taskId`; the `requested` and `stepReached` facts are kept. */
 const createAutomationReview = (taskId: string | null): Review => {
     const review = createPendingAutomationReview();
     expectOk(review.reachRun({ actor: requester, owner: automationActor, taskId, now: NOW }));

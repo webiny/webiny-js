@@ -35,7 +35,6 @@ const isEven = (review: WorkflowBlockingReview): boolean => {
 describe("ReadableBlockingReviewsService (D115)", () => {
     it("keeps the first five readable reviews in order", async () => {
         const reviews = createBlockingReviews(12);
-        // Every odd review is unreadable; the check answers in reverse order.
         const readable = await createService().filter(reviews, async checked => {
             return checked.filter(isEven).reverse();
         });

@@ -42,10 +42,6 @@ function createRefusal(action: "trash" | "delete" = "trash") {
     });
 }
 
-/*
- * Like the warning dialog, a failed `run` keeps the warning open with its error; the warning is
- * then dismissed (`false`).
- */
 function setup(decision: "confirm" | "dismiss" = "confirm") {
     const dialogErrors: unknown[] = [];
     const confirm = vi.fn(async (_name: string, params: GuardAbstraction.DialogParams) => {

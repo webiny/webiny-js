@@ -255,7 +255,6 @@ describe("ReviewDetailsDrawer", () => {
         const { onClose } = renderDrawer();
         await screen.findByText("Spring campaign review");
 
-        // The drawer header holds the icon-only close control as its first button.
         fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("button")[0]);
 
         expect(onClose).toHaveBeenCalled();
@@ -290,7 +289,6 @@ describe("ReviewDetailsDrawer", () => {
 
         expect(await screen.findByText("Someone else acted first")).toBeTruthy();
         await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-        // One read for the dialog's conflict re-read, one for the drawer's own refresh.
         await waitFor(() =>
             expect(fakes.getReview.execute.mock.calls.length).toBe(readsBefore + 2)
         );
@@ -363,7 +361,6 @@ describe("ReviewDetailsDrawer, AI and automation steps (R261, R264)", () => {
         await screen.findByText("Attempts");
 
         const reason = document.querySelector("[data-role='failed-reason']") as HTMLElement;
-        // The alert carries an icon label before its text.
         expect(reason.textContent).toMatch(
             /Failed at .*10:05: Provider unavailable: request timed out after 60 s$/
         );
@@ -429,7 +426,6 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
     const TASK_ACCESS: IPermission = { name: "backgroundTasks.*" };
     const OPERATOR: IPermission[] = [{ name: "workflows", editor: true }, TASK_ACCESS];
 
-    // A failed run on top of Task 8's builder defaults.
     const FAILED_RUN: Partial<ReviewStepRunInfo> = {
         status: "failed",
         startedOn: at(9, 0),
@@ -725,7 +721,6 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
 
             fireEvent.click(screen.getByText("Editorial check"));
             fireEvent.click(screen.getByText("Legal sign-off"));
-            // A conflict makes the drawer refresh itself.
             fakes.startReviewStep.execute.mockResolvedValue(
                 Result.fail(
                     new DomainError({

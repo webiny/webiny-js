@@ -5,10 +5,6 @@ export interface IWorkflowModelProvider {
     get(): Promise<CmsModel>;
 }
 
-/**
- * Provides the tenant's `wbyWorkflow` model. A provider rather than the model itself: fetching a
- * model is asynchronous and tenant-dependent, while DI resolution is synchronous.
- */
 export const WorkflowModelProvider =
     createAbstraction<IWorkflowModelProvider>("WorkflowModelProvider");
 

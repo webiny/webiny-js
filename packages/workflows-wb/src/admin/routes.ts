@@ -5,7 +5,6 @@ export const Routes = {
         Workflows: new Route({
             name: "WebsiteBuilder/PageWorkflow",
             path: "/website-builder/workflows",
-            // The model the editor opens first, by `modelId`.
             params: zod => {
                 return {
                     modelId: zod.string().optional()

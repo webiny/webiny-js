@@ -77,7 +77,6 @@ describe("Workflow settings use cases", () => {
             exclusions: []
         });
 
-        // Written straight to the model, as a record from before the field existed.
         const model = await context.container.resolve(WorkflowSettingsModelProvider).get();
         expectOk(
             await context.container.resolve(CreateEntryUseCase).execute(model, {

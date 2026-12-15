@@ -17,7 +17,7 @@ import { asGraphQLUser } from "~tests/api/__helpers/graphql.js";
 const ERROR = "error { code message data }";
 const REVIEW = "id state isActive cancelledBy { id displayName }";
 
-const GET_REVIEW = /* GraphQL */ `
+const GET_REVIEW = `
     query GetReview($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -28,7 +28,7 @@ const GET_REVIEW = /* GraphQL */ `
     }
 `;
 
-const CANCEL_REVIEW = /* GraphQL */ `
+const CANCEL_REVIEW = `
     mutation CancelReview($reviewId: ID!) {
         workflows {
             cancelReview(reviewId: $reviewId) {
@@ -39,7 +39,7 @@ const CANCEL_REVIEW = /* GraphQL */ `
     }
 `;
 
-const CANCEL_REVIEWS_FOR_DELETE = /* GraphQL */ `
+const CANCEL_REVIEWS_FOR_DELETE = `
     mutation CancelReviewsForDelete($pageId: ID!, $action: WorkflowsReviewsForDeleteAction!) {
         websiteBuilder {
             cancelWebsiteBuilderPageReviewsForDelete(pageId: $pageId, action: $action) {
@@ -52,7 +52,6 @@ const CANCEL_REVIEWS_FOR_DELETE = /* GraphQL */ `
 
 const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...WB_READER];
 
-/** Admin stores the pages workflow; REQUESTER has a review of "Page A". */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);

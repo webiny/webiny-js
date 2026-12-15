@@ -9,7 +9,6 @@ import type { WorkflowAppKind } from "~/admin/domain/WorkflowAppKind.js";
 import type { EditorWorkflow } from "~/admin/editor/domain/types.js";
 
 export interface DeleteWorkflowUseCaseParams {
-    // The app the workflow belongs to; the operation routes by it (R348).
     app: WorkflowAppKind;
     id: string;
 }
@@ -24,11 +23,6 @@ export interface IDeleteWorkflowErrors {
 
 type UseCaseError = IDeleteWorkflowErrors[keyof IDeleteWorkflowErrors];
 
-/*
- * Deletes a workflow of the app. After the delete succeeds, and when the workflow was already gone,
- * it clears the app's cached review workflow list (R350). A failure is the failed `Result`: the
- * API's error as a `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IDeleteWorkflowUseCase {
     execute(params: DeleteWorkflowUseCaseParams): Promise<Result<EditorWorkflow, UseCaseError>>;
 }

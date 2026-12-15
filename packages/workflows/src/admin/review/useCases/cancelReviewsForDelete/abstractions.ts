@@ -12,11 +12,6 @@ export interface ICancelReviewsForDeleteErrors {
 
 type UseCaseError = ICancelReviewsForDeleteErrors[keyof ICancelReviewsForDeleteErrors];
 
-/*
- * Cancels the reviews in progress of a target that is about to be trashed or deleted (R265);
- * `targetRevisionId: null` cancels every revision's review. A failure is the failed `Result`: the
- * API's error as a `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface ICancelReviewsForDeleteUseCase {
     execute(params: CancelForDeleteParams): Promise<Result<Review[], UseCaseError>>;
 }

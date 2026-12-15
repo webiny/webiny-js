@@ -14,7 +14,6 @@ export interface FakeRemoveExclusionDialogPresenter extends RemovePresenter {
     dispose: Mock<RemovePresenter["dispose"]>;
 }
 
-// A Remove dialog presenter that records every command and renders the given view model.
 export const createFakeRemoveExclusionDialogPresenter = (
     vm: RemoveExclusionDialogVm = createRemoveExclusionDialogViewModel()
 ): FakeRemoveExclusionDialogPresenter => {

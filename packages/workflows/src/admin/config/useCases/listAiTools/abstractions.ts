@@ -11,10 +11,6 @@ export interface IListAiToolsErrors {
 
 type UseCaseError = IListAiToolsErrors[keyof IListAiToolsErrors];
 
-/*
- * Lists the tools an AI step may use. Called only with the AI editor (R275). A failure is the
- * failed `Result`: the API's error as a `DomainError` with its code and data.
- */
 export interface IListAiToolsUseCase {
     execute(): Promise<Result<AiTool[], UseCaseError>>;
 }

@@ -8,7 +8,6 @@ import type { InspectRoutingParams } from "~/admin/editor/appGateway/IWorkflowEd
 import type { RoutingInspection } from "~/admin/editor/domain/types.js";
 
 export interface InspectRoutingUseCaseParams extends InspectRoutingParams {
-    // The app whose routing the editor tests; the operation routes by it (R348).
     app: WorkflowAppKind;
 }
 
@@ -20,12 +19,6 @@ export interface IInspectRoutingErrors {
 
 type UseCaseError = IInspectRoutingErrors[keyof IInspectRoutingErrors];
 
-/*
- * What routing would do with an unsaved step config; the editor composes the sentences (R301). A
- * rule the server refuses fails with `Workflows/Workflow/Validation`. A failure is the failed
- * `Result`: the API's error as a `DomainError` with its code and data, recognized with
- * `error.is(code)`.
- */
 export interface IInspectRoutingUseCase {
     execute(params: InspectRoutingUseCaseParams): Promise<Result<RoutingInspection, UseCaseError>>;
 }

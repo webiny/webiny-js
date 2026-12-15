@@ -9,7 +9,6 @@ import { createWbWorkflowValues, WB_ADMIN_ACTOR } from "./engine.js";
 import { ARTICLE_NAMESPACE } from "./cmsModel.js";
 import { REQUESTER, toActor } from "./identities.js";
 
-/** A review of a Headless CMS entry (`cms.article`), through the engine, for cross-app tests (R46). */
 export const createCmsReview = async (admin: CmsContext): Promise<ReviewData> => {
     expectOk(
         await admin.container.resolve(StoreWorkflowUseCase).execute({

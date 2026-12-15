@@ -1,19 +1,14 @@
 import type { Container } from "@webiny/di";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 
-/** Every target read, as the revision id read (batch reads too). Clear it in `beforeEach`. */
 export const targetReads: string[] = [];
 
-/** Every batch read, as the revision ids read in it. Clear it in `beforeEach`. */
 export const targetBatchReads: string[][] = [];
 
-/** Revision ids whose read throws. Clear it in `afterEach`. */
 export const throwingTargetRevisions = new Set<string>();
 
-/** Revision ids that read as missing. Clear it in `afterEach`. */
 export const missingTargetRevisions = new Set<string>();
 
-/** Revision ids that read as another entry's revision. Clear it in `afterEach`. */
 export const mismatchedTargetRevisions = new Set<string>();
 
 class ScriptedCmsEntryTargetReader implements CmsEntryTargetReader.Interface {
@@ -57,11 +52,6 @@ class ScriptedCmsEntryTargetReader implements CmsEntryTargetReader.Interface {
     }
 }
 
-/**
- * Records every target read in `targetReads` (and batch reads in `targetBatchReads`); throws for
- * `throwingTargetRevisions` (a batch read with one of them throws), returns `null` (or leaves out)
- * `missingTargetRevisions` and another entry id for `mismatchedTargetRevisions`.
- */
 export const scriptTargetReads = (container: Container) => {
     container.registerDecorator(
         CmsEntryTargetReader.createDecorator({

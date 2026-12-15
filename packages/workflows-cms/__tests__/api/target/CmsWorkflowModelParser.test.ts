@@ -4,10 +4,8 @@ import { createTestContext } from "~tests/api/__helpers/testContext.js";
 
 let parser: WorkflowModelParser.Interface;
 
-// Per test: the request reads its tenant from storage, whose test tables exist only during a test.
 beforeEach(async () => {
     const context = await createTestContext({ withWorkflow: false });
-    // The test context also registers a stand-in Website Builder parser; take the CMS one.
     parser = context.container
         .resolveAll(WorkflowModelParser)
         .find(item => item.parse("cms.article") !== null)!;

@@ -9,18 +9,11 @@ export interface ReviewContentReviewsOverlaySidebarItemProps {
     app: WorkflowAppKind;
     rowProvider: IReviewRowProvider;
     namespaces: string[];
-    // The content model the overlay lists the reviews of (Headless CMS); none for Website Builder.
     fixedContentTypeId?: string | null;
-    // The overlay's bar title.
     title: string;
     icon: React.ReactElement;
 }
 
-/*
- * The "Content Reviews" item of an app's list sidebar (a content model's entries, the pages): it
- * opens the reviews in an overlay over the list, as the trash bin does, and leaves the URL alone.
- * Every opening starts a new list; closing it returns to the list as it was.
- */
 export const ReviewContentReviewsOverlaySidebarItem = (
     props: ReviewContentReviewsOverlaySidebarItemProps
 ) => {
@@ -41,7 +34,6 @@ export const ReviewContentReviewsOverlaySidebarItem = (
         );
     }
 
-    // The `list-none` wrapper of the trash bin item: the sidebar footer is no list.
     return (
         <div className={"list-none"}>
             <Sidebar.Item

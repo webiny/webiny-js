@@ -9,10 +9,6 @@ import { NotificationRecipientService } from "~/api/features/notifications/Notif
 import { ReviewNotifierService } from "~/api/features/notifications/ReviewNotifierService/abstractions.js";
 import { ListReviewCandidateTeamsUseCase } from "~/api/features/review/ListReviewCandidateTeams/index.js";
 
-/**
- * Tells the owner of a reached step that it is theirs, or the pool that a step is waiting (R181,
- * R183). AI and automation owners are never told (D58). Catches everything (R182, R87).
- */
 class ReviewStepReachedNotificationsImpl implements ReviewNotificationHandler.Interface {
     public constructor(
         private notifier: ReviewNotifierService.Interface,
@@ -78,7 +74,6 @@ class ReviewStepReachedNotificationsImpl implements ReviewNotificationHandler.In
                 now: new Date(fact.occurredOn)
             });
             if (pool.isFail()) {
-                // The recipient service wraps every lookup error: code and name only (R196).
                 this.logger.error(
                     {
                         ...ErrorLogFields.from(pool.error),
@@ -94,8 +89,6 @@ class ReviewStepReachedNotificationsImpl implements ReviewNotificationHandler.In
                 return;
             }
 
-            // One lookup for the names of the step's candidate teams. Without names (a failed
-            // lookup, which the use case logs, or deleted teams) the text says "the team pool".
             const teamNames = new Map<string, string>();
             try {
                 const teams = await this.listCandidateTeams.execute({
@@ -113,8 +106,6 @@ class ReviewStepReachedNotificationsImpl implements ReviewNotificationHandler.In
                 );
             }
 
-            // One message per distinct text (D158 follow-up): recipients are grouped by their
-            // team set, and sets whose names read the same (unknown teams left out) share one.
             const requester = ReviewActor.from(review.createdBy).nameIn(step.title);
             const byNames = new Map<string, ReviewNotifierService.Delivery>();
             for (const group of NotificationRecipients.groupPool(recipients)) {

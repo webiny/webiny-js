@@ -32,7 +32,6 @@ import {
 import { RequestWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
 import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
-/** Admin stores the pages workflow and creates a page in the root and one in "folder-locked". */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);
@@ -41,10 +40,6 @@ const createScenario = async () => {
     return { admin, page, lockedPage };
 };
 
-/**
- * A context that counts the engine's calls and can throw on target reads and access checks; setup
- * contexts do not.
- */
 const createCountingContext = (params: UserContextParams) => {
     return createUserContext({
         ...params,
@@ -253,7 +248,6 @@ describe("WB request and get review wrappers", () => {
 
         expect(requested.error.code).toBe("Workflows/Review/Persistence");
         expect(viewed.error.code).toBe("Workflows/Review/Persistence");
-        // The request stops before the engine; the get reads the review, then the page.
         expect(engineCalls).toEqual(["GetReview"]);
     });
 

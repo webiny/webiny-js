@@ -44,7 +44,6 @@ export const WorkflowsAdminApp = () => {
             <RegisterFeature feature={ActiveReviewTrashFeature} />
             <ActiveReviewWarningConfig />
             <ReviewDashboardWidgets />
-            {/* At the root: an `AdminConfig` mounted later, inside the lazy screen, reaches the config only after a re-render. */}
             <WorkflowEditorConfig />
             <ExclusionsSettings />
             <SecurityPermissions />

@@ -11,7 +11,6 @@ class CountingRequestReview implements RequestReviewUseCase.Interface {
     }
 }
 
-/** Records every `RequestReviewUseCase` call in `engineCalls` as "RequestReview". */
 export const countRequestReviewCalls = (container: Container): void => {
     container.registerDecorator(
         RequestReviewUseCase.createDecorator({ decorator: CountingRequestReview, dependencies: [] })

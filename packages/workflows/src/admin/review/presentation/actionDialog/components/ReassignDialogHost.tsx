@@ -14,7 +14,6 @@ export interface ReassignDialogHostProps {
     onClose: () => void;
 }
 
-// One presenter, with its private picker, per mounted dialog (transient, R212).
 export const ReassignDialogHost = (props: ReassignDialogHostProps) => {
     const { request, reviewsUrl, listRefreshed, onConflict, onDone, onClose } = props;
     const { presenter } = useFeature(ReassignDialogPresenterFeature);

@@ -100,12 +100,10 @@ interface Setup {
     params: (overrides?: Partial<RequestReviewInitParams>) => RequestReviewInitParams;
 }
 
-// No workflow binds the namespace: the use case's NotFound failure.
 const noWorkflow = (): Awaited<GetBoundWorkflowUseCase.Return> => {
     return Result.fail(new ReviewWorkflowNotFoundError({ model: TARGET.namespace }));
 };
 
-// One fake per injected use case (R355).
 const createSetup = (): Setup => {
     const container = new Container();
     const toasts = { show: vi.fn() };

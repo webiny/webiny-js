@@ -13,11 +13,6 @@ import type { WorkflowUserList } from "~/admin/editor/domain/types.js";
 import { EditorDtoMapper } from "~/admin/editor/gateway/EditorDtoMapper.js";
 import { WorkflowConfigRepository as RepositoryAbstraction } from "./abstractions.js";
 
-/*
- * Maps the config gateway's DTOs to domain types. The transports, the team list and the AI models
- * have the same shape as their DTOs and pass as they are. What the gateway throws is the failed
- * `Result`, unchanged.
- */
 class WorkflowConfigRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: WorkflowConfigGateway.Interface) {}
 

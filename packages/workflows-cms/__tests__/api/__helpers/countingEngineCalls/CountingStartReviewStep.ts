@@ -11,7 +11,6 @@ class CountingStartReviewStep implements StartReviewStepUseCase.Interface {
     }
 }
 
-/** Records every `StartReviewStepUseCase` call in `engineCalls` as "StartReviewStep". */
 export const countStartReviewStepCalls = (container: Container): void => {
     container.registerDecorator(
         StartReviewStepUseCase.createDecorator({

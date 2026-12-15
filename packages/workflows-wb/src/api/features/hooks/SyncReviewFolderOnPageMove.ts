@@ -6,12 +6,6 @@ import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.
 import { WB_PAGE_FOLDER_TYPE } from "~/api/constants.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
-/**
- * Writes the page's new folder into its active reviews after a move, so the review lists filter
- * them by the folder the page is in now. Runs whether or not a pages workflow is bound: reviews
- * outlive an unbind. A failure (a failed result or a throw) is logged, not thrown: the page is
- * already moved (R81).
- */
 class SyncReviewFolderOnPageMoveImpl implements PageAfterMoveEventHandler.Interface {
     public constructor(
         private syncTargetFolder: SyncTargetFolderUseCase.Interface,

@@ -26,10 +26,6 @@ export interface IReassignReviewStepErrors {
 
 type UseCaseError = IReassignReviewStepErrors[keyof IReassignReviewStepErrors];
 
-/*
- * Gives a step to another reviewer. A failure is the failed `Result`: the API's error as a
- * `DomainError` with its code and data, recognized with `error.is(code)`.
- */
 export interface IReassignReviewStepUseCase {
     execute(params: ReassignReviewStepUseCaseParams): Promise<Result<Review, UseCaseError>>;
 }

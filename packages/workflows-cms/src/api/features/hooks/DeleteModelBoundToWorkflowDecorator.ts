@@ -6,15 +6,8 @@ import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/Li
 import { ModelBoundToWorkflowError } from "~/api/domain/errors.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/** v1 binds one workflow per model (D15); a few extra cover the accepted save race (D41). */
 const BOUND_WORKFLOWS_LIMIT = 10;
 
-/**
- * Blocks deleting a model bound to a workflow (spec 9.2, D41, D64, R64), following
- * `DeleteModelWithEntryCleanup`. Registered after the CMS's decorators, so it runs first and a
- * bound singleton model keeps its entries. A caller who cannot delete the model is left to the
- * CMS's own checks; a failed lookup blocks the delete with the workflows error.
- */
 class DeleteModelBoundToWorkflowDecoratorImpl implements DeleteModelUseCase.Interface {
     public constructor(
         private getModel: GetModelUseCase.Interface,
@@ -24,8 +17,6 @@ class DeleteModelBoundToWorkflowDecoratorImpl implements DeleteModelUseCase.Inte
     ) {}
 
     public async execute(modelId: string): DeleteModelUseCase.Return {
-        // A caller who cannot read and delete the model gets the CMS's own error from the decorated
-        // chain, never the bound workflows' ids and names (R64).
         const model = await this.getModel.execute(modelId);
         if (model.isFail()) {
             return this.decoratee.execute(modelId);

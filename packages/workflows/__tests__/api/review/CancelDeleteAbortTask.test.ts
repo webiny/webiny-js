@@ -29,7 +29,6 @@ import { CancelReviewUseCase } from "~/api/features/review/CancelReview/index.js
 import { CancelTargetReviewsUseCase } from "~/api/features/review/CancelTargetReviews/index.js";
 import { DeleteTargetReviewsUseCase } from "~/api/features/review/DeleteTargetReviews/index.js";
 
-/** An in-review automation step with the task `taskId` on the given revision of a target. */
 const runningReview = (id: string, taskId: string, targetRevisionId: string): ReviewData => {
     return {
         ...toSaveData(createRunningAutomationReview(taskId)),
@@ -174,10 +173,6 @@ describe("DeleteTargetReviewsUseCase aborts the steps' tasks (R151)", () => {
         loggedErrors.length = 0;
     });
 
-    /**
-     * article-1#0001: review-1 (task-1); article-1#0002: review-2 (task-2);
-     * article-1#0003: review-3 on a review step; article-2#0001: review-4 (task-4).
-     */
     const createTargetData = async (extraSetup?: (container: Container) => void) => {
         const { context, reviews } = await setup(extraSetup);
         expectOk(await reviews.create(runningReview("review-1", "task-1", "article-1#0001")));
@@ -231,7 +226,6 @@ describe("DeleteTargetReviewsUseCase aborts the steps' tasks (R151)", () => {
         const { context } = await setup();
         const reviews = context.container.resolve(ReviewRepository);
         expectOk(await reviews.create(runningReview("review-1", "task-1", "article-1#0001")));
-        // Every read and write is the real repository's; only the delete fails.
         context.container.registerInstance(
             ReviewRepository,
             new Proxy(reviews, {
@@ -253,7 +247,6 @@ describe("DeleteTargetReviewsUseCase aborts the steps' tasks (R151)", () => {
         expect(failed.error?.code).toBe("Workflows/Review/Persistence");
         expect(expectOk(await reviews.get("review-1")).id).toBe("review-1");
         expect(abortedTasks).toEqual([]);
-        // The review is still there, so its task is too (R256).
         expect(recordingCleanup.calls).toEqual([]);
     });
 

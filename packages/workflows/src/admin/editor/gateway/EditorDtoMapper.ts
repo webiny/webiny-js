@@ -56,10 +56,6 @@ export class EditorDtoMapper {
         };
     }
 
-    /*
-     * Maps a `WorkflowsWorkflow`. `savedOn` and `createdOn` stay the exact strings the server sent:
-     * the store call sends `savedOn` back and the server compares strings (D131).
-     */
     static workflow(dto: EditorWorkflowDto): EditorWorkflow {
         return {
             id: dto.id,
@@ -106,10 +102,6 @@ export class EditorDtoMapper {
         };
     }
 
-    /*
-     * The server sends a JSON schema as untyped JSON. An object is a schema; `null` and anything else
-     * (no schema, a malformed value) is no schema, so the editor shows no generated form for it.
-     */
     static jsonSchema(value: unknown): JsonSchema | null {
         if (EditorDtoMapper.isJsonSchema(value)) {
             return value;

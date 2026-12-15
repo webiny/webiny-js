@@ -108,7 +108,6 @@ describe("ReviewViewerPolicy: viewer flags", () => {
         };
     };
 
-    /** A user outside the step's teams. */
     const outsiderOf = (permissions: WorkflowsPermissionSet = NO_PERMISSIONS): ReviewViewer => {
         return viewerOf(otherReviewer, { teamIds: [OTHER_TEAM_ID], permissions });
     };
@@ -117,13 +116,10 @@ describe("ReviewViewerPolicy: viewer flags", () => {
         return { stepId: "legal", actor, actorTeamIds: [REVIEW_TEAM_ID], now: LATER };
     };
 
-    /** "legal" is `awaiting` in the pool. */
     const awaitingReview = (): ReviewData => toSaveData(createRequestedReview());
 
-    /** "legal" is `inReview`, held by `reviewer`. */
     const inReviewReview = (): ReviewData => toSaveData(createStartedReview());
 
-    /** "legal" is `inReview`, held by an AI actor. */
     const aiOwnedReview = (): ReviewData => {
         const review = expectOk(
             Review.request({
@@ -160,7 +156,6 @@ describe("ReviewViewerPolicy: viewer flags", () => {
         displayName: "Automation check"
     };
 
-    /** "legal" is approved; "editorial" is `pending`, not reached yet. */
     const pendingNextStepReview = (): ReviewData => {
         const review = createStartedReview();
         expectOk(review.approve({ ...legal(reviewer), comment: null }));
@@ -188,13 +183,10 @@ describe("ReviewViewerPolicy: viewer flags", () => {
         return toSaveData(review);
     };
 
-    /** The automation step failed; the review is still in progress (D8). */
     const failedReview = (): ReviewData => toSaveData(createFailedAutomationReview());
 
-    /** The automation step is `inReview`, owned by the automation actor. */
     const runningAutomationReview = (): ReviewData => toSaveData(createRunningAutomationReview());
 
-    /** The automation step failed while still `pending`: it never started a task. */
     const failedBeforeStartReview = (): ReviewData => {
         const review = createPendingAutomationReview();
         expectOk(
@@ -207,7 +199,6 @@ describe("ReviewViewerPolicy: viewer flags", () => {
         return toSaveData(review);
     };
 
-    /** The automation rejected its step: the review is rejected and final (D10). */
     const rejectedAutomationReview = (): ReviewData => {
         const review = createRunningAutomationReview();
         expectOk(
@@ -222,7 +213,6 @@ describe("ReviewViewerPolicy: viewer flags", () => {
         return toSaveData(review);
     };
 
-    /** What the transitions themselves allow for the viewer on the current step. */
     const transitionResults = (data: ReviewData, viewer: ReviewViewer) => {
         const params = {
             stepId: Review.fromData(data).actionableStepId ?? data.steps[0].id,
@@ -298,7 +288,6 @@ describe("ReviewViewerPolicy: viewer flags", () => {
                 ...NO_FLAGS,
                 canCancel: true
             });
-            // The AI owner carries the requester's id (D58); the requester still cannot decide.
             expect(flagsOf(data, viewerOf(requester))).toEqual({
                 ...NO_FLAGS,
                 canCancel: true
@@ -348,7 +337,6 @@ describe("ReviewViewerPolicy: viewer flags", () => {
             expect(flagsOf(data, viewerOf(reviewer))).toEqual(NO_FLAGS);
             expect(flagsOf(data, viewerOf(otherReviewer))).toEqual(NO_FLAGS);
             expect(flagsOf(data, outsiderOf())).toEqual(NO_FLAGS);
-            // The automation actor carries the requester's id (D58) but is not the requester.
             expect(flagsOf(data, viewerOf(automationActor))).toEqual(NO_FLAGS);
             expect(flagsOf(data, viewerOf(aiActor))).toEqual(NO_FLAGS);
         });

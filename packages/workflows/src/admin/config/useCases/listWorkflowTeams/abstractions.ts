@@ -12,10 +12,6 @@ export interface IListWorkflowTeamsErrors {
 
 type UseCaseError = IListWorkflowTeamsErrors[keyof IListWorkflowTeamsErrors];
 
-/*
- * Looks teams up by search or by ids; ids the server does not know come back in `missingIds`. A
- * failure is the failed `Result`: the API's error as a `DomainError` with its code and data.
- */
 export interface IListWorkflowTeamsUseCase {
     execute(params: ListTeamsParams): Promise<Result<WorkflowTeamList, UseCaseError>>;
 }

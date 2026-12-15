@@ -14,13 +14,6 @@ interface FormLockProps {
     children: React.ReactNode;
 }
 
-/*
- * One stable wrapper, always rendered, so toggling the lock never remounts the form. A disabled
- * fieldset stops native inputs; `inert` stops everything else (rich text editors, custom field
- * renderers). Trade-off: `inert` also blocks text selection and copy inside the form while it is
- * locked; nothing else can stop contenteditable editors from being edited, and the server stays
- * authoritative (`TargetLocked`).
- */
 const FormLock = ({ isLocked, children }: FormLockProps) => {
     const wrapper = useRef<HTMLFieldSetElement>(null);
 
@@ -50,7 +43,6 @@ export const CmsEntryReviewFormLock = ContentEntryForm.createDecorator(Original 
             fieldLock.setLocked(isLocked);
         }, [fieldLock, isLocked]);
 
-        // Leaving the editor never leaves the next form locked.
         useEffect(() => {
             return () => {
                 fieldLock.setLocked(false);

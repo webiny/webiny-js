@@ -17,13 +17,6 @@ import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDraw
 import { WRAPPING_LABEL_CLASS_NAME } from "./wrappingLabelClassName.js";
 import "../stepFormRendererNames.js";
 
-/*
- * Tools (R275, R283): one checkbox per tool of `listAiTools`, tagged `Changes content` when the tool
- * can edit the revision, with the design's hint under the list. Names stored on the step that the
- * list does not offer are kept on every change and never shown (like transports). A server error
- * on `config.tools` shows under the list through the field's validation. The rows use the stock
- * `CheckboxGroup`.
- */
 export const AiToolsRenderer = createFieldRenderer<"workflowAiTools">(({ field }) => {
     const { presenter: editorOptions } = useFeature(EditorOptionsPresenterFeature);
     const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
@@ -65,8 +58,6 @@ export const AiToolsRenderer = createFieldRenderer<"workflowAiTools">(({ field }
 
     const invalid = field.validation.isValid === false;
 
-    // No tools to offer: nothing to show, unless the server refused the stored tools, which must
-    // stay visible (a stored tool that is no longer registered).
     if (aiTools.items.length === 0) {
         if (!invalid) {
             return null;

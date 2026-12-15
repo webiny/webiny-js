@@ -1,7 +1,7 @@
 import { ERROR_FIELDS } from "./reviewFields.js";
 import { REVIEW_FIELDS } from "./reviewFields.js";
 
-export const CANCEL_REVIEW = /* GraphQL */ `
+export const CANCEL_REVIEW = `
     mutation CancelReview($reviewId: ID!) {
         workflows {
             cancelReview(reviewId: $reviewId) {

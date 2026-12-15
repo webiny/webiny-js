@@ -51,7 +51,6 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
     it("registers one page adapter port of each kind, and every wrapper once", async () => {
         const { container } = await createContextHandler().context();
 
-        // The test handler adds a fake `cms.article` loader beside the `wb.page` one.
         expect(container.resolveAll(ReviewTargetLoader)).toHaveLength(2);
         expect(container.resolveAll(ReviewTargetSync)).toHaveLength(1);
         expect(container.resolveAll(ReviewTargetReadAccess)).toHaveLength(1);
@@ -61,7 +60,6 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
                 .resolveAll(ReviewTargetFolderChain)
                 .filter((item: ReviewTargetFolderChain.Interface) => item.canHandle("wb.page"))
         ).toHaveLength(1);
-        // Only the WB editor is asserted here (R172); this sub-phase does not depend on 6.6.
         expect(
             container
                 .resolveAll(ReviewTargetEditor)
@@ -73,7 +71,6 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
                 .resolveAll(ReviewTargetLink)
                 .filter((item: ReviewTargetLink.Interface) => item.canLink("wb.page"))
         ).toHaveLength(1);
-        // One review list read filter per app (D1): Website Builder.
         expect(container.resolveAll(ReviewListReadFilterProvider)).toHaveLength(1);
         expect(
             container
@@ -94,7 +91,6 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
         for (const abstraction of WRAPPERS) {
             expect(container.resolveAll(abstraction)).toHaveLength(0);
         }
-        // The engine's own ports, and the page adapter are all gated.
         expect(
             container
                 .resolveAll(ReviewTargetLoader)
@@ -105,7 +101,6 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
         expect(container.resolveAll(ReviewTargetFolderChain)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetEditor)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetLink)).toHaveLength(0);
-        // This package's page handlers: one each, none left over without the license.
         const handlers: Abstraction<unknown>[] = [
             PageBeforePublishEventHandler,
             PageBeforeMoveEventHandler,

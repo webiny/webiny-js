@@ -5,11 +5,6 @@ import type { WorkflowHasActiveReviewsErrorData } from "~/shared/workflow/errors
 import type { WorkflowNotFoundErrorData } from "~/shared/workflow/errors.js";
 import type { WorkflowValidationErrorData } from "~/shared/workflow/errors.js";
 
-/*
- * Workflow errors, with the same codes and data as the API's workflow errors. An error the API
- * returns arrives as a `DomainError` with one of these codes: the classes describe its type, and
- * `error.is(code)` recognizes it. The admin raises an error itself as an instance of its class.
- */
 export class WorkflowNotFoundError extends BaseError<WorkflowNotFoundErrorData> {
     override readonly code = WorkflowErrorCode.NotFound;
 
@@ -18,7 +13,6 @@ export class WorkflowNotFoundError extends BaseError<WorkflowNotFoundErrorData> 
     }
 }
 
-// The stored workflow changed after the editor loaded it (D131).
 export class WorkflowConflictError extends BaseError<WorkflowConflictErrorData> {
     override readonly code = WorkflowErrorCode.Conflict;
 
@@ -54,7 +48,6 @@ export class WorkflowPersistenceError extends BaseError {
     }
 }
 
-// A workflow cannot be deleted while reviews are in progress (D81, D115).
 export class WorkflowHasActiveReviewsError extends BaseError<WorkflowHasActiveReviewsErrorData> {
     override readonly code = WorkflowErrorCode.HasActiveReviews;
 

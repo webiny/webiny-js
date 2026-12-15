@@ -36,7 +36,6 @@ class ReviewTargetRemovalGuardImpl implements ReviewTargetRemovalGuardAbstractio
             targetReviews.push(review);
             byTarget.set(review.targetId, targetReviews);
         }
-        // In the order of the targets, each target's reviews in list order.
         const reviews: ReviewData[] = [];
         for (const targetId of params.targetIds) {
             reviews.push(...(byTarget.get(targetId) ?? []));

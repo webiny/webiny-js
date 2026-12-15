@@ -1,7 +1,6 @@
 import { ReviewNotificationTaskTrigger } from "../ReviewNotificationTaskTrigger/index.js";
 import { ReviewNotificationQueue as Abstraction } from "./abstractions.js";
 
-// Registered per request (`inContainerScope`): the open batch belongs to the request.
 class ReviewNotificationQueueImpl implements Abstraction.Interface {
     private depth = 0;
     private pending: Abstraction.Item[] = [];

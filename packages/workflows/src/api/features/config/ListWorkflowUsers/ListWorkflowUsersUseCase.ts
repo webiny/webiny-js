@@ -12,7 +12,6 @@ import { WorkflowLookupError, WorkflowValidationError } from "~/api/domain/workf
 import { WorkflowEditorAccess } from "~/api/features/permissions/WorkflowEditorAccess/index.js";
 import { ListWorkflowUsersUseCase as UseCase } from "./abstractions.js";
 
-/** The team ids are the user's own list, and only while teams are on (R286). */
 const toListedUser = (user: AdminUser, teamsEnabled: boolean): WorkflowListedUser => {
     const teamIds = teamsEnabled ? [...(user.teams ?? [])] : [];
     return { id: user.id, displayName: user.displayName, teamIds };
@@ -36,16 +35,12 @@ class ListWorkflowUsersUseCaseImpl implements UseCase.Interface {
         if (ids && ids.length === 0) {
             return Result.ok({ users: [], missingIds: [] });
         }
-        // R126: counted after de-duplication, the number of ids the lookup asks for.
         if (ids && ids.length > MAX_USER_LIST_LIMIT) {
             return Result.fail(new WorkflowValidationError("Too many user ids."));
         }
 
-        // R287: read again on every request, never cached at registration.
         const teamsEnabled = this.featureFlags.get().isEnabled(TEAMS_FEATURE_FLAG);
 
-        // R286: an ids lookup ignores the team filter. An empty filter, or a filter while teams
-        // are off, matches no user, so there is nothing to look up.
         const teamIds = !ids && input.teamIds ? [...new Set(input.teamIds)] : null;
         if (teamIds && (!teamsEnabled || teamIds.length === 0)) {
             return Result.ok({ users: [], missingIds: [] });
@@ -59,7 +54,6 @@ class ListWorkflowUsersUseCaseImpl implements UseCase.Interface {
             listInput.where = { teams_in: teamIds };
         }
 
-        // A membership lookup, not an access decision: `ListUsers` needs `adminUsers.user` (D48).
         let listed: Result<AdminUser[], ListUsersUseCase.Error>;
         try {
             listed = await this.identityContext.withoutAuthorization(() => {
@@ -87,7 +81,6 @@ class ListWorkflowUsersUseCaseImpl implements UseCase.Interface {
             return Result.ok({ users, missingIds });
         }
 
-        // A missing or non-finite limit takes the default; others round down into 1..200 (R92).
         const requestedLimit =
             typeof input.limit === "number" && Number.isFinite(input.limit)
                 ? Math.floor(input.limit)

@@ -2,10 +2,6 @@ import type { ReviewData } from "~/api/domain/review/types.js";
 import type { AssignmentRecordValues } from "~/api/domain/assignment/types.js";
 import { createStartedReview, reviewer, toSaveData } from "./fixtures.js";
 
-/**
- * An active review of `model` whose first step is in review, owned by `ownerId`. Store it with
- * `ReviewRepository.save` to give that user load (R115).
- */
 export const inReviewData = (id: string, ownerId: string, model: string): ReviewData => {
     const data = toSaveData(createStartedReview({ id, targetRevisionId: `${id}#0001` }));
     return {
@@ -18,7 +14,6 @@ export const inReviewData = (id: string, ownerId: string, model: string): Review
     };
 };
 
-/** A pool outcome of "workflow-1" / "legal" at 10:00, with the given fields replaced. */
 export const assignmentRecord = (
     overrides: Partial<AssignmentRecordValues> = {}
 ): AssignmentRecordValues => {

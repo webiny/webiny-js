@@ -3,11 +3,6 @@ import type { GetWorkflowSettingsUseCase } from "~/api/features/settings/GetWork
 import type { WorkflowExclusion } from "~/api/domain/settings/types.js";
 import { WorkflowSettingsPersistenceError } from "~/api/domain/settings/errors.js";
 
-/**
- * Settings with the given exclusions, expired ones included (the caller filters). Records every
- * input and fails the next `failuresLeft` calls. Register with
- * `container.registerInstance(GetWorkflowSettingsUseCase, fake)`.
- */
 export class FakeWorkflowSettings implements GetWorkflowSettingsUseCase.Interface {
     public exclusions: WorkflowExclusion[] = [];
     public readonly inputs: GetWorkflowSettingsUseCase.Input[] = [];

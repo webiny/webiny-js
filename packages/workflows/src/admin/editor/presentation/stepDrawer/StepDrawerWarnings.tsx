@@ -6,10 +6,6 @@ export interface StepDrawerWarningsProps {
     warnings: string[];
 }
 
-/*
- * The step's own warnings at the end of the Assignment tab (design: a pale-yellow alert with the
- * outlined circle-exclamation icon): one warning alert per line. Errors stay at their fields.
- */
 export const StepDrawerWarnings = ({ warnings }: StepDrawerWarningsProps) => {
     if (warnings.length === 0) {
         return null;

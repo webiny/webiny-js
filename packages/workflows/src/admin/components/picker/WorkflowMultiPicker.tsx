@@ -19,17 +19,10 @@ export interface WorkflowMultiPickerProps {
     disabled: boolean;
     error: string | null;
     label: string;
-    // The hint under the field (admin-ui `note`, C8).
     description?: string;
     required?: boolean;
 }
 
-/*
- * The shared searchable multi picker (R282, UI-3) over admin-ui `MultiAutoComplete`. `options` are
- * the search results (shown up to 50); `selected` are the chosen items with their labels, so a chip
- * keeps its label when a search narrows the list. A chosen id nobody knows is a chip "Unknown item"
- * with a warning; an option with a warning shows it on its chip and in the list.
- */
 export const WorkflowMultiPicker = (props: WorkflowMultiPickerProps) => {
     const { values, selected, options, onSearch, onChange, placeholder, disabled, error } = props;
     const [query, setQuery] = useState("");
@@ -52,7 +45,6 @@ export const WorkflowMultiPicker = (props: WorkflowMultiPickerProps) => {
     const validation = error === null ? undefined : { isValid: false, message: error };
 
     const handleOpenChange = (open: boolean) => {
-        // The parent searched for the typed text; it starts over when the picker closes.
         if (!open && query !== "") {
             setQuery("");
             onSearch("");

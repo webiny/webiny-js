@@ -9,11 +9,9 @@ import { ReviewListRoute } from "~/admin/review/presentation/reviewList/ReviewLi
 export interface ReviewListEmptyParams {
     scope: ReviewListScope;
     state: ReviewListState;
-    // A title search or a content type narrows the list.
     hasFilters: boolean;
     hasTeams: boolean;
     showContentType: boolean;
-    // The app the list shows, e.g. "CMS"; the no-team text names it (B17). `null` for every app.
     appLabel: string | null;
 }
 
@@ -68,7 +66,6 @@ export class ReviewListStateOptions {
 
     private static readonly NO_TEAM_EMPTY_TITLE = "You’re not in a reviewing team";
 
-    // Every state, the ones empty by definition for this scope disabled with their reason (B2 design 1, B8).
     static states(scope: ReviewListScope): ReviewListStateVm[] {
         return REVIEW_LIST_STATES.map(option => {
             return {
@@ -80,10 +77,6 @@ export class ReviewListStateOptions {
         });
     }
 
-    /*
-     * Why a state is disabled for a scope (B8): the tooltip of a pair that is empty by definition
-     * (`ReviewListFilter.isEmpty()`), `null` for every pair that can list something.
-     */
     static disabledReason(scope: ReviewListScope, state: ReviewListState): string | null {
         if (!ReviewListFilter.from(scope, state).isEmpty()) {
             return null;
@@ -97,12 +90,6 @@ export class ReviewListStateOptions {
         return ReviewListStateOptions.FAILED_REASON;
     }
 
-    /*
-     * Empty-state copy of README 8, QBZ-72, QBZ-73, B2 design 1 and B17: a scope's own text at state In
-     * review or All, the failed-steps text at state Failed, the filtered text otherwise. A viewer with
-     * no teams gets the no-team text on the two team scopes; the client cannot tell which teams review
-     * content, so a member of only non-reviewing teams still sees the normal text.
-     */
     static emptyState(params: ReviewListEmptyParams): ReviewListEmptyVm {
         const { scope, state } = params;
         if (ReviewListRoute.isFiltered(params.hasFilters, state)) {
@@ -120,7 +107,6 @@ export class ReviewListStateOptions {
         return ReviewListStateOptions.SCOPE_EMPTY[scope];
     }
 
-    // Without an app label (the dashboard widgets list every app, D1) the text names no app.
     private static getNoTeamEmpty(appLabel: string | null): ReviewListEmptyVm {
         if (!appLabel) {
             return {

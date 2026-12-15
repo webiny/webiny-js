@@ -39,7 +39,6 @@ import { PAGE_MODEL_ID } from "@webiny/api-website-builder/domain/page/page.mode
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { CancelWebsiteBuilderPageReviewsForDeleteUseCase } from "~/api/features/wrappers/CancelWebsiteBuilderPageReviewsForDelete/index.js";
 
-/** Admin stores the pages workflow; REQUESTER's review is in progress on one page. */
 const createScenario = async () => {
     const admin = await createUserContext();
     await storeWbWorkflow(admin);
@@ -48,7 +47,6 @@ const createScenario = async () => {
     return { admin, page, review };
 };
 
-/** WRITER with page delete rights and `reassign` (so it may cancel others' reviews), recording events (R80). */
 const createDeleterContext = (
     permissions: SecurityPermission[] = [...WB_DELETER, WORKFLOWS_REASSIGN],
     identity: IdentityData = WRITER
@@ -175,7 +173,6 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
         const page = await createPage(admin, { title: "Locked", folderId: "folder-locked" });
         const review = await requestPageReview(admin, page);
         const idle = await createPage(admin, { title: "Idle", folderId: "folder-locked" });
-        // ACO `viewer` may read but not write or delete folder content.
         folderLevels.set("folder-locked", new Map([[WRITER.id, "viewer"]]));
         const deleter = await createDeleterContext();
 
@@ -318,7 +315,6 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
     });
 
     describe("one revision (R235)", () => {
-        /** Revision 1 and revision 2 of Page A each have a review in progress. */
         const createTwoReviewScenario = async () => {
             const { admin, page, review } = await createScenario();
             const second = expectOk(

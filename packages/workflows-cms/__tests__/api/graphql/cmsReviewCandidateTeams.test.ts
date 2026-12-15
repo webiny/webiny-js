@@ -24,7 +24,6 @@ import { CMS_WRITER } from "~tests/api/__helpers/permissions.js";
 import { captureLoggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 import { loggedErrors } from "~tests/api/__helpers/CapturingLogger.js";
 
-/** The first team exists (defined in code); the second one was deleted after the workflow was saved. */
 const LIVE_TEAM = "team-1";
 const DELETED_TEAM = "team-gone";
 
@@ -34,7 +33,6 @@ class ReviewTeamFactory implements TeamFactory.Interface {
     }
 }
 
-/** The team lookup fails with a storage error. */
 class FailingListTeamsImpl implements ListTeamsUseCase.Interface {
     public constructor(private decoratee: ListTeamsUseCase.Interface) {}
 
@@ -48,7 +46,6 @@ const FailingListTeams = ListTeamsUseCase.createDecorator({
     dependencies: []
 });
 
-/** The `id_in` of every team list, one entry per call. Clear it per test. */
 const teamLists: string[][] = [];
 
 class RecordingListTeamsImpl implements ListTeamsUseCase.Interface {
@@ -87,7 +84,7 @@ const META = "meta { cursor hasMoreItems }";
 const STEPS = "steps { id candidateTeamIds candidateTeams { id name } }";
 const REVIEW = `id title state ${STEPS}`;
 
-const GET_REVIEW = /* GraphQL */ `
+const GET_REVIEW = `
     query GetReview($id: ID!) {
         workflows {
             getReview(id: $id) {
@@ -98,7 +95,7 @@ const GET_REVIEW = /* GraphQL */ `
     }
 `;
 
-const GET_TARGET_REVIEW = /* GraphQL */ `
+const GET_TARGET_REVIEW = `
     query GetTargetReview($modelId: ID!, $revisionId: ID!) {
         cms {
             getCmsEntryTargetReview(modelId: $modelId, revisionId: $revisionId) {
@@ -109,7 +106,7 @@ const GET_TARGET_REVIEW = /* GraphQL */ `
     }
 `;
 
-const LIST_REVIEWS = /* GraphQL */ `
+const LIST_REVIEWS = `
     query ListReviews($scope: WorkflowsReviewListScope!) {
         cms {
             listCmsEntryReviews(scope: $scope) {
@@ -121,7 +118,7 @@ const LIST_REVIEWS = /* GraphQL */ `
     }
 `;
 
-const REQUEST_REVIEW = /* GraphQL */ `
+const REQUEST_REVIEW = `
     mutation RequestReview($modelId: ID!, $revisionId: ID!) {
         cms {
             requestCmsEntryReview(modelId: $modelId, revisionId: $revisionId) {
@@ -132,7 +129,7 @@ const REQUEST_REVIEW = /* GraphQL */ `
     }
 `;
 
-const TYPE_FIELDS = /* GraphQL */ `
+const TYPE_FIELDS = `
     query TypeFields($name: String!) {
         __type(name: $name) {
             fields {
@@ -163,7 +160,6 @@ const EXPECTED_STEP: StepRow = {
     candidateTeams: [{ id: LIVE_TEAM, name: "Reviewers" }]
 };
 
-/** The test workflow, whose only step lists a live and a deleted team. */
 const createTwoTeamWorkflow = (): WorkflowValues => {
     const values = createWorkflowValues();
     return {
@@ -180,14 +176,12 @@ const createTwoTeamWorkflow = (): WorkflowValues => {
     };
 };
 
-/** Runs an operation and returns `data.cms`; a GraphQL-level error fails the test. */
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();
     return { ...body.data.cms, ...body.data.workflows };
 };
 
-/** Admin stores the two-team workflow and "Ann" has a review; "Bob" has none. */
 const createScenario = async () => {
     const admin = await createUserContext({ legacyPlugins: [registerTeams] });
     expectOk(await storeWorkflow(admin, createTwoTeamWorkflow()));

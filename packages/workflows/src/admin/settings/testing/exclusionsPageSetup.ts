@@ -20,11 +20,6 @@ export interface ExclusionsPageSetup {
     listWorkflowUsers: FakeListWorkflowUsersUseCase;
 }
 
-/*
- * A page presenter over one fake per injected use case (R355): `getWorkflowSettings` resolves
- * `{ exclusions }` (the same array every time, so a test can check that the page keeps it), and
- * `listWorkflowUsers` finds nobody.
- */
 export const createExclusionsPageSetup = (
     exclusions: WorkflowExclusion[] = []
 ): ExclusionsPageSetup => {

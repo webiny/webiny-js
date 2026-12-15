@@ -4,12 +4,6 @@ import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/revie
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
-/*
- * Deletes the reviews of a deleted page revision with their assignment records (spec 9.3, R56,
- * R235). Deleting the only revision also publishes the page-delete event, which
- * `DeleteReviewsOnPageDelete` handles for every revision. A failure (a failed result or a throw)
- * is logged, not thrown: the revision is already deleted (R81).
- */
 class DeleteReviewsOnPageRevisionDeleteImpl
     implements PageRevisionAfterDeleteEventHandler.Interface
 {

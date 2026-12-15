@@ -7,7 +7,6 @@ class ReviewTargetEditorServiceImpl implements ReviewTargetEditorServiceAbstract
     public constructor(private editors: ReviewTargetEditor.Interface[]) {}
 
     public async read(params: ReviewTargetEditor.ReadParams) {
-        // Several editors may match; the last registered wins.
         const editor = this.editors.findLast(item => item.canEdit(params.model));
         if (!editor) {
             return Result.fail(new ReviewTargetEditorError("This target cannot be edited."));

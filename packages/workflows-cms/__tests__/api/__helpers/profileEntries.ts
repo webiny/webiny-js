@@ -4,7 +4,6 @@ import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
 import { expectOk, getAuthorModel } from "./entries.js";
 
-/** The values of the entry `createProfileEntry` creates by default. */
 export const PROFILE_VALUES: CmsEntryValues = {
     name: "Ann",
     bio: "Writes books.",
@@ -22,7 +21,6 @@ export const PROFILE_VALUES: CmsEntryValues = {
     contacts: [{ email: "ann@example.com" }]
 };
 
-/** The referenced entry of `PROFILE_VALUES.address.landlord`; the CMS refuses a dangling reference. */
 const ensureLandlord = async (context: CmsContext): Promise<void> => {
     const authorModel = await getAuthorModel(context);
     const existing = await context.container
@@ -40,10 +38,6 @@ const ensureLandlord = async (context: CmsContext): Promise<void> => {
     );
 };
 
-/**
- * Creates a "profile" entry as the context's identity. `options.skipValidation` creates a fixture
- * the model validators would refuse (for example an empty required `name`).
- */
 export const createProfileEntry = async (
     context: CmsContext,
     values: CmsEntryValues = PROFILE_VALUES,
@@ -58,7 +52,6 @@ export const createProfileEntry = async (
     );
 };
 
-/** Reads a "profile" revision straight from the CMS, for asserting what was written. */
 export const readProfile = async (context: CmsContext, revisionId: string): Promise<CmsEntry> => {
     const model = expectOk(await context.container.resolve(GetModelUseCase).execute("profile"));
     return expectOk(

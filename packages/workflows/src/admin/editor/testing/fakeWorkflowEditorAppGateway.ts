@@ -16,11 +16,6 @@ export interface FakeWorkflowEditorAppGateway extends WorkflowEditorAppGateway.I
     listFolders: Mock<WorkflowEditorAppGateway.Interface["listFolders"]>;
 }
 
-/*
- * One app's editor gateway as a test double. Every method resolves a success envelope: the default
- * model page, the default workflow, the default routing inspection and `true` for a folder and no folders.
- * Tests override single methods with `mockResolvedValue` or `mockRejectedValue`.
- */
 export const createFakeEditorAppGateway = (app: WorkflowAppKind): FakeWorkflowEditorAppGateway => {
     const page = createWorkflowModelPageDto();
     const workflow = createEditorWorkflowDto();

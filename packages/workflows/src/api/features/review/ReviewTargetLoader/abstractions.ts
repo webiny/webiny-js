@@ -13,16 +13,10 @@ export interface ReviewTarget {
 }
 
 export interface IReviewTargetLoader {
-    /** Whether this loader handles the namespace id, e.g. "cms.article" or "wb.page". */
     canLoad(model: string): boolean;
-    /** The target revision's title and typed context; `null` when the revision does not exist. */
     load(params: ReviewTargetLoadParams): Promise<ReviewTarget | null>;
 }
 
-/**
- * Loads the content under review (spec 9.3). One implementation per namespace, registered by the
- * app target adapters (`cms.*`, `wb.page`); the last registered match wins (A10).
- */
 export const ReviewTargetLoader = createAbstraction<IReviewTargetLoader>("ReviewTargetLoader");
 
 export namespace ReviewTargetLoader {

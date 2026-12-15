@@ -8,7 +8,6 @@ import { countGetUniqueFieldValuesReads } from "./countingCmsEntryReads/Counting
 export type { CmsEntryReads } from "./countingCmsEntryReads/cmsEntryReads.js";
 export { cmsEntryReads, resetCmsEntryReads } from "./countingCmsEntryReads/cmsEntryReads.js";
 
-/** Registers decorators that count the CMS entry reads into `cmsEntryReads`. */
 export const countCmsEntryReads = (container: Container): void => {
     countListLatestEntriesReads(container);
     countGetEntriesByIdsReads(container);

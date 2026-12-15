@@ -15,10 +15,6 @@ import type { ReviewListRowVm } from "../abstractions.js";
 
 type RowActionKind = ReviewListRowVm["actions"][number]["kind"];
 
-/*
- * The menu order of the design: Start, Take over, Restart, Open content, Open in new window, View
- * details, then Reassign and Cancel review. The three leading actions come before the fixed items.
- */
 const LEADING_ORDER: Partial<Record<RowActionKind, number>> = {
     start: 0,
     takeOver: 1,
@@ -43,10 +39,6 @@ export interface ReviewListRowActionsProps {
     presenter: ReviewListPresenter.Interface;
 }
 
-/*
- * Every row action sits in the one row menu. A row without a binding (no content URL) has none
- * (R206).
- */
 export const ReviewListRowActions = ({ row, presenter }: ReviewListRowActionsProps) => {
     if (row.contentUrl === null) {
         return null;

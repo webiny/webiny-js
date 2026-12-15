@@ -59,7 +59,6 @@ const setup = async () => {
     };
 };
 
-/** "Editorial review" is the current step, `inReview`, owned by Olga (the cancel keeps owners). */
 const createReviewOnEditorial = (): ReviewData => {
     const review = createNotificationReview();
     review.steps[0].state = "approved";

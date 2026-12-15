@@ -14,7 +14,6 @@ class ListWebsiteBuilderPageReviewsUseCaseImpl implements UseCase.Interface {
     ) {}
 
     public async execute(input: UseCase.Input): UseCase.Return {
-        // A failed team or permission load is a persistence error, never a rejection (R87).
         let viewer: Awaited<CurrentReviewViewer.Return>;
         try {
             viewer = await this.viewer.get();
@@ -26,8 +25,6 @@ class ListWebsiteBuilderPageReviewsUseCaseImpl implements UseCase.Interface {
         }
         const reviewViewer = viewer.value;
 
-        // Read access as the page list applies it, once per call, as query filters (Q77), so no
-        // title of a page the viewer cannot read is listed (D76).
         const readFilter = await this.readFilter.build();
         if (readFilter.isFail()) {
             return Result.fail(readFilter.error);
@@ -41,7 +38,6 @@ class ListWebsiteBuilderPageReviewsUseCaseImpl implements UseCase.Interface {
             scope: input.scope,
             viewerUserId: reviewViewer.actor.id,
             viewerTeamIds: reviewViewer.teamIds,
-            // `all` is open to everyone; without `reassign` it lists only their reviews (B7).
             viewerCanReassign: ReviewViewerPolicy.for(reviewViewer).canReassign(),
             readFilter: readable,
             where: input.where,
@@ -53,7 +49,6 @@ class ListWebsiteBuilderPageReviewsUseCaseImpl implements UseCase.Interface {
             return Result.fail(listed.error);
         }
 
-        // Every row passed the read filter, so the flags apply as they are (A43).
         return Result.ok({
             items: listed.value.items.map(review => {
                 return {

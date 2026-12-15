@@ -100,7 +100,6 @@ vi.mock("~/admin/editor/WorkflowEditorConfig.js", async () => {
     };
 });
 
-// The real component needs `useWorkflowsPermission` and `useRouter`; `ExclusionsSettings.test.tsx` covers it.
 vi.mock("~/admin/settings/mounting/ExclusionsSettings.js", async () => {
     const react = await import("react");
     return {

@@ -19,16 +19,7 @@ const isBoolean = (data: boolean | null | undefined): data is boolean => {
     return typeof data === "boolean";
 };
 
-/*
- * Registration order (R349): this singleton collects the app gateways when it is first built, so
- * nothing may resolve it, the editor repository or an editor use case while the plugins render.
- * Route elements and editor components resolve it after every app has registered its gateway.
- *
- * Each method sends the app gateway exactly the parameters it took before the routing existed,
- * built field by field without `app` (R347), and unwraps the envelope once for every app (R346).
- * Whatever fails (an error envelope, a missing answer, the app gateway's own failure or an app
- * nobody registered) is thrown as a `GatewayError`.
- */
+// Registration order is load-bearing: resolve this only after every app has registered its gateway.
 class WorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private appGateways: WorkflowEditorAppGateway.Interface[]) {}
 
@@ -81,7 +72,6 @@ class WorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async folderExists(params: FolderExistsUseCase.Params): Promise<boolean> {
-        // `false` is a valid answer, so only a missing answer (`null`, `undefined`) is an error.
         const { data } = await ApiEnvelope.data(() => {
             return this.forApp(params.app).folderExists({ id: params.id, type: params.type });
         }, isBoolean);
@@ -95,7 +85,6 @@ class WorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
         return data;
     }
 
-    // The first registered app gateway of the app wins (A114).
     private forApp(app: WorkflowAppKind): WorkflowEditorAppGateway.Interface {
         const appGateway = this.appGateways.find(item => item.app === app);
         if (!appGateway) {

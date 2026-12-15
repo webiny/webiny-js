@@ -10,11 +10,6 @@ import { CmsForcePublishTargetsPresenterFeature } from "./targetsFeature.js";
 const ALL = "all";
 const PICK = "pick";
 
-/*
- * The targets editor of the CMS row: `All models` or a multi picker of models. The presenter holds
- * the choice, so `Specific models` with nothing picked yet stays chosen; the dialog asks for a target
- * on save.
- */
 export const CmsForcePublishTargets = createReactiveComponent(function CmsForcePublishTargets(
     props: ForcePublishApp.RendererProps
 ) {
@@ -26,7 +21,6 @@ export const CmsForcePublishTargets = createReactiveComponent(function CmsForceP
         return () => {
             presenter.dispose();
         };
-        // The value is read once, on mount; the presenter owns the choice after that.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [presenter]);
 

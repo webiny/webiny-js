@@ -5,13 +5,6 @@ export interface SentTransportMessage {
     message: NotificationTransport.Message;
 }
 
-/**
- * A custom transport that records what it is asked to send. `order` is an optional shared list a
- * test passes to several transports to see the order they were called in. With `mode: "throw"` it
- * throws (a broken third-party transport). Register with
- * `container.registerInstance(NotificationTransport, transport)`; use an id other than
- * `"e-mail"`, which the built-in transport owns.
- */
 export class RecordingNotificationTransport implements NotificationTransport.Interface {
     public readonly title: string;
     public readonly sent: SentTransportMessage[] = [];

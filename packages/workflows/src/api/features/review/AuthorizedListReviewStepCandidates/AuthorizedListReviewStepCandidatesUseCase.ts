@@ -35,8 +35,6 @@ class AuthorizedListReviewStepCandidatesUseCaseImpl implements UseCase.Interface
         if (candidates.isFail()) {
             return Result.fail(candidates.error);
         }
-        // This path requires `reassign`, so the call never clears a reason; kept so both candidate
-        // lists share one redaction rule (R120).
         return Result.ok(StepCandidates.redact(candidates.value, viewer.permissions));
     }
 }

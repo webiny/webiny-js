@@ -11,7 +11,6 @@ class FailingGetWorkflow implements GetWorkflowUseCase.Interface {
     }
 }
 
-/** Every workflow lookup fails (`legacyPlugins`). */
 export const failGetWorkflow = (container: Container) => {
     container.registerDecorator(
         GetWorkflowUseCase.createDecorator({ decorator: FailingGetWorkflow, dependencies: [] })

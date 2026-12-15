@@ -10,31 +10,17 @@ export interface FakeUser {
     id: string;
     displayName: string;
     teams: string[];
-    /** The tenant the user belongs to; `ROOT_TENANT_ID` when omitted. */
     tenant?: string;
 }
 
-/** The tenant of a `FakeUser` without one, and the tenant looked in before `watch` gets a tenant context. */
 const ROOT_TENANT_ID = "root";
 
 export interface ListUsersCall {
     input: ListUsersInput;
-    /** Whether authorization was on during the call; `null` before `watch`. */
     authorizationEnabled: boolean | null;
-    /**
-     * The current tenant during the call; left out until `watch` gets a tenant context (the call
-     * then looks in `ROOT_TENANT_ID`).
-     */
     tenant?: string;
 }
 
-/**
- * Admin users from a fixed list, filtered by the current tenant, `id_in` and `teams_in` like
- * api-core does (a tenant context passed to `watch` names the tenant, `ROOT_TENANT_ID` without one). Records
- * every call, fails the next `failuresLeft` calls with a storage error and throws `throwMessage` on
- * the next `throwsLeft` calls. Register with
- * `container.registerInstance(ListUsersUseCase, fake)` and call `watch` once the context exists.
- */
 export class FakeListUsers implements ListUsersUseCase.Interface {
     public readonly calls: ListUsersCall[] = [];
     public failuresLeft = 0;

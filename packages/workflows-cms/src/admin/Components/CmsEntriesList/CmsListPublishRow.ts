@@ -3,7 +3,6 @@ import type { ListPublishRow } from "@webiny/workflows/admin/review/presentation
 import type { ICmsEntryMetaWithReview } from "~/admin/types.js";
 
 export class CmsListPublishRow {
-    // What the shared publish gates need to know about an entry list row. Pure.
     static fromEntry(entry: CmsContentEntry): ListPublishRow {
         const meta: ICmsEntryMetaWithReview = entry.meta;
 

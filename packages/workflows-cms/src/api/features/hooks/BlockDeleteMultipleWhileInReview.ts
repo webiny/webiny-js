@@ -3,13 +3,6 @@ import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstract
 import { ReviewTargetRemovalGuard } from "@webiny/workflows/api/features/review/ReviewTargetRemovalGuard/index.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
-/**
- * `deleteMultiple` (permanent, up to 50 entries) is refused while any entry it would delete has an
- * in-progress review (D134, R73). Only the entries the caller may access are considered, with the
- * same check `DeleteMultipleEntriesUseCase` applies, so the error never names a review of content
- * the caller cannot see. Bound models only; the binding is looked up once, the reviews of all
- * accessible entries with one engine call (Q79).
- */
 class BlockDeleteMultipleWhileInReviewImpl
     implements EntryBeforeDeleteMultipleEventHandler.Interface
 {

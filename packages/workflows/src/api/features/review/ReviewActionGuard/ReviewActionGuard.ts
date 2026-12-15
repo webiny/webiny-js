@@ -14,7 +14,6 @@ class ReviewActionGuardImpl implements Abstraction.Interface {
     ) {}
 
     public async authorize(params: Abstraction.Params): Abstraction.Return {
-        // A failed team or permission load is a persistence error, never a rejection (R87).
         let viewer: Awaited<CurrentReviewViewer.Return>;
         try {
             viewer = await this.viewer.get();
@@ -34,7 +33,6 @@ class ReviewActionGuardImpl implements Abstraction.Interface {
             return Result.fail(new ReviewNotFoundError({ id: params.reviewId }));
         }
 
-        // A failed read or access check is a persistence error (R87).
         let canRead: boolean;
         try {
             canRead = await readAccess.canCurrentIdentityRead({

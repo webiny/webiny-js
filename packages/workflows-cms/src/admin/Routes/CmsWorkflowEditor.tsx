@@ -5,11 +5,6 @@ import { WorkflowEditorRoute } from "@webiny/workflows/admin/editor/mounting/com
 import { CmsWorkflowEditorMountingFeature } from "~/admin/features/editorMounting/feature.js";
 import { Routes } from "~/admin/routes.js";
 
-/*
- * Mounts the shared workflow editor route and menu item with the CMS adapter. Without the workflows
- * `editor` permission the menu item renders nothing and the route shows the no-access view (D162,
- * R331).
- */
 export const CmsWorkflowEditor = () => {
     const { app } = useFeature(CmsWorkflowEditorMountingFeature);
 

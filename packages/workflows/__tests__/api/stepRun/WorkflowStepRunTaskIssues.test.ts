@@ -64,13 +64,11 @@ const setup = async () => {
             expectOk(await repository.create(data));
             recordedEvents.length = 0;
         },
-        /** Cancels the stored review, as a requester would while the runner works. */
         cancel: async (): Promise<void> => {
             const review = Review.fromData(expectOk(await repository.get("review-1")));
             expectOk(review.cancel({ actor: requester, now: LATER }));
             expectOk(await saver.save(review));
         },
-        /** Restarts the step under another task, as the restart use case would. */
         moveToAnotherTask: async (): Promise<void> => {
             const data = expectOk(await repository.get("review-1"));
             data.steps[0].taskId = "task-new";

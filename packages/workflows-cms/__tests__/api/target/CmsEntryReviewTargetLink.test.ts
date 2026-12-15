@@ -4,7 +4,6 @@ import { createTestContext } from "~tests/api/__helpers/testContext.js";
 
 let links: ReviewTargetLink.Interface[] = [];
 
-// Per test: the request reads its tenant from storage, whose test tables exist only during a test.
 beforeEach(async () => {
     const context = await createTestContext({ withWorkflow: false });
     links = context.container.resolveAll(ReviewTargetLink);

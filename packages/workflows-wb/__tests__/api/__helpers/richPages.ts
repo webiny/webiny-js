@@ -3,11 +3,6 @@ import type { WbPage } from "@webiny/api-website-builder/domain/page/abstraction
 import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/CreatePage/index.js";
 import { expectOk } from "./pages.js";
 
-/**
- * The `properties` of the page `createRichPage` creates: every key the editor must keep when it
- * writes `title` and the SEO scalars (`path` and `language` stay, `social`, `image`, `tags`,
- * `snippet` and `seo.metaTags` are read-only). `path` is made unique per page.
- */
 export const RICH_PROPERTIES = {
     title: "Home",
     language: "en",
@@ -32,7 +27,6 @@ export const RICH_PROPERTIES = {
 
 let pathCounter = 0;
 
-/** Creates a draft page with a full `properties` blob, three elements and bindings, as the context's identity. */
 export const createRichPage = async (
     context: CmsContext,
     overrides: Record<string, unknown> = {}

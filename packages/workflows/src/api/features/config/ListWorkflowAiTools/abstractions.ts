@@ -18,10 +18,6 @@ export interface IListWorkflowAiToolsUseCase {
     execute(): Promise<Result<WorkflowAiToolInfo[], UseCaseError>>;
 }
 
-/**
- * The AI tools a workflow author can allowlist on an AI step (spec 9.3, R167): needs
- * `workflows.editor`. Sorted by title. The shared `listAiTools` GraphQL operation calls this.
- */
 export const ListWorkflowAiToolsUseCase = createAbstraction<IListWorkflowAiToolsUseCase>(
     "ListWorkflowAiToolsUseCase"
 );

@@ -21,10 +21,6 @@ const noop = () => {
     return;
 };
 
-/*
- * The review widget card with sample rows, for the dashboard "Add widget" drawer. The real widget
- * loads reviews, which the drawer must not do for a picture.
- */
 export const ReviewWidgetPreview = ({
     title,
     icon,

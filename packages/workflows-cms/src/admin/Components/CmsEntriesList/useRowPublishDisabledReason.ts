@@ -8,11 +8,6 @@ import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 import { CmsListPublishRow } from "~/admin/Components/CmsEntriesList/CmsListPublishRow.js";
 
-/*
- * Why the list row's revision may not be published now (`ListPublishGate.forRow`), loading
- * whether the row's model is bound to a workflow; `null` when publishing is allowed or the model
- * is not reviewable. Read it inside a reactive component.
- */
 export const useRowPublishDisabledReason = (): string | null => {
     const { entry } = useEntry();
     const { model } = useModel();

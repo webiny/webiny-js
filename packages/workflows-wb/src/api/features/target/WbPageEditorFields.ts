@@ -1,26 +1,20 @@
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import type { ReviewTargetEditorField } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
 
-// The parts of a page the editor reads.
 export type WbPageEditorSource = Pick<
     WbPage,
     "properties" | "location" | "status" | "metadata" | "bindings" | "elements" | "extensions"
 >;
 
-// A field the AI may write.
 interface WbPageWritableField {
-    /** The key `update` takes. */
     path: string;
-    /** The key inside `properties.seo`; empty for the page title. */
     key: string;
     label: string;
     type: string;
 }
 
-// What the model reads for the element tree instead of the tree itself.
 interface WbElementsSummary {
     count: number;
-    /** Component name to the number of elements that use it. */
     components: Record<string, number>;
 }
 
@@ -32,7 +26,6 @@ export class WbPageEditorFields {
         type: "text"
     };
 
-    // The SEO scalars of the page editor's SEO group. `metaTags` and the rest are read-only.
     private static readonly SEO_FIELDS: WbPageWritableField[] = [
         { path: "properties.seo.title", key: "title", label: "SEO title", type: "text" },
         {
@@ -56,10 +49,6 @@ export class WbPageEditorFields {
         }
     ];
 
-    // The pathname rule of the admin SEO group (`PATHNAME_REGEX` in
-    // `packages/app-website-builder/src/presentation/pages/PageEditor/PageSettings/groups/SeoSettingsGroup.ts`),
-    // copied here, not imported (the API must not depend on admin code). An empty string passes the
-    // admin form (it is optional) but is rejected here: the model must send `null` to clear the key.
     private static readonly PATHNAME_REGEX = new RegExp(
         `^\\/(?:[a-zA-Z0-9._~:@!$&'()*+,;=%/-])*(?:\\?[a-zA-Z0-9._~:@!$&'()*+,;=?/%#[\\]-]*)?(?:#[a-zA-Z0-9._~:@!$&'()*+,;=?/%#[\\]-]*)?$`
     );
@@ -70,13 +59,6 @@ export class WbPageEditorFields {
         return new WbPageEditorFields(page);
     }
 
-    // The page as the target editor shows it: the title, every other `properties` key as one
-    // read-only row with its whole value, the five writable SEO scalars, the rest of the SEO group
-    // as read-only rows, the read-only page parts (`location`, `status`, `metadata`, `bindings`,
-    // `extensions`) and a read-only summary of the element tree. `properties.path` and
-    // `properties.language` are never writable. A `properties` key that contains a dot is skipped:
-    // its row path could shadow an allowlisted path. Throws when `properties` is missing (the
-    // editor turns that into a failed Result).
     list(): ReviewTargetEditorField[] {
         const page = this.page;
         const properties: Record<string, unknown> = page.properties;
@@ -121,11 +103,6 @@ export class WbPageEditorFields {
         return rows;
     }
 
-    // Whether `value` is acceptable for the writable page path. The page model stores `properties`
-    // as JSON and nothing type-checks it, so the editor does before writing. The title is required
-    // and never cleared; the SEO text fields accept `null` (the key is removed); the canonical URL
-    // must also be a pathname (`/path`, the admin rule); the SEO flags are booleans. Any other
-    // path is not writable.
     static isValue(path: string, value: unknown): boolean {
         switch (path) {
             case "properties.title":
@@ -143,7 +120,6 @@ export class WbPageEditorFields {
         }
     }
 
-    // What the model should send for a writable page path, for the error text.
     static describe(path: string): string {
         switch (path) {
             case "properties.title":
@@ -158,13 +134,6 @@ export class WbPageEditorFields {
         }
     }
 
-    // The FULL `properties` object for the page update. The update replaces `properties` as a
-    // whole (the CMS update merges top-level keys only), so every key of the current blob is
-    // carried over (`path`, `language`, `social`, `seo.metaTags` and the rest) and only the written
-    // allowlisted keys change. `seo` is a copy when any SEO key is written, a missing or non-object
-    // `seo` is created, and an SEO key written as `null` is removed. The paths are already checked
-    // against the allowlist (`list`, `isValue`), so a path is the title or one of the SEO fields.
-    // The current values are never mutated.
     static toProperties(
         current: Record<string, unknown>,
         updates: Record<string, unknown>
@@ -195,8 +164,6 @@ export class WbPageEditorFields {
         return merged;
     }
 
-    // The admin rule lets `//host` through (its path class includes `/`), and a protocol-relative
-    // URL is an external URL, so it is rejected on top of the copied rule.
     private static isPathname(value: unknown): boolean {
         return (
             typeof value === "string" &&

@@ -85,7 +85,6 @@ describe("WorkflowFlow", () => {
         const { unmount } = renderFlow(createProps(), createFakeSortable());
         const column = document.querySelector('[data-role="flow-column"]');
         expect(column).not.toBeNull();
-        // The steps span the card's content area: no narrow column.
         expect(column!.className).not.toContain("max-w-");
         expect(column!.contains(screen.getAllByTestId(/^step-card-/)[0])).toBe(true);
         expect(column!.contains(screen.getByRole("button", { name: "Add new step" }))).toBe(true);
@@ -144,7 +143,6 @@ describe("WorkflowFlow", () => {
         renderFlow(createProps(), createFakeSortable());
 
         const heading = screen.getByRole("heading", { name: "Workflow steps" });
-        // Muted body text, not a bold heading element.
         expect(heading.tagName).toBe("DIV");
         expect(heading.className).toContain("text-neutral-strong");
         const first = screen.getAllByTestId(/^step-card-/)[0];
@@ -209,7 +207,6 @@ describe("WorkflowFlow", () => {
         renderFlow(props, createFakeSortable());
 
         const card = screen.getByTestId("step-card-s2");
-        // The Edit step button sits in the item's body: open the item first.
         fireEvent.click(within(card).getByText("Legal sign-off"));
         fireEvent.click(within(card).getByRole("button", { name: "Edit step" }));
         fireEvent.click(within(card).getByRole("button", { name: /^Move .+ down$/ }));

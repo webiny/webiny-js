@@ -21,7 +21,6 @@ import type { ModelWorkflowFilter } from "~/admin/editor/presentation/modelPanel
 import type { ModelRowVm } from "~/admin/editor/presentation/modelPanel/abstractions.js";
 import { ModelPanelPresenterFeature } from "~/admin/editor/presentation/modelPanel/feature.js";
 
-// The list, its search and its paging come from the panel presenter; the row actions open dialogs and touch the draft, so the editor runs them.
 export interface ModelPanelProps {
     renderIcon(modelId: string): React.ReactNode;
     onSelect(modelId: string): void;
@@ -127,8 +126,6 @@ const ModelRow = ({ row, icon, onSelect, onCreateWorkflow, onDeleteWorkflow }: M
     );
 };
 
-// The model panel: label, optional search, rows with icon, name, sub line and indicators, Load more.
-// The rows run edge to edge so their dividers span the panel; everything else keeps the rows' side padding.
 export const ModelPanel = createReactiveComponent(function ModelPanel(props: ModelPanelProps) {
     const { presenter } = useFeature(ModelPanelPresenterFeature);
     const panel = presenter.vm;

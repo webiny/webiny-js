@@ -30,7 +30,6 @@ const SAVE_BANNERS: Record<SaveBannerKind, SaveBannerVm> = {
     }
 };
 
-// The save banner of a kind with the design's copy; `overrides` changes single fields.
 export const createSaveBannerVm = (
     kind: SaveBannerKind,
     overrides: Partial<SaveBannerVm> = {}

@@ -21,7 +21,6 @@ class GetWebsiteBuilderPageTargetReviewUseCaseImpl implements UseCase.Interface 
     ) {}
 
     public async execute(input: UseCase.Input): UseCase.Return {
-        // A failed team or permission load is a persistence error, never a rejection (R87).
         let viewer: Awaited<CurrentReviewViewer.Return>;
         try {
             viewer = await this.viewer.get();
@@ -32,8 +31,6 @@ class GetWebsiteBuilderPageTargetReviewUseCaseImpl implements UseCase.Interface 
             return Result.fail(viewer.error);
         }
 
-        // A missing or hidden page is unreadable, so the answer reveals nothing about which pages
-        // exist; a failed read or access check is a persistence error (R87).
         let canRead: boolean;
         try {
             const target = await this.targets.read({

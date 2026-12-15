@@ -16,16 +16,11 @@ const formatBody = (name: string): string => {
     return `${name} can be assigned automatically again. Nothing changes for work they already hold.`;
 };
 
-/*
- * The Remove exclusion dialog (R318, R325, R326, R327): sends the page's last-loaded list without
- * the entry and hands the server's record back; on failure the row stays and the alert shows.
- */
 class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
     private source: ExclusionsSource | null = null;
     private userId: string | null = null;
     private alert: string | null = null;
     private removing = false;
-    // Every init and dispose starts a new run; a remove of an older run touches nothing.
     private runToken = 0;
 
     constructor(
@@ -64,9 +59,7 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
         if (source === null || userId === null || this.removing) {
             return;
         }
-        // The next confirm clears the alert (R325).
         this.alert = null;
-        // The whole list from the last load without this entry (R318, D106).
         const list = source.getExclusions();
         const exclusions = ExclusionList.remove(list, userId);
         const token = this.runToken;
@@ -90,7 +83,6 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
     }
 
     cancel(): void {
-        // Cancel, Close and Escape do nothing while removing (R325, R326).
         if (this.removing) {
             return;
         }
@@ -123,7 +115,6 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
     }
 
     private applyFailure(error: UpdateWorkflowSettingsUseCase.Error): void {
-        // The dialog stays open and the row stays in the list (QBZ-74).
         this.removing = false;
         this.alert = SettingsSaveError.message(error);
     }

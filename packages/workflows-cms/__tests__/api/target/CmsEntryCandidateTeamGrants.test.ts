@@ -28,7 +28,6 @@ const STEP_TEAM = "team-step";
 const LEGAL_TEAM = "team-legal";
 const OTHER_TEAM = "team-other";
 
-/** Code-defined teams: their id is their slug. */
 class TestTeamFactory implements TeamFactory.Interface {
     public async execute(): TeamFactory.Return {
         return [STEP_TEAM, LEGAL_TEAM, OTHER_TEAM].map(slug => {
@@ -37,7 +36,6 @@ class TestTeamFactory implements TeamFactory.Interface {
     }
 }
 
-/** The `id_in` of every team list, one entry per call. Clear it per test. */
 const teamLists: string[][] = [];
 
 class RecordingListTeamsImpl implements ListTeamsUseCase.Interface {
@@ -56,10 +54,6 @@ const RecordingListTeams = ListTeamsUseCase.createDecorator({
     dependencies: []
 });
 
-/**
- * Members of the step team, all CMS readers. Even members are also in the legal team, which has
- * a `viewer` grant on the folder; odd members are in another team without a grant.
- */
 const createMembers = (count: number): TestUser[] => {
     return Array.from({ length: count }, (_, index) => {
         const extraTeam = index % 2 === 0 ? LEGAL_TEAM : OTHER_TEAM;
@@ -92,7 +86,6 @@ const createAdminContext = async (members: TestUser[]) => {
 const listReadableMembers = async (memberCount: number): Promise<string[]> => {
     const context = await createAdminContext(createMembers(memberCount));
     const entry = await createAuthorEntry(context, { name: "Ann", folderId: "folder-1" });
-    // The folder grants only the legal team; no user has a permission of their own.
     folderTeamLevels.set("folder-1", new Map([[LEGAL_TEAM, "viewer"]]));
     teamLists.length = 0;
     folderRecordReads.count = 0;
@@ -124,7 +117,6 @@ describe("CMS candidate read checks with teams on (Q79)", () => {
     it("lets a candidate read the folder through a team grant and denies one without it", async () => {
         const readable = await listReadableMembers(4);
 
-        // Members 0 and 2 are in the legal team; members 1 and 3 only in teams without a grant.
         expect(readable).toEqual(["member-0", "member-2"]);
     });
 
@@ -162,10 +154,6 @@ interface TeamCheckParams {
     withoutFlp?: boolean;
 }
 
-/**
- * Members of the step team with no permissions of their own, unless `ownPermissions` gives them
- * some. A member is readable through the team's own grant (`permissionsByTeam`) or not at all.
- */
 const filterReadableThroughTeam = async (params: TeamCheckParams): Promise<string[]> => {
     const registerFakes = (container: Container) => {
         if (!params.withoutFlp) {
@@ -270,7 +258,6 @@ describe("CMS candidate team-level read check (P14)", () => {
     });
 
     it("falls back to each member when the team's role is own-only, keeping the author", async () => {
-        // The entry is created by the request identity, who is also a member.
         const readable = await filterReadableThroughTeam({
             members: teamMembers([ADMIN.id, "m-1", "m-2"]),
             teamPermissions: CMS_OWN_WRITER,

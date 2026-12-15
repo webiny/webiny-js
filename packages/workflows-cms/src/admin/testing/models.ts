@@ -14,7 +14,6 @@ export const SINGLETON_MODEL = {
     tags: [CMS_MODEL_SINGLETON_TAG]
 } as unknown as CmsModel;
 
-// A singleton that opted in to publishing and revisions.
 export const PUBLISHING_SINGLETON_MODEL = {
     modelId: "banner",
     name: "Banner",

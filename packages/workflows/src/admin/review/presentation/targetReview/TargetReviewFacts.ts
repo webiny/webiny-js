@@ -13,11 +13,6 @@ export interface DisplayStep {
 }
 
 export class TargetReviewFacts {
-    /*
-     * The review's kind for the editor rules, tags and app glue (they switch on `status` and
-     * `reviewKind`, never on label text). Everything that is not an active review is "none";
-     * a cancelled review is "none" (D75). Pure.
-     */
     static kind(status: TargetReviewStatus, review: Review | null): TargetReviewKind {
         if (status !== "active" || review === null) {
             return "none";
@@ -37,17 +32,12 @@ export class TargetReviewFacts {
         return "none";
     }
 
-    // "n of N steps approved" (README 6).
     static progress(review: Review): TargetReviewProgressVm {
         const approved = review.steps.filter(step => step.state === StepState.Approved).length;
 
         return { approved, total: review.steps.length };
     }
 
-    /*
-     * The step the bar describes: the current step; for a finished review the rejecting step or the
-     * last step (QBZ-52, QBZ-70).
-     */
     static displayStep(review: Review): DisplayStep | null {
         const steps = review.steps;
         if (steps.length === 0) {

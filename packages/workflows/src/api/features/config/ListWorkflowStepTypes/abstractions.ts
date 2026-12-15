@@ -20,11 +20,6 @@ export interface IListWorkflowStepTypesUseCase {
     execute(): Promise<Result<WorkflowStepTypeInfo[], UseCaseError>>;
 }
 
-/**
- * The step types the workflow editor offers, with availability (D130, D133 point 2, R98, R138):
- * needs `workflows.editor`. Built from the step type registry; while no `ai` type is registered
- * the `ai` row stays, available with the `aiPowerups` flag (R132).
- */
 export const ListWorkflowStepTypesUseCase = createAbstraction<IListWorkflowStepTypesUseCase>(
     "ListWorkflowStepTypesUseCase"
 );

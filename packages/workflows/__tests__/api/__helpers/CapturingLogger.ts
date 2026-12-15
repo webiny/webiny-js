@@ -6,10 +6,8 @@ export interface LoggedError {
     fields: Record<string, unknown>;
 }
 
-/** Errors logged through `Logger` while `captureLoggedErrors` is registered. Clear it per test. */
 export const loggedErrors: LoggedError[] = [];
 
-/** Info messages logged while `captureLoggedErrors` is registered. Clear it per test. */
 export const loggedInfos: string[] = [];
 
 export const resetLoggedMessages = (): void => {
@@ -48,7 +46,6 @@ class CapturingLogger implements Logger.Interface {
     }
 }
 
-/** Captures logged errors into `loggedErrors` instead of printing them. Call it in `setup`. */
 export const captureLoggedErrors = (container: Container) => {
     container.registerDecorator(
         Logger.createDecorator({ decorator: CapturingLogger, dependencies: [] })

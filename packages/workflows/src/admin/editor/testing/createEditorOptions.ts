@@ -6,9 +6,6 @@ import { createAiTool } from "~/admin/editor/testing/editorFixtures.js";
 import { createAutomationDefinition } from "~/admin/editor/testing/editorFixtures.js";
 import { createNotificationTransport } from "~/admin/editor/testing/editorFixtures.js";
 
-// The lists the editor presenter holds once everything loaded (each `ready`): the three step types
-// (the AI editor exists), the Send webhook and Post to Slack automations, one transport, two models,
-// two tools of which one changes content.
 export const createEditorOptions = (
     overrides: Partial<IEditorOptionsViewModel> = {}
 ): IEditorOptionsViewModel => {

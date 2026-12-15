@@ -7,7 +7,6 @@ export interface SettingsNoAccessProps {
     text: string;
 }
 
-// Without the editor permission, or after a NotAuthorized answer.
 export const SettingsNoAccess = ({ testId, title, text }: SettingsNoAccessProps) => {
     return (
         <div data-testid={testId} className="flex flex-col items-center pt-xl">

@@ -1,19 +1,14 @@
 import type { Container } from "@webiny/di";
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 
-/** Every target read, as the revision id read (batch reads too). Clear it in `beforeEach`. */
 export const targetReads: string[] = [];
 
-/** Every batch read, as the revision ids read in it. Clear it in `beforeEach`. */
 export const targetBatchReads: string[][] = [];
 
-/** Revision ids whose read throws. Clear it in `afterEach`. */
 export const throwingTargetRevisions = new Set<string>();
 
-/** Revision ids that read as missing (null). Clear it in `afterEach`. */
 export const nullTargetRevisions = new Set<string>();
 
-/** Revision ids that read as another page's revision. Clear it in `afterEach`. */
 export const mismatchedTargetRevisions = new Set<string>();
 
 class ScriptedWbPageTargetReader implements WbPageTargetReader.Interface {
@@ -57,10 +52,6 @@ class ScriptedWbPageTargetReader implements WbPageTargetReader.Interface {
     }
 }
 
-/**
- * Records every target read in `targetReads`; throws for `throwingTargetRevisions`, returns null for `nullTargetRevisions` and returns
- * another page id for `mismatchedTargetRevisions`.
- */
 export const scriptTargetReads = (container: Container) => {
     container.registerDecorator(
         WbPageTargetReader.createDecorator({

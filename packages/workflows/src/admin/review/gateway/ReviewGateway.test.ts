@@ -88,11 +88,8 @@ const createGateway = (appGateways: FakeReviewAppGateway[]): GatewayAbstraction.
 
 interface NamespaceCase {
     method: ReviewAppGatewayOperation;
-    // What the app gateway answers on success.
     data: unknown;
-    // Runs the routing gateway's operation for one namespace.
     run: (gateway: GatewayAbstraction.Interface, namespace: string) => Promise<unknown>;
-    // What the app gateway must receive: its old parameter, without the routing field.
     sent: (namespace: string) => unknown;
 }
 
@@ -298,7 +295,6 @@ const envelopeCases: EnvelopeCase[] = [
     })
 ];
 
-// Missing data is an error for every operation except the two that answer `null` (R257).
 const dataRequiredCases = envelopeCases.filter(testCase => {
     return testCase.method !== "getTargetReview";
 });

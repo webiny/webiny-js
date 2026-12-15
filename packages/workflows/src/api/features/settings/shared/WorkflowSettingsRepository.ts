@@ -65,9 +65,6 @@ class WorkflowSettingsRepositoryImpl implements Abstraction.Interface {
             return Result.ok(WorkflowSettingsEntryMapper.fromEntry(updated.value));
         }
 
-        // Two concurrent first saves of a tenant can both reach this point; the second create fails
-        // with Persistence (duplicate id) instead of winning (D106). Accepted: settings are edited
-        // rarely, by editors, and a retry succeeds as an update.
         const created = await this.createEntry.execute<WorkflowSettingsEntryValues>(model, {
             id: WORKFLOW_SETTINGS_ENTRY_ID,
             values

@@ -19,10 +19,8 @@ import { ModelListCursor } from "./ModelListCursor.js";
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
-/** `ListModelsUseCase` fails with this when the identity can read no model at all. */
 const MODEL_NOT_AUTHORIZED = "Cms/Model/NotAuthorized";
 
-/** By name, then by model id, so equal names keep a stable order. Pure. */
 const compareModels = (a: CmsModel, b: CmsModel): number => {
     return a.name.localeCompare(b.name) || a.modelId.localeCompare(b.modelId);
 };
@@ -65,7 +63,6 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
             return Result.fail(new WorkflowPersistenceError(models.error));
         }
 
-        // One list for every row; v1 binds one model per workflow (D15).
         const workflows = await this.listWorkflows.execute();
         if (workflows.isFail()) {
             return Result.fail(workflows.error);

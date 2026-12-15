@@ -11,7 +11,6 @@ class FailingListReviewAssignments implements ListReviewAssignmentsUseCase.Inter
     }
 }
 
-/** The assignment log read fails (`legacyPlugins`). */
 export const failListReviewAssignments = (container: Container) => {
     container.registerDecorator(
         ListReviewAssignmentsUseCase.createDecorator({

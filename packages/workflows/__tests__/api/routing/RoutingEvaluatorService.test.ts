@@ -197,8 +197,6 @@ describe("RoutingEvaluatorService.evaluate: pick", () => {
             source: "pool",
             records: [skip(userId, "picked", reason), outcome(null, "pool")]
         });
-        // An exclusion's own reason never reaches a record (D89, D97); only the inspector's
-        // `skipped` list shows it (R129).
         expect(JSON.stringify(result.value?.records)).not.toContain("On leave");
         expect(result.value?.skipped).toMatchObject([
             { userId, reason: userId === ANNA.id ? "On leave until May" : reason }
@@ -344,7 +342,6 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
                 { userId: "user-dan", displayName: null, reason: ROUTING_SKIP_REASONS.notMember }
             ]
         });
-        // Read lazily: the team lookup runs when rule 3 is reached, once.
         expect(teams.calls).toEqual([requester.id]);
     });
 
@@ -566,7 +563,6 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
         const { evaluator } = await createEvaluatorContext();
         readableUsers.add(ANNA.id);
 
-        // Unsaved config, as the inspector sends it: save-time validation has not run.
         const result = await evaluator.evaluate(
             evaluateParams({
                 config: stepConfig({
@@ -797,7 +793,6 @@ describe("RoutingEvaluatorService.evaluate: rules", () => {
         expect(ruled.value).toMatchObject({ owner: BOB, source: "rule" });
         expect(ordered.value).toMatchObject({ owner: BOB, source: "roundRobin" });
         expect(ruleChecks).toEqual([true]);
-        // Anna is asked first and refused, then Bob.
         expect(readChecks.map(call => call.authorizationEnabled)).toEqual([true, true]);
         expect(users.calls.map(call => call.authorizationEnabled)).toEqual([false, false]);
     });
@@ -856,7 +851,6 @@ describe("RoutingEvaluatorService.evaluate: strategy candidates", () => {
                 outcome(CARA.id, "roundRobin")
             ],
             trace: [],
-            // The requester and the excluded are recorded as skipped by assignment (P2C-6).
             skipped: [
                 { userId: ANNA.id, displayName: ANNA.displayName, reason: "On leave" },
                 {
@@ -871,7 +865,6 @@ describe("RoutingEvaluatorService.evaluate: strategy candidates", () => {
                 }
             ]
         });
-        // Lazy: excluded users and the requester are never asked; asking stops at Cara.
         expect(readChecks.map(call => call.userId)).toEqual([BOB.id, CARA.id]);
     });
 
@@ -993,7 +986,6 @@ describe("RoutingEvaluatorService.evaluate: strategy candidates", () => {
         readableUsers.add(ANNA.id);
         readableUsers.add(CARA.id);
 
-        // Save-time validation needs a team target among the step's teams.
         const result = await evaluator.evaluate(
             evaluateParams({
                 config: {
@@ -1076,7 +1068,6 @@ describe("RoutingEvaluatorService.evaluate: explain mode (R289)", () => {
             ],
             skipped: []
         });
-        // Every rule's user target is checked up front, in one adapter call (Q79).
         expect(readChecks.map(call => call.userId)).toEqual([CARA.id, BOB.id]);
         expect(teams.calls).toEqual([]);
         expect(folderChainCalls).toEqual([]);
@@ -1201,7 +1192,6 @@ describe("RoutingEvaluatorService.evaluate: explain mode (R289)", () => {
             }
         ]);
         expect(teams.calls).toEqual([requester.id]);
-        // Only a folder condition of the target's type needs the chain; read once.
         expect(folderChainCalls).toEqual([{ model: ARTICLE_MODEL, folderId: "folder-1" }]);
     });
 
@@ -1390,7 +1380,6 @@ describe("RoutingEvaluatorService.evaluate: explain mode (R289)", () => {
         expect(live.value).not.toHaveProperty("strategyOrder");
         expect(teams.calls).toEqual([]);
         expect(folderChainCalls).toEqual([]);
-        // The rule targets are checked once each, up front, in one adapter call (Q79).
         expect(readChecks.map(call => call.userId)).toEqual([BOB.id, CARA.id]);
     });
 });
@@ -1483,7 +1472,6 @@ describe("RoutingEvaluatorService.listMembers and checkUser", () => {
             input: { where: { id_in: [CARA.id], teams_in: [REVIEW_TEAM_ID] } },
             authorizationEnabled: false
         });
-        // The requester is refused without a lookup.
         expect(users.calls).toHaveLength(4);
     });
 });

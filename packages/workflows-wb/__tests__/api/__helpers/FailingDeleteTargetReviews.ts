@@ -13,7 +13,6 @@ class FailingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interface
     }
 }
 
-/** The review cleanup returns a failed result (`legacyPlugins`). */
 export const failDeleteTargetReviews = (container: Container) => {
     container.registerDecorator(
         DeleteTargetReviewsUseCase.createDecorator({

@@ -2,7 +2,6 @@ import type { IdentityData } from "@webiny/api-core/features/security/IdentityCo
 import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 
-/** The default identity of `createCmsTestHandler`. */
 export const ADMIN: IdentityData = { id: "id-12345678", type: "admin", displayName: "John Doe" };
 export const REQUESTER: IdentityData = {
     id: "user-requester",
@@ -37,15 +36,10 @@ export const NOBODY: IdentityData = {
     displayName: "Nora Nobody"
 };
 
-/**
- * A request identity of type `api-key` with embedded permissions, as `TestAuthorizer` serves it.
- * Only for target-access unit tests; the wrapper tests use a real stored API key (R79).
- */
 export const createApiKeyIdentity = (permissions: SecurityPermission[]): IdentityData => {
     return { id: "api-key-1", type: "api-key", displayName: "CI key", permissions };
 };
 
-/** The team of the test workflow's only step. */
 export const REVIEW_TEAM = "team-1";
 
 export const toActor = (identity: IdentityData): Actor => {

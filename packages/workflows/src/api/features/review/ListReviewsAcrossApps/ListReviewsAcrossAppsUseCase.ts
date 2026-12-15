@@ -15,7 +15,6 @@ class ListReviewsAcrossAppsUseCaseImpl implements UseCase.Interface {
     ) {}
 
     public async execute(input: UseCase.Input): UseCase.Return {
-        // A failed team or permission load is a persistence error, never a rejection (R87).
         let viewer: Awaited<CurrentReviewViewer.Return>;
         try {
             viewer = await this.viewer.get();
@@ -28,10 +27,6 @@ class ListReviewsAcrossAppsUseCaseImpl implements UseCase.Interface {
         }
         const reviewViewer = viewer.value;
 
-        /*
-         * Every app's read access, as its own review list applies it (C1): permissions and folder
-         * rules only. The apps' namespaces differ, so the merged filter keeps each app's rule.
-         */
         const readable: ReviewListReadFilter = {
             models: [],
             ownOnlyModels: [],
@@ -68,7 +63,6 @@ class ListReviewsAcrossAppsUseCaseImpl implements UseCase.Interface {
             return Result.fail(listed.error);
         }
 
-        // Every row passed the read filter, so the flags apply as they are (A43).
         const items = listed.value.items.map(review => {
             return {
                 review,

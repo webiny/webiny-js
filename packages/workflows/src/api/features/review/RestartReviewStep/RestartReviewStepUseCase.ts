@@ -22,16 +22,11 @@ class RestartReviewStepUseCaseImpl implements RestartReviewStepUseCaseAbstractio
         const review = Review.fromData(loaded.value);
         const now = new Date().toISOString();
 
-        // Only a failed current step restarts; the failed attempt moves to `runs` (R140).
         const restarted = review.restart({ stepId: input.stepId, actor: input.actor, now });
         if (restarted.isFail()) {
             return Result.fail(restarted.error);
         }
 
-        // The step is reached again as for a first run (D6): definition lookup, settings
-        // re-validation and a new task as the requester (R149). When no task can be started the
-        // reacher fails the step with the new reason and returns ok, so the step is never left
-        // `pending` (R153). The restarter is only the actor of the facts.
         const reached = await this.stepReacher.reach({ review, actor: input.actor, now });
         if (reached.isFail()) {
             return Result.fail(reached.error);

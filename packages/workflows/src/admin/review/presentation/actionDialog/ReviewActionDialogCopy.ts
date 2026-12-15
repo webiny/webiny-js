@@ -15,18 +15,15 @@ export interface ActionDialogCopyParams {
     stepId: string | null;
     comment: string;
     context: ReviewActionDialogContext;
-    // Set after the first edit of the comment; the reject hint turns into an error only then.
     touched: boolean;
 }
 
 export interface ActionDialogCopy {
     title: string;
-    // The line under the title, `null` for none.
     description: string | null;
     body: string;
     showComment: boolean;
     commentLabel: string;
-    // The hint beside the comment label, `null` for none.
     commentDescription: string | null;
     commentRequired: boolean;
     commentPlaceholder: string;
@@ -36,7 +33,6 @@ export interface ActionDialogCopy {
     showNotify: boolean;
     notifyLabel: string | null;
     confirmLabel: string;
-    // Cancel review ends work for good, so its confirm is red; Reject stays primary (DS 2.0).
     confirmVariant: ActionDialogConfirmVariant;
     confirmIcon: TargetReviewActionIcon | null;
     cancelLabel: string;
@@ -46,7 +42,6 @@ export interface ActionDialogCopy {
 export class ReviewActionDialogCopy {
     private static readonly RESTART_NOTE = "Restarting runs the step again from the start.";
 
-    // The design copy of the six dialogs (README 6, QBZ-5, QBZ-31, QBZ-50, QBZ-51, design 4c). Pure.
     static of(params: ActionDialogCopyParams): ActionDialogCopy {
         const { kind, review, stepId, comment, context, touched } = params;
         const step = review.steps.find(item => item.id === stepId);
@@ -163,14 +158,9 @@ export class ReviewActionDialogCopy {
             };
         }
 
-        // "reassign" has its own presenter (Task 16) and never reaches this table.
         return base;
     }
 
-    /*
-     * The body of the cancel dialog (QBZ-51): it names the review, with the design's suffix when the
-     * current step is running and will be stopped (design 4c, frame 23). Pure.
-     */
     static cancelBody(review: Review): string {
         const body = `Review progress on “${review.title}” is lost and editing is unlocked for the requester.`;
         const current = review.steps.find(step => step.id === review.currentStepId);
@@ -180,24 +170,17 @@ export class ReviewActionDialogCopy {
         return body;
     }
 
-    /*
-     * The body of the restart dialog (R266, R264): the end of the last attempt (the step's
-     * `finishedOn`) and the reason (the step's `comment`) when they are known. Four texts, from the
-     * design's editor text down to the one derived string of 8b. Pure.
-     */
     static restartBody(step: ReviewStep | undefined): string {
         let reason = "";
         let failedAt = "";
         if (step && step.comment !== null) {
             reason = step.comment.trim();
-            // Server reasons end with a period of their own; the template adds the sentence break.
             if (reason.endsWith(".")) {
                 reason = reason.slice(0, -1);
             }
         }
         if (step && step.finishedOn !== null) {
             const finishedOn = new Date(step.finishedOn);
-            // An unparsable end time is treated like a missing one.
             if (!Number.isNaN(finishedOn.getTime())) {
                 failedAt = ReviewTime.timeOfDay(finishedOn);
             }
@@ -215,11 +198,6 @@ export class ReviewActionDialogCopy {
         return `Last attempt failed. ${ReviewActionDialogCopy.RESTART_NOTE}`;
     }
 
-    /*
-     * The title of the step that is next after an approval, from the review the approval returned:
-     * its current step, or `null` when that was the last step (QBZ-93: "Next: {step}." or "All steps
-     * approved."). Pure.
-     */
     static nextStepTitle(review: Review): string | null {
         if (review.state === ReviewState.Approved || review.currentStepId === null) {
             return null;

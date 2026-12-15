@@ -2,10 +2,6 @@ import { Result } from "@webiny/feature/api";
 import { ReviewRepository } from "~/api/domain/review/abstractions/ReviewRepository.js";
 import type { ReviewData } from "~/api/domain/review/types.js";
 
-/**
- * Review ids `getMany` leaves out, as if deleted after the list index returned them (R18).
- * Clear it per test.
- */
 export const goneAfterList = new Set<string>();
 
 export const resetGoneAfterList = (): void => {

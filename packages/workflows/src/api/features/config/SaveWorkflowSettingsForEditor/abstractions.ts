@@ -21,10 +21,6 @@ export interface ISaveWorkflowSettingsForEditorUseCase {
     execute(input: WorkflowSettingsInput): Promise<Result<WorkflowSettings, UseCaseError>>;
 }
 
-/**
- * Save the settings, merged per field, last save wins per list (spec 4.4, D106, D133 point 2, R97): needs
- * `workflows.editor`. The shared `updateSettings` GraphQL operation calls this.
- */
 export const SaveWorkflowSettingsForEditorUseCase =
     createAbstraction<ISaveWorkflowSettingsForEditorUseCase>(
         "SaveWorkflowSettingsForEditorUseCase"

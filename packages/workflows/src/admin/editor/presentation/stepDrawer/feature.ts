@@ -5,7 +5,6 @@ import { StepDrawerPresenter } from "./StepDrawerPresenter.js";
 export const StepDrawerPresenterFeature = createFeature({
     name: "Workflows/Editor/StepDrawerPresenter",
     register(container) {
-        // A singleton, so the container keeps one drawer state; `dispose` resets it (`StepDrawer` calls it on unmount).
         container.register(StepDrawerPresenter).inSingletonScope();
     },
     resolve(container) {

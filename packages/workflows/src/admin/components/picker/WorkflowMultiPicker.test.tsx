@@ -40,7 +40,6 @@ const createProps = (
     };
 };
 
-// A parent that owns the chosen ids and the chosen items, like a field renderer does.
 interface ControlledPickerProps {
     initial: string[];
     options: PickerOption[];
@@ -233,7 +232,6 @@ describe("WorkflowMultiPicker", () => {
         fireEvent.change(screen.getByRole("combobox"), { target: { value: "le" } });
         expect(first.onSearch).toHaveBeenLastCalledWith("le");
 
-        // The label arrives: the picker remounts, which clears its input.
         const finance = createPickerOption({ id: "t9", label: "Finance" });
         rerender(
             <AdminUiProvider>

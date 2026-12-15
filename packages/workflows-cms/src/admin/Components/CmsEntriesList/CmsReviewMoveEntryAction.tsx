@@ -11,12 +11,6 @@ import { ReviewState } from "@webiny/workflows/shared/review/ReviewState.js";
 
 const EntryAction = ContentEntryListConfig.Browser.Entry.Action;
 
-/*
- * A disabled menu item cannot take focus, so the reason is given on hover by the tooltip and to
- * assistive technology by `aria-describedby` on a visually hidden element that is always present
- * (the same pattern as the shared `ReviewTooltip`, which needs a review presenter the list does not
- * have).
- */
 const MoveBlocked = () => {
     const descriptionId = useId();
 
@@ -55,10 +49,6 @@ const MoveGate = createReactiveComponent((props: MoveGateProps) => {
     return <>{props.children}</>;
 });
 
-/*
- * Only the per-row "Move" action is gated. Moving by drag and drop and `MoveEntryUseCase` are not
- * gated in 8a (R250, Contract note 2).
- */
 export const CmsReviewMoveEntryAction = EntryAction.createDecorator(Original => {
     return function CmsReviewMoveEntryActionDecorator(props) {
         if (props.name !== "move") {

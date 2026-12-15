@@ -7,10 +7,6 @@ export interface HandledFact {
     stepId: string;
 }
 
-/**
- * Handles `overridden` facts, which no engine handler handles, and records who handled what into
- * `log`. With `throws` it rejects, which a real handler never does, to prove the task survives it.
- */
 export class ScriptedReviewNotificationHandler implements ReviewNotificationHandler.Interface {
     public constructor(
         private name: string,

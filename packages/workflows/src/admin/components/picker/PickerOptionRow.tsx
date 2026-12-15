@@ -11,11 +11,6 @@ interface PickerOptionRowProps {
     option: PickerOption;
 }
 
-/*
- * One option row of the list: the icon column, the label (muted for a muted option), the sub line,
- * the option's warning and, on the right, its note (R332). The note stays inside the option, so it
- * is part of the row's accessible name, also on a disabled row.
- */
 export const PickerOptionRow = ({ option }: PickerOptionRowProps) => {
     let label: React.ReactNode = <Text size={"md"}>{option.label}</Text>;
     if (option.muted) {

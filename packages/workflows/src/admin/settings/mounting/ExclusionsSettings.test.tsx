@@ -49,7 +49,6 @@ vi.mock("~/admin/presentation/permissions/useWorkflowsPermission.js", () => {
     };
 });
 
-// The page is not under test here; the test looks at the route element that holds it.
 vi.mock("~/admin/settings/presentation/exclusionsPage/components/ExclusionsPage.js", () => {
     return { ExclusionsPage: () => null };
 });
@@ -93,7 +92,6 @@ const Probe = () => {
         return {
             name: menu.name,
             parent: menu.parent ?? null,
-            // A guard, not a cast: only an element whose props can be read is kept.
             element: React.isValidElement<Record<string, unknown>>(menu.element)
                 ? menu.element
                 : undefined,
@@ -114,7 +112,6 @@ const Probe = () => {
 
 const { Menu } = AdminConfig;
 
-// The router renders nothing without a route, so a sentinel route and menu keep the probe honest.
 const sentinelRoute = new Route({ name: "Test/Sentinel", path: "/test/sentinel" });
 
 const mount = async (): Promise<Captured> => {
@@ -135,7 +132,6 @@ const mount = async (): Promise<Captured> => {
     );
 
     const probe = await screen.findByTestId("probe");
-    // The sentinels prove the configs flushed, so a missing route or menu is real.
     await vi.waitFor(() => {
         expect(probe.getAttribute("data-routes")).toContain("Test/Sentinel");
         expect(probe.getAttribute("data-menus")).toContain("test.sentinel");

@@ -15,12 +15,6 @@ export interface IGetBoundWorkflowErrors {
 
 type UseCaseError = IGetBoundWorkflowErrors[keyof IGetBoundWorkflowErrors];
 
-/*
- * The workflow that binds the namespace, failing with `Workflows/Review/WorkflowNotFound` when none
- * does. The workflow list is read once per app and cached by `ReviewRepository` until a store or a
- * delete clears it (R350). A failure is the failed `Result`: the API's error as a `DomainError`
- * with its code and data, recognized with `error.is(code)`.
- */
 export interface IGetBoundWorkflowUseCase {
     execute(params: GetBoundWorkflowUseCaseParams): Promise<Result<ReviewWorkflow, UseCaseError>>;
 }

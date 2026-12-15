@@ -1,9 +1,6 @@
 import { WorkflowBeforeUpdateEventHandler } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
 import { WorkflowModelsBindingCheck } from "../WorkflowModelsBindingCheck/index.js";
 
-/*
- * Throws `WorkflowValidationError`, which `StoreWorkflowUseCase` returns as a failed result.
- */
 class DisallowUnpublishableModelsOnBeforeUpdateImpl
     implements WorkflowBeforeUpdateEventHandler.Interface
 {

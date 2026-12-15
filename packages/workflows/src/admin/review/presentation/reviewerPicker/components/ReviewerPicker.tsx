@@ -8,14 +8,11 @@ import { ReviewerOptionRow } from "./ReviewerOptionRow.js";
 
 export interface ReviewerPickerProps {
     presenter: ReviewerPickerPresenter.Interface;
-    // The accessible name; shown as a visible required field label only with `showLabel`.
     label?: string;
     showLabel?: boolean;
     hint?: string;
 }
 
-// The reviewer picker over `AutoComplete` (R209): client-side search, disabled people, retry in the list.
-// The small field without a leading icon, as in the design Picker.
 export const ReviewerPicker = createReactiveComponent(function ReviewerPicker(
     props: ReviewerPickerProps
 ) {
@@ -37,7 +34,6 @@ export const ReviewerPicker = createReactiveComponent(function ReviewerPicker(
         );
     }
 
-    // `item` hands the option to the row renderer.
     const options = vm.options.map(option => {
         return {
             label: option.label,

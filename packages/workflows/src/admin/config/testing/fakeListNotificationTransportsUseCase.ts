@@ -10,7 +10,6 @@ export interface FakeListNotificationTransportsUseCase
     execute: Mock<ListNotificationTransportsUseCase.Interface["execute"]>;
 }
 
-// The e-mail transport; tests override the answer.
 export const createFakeListNotificationTransportsUseCase =
     (): FakeListNotificationTransportsUseCase => {
         const email = createNotificationTransport();

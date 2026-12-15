@@ -37,7 +37,6 @@ import { CancelReviewUseCase } from "~/api/features/review/CancelReview/index.js
 import { GetReviewUseCase } from "~/api/features/review/GetReview/index.js";
 import { ReassignReviewStepUseCase } from "~/api/features/review/ReassignReviewStep/index.js";
 
-/** Holds `workflows.reassign` in the wrapper; the engine only records it (D132). */
 const manager: Actor = {
     type: "user",
     id: "user-manager",
@@ -112,10 +111,6 @@ describe("ReassignReviewStepUseCase (spec 5.1, R112, R119)", () => {
             assignmentSource: "reassign",
             assignment: { source: "reassign", by: manager }
         });
-        /*
-         * The reassign check, then the notification to the new owner, which is told only if
-         * they can read the content.
-         */
         expect(users.calls).toEqual([
             {
                 input: { where: { id_in: ["user-anna"], teams_in: [REVIEW_TEAM_ID] } },
@@ -133,7 +128,6 @@ describe("ReassignReviewStepUseCase (spec 5.1, R112, R119)", () => {
             folderId: null,
             authorizationEnabled: true
         };
-        // The notification runs in the review notifications task, under `withoutAuthorization`.
         expect(readChecks).toEqual([annaCheck, { ...annaCheck, authorizationEnabled: false }]);
         expect(workflowEventTypes()).toEqual(["Workflows/Review/StepReassigned"]);
         const event = recordedEvents.find(

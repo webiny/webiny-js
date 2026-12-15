@@ -13,11 +13,6 @@ export interface ReviewStepRunPanelProps {
     presenter: ReviewDetailsPresenter.Interface;
 }
 
-/*
- * The background task of an attempt (R257, R264): status, times, iterations and the fixed reason,
- * or "This task is no longer available." A modal over the drawer, closed with Close or Escape;
- * everything it shows comes from the presenter's `vm.stepRun`.
- */
 export const ReviewStepRunPanel = createReactiveComponent(function ReviewStepRunPanel(
     props: ReviewStepRunPanelProps
 ) {

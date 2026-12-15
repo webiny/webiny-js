@@ -19,7 +19,6 @@ import { StepCard } from "./StepCard.js";
 export interface WorkflowFlowProps {
     flow: WorkflowFlowVm;
     scrollRequest: ScrollRequestVm | null;
-    // A save is in flight: add, move, delete and drag do nothing (Task 10).
     disabled?: boolean;
     onAddStep(index: number): void;
     onEditStep(stepId: string): void;
@@ -32,16 +31,8 @@ interface MoveRequest {
     direction: "up" | "down";
 }
 
-// The scroll requests already handled: a remounted flow must not scroll for them again.
 const handledScrollRequests = new WeakSet<ScrollRequestVm>();
 
-/*
- * The step list (design README 3, UI-11): a heading, one accordion item per step, then one Add new
- * step button and the note that changes apply to new reviews only. A "+" next to each step adds a
- * step after it.
- * Steps reorder by drag (`SortablePresenter`, one instance per flow) or by the items' up and down
- * actions. A new `scrollRequest` scrolls its item into view (R276).
- */
 export const WorkflowFlow = createReactiveComponent(function WorkflowFlow(
     props: WorkflowFlowProps
 ) {
@@ -72,7 +63,6 @@ export const WorkflowFlow = createReactiveComponent(function WorkflowFlow(
         presenter.init({
             type: "workflow-steps",
             onReorder: (from, to) => {
-                // Edits do nothing while a save is in flight.
                 if (disabledRef.current) {
                     return;
                 }
@@ -95,7 +85,6 @@ export const WorkflowFlow = createReactiveComponent(function WorkflowFlow(
 
     const orderKey = steps.map(step => step.id).join("|");
 
-    // After a keyboard move: announce the new position and keep focus on the moved card's button.
     useEffect(() => {
         const request = moveRequestRef.current;
         if (request === null || rootRef.current === null) {
@@ -206,8 +195,6 @@ export const WorkflowFlow = createReactiveComponent(function WorkflowFlow(
             >
                 Workflow steps
             </Text>
-            {/* The items take the opposite of the accordion's background: the default "light" gives them
-                the "base" (white) one. `border="accent"` draws their border. */}
             <Accordion variant="container" border="accent">
                 {steps.map((step, index) => (
                     <StepCard
