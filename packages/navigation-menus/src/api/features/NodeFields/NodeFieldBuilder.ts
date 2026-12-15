@@ -2,14 +2,12 @@ import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { INodeFieldChain } from "./types.js";
 import type { INodeFieldsBuilder } from "./types.js";
 import type { INodeFieldStart } from "./types.js";
-import type { INodeFieldValidation } from "./types.js";
 import type { NodeFieldDefinition } from "./types.js";
-import type { NodeFieldOption } from "./types.js";
 import type { NodeFieldType } from "./types.js";
+import type { ValidatorName } from "./NodeFieldValidation.js";
+import { NodeFieldChain } from "./NodeFieldChain.js";
 
 const FIELD_ID_PATTERN = /^[a-z][A-Za-z0-9]{0,39}$/;
-
-type ValidatorName = "minLength" | "maxLength" | "pattern" | "min" | "max";
 
 const VALIDATOR_TYPES: Record<ValidatorName, NodeFieldType[]> = {
     minLength: ["text", "longText"],
@@ -18,101 +16,6 @@ const VALIDATOR_TYPES: Record<ValidatorName, NodeFieldType[]> = {
     min: ["number"],
     max: ["number"]
 };
-
-class NodeFieldValidation implements INodeFieldValidation {
-    public isRequired = false;
-    public readonly used: ValidatorName[] = [];
-    public minLengthValue?: number;
-    public maxLengthValue?: number;
-    public patternValue?: string;
-    public patternFlagsValue?: string;
-    public minValue?: number;
-    public maxValue?: number;
-
-    public required(): INodeFieldValidation {
-        this.isRequired = true;
-        return this;
-    }
-
-    public minLength(length: number): INodeFieldValidation {
-        this.used.push("minLength");
-        this.minLengthValue = length;
-        return this;
-    }
-
-    public maxLength(length: number): INodeFieldValidation {
-        this.used.push("maxLength");
-        this.maxLengthValue = length;
-        return this;
-    }
-
-    public pattern(regex: RegExp | string): INodeFieldValidation {
-        this.used.push("pattern");
-        this.patternValue = typeof regex === "string" ? regex : regex.source;
-        this.patternFlagsValue = undefined;
-        if (typeof regex !== "string" && regex.flags) {
-            this.patternFlagsValue = regex.flags;
-        }
-        return this;
-    }
-
-    public min(value: number): INodeFieldValidation {
-        this.used.push("min");
-        this.minValue = value;
-        return this;
-    }
-
-    public max(value: number): INodeFieldValidation {
-        this.used.push("max");
-        this.maxValue = value;
-        return this;
-    }
-}
-
-class NodeFieldChain implements INodeFieldChain, INodeFieldStart {
-    public typeValue?: NodeFieldType;
-    public labelValue?: string;
-    public descriptionValue?: string;
-    public rendererValue?: string;
-    public translatableValue?: boolean;
-    public optionsValue?: NodeFieldOption[];
-    public validationValue = new NodeFieldValidation();
-
-    public type(type: NodeFieldType): INodeFieldChain {
-        this.typeValue = type;
-        return this;
-    }
-
-    public label(text: string): INodeFieldChain {
-        this.labelValue = text;
-        return this;
-    }
-
-    public description(text: string): INodeFieldChain {
-        this.descriptionValue = text;
-        return this;
-    }
-
-    public renderer(name: string): INodeFieldChain {
-        this.rendererValue = name;
-        return this;
-    }
-
-    public translatable(value = true): INodeFieldChain {
-        this.translatableValue = value;
-        return this;
-    }
-
-    public options(list: NodeFieldOption[]): INodeFieldChain {
-        this.optionsValue = list;
-        return this;
-    }
-
-    public validation(build: (v: INodeFieldValidation) => INodeFieldValidation): INodeFieldChain {
-        build(this.validationValue);
-        return this;
-    }
-}
 
 export class NodeFieldBuilder implements INodeFieldsBuilder {
     private readonly definitions = new Map<string, NodeFieldDefinition>();

@@ -2,7 +2,7 @@ import { createFeature } from "@webiny/feature/api";
 import { MenuBuilder } from "./MenuBuilder.js";
 
 export const MenuBuilderFeature = createFeature({
-    name: "MenuBuilder",
+    name: "NavigationMenus/MenuBuilder",
     register(container) {
         container.register(MenuBuilder);
     }

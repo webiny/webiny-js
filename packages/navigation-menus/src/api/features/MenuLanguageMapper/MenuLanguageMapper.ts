@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { forEachWithConcurrency } from "@webiny/utils";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuLanguageMapper as MenuLanguageMapperAbstraction } from "./abstractions.js";
-import { NodeTypeRegistry } from "../NodeTypeRegistry/abstractions.js";
+import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 
