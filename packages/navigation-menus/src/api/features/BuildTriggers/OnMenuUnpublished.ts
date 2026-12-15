@@ -1,11 +1,11 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NavigationMenuAfterUnpublishEventHandler } from "~/api/features/UnpublishMenu/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
-import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { GetMenuSettingsRecordBySystemUseCase } from "~/api/features/GetMenuSettingsRecordBySystem/abstractions.js";
 
 class OnMenuUnpublishedImpl implements NavigationMenuAfterUnpublishEventHandler.Interface {
     public constructor(
-        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly getSettingsRecord: GetMenuSettingsRecordBySystemUseCase.Interface,
         private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
         private readonly logger: Logger.Interface
     ) {}
@@ -13,7 +13,7 @@ class OnMenuUnpublishedImpl implements NavigationMenuAfterUnpublishEventHandler.
     public async handle(event: NavigationMenuAfterUnpublishEventHandler.Event): Promise<void> {
         const { menu } = event.payload;
 
-        const record = await this.settingsRecords.get(menu.menuId);
+        const record = await this.getSettingsRecord.execute({ menuId: menu.menuId });
         if (record.isFail()) {
             this.logger.error(
                 { error: record.error, menuId: menu.menuId },
@@ -44,5 +44,5 @@ class OnMenuUnpublishedImpl implements NavigationMenuAfterUnpublishEventHandler.
 
 export const OnMenuUnpublished = NavigationMenuAfterUnpublishEventHandler.createImplementation({
     implementation: OnMenuUnpublishedImpl,
-    dependencies: [MenuSettingsRecordRepository, TriggerGroupBuild, Logger]
+    dependencies: [GetMenuSettingsRecordBySystemUseCase, TriggerGroupBuild, Logger]
 });

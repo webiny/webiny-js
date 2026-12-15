@@ -40,3 +40,7 @@ export interface NavigationMenuStorageInput {
     settings?: Record<string, unknown> | null;
     systemStamp?: string | null;
 }
+
+export interface NavigationMenuCreateStorageInput extends NavigationMenuStorageInput {
+    title: string;
+}
