@@ -6,7 +6,7 @@ import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg"
 import { Routes } from "~/admin/routes.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
 import type { RevisionRow } from "../Revisions/abstractions.js";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { ItemWithReason } from "./ItemWithReason.js";
 
 const ACTIONS_LABEL = "Revision actions";
 const OPEN_TEXT = "Open";
@@ -20,15 +20,6 @@ export interface RevisionActionsProps {
     row: RevisionRow;
     onDelete: (row: RevisionRow) => void;
 }
-
-const withReason = (reason: string | null, item: React.ReactElement, key: string) =>
-    reason ? (
-        <DisabledWithReason key={key} reason={reason}>
-            {item}
-        </DisabledWithReason>
-    ) : (
-        React.cloneElement(item, { key })
-    );
 
 export const RevisionActions = ({ presenter, row, onDelete }: RevisionActionsProps) => {
     const { goToRoute } = useRouter();
@@ -56,39 +47,33 @@ export const RevisionActions = ({ presenter, row, onDelete }: RevisionActionsPro
             }
         >
             <DropdownMenu.Item text={OPEN_TEXT} onClick={open} />
-            {row.publishAction
-                ? withReason(
-                      row.publishDisabledReason,
-                      <DropdownMenu.Item
-                          text={publishText}
-                          disabled={row.publishDisabledReason !== null}
-                          onClick={() => void presenter.publishRevision(row.id, row.version)}
-                      />,
-                      "publish"
-                  )
-                : null}
-            {row.unpublishVisible
-                ? withReason(
-                      row.unpublishDisabledReason,
-                      <DropdownMenu.Item
-                          text={UNPUBLISH_TEXT}
-                          disabled={row.unpublishDisabledReason !== null}
-                          onClick={() => void presenter.unpublish()}
-                      />,
-                      "unpublish"
-                  )
-                : null}
+            {row.publishAction ? (
+                <ItemWithReason reason={row.publishDisabledReason}>
+                    <DropdownMenu.Item
+                        text={publishText}
+                        disabled={row.publishDisabledReason !== null}
+                        onClick={() => void presenter.publishRevision(row.id, row.version)}
+                    />
+                </ItemWithReason>
+            ) : null}
+            {row.unpublishVisible ? (
+                <ItemWithReason reason={row.unpublishDisabledReason}>
+                    <DropdownMenu.Item
+                        text={UNPUBLISH_TEXT}
+                        disabled={row.unpublishDisabledReason !== null}
+                        onClick={() => void presenter.unpublish()}
+                    />
+                </ItemWithReason>
+            ) : null}
             <DropdownMenu.Separator />
-            {withReason(
-                row.deleteDisabledReason,
+            <ItemWithReason reason={row.deleteDisabledReason}>
                 <DropdownMenu.Item
                     text={DELETE_TEXT}
                     variant={"destructive"}
                     disabled={row.deleteDisabledReason !== null}
                     onClick={() => onDelete(row)}
-                />,
-                "delete"
-            )}
+                />
+            </ItemWithReason>
         </DropdownMenu>
     );
 };

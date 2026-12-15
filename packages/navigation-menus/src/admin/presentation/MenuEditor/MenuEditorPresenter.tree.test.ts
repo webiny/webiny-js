@@ -343,6 +343,49 @@ describe("MenuEditorPresenter tree commands", () => {
             expect(presenter.vm.dialog).toBeNull();
         });
 
+        it("clears the add node search on open, cancel, add, load and dispose", async () => {
+            await setup();
+            const search = (): string => presenter.addNodeDialog.vm.search;
+
+            presenter.openAddNode(null);
+            presenter.addNodeDialog.setSearch("ext");
+            expect(search()).toBe("ext");
+            presenter.cancelDialog();
+            expect(search()).toBe("");
+
+            presenter.addNodeDialog.setSearch("ext");
+            presenter.openAddNode("b");
+            expect(search()).toBe("");
+
+            presenter.addNodeDialog.setSearch("ext");
+            presenter.addNode("group", "b");
+            expect(search()).toBe("");
+
+            presenter.openAddNode(null);
+            presenter.addNodeDialog.setSearch("ext");
+            await presenter.load({ menuId: "main", revision: null });
+            expect(presenter.vm.dialog).toBeNull();
+            expect(search()).toBe("");
+
+            presenter.openAddNode(null);
+            presenter.addNodeDialog.setSearch("ext");
+            presenter.dispose();
+            expect(search()).toBe("");
+        });
+
+        it("shows the editor's node types filtered by the search, grouped", async () => {
+            await setup();
+            presenter.openAddNode(null);
+
+            expect(presenter.addNodeDialog.vm.placeholder).toBe("Search 3 types");
+            presenter.addNodeDialog.setSearch("  EXT ");
+            const groups = presenter.addNodeDialog.vm.groups.map(group => ({
+                label: group.label,
+                types: group.types.map(nodeType => nodeType.type)
+            }));
+            expect(groups).toEqual([{ label: "Basic", types: ["external"] }]);
+        });
+
         it("adds a node at the end of the top level and selects it", async () => {
             await setup();
 

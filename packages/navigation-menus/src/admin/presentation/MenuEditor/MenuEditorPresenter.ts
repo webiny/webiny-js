@@ -85,16 +85,16 @@ import type { RevisionDeleteOutcome } from "./abstractions.js";
 import type { SiblingDirection } from "./abstractions.js";
 import type { StaleCause } from "./abstractions.js";
 import type { ViewedRevision } from "./abstractions.js";
+import { AddNodeDialogPresenter } from "./AddNodeDialog/AddNodeDialogPresenter.js";
 import { EditorCopies } from "./EditorCopies.js";
 import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { createNodeKinds } from "./editorNodeKinds.js";
-import { editorStatus } from "./editorStatus.js";
-import { revisionStatus } from "./editorStatus.js";
 import type { MenuIssues } from "./mapValidationIssues.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
 import { mapValidationIssues } from "./mapValidationIssues.js";
 import { MenuDraft } from "./MenuDraft.js";
+import { MenuEditorStatus } from "./MenuEditorStatus.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { NotBuiltMembers } from "./NotBuiltMembers.js";
@@ -207,6 +207,7 @@ class MenuEditorPresenterImpl
     private readonly revisionWrites: RevisionWrites;
     private readonly editorCopies: EditorCopies;
     readonly nodeTree: NodeTreePresenter;
+    readonly addNodeDialog: AddNodeDialogPresenter;
     /** `delete` is a reserved word: no parameter property. */
     readonly delete: DeleteMenuPresenter.Interface;
 
@@ -247,6 +248,7 @@ class MenuEditorPresenterImpl
         );
         this.editorCopies = new EditorCopies(this);
         this.nodeTree = new NodeTreePresenter(this);
+        this.addNodeDialog = new AddNodeDialogPresenter(this);
         makeAutoObservable<
             MenuEditorPresenterImpl,
             | "configs"
@@ -313,6 +315,7 @@ class MenuEditorPresenterImpl
             revisionWrites: false,
             editorCopies: false,
             nodeTree: false,
+            addNodeDialog: false,
             build: false,
             revisions: false,
             generated: false,
@@ -613,6 +616,7 @@ class MenuEditorPresenterImpl
             return;
         }
         if (parentId === null) {
+            this.addNodeDialog.reset();
             this.dialog = { kind: "addNode", parentId, positionText: TOP_LEVEL_TEXT };
             return;
         }
@@ -623,6 +627,7 @@ class MenuEditorPresenterImpl
         const path = [...EditorTree.nodePath(this.tree, parentId), parent].map(item =>
             this.nodeTitle(item)
         );
+        this.addNodeDialog.reset();
         this.dialog = {
             kind: "addNode",
             parentId,
@@ -663,6 +668,7 @@ class MenuEditorPresenterImpl
         this.tree = EditorTreeEdits.insertNode(this.tree, node, parentId);
         if (this.dialog?.kind === "addNode") {
             this.dialog = null;
+            this.addNodeDialog.reset();
         }
         // The new node has no title yet, so a search would hide it.
         this.search = "";
@@ -768,6 +774,7 @@ class MenuEditorPresenterImpl
 
     cancelDialog(): void {
         this.dialog = null;
+        this.addNodeDialog.reset();
     }
 
     moveNodeTo(id: string, to: NodePosition): boolean {
@@ -1127,6 +1134,8 @@ class MenuEditorPresenterImpl
         this.duplicate.dispose();
         this.detach.dispose();
         this.delete.dispose();
+        this.revisions.reset();
+        this.addNodeDialog.reset();
     }
 
     openLanguageCopies(): void {
@@ -1442,6 +1451,7 @@ class MenuEditorPresenterImpl
         this.expandedIds = [];
         this.search = "";
         this.dialog = null;
+        this.addNodeDialog.reset();
         this.nodeIssues = {};
         this.generalIssues = [];
         this.keptForms = {};
@@ -1929,12 +1939,12 @@ class MenuEditorPresenterImpl
 
     private status(): EditorStatus {
         if (this.viewingRevision) {
-            return revisionStatus(this.viewingRevision.status);
+            return MenuEditorStatus.ofRevision(this.viewingRevision.status);
         }
         if (!this.token || !this.menu) {
             return "draft";
         }
-        return editorStatus(this.token, this.menu.status);
+        return MenuEditorStatus.ofMenu(this.token, this.menu.status);
     }
 
     private readOnlyActionReason(reason: EditorReadOnlyReason | null): string | null {

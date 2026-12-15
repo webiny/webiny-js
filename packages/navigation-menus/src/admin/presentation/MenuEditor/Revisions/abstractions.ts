@@ -29,11 +29,20 @@ export interface RevisionRow {
     deleteDisabledReason: string | null;
 }
 
+/** The confirm of a revision delete, asked from a row's actions. */
+export interface RevisionDeleteConfirm {
+    revisionId: string;
+    /** "Delete revision <version>?" */
+    title: string;
+}
+
 export interface RevisionsVm {
     open: boolean;
     loading: boolean;
     rows: RevisionRow[];
     error: string | null;
+    /** The open delete confirm; null when none is open. */
+    deleteConfirm: RevisionDeleteConfirm | null;
 }
 
 export interface IRevisionsPresenter {
@@ -45,7 +54,11 @@ export interface IRevisionsPresenter {
     /** Reads the revisions again; a no-op when closed; never rejects. */
     reload(): Promise<void>;
     setError(message: string | null): void;
-    /** Closes the drawer and clears the view model (called by the editor load). */
+    /** Opens the delete confirm of the row. */
+    askDelete(row: RevisionRow): void;
+    /** Closes the delete confirm: cancelled, or confirmed before the delete runs. */
+    closeDeleteConfirm(): void;
+    /** Closes the drawer and the delete confirm and clears the view model (editor load and dispose). */
     reset(): void;
 }
 

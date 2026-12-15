@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
+import { reaction } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -396,6 +397,53 @@ describe("RevisionsPresenter", () => {
 
         presenter.reset();
 
-        expect(presenter.vm).toEqual({ open: false, loading: false, rows: [], error: null });
+        expect(presenter.vm).toEqual({
+            open: false,
+            loading: false,
+            rows: [],
+            error: null,
+            deleteConfirm: null
+        });
+    });
+
+    describe("delete confirm", () => {
+        it("opens for the asked row and closes, observed after the first read", async () => {
+            await setup();
+            const seen: Array<string | null> = [];
+            const stop = reaction(
+                () => presenter.vm.deleteConfirm?.title ?? null,
+                title => seen.push(title)
+            );
+
+            presenter.askDelete(row(1));
+            expect(presenter.vm.deleteConfirm).toEqual({
+                revisionId: "main#0001",
+                title: "Delete revision 1?"
+            });
+            presenter.closeDeleteConfirm();
+            stop();
+
+            expect(seen).toEqual(["Delete revision 1?", null]);
+            expect(presenter.vm.deleteConfirm).toBeNull();
+        });
+
+        it("stays open while the rows reload", async () => {
+            await setup();
+            presenter.askDelete(row(1));
+            listMenuRevisions.mockResolvedValueOnce(Result.ok([item(3, "draft")]));
+
+            await presenter.reload();
+
+            expect(presenter.vm.deleteConfirm?.title).toBe("Delete revision 1?");
+        });
+
+        it("closes on reset", async () => {
+            await setup();
+            presenter.askDelete(row(1));
+
+            presenter.reset();
+
+            expect(presenter.vm.deleteConfirm).toBeNull();
+        });
     });
 });
