@@ -178,7 +178,7 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             const model = modelResult.value;
 
-            const uniqueMenuIds = Array.from(new Set(menuIds));
+            const uniqueMenuIds = [...new Set(menuIds)];
             const recordIds = uniqueMenuIds.map(menuId =>
                 SyncStateRecordId.from(menuId).toString()
             );

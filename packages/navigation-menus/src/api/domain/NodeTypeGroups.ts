@@ -27,31 +27,41 @@ export class NodeTypeGroups {
 
     /** All grouped nodes, group by group. */
     nodes(): NavigationMenuNode[] {
-        return Array.from(this.groups.values()).flatMap(group => group.nodes);
+        const groups = Array.from(this.groups.values());
+        return groups.flatMap(group => group.nodes);
     }
 
     /** One `resolve` call per type; the resolutions by node id. */
     async resolve(
         context: NavigationNodeTypeContext
     ): Promise<Map<string, NavigationNodeResolution>> {
-        const pending = Array.from(this.groups.values()).map(({ nodeType, nodes }) =>
-            nodeType.resolve(nodes, context)
-        );
+        const groups = Array.from(this.groups.values());
+        const pending = groups.map(({ nodeType, nodes }) => nodeType.resolve(nodes, context));
         const resolved = await Promise.all(pending);
-        return new Map(resolved.flat().map(resolution => [resolution.nodeId, resolution]));
+        const entries = resolved
+            .flat()
+            .map((resolution): [string, NavigationNodeResolution] => [
+                resolution.nodeId,
+                resolution
+            ]);
+        return new Map(entries);
     }
 
     /** One `expand` call per expanding type; the expansions by node id. */
     async expand(
         context: NavigationNodeTypeContext
     ): Promise<Map<string, NavigationNodeExpansion>> {
-        const pending = Array.from(this.groups.values()).map(async ({ nodeType, nodes }) => {
+        const groups = Array.from(this.groups.values());
+        const pending = groups.map(async ({ nodeType, nodes }) => {
             if (nodeType.expands && nodeType.expand) {
                 return nodeType.expand(nodes, context);
             }
             return [];
         });
         const expanded = await Promise.all(pending);
-        return new Map(expanded.flat().map(expansion => [expansion.nodeId, expansion]));
+        const entries = expanded
+            .flat()
+            .map((expansion): [string, NavigationNodeExpansion] => [expansion.nodeId, expansion]);
+        return new Map(entries);
     }
 }
