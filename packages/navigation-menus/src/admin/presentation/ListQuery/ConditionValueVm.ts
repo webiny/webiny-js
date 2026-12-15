@@ -3,7 +3,9 @@ import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
 import type { ValueInputKind } from "~/admin/domain/listQuery/ValueInputKind.js";
 import { ConditionInput } from "~/admin/domain/listQuery/ConditionInput.js";
-import { notAvailableOptions } from "./notAvailableOptions.js";
+import type { FieldValidation } from "../FieldValidation.js";
+import type { ConditionOption } from "./ConditionOption.js";
+import { NotAvailableOption } from "./NotAvailableOption.js";
 
 /** What `ConditionValueVm` is built from. */
 export interface ConditionValueVmInput {
@@ -12,22 +14,10 @@ export interface ConditionValueVmInput {
     error: string | null;
 }
 
-export interface ConditionValueValidation {
-    isValid: false;
-    message: string;
-}
-
-export interface ConditionValueOption {
-    label: string;
-    value: string;
-}
-
 export type ConditionDateType = "date" | "dateTimeLocal";
 
 /** The value input of one condition row: its kind and the values its inputs show. */
 export class ConditionValueVm {
-    private static readonly NOT_AVAILABLE_TEXT = "(not available)";
-
     private constructor(
         private readonly field: QueryField,
         public readonly kind: ValueInputKind,
@@ -46,7 +36,7 @@ export class ConditionValueVm {
         return new ConditionValueVm(field, kind, value, error);
     }
 
-    public get validation(): ConditionValueValidation | undefined {
+    public get validation(): FieldValidation | undefined {
         if (!this.error) {
             return undefined;
         }
@@ -73,12 +63,12 @@ export class ConditionValueVm {
 
     /** The field's options plus the kept choice they cannot show. */
     public get choiceOptions(): SelectOptionDto[] {
-        return notAvailableOptions(this.fieldOptions, [this.text]);
+        return NotAvailableOption.appendTo(this.fieldOptions, [this.text]);
     }
 
     /** The field's options plus the kept choices they cannot show, with text values. */
-    public get choiceListOptions(): ConditionValueOption[] {
-        const options = notAvailableOptions(this.fieldOptions, this.texts);
+    public get choiceListOptions(): ConditionOption[] {
+        const options = NotAvailableOption.appendTo(this.fieldOptions, this.texts);
         return options.map(option => ({ label: option.label, value: String(option.value) }));
     }
 
@@ -104,7 +94,7 @@ export class ConditionValueVm {
         if (this.text === "" || this.dateParses) {
             return undefined;
         }
-        return `${this.text} ${ConditionValueVm.NOT_AVAILABLE_TEXT}`;
+        return NotAvailableOption.label(this.text);
     }
 
     private get dateParses(): boolean {

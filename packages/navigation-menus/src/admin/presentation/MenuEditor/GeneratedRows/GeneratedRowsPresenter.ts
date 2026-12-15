@@ -23,10 +23,6 @@ interface GeneratedEntry {
     readAt: string;
 }
 
-/** The ids without the given one; the same array when it is absent. */
-const without = (ids: string[], id: string): string[] =>
-    ids.includes(id) ? ids.filter(item => item !== id) : ids;
-
 class GeneratedRowsPresenterImpl implements Abstraction.Interface {
     private entries: GeneratedEntry[] = [];
     /** List node ids whose "Show all (n)" was used. */
@@ -150,9 +146,9 @@ class GeneratedRowsPresenterImpl implements Abstraction.Interface {
         this.tokens.delete(nodeId);
         this.adoptedAt.delete(nodeId);
         this.removeEntry(nodeId);
-        this.shownAll = without(this.shownAll, nodeId);
-        this.loadingIds = without(this.loadingIds, nodeId);
-        this.failedIds = without(this.failedIds, nodeId);
+        this.shownAll = GeneratedRowsPresenterImpl.without(this.shownAll, nodeId);
+        this.loadingIds = GeneratedRowsPresenterImpl.without(this.loadingIds, nodeId);
+        this.failedIds = GeneratedRowsPresenterImpl.without(this.failedIds, nodeId);
     }
 
     clearCounts(nodeIds: string[]): void {
@@ -176,7 +172,7 @@ class GeneratedRowsPresenterImpl implements Abstraction.Interface {
     adopt(node: EditorNode, preview: ListNodePreview): void {
         this.adoptions += 1;
         this.adoptedAt.set(node.id, this.adoptions);
-        this.failedIds = without(this.failedIds, node.id);
+        this.failedIds = GeneratedRowsPresenterImpl.without(this.failedIds, node.id);
         this.putEntry(node, preview);
     }
 
@@ -219,6 +215,11 @@ class GeneratedRowsPresenterImpl implements Abstraction.Interface {
         if (this.entries.some(entry => entry.nodeId === nodeId)) {
             this.entries = this.entries.filter(entry => entry.nodeId !== nodeId);
         }
+    }
+
+    /** The ids without the given one; the same array when it is absent. */
+    private static without(ids: string[], id: string): string[] {
+        return ids.includes(id) ? ids.filter(item => item !== id) : ids;
     }
 }
 

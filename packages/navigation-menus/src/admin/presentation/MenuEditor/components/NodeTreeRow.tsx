@@ -9,7 +9,7 @@ import type { WithDefaultNodeData } from "@webiny/admin-ui";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import type { MenuEditorPresenter } from "../abstractions.js";
-import { PREVIEW_TAG } from "../rowFlags.js";
+import { PREVIEW_TAG } from "../RowFlags.js";
 import { HandMadeRow } from "./HandMadeRow.js";
 
 const MUTED = "text-neutral-strong";

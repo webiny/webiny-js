@@ -5,9 +5,9 @@ import { Heading } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { STATUS_STRONG } from "../../statusTag.js";
+import { ItemWithReason } from "./ItemWithReason.js";
 
 const MUTED = "text-neutral-strong";
 const SECTION_TEXT = "Deleted in this copy";
@@ -32,15 +32,6 @@ export const DeletedInCopySection = createReactiveComponent(
             .filter(item => !item.restorePending)
             .map(item => item.id);
 
-        const withReason = (button: React.ReactElement): React.ReactElement => {
-            if (!vm.restoreDisabledReason) {
-                return button;
-            }
-            return (
-                <DisabledWithReason reason={vm.restoreDisabledReason}>{button}</DisabledWithReason>
-            );
-        };
-
         const restoreAll = (
             <Button
                 variant={"ghost"}
@@ -55,7 +46,11 @@ export const DeletedInCopySection = createReactiveComponent(
             <div className={"flex flex-col gap-sm"}>
                 <div className={"flex items-center gap-sm"}>
                     <Heading level={6}>{`${SECTION_TEXT} (${vm.tombstones.length})`}</Heading>
-                    {restorableIds.length > 1 ? withReason(restoreAll) : null}
+                    {restorableIds.length > 1 ? (
+                        <ItemWithReason reason={vm.restoreDisabledReason}>
+                            {restoreAll}
+                        </ItemWithReason>
+                    ) : null}
                 </div>
                 <List>
                     {vm.tombstones.map(item => {
@@ -68,7 +63,7 @@ export const DeletedInCopySection = createReactiveComponent(
                             actions = (
                                 <>
                                     <Tag content={SECTION_TEXT} variant={"neutral-muted"} />
-                                    {withReason(
+                                    <ItemWithReason reason={vm.restoreDisabledReason}>
                                         <Button
                                             variant={"ghost"}
                                             size={"sm"}
@@ -76,7 +71,7 @@ export const DeletedInCopySection = createReactiveComponent(
                                             disabled={disabled}
                                             onClick={() => void presenter.restore([item.id])}
                                         />
-                                    )}
+                                    </ItemWithReason>
                                 </>
                             );
                         }

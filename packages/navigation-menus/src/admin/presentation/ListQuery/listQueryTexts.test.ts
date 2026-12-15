@@ -3,13 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
 import { createQueryFields } from "~/admin/testing/createQueryFields.js";
-import { limitErrorText } from "./limitErrorText.js";
-import { limitNote } from "./limitNote.js";
-import { limitToText } from "./limitToText.js";
-import { parseLimitText } from "./parseLimitText.js";
-import { rawWhereErrors } from "./rawWhereErrors.js";
-import { sameWhere } from "./sameWhere.js";
-import { unavailableRowText } from "./unavailableRowText.js";
+import { ListQueryWhere } from "~/admin/domain/listQuery/ListQueryWhere.js";
+import { ListLimit } from "./ListLimit.js";
+import { ListQueryErrorText } from "./ListQueryErrorText.js";
 
 const row = (fieldId: string, operator: string): QueryRow => ({
     key: "r",
@@ -22,60 +18,60 @@ const row = (fieldId: string, operator: string): QueryRow => ({
 
 describe("list form helpers", () => {
     it("parses the limit text, removing an empty, non-integer or below-one value", () => {
-        expect(parseLimitText("25")).toBe(25);
-        expect(parseLimitText(" 7 ")).toBe(7);
-        expect(parseLimitText("1")).toBe(1);
-        expect(parseLimitText("0")).toBeUndefined();
-        expect(parseLimitText("-3")).toBeUndefined();
-        expect(parseLimitText("-0")).toBeUndefined();
-        expect(parseLimitText("")).toBeUndefined();
-        expect(parseLimitText("2.5")).toBeUndefined();
-        expect(parseLimitText("1e3")).toBeUndefined();
-        expect(parseLimitText("ten")).toBeUndefined();
+        expect(ListLimit.parse("25")).toBe(25);
+        expect(ListLimit.parse(" 7 ")).toBe(7);
+        expect(ListLimit.parse("1")).toBe(1);
+        expect(ListLimit.parse("0")).toBeUndefined();
+        expect(ListLimit.parse("-3")).toBeUndefined();
+        expect(ListLimit.parse("-0")).toBeUndefined();
+        expect(ListLimit.parse("")).toBeUndefined();
+        expect(ListLimit.parse("2.5")).toBeUndefined();
+        expect(ListLimit.parse("1e3")).toBeUndefined();
+        expect(ListLimit.parse("ten")).toBeUndefined();
     });
 
     it("shows a stored limit as text, anything else as empty", () => {
-        expect(limitToText(25)).toBe("25");
-        expect(limitToText(0)).toBe("0");
-        expect(limitToText(undefined)).toBe("");
-        expect(limitToText("25")).toBe("");
+        expect(ListLimit.toText(25)).toBe("25");
+        expect(ListLimit.toText(0)).toBe("0");
+        expect(ListLimit.toText(undefined)).toBe("");
+        expect(ListLimit.toText("25")).toBe("");
     });
 
     it("compares where values by content, no filter as the same", () => {
-        expect(sameWhere({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
-        expect(sameWhere(undefined, null)).toBe(true);
-        expect(sameWhere(undefined, {})).toBe(false);
-        expect(sameWhere({ a: 1 }, { a: 2 })).toBe(false);
+        expect(ListQueryWhere.same({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
+        expect(ListQueryWhere.same(undefined, null)).toBe(true);
+        expect(ListQueryWhere.same(undefined, {})).toBe(false);
+        expect(ListQueryWhere.same({ a: 1 }, { a: 2 })).toBe(false);
     });
 
     it("notes the default and the maximum", () => {
-        expect(limitNote(100)).toBe("Default 10, up to 100");
-        expect(limitNote(0)).toBe("Default 10");
+        expect(ListLimit.note(100)).toBe("Default 10, up to 100");
+        expect(ListLimit.note(0)).toBe("Default 10");
     });
 
     it("words the limit error, with the changed maximum only when asked", () => {
-        expect(limitErrorText(50, true)).toBe(
+        expect(ListLimit.errorText(50, true)).toBe(
             "Use 50 or less. The maximum changed after this rule was saved."
         );
-        expect(limitErrorText(50, false)).toBe("Use 50 or less.");
+        expect(ListLimit.errorText(50, false)).toBe("Use 50 or less.");
     });
 
     it("words an unavailable row with the label or the id", () => {
         const fields = createQueryFields();
-        expect(unavailableRowText(row("title", "not_contains"), fields)).toBe(
+        expect(ListQueryErrorText.unavailableRow(row("title", "not_contains"), fields)).toBe(
             'The condition "Title does not contain" is no longer allowed.'
         );
-        expect(unavailableRowText(row("publishedOn", "lte"), fields)).toBe(
+        expect(ListQueryErrorText.unavailableRow(row("publishedOn", "lte"), fields)).toBe(
             'The condition "Published on on or before" is no longer allowed.'
         );
-        expect(unavailableRowText(row("region", "eq"), fields)).toBe(
+        expect(ListQueryErrorText.unavailableRow(row("region", "eq"), fields)).toBe(
             'The condition "region is" is no longer allowed.'
         );
     });
 
     it("lists where errors as path lines", () => {
         expect(
-            rawWhereErrors({
+            ListQueryErrorText.rawWhere({
                 "where.AND.0.region": "Unknown field.",
                 limit: "Too big.",
                 where: "Bad."

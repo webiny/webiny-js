@@ -2,8 +2,7 @@ import React from "react";
 import { Text } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
 import type { BuildLanguageLine } from "../BuildStatus/abstractions.js";
-
-const NOT_BUILT_TEXT = "Not built";
+import { BuildLanguageLineText } from "../BuildStatus/BuildLanguageLineText.js";
 
 interface LanguageLineTextProps {
     line: BuildLanguageLine;
@@ -11,7 +10,7 @@ interface LanguageLineTextProps {
 
 export const LanguageLineText = ({ line }: LanguageLineTextProps) => {
     if (line.state === "failed") {
-        return <>{`Failed: ${line.errorMessage ?? ""} The previous version stays live.`}</>;
+        return <>{BuildLanguageLineText.failed(line)}</>;
     }
     if (line.state === "live") {
         return (
@@ -23,7 +22,7 @@ export const LanguageLineText = ({ line }: LanguageLineTextProps) => {
     }
     return (
         <>
-            {NOT_BUILT_TEXT}
+            {BuildLanguageLineText.NOT_BUILT}
             {line.reason ? (
                 <Text as={"div"} size={"sm"}>
                     {line.reason}

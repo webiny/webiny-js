@@ -17,10 +17,6 @@ import type { PendingRow } from "~/admin/domain/listQuery/PendingRow.js";
 import { RawWhere } from "~/admin/domain/listQuery/RawWhere.js";
 import { RowAvailability } from "~/admin/domain/listQuery/RowAvailability.js";
 import type { ListQueryMode } from "./ListQueryMode.js";
-import { whereKey } from "./whereKey.js";
-
-const TOO_COMPLEX_TEXT = "These conditions can't be shown as a list. Edit them here.";
-const NUMBERS_ONLY_TEXT = "Use numbers only.";
 
 export interface ListQueryStateOptions {
     /** One `{ folderId }` entry or key is kept as `extra` (the page list folder). */
@@ -33,38 +29,17 @@ export interface ListQueryStateOptions {
 
 type Where = Record<string, unknown> | undefined;
 
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-};
-
-const prettyJson = (where: unknown): string => {
-    if (where === undefined || where === null) {
-        return "";
-    }
-    return JSON.stringify(where, null, 2);
-};
-
-/** Recomputes a row's availability against the described fields. */
-const markRow = (row: QueryRow, fields: QueryField[]): QueryRow => {
-    if (!row.filled) {
-        const unavailable = RowAvailability.of(row.fieldId, row.operator, fields);
-        return { ...row, unavailable };
-    }
-    const key = ConditionKey.of(row.fieldId, row.operator);
-    const parsed = ConditionKey.read(key, row.value, fields);
-    return { ...row, ...parsed };
-};
-
-const unmarkRow = (row: QueryRow): QueryRow => ({ ...row, unavailable: null });
-
-// How long typing in Raw must pause before the text is checked.
-const RAW_VALIDATION_DELAY = 400;
-
 /**
  * The rows, match and mode of one list form's `where`, owned by the bridge's form presenter. Its
  * own rows win over a `where` it wrote itself, so an unfilled row survives edits of other rows.
  */
 export class ListQueryState {
+    private static readonly TOO_COMPLEX_TEXT =
+        "These conditions can't be shown as a list. Edit them here.";
+    private static readonly NUMBERS_ONLY_TEXT = "Use numbers only.";
+    // How long typing in Raw must pause before the text is checked.
+    private static readonly RAW_VALIDATION_DELAY = 400;
+
     public rows: QueryRow[] = [];
     public match: ConditionMatch = "all";
     public mode: ListQueryMode = "conditions";
@@ -152,7 +127,7 @@ export class ListQueryState {
     }
 
     public get rawNote(): string | null {
-        return this.representable ? null : TOO_COMPLEX_TEXT;
+        return this.representable ? null : ListQueryState.TOO_COMPLEX_TEXT;
     }
 
     /**
@@ -209,7 +184,9 @@ export class ListQueryState {
             if (rows.some(row => row.key === item.row.key)) {
                 continue;
             }
-            const row = this.fields ? markRow(item.row, this.fields) : unmarkRow(item.row);
+            const row = this.fields
+                ? ListQueryState.markRow(item.row, this.fields)
+                : ListQueryState.unmarkRow(item.row);
             const start = Math.max(item.index, 0);
             const index = Math.min(start, rows.length);
             rows.splice(index, 0, row);
@@ -223,18 +200,18 @@ export class ListQueryState {
 
     public setFields(fields: QueryField[]): void {
         this.fields = fields;
-        this.rows = this.rows.map(row => markRow(row, fields));
+        this.rows = this.rows.map(row => ListQueryState.markRow(row, fields));
     }
 
     /** Back to "not described" (another model): nothing is marked until the next `setFields`. */
     public clearFields(): void {
         this.fields = null;
-        this.rows = this.rows.map(unmarkRow);
+        this.rows = this.rows.map(row => ListQueryState.unmarkRow(row));
     }
 
     /** Reads `where` unless it is the value this state last read or wrote. */
     public sync(where: unknown): void {
-        const key = whereKey(where);
+        const key = ListQueryWhere.key(where);
         if (this.lastWhere === key) {
             return;
         }
@@ -243,7 +220,7 @@ export class ListQueryState {
         this.inputErrors = {};
         this.revealed = [];
         this.rawError = null;
-        this.rawText = prettyJson(where);
+        this.rawText = RawWhere.text(where);
         this.apply(where);
         if (!this.representable) {
             this.mode = "raw";
@@ -264,7 +241,7 @@ export class ListQueryState {
         this.edited = false;
         this.inputErrors = {};
         this.revealed = [];
-        this.lastWhere = whereKey(undefined);
+        this.lastWhere = ListQueryWhere.key(undefined);
     }
 
     public addRow(): void {
@@ -358,7 +335,7 @@ export class ListQueryState {
         const kind = ConditionInput.kindOf(field, row.operator);
         const refused = Array.isArray(input) && input.length > 0 && value === undefined;
         if (kind === "numberList" && refused) {
-            this.inputErrors = { ...this.inputErrors, [key]: NUMBERS_ONLY_TEXT };
+            this.inputErrors = { ...this.inputErrors, [key]: ListQueryState.NUMBERS_ONLY_TEXT };
         } else {
             this.clearInputError(key);
         }
@@ -401,7 +378,7 @@ export class ListQueryState {
         this.rawWhere = where;
         this.readLayout = written.layout;
         this.edited = false;
-        this.rawText = prettyJson(where);
+        this.rawText = RawWhere.text(where);
         this.rawError = null;
         this.mode = "raw";
     }
@@ -410,7 +387,7 @@ export class ListQueryState {
     public setRawText(text: string): void {
         this.rawText = text;
         this.clearRawTimer();
-        this.rawTimer = setTimeout(() => this.validateRaw(), RAW_VALIDATION_DELAY);
+        this.rawTimer = setTimeout(() => this.validateRaw(), ListQueryState.RAW_VALIDATION_DELAY);
     }
 
     /** Text that parses is applied and reported to `onRawCommit`; invalid text only sets `rawError`. */
@@ -457,7 +434,7 @@ export class ListQueryState {
     }
 
     private apply(where: unknown): void {
-        this.rawWhere = isRecord(where) ? { ...where } : undefined;
+        this.rawWhere = ListQueryState.isRecord(where) ? { ...where } : undefined;
         const result = ListQueryWhere.read(where, this.fields ?? [], this.options);
         this.edited = false;
         if (!result.representable) {
@@ -468,7 +445,9 @@ export class ListQueryState {
             this.representable = false;
             return;
         }
-        this.rows = this.fields ? result.rows : result.rows.map(unmarkRow);
+        this.rows = this.fields
+            ? result.rows
+            : result.rows.map(row => ListQueryState.unmarkRow(row));
         this.match = result.match;
         this.extra = result.extra;
         this.readLayout = result.layout;
@@ -499,6 +478,25 @@ export class ListQueryState {
 
     private remember(): void {
         const where = this.written().where;
-        this.lastWhere = whereKey(where);
+        this.lastWhere = ListQueryWhere.key(where);
+    }
+
+    private static isRecord(value: unknown): value is Record<string, unknown> {
+        return typeof value === "object" && value !== null && !Array.isArray(value);
+    }
+
+    /** Recomputes a row's availability against the described fields. */
+    private static markRow(row: QueryRow, fields: QueryField[]): QueryRow {
+        if (!row.filled) {
+            const unavailable = RowAvailability.of(row.fieldId, row.operator, fields);
+            return { ...row, unavailable };
+        }
+        const key = ConditionKey.of(row.fieldId, row.operator);
+        const parsed = ConditionKey.read(key, row.value, fields);
+        return { ...row, ...parsed };
+    }
+
+    private static unmarkRow(row: QueryRow): QueryRow {
+        return { ...row, unavailable: null };
     }
 }
