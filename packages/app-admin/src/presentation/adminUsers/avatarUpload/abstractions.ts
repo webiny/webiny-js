@@ -22,6 +22,12 @@ export interface IAvatarUploadPresenter {
      * Replacing the avatar later deletes this file when the user is saved.
      */
     upload(file: File): Promise<AvatarValue | null>;
+
+    /**
+     * Clears the upload state. The presenter is shared by the account form and the user form, so
+     * the field calls this when it unmounts, and one form's error never shows on the next.
+     */
+    dispose(): void;
 }
 
 export const AvatarUploadPresenter = createAbstraction<IAvatarUploadPresenter>(

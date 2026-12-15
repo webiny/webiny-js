@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { UploadUserFileFeature } from "~/features/userUpload/feature.js";
@@ -89,5 +92,17 @@ describe("AvatarUploadPresenter", () => {
         await presenter.upload(image());
 
         expect(presenter.vm.error).toBeNull();
+    });
+
+    // The account form and the user form share the presenter.
+    it("clears the error when the field unmounts", async () => {
+        const presenter = createPresenter(async () => {
+            throw new GatewayError({ code: "X", message: "Too big." });
+        });
+
+        await presenter.upload(image());
+        presenter.dispose();
+
+        expect(presenter.vm).toEqual({ uploading: false, error: null });
     });
 });

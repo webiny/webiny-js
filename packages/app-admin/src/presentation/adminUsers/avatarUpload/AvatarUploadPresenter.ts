@@ -46,6 +46,11 @@ class AvatarUploadPresenterImpl implements Abstraction.Interface {
             return { id: key, src: url };
         });
     }
+
+    dispose(): void {
+        this.uploading = false;
+        this.error = null;
+    }
 }
 
 export const AvatarUploadPresenterImplementation = Abstraction.createImplementation({
