@@ -3,6 +3,7 @@ import { mdbid } from "@webiny/utils";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetSettingsUseCase } from "~/features/settings/GetSettings/abstractions.js";
 import { GetUploadPayloadUseCase } from "~/features/upload/GetUploadPayload/index.js";
+import { FileUrlPrefixProvider } from "~/features/file/FileUrlGenerator/abstractions.js";
 import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index.js";
 import { FileKey } from "~/features/upload/utils/FileKey.js";
 import type { FileData } from "~/features/upload/types.js";
@@ -20,7 +21,8 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
         private identityContext: IdentityContext.Interface,
         private purposes: UserUploadPurpose.Interface[],
         private getSettings: GetSettingsUseCase.Interface,
-        private getUploadPayload: GetUploadPayloadUseCase.Interface
+        private getUploadPayload: GetUploadPayloadUseCase.Interface,
+        private urlPrefix: FileUrlPrefixProvider.Interface
     ) {}
 
     async execute(input: Abstraction.Input): Abstraction.Return {
@@ -90,7 +92,17 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
             const payload = await this.getUploadPayload.execute(file, settings, {
                 maxFileSize: purpose.maxFileSize
             });
-            return Result.ok(payload);
+            // Asset delivery serves a permanent upload by its key, the way it serves any file.
+            let url: string | null = null;
+            if (!purpose.temporary) {
+                const prefix = await this.urlPrefix.getPrefix();
+                url = prefix + payload.file.key;
+            }
+            const userUploadPayload: Abstraction.Payload = {
+                data: payload.data,
+                file: { ...payload.file, url }
+            };
+            return Result.ok(userUploadPayload);
         } catch (error) {
             let cause: Error;
             if (error instanceof Error) {
@@ -110,6 +122,7 @@ export const GetUserUploadPayloadUseCaseImplementation = Abstraction.createImple
         IdentityContext,
         [UserUploadPurpose, { multiple: true }],
         GetSettingsUseCase,
-        GetUploadPayloadUseCase
+        GetUploadPayloadUseCase,
+        FileUrlPrefixProvider
     ]
 });

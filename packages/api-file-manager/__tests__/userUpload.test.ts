@@ -21,6 +21,7 @@ const GET_USER_UPLOAD_PAYLOAD = /* GraphQL */ `
                         name
                         type
                         size
+                        url
                     }
                 }
                 error {
@@ -32,8 +33,8 @@ const GET_USER_UPLOAD_PAYLOAD = /* GraphQL */ `
     }
 `;
 
-class AvatarPurpose implements UserUploadPurpose.Interface {
-    readonly name = "avatar";
+class PhotoPurpose implements UserUploadPurpose.Interface {
+    readonly name = "photo";
     readonly temporary = false;
     readonly maxFileSize = 1000;
 
@@ -68,7 +69,7 @@ const setup = (params: HandlerParams = {}) => {
     const register = (container: Container) => {
         container.register(
             UserUploadPurpose.createImplementation({
-                implementation: AvatarPurpose,
+                implementation: PhotoPurpose,
                 dependencies: []
             })
         );
@@ -119,7 +120,7 @@ describe("getUserUploadPayload", () => {
         const { calls, getUserUploadPayload } = setup();
 
         const response = await getUserUploadPayload({
-            purpose: "avatar",
+            purpose: "photo",
             name: "me.png",
             type: "image/png",
             size: 500
@@ -128,9 +129,11 @@ describe("getUserUploadPayload", () => {
         const owner = ownerOf(defaultIdentity.id);
         const key = response.data.file.key;
         expect(response.error).toBeNull();
-        expect(key).toMatch(new RegExp(`^uploads/${owner}/avatar/[a-z0-9]+/me\\.png$`));
+        expect(key).toMatch(new RegExp(`^uploads/${owner}/photo/[a-z0-9]+/me\\.png$`));
         expect(response.data.data).toEqual({ url: "https://storage.test/upload" });
         expect(calls[0].file.key).toBe(key);
+        // Delivered like any other file: File Manager's URL prefix, then the key.
+        expect(response.data.file.url.endsWith(key)).toBe(true);
     });
 
     it("puts a temporary upload in the caller's folder for the day", async () => {
@@ -147,6 +150,8 @@ describe("getUserUploadPayload", () => {
         const key = response.data.file.key;
         expect(response.error).toBeNull();
         expect(key).toMatch(new RegExp(`^tmp/${today()}/${owner}/[a-z0-9]+/notes\\.txt$`));
+        // A temporary file is never delivered by URL.
+        expect(response.data.file.url).toBeNull();
     });
 
     // The storage enforces the purpose's limit too, not only this check.
@@ -154,7 +159,7 @@ describe("getUserUploadPayload", () => {
         const { calls, getUserUploadPayload } = setup();
 
         await getUserUploadPayload({
-            purpose: "avatar",
+            purpose: "photo",
             name: "me.png",
             type: "image/png",
             size: 1
@@ -168,13 +173,13 @@ describe("getUserUploadPayload", () => {
         await updateSettings({ data: { uploadMinFileSize: 100, uploadMaxFileSize: 600 } });
 
         const tooSmall = await getUserUploadPayload({
-            purpose: "avatar",
+            purpose: "photo",
             name: "me.png",
             type: "image/png",
             size: 50
         });
         const tooBig = await getUserUploadPayload({
-            purpose: "avatar",
+            purpose: "photo",
             name: "me.png",
             type: "image/png",
             size: 800
@@ -189,7 +194,7 @@ describe("getUserUploadPayload", () => {
         const { getUserUploadPayload } = setup({ permissions: [] });
 
         const response = await getUserUploadPayload({
-            purpose: "avatar",
+            purpose: "photo",
             name: "me.png",
             type: "image/png",
             size: 500
@@ -203,7 +208,7 @@ describe("getUserUploadPayload", () => {
         const { calls, getUserUploadPayload } = setup({ identity: null });
 
         const response = await getUserUploadPayload({
-            purpose: "avatar",
+            purpose: "photo",
             name: "me.png",
             type: "image/png",
             size: 500
@@ -218,9 +223,9 @@ describe("getUserUploadPayload", () => {
         ["an unknown purpose", { purpose: "resume", name: "cv.pdf", type: "application/pdf" }],
         [
             "a type the purpose does not accept",
-            { purpose: "avatar", name: "a.txt", type: "text/plain" }
+            { purpose: "photo", name: "a.txt", type: "text/plain" }
         ],
-        ["a type guessed from the name", { purpose: "avatar", name: "a.txt" }]
+        ["a type guessed from the name", { purpose: "photo", name: "a.txt" }]
     ])("refuses %s", async (_, input) => {
         const { calls, getUserUploadPayload } = setup();
 
@@ -235,7 +240,7 @@ describe("getUserUploadPayload", () => {
         const { calls, getUserUploadPayload } = setup();
 
         const response = await getUserUploadPayload({
-            purpose: "avatar",
+            purpose: "photo",
             name: "me.png",
             type: "image/png",
             size
@@ -254,11 +259,11 @@ describe("getUserUploadPayload", () => {
                 query: GET_USER_UPLOAD_PAYLOAD,
                 variables: {
                     data: {
-                        purpose: "avatar",
+                        purpose: "photo",
                         name: "me.png",
                         type: "image/png",
                         size: 500,
-                        keyPrefix: "uploads/someone-else/avatar"
+                        keyPrefix: "uploads/someone-else/photo"
                     }
                 }
             }

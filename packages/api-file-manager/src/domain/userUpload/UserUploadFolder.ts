@@ -69,6 +69,20 @@ export class UserUploadFolder {
         return trimmed.startsWith(`${TEMPORARY_ROOT}/`);
     }
 
+    /**
+     * Whether the key is a permanent upload for the purpose, by any owner:
+     * `uploads/<owner>/<purpose>/<id>/<name>`. A File Manager file's key never matches.
+     */
+    static isPermanentKeyFor(key: string, purposeName: string): boolean {
+        const segments = key.split("/");
+        if (segments.some(segment => segment === "" || segment === "." || segment === "..")) {
+            return false;
+        }
+        return (
+            segments.length >= 5 && segments[0] === PERMANENT_ROOT && segments[2] === purposeName
+        );
+    }
+
     /** Whether the key is a file this owner uploaded, permanent or temporary. */
     static isOwnedBy(key: string, owner: UserUploadOwner): boolean {
         const segments = key.split("/");
