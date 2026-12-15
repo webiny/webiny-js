@@ -1,5 +1,5 @@
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
-import type { QueryInvalidPreviewSignal } from "../ListPreview/abstractions.js";
+import type { QueryInvalidPreviewSignal } from "~/admin/presentation/MenuEditor/ListPreview/abstractions.js";
 import type { NodePlacement } from "./abstractions.js";
 import type { QueryInvalidVm } from "./abstractions.js";
 

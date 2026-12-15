@@ -2,7 +2,7 @@ import React from "react";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
-import type { MenuListRow } from "../abstractions.js";
+import type { MenuListRow } from "~/admin/presentation/MenuList/abstractions.js";
 import { NotBuiltReasonTooltip } from "./NotBuiltReasonTooltip.js";
 import { ContextBuild } from "./ContextBuild.js";
 import { GroupFailures } from "./GroupFailures.js";

@@ -18,8 +18,8 @@ import { AdminUiProvider } from "@webiny/admin-ui";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions/index.js";
-import { NewMenuPresenter as Abstraction } from "../abstractions.js";
-import { NewMenuPresenter } from "../NewMenuPresenter.js";
+import { NewMenuPresenter as Abstraction } from "~/admin/presentation/NewMenu/abstractions.js";
+import { NewMenuPresenter } from "~/admin/presentation/NewMenu/NewMenuPresenter.js";
 import { NewMenuDialog } from "./NewMenuDialog.js";
 
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));

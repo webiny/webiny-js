@@ -10,7 +10,7 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
+import type { NodeCopyVm } from "~/admin/presentation/MenuEditor/NodeForm/NodeCopyVm.js";
 import { NodeCopyProblemAlert } from "./NodeCopyProblemAlert.js";
 
 afterEach(cleanup);

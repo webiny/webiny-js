@@ -1,4 +1,4 @@
-import type { NodeTypeGroup } from "../EditorNodeTypeGroups.js";
+import type { NodeTypeGroup } from "~/admin/presentation/MenuEditor/EditorNodeTypeGroups.js";
 
 export interface AddNodeDialogVm {
     search: string;

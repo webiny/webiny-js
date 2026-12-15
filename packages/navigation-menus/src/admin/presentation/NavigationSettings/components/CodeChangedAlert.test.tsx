@@ -10,8 +10,8 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { NavigationSettingsPresenter } from "../abstractions.js";
-import type { NavigationSettingsVm } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "~/admin/presentation/NavigationSettings/abstractions.js";
+import type { NavigationSettingsVm } from "~/admin/presentation/NavigationSettings/abstractions.js";
 import { CodeChangedAlert } from "./CodeChangedAlert.js";
 
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));

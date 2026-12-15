@@ -21,12 +21,12 @@ import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractio
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions/index.js";
 import { Routes } from "~/admin/routes.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { MenuEditorVm } from "../abstractions.js";
-import type { RevisionDeleteOutcome } from "../abstractions.js";
-import type { EditorHost } from "../EditorHost.js";
-import { RevisionsPresenter as Abstraction } from "../Revisions/abstractions.js";
-import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MenuEditorVm } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { RevisionDeleteOutcome } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
+import { RevisionsPresenter as Abstraction } from "~/admin/presentation/MenuEditor/Revisions/abstractions.js";
+import { RevisionsPresenter } from "~/admin/presentation/MenuEditor/Revisions/RevisionsPresenter.js";
 import { RevisionsDrawer } from "./RevisionsDrawer.js";
 
 // No SVG transform in the test runner.

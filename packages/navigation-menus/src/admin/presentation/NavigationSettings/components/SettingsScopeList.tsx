@@ -6,8 +6,8 @@ import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as SiteWideIcon } from "@webiny/icons/table_chart.svg";
-import type { NavigationSettingsPresenter } from "../abstractions.js";
-import { SettingsScopeItemTexts } from "../SettingsScopeItemTexts.js";
+import type { NavigationSettingsPresenter } from "~/admin/presentation/NavigationSettings/abstractions.js";
+import { SettingsScopeItemTexts } from "~/admin/presentation/NavigationSettings/SettingsScopeItemTexts.js";
 
 const HEADER_TITLE = "Applies to";
 const HEADER_DESCRIPTION = "Languages override site-wide";

@@ -9,7 +9,7 @@ import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/a
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions/index.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions/index.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
-import type { EditorHost } from "../EditorHost.js";
+import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
 import { NotBuiltReason } from "~/admin/domain/NotBuiltReason.js";
 import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";

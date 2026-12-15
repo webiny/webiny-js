@@ -1,6 +1,6 @@
 import { runInAction } from "mobx";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
-import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
+import type { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/abstractions.js";
 import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 
 /**

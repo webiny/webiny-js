@@ -13,7 +13,7 @@ import { AdminUiProvider } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
-import type { SettingRowVm } from "../SettingRowVm.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
 import { TrailingSlashSettingInput } from "~/admin/settingsFields/TrailingSlashSettingInput.js";
 import { InheritedSettingField } from "./InheritedSettingField.js";
 import type { InheritedSettingFieldProps } from "./InheritedSettingField.js";

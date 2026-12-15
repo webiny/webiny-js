@@ -5,7 +5,7 @@ import { Tooltip } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { Routes } from "~/admin/routes.js";
-import type { MenuListPresenter } from "../abstractions.js";
+import type { MenuListPresenter } from "~/admin/presentation/MenuList/abstractions.js";
 import { NewMenuButton } from "./NewMenuButton.js";
 
 export interface HeaderActionsProps {

@@ -5,8 +5,8 @@ import { Heading } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
-import { STATUS_STRONG } from "../../statusTag.js";
+import { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
+import { STATUS_STRONG } from "~/admin/presentation/statusTag.js";
 import { ItemWithReason } from "./ItemWithReason.js";
 
 const MUTED = "text-neutral-strong";

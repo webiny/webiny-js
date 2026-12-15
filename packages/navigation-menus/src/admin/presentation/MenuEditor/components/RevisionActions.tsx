@@ -4,8 +4,8 @@ import { IconButton } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { Routes } from "~/admin/routes.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { RevisionRow } from "../Revisions/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { RevisionRow } from "~/admin/presentation/MenuEditor/Revisions/abstractions.js";
 import { ItemWithReason } from "./ItemWithReason.js";
 
 const ACTIONS_LABEL = "Revision actions";

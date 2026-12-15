@@ -1,7 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { computed } from "mobx";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import { EditorNodeTypeGroups } from "../EditorNodeTypeGroups.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import { EditorNodeTypeGroups } from "~/admin/presentation/MenuEditor/EditorNodeTypeGroups.js";
 import type { AddNodeDialogPresenter as Abstraction } from "./abstractions.js";
 import type { AddNodeDialogVm } from "./abstractions.js";
 

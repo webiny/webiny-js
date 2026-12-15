@@ -2,9 +2,9 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
-import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
-import { CopyTreeReview } from "../CopyEditor/CopyTreeReview.js";
-import type { CopyTreeFilter } from "../CopyEditor/CopyTreeReview.js";
+import { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
+import { CopyTreeReview } from "~/admin/presentation/MenuEditor/CopyEditor/CopyTreeReview.js";
+import type { CopyTreeFilter } from "~/admin/presentation/MenuEditor/CopyEditor/CopyTreeReview.js";
 
 const FILTER_LABELS: Record<CopyTreeFilter, string> = {
     all: "All",

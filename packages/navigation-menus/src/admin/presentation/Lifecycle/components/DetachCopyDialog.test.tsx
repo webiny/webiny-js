@@ -17,8 +17,8 @@ import { AdminUiProvider } from "@webiny/admin-ui";
 import { NavigationMenuNotACopyError } from "~/admin/domain/errors.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions/index.js";
-import { DetachCopyPresenter as Abstraction } from "../DetachCopy/abstractions.js";
-import { DetachCopyPresenter } from "../DetachCopy/DetachCopyPresenter.js";
+import { DetachCopyPresenter as Abstraction } from "~/admin/presentation/Lifecycle/DetachCopy/abstractions.js";
+import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { DetachCopyDialog } from "./DetachCopyDialog.js";
 
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));

@@ -51,16 +51,16 @@ import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCop
 import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
 import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
-import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
-import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
-import { MenuEditorPresenter } from "../MenuEditorPresenter.js";
-import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
+import { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/LanguageCopiesPresenter.js";
+import { MenuEditorPresenter as Abstraction } from "~/admin/presentation/MenuEditor/abstractions.js";
+import { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/MenuEditorPresenter.js";
+import { BuildStatusPresenter } from "~/admin/presentation/MenuEditor/BuildStatus/BuildStatusPresenter.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
-import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
-import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
-import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
-import { ListPreviewPresenter } from "../ListPreview/ListPreviewPresenter.js";
-import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
+import { RevisionsPresenter } from "~/admin/presentation/MenuEditor/Revisions/RevisionsPresenter.js";
+import { GeneratedRowsPresenter } from "~/admin/presentation/MenuEditor/GeneratedRows/GeneratedRowsPresenter.js";
+import { NodeFormPresenter } from "~/admin/presentation/MenuEditor/NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "~/admin/presentation/MenuEditor/ListPreview/ListPreviewPresenter.js";
+import { MenuSettingsPresenter } from "~/admin/presentation/MenuEditor/MenuSettings/MenuSettingsPresenter.js";
 import { NodeTreePanel } from "./NodeTreePanel.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 

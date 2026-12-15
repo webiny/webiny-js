@@ -1,6 +1,6 @@
 import { useToast } from "@webiny/admin-ui";
-import { DetachCopyText } from "../../Lifecycle/DetachCopyText.js";
-import type { MenuListPresenter } from "../abstractions.js";
+import { DetachCopyText } from "~/admin/presentation/Lifecycle/DetachCopyText.js";
+import type { MenuListPresenter } from "~/admin/presentation/MenuList/abstractions.js";
 
 export const useDetachCopy = (presenter: MenuListPresenter.Interface) => {
     const toast = useToast();

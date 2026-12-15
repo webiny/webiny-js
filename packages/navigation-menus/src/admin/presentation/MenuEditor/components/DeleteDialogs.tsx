@@ -1,7 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { DeleteMenuDialogs } from "../../Lifecycle/components/DeleteMenuDialogs.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import { DeleteMenuDialogs } from "~/admin/presentation/Lifecycle/components/DeleteMenuDialogs.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 
 export interface DeleteDialogsProps {
     presenter: MenuEditorPresenter.Interface;

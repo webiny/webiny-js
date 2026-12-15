@@ -4,7 +4,7 @@ import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
 import { OperatorLabel } from "~/admin/domain/listQuery/OperatorLabel.js";
 import { ConditionInput } from "~/admin/domain/listQuery/ConditionInput.js";
 import { ConditionValueVm } from "./ConditionValueVm.js";
-import type { FieldValidation } from "../FieldValidation.js";
+import type { FieldValidation } from "~/admin/presentation/FieldValidation.js";
 import type { ConditionOption } from "./ConditionOption.js";
 import { NotAvailableOption } from "./NotAvailableOption.js";
 

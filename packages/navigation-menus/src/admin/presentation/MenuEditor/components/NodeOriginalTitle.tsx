@@ -2,7 +2,7 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Grid } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
-import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
+import type { NodeCopyVm } from "~/admin/presentation/MenuEditor/NodeForm/NodeCopyVm.js";
 
 export interface NodeOriginalTitleProps {
     copy: NodeCopyVm;

@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { DiContainerProvider } from "@webiny/app";
 import { useContainer } from "@webiny/app";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
-import { NavigationSettingsPresenterFeature } from "../feature.js";
+import { NavigationSettingsPresenterFeature } from "~/admin/presentation/NavigationSettings/feature.js";
 import { NavigationSettingsContent } from "./NavigationSettingsContent.js";
 
 export interface NavigationSettingsViewProps {

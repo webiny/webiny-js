@@ -2,10 +2,10 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Drawer } from "@webiny/admin-ui";
 import { Tabs } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { MenuSettingsGeneralTab } from "./MenuSettingsGeneralTab.js";
 import { MenuSettingsUrlsTab } from "./MenuSettingsUrlsTab.js";
-import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
+import type { OpenSettingsLevel } from "~/admin/presentation/Settings/OpenSettingsLevel.js";
 
 const DRAWER_TITLE = "Menu settings";
 const GENERAL_TEXT = "General";

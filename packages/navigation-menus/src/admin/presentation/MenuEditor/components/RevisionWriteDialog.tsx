@@ -3,8 +3,8 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { RevisionWriteDialogState } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { RevisionWriteDialogState } from "~/admin/presentation/MenuEditor/abstractions.js";
 
 export interface RevisionWriteDialogProps {
     presenter: MenuEditorPresenter.Interface;

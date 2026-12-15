@@ -3,16 +3,16 @@ import { Separator } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
-import type { SettingRowVm } from "../SettingRowVm.js";
-import type { SettingsSectionVm } from "../SettingsSectionVm.js";
-import type { SettingRowGroup } from "../SettingRowGroups.js";
-import { SettingRowGroups } from "../SettingRowGroups.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
+import type { SettingsSectionVm } from "~/admin/presentation/Settings/SettingsSectionVm.js";
+import type { SettingRowGroup } from "~/admin/presentation/Settings/SettingRowGroups.js";
+import { SettingRowGroups } from "~/admin/presentation/Settings/SettingRowGroups.js";
 import { InheritedSettingField } from "./InheritedSettingField.js";
 import type { SegmentListProps } from "./SegmentListProps.js";
 import { SegmentItemsList } from "./SegmentItemsList.js";
 import { SegmentGroupView } from "./SegmentGroupView.js";
 import { SegmentToolbar } from "./SegmentToolbar.js";
-import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
+import type { OpenSettingsLevel } from "~/admin/presentation/Settings/OpenSettingsLevel.js";
 
 const SEGMENT_HINT = "Items use the defaults unless they have their own pattern";
 // The toolbar shows above this many items.

@@ -2,10 +2,10 @@ import React from "react";
 import { useMemo } from "react";
 import { Select } from "@webiny/admin-ui";
 import { useBind } from "@webiny/app-admin/exports/admin/form.js";
-import { AllFilterValue } from "../AllFilterValue.js";
+import { AllFilterValue } from "~/admin/presentation/MenuList/AllFilterValue.js";
 import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
-import { NO_LANGUAGE_FILTER } from "../abstractions.js";
-import type { MenuLanguageOption } from "../abstractions.js";
+import { NO_LANGUAGE_FILTER } from "~/admin/presentation/MenuList/abstractions.js";
+import type { MenuLanguageOption } from "~/admin/presentation/MenuList/abstractions.js";
 
 export interface LanguageFilterProps {
     options: MenuLanguageOption[];

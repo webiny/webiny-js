@@ -1,8 +1,8 @@
 import React from "react";
 import { Accordion } from "@webiny/admin-ui";
-import type { SettingRowVm } from "../SettingRowVm.js";
-import type { SettingSegmentItemVm } from "../SettingsSectionVm.js";
-import type { SettingsSectionVm } from "../SettingsSectionVm.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
+import type { SettingSegmentItemVm } from "~/admin/presentation/Settings/SettingsSectionVm.js";
+import type { SettingsSectionVm } from "~/admin/presentation/Settings/SettingsSectionVm.js";
 import type { SegmentListProps } from "./SegmentListProps.js";
 import { SegmentItem } from "./SegmentItem.js";
 

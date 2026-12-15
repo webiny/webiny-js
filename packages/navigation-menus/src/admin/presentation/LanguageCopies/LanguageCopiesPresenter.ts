@@ -14,8 +14,8 @@ import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions/
 import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions/index.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
-import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
-import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/abstractions.js";
+import type { MenuLanguageOption } from "~/admin/presentation/MenuList/abstractions.js";
 import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
 import type { CopyLineVm } from "./abstractions.js";

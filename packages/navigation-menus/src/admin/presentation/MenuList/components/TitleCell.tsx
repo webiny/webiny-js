@@ -1,6 +1,6 @@
 import React from "react";
 import { Text } from "@webiny/admin-ui";
-import type { MenuListRow } from "../abstractions.js";
+import type { MenuListRow } from "~/admin/presentation/MenuList/abstractions.js";
 
 const MUTED = "text-neutral-strong";
 

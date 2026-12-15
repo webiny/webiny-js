@@ -6,7 +6,7 @@ import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import type { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions/index.js";
 import type { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions/index.js";
-import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+import type { MenuLanguageOption } from "~/admin/presentation/MenuList/abstractions.js";
 import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import type { CreateCopyVm } from "./abstractions.js";
 

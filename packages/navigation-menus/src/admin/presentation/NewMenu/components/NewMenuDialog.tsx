@@ -5,8 +5,8 @@ import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
-import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
-import type { NewMenuPresenter } from "../abstractions.js";
+import { IdentifierField } from "~/admin/presentation/IdentifierCheck/components/IdentifierField.js";
+import type { NewMenuPresenter } from "~/admin/presentation/NewMenu/abstractions.js";
 
 export interface NewMenuDialogProps {
     presenter: NewMenuPresenter.Interface;

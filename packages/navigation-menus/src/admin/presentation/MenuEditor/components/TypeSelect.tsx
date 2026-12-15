@@ -2,7 +2,7 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Select } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
-import { NodeTypeOptions } from "../NodeForm/NodeTypeOptions.js";
+import { NodeTypeOptions } from "~/admin/presentation/MenuEditor/NodeForm/NodeTypeOptions.js";
 import type { NodeFormProps } from "./NodeFormProps.js";
 
 export const TypeSelect = createReactiveComponent(({ presenter, node, vm }: NodeFormProps) => (

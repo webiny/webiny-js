@@ -5,8 +5,8 @@ import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
-import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
-import type { DuplicateMenuPresenter } from "../DuplicateMenu/abstractions.js";
+import { IdentifierField } from "~/admin/presentation/IdentifierCheck/components/IdentifierField.js";
+import type { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/abstractions.js";
 
 const INFO =
     "Copies the original and all its language copies with their sync modes. Everything starts as a draft.";

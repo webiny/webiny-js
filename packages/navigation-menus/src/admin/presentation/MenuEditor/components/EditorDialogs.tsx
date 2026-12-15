@@ -1,6 +1,6 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { BuildDetailsDialog } from "./BuildDetailsDialog.js";
 import { EditorDialogView } from "./EditorDialogView.js";
 

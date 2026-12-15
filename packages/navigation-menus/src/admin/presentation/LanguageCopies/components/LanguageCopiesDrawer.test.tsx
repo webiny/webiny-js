@@ -29,9 +29,9 @@ import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermis
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions/index.js";
-import { DetachCopyPresenter } from "../../Lifecycle/DetachCopy/DetachCopyPresenter.js";
-import { LanguageCopiesPresenter as Abstraction } from "../abstractions.js";
-import { LanguageCopiesPresenter } from "../LanguageCopiesPresenter.js";
+import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/DetachCopyPresenter.js";
+import { LanguageCopiesPresenter as Abstraction } from "~/admin/presentation/LanguageCopies/abstractions.js";
+import { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/LanguageCopiesPresenter.js";
 import { LanguageCopiesDrawer } from "./LanguageCopiesDrawer.js";
 
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));

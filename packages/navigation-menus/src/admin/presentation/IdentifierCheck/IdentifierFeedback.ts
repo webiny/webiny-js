@@ -1,4 +1,4 @@
-import type { FieldValidation } from "../FieldValidation.js";
+import type { FieldValidation } from "~/admin/presentation/FieldValidation.js";
 import type { IdentifierState } from "./IdentifierState.js";
 
 /** What an identifier input shows: its `note` and `validation` props. */

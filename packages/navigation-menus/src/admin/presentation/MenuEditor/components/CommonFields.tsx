@@ -5,7 +5,7 @@ import { Separator } from "@webiny/admin-ui";
 import { Switch } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { FormView } from "@webiny/app-admin/features/formModel/index.js";
-import { CustomFieldsText } from "../NodeForm/CustomFieldsText.js";
+import { CustomFieldsText } from "~/admin/presentation/MenuEditor/NodeForm/CustomFieldsText.js";
 import type { NodeFormProps } from "./NodeFormProps.js";
 
 const MUTED = "text-neutral-strong";

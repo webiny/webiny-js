@@ -24,8 +24,8 @@ import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermis
 import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions/index.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions/index.js";
-import type { SettingRowVm } from "../Settings/SettingRowVm.js";
-import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
+import type { SettingsSectionVm } from "~/admin/presentation/Settings/SettingsSectionVm.js";
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
 import type { SettingsNotifier } from "./abstractions.js";
 import { NavigationSettingsPresenter } from "./NavigationSettingsPresenter.js";

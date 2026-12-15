@@ -2,8 +2,8 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import type { NavigationSettingsPresenter } from "../abstractions.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
+import type { NavigationSettingsPresenter } from "~/admin/presentation/NavigationSettings/abstractions.js";
 
 interface CodeChangedAlertProps {
     presenter: NavigationSettingsPresenter.Interface;

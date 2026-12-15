@@ -9,7 +9,7 @@ import { Tree } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { NodeRowActions } from "./NodeRowActions.js";
 
 const MUTED = "text-neutral-strong";

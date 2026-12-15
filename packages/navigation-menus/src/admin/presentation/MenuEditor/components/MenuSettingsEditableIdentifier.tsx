@@ -2,8 +2,8 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
-import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
-import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
+import { IdentifierField } from "~/admin/presentation/IdentifierCheck/components/IdentifierField.js";
+import type { MenuSettingsPresenter } from "~/admin/presentation/MenuEditor/MenuSettings/abstractions.js";
 
 const IDENTIFIER_LABEL = "Identifier";
 const IDENTIFIER_DESCRIPTION = "The website loads this menu by its identifier.";

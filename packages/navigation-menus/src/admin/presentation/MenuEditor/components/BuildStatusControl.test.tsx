@@ -10,8 +10,8 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { BuildStatusVm } from "../BuildStatus/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { BuildStatusVm } from "~/admin/presentation/MenuEditor/BuildStatus/abstractions.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
 
 const createVm = (overrides: Partial<BuildStatusVm> = {}): BuildStatusVm => ({

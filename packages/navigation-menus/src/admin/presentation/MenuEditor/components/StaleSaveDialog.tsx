@@ -4,8 +4,8 @@ import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { StaleDialogState } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { StaleDialogState } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
 
 const UNSAVED_TEXT = "Unsaved";

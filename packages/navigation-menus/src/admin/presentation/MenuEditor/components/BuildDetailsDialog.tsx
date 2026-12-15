@@ -6,8 +6,8 @@ import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import type { BuildLanguageState } from "../BuildStatus/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { BuildLanguageState } from "~/admin/presentation/MenuEditor/BuildStatus/abstractions.js";
 import { BuildAction } from "./BuildAction.js";
 import { LanguageLineText } from "./LanguageLineText.js";
 

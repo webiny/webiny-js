@@ -61,8 +61,8 @@ import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/D
 import { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions/index.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
-import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
-import type { CopyLineVm } from "../LanguageCopies/abstractions.js";
+import { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/LanguageCopiesPresenter.js";
+import type { CopyLineVm } from "~/admin/presentation/LanguageCopies/abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { CopyEditorPresenter } from "./CopyEditor/CopyEditorPresenter.js";

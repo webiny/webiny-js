@@ -3,7 +3,7 @@ import type { SegmentItemSummaryInput } from "./SegmentItemSummaryInput.js";
 import type { SegmentItemSummaryVm } from "./SegmentItemSummaryVm.js";
 import type { SettingRowVm } from "./SettingRowVm.js";
 import type { SettingSourceVm } from "./SettingSourceVm.js";
-import { STATUS_LIGHT } from "../statusTag.js";
+import { STATUS_LIGHT } from "~/admin/presentation/statusTag.js";
 import { SettingScopeTexts } from "./SettingScopeTexts.js";
 
 const SEPARATOR = " · ";

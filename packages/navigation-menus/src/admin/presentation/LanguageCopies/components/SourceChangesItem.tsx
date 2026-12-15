@@ -6,8 +6,8 @@ import { List } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { CopyLineVm } from "../abstractions.js";
-import type { LanguageCopiesPresenter } from "../abstractions.js";
+import type { CopyLineVm } from "~/admin/presentation/LanguageCopies/abstractions.js";
+import type { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/abstractions.js";
 
 const NO_CHANGES_TEXT = "No changes since the last sync.";
 

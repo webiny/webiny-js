@@ -1,4 +1,4 @@
-import { STATUS_LIGHT } from "../statusTag.js";
+import { STATUS_LIGHT } from "~/admin/presentation/statusTag.js";
 import type { SettingSourceVm } from "./SettingSourceVm.js";
 import type { SettingsScope } from "./SettingsScope.js";
 

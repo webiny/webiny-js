@@ -11,8 +11,8 @@ import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.sv
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { Routes } from "~/admin/routes.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
-import { STATUS_TAGS } from "../../statusTag.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
+import { STATUS_TAGS } from "~/admin/presentation/statusTag.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
 import { MenuActionsMenu } from "./MenuActionsMenu.js";
 import { CopySyncControls } from "./CopySyncControls.js";

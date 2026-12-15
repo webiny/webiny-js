@@ -11,9 +11,9 @@ import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { CopyEditorVm } from "../CopyEditor/abstractions.js";
-import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
-import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
+import type { CopyEditorVm } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
+import type { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
+import { OriginalTitles } from "~/admin/presentation/MenuEditor/CopyEditor/OriginalTitles.js";
 
 import { DeletedInCopySection } from "./DeletedInCopySection.js";
 

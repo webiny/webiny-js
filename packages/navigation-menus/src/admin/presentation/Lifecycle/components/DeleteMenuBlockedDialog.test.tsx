@@ -11,9 +11,9 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
-import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";
-import { MenuDeleteDialogTexts } from "../DeleteMenu/MenuDeleteDialogTexts.js";
+import type { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
+import type { MenuDeleteBlockedState } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
+import { MenuDeleteDialogTexts } from "~/admin/presentation/Lifecycle/DeleteMenu/MenuDeleteDialogTexts.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
 
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));

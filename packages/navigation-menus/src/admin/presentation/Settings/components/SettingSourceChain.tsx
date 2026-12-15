@@ -8,8 +8,8 @@ import { SettingValueText } from "~/admin/domain/settings/SettingValueText.js";
 import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
-import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
-import { OpenSettingsLevelText } from "../OpenSettingsLevelText.js";
+import type { OpenSettingsLevel } from "~/admin/presentation/Settings/OpenSettingsLevel.js";
+import { OpenSettingsLevelText } from "~/admin/presentation/Settings/OpenSettingsLevelText.js";
 
 const TRIGGER_TEXT = "Why this value?";
 const NOT_SET = "Not set";

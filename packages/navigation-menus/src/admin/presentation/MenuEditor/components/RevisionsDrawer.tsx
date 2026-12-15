@@ -7,7 +7,7 @@ import { Drawer } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { RevisionItem } from "./RevisionItem.js";
 
 const DRAWER_TITLE = "Revisions";

@@ -19,11 +19,11 @@ import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import { Routes } from "~/admin/routes.js";
-import { SettingRow } from "../../Settings/SettingRow.js";
-import type { SettingRowVm } from "../../Settings/SettingRowVm.js";
-import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
-import type { NodeFormPresenter } from "../NodeForm/abstractions.js";
-import type { NodeOverridesVm } from "../NodeForm/NodeOverridesVm.js";
+import { SettingRow } from "~/admin/presentation/Settings/SettingRow.js";
+import type { SettingRowVm } from "~/admin/presentation/Settings/SettingRowVm.js";
+import type { MenuSettingsPresenter } from "~/admin/presentation/MenuEditor/MenuSettings/abstractions.js";
+import type { NodeFormPresenter } from "~/admin/presentation/MenuEditor/NodeForm/abstractions.js";
+import type { NodeOverridesVm } from "~/admin/presentation/MenuEditor/NodeForm/NodeOverridesVm.js";
 import { NodeOverridesSection } from "./NodeOverridesSection.js";
 
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));

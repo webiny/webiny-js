@@ -2,7 +2,7 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
-import type { NavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "~/admin/presentation/NavigationSettings/abstractions.js";
 
 const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
 const SET_BASE_URL_TEXT = "Set base URL";

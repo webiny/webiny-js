@@ -1,7 +1,7 @@
 import React from "react";
 import { Select } from "@webiny/admin-ui";
 import { useBind } from "@webiny/app-admin/exports/admin/form.js";
-import { AllFilterValue } from "../AllFilterValue.js";
+import { AllFilterValue } from "~/admin/presentation/MenuList/AllFilterValue.js";
 
 const STATUS_ITEMS = [
     { label: "All", value: AllFilterValue.VALUE },

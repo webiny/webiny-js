@@ -5,8 +5,8 @@ import { autorun } from "mobx";
 import { observable } from "mobx";
 import { reaction } from "mobx";
 import { runInAction } from "mobx";
-import type { EditorNodeType } from "../abstractions.js";
-import type { MenuEditorPresenter } from "../abstractions.js";
+import type { EditorNodeType } from "~/admin/presentation/MenuEditor/abstractions.js";
+import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { AddNodeDialogPresenter } from "./AddNodeDialogPresenter.js";
 
 interface IEditorState {

@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IdentifierFeedbackVm } from "../../IdentifierCheck/IdentifierFeedback.js";
-import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
+import type { IdentifierFeedbackVm } from "~/admin/presentation/IdentifierCheck/IdentifierFeedback.js";
+import type { IdentifierState } from "~/admin/presentation/IdentifierCheck/IdentifierState.js";
 
 export interface DetachCopyOpenInput {
     menuId: string;

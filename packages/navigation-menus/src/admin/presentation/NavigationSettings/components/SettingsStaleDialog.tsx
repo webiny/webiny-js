@@ -2,7 +2,7 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
-import type { NavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsPresenter } from "~/admin/presentation/NavigationSettings/abstractions.js";
 
 const TITLE = "These settings changed";
 const DESCRIPTION =

@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IdentifierFeedbackVm } from "../IdentifierCheck/IdentifierFeedback.js";
-import type { IdentifierState } from "../IdentifierCheck/IdentifierState.js";
-import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+import type { IdentifierFeedbackVm } from "~/admin/presentation/IdentifierCheck/IdentifierFeedback.js";
+import type { IdentifierState } from "~/admin/presentation/IdentifierCheck/IdentifierState.js";
+import type { MenuLanguageOption } from "~/admin/presentation/MenuList/abstractions.js";
 
 export interface NewMenuLanguageSelectOption {
     label: string;

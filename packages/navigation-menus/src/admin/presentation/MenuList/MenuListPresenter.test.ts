@@ -36,15 +36,15 @@ import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstraction
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions/index.js";
 import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions/index.js";
 import { RetryMenuGroupDuplicateUseCase } from "~/admin/features/RetryMenuGroupDuplicate/abstractions/index.js";
-import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
-import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/DetachCopyPresenter.js";
-import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
-import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
+import { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/LanguageCopiesPresenter.js";
+import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/DetachCopyPresenter.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
 import { NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
-import type { DeletedMenu } from "../Lifecycle/DeleteMenu/DeletedMenu.js";
-import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
+import type { DeletedMenu } from "~/admin/presentation/Lifecycle/DeleteMenu/DeletedMenu.js";
+import type { MenuDeleteBlockedCopy } from "~/admin/presentation/Lifecycle/DeleteMenu/abstractions.js";
 import { MenuListPresenter } from "./MenuListPresenter.js";
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}

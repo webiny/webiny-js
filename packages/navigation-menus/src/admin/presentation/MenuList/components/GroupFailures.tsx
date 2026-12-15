@@ -1,7 +1,7 @@
 import React from "react";
 import { Tag } from "@webiny/admin-ui";
 import type { MenuGroupBuildFailures } from "~/admin/domain/MenuBuildState.js";
-import { GroupFailuresText } from "../GroupFailuresText.js";
+import { GroupFailuresText } from "~/admin/presentation/MenuList/GroupFailuresText.js";
 
 export interface GroupFailuresProps {
     failures: MenuGroupBuildFailures | null;

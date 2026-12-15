@@ -16,8 +16,8 @@ import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions/index.js";
-import { DuplicateMenuPresenter as Abstraction } from "../DuplicateMenu/abstractions.js";
-import { DuplicateMenuPresenter } from "../DuplicateMenu/DuplicateMenuPresenter.js";
+import { DuplicateMenuPresenter as Abstraction } from "~/admin/presentation/Lifecycle/DuplicateMenu/abstractions.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { DuplicateMenuDialog } from "./DuplicateMenuDialog.js";
 
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
