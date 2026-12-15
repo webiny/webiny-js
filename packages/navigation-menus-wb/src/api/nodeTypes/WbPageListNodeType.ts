@@ -5,10 +5,9 @@ import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api
 import { ListLanguagesUseCase } from "@webiny/languages/exports/api/languages.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { forEachWithConcurrency } from "@webiny/utils";
-import { WB_PAGE_LIST_MAX_LIMIT } from "~/api/domain/PageListQuery.js";
-import { pageListQuerySchema } from "~/api/domain/pageListQuerySchema.js";
-import { hasPageListWherePaths } from "~/api/domain/hasPageListWherePaths.js";
-import { rewritePageListWherePaths } from "~/api/domain/rewritePageListWherePaths.js";
+import { PageListQuerySchema } from "~/api/domain/PageListQuerySchema.js";
+import { PageListWherePaths } from "~/api/domain/PageListWherePaths.js";
+import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";
 import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abstractions.js";
 
 const EXPAND_CONCURRENCY = 5;
@@ -19,7 +18,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly group = "Website Builder";
     public readonly languageAware = true;
     public readonly expands = true;
-    public readonly dataSchema = pageListQuerySchema;
+    public readonly dataSchema = PageListQuerySchema.schema;
 
     public constructor(
         private readonly listPublishedPages: ListPublishedPagesUseCase.Interface,
@@ -36,7 +35,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
     }
 
     public watchIds(): string[] {
-        return ["wbPages:any"];
+        return [WbPageWatchIds.ANY];
     }
 
     public async describe(): Promise<Record<string, unknown>> {
@@ -71,7 +70,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
                     sortable: true
                 }
             ],
-            maxLimit: WB_PAGE_LIST_MAX_LIMIT
+            maxLimit: PageListQuerySchema.MAX_LIMIT
         };
     }
 
@@ -88,7 +87,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
         const expansions = new Map<string, NavigationNodeExpansion>();
 
         await forEachWithConcurrency(nodes, EXPAND_CONCURRENCY, async node => {
-            const parsed = pageListQuerySchema.safeParse(node.data);
+            const parsed = PageListQuerySchema.schema.safeParse(node.data);
             if (!parsed.success) {
                 const errorKey = ListQueryErrorKey.from(parsed.error.issues[0]?.path[0]);
                 expansions.set(node.id, {
@@ -139,11 +138,11 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
 
         const parsedNodes = nodes.map(node => ({
             node,
-            parsed: pageListQuerySchema.safeParse(node.data)
+            parsed: PageListQuerySchema.schema.safeParse(node.data)
         }));
         const needsRewrite = parsedNodes.some(
             ({ parsed }) =>
-                parsed.success && parsed.data.where && hasPageListWherePaths(parsed.data.where)
+                parsed.success && parsed.data.where && PageListWherePaths.has(parsed.data.where)
         );
         if (!needsRewrite) {
             return nodes.map(node => ({ nodeId: node.id, data: node.data }));
@@ -163,7 +162,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
             if (!parsed.success || !parsed.data.where) {
                 return { nodeId: node.id, data: node.data };
             }
-            const where = rewritePageListWherePaths({
+            const where = PageListWherePaths.rewrite({
                 where: parsed.data.where,
                 language,
                 codes,

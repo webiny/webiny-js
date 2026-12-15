@@ -1,9 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { WB_PAGE_SELECTION } from "~/admin/features/wbPageSelection.js";
-import { toWbPageOption } from "~/admin/features/wbPageSelection.js";
-import type { WbGetPagesByEntryIdsResponse } from "~/admin/features/wbPageSelection.js";
+import { WbPageSelection } from "~/admin/features/WbPageSelection.js";
+import type { WbGetPagesByEntryIdsResponse } from "~/admin/features/WbPageSelection.js";
 import { GetPagesByEntryIdsGateway as GatewayAbstraction } from "./abstractions.js";
 
 const GET_PAGES = /* GraphQL */ `
@@ -11,7 +10,7 @@ const GET_PAGES = /* GraphQL */ `
         navigationMenusWb {
             getPagesByEntryIds(entryIds: $entryIds, language: $language) {
                 data {
-                    ${WB_PAGE_SELECTION}
+                    ${WbPageSelection.FIELDS}
                 }
                 error {
                     code
@@ -54,7 +53,7 @@ class GetPagesByEntryIdsGatewayImpl implements GatewayAbstraction.Interface {
             throw new GatewayError({ message: "Could not load the pages." });
         }
 
-        return data.map(toWbPageOption);
+        return data.map(page => WbPageSelection.toOption(page));
     }
 }
 

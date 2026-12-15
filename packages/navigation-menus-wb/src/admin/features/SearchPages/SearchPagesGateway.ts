@@ -1,9 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { WB_PAGE_SELECTION } from "~/admin/features/wbPageSelection.js";
-import { toWbPageOption } from "~/admin/features/wbPageSelection.js";
-import type { WbSearchPagesResponse } from "~/admin/features/wbPageSelection.js";
+import { WbPageSelection } from "~/admin/features/WbPageSelection.js";
+import type { WbSearchPagesResponse } from "~/admin/features/WbPageSelection.js";
 import { SearchPagesGateway as GatewayAbstraction } from "./abstractions.js";
 
 const SEARCH_PAGES = /* GraphQL */ `
@@ -11,7 +10,7 @@ const SEARCH_PAGES = /* GraphQL */ `
         navigationMenusWb {
             searchPages(search: $search, language: $language, limit: $limit) {
                 data {
-                    ${WB_PAGE_SELECTION}
+                    ${WbPageSelection.FIELDS}
                 }
                 error {
                     code
@@ -50,7 +49,7 @@ class SearchPagesGatewayImpl implements GatewayAbstraction.Interface {
             throw new GatewayError({ message: "Could not search the pages." });
         }
 
-        return data.map(toWbPageOption);
+        return data.map(page => WbPageSelection.toOption(page));
     }
 }
 

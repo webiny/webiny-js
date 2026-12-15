@@ -14,8 +14,6 @@ import type { WbPagePickedState } from "./abstractions.js";
 
 const DEBOUNCE_MS = 300;
 
-const noTitle = (): void => undefined;
-
 class WbPageFormPresenterImpl implements IWbPageFormPresenter {
     private search = "";
     private options: WbPageOption[] = [];
@@ -29,7 +27,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
     private language: string | null = null;
     /** A search ran (or is due): a language change runs it again. */
     private searched = false;
-    private onTargetTitle: (title: string | null) => void = noTitle;
+    private onTargetTitle: (title: string | null) => void = () => undefined;
     /** Each search and keystroke takes the next number; an older answer is dropped. */
     private searchSequence = 0;
     /** Each read, pick and stored id change takes the next number; an older read is dropped. */

@@ -18,34 +18,17 @@ import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentat
 import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
 import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
 import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
+import type { WbPageListSort } from "~/admin/domain/WbPageListStoredSort.js";
+import { WbPageListStoredSort } from "~/admin/domain/WbPageListStoredSort.js";
 import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
 import type { IWbPageListFormPresenter } from "./abstractions.js";
 import type { WbPageListErrors } from "./abstractions.js";
 import type { WbPageListFormVm } from "./abstractions.js";
-import type { WbPageListSort } from "./abstractions.js";
 
 const NODE_TYPE = "wbPageList";
 const FOLDER_TYPE = "wb:page";
 const FOLDER_FIELD = "folderId";
 const ORDER_FIELD = "publishedOn";
-/** The server default when no `sort` is stored. */
-const DEFAULT_SORT: WbPageListSort = "publishedOn_DESC";
-const SORTS: WbPageListSort[] = ["publishedOn_DESC", "publishedOn_ASC"];
-
-const noChange = (): void => undefined;
-
-const isSort = (value: unknown): value is WbPageListSort => {
-    return SORTS.some(sort => sort === value);
-};
-
-/** No `sort`, or an empty one, is the server default. */
-const storedSort = (data: Record<string, unknown>): WbPageListSort | null => {
-    if (data.sort === undefined || (Array.isArray(data.sort) && data.sort.length === 0)) {
-        return DEFAULT_SORT;
-    }
-    const first = Array.isArray(data.sort) ? data.sort[0] : undefined;
-    return isSort(first) ? first : null;
-};
 
 class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     private readonly query = new ListQueryState({
@@ -55,7 +38,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     });
     private data: Record<string, unknown> = {};
     private errors: Record<string, string> = {};
-    private onChange: (data: Record<string, unknown>) => void = noChange;
+    private onChange: (data: Record<string, unknown>) => void = () => undefined;
     private readonly report = new KeptRowsReport(
         this.query,
         () => !this.loading && !this.foldersLoading
@@ -138,7 +121,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
             foldersError: this.foldersError,
             folderId,
             query: this.query,
-            sort: storedSort(this.data),
+            sort: WbPageListStoredSort.from(this.data).sort,
             limitText: this.limitText,
             errors: this.formErrors()
         };
@@ -225,7 +208,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     }
 
     private sortError(): string | null {
-        const sort = storedSort(this.data);
+        const sort = WbPageListStoredSort.from(this.data).sort;
         if (this.orderAvailable === false || (this.orderAvailable && sort === null)) {
             return ORDER_UNAVAILABLE_TEXT;
         }

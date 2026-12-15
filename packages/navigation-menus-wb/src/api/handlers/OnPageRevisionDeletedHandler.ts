@@ -1,6 +1,6 @@
 import { PageRevisionAfterDeleteEventHandler } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
-import { getPageWatchIds } from "~/api/domain/getPageWatchIds.js";
+import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";
 
 /**
  * Only deleting the published revision changes what menus see.
@@ -13,7 +13,7 @@ class OnPageRevisionDeletedHandlerClass implements PageRevisionAfterDeleteEventH
         if (page.status !== "published") {
             return;
         }
-        await this.watchTrigger.execute(getPageWatchIds(page));
+        await this.watchTrigger.execute(WbPageWatchIds.event(page));
     }
 }
 

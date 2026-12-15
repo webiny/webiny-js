@@ -7,8 +7,8 @@ import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/c
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
-import { mapPageListSort } from "~/api/domain/mapPageListSort.js";
-import { toNavigationPage } from "~/api/domain/toNavigationPage.js";
+import { NavigationPageMapper } from "~/api/domain/NavigationPageMapper.js";
+import { PageListSortMapper } from "~/api/domain/PageListSortMapper.js";
 import { ListPageTranslationsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { type ListPageTranslationsInput } from "./abstractions.js";
 
@@ -44,7 +44,7 @@ class ListPageTranslationsRepositoryImpl implements RepositoryAbstraction.Interf
                     ]
                 }
             });
-            const sortInput = mapPageListSort(["publishedOn_DESC"]);
+            const sortInput = PageListSortMapper.map(["publishedOn_DESC"]);
             const sort = this.sortMapper.map({
                 fields: model.fields,
                 input: sortInput
@@ -66,7 +66,9 @@ class ListPageTranslationsRepositoryImpl implements RepositoryAbstraction.Interf
                 return Result.fail(new WbNavigationPagesError(result.error));
             }
 
-            return Result.ok(result.value.entries.map(toNavigationPage));
+            return Result.ok(
+                result.value.entries.map(entry => NavigationPageMapper.fromCmsEntry(entry))
+            );
         } catch (error) {
             const cause = error instanceof Error ? error : new Error(String(error));
             return Result.fail(new WbNavigationPagesError(cause));

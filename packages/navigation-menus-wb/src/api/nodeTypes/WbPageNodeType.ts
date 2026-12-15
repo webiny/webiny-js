@@ -2,6 +2,7 @@ import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index
 import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import { wbPageNodeDataSchema } from "~/api/domain/WbPageNodeData.js";
+import { WbPageWatchIds } from "~/api/domain/WbPageWatchIds.js";
 import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions.js";
 import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions.js";
 
@@ -33,7 +34,7 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
             return [];
         }
         const { entryId, rootEntryId } = parsed.data;
-        return [...new Set([`wbPage:${entryId}`, `wbPage:${rootEntryId}`])];
+        return WbPageWatchIds.node(entryId, rootEntryId);
     }
 
     public async resolve(

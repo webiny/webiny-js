@@ -1,13 +1,16 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { pageListQuerySchema } from "~/api/domain/pageListQuerySchema.js";
-import { mapPageListWhere } from "~/api/domain/mapPageListWhere.js";
-import { mapPageListSort } from "~/api/domain/mapPageListSort.js";
+import { PageListQuerySchema } from "~/api/domain/PageListQuerySchema.js";
+import { PageListWhereMapper } from "~/api/domain/PageListWhereMapper.js";
+import { PageListSortMapper } from "~/api/domain/PageListSortMapper.js";
 
-describe("mapPageListWhere", () => {
+describe("PageListWhereMapper", () => {
     it("should map every properties key to its own AND condition", () => {
-        const where = mapPageListWhere({ path_startsWith: "/blog", title_contains: "x" }, "de");
+        const where = PageListWhereMapper.map(
+            { path_startsWith: "/blog", title_contains: "x" },
+            "de"
+        );
 
         expect(where).toEqual({
             AND: [
@@ -19,7 +22,7 @@ describe("mapPageListWhere", () => {
     });
 
     it("should map path and title as equality conditions", () => {
-        const where = mapPageListWhere({ path: "/a", title: "A" });
+        const where = PageListWhereMapper.map({ path: "/a", title: "A" });
 
         expect(where).toEqual({
             AND: [{ properties: { path: "/a" } }, { properties: { title: "A" } }]
@@ -27,7 +30,7 @@ describe("mapPageListWhere", () => {
     });
 
     it("should map the folder to wbyAco_location at the top level and inside OR", () => {
-        const where = mapPageListWhere({
+        const where = PageListWhereMapper.map({
             folderId: "f1",
             OR: [{ folderId: "f2" }, { path: "/a", folderId: "f3" }]
         });
@@ -45,7 +48,7 @@ describe("mapPageListWhere", () => {
     });
 
     it("should nest OR and AND", () => {
-        const where = mapPageListWhere({
+        const where = PageListWhereMapper.map({
             title: "A",
             OR: [{ AND: [{ path: "/a" }, { path: "/b" }] }]
         });
@@ -64,22 +67,22 @@ describe("mapPageListWhere", () => {
     });
 
     it("should map only the language when there is no where", () => {
-        expect(mapPageListWhere(undefined, "de")).toEqual({
+        expect(PageListWhereMapper.map(undefined, "de")).toEqual({
             AND: [{ properties: { language: "de" } }]
         });
-        expect(mapPageListWhere(undefined)).toEqual({});
+        expect(PageListWhereMapper.map(undefined)).toEqual({});
     });
 });
 
-describe("mapPageListSort", () => {
+describe("PageListSortMapper", () => {
     it("should map publishedOn to firstPublishedOn", () => {
-        expect(mapPageListSort(["publishedOn_ASC"])).toEqual(["firstPublishedOn_ASC"]);
-        expect(mapPageListSort(["publishedOn_DESC"])).toEqual(["firstPublishedOn_DESC"]);
+        expect(PageListSortMapper.map(["publishedOn_ASC"])).toEqual(["firstPublishedOn_ASC"]);
+        expect(PageListSortMapper.map(["publishedOn_DESC"])).toEqual(["firstPublishedOn_DESC"]);
     });
 });
 
-describe("pageListQuerySchema", () => {
-    const parse = (value: unknown) => pageListQuerySchema.safeParse(value);
+describe("PageListQuerySchema", () => {
+    const parse = (value: unknown) => PageListQuerySchema.schema.safeParse(value);
 
     it("should apply the limit and sort defaults", () => {
         const result = parse({});

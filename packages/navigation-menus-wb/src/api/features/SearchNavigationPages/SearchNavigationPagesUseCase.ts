@@ -1,3 +1,4 @@
+import { OptionalText } from "~/api/domain/OptionalText.js";
 import { SearchNavigationPagesRepository } from "./abstractions.js";
 import { SearchNavigationPagesUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -9,15 +10,15 @@ class SearchNavigationPagesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: SearchNavigationPagesRepository.Interface) {}
 
     async execute(input: UseCaseAbstraction.Input): UseCaseAbstraction.Return {
-        const search = input.search?.trim() ?? "";
-        const language = input.language?.trim() ?? "";
+        const search = OptionalText.from(input.search);
+        const language = OptionalText.from(input.language);
         const requested = input.limit ?? DEFAULT_LIMIT;
         const atLeastOne = Math.max(requested, 1);
         const limit = Math.min(atLeastOne, MAX_LIMIT);
 
         return this.repository.execute({
-            search: search === "" ? null : search,
-            language: language === "" ? null : language,
+            search: search.value,
+            language: language.value,
             limit
         });
     }
