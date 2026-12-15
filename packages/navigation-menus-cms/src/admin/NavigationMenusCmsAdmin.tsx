@@ -16,31 +16,21 @@ import { CmsEntryFormPresenterFeature } from "./presentation/CmsEntryForm/featur
 import { CmsEntryListFormPresenterFeature } from "./presentation/CmsEntryListForm/feature.js";
 import { CmsModelSegmentsFeature } from "./settings/CmsModelSegmentsFeature.js";
 import { CmsSettingsFields } from "./settings/CmsSettingsFields.js";
+import { CmsLinkTitleDescription } from "./domain/CmsLinkTitleDescription.js";
+import { CmsEntryListTitleDescription } from "./domain/CmsEntryListTitleDescription.js";
 
 const linkTitleRequired = () => false;
 
-const entryTitleDescription = (node: NavigationMenuNode) => {
-    if (node.title) {
-        return undefined;
-    }
-    return "Empty, so it shows the entry's title. Type to use a different one in this menu.";
-};
+const entryTitleDescription = (node: NavigationMenuNode) =>
+    CmsLinkTitleDescription.forEntry(node).toText();
 
-const modelTitleDescription = (node: NavigationMenuNode) => {
-    if (node.title) {
-        return undefined;
-    }
-    return "Empty, so it shows the model's name. Type to use a different one in this menu.";
-};
+const modelTitleDescription = (node: NavigationMenuNode) =>
+    CmsLinkTitleDescription.forModel(node).toText();
 
 const entryListTitleRequired = (node: NavigationMenuNode) => node.expandPlacement !== "inline";
 
-const entryListTitleDescription = (node: NavigationMenuNode) => {
-    if (node.expandPlacement === "inline") {
-        return undefined;
-    }
-    return "Shown only when entries appear as children.";
-};
+const entryListTitleDescription = (node: NavigationMenuNode) =>
+    CmsEntryListTitleDescription.from(node).toText();
 
 const createEntryListData = () => ({ sort: ["firstPublishedOn_DESC"], limit: 10 });
 

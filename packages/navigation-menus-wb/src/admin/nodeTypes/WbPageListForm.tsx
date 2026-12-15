@@ -4,48 +4,19 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
-import type { SelectOptionDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { FilterModeSwitch } from "@webiny/navigation-menus/admin/presentation/ListQuery/FilterModeSwitch.js";
 import { ListLimitField } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListLimitField.js";
-import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
-import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
-import { ROOT_FOLDER_ID } from "~/admin/domain/ROOT_FOLDER_ID.js";
 import { WbPageListFormPresenterFeature } from "~/admin/presentation/WbPageListForm/feature.js";
-import type { WbPageListFormVm } from "~/admin/presentation/WbPageListForm/abstractions.js";
-import type { WbPageListSort } from "~/admin/domain/WbPageListStoredSort.js";
 import { WbPageListWhere } from "./WbPageListWhere.js";
 
-/** The "All folders" option; a Select option cannot have an empty value. */
-const ALL_FOLDERS = "__all__";
 const FOLDER_NOTE = "Only pages directly in this folder. Pages in its subfolders are not included.";
 
 const ORDER_ITEMS = [
     { id: "publishedOn_DESC", label: "Newest first", value: "publishedOn_DESC" },
     { id: "publishedOn_ASC", label: "Oldest first", value: "publishedOn_ASC" }
 ];
-
-const isSort = (value: string): value is WbPageListSort => {
-    return ORDER_ITEMS.some(item => item.value === value);
-};
-
-/** "All folders" and "Home", the folders, then a stored folder they cannot show (once loaded). */
-const folderOptions = (vm: WbPageListFormVm): SelectOptionDto[] => {
-    const options = [
-        { label: "All folders", value: ALL_FOLDERS },
-        { label: "Home", value: ROOT_FOLDER_ID },
-        ...vm.folders.map(folder => ({ label: folder.label, value: folder.id }))
-    ];
-    if (vm.foldersLoading) {
-        return options;
-    }
-    return notAvailableOptions(options, vm.folderId ? [vm.folderId] : []);
-};
-
-const invalid = (message: string | null) => {
-    return message ? { isValid: false, message } : undefined;
-};
 
 export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly, onKeep, kept, showUnfinished, saveAttempt } = props;
@@ -64,10 +35,8 @@ export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps)
         // `kept` and `showUnfinished` are read on mount only.
     }, [presenter, data, errors, onChange, onKeep, saveAttempt]);
 
-    const onMode = (mode: ListQueryMode) => {
-        query.setMode(mode);
-        presenter.writeQuery();
-    };
+    const folderError = vm.folderError;
+    const sortError = vm.errors.sort;
 
     return (
         <div className={"flex flex-col gap-lg"}>
@@ -80,21 +49,19 @@ export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps)
                 <Select
                     label={"Folder"}
                     displayResetAction={false}
-                    options={folderOptions(vm)}
-                    value={vm.folderId ?? ALL_FOLDERS}
+                    options={vm.folderOptions}
+                    value={vm.folderValue}
                     note={FOLDER_NOTE}
-                    validation={invalid(vm.errors.folder ?? vm.foldersError)}
+                    validation={folderError ? { isValid: false, message: folderError } : undefined}
                     disabled={readOnly}
-                    onChange={(value: string) =>
-                        presenter.setFolder(value === ALL_FOLDERS ? null : value)
-                    }
+                    onChange={(value: string) => presenter.selectFolder(value)}
                 />
             ) : null}
             <FilterModeSwitch
                 mode={query.mode}
                 conditionsDisabled={!query.representable}
                 readOnly={readOnly}
-                onChange={onMode}
+                onChange={mode => presenter.setMode(mode)}
             />
             <WbPageListWhere presenter={presenter} readOnly={readOnly} />
             <div data-node-field={"sort"}>
@@ -103,13 +70,9 @@ export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps)
                     description={"By first published date"}
                     items={ORDER_ITEMS}
                     value={vm.sort ?? ""}
-                    validation={invalid(vm.errors.sort)}
+                    validation={sortError ? { isValid: false, message: sortError } : undefined}
                     disabled={readOnly}
-                    onChange={(value: string) => {
-                        if (isSort(value)) {
-                            presenter.setSort(value);
-                        }
-                    }}
+                    onChange={(value: string) => presenter.setSort(value)}
                 />
             </div>
             <div data-node-field={"limit"}>

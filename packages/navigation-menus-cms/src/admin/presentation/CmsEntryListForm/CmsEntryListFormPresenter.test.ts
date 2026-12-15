@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { reaction } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -591,12 +592,10 @@ describe("CmsEntryListFormPresenter", () => {
 
             query.addRow();
             const [row] = query.rows;
-            query.setOperator(row.key, "empty");
-            presenter.writeQuery();
+            presenter.setRowOperator(row.key, "empty");
             expect(form.data.where).toEqual({ title: null });
 
-            query.setOperator(row.key, "not_empty");
-            presenter.writeQuery();
+            presenter.setRowOperator(row.key, "not_empty");
             expect(form.data.where).toEqual({ title_not: null });
         });
 
@@ -616,9 +615,8 @@ describe("CmsEntryListFormPresenter", () => {
 
             query.addRow();
             const [row] = query.rows;
-            query.setField(row.key, "folderId");
-            query.setValue(row.key, "company");
-            presenter.writeQuery();
+            presenter.setRowField(row.key, "folderId");
+            presenter.setRowValue(row.key, "company");
 
             expect(form.data.where).toEqual({ folderId: "company" });
         });
@@ -628,8 +626,7 @@ describe("CmsEntryListFormPresenter", () => {
             const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
             await flush();
 
-            presenter.vm.query.setMatch("any");
-            presenter.writeQuery();
+            presenter.setMatch("any");
 
             expect(form.data.where).toEqual({ OR: [{ title_contains: "a" }] });
         });
@@ -642,8 +639,7 @@ describe("CmsEntryListFormPresenter", () => {
 
             query.addRow();
             const [first, second] = query.rows;
-            query.setValue(first.key, "b");
-            presenter.writeQuery();
+            presenter.setRowValue(first.key, "b");
 
             expect(form.data.where).toEqual({ title_contains: "b" });
             expect(query.rows.map(row => row.key)).toEqual([first.key, second.key]);
@@ -659,8 +655,7 @@ describe("CmsEntryListFormPresenter", () => {
             await flush();
             const query = presenter.vm.query;
 
-            query.setValue(query.rows[0].key, "b");
-            presenter.writeQuery();
+            presenter.setRowValue(query.rows[0].key, "b");
 
             expect(form.data.where).toEqual({ AND: [{ title_contains: "b" }, { subtitle: "x" }] });
             expect(query.rows[1].unavailable).toBe("field");
@@ -673,15 +668,13 @@ describe("CmsEntryListFormPresenter", () => {
             const query = presenter.vm.query;
 
             query.setMode("raw");
-            query.setRawText("{ nope");
-            query.commitRaw();
-            presenter.writeQuery();
+            presenter.setRawText("{ nope");
+            presenter.commitRaw();
             expect(query.rawError).not.toBeNull();
             expect(form.onChange).not.toHaveBeenCalled();
 
-            query.setRawText(JSON.stringify({ price_gt: 5 }));
-            query.commitRaw();
-            presenter.writeQuery();
+            presenter.setRawText(JSON.stringify({ price_gt: 5 }));
+            presenter.commitRaw();
             expect(form.data.where).toEqual({ price_gt: 5 });
 
             query.setMode("conditions");
@@ -885,8 +878,7 @@ describe("CmsEntryListFormPresenter", () => {
                 state: [{ index: 1, row: expect.objectContaining({ key, fieldId: "price" }) }]
             });
 
-            query.setValue(key, "5");
-            presenter.writeQuery();
+            presenter.setRowValue(key, "5");
             expect(lastKept(form)).toBeNull();
         });
 
@@ -1115,6 +1107,113 @@ describe("CmsEntryListFormPresenter", () => {
             });
 
             expect(presenter.vm.query.rows).toHaveLength(1);
+        });
+    });
+
+    describe("query commands", () => {
+        it("write each edit once, without another describe or folder read", async () => {
+            const { presenter, describe, folders } = setup();
+            const form = open(presenter, STORED);
+            await flush();
+
+            presenter.addRow();
+            expect(form.onChange).not.toHaveBeenCalled();
+            const [row] = presenter.vm.query.rows;
+            presenter.setRowField(row.key, "title");
+            presenter.setRowOperator(row.key, "contains");
+            presenter.setRowValue(row.key, "a");
+            presenter.setMatch("any");
+            presenter.removeRow(row.key);
+            await flush();
+
+            expect(form.onChange.mock.calls.map(([data]) => data.where)).toEqual([
+                { title_contains: "a" },
+                { OR: [{ title_contains: "a" }] },
+                undefined
+            ]);
+            expect(describe).toHaveBeenCalledTimes(1);
+            expect(folders).toHaveBeenCalledTimes(1);
+        });
+
+        it("write the raw text on blur only", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
+            await flush();
+
+            presenter.setMode("raw");
+            presenter.setRawText(JSON.stringify({ price_gt: 5 }));
+            expect(form.onChange).not.toHaveBeenCalled();
+            presenter.commitRaw();
+
+            expect(form.onChange).toHaveBeenCalledTimes(1);
+            expect(form.data.where).toEqual({ price_gt: 5 });
+        });
+
+        it("report the kept rows before the write", async () => {
+            const { presenter } = setup();
+            const calls: string[] = [];
+            const form = open(presenter, STORED);
+            await flush();
+            presenter.addRow();
+            const [row] = presenter.vm.query.rows;
+            presenter.setRowField(row.key, "title");
+            presenter.setRowOperator(row.key, "contains");
+            form.onKeep.mockImplementation(() => calls.push("keep"));
+            form.onChange.mockImplementation(() => calls.push("change"));
+
+            presenter.setRowValue(row.key, "a");
+
+            expect(calls).toEqual(["keep", "change"]);
+        });
+    });
+
+    describe("view values", () => {
+        it("show the fields once the folders answer", async () => {
+            const folders = deferred<FoldersResult>();
+            const { presenter } = setup({ folders: () => folders.promise });
+            const shown: boolean[] = [];
+            const stop = reaction(
+                () => presenter.vm.described,
+                described => shown.push(described)
+            );
+            open(presenter, STORED);
+            await flush();
+            expect(presenter.vm.described).toBe(false);
+
+            folders.resolve(Result.ok(FOLDERS));
+            await flush();
+            stop();
+
+            expect(shown).toEqual([true]);
+        });
+
+        it("follow the stored sort field with its options and order words", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { ...STORED, sort: ["gone_ASC"] });
+            await flush();
+            const orders: string[] = [];
+            const stop = reaction(
+                () => presenter.vm.orderOptions.map(option => option.label).join(","),
+                labels => orders.push(labels)
+            );
+            expect(presenter.vm.sortOptions.at(-1)).toEqual({
+                label: "gone (not available)",
+                value: "gone"
+            });
+
+            presenter.setSortField("price");
+            presenter.setSortField("title");
+            stop();
+
+            expect(orders).toEqual(["Smallest first,Largest first", "A to Z,Z to A"]);
+            expect(form.data.sort).toEqual(["title_ASC"]);
+            expect(presenter.vm.sortOptions.map(option => option.value)).toEqual([
+                "title",
+                "price",
+                "category",
+                "createdOn",
+                "firstPublishedOn"
+            ]);
         });
     });
 });

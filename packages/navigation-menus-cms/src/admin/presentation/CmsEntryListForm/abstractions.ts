@@ -1,7 +1,10 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { SelectOptionDto } from "@webiny/admin-ui";
+import type { ConditionMatch } from "@webiny/navigation-menus/admin/domain/listQuery/QueryRow.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
 import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/ConditionErrors.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
+import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
 import type { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
 
 export type CmsEntryListSortDirection = "ASC" | "DESC";
@@ -37,10 +40,21 @@ export interface CmsEntryListFormVm {
     foldersLoading: boolean;
     /** The failed folder read's message; the folder field then has no options. */
     foldersError: string | null;
+    /**
+     * The query fields can show: described models always list the folder and the system dates.
+     * The folders come first: a stored folder condition would read "not available" until they
+     * answer.
+     */
+    described: boolean;
+    /** Read-only for the view: edits go through the presenter's commands. */
     query: ListQueryState;
     /** The stored sort field; `null` when the stored sort cannot be read. */
     sortField: string | null;
     sortDirection: CmsEntryListSortDirection;
+    /** The sortable fields, then a stored sort field they cannot show. */
+    sortOptions: SelectOptionDto[];
+    /** The order words of the sort field's type; "Ascending" / "Descending" for an unlisted field. */
+    orderOptions: SelectOptionDto[];
     limitText: string;
     errors: CmsEntryListErrors;
 }
@@ -54,8 +68,20 @@ export interface ICmsEntryListFormPresenter {
      * (the lead form's `ListModelChange`) resets the rows and describes that model.
      */
     update(input: ListFormInput): void;
-    /** Writes the query's `where` after an edit of `vm.query`; nothing when it is unchanged. */
-    writeQuery(): void;
+    /**
+     * The query edits below write the query's `where` when it changed, except `addRow` (an empty
+     * row writes nothing) and `setRawText` (the text is written on its own once typing pauses).
+     */
+    setMode(mode: ListQueryMode): void;
+    setMatch(match: ConditionMatch): void;
+    addRow(): void;
+    removeRow(key: string): void;
+    setRowField(key: string, fieldId: string): void;
+    setRowOperator(key: string, operator: string): void;
+    setRowValue(key: string, input: unknown): void;
+    setRawText(text: string): void;
+    /** Applies the raw text on blur; invalid text keeps the stored `where`. */
+    commitRaw(): void;
     setSortField(fieldId: string): void;
     setSortDirection(direction: CmsEntryListSortDirection): void;
     /** An empty, non-integer or below-one text removes `limit`. */

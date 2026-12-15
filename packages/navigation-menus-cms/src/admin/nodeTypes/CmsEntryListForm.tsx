@@ -23,12 +23,6 @@ export const CmsEntryListForm = createReactiveComponent((props: NodeDataFormProp
         // `kept` and `showUnfinished` are read on mount only.
     }, [presenter, data, errors, onChange, onKeep, saveAttempt]);
 
-    /*
-     * Described models always list the folder and the system dates. The folders come first: a
-     * stored folder condition would read "not available" until they answer.
-     */
-    const described = vm.fields.length > 0 && !vm.foldersLoading;
-
     return (
         <div className={"flex flex-col gap-lg"}>
             {vm.describeError ? (
@@ -36,7 +30,7 @@ export const CmsEntryListForm = createReactiveComponent((props: NodeDataFormProp
                     {vm.describeError}
                 </Alert>
             ) : null}
-            {described ? (
+            {vm.described ? (
                 <CmsEntryListQueryFields presenter={presenter} readOnly={readOnly} />
             ) : null}
         </div>
