@@ -10,4 +10,9 @@ export class StoredModelId {
     toString(): string {
         return this.modelId;
     }
+
+    /** `null` when no model is stored. */
+    toValue(): string | null {
+        return this.modelId || null;
+    }
 }

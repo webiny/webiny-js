@@ -21,7 +21,7 @@ export class WbPageListStoredSort {
         return new WbPageListStoredSort(null);
     }
 
-    private static isSort(value: unknown): value is WbPageListSort {
+    static isSort(value: unknown): value is WbPageListSort {
         return WbPageListStoredSort.SORTS.some(sort => sort === value);
     }
 }

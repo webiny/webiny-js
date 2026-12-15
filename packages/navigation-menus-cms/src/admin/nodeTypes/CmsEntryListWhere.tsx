@@ -25,23 +25,11 @@ export const CmsEntryListWhere = createReactiveComponent(
                     errors={vm.errors.conditions}
                     readOnly={readOnly || vm.loading}
                     note={CONDITIONS_NOTE}
-                    onAdd={() => query.addRow()}
-                    onRemove={key => {
-                        query.removeRow(key);
-                        presenter.writeQuery();
-                    }}
-                    onField={(key, fieldId) => {
-                        query.setField(key, fieldId);
-                        presenter.writeQuery();
-                    }}
-                    onOperator={(key, operator) => {
-                        query.setOperator(key, operator);
-                        presenter.writeQuery();
-                    }}
-                    onValue={(key, input) => {
-                        query.setValue(key, input);
-                        presenter.writeQuery();
-                    }}
+                    onAdd={() => presenter.addRow()}
+                    onRemove={key => presenter.removeRow(key)}
+                    onField={(key, fieldId) => presenter.setRowField(key, fieldId)}
+                    onOperator={(key, operator) => presenter.setRowOperator(key, operator)}
+                    onValue={(key, input) => presenter.setRowValue(key, input)}
                 />
             );
         }
@@ -52,11 +40,8 @@ export const CmsEntryListWhere = createReactiveComponent(
                 serverErrors={vm.errors.raw}
                 readOnly={readOnly}
                 note={query.rawNote}
-                onChange={text => query.setRawText(text)}
-                onBlur={() => {
-                    query.commitRaw();
-                    presenter.writeQuery();
-                }}
+                onChange={text => presenter.setRawText(text)}
+                onBlur={() => presenter.commitRaw()}
             />
         );
     }

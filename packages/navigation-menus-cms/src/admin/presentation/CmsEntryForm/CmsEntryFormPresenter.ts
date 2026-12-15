@@ -8,6 +8,7 @@ import { CmsEntryTargetTitle } from "~/admin/domain/CmsEntryTargetTitle.js";
 import { SearchEntriesUseCase } from "~/admin/features/SearchEntries/abstractions/index.js";
 import { GetEntriesByIdsUseCase } from "~/admin/features/GetEntriesByIds/abstractions/index.js";
 import { CmsEntryFormPresenter as Abstraction } from "./abstractions.js";
+import type { CmsEntryAutoCompleteOption } from "./abstractions.js";
 import type { CmsEntryFormInput } from "./abstractions.js";
 import type { CmsEntryFormVm } from "./abstractions.js";
 import type { CmsEntryPickedState } from "./abstractions.js";
@@ -63,8 +64,8 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
             picked: observableRef,
             pickedState: true,
             modelMissing: true,
-            modelId: false,
-            entryId: false,
+            modelId: true,
+            entryId: true,
             onTargetTitle: false,
             searchSequence: false,
             readSequence: false,
@@ -82,7 +83,10 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
             searchError: this.searchError,
             picked: this.picked,
             pickedState: this.pickedState,
-            modelMissing: this.modelMissing
+            modelMissing: this.modelMissing,
+            fieldValue: this.fieldValue(),
+            fieldOptions: this.fieldOptions(),
+            found: this.pickedState === "found" ? this.picked : null
         };
     }
 
@@ -141,6 +145,17 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
         return { modelId: this.modelId ?? "", entryId: option.entryId };
     }
 
+    select(value: string): Partial<CmsEntryData> | null {
+        if (value === this.entryId) {
+            return null;
+        }
+        const entry = this.fieldOptions().find(option => option.value === value)?.item;
+        if (!entry) {
+            return this.modelId ? { modelId: this.modelId } : {};
+        }
+        return this.pick(entry);
+    }
+
     setModel(modelId: string): CmsEntryData {
         this.resetModel(modelId);
         return { modelId };
@@ -168,6 +183,25 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
         this.modelId = undefined;
         this.entryId = undefined;
         this.modelMissing = false;
+    }
+
+    private fieldValue(): string | undefined {
+        if (!this.entryId || this.pickedState === "none") {
+            return undefined;
+        }
+        return this.entryId;
+    }
+
+    private fieldOptions(): CmsEntryAutoCompleteOption[] {
+        const options = this.options.map(CmsEntryFormPresenterImpl.toOption);
+        const value = this.fieldValue();
+        if (!value || this.search !== "" || this.options.some(entry => entry.entryId === value)) {
+            return options;
+        }
+        if (this.picked) {
+            return [CmsEntryFormPresenterImpl.toOption(this.picked), ...options];
+        }
+        return [{ label: value, value }, ...options];
     }
 
     private async runSearch(modelId: string, text: string): Promise<void> {
@@ -240,6 +274,10 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
             clearTimeout(this.timer);
             this.timer = null;
         }
+    }
+
+    private static toOption(entry: CmsEntryOption): CmsEntryAutoCompleteOption {
+        return { label: entry.title, value: entry.entryId, item: entry };
     }
 }
 

@@ -6,9 +6,10 @@ import { Alert } from "@webiny/admin-ui";
 import { AutoComplete } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
+import { StoredEntryId } from "~/admin/domain/StoredEntryId.js";
+import { WbPageDescription } from "~/admin/domain/WbPageDescription.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 import { WbPageFormPresenterFeature } from "~/admin/presentation/WbPageForm/feature.js";
-import type { WbPageFormVm } from "~/admin/presentation/WbPageForm/abstractions.js";
 import { PageOption } from "./PageOption.js";
 import { PageTags } from "./PageTags.js";
 
@@ -17,66 +18,11 @@ const FAILED_TEXT = "The page could not be loaded.";
 const EMPTY_TEXT = "No pages found.";
 const LOADING_TEXT = "Loading…";
 
-/** An admin-ui AutoComplete option; `item` is what `optionRenderer` gets. */
-interface PageAutoCompleteOption {
-    label: string;
-    value: string;
-    item?: WbPageOption;
-}
-
-/** "<path> · <language name>", the language left out when the page has none. */
-const pageDescription = (
-    page: WbPageOption,
-    languageLabel: NodeDataFormProps["languageLabel"]
-): string => {
-    return page.language ? `${page.path} · ${languageLabel(page.language)}` : page.path;
-};
-
-const toOption = (page: WbPageOption): PageAutoCompleteOption => ({
-    label: page.title,
-    value: page.entryId,
-    item: page
-});
-
-/**
- * The field's value: the stored id, shown as its own label while the read-back runs. The
- * AutoComplete takes the option's label again when the loading placeholder goes, so the title
- * replaces the id once the page is read.
- */
-const shownValue = (vm: WbPageFormVm, entryId: string | null): string | undefined => {
-    if (!entryId || vm.pickedState === "none") {
-        return undefined;
-    }
-    return entryId;
-};
-
-/**
- * The searched pages, with the stored page first so the field shows it: the read-back page, or
- * the bare id when it cannot be read. Once the user searches, the stored page stays only when the
- * search returned it, so a failed or empty search shows its message instead of the stored page.
- */
-const autoCompleteOptions = (
-    vm: WbPageFormVm,
-    entryId: string | null
-): PageAutoCompleteOption[] => {
-    const options = vm.options.map(toOption);
-    const value = shownValue(vm, entryId);
-    if (!value || vm.search !== "" || vm.options.some(page => page.entryId === value)) {
-        return options;
-    }
-    const stored = vm.picked ? toOption(vm.picked) : { label: value, value };
-    return [stored, ...options];
-};
-
-const storedEntryId = (data: Record<string, unknown>): string | null => {
-    return typeof data.entryId === "string" && data.entryId !== "" ? data.entryId : null;
-};
-
 export const WbPageForm = createReactiveComponent((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly, language, onTargetTitle, languageLabel } = props;
     const { presenter } = useFeature(WbPageFormPresenterFeature);
     const { vm } = presenter;
-    const entryId = storedEntryId(data);
+    const entryId = StoredEntryId.from(data).toValue();
 
     useEffect(() => {
         presenter.init({ entryId, language, onTargetTitle });
@@ -86,21 +32,14 @@ export const WbPageForm = createReactiveComponent((props: NodeDataFormProps) => 
         return () => presenter.dispose();
     }, [presenter]);
 
-    const options = autoCompleteOptions(vm, entryId);
-
     const onValueChange = useCallback(
         (value: string) => {
-            if (value === entryId) {
-                return;
+            const next = presenter.select(value);
+            if (next) {
+                onChange(next);
             }
-            const page = options.find(option => option.value === value)?.item;
-            if (!page) {
-                onChange({});
-                return;
-            }
-            onChange({ ...presenter.pick(page) });
         },
-        [presenter, options, entryId, onChange]
+        [presenter, onChange]
     );
 
     const optionRenderer = useCallback(
@@ -111,7 +50,7 @@ export const WbPageForm = createReactiveComponent((props: NodeDataFormProps) => 
     const onValueSearch = useCallback((text: string) => presenter.setSearch(text), [presenter]);
 
     const error = errors.entryId;
-    const picked = vm.pickedState === "found" ? vm.picked : null;
+    const found = vm.found;
 
     return (
         <div className={"flex flex-col gap-sm"}>
@@ -120,8 +59,8 @@ export const WbPageForm = createReactiveComponent((props: NodeDataFormProps) => 
                     label={"Page"}
                     required={true}
                     disabled={readOnly}
-                    value={shownValue(vm, entryId)}
-                    options={options}
+                    value={vm.fieldValue}
+                    options={vm.fieldOptions}
                     optionRenderer={optionRenderer}
                     onValueChange={onValueChange}
                     onValueSearch={onValueSearch}
@@ -130,10 +69,10 @@ export const WbPageForm = createReactiveComponent((props: NodeDataFormProps) => 
                     placeholder={vm.pickedState === "loading" ? LOADING_TEXT : undefined}
                     emptyMessage={vm.searchError ?? EMPTY_TEXT}
                     description={
-                        picked ? (
+                        found ? (
                             <span className={"flex items-center gap-sm"}>
-                                {pageDescription(picked, languageLabel)}
-                                <PageTags page={picked} languageLabel={languageLabel} />
+                                {WbPageDescription.from(found, languageLabel).toString()}
+                                <PageTags page={found} languageLabel={languageLabel} />
                             </span>
                         ) : undefined
                     }

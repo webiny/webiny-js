@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { reaction } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -321,8 +322,7 @@ describe("WbPageListFormPresenter", () => {
 
             query.addRow();
             const [first, second] = query.rows;
-            query.setValue(first.key, "b");
-            presenter.writeQuery();
+            presenter.setRowValue(first.key, "b");
 
             expect(form.data.where).toEqual({ title_contains: "b" });
             expect(query.rows.map(row => row.key)).toEqual([first.key, second.key]);
@@ -334,8 +334,9 @@ describe("WbPageListFormPresenter", () => {
             const form = open(presenter, { where: { title_contains: "a" } });
             await flush();
 
-            presenter.vm.query.addRow();
-            presenter.writeQuery();
+            presenter.addRow();
+            const added = presenter.vm.query.rows[1];
+            presenter.setRowField(added.key, "title");
 
             expect(form.onChange).not.toHaveBeenCalled();
         });
@@ -350,9 +351,8 @@ describe("WbPageListFormPresenter", () => {
             query.setMode("raw");
             expect(JSON.parse(query.rawText)).toEqual(where);
 
-            query.setRawText(JSON.stringify({ path: "/x", folderId: "products" }));
-            query.commitRaw();
-            presenter.writeQuery();
+            presenter.setRawText(JSON.stringify({ path: "/x", folderId: "products" }));
+            presenter.commitRaw();
             query.setMode("conditions");
 
             expect(query.mode).toBe("conditions");
@@ -422,8 +422,7 @@ describe("WbPageListFormPresenter", () => {
             const query = presenter.vm.query;
             expect(presenter.vm.folderId).toBe("root");
 
-            query.setValue(query.rows[0].key, "b");
-            presenter.writeQuery();
+            presenter.setRowValue(query.rows[0].key, "b");
 
             expect(form.data.where).toEqual({
                 AND: [{ title_contains: "b" }, { folderId: "root" }]
@@ -642,8 +641,7 @@ describe("WbPageListFormPresenter", () => {
                 state: [{ index: 0, row: expect.objectContaining({ key, fieldId: "title" }) }]
             });
 
-            query.setValue(key, "a");
-            presenter.writeQuery();
+            presenter.setRowValue(key, "a");
             expect(lastKept(form)).toBeNull();
         });
 
@@ -772,8 +770,7 @@ describe("WbPageListFormPresenter", () => {
             const { query } = presenter.vm;
             query.addRow();
             const key = query.rows[1].key;
-            query.setField(key, "title");
-            presenter.writeQuery();
+            presenter.setRowField(key, "title");
             query.addRow();
 
             form.save();
@@ -786,6 +783,122 @@ describe("WbPageListFormPresenter", () => {
             expect(where?.AND).toEqual(
                 expect.arrayContaining([{ folderId: "company" }, { path: "/a" }])
             );
+        });
+    });
+
+    describe("query commands", () => {
+        it("write each edit once, without another describe or folder read", async () => {
+            const { presenter, describe, folders } = setup();
+            const form = open(presenter, {});
+            await flush();
+
+            presenter.addRow();
+            expect(form.onChange).not.toHaveBeenCalled();
+            const [row] = presenter.vm.query.rows;
+            presenter.setRowField(row.key, "title");
+            presenter.setRowOperator(row.key, "contains");
+            presenter.setRowValue(row.key, "a");
+            presenter.removeRow(row.key);
+            await flush();
+
+            expect(form.onChange.mock.calls.map(([data]) => data.where)).toEqual([
+                { title_contains: "a" },
+                undefined
+            ]);
+            expect(describe).toHaveBeenCalledTimes(1);
+            expect(folders).toHaveBeenCalledTimes(1);
+        });
+
+        it("write the raw text on blur only", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { where: { title_contains: "a" } });
+            await flush();
+
+            presenter.setMode("raw");
+            presenter.setRawText(JSON.stringify({ path: "/x" }));
+            expect(form.onChange).not.toHaveBeenCalled();
+            presenter.commitRaw();
+
+            expect(form.onChange).toHaveBeenCalledTimes(1);
+            expect(form.data.where).toEqual({ path: "/x" });
+        });
+
+        it("report the kept rows before the write", async () => {
+            const { presenter } = setup();
+            const calls: string[] = [];
+            const form = open(presenter, {});
+            await flush();
+            presenter.addRow();
+            const [row] = presenter.vm.query.rows;
+            presenter.setRowField(row.key, "title");
+            presenter.setRowOperator(row.key, "contains");
+            form.onKeep.mockImplementation(() => calls.push("keep"));
+            form.onChange.mockImplementation(() => calls.push("change"));
+
+            presenter.setRowValue(row.key, "a");
+
+            expect(calls).toEqual(["keep", "change"]);
+        });
+    });
+
+    describe("folder select", () => {
+        it("takes the All folders option as no folder", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { where: { folderId: "company" } });
+            await flush();
+            expect(presenter.vm.folderValue).toBe("company");
+
+            presenter.selectFolder("__all__");
+
+            expect(form.data.where).toBeUndefined();
+            expect(presenter.vm.folderValue).toBe("__all__");
+        });
+
+        it("lists a stored folder it cannot show once the folders answer", async () => {
+            const answer = deferred<FoldersResult>();
+            const { presenter } = setup({ folders: () => answer.promise });
+            open(presenter, { where: { folderId: "gone" } });
+            const values: string[] = [];
+            const stop = reaction(
+                () => presenter.vm.folderOptions.map(option => option.value).join(","),
+                joined => values.push(joined)
+            );
+            expect(presenter.vm.folderOptions.map(option => option.value)).toEqual([
+                "__all__",
+                "root"
+            ]);
+
+            answer.resolve(Result.ok(FOLDERS));
+            await flush();
+            stop();
+
+            expect(values).toEqual(["__all__,root,company,products,gone"]);
+            expect(presenter.vm.folderOptions.at(-1)).toEqual({
+                label: "gone (not available)",
+                value: "gone"
+            });
+        });
+
+        it("shows the failed folder read's message as the folder error", async () => {
+            const { presenter } = setup({
+                folders: async () => Result.fail(new DomainError({ message: "No access." }))
+            });
+            open(presenter, {});
+            await flush();
+
+            expect(presenter.vm.folderError).toBe("No access.");
+        });
+    });
+
+    describe("setSort", () => {
+        it("ignores a value that is not a page list order", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, {});
+            await flush();
+
+            presenter.setSort("title_ASC");
+
+            expect(form.onChange).not.toHaveBeenCalled();
         });
     });
 });

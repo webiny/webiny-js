@@ -1,12 +1,10 @@
 import React from "react";
 import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Select } from "@webiny/admin-ui";
-import type { SelectOptionDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
-import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
 import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/feature.js";
-import type { ModelOptionsVm } from "~/admin/presentation/ModelOptions/abstractions.js";
 
 export interface ModelSelectProps {
     /** The stored model id; empty when none is picked. */
@@ -21,19 +19,15 @@ export interface ModelSelectProps {
     readOnly: boolean;
 }
 
-/** The described models, then the stored model they cannot show (once they are loaded). */
-const modelOptions = (vm: ModelOptionsVm, value: string): SelectOptionDto[] => {
-    const options = vm.models.map(model => ({ label: model.name, value: model.modelId }));
-    if (vm.loading) {
-        return options;
-    }
-    return notAvailableOptions(options, value ? [value] : []);
-};
-
 export const ModelSelect = createReactiveComponent((props: ModelSelectProps) => {
     const { value, onChange, onNameChange, error, readOnly } = props;
     const { presenter } = useFeature(ModelOptionsPresenterFeature);
     const { vm } = presenter;
+
+    // Before paint, so the options never show another model than the stored one.
+    useLayoutEffect(() => {
+        presenter.follow(value);
+    }, [presenter, value]);
 
     useEffect(() => {
         presenter.load();
@@ -42,12 +36,11 @@ export const ModelSelect = createReactiveComponent((props: ModelSelectProps) => 
 
     useEffect(() => {
         // Read live: the render's `vm` predates the `load` started above.
-        const { loading, models, error: readError } = presenter.vm;
-        if (loading || readError) {
+        const { modelName } = presenter.vm;
+        if (modelName === undefined) {
             return;
         }
-        const model = models.find(item => item.modelId === value);
-        onNameChange(model ? model.name : null);
+        onNameChange(modelName);
     }, [presenter, vm.loading, vm.models, vm.error, value, onNameChange]);
 
     const message = error ?? vm.error;
@@ -58,7 +51,7 @@ export const ModelSelect = createReactiveComponent((props: ModelSelectProps) => 
                 label={"Model"}
                 required={true}
                 displayResetAction={false}
-                options={modelOptions(vm, value)}
+                options={vm.options}
                 value={value || undefined}
                 validation={message ? { isValid: false, message } : undefined}
                 disabled={readOnly}

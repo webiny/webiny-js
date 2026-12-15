@@ -2,18 +2,23 @@ import { makeAutoObservable } from "mobx";
 import { computed } from "mobx";
 import { observableRef } from "mobx";
 import { runInAction } from "mobx";
+import type { SelectOptionDto } from "@webiny/admin-ui";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions/index.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions/index.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
+import type { QueryFieldValueType } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
+import type { ConditionMatch } from "@webiny/navigation-menus/admin/domain/listQuery/QueryRow.js";
 import { ListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/ListQueryDescription.js";
 import { KeptRowsReport } from "@webiny/navigation-menus/admin/presentation/ListQuery/KeptRowsReport.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
+import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
 import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
 import { followLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/followLimitText.js";
 import { limitToText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitToText.js";
 import { listConditionErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/listConditionErrors.js";
 import { listLimitError } from "@webiny/navigation-menus/admin/presentation/ListQuery/listLimitError.js";
+import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
 import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
 import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
 import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
@@ -32,6 +37,34 @@ const FOLDER_FIELD = "folderId";
 const FOLDER_NOTE = "This folder only. Entries in its subfolders are not included.";
 
 class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
+    private static readonly DATE_ORDER_OPTIONS: SelectOptionDto[] = [
+        { label: "Newest first", value: "DESC" },
+        { label: "Oldest first", value: "ASC" }
+    ];
+    private static readonly NUMBER_ORDER_OPTIONS: SelectOptionDto[] = [
+        { label: "Smallest first", value: "ASC" },
+        { label: "Largest first", value: "DESC" }
+    ];
+    private static readonly TEXT_ORDER_OPTIONS: SelectOptionDto[] = [
+        { label: "A to Z", value: "ASC" },
+        { label: "Z to A", value: "DESC" }
+    ];
+    // Boolean fields are not sortable.
+    private static readonly ORDER_OPTIONS_BY_TYPE: Partial<
+        Record<QueryFieldValueType, SelectOptionDto[]>
+    > = {
+        date: CmsEntryListFormPresenterImpl.DATE_ORDER_OPTIONS,
+        dateOnly: CmsEntryListFormPresenterImpl.DATE_ORDER_OPTIONS,
+        number: CmsEntryListFormPresenterImpl.NUMBER_ORDER_OPTIONS,
+        text: CmsEntryListFormPresenterImpl.TEXT_ORDER_OPTIONS,
+        choice: CmsEntryListFormPresenterImpl.TEXT_ORDER_OPTIONS
+    };
+    /** A sort field the description does not list. */
+    private static readonly ORDER_OPTIONS: SelectOptionDto[] = [
+        { label: "Ascending", value: "ASC" },
+        { label: "Descending", value: "DESC" }
+    ];
+
     private readonly query = new ListQueryState({
         extractFolder: false,
         matchFixed: null,
@@ -85,6 +118,19 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
             | "listFolderOptions"
         >(this, {
             vm: computed,
+            /*
+             * Not actions: the query's own edit ends first, so its kept rows are reported before
+             * the write, as when the view edited the query itself.
+             */
+            setMode: false,
+            setMatch: false,
+            addRow: false,
+            removeRow: false,
+            setRowField: false,
+            setRowOperator: false,
+            setRowValue: false,
+            setRawText: false,
+            commitRaw: false,
             query: false,
             data: observableRef,
             errors: observableRef,
@@ -109,18 +155,22 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
     get vm(): CmsEntryListFormVm {
         const fields = this.fields();
         const sort = ListStoredSort.from(this.data);
+        const sortFields = fields.filter(field => field.sortable);
         return {
             modelId: this.modelId,
             loading: this.loading,
             describeError: this.describeError,
             fields,
-            sortFields: fields.filter(field => field.sortable),
+            sortFields,
             maxLimit: this.description ? this.description.maxLimit : 0,
             foldersLoading: this.foldersLoading,
             foldersError: this.foldersError,
+            described: fields.length > 0 && !this.foldersLoading,
             query: this.query,
             sortField: sort.field,
             sortDirection: sort.direction,
+            sortOptions: CmsEntryListFormPresenterImpl.sortOptions(sortFields, sort.field),
+            orderOptions: CmsEntryListFormPresenterImpl.orderOptions(sortFields, sort.field),
             limitText: this.limitText,
             errors: this.formErrors(fields)
         };
@@ -150,11 +200,47 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         this.report.follow(input);
     }
 
-    writeQuery(): void {
-        const next = withWhere(this.data, this.query.written().where);
-        if (next) {
-            this.write(next);
-        }
+    setMode(mode: ListQueryMode): void {
+        this.query.setMode(mode);
+        this.writeQuery();
+    }
+
+    setMatch(match: ConditionMatch): void {
+        this.query.setMatch(match);
+        this.writeQuery();
+    }
+
+    addRow(): void {
+        this.query.addRow();
+    }
+
+    removeRow(key: string): void {
+        this.query.removeRow(key);
+        this.writeQuery();
+    }
+
+    setRowField(key: string, fieldId: string): void {
+        this.query.setField(key, fieldId);
+        this.writeQuery();
+    }
+
+    setRowOperator(key: string, operator: string): void {
+        this.query.setOperator(key, operator);
+        this.writeQuery();
+    }
+
+    setRowValue(key: string, input: unknown): void {
+        this.query.setValue(key, input);
+        this.writeQuery();
+    }
+
+    setRawText(text: string): void {
+        this.query.setRawText(text);
+    }
+
+    commitRaw(): void {
+        this.query.commitRaw();
+        this.writeQuery();
     }
 
     setSortField(fieldId: string): void {
@@ -185,6 +271,14 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         this.folderSequence += 1;
         this.loading = false;
         this.foldersLoading = false;
+    }
+
+    /** Writes the query's `where`; nothing when it is unchanged. */
+    private writeQuery(): void {
+        const next = withWhere(this.data, this.query.written().where);
+        if (next) {
+            this.write(next);
+        }
     }
 
     private follow(input: ListFormInput): void {
@@ -294,6 +388,28 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
                 this.query.setFields(this.fields());
             }
         });
+    }
+
+    private static sortOptions(
+        sortFields: QueryField[],
+        sortField: string | null
+    ): SelectOptionDto[] {
+        const options = sortFields.map(field => ({ label: field.label, value: field.id }));
+        return notAvailableOptions(options, sortField ? [sortField] : []);
+    }
+
+    private static orderOptions(
+        sortFields: QueryField[],
+        sortField: string | null
+    ): SelectOptionDto[] {
+        const field = sortFields.find(item => item.id === sortField);
+        if (!field) {
+            return CmsEntryListFormPresenterImpl.ORDER_OPTIONS;
+        }
+        return (
+            CmsEntryListFormPresenterImpl.ORDER_OPTIONS_BY_TYPE[field.valueType] ??
+            CmsEntryListFormPresenterImpl.ORDER_OPTIONS
+        );
     }
 
     private static folderType(modelId: string): string {
