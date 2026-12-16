@@ -2,6 +2,7 @@ import React from "react";
 import { RegisterFeature } from "@webiny/app-admin";
 import { useFeatureFlags } from "@webiny/app-admin";
 import { InternalContentEntryEditorConfig } from "@webiny/app-headless-cms";
+import { ReactComponent as CommentIcon } from "@webiny/icons/comment.svg";
 import { CollaborationFeature } from "./features/feature.js";
 import { CommentsPresenterFeature } from "./presentation/comments/feature.js";
 import { CommentMarkersDecorator } from "./cms/CommentMarkersDecorator.js";
@@ -9,7 +10,7 @@ import { CommentsSidePanel } from "./cms/CommentsSidePanel.js";
 import { FieldMarkerDecorator } from "./cms/FieldMarkerDecorator.js";
 import { FieldLabelDecorator } from "./cms/FieldLabelDecorator.js";
 
-const { Panel } = InternalContentEntryEditorConfig;
+const { Sidebar } = InternalContentEntryEditorConfig;
 
 export const Extension = () => {
     const featureFlags = useFeatureFlags();
@@ -29,7 +30,13 @@ export const Extension = () => {
             <RegisterFeature feature={CommentsPresenterFeature} />
             <CommentMarkersDecorator />
             <InternalContentEntryEditorConfig>
-                <Panel name={"comments"} element={<CommentsSidePanel />} />
+                <Sidebar.Panel
+                    name={"comments"}
+                    label={"Comments"}
+                    icon={<CommentIcon />}
+                    group={"bottom"}
+                    element={<CommentsSidePanel />}
+                />
             </InternalContentEntryEditorConfig>
             <FieldMarkerDecorator />
             <FieldLabelDecorator />

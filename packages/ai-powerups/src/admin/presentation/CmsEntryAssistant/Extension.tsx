@@ -2,10 +2,11 @@ import React from "react";
 import { RegisterFeature } from "@webiny/app-admin";
 import { useFeatureFlags } from "@webiny/app-admin";
 import { InternalContentEntryEditorConfig } from "@webiny/app-headless-cms/admin/config/contentEntries/index.js";
+import { ReactComponent as AiIcon } from "@webiny/icons/auto_awesome.svg";
 import { EntryAssistantPanel } from "./EntryAssistantPanel.js";
 import { EntryEditorAssistantFeature } from "./feature.js";
 
-const { Panel } = InternalContentEntryEditorConfig;
+const { Sidebar } = InternalContentEntryEditorConfig;
 
 /**
  * The admin assistant in the content entry editor: a panel beside the form, and tools that let it
@@ -28,7 +29,13 @@ export const CmsEntryAssistant = () => {
         <>
             <RegisterFeature feature={EntryEditorAssistantFeature} />
             <InternalContentEntryEditorConfig>
-                <Panel name={"aiAssistant"} element={<EntryAssistantPanel />} />
+                <Sidebar.Panel
+                    name={"aiAssistant"}
+                    label={"AI assistant"}
+                    icon={<AiIcon />}
+                    header={false}
+                    element={<EntryAssistantPanel />}
+                />
             </InternalContentEntryEditorConfig>
         </>
     );

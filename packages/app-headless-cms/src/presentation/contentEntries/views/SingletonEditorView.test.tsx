@@ -1,4 +1,6 @@
 import { DomainError } from "@webiny/feature/admin";
+import { LocalStorage } from "@webiny/app/features/localStorage";
+import { EntrySidebarFeature } from "~/presentation/contentEntries/sidebar/feature.js";
 /**
  * @vitest-environment jsdom
  */
@@ -208,7 +210,8 @@ vi.mock("~/admin/config/contentEntries/index.js", () => {
             menuItemActions: [],
             width: "1020px",
             newEntryWizard: null,
-            panels: []
+            sidebarPanels: [],
+            sidebarButtons: []
         }),
         ContentEntryEditorConfig: {
             Actions: {
@@ -402,6 +405,11 @@ const setup = (options: SetupOptions) => {
         },
         dispose: () => undefined
     } as unknown as CompareModePresenter.Interface);
+    container.registerInstance(LocalStorage, {
+        get: () => undefined,
+        set: () => undefined
+    } as unknown as LocalStorage.Interface);
+    EntrySidebarFeature.register(container);
     container.registerInstance(
         SingletonEditorPresenter,
         singletonPresenter as unknown as SingletonEditorPresenter.Interface

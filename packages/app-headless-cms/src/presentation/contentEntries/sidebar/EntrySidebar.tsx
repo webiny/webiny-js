@@ -1,0 +1,248 @@
+import React from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { cn } from "@webiny/admin-ui";
+import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
+import { useContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
+import type { SidebarPanelConfig } from "~/admin/config/contentEntries/editor/Sidebar/SidebarPanel.js";
+import type { EntrySidebarPresenter } from "./abstractions.js";
+import { useEntrySidebar } from "./useEntrySidebar.js";
+import { SidebarPanelContext } from "./SidebarPanelContext.js";
+import { RailButton } from "./RailButton.js";
+
+/** The column's width: what the activity and comments panels were designed at. */
+const COLUMN_WIDTH = 384;
+
+/** A panel in the column keeps at least this height, so its header and some of its body show. */
+const MIN_PANEL_HEIGHT = 120;
+
+interface PanelSectionProps {
+    config: SidebarPanelConfig;
+    state: EntrySidebarPresenter.PanelViewModel | undefined;
+    shown: boolean;
+    onCollapse: () => void;
+    sectionRef: (element: HTMLDivElement | null) => void;
+}
+
+/**
+ * One panel in the column. Its body is always mounted, shown or not, so it keeps its state and
+ * reports its badge while closed.
+ */
+const PanelSection = ({ config, state, shown, onCollapse, sectionRef }: PanelSectionProps) => {
+    const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+
+    return (
+        <div
+            ref={sectionRef}
+            data-sidebar-panel={config.name}
+            className={cn("flex min-h-0 flex-col overflow-hidden", !shown && "hidden")}
+            style={{ flex: `${state?.weight ?? 1} 1 0px`, minHeight: MIN_PANEL_HEIGHT }}
+        >
+            {config.header ? (
+                <div className={"shrink-0 p-sm pb-0"}>
+                    <CollapsibleSidePanelHeader
+                        label={config.label}
+                        side={"right"}
+                        icon={config.icon}
+                        onCollapse={onCollapse}
+                        collapseLabel={`Close ${config.label}`}
+                        actions={
+                            <span ref={setActionsSlot} className={"flex items-center gap-xs"} />
+                        }
+                        className={"px-sm"}
+                    />
+                </div>
+            ) : null}
+            <div className={"relative min-h-0 flex-1"}>
+                <SidebarPanelContext.Provider
+                    value={{ name: config.name, actionsSlot: config.header ? actionsSlot : null }}
+                >
+                    {config.element}
+                </SidebarPanelContext.Provider>
+            </div>
+        </div>
+    );
+};
+
+interface ResizeHandleProps {
+    above: string;
+    below: string;
+    sections: Map<string, HTMLDivElement>;
+    weights: Record<string, number>;
+    onResize: (weights: Record<string, number>) => void;
+}
+
+/** The bar between two open panels. Dragging it moves height from one to the other. */
+const ResizeHandle = ({ above, below, sections, weights, onResize }: ResizeHandleProps) => {
+    const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+        const top = sections.get(above);
+        const bottom = sections.get(below);
+        if (!top || !bottom) {
+            return;
+        }
+        event.preventDefault();
+        const handle = event.currentTarget;
+        handle.setPointerCapture(event.pointerId);
+        const startY = event.clientY;
+        const topHeight = top.offsetHeight;
+        const height = topHeight + bottom.offsetHeight;
+        const weight = (weights[above] ?? 1) + (weights[below] ?? 1);
+
+        const onMove = (move: PointerEvent) => {
+            const maxTop = height - MIN_PANEL_HEIGHT;
+            const nextTop = Math.min(
+                maxTop,
+                Math.max(MIN_PANEL_HEIGHT, topHeight + move.clientY - startY)
+            );
+            const topWeight = (weight * nextTop) / height;
+            onResize({ [above]: topWeight, [below]: weight - topWeight });
+        };
+        const onUp = () => {
+            handle.removeEventListener("pointermove", onMove);
+            handle.removeEventListener("pointerup", onUp);
+            handle.removeEventListener("pointercancel", onUp);
+        };
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+    };
+
+    return (
+        <div
+            role={"separator"}
+            aria-orientation={"horizontal"}
+            aria-label={"Resize panels"}
+            onPointerDown={onPointerDown}
+            className={cn(
+                "flex h-[8px] shrink-0 cursor-row-resize touch-none items-center justify-center",
+                "bg-neutral-dimmed hover:bg-neutral-muted"
+            )}
+        >
+            <span className={"h-[2px] w-[28px] rounded-full bg-neutral-strong opacity-40"} />
+        </div>
+    );
+};
+
+/**
+ * The entry editor's sidebar, on the right of the form: one rail with a button for every panel,
+ * and a column with the open panels stacked in rail order.
+ *
+ * The rail has the `Sidebar.Button`s at the top, above a line: they open something with a place of
+ * its own, like the preview, and the panels do not change them. The `top` panels follow, and the
+ * `bottom` panels sit at the bottom.
+ */
+export const EntrySidebar = createReactiveComponent(() => {
+    const { sidebarPanels, sidebarButtons } = useContentEntryEditorConfig();
+    const sidebar = useEntrySidebar();
+    const sections = useRef(new Map<string, HTMLDivElement>()).current;
+
+    const definitionsKey = sidebarPanels
+        .map(panel => `${panel.name}:${panel.defaultOpen}`)
+        .join(",");
+    useEffect(() => {
+        sidebar.define(
+            sidebarPanels.map(panel => ({ name: panel.name, defaultOpen: panel.defaultOpen }))
+        );
+    }, [definitionsKey]);
+
+    const { vm } = sidebar;
+    const states = new Map(vm.panels.map(panel => [panel.name, panel]));
+    const weights: Record<string, number> = {};
+    vm.panels.forEach(panel => {
+        weights[panel.name] = panel.weight;
+    });
+    // In rail order: the top group first, then the bottom one.
+    const ordered = [
+        ...sidebarPanels.filter(panel => panel.group !== "bottom"),
+        ...sidebarPanels.filter(panel => panel.group === "bottom")
+    ];
+    const shown = ordered.filter(panel => vm.shown.includes(panel.name)).map(panel => panel.name);
+
+    const column: React.ReactNode[] = [];
+    ordered.forEach(panel => {
+        const index = shown.indexOf(panel.name);
+        if (index > 0) {
+            column.push(
+                <ResizeHandle
+                    key={`handle:${panel.name}`}
+                    above={shown[index - 1]}
+                    below={panel.name}
+                    sections={sections}
+                    weights={weights}
+                    onResize={next => sidebar.resize(next)}
+                />
+            );
+        }
+        column.push(
+            <PanelSection
+                key={panel.name}
+                config={panel}
+                state={states.get(panel.name)}
+                shown={index >= 0}
+                onCollapse={() => sidebar.close(panel.name)}
+                sectionRef={element => {
+                    if (element) {
+                        sections.set(panel.name, element);
+                    } else {
+                        sections.delete(panel.name);
+                    }
+                }}
+            />
+        );
+    });
+
+    const railButton = (panel: SidebarPanelConfig) => {
+        const state = states.get(panel.name);
+        if (state?.hidden) {
+            return null;
+        }
+        return (
+            <RailButton
+                key={panel.name}
+                icon={panel.icon}
+                label={panel.label}
+                active={state?.open && shown.includes(panel.name)}
+                badge={state?.badge}
+                onClick={() => sidebar.toggle(panel.name)}
+            />
+        );
+    };
+
+    return (
+        <div data-role={"entry-sidebar"} className={"flex h-full flex-none"}>
+            <div
+                className={cn(
+                    "flex h-full flex-col border-l-sm border-neutral-dimmed bg-neutral-base",
+                    shown.length === 0 && "hidden"
+                )}
+                style={{ width: COLUMN_WIDTH }}
+            >
+                {column}
+            </div>
+            <div
+                className={cn(
+                    "flex h-full w-[45px] flex-none flex-col items-center gap-xs py-sm",
+                    "border-l-sm border-neutral-dimmed bg-neutral-base"
+                )}
+            >
+                {/* The buttons and their line show only when a button renders. */}
+                <div
+                    className={cn(
+                        "flex flex-col items-center gap-xs",
+                        "[&:not(:has(button))]:hidden"
+                    )}
+                >
+                    {sidebarButtons.map(button => (
+                        <React.Fragment key={button.name}>{button.element}</React.Fragment>
+                    ))}
+                    <span className={"my-xxs h-px w-md-plus bg-neutral-dimmed"} />
+                </div>
+                {ordered.filter(panel => panel.group !== "bottom").map(railButton)}
+                <div className={"flex-1"} />
+                {ordered.filter(panel => panel.group === "bottom").map(railButton)}
+            </div>
+        </div>
+    );
+});

@@ -6,3 +6,10 @@ export { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentat
 export { ContentEntryFormModelModifier } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryEditorConfig } from "@webiny/app-headless-cms/admin/config/contentEntries/index.js";
+export { EntrySidebarPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/sidebar/abstractions.js";
+export { useEntrySidebar } from "@webiny/app-headless-cms/presentation/contentEntries/sidebar/useEntrySidebar.js";
+export { useSidebarPanel } from "@webiny/app-headless-cms/presentation/contentEntries/sidebar/useSidebarPanel.js";
+export type {
+    UseSidebarPanelOptions,
+    SidebarPanelHandle
+} from "@webiny/app-headless-cms/presentation/contentEntries/sidebar/useSidebarPanel.js";

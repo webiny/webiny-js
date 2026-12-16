@@ -21,6 +21,7 @@ import { CompareModeFeature } from "../compareMode/feature.js";
 import { CompareView } from "../compareMode/CompareView.js";
 import { FormPaneHeader } from "./FormPaneHeader.js";
 import { hasLivePreview } from "../preview/hasLivePreview.js";
+import { EntrySidebar } from "../sidebar/EntrySidebar.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -37,7 +38,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
         const formPresenter = useContentEntryFormPresenter();
         const { presenter: revisionsPresenter } = useFeature(RevisionsListFeature);
         const { presenter: compareMode } = useFeature(CompareModeFeature);
-        const { newEntryWizard, width, panels } = useContentEntryEditorConfig();
+        const { newEntryWizard, width } = useContentEntryEditorConfig();
         const router = useRouter();
         const dialogs = useDialogs();
 
@@ -106,14 +107,6 @@ export const ContentEntryEditorBody = createReactiveComponent(
             </ScrollArea>
         );
 
-        // The wizard takes the whole editor, so the panels beside the form wait for it.
-        let sidePanels: React.ReactNode = null;
-        if (!showWizard) {
-            sidePanels = panels.map(panel => (
-                <React.Fragment key={panel.name}>{panel.element}</React.Fragment>
-            ));
-        }
-
         return (
             <Container fullScreen={fullScreen}>
                 <Helmet title={vm.entry?.meta?.title || modelName} />
@@ -143,7 +136,8 @@ export const ContentEntryEditorBody = createReactiveComponent(
                             <CompareView className={"min-h-0"}>{formArea}</CompareView>
                         </div>
                     )}
-                    {sidePanels}
+                    {/* The wizard takes the whole editor, so the sidebar waits for it. */}
+                    {showWizard ? null : <EntrySidebar />}
                 </div>
                 <RevisionDrawer />
             </Container>

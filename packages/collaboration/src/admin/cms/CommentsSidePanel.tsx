@@ -1,20 +1,25 @@
 import React from "react";
+import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { CollapsibleSidePanel } from "@webiny/admin-ui";
-import { ReactComponent as CommentIcon } from "@webiny/icons/comment.svg";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
+import { useSidebarPanel } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
+import { ContentEntryEditorConfig } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { useCommentsPresenter } from "~/admin/presentation/comments/useComments.js";
 import { CommentsPanel } from "~/admin/presentation/comments/components/CommentsPanel.js";
+import { CommentsPanelActions } from "~/admin/presentation/comments/components/CommentsPanel.js";
 import { collectItemLocators } from "~/admin/cms/listItemLocators.js";
 import { buildLocatorLabel } from "~/admin/cms/fieldLabels.js";
 import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
 
-/** The activity panel's width, so the two read as one pair. */
-const WIDTH = 384;
+const { Sidebar } = ContentEntryEditorConfig;
 
 /**
- * The comments panel, on the right of the entry editor. It collapses to a rail like the editor's
- * other panels. A saved entry of a model with comments has it; a new entry has nothing to comment on.
+ * The comments panel's body, in the entry editor's sidebar. A saved entry of a model with comments
+ * has it; a new entry has nothing to comment on. The rail shows the unresolved comments' count.
+ *
+ * The comments presenter keeps its own open state, which a field's comment button sets. The two
+ * follow each other: a field opening the comments opens the panel, and closing the panel closes
+ * the comments.
  */
 export const CommentsSidePanel = createReactiveComponent(() => {
     const formPresenter = useContentEntryFormPresenter();
@@ -22,7 +27,27 @@ export const CommentsSidePanel = createReactiveComponent(() => {
     const vm = formPresenter.vm;
 
     const commentsEnabled = !!vm.model && areCommentsEnabled(vm.model);
-    if (!commentsEnabled || vm.isNewEntry || !vm.entry?.entryId) {
+    const available = commentsEnabled && !vm.isNewEntry && !!vm.entry?.entryId;
+    const panel = useSidebarPanel({
+        hidden: !available,
+        badge: presenter.vm.unresolvedCount
+    });
+
+    useEffect(() => {
+        if (presenter.vm.isOpen && !panel.isOpen) {
+            panel.open();
+        }
+    }, [presenter.vm.isOpen]);
+
+    useEffect(() => {
+        if (panel.isOpen && !presenter.vm.isOpen) {
+            presenter.openPanel();
+        } else if (!panel.isOpen && presenter.vm.isOpen) {
+            presenter.closePanel();
+        }
+    }, [panel.isOpen]);
+
+    if (!available) {
         return null;
     }
 
@@ -36,21 +61,15 @@ export const CommentsSidePanel = createReactiveComponent(() => {
     };
 
     return (
-        <CollapsibleSidePanel
-            open={presenter.vm.isOpen}
-            label={"Comments"}
-            side={"right"}
-            icon={<CommentIcon />}
-            width={WIDTH}
-            bordered={true}
-            onExpand={() => presenter.openPanel()}
-            className={"h-full bg-neutral-base"}
-        >
+        <>
+            <Sidebar.PanelActions>
+                <CommentsPanelActions presenter={presenter} />
+            </Sidebar.PanelActions>
             <CommentsPanel
                 presenter={presenter}
                 onJumpToField={locator => vm.form?.focusField(locator)}
                 resolveLabel={resolveLabel}
             />
-        </CollapsibleSidePanel>
+        </>
     );
 });

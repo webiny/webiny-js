@@ -1,11 +1,9 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
-import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import { EmptyState } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
-import { ReactComponent as CommentIcon } from "@webiny/icons/comment.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import type { CommentsPresenter } from "../abstractions.js";
 import { ThreadList } from "./ThreadList.js";
@@ -19,6 +17,37 @@ interface Props {
     resolveLabel: (locator: string) => string;
 }
 
+/** The number of comments the panel lists, and a button that loads them again. For its header. */
+export const CommentsPanelActions = createReactiveComponent(
+    ({ presenter }: { presenter: CommentsPresenter.Interface }) => {
+        const { vm } = presenter;
+        const filter = vm.filterLocator;
+        const matchesFilter = (thread: CollabThread) => !filter || thread.locator === filter;
+        const total =
+            vm.threads.filter(matchesFilter).length +
+            vm.outdatedThreads.filter(matchesFilter).length +
+            vm.resolvedThreads.filter(matchesFilter).length;
+
+        return (
+            <>
+                <span className="inline-flex h-md-plus min-w-md-plus items-center justify-center rounded-full bg-neutral-light px-xs-plus text-sm font-semibold text-neutral-strong">
+                    {total}
+                </span>
+                <IconButton
+                    variant="ghost"
+                    size="xs"
+                    title="Refresh comments"
+                    aria-label="Refresh comments"
+                    disabled={vm.loading}
+                    onClick={() => void presenter.reload()}
+                    icon={<RefreshIcon className={cn(vm.loading && "animate-spin")} />}
+                />
+            </>
+        );
+    }
+);
+
+/** The comments of an entry: the open threads, a composer, and the resolved threads. */
 export const CommentsPanel = createReactiveComponent((props: Props) => {
     const { presenter, onJumpToField, resolveLabel } = props;
     const { vm } = presenter;
@@ -32,32 +61,6 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
 
     return (
         <aside className="flex h-full flex-col bg-neutral-base font-sans text-neutral-primary">
-            <div className="shrink-0 p-sm pb-0">
-                <CollapsibleSidePanelHeader
-                    label={"Comments"}
-                    side={"right"}
-                    icon={<CommentIcon />}
-                    onCollapse={() => presenter.closePanel()}
-                    className={"px-sm"}
-                    actions={
-                        <>
-                            <span className="inline-flex h-md-plus min-w-md-plus items-center justify-center rounded-full bg-neutral-light px-xs-plus text-sm font-semibold text-neutral-strong">
-                                {total}
-                            </span>
-                            <IconButton
-                                variant="ghost"
-                                size="xs"
-                                title="Refresh comments"
-                                aria-label="Refresh comments"
-                                disabled={vm.loading}
-                                onClick={() => void presenter.reload()}
-                                icon={<RefreshIcon className={cn(vm.loading && "animate-spin")} />}
-                            />
-                        </>
-                    }
-                />
-            </div>
-
             {filter ? (
                 <div className="flex shrink-0 items-center gap-sm border-b-sm border-accent-dimmed bg-primary-subtle px-md py-sm-plus text-sm">
                     <span className="min-w-0 flex-1 truncate text-neutral-strong">
