@@ -14,8 +14,7 @@ import { EventPublisher } from "~/features/eventPublisher/index.js";
 
 /*
  * A streamed call publishes the same after and error events a generated one does. Without them, a
- * consumer that records usage from those events (component extraction's model-call log) silently lost
- * every streamed call.
+ * consumer that records usage from those events silently lost every streamed call.
  */
 
 const USAGE = {
@@ -117,9 +116,10 @@ describe("Ai streamText events", () => {
         } catch (e) {
             seen.push("THROWN " + String(e));
         }
-        // What Generate sees: the text written, then the abort thrown out of the stream.
+        // What the caller sees: the text written, then the abort. Depending on the AI SDK version
+        // the stream ends with an `abort` part or throws; either way the call failed.
         expect(seen).toContain("text-delta");
-        expect(seen[seen.length - 1]).toContain("THROWN");
+        expect(seen[seen.length - 1]).toMatch(/^(abort|THROWN)/);
         expect(published.some(e => e instanceof AiStreamTextErrorEvent)).toBe(true);
         expect(published.some(e => e instanceof AiAfterStreamTextEvent)).toBe(false);
     });
