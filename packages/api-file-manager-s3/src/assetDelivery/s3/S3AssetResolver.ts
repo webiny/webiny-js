@@ -6,15 +6,8 @@ import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/ind
 import { S3ContentsReader } from "~/assetDelivery/index.js";
 import { ObjectKey } from "~/assetDelivery/threatDetection/ObjectKey.js";
 import { S3Client, S3Bucket } from "~/assetDelivery/abstractions.js";
-
-interface AssetMetadata {
-    id: string;
-    tenant: string;
-    size: number;
-    contentType: string;
-    bucketKey: string;
-    userUpload?: boolean;
-}
+import { FileDeliveryMetadata } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
+import type { FileDeliveryMetadataDto } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
 
 export class S3AssetResolver implements AssetResolver {
     constructor(
@@ -25,8 +18,8 @@ export class S3AssetResolver implements AssetResolver {
 
     async resolve(request: AssetRequest): Promise<Asset | undefined> {
         const fileId = ObjectKey.from(request.getKey()).id();
-        const result = await this.keyValueStore.get<AssetMetadata>(
-            `FileManager/File/${fileId}/Metadata`
+        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(
+            FileDeliveryMetadata.storeKey(fileId)
         );
 
         if (result.isFail()) {

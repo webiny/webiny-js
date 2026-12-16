@@ -2,6 +2,8 @@ import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/i
 import type { File } from "@webiny/api-file-manager/domain/file/types.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { FileNotAuthorizedError } from "@webiny/api-file-manager/domain/file/errors.js";
+import { FileDeliveryMetadata } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
+import type { FileDeliveryMetadataDto } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
 
 export class MetadataWriter {
     constructor(
@@ -14,23 +16,21 @@ export class MetadataWriter {
          * We need to write each file with retry.
          */
         const writers = files.map(async file => {
-            const metadata = this.getMetadata(file);
-            const key = `FileManager/File/${file.id}/Metadata`;
+            const tenant = this.tenantContext.getTenant();
+            const metadata = FileDeliveryMetadata.for(file, tenant.id);
+            const key = metadata.storeKey;
 
             // Security: metadata is global and keyed only by file id. Never overwrite
             // metadata that belongs to a file in another tenant.
-            const existing = await this.keyValueStore.get<{ tenant?: string }>(key);
-            if (
-                existing.isOk() &&
-                existing.value?.tenant &&
-                existing.value.tenant !== metadata.tenant
-            ) {
+            const existing = await this.keyValueStore.get<FileDeliveryMetadataDto>(key);
+            if (existing.isOk() && existing.value?.tenant && existing.value.tenant !== tenant.id) {
                 throw new FileNotAuthorizedError();
             }
 
             // Check the result: the KV store returns a failed Result (it does not throw), so an
             // ignored failure here would silently break asset delivery (missing metadata → 404).
-            const result = await this.keyValueStore.set(key, metadata);
+            const stored = metadata.toStored();
+            const result = await this.keyValueStore.set(key, stored);
             if (result.isFail()) {
                 console.error(
                     `[FileManagerS3] Failed to write delivery metadata "${key}":`,
@@ -40,16 +40,5 @@ export class MetadataWriter {
         });
 
         await Promise.all(writers);
-    }
-
-    private getMetadata(file: File) {
-        const tenant = this.tenantContext.getTenant();
-        return {
-            id: file.id,
-            bucketKey: `tenants/${tenant.id}/files/${file.key}`,
-            tenant: tenant.id,
-            size: file.size,
-            contentType: file.type
-        };
     }
 }

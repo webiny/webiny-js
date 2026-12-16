@@ -4,6 +4,7 @@ import {
     type IMetadataReader,
     type AssetMetadata
 } from "./abstractions.js";
+import { FileDeliveryMetadata } from "~/domain/file/FileDeliveryMetadata.js";
 
 class MetadataReaderImpl implements IMetadataReader {
     private readonly keyValueStore: GlobalKeyValueStore.Interface;
@@ -14,7 +15,7 @@ class MetadataReaderImpl implements IMetadataReader {
 
     public async read(fileId: string): Promise<AssetMetadata | undefined> {
         const result = await this.keyValueStore.get<AssetMetadata>(
-            `FileManager/File/${fileId}/Metadata`
+            FileDeliveryMetadata.storeKey(fileId)
         );
 
         if (result.isFail()) {
