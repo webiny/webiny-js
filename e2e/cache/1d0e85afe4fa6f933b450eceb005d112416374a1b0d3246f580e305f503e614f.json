@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-16T02:16:25.093Z",
+  "createdAt": "2026-12-16T07:01:25.225Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry \"E2E tenant 1797387364655\" was saved. The URL now carries the new entry id (6b21f466cff3033bc7103a86#0001) and the heading shows the tenant name. Name and description are populated.",
+    "summary": "The tenant entry \"E2E tenant 1797404463419\" was saved. The URL now carries the new entry id (?id=6b223731fbf75a3ebb062dd0#0001), and the page heading shows the tenant name. The Name and Description fields hold the entered values. I didn't see a save confirmation toast, so I'm going by the entry id …",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b21f466cff3033bc7103a86%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b223731fbf75a3ebb062dd0%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -126,7 +126,7 @@
         "name": "New Folder"
       }
     ],
-    "endWaitMs": 10120,
+    "endWaitMs": 10118,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
