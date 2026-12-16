@@ -678,7 +678,6 @@ jobs:
         with:
           pattern: e2e-cache-*
           path: ${{ runner.temp }}/e2e-cache
-          merge-multiple: true
       - name: Check out next
         if: steps.recordings.outputs.count != '0'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -706,7 +705,20 @@ jobs:
 
           mkdir -p e2e/cache
 
-          for file in "$RECORDINGS"/*; do
+          # One folder per artifact, or the files straight in $RECORDINGS when
+          only one artifact
+
+          # was downloaded. A key recorded by both SQLite and Postgres has a
+          twin in each folder,
+
+          # and either recording is valid, so the first one copied is kept.
+
+          copied=" "
+
+          for file in "$RECORDINGS"/* "$RECORDINGS"/*/*; do
+            if [[ -d "$file" ]]; then
+              continue
+            fi
             name=$(basename "$file")
             # Entry files are named by a SHA-256 key digest. Anything else did not come from the
             # replay cache, so it is not copied.
@@ -714,7 +726,17 @@ jobs:
               echo "::warning::Skipping $name: not a replay cache entry."
               continue
             fi
+            if [[ "$copied" == *" $name "* ]]; then
+              continue
+            fi
+            # A file that is not valid JSON would fail `yarn format:check` on next, and a run
+            # reads it as a miss anyway.
+            if ! node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$file" 2>/dev/null; then
+              echo "::warning::Skipping $name: not valid JSON."
+              continue
+            fi
             cp "$file" "e2e/cache/$name"
+            copied+="$name "
           done
 
 

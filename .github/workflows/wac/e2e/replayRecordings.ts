@@ -80,13 +80,16 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                 uses: ACTION.downloadArtifact,
                 with: {
                     pattern: "e2e-cache-*",
-                    path: RECORDINGS_DIR,
                     /*
-                     * SQLite and Postgres run the same tests and can record the same step. Files
-                     * are named by key, so a duplicate overwrites its twin, and either recording
-                     * is valid.
+                     * Each artifact goes to its own folder, `<path>/<artifact name>/`, except
+                     * when only one artifact matches: the action then extracts it into `<path>`
+                     * itself. Not
+                     * `merge-multiple`: SQLite and Postgres can record the same step, and the
+                     * action extracts the artifacts in parallel. Two twins of different lengths
+                     * written to one path at once left a torn file, the shorter twin followed by
+                     * the tail of the longer one. The copy below keeps one twin per key.
                      */
-                    "merge-multiple": true
+                    path: RECORDINGS_DIR
                 }
             },
             {
@@ -117,7 +120,14 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     "shopt -s nullglob",
                     "",
                     "mkdir -p e2e/cache",
-                    'for file in "$RECORDINGS"/*; do',
+                    "# One folder per artifact, or the files straight in $RECORDINGS when only one artifact",
+                    "# was downloaded. A key recorded by both SQLite and Postgres has a twin in each folder,",
+                    "# and either recording is valid, so the first one copied is kept.",
+                    'copied=" "',
+                    'for file in "$RECORDINGS"/* "$RECORDINGS"/*/*; do',
+                    '  if [[ -d "$file" ]]; then',
+                    "    continue",
+                    "  fi",
                     '  name=$(basename "$file")',
                     "  # Entry files are named by a SHA-256 key digest. Anything else did not come from the",
                     "  # replay cache, so it is not copied.",
@@ -125,7 +135,17 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     '    echo "::warning::Skipping $name: not a replay cache entry."',
                     "    continue",
                     "  fi",
+                    '  if [[ "$copied" == *" $name "* ]]; then',
+                    "    continue",
+                    "  fi",
+                    "  # A file that is not valid JSON would fail `yarn format:check` on next, and a run",
+                    "  # reads it as a miss anyway.",
+                    `  if ! node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$file" 2>/dev/null; then`,
+                    '    echo "::warning::Skipping $name: not valid JSON."',
+                    "    continue",
+                    "  fi",
                     '  cp "$file" "e2e/cache/$name"',
+                    '  copied+="$name "',
                     "done",
                     "",
                     "git add e2e/cache",
