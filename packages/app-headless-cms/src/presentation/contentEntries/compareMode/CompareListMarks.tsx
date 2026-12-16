@@ -162,10 +162,10 @@ const missingItems = (context: ICompareHighlightContext, listPath: string): IMis
     });
 };
 
-/** Soft light grey stripes on white, as in the design. */
+/** Soft light grey bands on white, as in the design. */
 const HATCH: React.CSSProperties = {
     backgroundImage:
-        "repeating-linear-gradient(135deg, var(--color-neutral-light) 0 2px, transparent 2px 12px)"
+        "repeating-linear-gradient(135deg, var(--color-neutral-light) 0 6px, transparent 6px 14px)"
 };
 
 /** What a placeholder says, by the kind of change and the side it is on. */
