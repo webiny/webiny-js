@@ -112,3 +112,8 @@ export { UpdateEntryDataFactory } from "@webiny/api-headless-cms/features/conten
 export { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 export { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
 export { EntriesBulkAction } from "@webiny/api-headless-cms-bulk-actions/features/EntriesBulkAction/abstractions.js";
+export { CreateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/abstractions.js";
+export { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/abstractions.js";
+export { DeleteEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/abstractions.js";
+export { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js";
+export { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/abstractions.js";

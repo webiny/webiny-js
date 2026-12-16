@@ -126,6 +126,7 @@
     "./api/website-builder/page": "./api/website-builder/page.js",
     "./api/website-builder/redirect": "./api/website-builder/redirect.js",
     "./api/website-builder/scheduler": "./api/website-builder/scheduler.js",
+    "./api/website-builder/sdk": "./api/website-builder/sdk.js",
     "./admin/env-config": "./admin/env-config.js",
     "./admin/graphql-client": "./admin/graphql-client.js",
     "./admin/local-storage": "./admin/local-storage.js",
