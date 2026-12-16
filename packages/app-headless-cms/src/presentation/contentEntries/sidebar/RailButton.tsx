@@ -29,12 +29,15 @@ export const RailButton = ({ icon, label, active = false, badge, onClick }: Rail
                 data-role={"sidebar-rail-button"}
             />
             {badge ? (
+                // Inside the button, on the icon's top right corner. The ring in the rail's colour
+                // keeps it apart from the icon under it.
                 <span
                     aria-hidden={true}
                     className={cn(
-                        "pointer-events-none absolute -top-xxs -right-xxs flex h-[14px] min-w-[14px]",
+                        "pointer-events-none absolute top-[1px] right-[1px] flex h-[14px] min-w-[14px]",
                         "items-center justify-center rounded-full bg-primary px-[3px]",
-                        "text-[10px] font-semibold leading-none text-neutral-light"
+                        "ring-2 ring-neutral-base",
+                        "text-[10px] font-semibold leading-none tabular-nums text-neutral-light"
                     )}
                 >
                     {badge > 99 ? "99+" : badge}
