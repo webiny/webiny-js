@@ -3,6 +3,7 @@ import { WebinyError } from "@webiny/error";
 import type { IKeyValueStorageListParams } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import type { IKeyValueStorageListResult } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import type { IKeyValueStoreSetOptions } from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import type { IKeyValueStoreGetOptions } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import type { IKeyValueDeleteOptions } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import type { IKeyValueWriteCondition } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import type { KeyValueComparable } from "@webiny/api-core/features/keyValueStore/abstractions.js";
@@ -101,10 +102,16 @@ export class KeyValueStoreStorageOperations {
         return `${scope}:${key}`;
     }
 
-    async get(key: string, scope: string): Promise<KeyValueRecord | null> {
+    async get(
+        key: string,
+        scope: string,
+        options?: IKeyValueStoreGetOptions
+    ): Promise<KeyValueRecord | null> {
         try {
             const scopedKey = this.createScopedKey(key, scope);
-            const entry = await this.entity.get(this.table.createKeys({ scopedKey }));
+            const entry = await this.entity.get(this.table.createKeys({ scopedKey }), {
+                consistent: options?.consistent
+            });
 
             if (!entry) {
                 return null;
