@@ -1,5 +1,5 @@
 import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index.js";
-import { AVATAR_UPLOAD_PURPOSE } from "~/domain/userUpload/UploadedAvatar.js";
+import { UploadedAvatar } from "~/domain/userUpload/UploadedAvatar.js";
 
 // 2 MB. An avatar is shown at 128 pixels at most.
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
@@ -21,7 +21,7 @@ const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
  * deletes abandoned ones.
  */
 class AvatarUploadPurposeImpl implements UserUploadPurpose.Interface {
-    readonly name = AVATAR_UPLOAD_PURPOSE;
+    readonly name = UploadedAvatar.PURPOSE;
     readonly temporary = false;
     readonly maxFileSize = MAX_FILE_SIZE;
 

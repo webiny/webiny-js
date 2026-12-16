@@ -1,9 +1,6 @@
 import { UserUploadFolder } from "./UserUploadFolder.js";
 import { UserUploadOwner } from "./UserUploadOwner.js";
 
-// The purpose `AvatarUploadPurpose` registers.
-export const AVATAR_UPLOAD_PURPOSE = "avatar";
-
 interface AvatarValue {
     id?: string;
 }
@@ -13,12 +10,15 @@ interface AvatarValue {
  * id is its storage key, `uploads/<owner>/avatar/<id>/<name>`.
  */
 export class UploadedAvatar {
+    // The purpose `AvatarUploadPurpose` registers.
+    static readonly PURPOSE = "avatar";
+
     private constructor(readonly key: string) {}
 
     /** The uploaded avatar in a user's `avatar` field, or `null` for a File Manager file or none. */
     static from(avatar: AvatarValue | null | undefined): UploadedAvatar | null {
         const key = avatar?.id;
-        if (!key || !UserUploadFolder.isPermanentKeyFor(key, AVATAR_UPLOAD_PURPOSE)) {
+        if (!key || !UserUploadFolder.isPermanentKeyFor(key, UploadedAvatar.PURPOSE)) {
             return null;
         }
         return new UploadedAvatar(key);
