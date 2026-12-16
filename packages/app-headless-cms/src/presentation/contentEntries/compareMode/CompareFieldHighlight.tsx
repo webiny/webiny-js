@@ -112,7 +112,7 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
                     "py-[calc(var(--padding-sm-plus)-(var(--border-width-sm)))] px-[calc(var(--padding-sm-extra)-(var(--border-width-sm)))]",
                     baseline
                         ? "border-transparent bg-neutral-disabled text-neutral-strong"
-                        : "cursor-text border-neutral-muted bg-neutral-base text-neutral-primary"
+                        : "cursor-text border-neutral-muted bg-neutral-base text-neutral-strong"
                 )}
             >
                 {text.empty ? <span className={"text-neutral-muted"}>(empty)</span> : null}
@@ -121,7 +121,9 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
                         return (
                             <del
                                 key={index}
-                                className={"rounded-xs bg-destructive-subtle px-[2px] no-underline"}
+                                className={
+                                    "-mx-[2px] rounded-xs bg-destructive-subtle px-[2px] no-underline"
+                                }
                                 style={REMOVED_UNDERLINE}
                             >
                                 {part.text}
@@ -132,7 +134,9 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
                         return (
                             <ins
                                 key={index}
-                                className={"rounded-xs bg-success-subtle px-[2px] no-underline"}
+                                className={
+                                    "-mx-[2px] rounded-xs bg-success-subtle px-[2px] no-underline"
+                                }
                             >
                                 {part.text}
                             </ins>
