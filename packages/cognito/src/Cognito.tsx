@@ -38,7 +38,7 @@ export const Cognito = defineExtension({
                 )
             ])
             .optional(),
-        mfa: z.boolean().describe("Enable TOTP MFA for all users.").default(false),
+        mfa: z.boolean().describe("Enable TOTP MFA for all users.").optional(),
         temporaryPasswordValidityDays: temporaryPasswordValidityDaysSchema
     }),
     render: props => {
