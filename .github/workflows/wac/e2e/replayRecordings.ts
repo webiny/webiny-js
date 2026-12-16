@@ -81,7 +81,9 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                 with: {
                     pattern: "e2e-cache-*",
                     /*
-                     * Each artifact goes to its own folder, `<path>/<artifact name>/`. Not
+                     * Each artifact goes to its own folder, `<path>/<artifact name>/`, except
+                     * when only one artifact matches: the action then extracts it into `<path>`
+                     * itself. Not
                      * `merge-multiple`: SQLite and Postgres can record the same step, and the
                      * action extracts the artifacts in parallel. Two twins of different lengths
                      * written to one path at once left a torn file, the shorter twin followed by
@@ -118,10 +120,14 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     "shopt -s nullglob",
                     "",
                     "mkdir -p e2e/cache",
-                    "# One folder per artifact. A key recorded by both SQLite and Postgres has a twin in",
-                    "# each, and either recording is valid, so the first one copied is kept.",
+                    "# One folder per artifact, or the files straight in $RECORDINGS when only one artifact",
+                    "# was downloaded. A key recorded by both SQLite and Postgres has a twin in each folder,",
+                    "# and either recording is valid, so the first one copied is kept.",
                     'copied=" "',
-                    'for file in "$RECORDINGS"/*/*; do',
+                    'for file in "$RECORDINGS"/* "$RECORDINGS"/*/*; do',
+                    '  if [[ -d "$file" ]]; then',
+                    "    continue",
+                    "  fi",
                     '  name=$(basename "$file")',
                     "  # Entry files are named by a SHA-256 key digest. Anything else did not come from the",
                     "  # replay cache, so it is not copied.",
