@@ -2,9 +2,14 @@ import { UpdateSettingsGateway as GatewayAbstraction } from "./abstractions/inde
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
+/*
+ * The preview domain lives in the shared frontend settings, where `GetSettingsGateway` already reads
+ * it. Website Builder's own `updateSettings` mutation no longer exists in the API, so saving through it
+ * failed and a wrong preview domain couldn't be corrected from the settings screen.
+ */
 const UPDATE_SETTINGS = /* GraphQL */ `
-    mutation UpdateWebsiteBuilderSettings($settings: WbSettingsInput!) {
-        websiteBuilder {
+    mutation UpdateWebsiteBuilderSettings($settings: FrontendSettingsInput!) {
+        frontend {
             updateSettings(data: $settings) {
                 data
                 error {
@@ -18,7 +23,7 @@ const UPDATE_SETTINGS = /* GraphQL */ `
 `;
 
 type UpdateSettingsResponse = {
-    websiteBuilder: {
+    frontend: {
         updateSettings: {
             data: boolean | null;
             error: { code: string; message: string; data: any } | null;
@@ -33,10 +38,10 @@ class UpdateSettingsGatewayImpl implements GatewayAbstraction.Interface {
         await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateSettingsResponse>({
                 query: UPDATE_SETTINGS,
-                variables: { settings }
+                variables: { settings: { domain: settings.previewDomain } }
             });
 
-            return response.websiteBuilder.updateSettings;
+            return response.frontend.updateSettings;
         });
     }
 }
