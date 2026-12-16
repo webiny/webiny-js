@@ -121,9 +121,7 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
                         return (
                             <del
                                 key={index}
-                                className={
-                                    "-mx-[2px] rounded-xs bg-destructive-subtle px-[2px] no-underline"
-                                }
+                                className={"rounded-xs bg-destructive-subtle no-underline"}
                                 style={REMOVED_UNDERLINE}
                             >
                                 {part.text}
@@ -134,9 +132,7 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
                         return (
                             <ins
                                 key={index}
-                                className={
-                                    "-mx-[2px] rounded-xs bg-success-subtle px-[2px] no-underline"
-                                }
+                                className={"rounded-xs bg-success-subtle no-underline"}
                             >
                                 {part.text}
                             </ins>
