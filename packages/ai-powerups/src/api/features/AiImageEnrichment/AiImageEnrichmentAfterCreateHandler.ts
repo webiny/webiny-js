@@ -17,6 +17,13 @@ class AiImageEnrichmentAfterCreateHandlerImpl implements FileAfterCreateEventHan
             return;
         }
 
+        // Per-file opt-out: a file created with `metadata.aiImageEnrichment === false` skips enrichment
+        // (no description/tag extraction). For images uploaded as machine inputs (reference
+        // crops, screenshots), the enrichment is wasted work and unwanted metadata.
+        if (file.metadata?.aiImageEnrichment === false) {
+            return;
+        }
+
         // The file is already stored, so a task that can't start is logged and doesn't fail the upload.
         const result = await this.taskService.trigger<IAiImageEnrichmentTaskInput>({
             definition: AI_IMAGE_ENRICHMENT_TASK_ID,
