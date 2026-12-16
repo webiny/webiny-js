@@ -102,6 +102,9 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
 
             const entryId = entry?.id || "new";
 
+            // Compare mode takes the preview's width, so the preview is not shown while it is on.
+            const previewShown = panes.vm.previewOpen && !comparing;
+
             const formPane = (
                 <CollapsibleSidePanel
                     open={panes.vm.formOpen}
@@ -138,7 +141,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
 
             const preview = (
                 <CollapsibleSidePanel
-                    open={panes.vm.previewOpen && !comparing}
+                    open={previewShown}
                     label={"Preview"}
                     side={"right"}
                     icon={<PreviewIcon />}
@@ -190,7 +193,10 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     className={cn(
                         "h-full",
                         panes.vm.sliding &&
-                            "[&>[data-panel]]:transition-[flex-grow] [&>[data-panel]]:duration-200 [&>[data-panel]]:ease-in-out"
+                            "[&>[data-panel]]:transition-[flex-grow] [&>[data-panel]]:duration-200 [&>[data-panel]]:ease-in-out",
+                        // A closed preview is 0px wide, so its resize handle would sit against the
+                        // sidebar's border and double it.
+                        !previewShown && "[&>[role=separator]]:hidden"
                     )}
                 >
                     {/*
