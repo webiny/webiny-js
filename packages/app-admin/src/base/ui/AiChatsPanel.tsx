@@ -1,4 +1,5 @@
 import type React from "react";
+import type { SidePanelProps } from "@webiny/admin-ui";
 import { createVoidComponent } from "@webiny/app";
 import { makeDecoratable } from "@webiny/app";
 
@@ -16,11 +17,12 @@ export interface AiChatsPanelProps {
     closeLabel?: string;
     closeIcon?: React.JSX.Element;
     /**
-     * For a host that draws the panel's header itself, like the entry editor's sidebar: the panel
-     * always renders, without its own header, border or close button, and fills its host. The
-     * chat's title and buttons sit in a toolbar row at its top instead.
+     * Draws the panel around its content: the title, the back button, the header's buttons and the
+     * body. Default: `SidePanel`. A host with a header of its own passes a frame that puts the
+     * buttons there. With a frame the panel always renders, like with `onClose`, and its buttons
+     * are a size smaller, since a host's header row is smaller than `SidePanel`'s.
      */
-    embedded?: boolean;
+    frame?: React.ComponentType<SidePanelProps>;
 }
 
 /**

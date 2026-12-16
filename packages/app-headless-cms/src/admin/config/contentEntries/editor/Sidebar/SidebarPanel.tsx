@@ -12,7 +12,6 @@ export interface SidebarPanelConfig {
     icon: React.ReactElement;
     group: SidebarGroup;
     element: React.ReactElement;
-    header: boolean;
     defaultOpen: boolean;
 }
 
@@ -29,12 +28,6 @@ export interface SidebarPanelProps {
      * report a badge; `useSidebarPanel` tells it whether it is open.
      */
     element?: React.ReactElement;
-    /**
-     * Draws the panel's header: the icon, the label, `Sidebar.PanelActions` and a collapse button.
-     * Turn it off for a body that draws its own header, and close the panel from it with
-     * `useSidebarPanel().close()`. Default `true`.
-     */
-    header?: boolean;
     /** Whether the panel is open the first time the editor is used. Default `false`. */
     defaultOpen?: boolean;
     modelIds?: string[];
@@ -53,7 +46,6 @@ export const SidebarPanel = ({
     icon,
     group = "top",
     element,
-    header = true,
     defaultOpen = false,
     modelIds = [],
     before,
@@ -80,7 +72,6 @@ export const SidebarPanel = ({
                 <Property id={getId(name, "icon")} name={"icon"} value={icon} />
                 <Property id={getId(name, "group")} name={"group"} value={group} />
                 <Property id={getId(name, "element")} name={"element"} value={element} />
-                <Property id={getId(name, "header")} name={"header"} value={header} />
                 <Property
                     id={getId(name, "defaultOpen")}
                     name={"defaultOpen"}

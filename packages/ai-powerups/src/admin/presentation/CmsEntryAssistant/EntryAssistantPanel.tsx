@@ -7,6 +7,7 @@ import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/a
 import { usePromptContextControl } from "~/admin/presentation/AssistantPromptContext/usePromptContextControl.js";
 import { EntryEditorAssistantFeature } from "./feature.js";
 import { createEntryEditorSource } from "./createEntryEditorSource.js";
+import { SidebarChatFrame } from "./SidebarChatFrame.js";
 
 /**
  * The AI chats panel in the entry editor's sidebar. While the editor is open it also connects the
@@ -14,8 +15,8 @@ import { createEntryEditorSource } from "./createEntryEditorSource.js";
  * form, and the project and persona pickers sit under the question box. The panel stays mounted
  * while closed, so the connection does not depend on it being open.
  *
- * The sidebar draws the header, as for its other panels. The chat's title and buttons sit in a
- * toolbar row under it.
+ * The sidebar draws the header, as for its other panels. `SidebarChatFrame` puts the chat's
+ * buttons in it.
  */
 export const EntryAssistantPanel = observer(() => {
     const presenter = useContentEntryFormPresenter();
@@ -30,6 +31,6 @@ export const EntryAssistantPanel = observer(() => {
     usePromptContextControl();
 
     return (
-        <AiChatsPanelRenderer className={"h-full"} embedded={true} />
+        <AiChatsPanelRenderer className={"h-full"} frame={SidebarChatFrame} />
     );
 });
