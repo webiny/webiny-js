@@ -182,9 +182,25 @@ describe("WorkflowPicker", () => {
         fireEvent.click(await screen.findByText("Legal"));
 
         const afterSecond: HTMLInputElement = screen.getByRole("combobox");
-        expect(afterSecond).not.toBe(afterFirst);
+        expect(afterSecond).toBe(afterFirst);
         expect(afterSecond.value).toBe("Legal");
-        expect(document.activeElement).toBe(afterSecond);
+        expect(screen.queryByRole("listbox")).toBeNull();
+    });
+
+    it("shows the new label when the value changes from outside", () => {
+        const first = createProps({ value: "t1", selected: LEGAL });
+        const { rerender } = renderWithAdminUi(<WorkflowPicker {...first} />);
+        const before: HTMLInputElement = screen.getByRole("combobox");
+        expect(before.value).toBe("Legal");
+
+        rerender(
+            <AdminUiProvider>
+                <WorkflowPicker {...first} value={"t3"} selected={SALES} />
+            </AdminUiProvider>
+        );
+
+        const after: HTMLInputElement = screen.getByRole("combobox");
+        expect(after.value).toBe("Sales");
     });
 
     it("replaces the shown label when the user types after focusing the input", async () => {
