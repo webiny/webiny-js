@@ -11,7 +11,7 @@ import { PickerFieldIconView } from "./PickerFieldIconView.js";
 import { PickerOptionIconView } from "./PickerOptionIconView.js";
 import { PICKER_ANY_VALUE } from "./pickerTexts.js";
 import { PickerOptionRow } from "./PickerOptionRow.js";
-import { usePickerRemountKey } from "./usePickerRemountKey.js";
+import { useSinglePickerRemountKey } from "./useSinglePickerRemountKey.js";
 import { usePickerFocusRestore } from "./usePickerFocusRestore.js";
 import { usePickerSearchReset } from "./usePickerSearchReset.js";
 
@@ -56,7 +56,7 @@ export const WorkflowPicker = (props: WorkflowPickerProps) => {
     const emptyMessage = PickerOptions.emptyMessage(query);
     const validation = error === null ? undefined : { isValid: false, message: error };
     const warning = chosen.length > 0 ? chosen[0].warning : null;
-    const remountKey = usePickerRemountKey(chosen);
+    const remountKey = useSinglePickerRemountKey(chosen);
     const focusRestore = usePickerFocusRestore(remountKey);
     usePickerSearchReset(remountKey, query, () => {
         setQuery("");
