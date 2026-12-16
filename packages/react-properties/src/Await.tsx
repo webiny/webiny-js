@@ -10,12 +10,24 @@ export function Await<T>({ fn, children }: AwaitProps<T>) {
     const async = useAsyncProperties();
     const [result, setResult] = useState<{ data: T } | { error: unknown } | null>(null);
     const registeredRef = useRef(false);
-    const settledRef = useRef(false);
+    const releasedRef = useRef(false);
 
     if (!registeredRef.current && async) {
         registeredRef.current = true;
         async.incrementPending();
     }
+
+    /*
+     * Releases what this `Await` added to the pending count, once. It happens when the result is
+     * rendered, or on unmount, whichever comes first: an `Await` can be unmounted after its promise
+     * settled but before the result was rendered (e.g. when it is re-keyed).
+     */
+    const release = () => {
+        if (registeredRef.current && !releasedRef.current && async) {
+            releasedRef.current = true;
+            async.decrementPending();
+        }
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -23,13 +35,11 @@ export function Await<T>({ fn, children }: AwaitProps<T>) {
         fn().then(
             data => {
                 if (!cancelled) {
-                    settledRef.current = true;
                     setResult({ data });
                 }
             },
             error => {
                 if (!cancelled) {
-                    settledRef.current = true;
                     setResult({ error });
                 }
             }
@@ -37,15 +47,13 @@ export function Await<T>({ fn, children }: AwaitProps<T>) {
 
         return () => {
             cancelled = true;
-            if (!settledRef.current && async) {
-                async.decrementPending();
-            }
+            release();
         };
     }, []);
 
     useEffect(() => {
-        if (result !== null && async) {
-            async.decrementPending();
+        if (result !== null) {
+            release();
         }
     }, [result]);
 
