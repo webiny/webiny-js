@@ -205,11 +205,14 @@ const MissingItem = ({
             <div
                 style={HATCH}
                 data-testid={`cms.compare.${change.kind}-item`}
-                className={"rounded-lg border-sm border-neutral-dimmed bg-neutral-base p-md"}
+                className={"rounded-lg border-sm border-neutral-dimmed bg-neutral-base px-md"}
             >
-                <Text size={"sm"} className={"font-semibold text-neutral-strong"}>
-                    {label}
-                </Text>
+                {/* As tall as an item's header, so the label is level with the item's title. */}
+                <div className={"flex h-[60px] items-center"}>
+                    <Text size={"sm"} className={"font-semibold text-neutral-strong"}>
+                        {label}
+                    </Text>
+                </div>
             </div>
         </Anchor>
     );
