@@ -1,17 +1,21 @@
 /**
  * The SQL rules Webiny's Postgres code keeps so it can run behind a transaction-mode connection
- * pooler (Supabase's Supavisor on port 6543, PgBouncer in transaction mode). Such a pooler hands
- * each transaction to whichever database connection is free, so anything that outlives a
- * transaction stays on that connection for the next client (Phase 3 of the Supabase spike):
+ * pooler (Supabase's Supavisor on port 6543, PlanetScale's PgBouncer on port 6432). Such a pooler
+ * hands each transaction to whichever database connection is free, so anything that outlives a
+ * transaction stays on that connection for the next client (Phase 3 of the Supabase and PlanetScale
+ * spikes):
  *
  * - a session `SET` (or `set_config(…, false)`) leaks to other clients: use `SET LOCAL` in a
  *   transaction, or a role setting;
  * - knex's `searchPath` option runs a session `SET search_path` on every new connection;
  * - a named prepared statement may meet another client's statement of the same name, and return
- *   that client's rows;
+ *   that client's rows (PgBouncer with `max_prepared_statements` keeps them apart, but not every
+ *   pooler does);
  * - a session advisory lock (`pg_advisory_lock`) stays held after the client leaves: use
  *   `pg_advisory_xact_lock`;
- * - `LISTEN` only hears notifications on the connection it ran on.
+ * - `LISTEN` only hears notifications on the connection it ran on;
+ * - a temporary table stays on the connection, where the next client may find it or collide with
+ *   it: create it with `ON COMMIT DROP`, inside the transaction that uses it.
  */
 
 export type TransactionPoolerRule =
@@ -19,7 +23,8 @@ export type TransactionPoolerRule =
     | "search-path-option"
     | "named-prepared-statement"
     | "session-advisory-lock"
-    | "listen";
+    | "listen"
+    | "temporary-table";
 
 export interface TransactionPoolerViolation {
     rule: TransactionPoolerRule;
@@ -206,6 +211,13 @@ const SESSION_SET_CONFIG = /\bset_config\s*\([^)]*,\s*false\s*\)/i;
 const SESSION_ADVISORY_LOCK = /\bpg_(try_)?advisory_lock(_shared)?\s*\(/i;
 const LISTEN = /^(listen|unlisten)\s+\S/i;
 const PREPARE = /^(prepare\s+[a-z_"]|execute\s+[a-z_"][\w"]*\s*(\(|;|$))/i;
+/*
+ * `CREATE [GLOBAL | LOCAL] TEMP[ORARY] TABLE`, or `SELECT … INTO TEMP[ORARY]`, unless the table is
+ * dropped with the transaction (`ON COMMIT DROP`).
+ */
+const TEMPORARY_TABLE =
+    /^(create\s+(?:(?:global|local)\s+)?(temp|temporary)\s+table\b|select\b[\s\S]*\binto\s+(temp|temporary)\b)/i;
+const ON_COMMIT_DROP = /\bon\s+commit\s+drop\b/i;
 
 const statements = (sql: string) => sql.split(";").map(statement => statement.trim());
 
@@ -232,6 +244,13 @@ export const findTransactionPoolerViolations = (source: string): TransactionPool
         }
         if (statements(value).some(statement => PREPARE.test(statement))) {
             violations.push({ rule: "named-prepared-statement", line, text });
+        }
+        if (
+            statements(value).some(
+                statement => TEMPORARY_TABLE.test(statement) && !ON_COMMIT_DROP.test(statement)
+            )
+        ) {
+            violations.push({ rule: "temporary-table", line, text });
         }
     }
 
