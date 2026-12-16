@@ -3,9 +3,9 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
 /*
- * The preview domain lives in the shared frontend settings, where `GetSettingsGateway` already reads
- * it. Website Builder's own `updateSettings` mutation no longer exists in the API, so saving through it
- * failed and a wrong preview domain couldn't be corrected from the settings screen.
+ * The preview domain lives in the shared frontend settings: Website Builder's `getSettings` query reads
+ * it from there. The API has no Website Builder `updateSettings` mutation, so saving through it failed
+ * and a wrong preview domain couldn't be corrected from the settings screen.
  */
 const UPDATE_SETTINGS = /* GraphQL */ `
     mutation UpdateWebsiteBuilderSettings($settings: FrontendSettingsInput!) {
