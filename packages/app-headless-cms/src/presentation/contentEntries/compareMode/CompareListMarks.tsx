@@ -162,22 +162,28 @@ const missingItems = (context: ICompareHighlightContext, listPath: string): IMis
     });
 };
 
+/** Faint stripes on the lightest grey, as in the design. */
 const HATCH: React.CSSProperties = {
     backgroundImage:
-        "repeating-linear-gradient(135deg, var(--border-color-neutral-dimmed) 0 1px, transparent 1px 8px)"
+        "repeating-linear-gradient(135deg, var(--color-neutral-dimmed) 0 1px, transparent 1px 12px)"
 };
 
 /** What a placeholder says, by the kind of change and the side it is on. */
-const placeholderLabel = (change: IEntryChange, side: EntryDiffSide, revision: string) => {
+const placeholderLabel = (
+    change: IEntryChange,
+    side: EntryDiffSide,
+    revision: string,
+    baseline: string
+) => {
     if (change.kind === "moved") {
         return side === "current" ? `Moved away in ${revision}` : `Moved here in ${revision}`;
     }
-    return change.kind === "removed" ? `Removed in ${revision}` : `Added in ${revision}`;
+    return change.kind === "removed" ? `Removed in ${revision}` : `Not in ${baseline}`;
 };
 
 /**
  * Stripes where the other side has an item and this side does not, as tall as that item: "Removed
- * in v2" on the open revision, "Added in v2" on the baseline, and for a moved item "Moved away in
+ * in v2" on the open revision, "Not in v1" on the baseline, and for a moved item "Moved away in
  * v2" at its old place and "Moved here in v2" at its new one.
  */
 const MissingItem = ({
@@ -188,7 +194,12 @@ const MissingItem = ({
     missing: IMissingItem;
 }) => {
     const { change } = missing;
-    const label = placeholderLabel(change, context.side, context.currentLabel || "this revision");
+    const label = placeholderLabel(
+        change,
+        context.side,
+        context.currentLabel || "this revision",
+        context.baselineLabel || "the baseline"
+    );
     return (
         <Anchor
             anchor={missing.anchor}
@@ -199,9 +210,9 @@ const MissingItem = ({
             <div
                 style={HATCH}
                 data-testid={`cms.compare.${change.kind}-item`}
-                className={"rounded-lg border-sm border-neutral-dimmed px-md py-sm-extra"}
+                className={"rounded-lg bg-neutral-subtle p-md"}
             >
-                <Text size={"sm"} className={"font-semibold text-neutral-strong"}>
+                <Text size={"sm"} className={"text-neutral-strong"}>
                     {label}
                 </Text>
             </div>
