@@ -9,7 +9,7 @@ export interface RailButtonProps {
     label: string;
     /** Drawn pressed: the panel is open, or what the button opens is showing. */
     active?: boolean;
-    /** A count in a dot on the button's corner. `0` and `null` show none. */
+    /** Shows a dot on the button's corner when above `0`. `0` and `null` show none. */
     badge?: number | null;
     onClick: () => void;
 }
@@ -29,19 +29,15 @@ export const RailButton = ({ icon, label, active = false, badge, onClick }: Rail
                 data-role={"sidebar-rail-button"}
             />
             {badge ? (
-                // Inside the button, on the icon's top right corner. The ring in the rail's colour
-                // keeps it apart from the icon under it.
+                // A dot, not the count: the count shows in the panel, and a number here is as big
+                // as the icon it sits on. The ring in the rail's colour keeps it apart from the icon.
                 <span
                     aria-hidden={true}
                     className={cn(
-                        "pointer-events-none absolute top-[1px] right-[1px] flex h-[14px] min-w-[14px]",
-                        "items-center justify-center rounded-full bg-primary px-[3px]",
-                        "ring-2 ring-neutral-base",
-                        "text-[10px] font-semibold leading-none tabular-nums text-neutral-light"
+                        "pointer-events-none absolute top-[6px] right-[6px] size-[8px] rounded-full",
+                        "bg-primary ring-2 ring-neutral-base"
                     )}
-                >
-                    {badge > 99 ? "99+" : badge}
-                </span>
+                />
             ) : null}
         </span>
     );
