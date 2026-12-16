@@ -305,13 +305,11 @@ export class ElementFactory {
                         })
                     );
                 }
-            } else if (isObject && isList && Array.isArray(value)) {
+            } else if (isObject && isList && Array.isArray(value) && value.length === 0) {
                 /*
-                 * The traverser hands an object list to the visitor as a whole only when it holds no
-                 * items: items are visited through their fields, or one by one when the list
-                 * declares none. Nothing to write for an empty list, unless the caller gave no value
-                 * at all and the input declares default items — then those items are bound exactly
-                 * as given ones would be.
+                 * An empty object list. Nothing to write, unless the caller gave no value at all and
+                 * the input declares default items — then those items are bound exactly as given ones
+                 * would be.
                  */
                 const defaults = node.input.defaultValue;
                 if (
