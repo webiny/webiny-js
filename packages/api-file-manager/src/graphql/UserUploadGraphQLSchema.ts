@@ -20,6 +20,8 @@ const TYPE_DEFS = /* GraphQL */ `
         type: String!
         size: Long!
         key: String!
+        # Where a permanent file is delivered once uploaded. Null for a temporary one.
+        url: String
     }
 
     type FmUserUploadPayload {

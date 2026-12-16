@@ -13,6 +13,7 @@ interface AssetMetadata {
     size: number;
     contentType: string;
     bucketKey: string;
+    userUpload?: boolean;
 }
 
 class AssetResolverImpl implements AssetResolverAbstraction.Interface {
@@ -43,7 +44,8 @@ class AssetResolverImpl implements AssetResolverAbstraction.Interface {
             tenant: metadata.tenant,
             size: metadata.size,
             contentType: metadata.contentType,
-            key: metadata.bucketKey
+            key: metadata.bucketKey,
+            userUpload: metadata.userUpload
         });
 
         const contentsReader = ObjectStorageContentsReader.create(this.objectStorage);
