@@ -11,20 +11,20 @@ import { HeadlessCmsPgExtension } from "@webiny/api-headless-cms-pg";
 import { AcoPgExtension } from "@webiny/api-aco-pg";
 import {
     createAwsPgApiHandler,
+    createAwsPgTenantStorages,
     createLambdaPgConnection,
     getLambdaPgKnex,
     SQL_SCHEMA_SETUP_EVENT_IDENTIFIER,
     type ISqlSchemaSetupResult
-} from "@webiny/api-composition-aws-pg";
-import { getSchemaSetupPgConnectionOptions } from "@webiny/api-composition-aws-pg/connection/schemaSetupPgEnv.js";
-import { createAwsPgTenantStorages } from "@webiny/api-composition-aws-pg";
+} from "~/index.js";
+import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
 // The runtime tests' probe: a mutation that creates a tenant on a storage, and one that writes
-// through every part of its storage. Shared by path: it's a test helper, not a package export.
+// through every part of its storage.
 import {
     createGraphql,
     pgRowsMentioning,
     storageProbe
-} from "../../../api-composition-aws-pg/__tests__/tenantStorages/pgTenantStorage.js";
+} from "../tenantStorages/pgTenantStorage.js";
 
 /* The Postgres modules `<Infra.Supabase />` adds with `<HeadlessCmsPg />` and `<AcoPg />`. */
 const postgresModules = [

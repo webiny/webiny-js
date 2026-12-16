@@ -139,7 +139,9 @@ export class SupabaseTenantStorage {
     static allFromProjectConfig(projectConfig: IProjectConfigModel): SupabaseTenantStorage[] {
         return projectConfig
             .extensionsByType(SUPABASE_TENANT_STORAGE_EXTENSION_TYPE)
-            .map(extension => SupabaseTenantStorage.fromParams(extension.params));
+            .map(extension =>
+                SupabaseTenantStorage.fromParams(extension.params as TenantStorageSupabaseParams)
+            );
     }
 
     static fromParams(params: TenantStorageSupabaseParams): SupabaseTenantStorage {

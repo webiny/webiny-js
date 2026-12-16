@@ -18,13 +18,6 @@ import { ApiPulumi } from "@webiny/project-extensions-aws/extensions/ApiPulumi.j
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/extensions/hooks/CoreBeforeDeploy.js";
 import { getStandaloneDatabase } from "@webiny/project-standalone/deploy/getStandaloneDbDriver.js";
 import { toTenantStoragesEnv } from "@webiny/project-standalone/deploy/tenantStoragesEnv.js";
-import {
-    createPgTenantStorages,
-    readPgConnectionEnv,
-    readPgSchemaSetupEnv,
-    TENANT_STORAGES_ENV
-} from "@webiny/api-storage-pg";
-import knexLib from "knex";
 import { Supabase } from "~/Supabase.js";
 import { TenantStorageSupabase } from "~/TenantStorageSupabase.js";
 import supabaseDefinitions from "~/definitions.js";
@@ -105,6 +98,33 @@ const hookFiles = (config: Record<string, any>): string[] => {
         .sort();
 };
 
+/*
+ * The server reads its connections from these `WEBINY_PG_*` names (`readPgConnectionEnv` and
+ * `readPgSchemaSetupEnv` in @webiny/api-storage-pg, whose own tests cover how). This package can't
+ * depend on that one (it would make a workspace cycle), so its tests stop at the names and values.
+ */
+const requestEnv = (overrides: Record<string, string> = {}) => ({
+    WEBINY_PG_HOST: POOLER,
+    WEBINY_PG_PORT: "6543",
+    WEBINY_PG_USER: `webiny_app.${REF}`,
+    WEBINY_PG_PASSWORD: APP_PASSWORD,
+    WEBINY_PG_DATABASE: "postgres",
+    WEBINY_PG_SSL_CA: SUPABASE_CA_SOURCE,
+    WEBINY_PG_SCHEMA: "webiny",
+    ...overrides
+});
+
+/*
+ * The settings the schema setup replaces the storage's port, user and password with. Its host is
+ * the storage's: the session pooler is on the same host as the transaction pooler.
+ */
+const setupEnv = (overrides: Record<string, string> = {}) => ({
+    WEBINY_PG_SETUP_PORT: "5432",
+    WEBINY_PG_SETUP_USER: `webiny_migrator.${REF}`,
+    WEBINY_PG_SETUP_PASSWORD: MIGRATOR_PASSWORD,
+    ...overrides
+});
+
 const STANDALONE_HOOK_FILES = [
     "standalone/ValidateSupabaseBeforeApiBuild.js",
     "standalone/ValidateSupabaseBeforeApiWatch.js"
@@ -170,35 +190,22 @@ describe("<Infra.Supabase /> in a standalone project", () => {
         const config = await renderStandaloneConfig(<Supabase {...PARAMS} />);
         const env = serverEnv(config);
 
-        const { connection, poolMax } = readPgConnectionEnv(env);
-
-        expect(connection).toMatchObject({
-            host: POOLER,
-            port: 6543,
-            user: `webiny_app.${REF}`,
-            password: APP_PASSWORD,
-            database: "postgres",
-            options: "-c search_path=webiny"
-        });
-        expect(connection.ssl).toEqual({ ca: fs.readFileSync(SUPABASE_CA_SOURCE, "utf8") });
-        expect(poolMax).toBe(8);
+        expect(env).toMatchObject(requestEnv({ WEBINY_PG_POOL_MAX: "8" }));
+        expect(env.WEBINY_PG_CONNECTION_STRING).toBeUndefined();
     });
 
     it("gives the schema setup at start the session pooler, as the migrator role, in the same schema", async () => {
         const config = await renderStandaloneConfig(<Supabase {...PARAMS} />);
-        const setupEnv = readPgSchemaSetupEnv(serverEnv(config));
+        const env = serverEnv(config);
 
-        const { connection } = readPgConnectionEnv(setupEnv);
-
-        expect(connection).toMatchObject({
-            host: POOLER,
-            port: 5432,
-            user: `webiny_migrator.${REF}`,
-            password: MIGRATOR_PASSWORD,
-            database: "postgres",
-            options: "-c search_path=webiny"
-        });
-        expect(connection.ssl).toEqual({ ca: fs.readFileSync(SUPABASE_CA_SOURCE, "utf8") });
+        // Only the port, user and password are the setup's own: the host, database, TLS and schema
+        // stay the storage's.
+        expect(env).toMatchObject(setupEnv());
+        expect(
+            Object.keys(env)
+                .filter(name => name.startsWith("WEBINY_PG_SETUP_"))
+                .sort()
+        ).toEqual(Object.keys(setupEnv()).sort());
     });
 
     it("takes its own schema, roles, database and pool size", async () => {
@@ -214,20 +221,15 @@ describe("<Infra.Supabase /> in a standalone project", () => {
         );
         const env = serverEnv(config);
 
-        expect(readPgConnectionEnv(env)).toMatchObject({
-            connection: {
-                user: `webiny_s1_app.${REF}`,
-                database: "other",
-                options: "-c search_path=webiny_s1"
-            },
-            poolMax: 4
-        });
-        expect(readPgConnectionEnv(readPgSchemaSetupEnv(env))).toMatchObject({
-            connection: {
-                user: `webiny_s1_migrator.${REF}`,
-                options: "-c search_path=webiny_s1"
-            }
-        });
+        expect(env).toMatchObject(
+            requestEnv({
+                WEBINY_PG_USER: `webiny_s1_app.${REF}`,
+                WEBINY_PG_DATABASE: "other",
+                WEBINY_PG_SCHEMA: "webiny_s1",
+                WEBINY_PG_POOL_MAX: "4"
+            })
+        );
+        expect(env).toMatchObject(setupEnv({ WEBINY_PG_SETUP_USER: `webiny_s1_migrator.${REF}` }));
     });
 });
 
@@ -332,42 +334,17 @@ describe("<Infra.TenantStorage.Supabase> in a standalone project", () => {
         expect(database).toMatchObject({ driver: "postgres" });
         expect(database.tenantStorages.map(storage => storage.id)).toEqual(["s1"]);
 
-        // What the API builds from the entry: the storage's connection when it starts, and the
-        // setup's own when its schema setup runs.
-        const opened: Record<string, string>[] = [];
-        const [storage] = createPgTenantStorages({
-            ids: ["s1"],
-            env: { [TENANT_STORAGES_ENV]: env },
-            connect: settings => {
-                opened.push(settings);
-                return knexLib({ client: "pg", connection: {} });
-            }
-        });
-        expect(storage.id).toBe("s1");
-        await storage.knex.destroy();
-
+        // The entry the API builds the storage from: its connection under the default storage's
+        // names, and its schema setup's own (`createPgTenantStorages` in @webiny/api-storage-pg).
         const [entry] = JSON.parse(env);
-        const ca = fs.readFileSync(SUPABASE_CA_SOURCE, "utf8");
-        const apiConnection = readPgConnectionEnv(opened[0]).connection;
-        expect(apiConnection).toMatchObject({
-            host: POOLER,
-            port: 6543,
-            user: `webiny_s1_app.${REF}`,
-            password: APP_PASSWORD,
-            options: "-c search_path=webiny_s1"
+        expect(entry.id).toBe("s1");
+        expect(entry.connection).toMatchObject({
+            ...requestEnv({
+                WEBINY_PG_USER: `webiny_s1_app.${REF}`,
+                WEBINY_PG_SCHEMA: "webiny_s1"
+            }),
+            ...setupEnv({ WEBINY_PG_SETUP_USER: `webiny_s1_migrator.${REF}` })
         });
-        expect(apiConnection.ssl).toEqual({ ca });
-        const setupConnection = readPgConnectionEnv(
-            readPgSchemaSetupEnv(entry.connection)
-        ).connection;
-        expect(setupConnection).toMatchObject({
-            host: POOLER,
-            port: 5432,
-            user: `webiny_s1_migrator.${REF}`,
-            password: MIGRATOR_PASSWORD,
-            options: "-c search_path=webiny_s1"
-        });
-        expect(setupConnection.ssl).toEqual({ ca });
     });
 
     describe("before the server is watched or built", () => {

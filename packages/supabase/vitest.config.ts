@@ -1,7 +1,7 @@
 import { createTestConfig } from "../../testing";
 
 // No storage preset: the tests render configs and Pulumi apps in memory. The live Supabase tests
-// (`__tests__/live`) connect to a real project, and only when their settings are given.
+// are in @webiny/api-composition-aws-pg (`__tests__/supabase`), whose handler they drive.
 export default async () => {
     return createTestConfig({ path: import.meta.dirname });
 };

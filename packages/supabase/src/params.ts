@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { tenantStorageIdentitySchema } from "@webiny/project/tenantStorages/index.js";
-// The module alone, not the package's index: a project's config loads no Postgres client.
-import { PgSchema } from "@webiny/api-storage-pg/PgSchema.js";
+// The module alone, not the package's index: a project's config loads no file storage or client.
+// Not `PgSchema` from @webiny/api-storage-pg: that package depends, through others, on
+// @webiny/project-extensions, which re-exports this one, so depending on it makes a cycle.
+import { SCHEMA_NAME_PATTERN } from "@webiny/project-extensions-standalone/extensions/TenantStoragePostgres.js";
 
 /** The type `<Infra.Supabase />` records its params under in the project config. */
 export const SUPABASE_EXTENSION_TYPE = "Infra/Supabase";
@@ -78,7 +80,7 @@ const supabaseConnectionShape = {
     schema: z
         .string()
         .regex(
-            PgSchema.NAME_PATTERN,
+            SCHEMA_NAME_PATTERN,
             "Must be a Postgres schema name in lowercase: letters, digits and underscores."
         )
         .optional()

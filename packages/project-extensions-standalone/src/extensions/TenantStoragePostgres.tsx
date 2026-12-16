@@ -3,11 +3,13 @@ import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { tenantStorageIdentitySchema } from "@webiny/project/tenantStorages/index.js";
 import { postgresConnectionSchema, toPostgresConnectionEnv } from "./Postgres.js";
 
-/*
- * A schema name the API accepts (`PgSchema` in @webiny/api-storage-pg, which this config package
- * doesn't load): a lowercase, unquoted Postgres identifier.
+/**
+ * A schema name the API accepts (`PgSchema` in @webiny/api-storage-pg): a lowercase, unquoted
+ * Postgres identifier. A copy, because config packages can't depend on the API's storage package:
+ * it sits above `@webiny/project-extensions` in the workspace graph, so a dependency on it would
+ * make a cycle.
  */
-const SCHEMA_NAME_PATTERN = /^[a-z_][a-z0-9_]{0,62}$/;
+export const SCHEMA_NAME_PATTERN = /^[a-z_][a-z0-9_]{0,62}$/;
 
 const setupConnectionSchema = z
     .object({
