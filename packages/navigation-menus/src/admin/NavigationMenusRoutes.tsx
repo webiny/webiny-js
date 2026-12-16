@@ -1,0 +1,79 @@
+import React from "react";
+import { AdminConfig } from "@webiny/app-admin/exports/admin.js";
+import { AdminLayout } from "@webiny/app-admin/exports/admin/ui.js";
+import { useRouter } from "@webiny/app/exports/admin/router.js";
+import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
+import { HasPermission } from "./presentation/security/HasPermission.js";
+import { MenuListView } from "./presentation/MenuList/components/MenuListView.js";
+import { MenuEditorRoute } from "./MenuEditorRoute.js";
+import { NavigationBreadcrumbsRoot } from "./NavigationBreadcrumbsRoot.js";
+import { NavigationSettingsRoute } from "./NavigationSettingsRoute.js";
+import { Routes } from "./routes.js";
+
+const { Menu, Route } = AdminConfig;
+
+export const NavigationMenusRoutes = () => {
+    const { getLink } = useRouter();
+
+    return (
+        <AdminConfig>
+            <HasPermission any={["menu", "settings"]}>
+                <Menu
+                    name="navigation"
+                    element={
+                        <Menu.Item
+                            text="Navigation"
+                            icon={
+                                <Menu.Link.Icon label="Navigation" element={<NavigationIcon />} />
+                            }
+                        />
+                    }
+                />
+            </HasPermission>
+            <HasPermission entity="menu">
+                <Route
+                    route={Routes.List}
+                    element={
+                        <AdminLayout title="Menus">
+                            <NavigationBreadcrumbsRoot />
+                            <MenuListView />
+                        </AdminLayout>
+                    }
+                />
+                <Route
+                    route={Routes.Editor}
+                    element={
+                        <AdminLayout title="Menu">
+                            <NavigationBreadcrumbsRoot />
+                            <MenuEditorRoute />
+                        </AdminLayout>
+                    }
+                />
+                <Menu
+                    name="navigation.menus"
+                    parent="navigation"
+                    element={<Menu.Link text="Menus" to={getLink(Routes.List)} pinnable={true} />}
+                />
+            </HasPermission>
+            <HasPermission entity="settings">
+                <Route
+                    route={Routes.Settings}
+                    element={
+                        <AdminLayout title="Navigation settings">
+                            <NavigationBreadcrumbsRoot />
+                            <AdminConfig.Breadcrumb name="navigation.settings" label="Settings" />
+                            <NavigationSettingsRoute />
+                        </AdminLayout>
+                    }
+                />
+                <Menu
+                    name="navigation.settings"
+                    parent="navigation"
+                    element={
+                        <Menu.Link text="Settings" to={getLink(Routes.Settings)} pinnable={true} />
+                    }
+                />
+            </HasPermission>
+        </AdminConfig>
+    );
+};

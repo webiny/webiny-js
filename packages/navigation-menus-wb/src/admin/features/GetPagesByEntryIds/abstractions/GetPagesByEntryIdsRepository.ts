@@ -1,0 +1,28 @@
+import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
+
+export interface IGetPagesByEntryIdsRepositoryErrors {
+    domain: DomainError;
+}
+
+type RepositoryError =
+    IGetPagesByEntryIdsRepositoryErrors[keyof IGetPagesByEntryIdsRepositoryErrors];
+
+export interface IGetPagesByEntryIdsRepository {
+    execute(
+        entryIds: string[],
+        language: string | null
+    ): Promise<Result<WbPageOption[], RepositoryError>>;
+}
+
+export const GetPagesByEntryIdsRepository = createAbstraction<IGetPagesByEntryIdsRepository>(
+    "NavigationMenusWb/GetPagesByEntryIdsRepository"
+);
+
+export namespace GetPagesByEntryIdsRepository {
+    export type Interface = IGetPagesByEntryIdsRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<WbPageOption[], RepositoryError>>;
+}

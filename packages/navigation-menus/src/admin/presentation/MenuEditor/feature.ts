@@ -1,0 +1,46 @@
+import { createFeature } from "@webiny/feature/admin";
+import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
+import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
+import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
+import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
+import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
+import { CopyEditorPresenter } from "./CopyEditor/CopyEditorPresenter.js";
+import { LanguageCopiesPresenterFeature } from "~/admin/presentation/LanguageCopies/feature.js";
+import { DuplicateMenuPresenterFeature } from "~/admin/presentation/Lifecycle/DuplicateMenu/feature.js";
+import { DetachCopyPresenterFeature } from "~/admin/presentation/Lifecycle/DetachCopy/feature.js";
+import { DeleteMenuPresenterFeature } from "~/admin/presentation/Lifecycle/DeleteMenu/feature.js";
+import { DescribeNodeTypeRepository } from "~/admin/features/DescribeNodeType/DescribeNodeTypeRepository.js";
+import { ListSettingPlaceholdersRepository } from "~/admin/features/ListSettingPlaceholders/ListSettingPlaceholdersRepository.js";
+import { ListFolderOptionsRepository } from "~/admin/features/ListFolderOptions/ListFolderOptionsRepository.js";
+
+/*
+ * Transient: every `useFeature` resolve is a new editor, so views never share state.
+ * The describe and folder repositories are singletons of the editor's child container: their
+ * caches last one editor visit; so is the placeholders repository (the URL template input).
+ */
+export const MenuEditorPresenterFeature = createFeature({
+    name: "NavigationMenus/MenuEditorPresenter",
+    register(container) {
+        container.register(BuildStatusPresenter);
+        container.register(RevisionsPresenter);
+        container.register(GeneratedRowsPresenter);
+        container.register(NodeFormPresenter);
+        container.register(ListPreviewPresenter);
+        container.register(MenuSettingsPresenter);
+        container.register(CopyEditorPresenter);
+        LanguageCopiesPresenterFeature.register(container);
+        DuplicateMenuPresenterFeature.register(container);
+        DetachCopyPresenterFeature.register(container);
+        DeleteMenuPresenterFeature.register(container);
+        container.register(MenuEditorPresenter);
+        container.register(DescribeNodeTypeRepository).inSingletonScope();
+        container.register(ListFolderOptionsRepository).inSingletonScope();
+        container.register(ListSettingPlaceholdersRepository).inSingletonScope();
+    },
+    resolve(container) {
+        return { presenter: container.resolve(Abstraction) };
+    }
+});

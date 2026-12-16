@@ -1,0 +1,199 @@
+import { Result } from "@webiny/feature/api";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import { UpdateMenuRepository } from "./abstractions/index.js";
+import { UpdateMenuUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import { UpdateMenuInputSchema } from "./schema.js";
+import { NavigationMenuAfterUpdateEvent } from "./events.js";
+import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
+import { MenuSettingsValidator } from "~/api/features/MenuSettingsValidator/abstractions.js";
+import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
+import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
+import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
+import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
+
+class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
+    constructor(
+        private readonly permissions: NavigationMenuPermissions.Interface,
+        private readonly getMenu: GetMenuRepository.Interface,
+        private readonly guard: StaleMenuGuard.Interface,
+        private readonly validator: MenuTreeValidator.Interface,
+        private readonly settingsValidator: MenuSettingsValidator.Interface,
+        private readonly nodeTypes: NodeTypeRegistry.Interface,
+        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly repository: UpdateMenuRepository.Interface,
+        private readonly eventPublisher: EventPublisher.Interface,
+        private readonly nodeFields: NodeFieldRegistry.Interface,
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
+        private readonly logger: Logger.Interface
+    ) {}
+
+    async execute(
+        input: UseCaseAbstraction.Input
+    ): Promise<Result<NavigationMenuWriteResult, UseCaseAbstraction.Error>> {
+        if (!(await this.permissions.canEdit("menu"))) {
+            return Result.fail(new NavigationMenuNotAuthorizedError());
+        }
+
+        const parsed = UpdateMenuInputSchema.safeParse(input);
+        if (!parsed.success) {
+            return Result.fail(new NavigationMenuValidationError(parsed.error));
+        }
+        const { menuId, token } = parsed.data;
+        const title = parsed.data.title ?? undefined;
+        let rawTree: NavigationMenuNode[] | undefined;
+        if (parsed.data.tree) {
+            rawTree = parsed.data.tree as NavigationMenuNode[];
+        }
+        if (title === undefined && rawTree === undefined && parsed.data.settings === undefined) {
+            return Result.fail(new NavigationMenuValidationError("Nothing to update."));
+        }
+
+        const currentResult = await this.getMenu.execute({ menuId });
+        if (currentResult.isFail()) {
+            return Result.fail(currentResult.error);
+        }
+        const {
+            menu: original,
+            token: current,
+            publishedRevisionId,
+            latestSavedBy
+        } = currentResult.value;
+
+        const guardResult = this.guard.check(current, token, {
+            savedBy: latestSavedBy.displayName,
+            savedOn: current.savedOn
+        });
+        if (guardResult.isFail()) {
+            return Result.fail(guardResult.error);
+        }
+
+        const recordResult = await this.settingsRecords.get(menuId);
+        if (recordResult.isFail()) {
+            return Result.fail(recordResult.error);
+        }
+        const record = recordResult.value;
+        if (!record) {
+            return Result.fail(new NavigationMenuNotFoundError(menuId));
+        }
+
+        if (rawTree) {
+            const structureIssues = await this.validator.execute({
+                tree: rawTree,
+                mode: "structure"
+            });
+            if (structureIssues.length > 0) {
+                return Result.fail(new NavigationMenuValidationError(structureIssues));
+            }
+        }
+
+        let inputTree: NavigationMenuNode[] | undefined;
+        if (rawTree) {
+            const translatableFieldIds = this.nodeFields
+                .list()
+                .filter(field => field.translatable)
+                .map(field => field.fieldId);
+            inputTree = EditorSyncFieldsMerger.merge({
+                tree: rawTree,
+                previousTree: original.tree,
+                isCopy: !!record.source,
+                translatableFieldIds
+            });
+        }
+
+        if (inputTree) {
+            const issues = await this.validator.execute({
+                tree: inputTree,
+                previousTree: original.tree,
+                mode: "editor"
+            });
+            if (issues.length > 0) {
+                return Result.fail(new NavigationMenuValidationError(issues));
+            }
+        }
+
+        const checked = await this.settingsValidator.execute({
+            settings: parsed.data.settings,
+            previousSettings: original.settings,
+            tree: inputTree,
+            previousTree: original.tree
+        });
+        if (checked.issues.length > 0) {
+            return Result.fail(new NavigationMenuValidationError(checked.issues));
+        }
+        const { settings, tree } = checked;
+
+        const menuResult = await this.repository.execute({ menuId, title, tree, settings });
+        if (menuResult.isFail()) {
+            return Result.fail(menuResult.error);
+        }
+        const menu = menuResult.value;
+
+        if (tree) {
+            const editorWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
+            const settingsResult = await this.settingsRecords.update(menuId, { editorWatchIds });
+            if (settingsResult.isFail()) {
+                return Result.fail(settingsResult.error);
+            }
+        }
+
+        await this.eventPublisher.publish(new NavigationMenuAfterUpdateEvent({ menu, original }));
+
+        const flagsBefore = TranslationFlags.count(original.tree);
+        const flagsAfter = TranslationFlags.count(tree ?? original.tree);
+        if (
+            tree &&
+            record.source &&
+            record.syncMode === "publishWhenTranslated" &&
+            flagsBefore.needsTranslation + flagsBefore.missingTranslation > 0 &&
+            flagsAfter.needsTranslation + flagsAfter.missingTranslation === 0
+        ) {
+            const triggered = await this.triggerGroupBuild.execute({
+                groupKeys: [record.groupId],
+                touchedMenuIds: [menuId]
+            });
+            if (triggered.isFail()) {
+                this.logger.error(
+                    { error: triggered.error, menuId },
+                    "Could not trigger a build after the last translation flag of a copy was cleared."
+                );
+            }
+        }
+
+        return Result.ok({
+            menu,
+            token: MenuEditTokenFactory.create(menu, publishedRevisionId),
+            warnings: checked.warnings
+        });
+    }
+}
+
+export const UpdateMenuUseCase = UseCaseAbstraction.createImplementation({
+    implementation: UpdateMenuUseCaseImpl,
+    dependencies: [
+        NavigationMenuPermissions,
+        GetMenuRepository,
+        StaleMenuGuard,
+        MenuTreeValidator,
+        MenuSettingsValidator,
+        NodeTypeRegistry,
+        MenuSettingsRecordRepository,
+        UpdateMenuRepository,
+        EventPublisher,
+        NodeFieldRegistry,
+        TriggerGroupBuild,
+        Logger
+    ]
+});
