@@ -201,12 +201,7 @@ const MissingItem = ({
         context.baselineLabel || "the baseline"
     );
     return (
-        <Anchor
-            anchor={missing.anchor}
-            fill={true}
-            // The overview ruler finds a moved item at its place, not at the placeholder.
-            data-compare-change-ids={change.kind === "moved" ? undefined : change.id}
-        >
+        <Anchor anchor={missing.anchor} fill={true}>
             <div
                 style={HATCH}
                 data-testid={`cms.compare.${change.kind}-item`}
@@ -218,17 +213,6 @@ const MissingItem = ({
             </div>
         </Anchor>
     );
-};
-
-/** The ids of the changes to a whole list item on this side: added, removed or moved. */
-const itemChangeIds = (context: ICompareHighlightContext, path: string): string | undefined => {
-    const ids = context.diff.changes
-        .filter(change => {
-            const at = context.side === "baseline" ? change.baselinePath : change.currentPath;
-            return at === path && change.item !== null;
-        })
-        .map(change => change.id);
-    return ids.length > 0 ? ids.join(" ") : undefined;
 };
 
 /**
@@ -249,10 +233,7 @@ export const CompareListItemFrame = ListItemFrame.createDecorator(Original => {
                 {before.map(missing => (
                     <MissingItem key={missing.change.id} context={context} missing={missing} />
                 ))}
-                <Anchor
-                    anchor={context.anchorKey(path)}
-                    data-compare-change-ids={itemChangeIds(context, path)}
-                >
+                <Anchor anchor={context.anchorKey(path)}>
                     <Original {...props} />
                 </Anchor>
             </>

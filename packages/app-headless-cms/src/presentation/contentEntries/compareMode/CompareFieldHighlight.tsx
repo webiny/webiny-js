@@ -32,17 +32,6 @@ const REMOVED_UNDERLINE: React.CSSProperties = {
     boxShadow: "inset 0 -2px 0 var(--border-color-destructive-default)"
 };
 
-/** The changes at a field, for the overview ruler to find it. */
-const changeIdsAt = (context: ICompareHighlightContext, path: string): string | undefined => {
-    const ids = context.diff.changes
-        .filter(change => {
-            const at = context.side === "baseline" ? change.baselinePath : change.currentPath;
-            return at === path;
-        })
-        .map(change => change.id);
-    return ids.length > 0 ? ids.join(" ") : undefined;
-};
-
 /** Field types whose old value the baseline shows as text, with the removed words marked. */
 const TEXT_TYPES = ["text", "long-text"];
 
@@ -187,10 +176,7 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
         // The same elements whether the field has changed or not, so the input is not mounted
         // again, and does not lose focus, when typing makes it a change or undoes one.
         return (
-            <Anchor
-                anchor={context.anchorKey(path)}
-                data-compare-change-ids={change ? changeIdsAt(context, path) : undefined}
-            >
+            <Anchor anchor={context.anchorKey(path)}>
                 <div
                     ref={ref}
                     className={"relative -mx-sm -my-xs rounded-md px-sm py-xs"}

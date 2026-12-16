@@ -2,7 +2,7 @@ import React from "react";
 import { cn } from "@webiny/admin-ui";
 import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
 
-export const CHANGE_KIND_LABELS: Record<EntryDiffKind, string> = {
+const CHANGE_KIND_LABELS: Record<EntryDiffKind, string> = {
     changed: "Edited",
     added: "Added",
     removed: "Removed",
