@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-15T02:14:05.493Z",
+  "createdAt": "2026-12-16T02:16:25.093Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry \"E2E tenant 1797300825449\" was saved. The URL now carries an entry id (6b20a25bc5c89039c8a7f706#0001) and the heading shows the tenant name, with the name and description fields filled.",
+    "summary": "The tenant entry \"E2E tenant 1797387364655\" was saved. The URL now carries the new entry id (6b21f466cff3033bc7103a86#0001) and the heading shows the tenant name. Name and description are populated.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b20a25bc5c89039c8a7f706%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b21f466cff3033bc7103a86%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -126,7 +126,7 @@
         "name": "New Folder"
       }
     ],
-    "endWaitMs": 10111,
+    "endWaitMs": 10120,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
@@ -136,6 +136,10 @@
       "engineSpiVersion": 1,
       "appIdentity": "3e56bdc9c7e75f4557e0f577e0c6e60d402da9b737017b98536889e1d5bc81c0",
       "agentContextDigest": "9186e8911e5c628ffe31065a97c7644051dffefa0d155f804e6daf967b27e145"
+    }
+  }
+}
+b27e145"
     }
   }
 }
