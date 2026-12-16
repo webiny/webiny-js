@@ -155,8 +155,10 @@ const CompareToolbar = createReactiveComponent(() => {
         <div
             ref={toolbarRef}
             tabIndex={-1}
+            // The pane header above keeps 8px under its rule; the row takes that space back, so its
+            // controls sit as far below the rule as above the row's own border.
             className={
-                "flex h-[48px] shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-base px-md outline-none"
+                "-mt-sm flex h-[48px] shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-base px-md outline-none"
             }
             data-testid={"cms.compare.toolbar"}
         >
