@@ -1,16 +1,25 @@
 // @vitest-environment jsdom
-/**
+/*
  * A disabled select must not offer its reset action. The reset icon renders as a span, so
  * `disabled` did not stop a click on it from clearing the value.
  */
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { AdminUiContext, type AdminUiContextValue } from "~/AdminUiProvider/AdminUiProvider.js";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { AdminUiContext } from "~/AdminUiProvider/AdminUiProvider.js";
+import type { AdminUiContextValue } from "~/AdminUiProvider/AdminUiProvider.js";
 import { Select } from "~/Select/index.js";
 import { MultiSelect } from "~/MultiSelect/index.js";
 
-/* No SVG transform in the test runner: the icons these controls render become empty components. */
+// No SVG transform in the test runner: the icons these controls render become empty components.
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
@@ -26,7 +35,7 @@ const renderIn = (ui: React.ReactElement) =>
     render(<AdminUiContext.Provider value={context}>{ui}</AdminUiContext.Provider>);
 
 beforeAll(() => {
-    /* Radix measures its parts; jsdom has no ResizeObserver. */
+    // Radix measures its parts; jsdom has no ResizeObserver.
     globalThis.ResizeObserver ??= class {
         observe() {}
         unobserve() {}

@@ -132,7 +132,8 @@ export class LayoutTree {
                         // A passthrough object draws its children with no wrapper, so the tree lists them in its place.
                         if (LayoutTree.isPassthrough(field)) {
                             const prefix = `${idPrefix}${field.scopedName}:`;
-                            nodes.push(...LayoutTree.walkLayout(field.layout, prefix));
+                            const children = LayoutTree.walkLayout(field.layout, prefix);
+                            nodes.push(...children);
                             continue;
                         }
                         if (LayoutTree.isShownInTree(field)) {
