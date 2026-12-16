@@ -7,8 +7,6 @@ import { ApiBeforeWatch } from "@webiny/project/extensions/index.js";
 import { EnvVar } from "@webiny/project/extensions/index.js";
 import { CiIs } from "@webiny/project/extensions/infra/index.js";
 import { CiIsNot } from "@webiny/project/extensions/infra/index.js";
-import { AdminUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { ApiUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { DiskFileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
@@ -60,10 +58,6 @@ export const Infra = {
         Disk: DiskFileStorage,
         S3: S3FileStorage
     },
-    // Standalone hosting-type public API URL (the WEBINY_API_URL env var).
-    ApiUrl,
-    // Standalone hosting-type public Admin app URL (the WEBINY_ADMIN_URL env var).
-    AdminUrl,
     Ci: {
         Is: CiIs,
         IsNot: CiIsNot

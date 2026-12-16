@@ -9,8 +9,6 @@ import { FeatureFlags } from "./FeatureFlags.js";
 import { BugReporter } from "./BugReporter.js";
 import { BuildParam } from "./ApiBuildParam.js";
 import { AdminBuildParam } from "./AdminBuildParam.js";
-import { AdminApiUrl } from "./AdminApiUrl.js";
-import { AdminWebsocketsUrl } from "./AdminWebsocketsUrl.js";
 import { AdminExtension } from "./AdminExtension.js";
 import { ApiExtension } from "./ApiExtension.js";
 import { ApiRoute } from "./api/index.js";
@@ -47,8 +45,6 @@ export { BugReporter };
 export { DatabaseSetup };
 export { BuildParam };
 export { AdminBuildParam };
-export { AdminApiUrl };
-export { AdminWebsocketsUrl };
 export { AdminExtension };
 export { ApiExtension };
 
@@ -97,8 +93,6 @@ export const definitions = [
     DatabaseSetup.def,
     BuildParam.def,
     AdminBuildParam.def,
-    AdminApiUrl.def,
-    AdminWebsocketsUrl.def,
     AdminExtension.def,
     ApiExtension.def,
     ApiRoute.def,
