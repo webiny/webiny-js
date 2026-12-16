@@ -35,7 +35,7 @@
     "@webiny/handler-graphql": "0.0.0",
     "@webiny/project-utils": "0.0.0",
     "graphql": "^16.15.0",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "type-fest": "^6.0.3",
     "typescript": "7.0.2",
     "vitest": "^5.1.2"

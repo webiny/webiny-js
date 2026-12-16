@@ -34,7 +34,7 @@
     "@types/react": "18.3.32",
     "@webiny/build-tools": "0.0.0",
     "execa": "^5.1.1",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "typescript": "7.0.2"
   },
   "publishConfig": {

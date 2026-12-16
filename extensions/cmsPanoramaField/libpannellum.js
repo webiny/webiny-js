@@ -185,16 +185,14 @@ window.libpannellum = (function (window, document, undefined) {
             // Therefore, the WebGL context is never created for these browsers for
             // NPOT cubemaps, and the CSS 3D transform fallback renderer is used
             // instead.
-            if (
-                !(
-                    imageType == "cubemap" &&
-                    (cubeImgWidth & (cubeImgWidth - 1)) !== 0 &&
-                    (navigator.userAgent.toLowerCase().match(/(iphone|ipod|ipad).* os 8_/) ||
-                        navigator.userAgent.toLowerCase().match(/(iphone|ipod|ipad).* os 9_/) ||
-                        navigator.userAgent.toLowerCase().match(/(iphone|ipod|ipad).* os 10_/) ||
-                        navigator.userAgent.match(/Trident.*rv[ :]*11\./))
-                )
-            ) {
+            if (!(
+                imageType == "cubemap" &&
+                (cubeImgWidth & (cubeImgWidth - 1)) !== 0 &&
+                (navigator.userAgent.toLowerCase().match(/(iphone|ipod|ipad).* os 8_/) ||
+                    navigator.userAgent.toLowerCase().match(/(iphone|ipod|ipad).* os 9_/) ||
+                    navigator.userAgent.toLowerCase().match(/(iphone|ipod|ipad).* os 10_/) ||
+                    navigator.userAgent.match(/Trident.*rv[ :]*11\./))
+            )) {
                 // Enable WebGL on canvas
                 if (!gl) {
                     gl = canvas.getContext("experimental-webgl", { alpha: false, depth: false });

@@ -21,12 +21,12 @@
     "@webiny/handler": "0.0.0",
     "@webiny/plugins": "0.0.0",
     "@webiny/utils": "0.0.0",
-    "fastify": "5.12.8",
+    "fastify": "5.12.9",
     "pino-lambda": "^4.4.1"
   },
   "devDependencies": {
     "@webiny/build-tools": "0.0.0",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "typescript": "7.0.2",
     "vitest": "^5.1.2"
   },
