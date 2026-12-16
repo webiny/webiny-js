@@ -7,7 +7,9 @@ export {
     Ai,
     AiModelRegistry,
     AiAfterGenerateTextEventHandler,
-    AiGenerateTextErrorEventHandler
+    AiGenerateTextErrorEventHandler,
+    AiAfterStreamTextEventHandler,
+    AiStreamTextErrorEventHandler
 } from "@webiny/api-core/features/ai/index.js";
 export type { IAiConnection, IAiConnectionInline } from "@webiny/api-core/features/ai/index.js";
 export { Logger } from "@webiny/api-core/features/logger/index.js";
