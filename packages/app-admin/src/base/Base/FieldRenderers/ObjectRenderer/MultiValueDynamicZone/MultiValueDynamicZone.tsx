@@ -23,7 +23,12 @@ import {
 } from "./abstractions.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
 import { Separator } from "@webiny/admin-ui";
-import { ListAfterItems, ListItemFrame, ListItemMeta } from "~/features/formModel/ListSlots.js";
+import {
+    ListAfterItems,
+    ListItemFrame,
+    ListItemMeta,
+    useListItemColorMark
+} from "~/features/formModel/ListSlots.js";
 
 interface MultiValueDynamicZoneProps {
     field: IObjectFieldVM;
@@ -181,6 +186,7 @@ const TemplatedListItem = observer(
         // Force this item open when a focus request lands anywhere in its subtree.
         const focusInside = hasSubtreeFocusRequest(item.fields);
         const [open, setOpen] = useOpenState({ field, part: "item", index }, false);
+        const colorMark = useListItemColorMark({ field, index });
         useEffect(() => {
             if (focusInside) {
                 setOpen(true);
@@ -243,6 +249,7 @@ const TemplatedListItem = observer(
                             </span>
                         }
                         actions={disabled ? null : actions}
+                        colorMark={colorMark}
                         open={open}
                         onOpenChange={setOpen}
                         draggable={!disabled}

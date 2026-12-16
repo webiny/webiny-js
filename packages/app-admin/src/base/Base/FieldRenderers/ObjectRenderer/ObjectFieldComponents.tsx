@@ -13,7 +13,11 @@ import { LayoutNodeRenderer } from "~/features/formModel/FormView.js";
 import { resolveItemTitle, resolveItemDescription } from "./resolveItemTitle.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
 import type { IObjectFieldVM } from "~/features/formModel/index.js";
-import { ListItemFrame, ListItemMeta } from "~/features/formModel/ListSlots.js";
+import {
+    ListItemFrame,
+    ListItemMeta,
+    useListItemColorMark
+} from "~/features/formModel/ListSlots.js";
 
 export const NestedLayout = observer(({ layout }: { layout: LayoutNodeVM[] }) => {
     return (
@@ -57,6 +61,7 @@ export const ListItemRenderer = observer(
     }: ListItemRendererProps) => {
         const [open, setOpen] = useOpenState({ field, part: "item", index }, false);
         const formatters = useFieldValueFormatters();
+        const colorMark = useListItemColorMark({ field, index });
         const hasFocusRequest = hasSubtreeFocusRequest(item.fields);
 
         useEffect(() => {
@@ -123,6 +128,7 @@ export const ListItemRenderer = observer(
                         formatters
                     )}
                     actions={disabled ? null : actions}
+                    colorMark={colorMark}
                     open={open}
                     onOpenChange={setOpen}
                     draggable={!disabled && sortable !== undefined}

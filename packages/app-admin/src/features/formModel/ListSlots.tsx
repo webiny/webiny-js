@@ -16,6 +16,23 @@ export const ListItemMeta = makeDecoratable("FormListItemMeta", (_props: ListIte
     return null;
 });
 
+export interface ListItemColorMarkParams {
+    /** The list field the item is in, when the renderer knows it. */
+    field: IObjectFieldVM | undefined;
+    index: number;
+}
+
+/**
+ * The colour of the bar at the start of a list item's header, as a CSS colour, or `undefined` for
+ * none. None here: other apps decorate it, like the CMS does with how an item changed since
+ * another revision.
+ */
+export const useListItemColorMark = makeDecoratable(
+    (_params: ListItemColorMarkParams): string | undefined => {
+        return undefined;
+    }
+);
+
 export interface ListAfterItemsProps {
     field: IObjectFieldVM;
 }

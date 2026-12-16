@@ -5,14 +5,16 @@ import get from "lodash/get.js";
 import {
     ListAfterItems,
     ListItemFrame,
-    ListItemMeta
+    ListItemMeta,
+    useListItemColorMark
 } from "@webiny/app-admin/features/formModel/ListSlots.js";
 import type {
     ListAfterItemsProps,
+    ListItemColorMarkParams,
     ListItemFrameProps,
     ListItemMetaProps
 } from "@webiny/app-admin/features/formModel/ListSlots.js";
-import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
+import type { EntryDiffKind, IEntryChange } from "~/domain/contentEntry/diff/index.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import { anchorKey } from "./align/alignment.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
@@ -61,6 +63,38 @@ export const CompareListItemMeta = ListItemMeta.createDecorator(Original => {
             </>
         );
     });
+});
+
+/** The colour of the bar at the start of a changed list item's header, as on a changed field. */
+const MARK_COLORS: Record<EntryDiffKind, string> = {
+    changed: "var(--color-warning)",
+    added: "var(--color-success)",
+    removed: "var(--color-destructive)",
+    moved: "var(--color-neutral-strong)"
+};
+
+/**
+ * A changed list item gets a bar at the start of its header in the colour of the change: added,
+ * removed or moved, or edited when a field inside it changed.
+ */
+export const CompareListItemColorMark = useListItemColorMark.createDecorator(original => {
+    return function useCompareListItemColorMark(params: ListItemColorMarkParams) {
+        const colorMark = original(params);
+        const context = useCompareHighlight();
+        if (!context || !params.field) {
+            return colorMark;
+        }
+        const path = `${params.field.scopedName}.${params.index}`;
+        const kind = context.diff[context.side].get(path);
+        if (kind) {
+            return MARK_COLORS[kind];
+        }
+        const edits =
+            context.side === "current"
+                ? context.diff.changesInside(path)
+                : context.diff.baselineChangesInside(path);
+        return edits.length > 0 ? MARK_COLORS.changed : colorMark;
+    };
 });
 
 const OTHER_SIDE = { baseline: "current", current: "baseline" } as const;

@@ -195,7 +195,7 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                     <div
                         aria-hidden={true}
                         className={cn(
-                            "absolute top-xs bottom-xs left-[-4px] w-[3px] rounded-full",
+                            "absolute top-xs bottom-xs left-[-4px] w-[4px] rounded-sm",
                             BAR_CLASSES[change]
                         )}
                     />
