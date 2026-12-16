@@ -5,7 +5,9 @@ export {
     AiSdkToolHandler,
     AiConnectionFactory,
     Ai,
-    AiModelRegistry
+    AiModelRegistry,
+    AiAfterGenerateTextEventHandler,
+    AiGenerateTextErrorEventHandler
 } from "@webiny/api-core/features/ai/index.js";
 export type { IAiConnection, IAiConnectionInline } from "@webiny/api-core/features/ai/index.js";
 export { Logger } from "@webiny/api-core/features/logger/index.js";
@@ -18,6 +20,7 @@ export {
     KeyValueStore
 } from "@webiny/api-core/features/keyValueStore/index.js";
 export { WebsocketsSendToIdentityUseCase } from "@webiny/api-core/features/websockets/index.js";
+export { RequestContainer } from "@webiny/api-kernel-core/features/kernel/RequestContainer.js";
 export {
     HttpAllowedRequestHeaders,
     HttpRouteDefinition,
