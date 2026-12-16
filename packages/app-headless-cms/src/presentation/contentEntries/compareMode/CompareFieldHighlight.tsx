@@ -79,6 +79,7 @@ const markedText = (context: ICompareHighlightContext, path: string): IMarkedTex
 
 interface MarkedTextProps {
     label?: string;
+    required?: boolean;
     text: IMarkedText;
     side: ICompareHighlightContext["side"];
     /** On the open revision, a click puts the field's input in place of the text. */
@@ -90,11 +91,11 @@ interface MarkedTextProps {
  * the removed words underlined in red. The open revision shows it in an input's border, with the
  * added words in green.
  */
-const MarkedText = ({ label, text, side, onEdit }: MarkedTextProps) => {
+const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) => {
     const baseline = side === "baseline";
     return (
         <div data-compare-marked-text={side}>
-            <FormComponentLabel text={label} />
+            <FormComponentLabel text={label} required={required} />
             <div
                 role={onEdit ? "button" : undefined}
                 tabIndex={onEdit ? 0 : undefined}
@@ -156,7 +157,8 @@ const MarkedText = ({ label, text, side, onEdit }: MarkedTextProps) => {
 export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original => {
     return createReactiveComponent(function CompareFieldHighlightWrapper(props: WrapperProps) {
         const context = useCompareHighlight();
-        // An edited text field on the open revision shows its marked text until it is clicked.
+        // An edited text field shows its marked text while focus is outside it. A click on the
+        // text puts the input back and focuses it; leaving the field shows the text again.
         const [editing, setEditing] = useState(false);
         const ref = useRef<HTMLDivElement>(null);
         useEffect(() => {
@@ -164,6 +166,12 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                 ref.current?.querySelector<HTMLElement>("input, textarea")?.focus();
             }
         }, [editing]);
+        const onFocus = () => setEditing(true);
+        const onBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setEditing(false);
+            }
+        };
         if (!context) {
             return <Original {...props} />;
         }
@@ -174,34 +182,35 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
         }
 
         const change = context.diff.changeAt(context.side, path);
-        const anchor = context.anchorKey(path);
-        if (!change) {
-            return (
-                <Anchor anchor={anchor}>
-                    <Original {...props} />
-                </Anchor>
-            );
-        }
+        const marked = change && !editing ? markedText(context, path) : null;
 
-        const marked = editing ? null : markedText(context, path);
-
+        // The same elements whether the field has changed or not, so the input is not mounted
+        // again, and does not lose focus, when typing makes it a change or undoes one.
         return (
-            <Anchor anchor={anchor} data-compare-change-ids={changeIdsAt(context, path)}>
+            <Anchor
+                anchor={context.anchorKey(path)}
+                data-compare-change-ids={change ? changeIdsAt(context, path) : undefined}
+            >
                 <div
                     ref={ref}
                     className={"relative -mx-sm -my-xs rounded-md px-sm py-xs"}
-                    data-compare-change={change}
+                    data-compare-change={change ?? undefined}
+                    onFocus={onFocus}
+                    onBlur={onBlur}
                 >
-                    <div
-                        aria-hidden={true}
-                        className={cn(
-                            "absolute top-xs bottom-xs left-[-4px] w-[4px] rounded-sm",
-                            BAR_CLASSES[change]
-                        )}
-                    />
+                    {change ? (
+                        <div
+                            aria-hidden={true}
+                            className={cn(
+                                "absolute top-xs bottom-xs left-[-4px] w-[4px] rounded-sm",
+                                BAR_CLASSES[change]
+                            )}
+                        />
+                    ) : null}
                     {marked ? (
                         <MarkedText
                             label={props.field.label}
+                            required={props.field.required}
                             text={marked}
                             side={context.side}
                             onEdit={context.side === "current" ? () => setEditing(true) : undefined}
