@@ -13,6 +13,8 @@ import {
     type InputAstNode
 } from "./ComponentManifestToAstConverter.js";
 import { ComponentInputTraverser } from "./ComponentInputTraverser.js";
+import { assertBindingShapes } from "./assertBindingShapes.js";
+import { logger } from "./Logger.js";
 import { generateListItemId, isListItemId } from "./listItemId.js";
 
 const defaultStyles = {
@@ -22,6 +24,21 @@ const defaultStyles = {
 
 const withDefaultStyles = (styles: CssProperties) => {
     return { ...defaultStyles, ...styles };
+};
+
+/**
+ * Whether the caller's input data holds a value at a traverser path such as `columns/0/links`. An
+ * explicit empty list is a value; a missing one is not.
+ */
+const hasValueAtPath = (data: Record<string, any>, path: string): boolean => {
+    let current: any = data;
+    for (const segment of path.split("/")) {
+        if (current === null || current === undefined) {
+            return false;
+        }
+        current = current[segment];
+    }
+    return current !== null && current !== undefined;
 };
 
 export interface ElementFactoryCreateElementParams {
@@ -288,7 +305,31 @@ export class ElementFactory {
                         })
                     );
                 }
-            } else if (isObject && isList) {
+            } else if (isObject && isList && Array.isArray(value)) {
+                /*
+                 * The traverser hands an object list to the visitor as a whole only when it holds no
+                 * items: items are visited through their fields, or one by one when the list
+                 * declares none. Nothing to write for an empty list, unless the caller gave no value
+                 * at all and the input declares default items — then those items are bound exactly
+                 * as given ones would be.
+                 */
+                const defaults = node.input.defaultValue;
+                if (
+                    !ignoreDefaultValues &&
+                    !hasValueAtPath(inputData, path) &&
+                    Array.isArray(defaults) &&
+                    defaults.length > 0
+                ) {
+                    ops.push(
+                        ...this.generateOperationsFromBindings({
+                            elementId,
+                            inputsAst: [{ ...node, name: path }],
+                            bindings: { inputs: { [path]: defaults }, styles: {} },
+                            operations,
+                            ignoreDefaultValues
+                        })
+                    );
+                }
                 return;
             } else if (node.listItemId && !(ignoreDefaultValues && value === undefined)) {
                 // A new item gets its id here; an id the item was given (a copy, defaults) is kept.
@@ -321,6 +362,39 @@ export class ElementFactory {
                 );
             }
         });
+
+        /*
+         * The bindings just written, checked against the shapes the inputs declare.
+         *
+         * Here rather than on `bindings.inputs`, because the defect this catches lived between the
+         * two: a correct array arrived and the traverser collapsed it while writing. A check on the
+         * inputs passed while every page built from them failed to render.
+         *
+         * Warns rather than throws: a page that renders most of itself beats a page that refuses to
+         * build. See
+         * `assertBindingShapes` for why this and the list tolerance in `BindingsResolver` belong
+         * together.
+         */
+        const written: Record<string, unknown> = {};
+        for (const op of ops) {
+            const record = op as unknown as {
+                path?: string;
+                binding?: unknown;
+                elementId?: string;
+            };
+            if (
+                record.elementId === elementId &&
+                typeof record.path === "string" &&
+                record.binding
+            ) {
+                written[record.path] = record.binding;
+            }
+        }
+        for (const violation of assertBindingShapes({ inputs: written as never }, inputsAst)) {
+            logger.warn(
+                `Binding "${violation.path}" declares a ${violation.declared} and holds a ${violation.found}.`
+            );
+        }
 
         // Process styles
         for (const key in bindings.styles) {
