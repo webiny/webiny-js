@@ -162,10 +162,10 @@ const missingItems = (context: ICompareHighlightContext, listPath: string): IMis
     });
 };
 
-/** Faint stripes on the lightest grey, as in the design. */
+/** Soft light grey stripes on white, as in the design. */
 const HATCH: React.CSSProperties = {
     backgroundImage:
-        "repeating-linear-gradient(135deg, var(--color-neutral-dimmed) 0 1px, transparent 1px 12px)"
+        "repeating-linear-gradient(135deg, var(--color-neutral-light) 0 2px, transparent 2px 12px)"
 };
 
 /** What a placeholder says, by the kind of change and the side it is on. */
@@ -210,9 +210,9 @@ const MissingItem = ({
             <div
                 style={HATCH}
                 data-testid={`cms.compare.${change.kind}-item`}
-                className={"rounded-lg bg-neutral-subtle p-md"}
+                className={"rounded-lg border-sm border-neutral-dimmed bg-neutral-base p-md"}
             >
-                <Text size={"sm"} className={"text-neutral-strong"}>
+                <Text size={"sm"} className={"font-semibold text-neutral-strong"}>
                     {label}
                 </Text>
             </div>
