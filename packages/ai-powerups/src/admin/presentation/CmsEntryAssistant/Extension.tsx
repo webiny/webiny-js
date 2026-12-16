@@ -33,7 +33,6 @@ export const CmsEntryAssistant = () => {
                     name={"aiAssistant"}
                     label={"AI assistant"}
                     icon={<AiIcon />}
-                    header={false}
                     element={<EntryAssistantPanel />}
                 />
             </InternalContentEntryEditorConfig>

@@ -15,6 +15,12 @@ export interface AiChatsPanelProps {
     /** The close button's label and icon, for a host where closing collapses the panel. */
     closeLabel?: string;
     closeIcon?: React.JSX.Element;
+    /**
+     * For a host that draws the panel's header itself, like the entry editor's sidebar: the panel
+     * always renders, without its own header, border or close button, and fills its host. The
+     * chat's title and buttons sit in a toolbar row at its top instead.
+     */
+    embedded?: boolean;
 }
 
 /**

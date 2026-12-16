@@ -4,14 +4,9 @@ import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
 import { AiChatsPanelRenderer } from "@webiny/app-admin";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
-import { useSidebarPanel } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
-import { ReactComponent as CollapseIcon } from "@webiny/icons/left_panel_open.svg";
 import { usePromptContextControl } from "~/admin/presentation/AssistantPromptContext/usePromptContextControl.js";
 import { EntryEditorAssistantFeature } from "./feature.js";
 import { createEntryEditorSource } from "./createEntryEditorSource.js";
-
-/** The entry editor sidebar's column width. */
-const WIDTH = 384;
 
 /**
  * The AI chats panel in the entry editor's sidebar. While the editor is open it also connects the
@@ -19,12 +14,12 @@ const WIDTH = 384;
  * form, and the project and persona pickers sit under the question box. The panel stays mounted
  * while closed, so the connection does not depend on it being open.
  *
- * The chats draw their own header, with the chat's title and its buttons, so the sidebar draws none.
+ * The sidebar draws the header, as for its other panels. The chat's title and buttons sit in a
+ * toolbar row under it.
  */
 export const EntryAssistantPanel = observer(() => {
     const presenter = useContentEntryFormPresenter();
     const { connector } = useFeature(EntryEditorAssistantFeature);
-    const panel = useSidebarPanel();
 
     useEffect(() => {
         const source = createEntryEditorSource(presenter);
@@ -35,12 +30,6 @@ export const EntryAssistantPanel = observer(() => {
     usePromptContextControl();
 
     return (
-        <AiChatsPanelRenderer
-            className={"h-full"}
-            width={WIDTH}
-            onClose={() => panel.close()}
-            closeLabel={"Close AI assistant"}
-            closeIcon={<CollapseIcon />}
-        />
+        <AiChatsPanelRenderer className={"h-full"} embedded={true} />
     );
 });
