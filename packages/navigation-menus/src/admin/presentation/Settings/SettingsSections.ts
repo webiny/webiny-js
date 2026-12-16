@@ -104,7 +104,8 @@ export class SettingsSections {
         fields: SettingsFieldInfo[]
     ): SettingSegmentItemVm {
         const rows = fields.map(field => {
-            const row = this.row(field, field.key.replace("*", entry.value));
+            const rowKey = field.key.replace(SettingsKey.WILDCARD, entry.value);
+            const row = this.row(field, rowKey);
             const label = fields.length > 1 ? `${entry.label} · ${field.label}` : entry.label;
             return { ...row, label };
         });

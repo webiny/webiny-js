@@ -1,5 +1,6 @@
-/** Settings keys: dot-separated segments; a settings field key may use `*` for a later segment. */
+/** Settings keys: dot-separated segments; a settings field key may use one `*` for a later segment. */
 export class SettingsKey {
+    public static readonly WILDCARD = "*";
     private static readonly MAX_KEY_LENGTH = 200;
     private static readonly FIRST_SEGMENT = /^[A-Za-z][A-Za-z0-9_]*$/;
     private static readonly LATER_SEGMENT = /^[A-Za-z0-9_-]+$/;
@@ -19,7 +20,8 @@ export class SettingsKey {
             return false;
         }
         return fieldSegments.every(
-            (segment, index) => (index > 0 && segment === "*") || segment === segments[index]
+            (segment, index) =>
+                (index > 0 && segment === SettingsKey.WILDCARD) || segment === segments[index]
         );
     }
 
@@ -32,11 +34,15 @@ export class SettingsKey {
             return false;
         }
         const segments = key.split(".");
+        const wildcards = segments.filter(segment => segment === SettingsKey.WILDCARD);
+        if (wildcards.length > 1) {
+            return false;
+        }
         return segments.every((segment, index) => {
             if (index === 0) {
                 return SettingsKey.FIRST_SEGMENT.test(segment);
             }
-            if (allowWildcard && segment === "*") {
+            if (allowWildcard && segment === SettingsKey.WILDCARD) {
                 return true;
             }
             return SettingsKey.LATER_SEGMENT.test(segment);

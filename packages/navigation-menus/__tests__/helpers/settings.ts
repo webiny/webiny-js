@@ -49,6 +49,18 @@ export const TestModelTemplateSettingsField = NavigationSettingsField.createImpl
     dependencies: []
 });
 
+class TestTwoWildcardSettingsFieldImpl implements NavigationSettingsField.Interface {
+    public readonly key = "cms.models.*.fields.*";
+    public readonly label = "Two wildcards";
+    public readonly group = "Test";
+    public readonly schema = z.string();
+}
+
+export const TestTwoWildcardSettingsField = NavigationSettingsField.createImplementation({
+    implementation: TestTwoWildcardSettingsFieldImpl,
+    dependencies: []
+});
+
 class TestEntryTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "cms.entryUrlTemplate";
     public readonly label = "Entry URL";

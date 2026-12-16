@@ -5,6 +5,7 @@ import { useHandler } from "~tests/helpers/useHandler.js";
 import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
 import { BaseUrlSettingsField } from "~/api/settingsFields/BaseUrlSettingsField.js";
 import { TestModelTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestTwoWildcardSettingsField } from "~tests/helpers/settings.js";
 import type { Container } from "@webiny/di";
 
 const getRegistry = async (register?: (container: Container) => void) => {
@@ -33,5 +34,11 @@ describe("SettingsFieldRegistry", () => {
         await expect(
             getRegistry(container => container.register(BaseUrlSettingsField))
         ).rejects.toThrow('Duplicate navigation settings field "baseUrl".');
+    });
+
+    it("throws on field keys with more than one wildcard segment", async () => {
+        await expect(
+            getRegistry(container => container.register(TestTwoWildcardSettingsField))
+        ).rejects.toThrow('Invalid navigation settings field key "cms.models.*.fields.*".');
     });
 });
