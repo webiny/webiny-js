@@ -1,3 +1,4 @@
+import { assertSetupSchema } from "@webiny/api-storage-pg";
 import { ApiRequestRegistration } from "@webiny/api-composition-core";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { SqlSchemaSetupRunner, SqlServiceManifestWriter, TableManager } from "@webiny/api-core-sql";
@@ -54,7 +55,9 @@ const isDefaultStorage = (storage: string | undefined): boolean => {
  *    (`ApiRequestRegistration`), so it creates every table the storage and the project's modules
  *    use, and the API runs schema-managed;
  * 2. sets `idle_session_timeout` on the database user (`WEBINY_PG_IDLE_SESSION_TIMEOUT_MS`, default
- *    10 minutes, 0 = off), so connections left open by old function copies after a deploy close;
+ *    10 minutes, 0 = off), so connections left open by old function copies after a deploy close.
+ *    Only when the setup connects as the API's user (`SqlSchemaSetupConnection.user`): on
+ *    another user the setting wouldn't reach the API's sessions;
  * 3. on the default storage only: stores the service manifests it is given, where service discovery
  *    reads them. The api deploy passes `core`, `api` and `scheduler`; the admin deploy passes `admin`
  *    alone. With a DynamoDB default storage the deploy stores them in DynamoDB and passes none.
@@ -161,14 +164,19 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
         const { runner, connection, serviceManifests, idleSessionTimeoutMs } = params;
         const knex = connection.open();
         try {
+            if (connection.schema) {
+                await assertSetupSchema(knex, connection.schema);
+            }
             const done = await runner.run({ request: this.request, knex });
 
-            // A role default: it applies to new sessions of this user. ALTER ROLE takes no
-            // bindings; the value is a checked integer.
-            await knex.raw(
-                `ALTER ROLE CURRENT_USER SET idle_session_timeout = ${idleSessionTimeoutMs}`
-            );
-            done.push(`idle_session_timeout ${idleSessionTimeoutMs} ms`);
+            if (connection.user.isApiUser()) {
+                // A role default: it applies to new sessions of this user. ALTER ROLE takes no
+                // bindings; the value is a checked integer.
+                await knex.raw(
+                    `ALTER ROLE CURRENT_USER SET idle_session_timeout = ${idleSessionTimeoutMs}`
+                );
+                done.push(`idle_session_timeout ${idleSessionTimeoutMs} ms`);
+            }
 
             if (serviceManifests.length) {
                 const tableManager = new TableManager(knex, connection.tableNamePrefix);

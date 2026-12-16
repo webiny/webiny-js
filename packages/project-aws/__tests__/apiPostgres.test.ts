@@ -9,14 +9,13 @@ import {
     createSchemaSetupEvent,
     getPostgresLambdaEnv,
     getPostgresLambdaEnvFromCore,
-    getPostgresWebFunctionEnv,
     getSchemaSetupServiceManifests,
     getTenantStoragesLambdaEnv,
     getTenantStoragesLambdaEnvFromCore
 } from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
 import { ApiGraphqlWeb } from "~/pulumi/apps/api/ApiGraphqlWeb.js";
-import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
+import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import { ApiGraphqlStream } from "~/pulumi/apps/api/ApiGraphqlStream.js";
 import { ApiFileManager } from "~/pulumi/apps/api/ApiFileManager.js";
@@ -577,7 +576,7 @@ const addApiModulesWithWebFunction = (
     projectConfig: IProjectConfigModel
 ) => {
     const { app, core } = fake;
-    const postgresConfig = getPostgresConfigFromExtension(projectConfig);
+    const postgresConfig = PostgresDatabaseConfig.fromExtension(projectConfig);
     const graphqlEnv = {
         DB_TABLE: "table",
         ...(postgresConfig ? getPostgresLambdaEnvFromCore(core) : {})
@@ -587,7 +586,7 @@ const addApiModulesWithWebFunction = (
     app.addModule(ApiGraphqlWeb as never, {
         namePrefix: "",
         vpc: null,
-        env: getPostgresWebFunctionEnv(postgresConfig)
+        env: PostgresDatabaseConfig.webFunctionEnv(postgresConfig)
     });
     app.addModule(ApiFileManager as never, { env: {}, functionUrl: true });
     app.addModule(ApiBackgroundTask as never);

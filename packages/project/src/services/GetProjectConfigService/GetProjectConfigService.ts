@@ -82,12 +82,16 @@ export class DefaultGetProjectConfigService implements GetProjectConfigService.I
         const renderedConfig = this.cachedRenderedConfigs[cacheKey];
         this.loggerService.debug({ config: renderedConfig }, `Project config rendering complete.`);
 
-        const hydratedConfig = await traceAsync("hydrate project config", () => {
-            return this.hydrateConfig(renderedConfig, params);
-        });
+        const { hydratedConfig, undefinedTypes } = await traceAsync(
+            "hydrate project config",
+            () => {
+                return this.hydrateConfig(renderedConfig, params);
+            }
+        );
         this.loggerService.debug({ config: hydratedConfig }, `Project config hydration complete.`);
 
-        const model = ProjectConfigModel.create(hydratedConfig);
+        // Reading one of the dropped types throws, so code can't mistake it for an absent extension.
+        const model = ProjectConfigModel.create(hydratedConfig, { undefinedTypes });
 
         return model;
     }
@@ -95,7 +99,7 @@ export class DefaultGetProjectConfigService implements GetProjectConfigService.I
     private async hydrateConfig(
         configDto: IProjectConfigDto,
         params: GetProjectConfigService.Params
-    ): Promise<IHydratedProjectConfig> {
+    ): Promise<{ hydratedConfig: IHydratedProjectConfig; undefinedTypes: ExtensionType[] }> {
         const projectSdkParams = this.projectSdkParamsService.get();
         const project = this.getProjectService.execute();
 
@@ -136,26 +140,31 @@ export class DefaultGetProjectConfigService implements GetProjectConfigService.I
 
         this.loggerService.info({ scopesFilter: tagsFilters }, `Hydrating project config...`);
 
-        return extensionsTypes.reduce<IHydratedProjectConfig>(
+        // Rendered types with no definition. Wrappers that only render other extensions (e.g.
+        // `<Cognito>`) land here harmlessly: nothing reads them back by type.
+        const undefinedTypes: ExtensionType[] = [];
+
+        const hydratedConfig = extensionsTypes.reduce<IHydratedProjectConfig>(
             (acc, extensionType: ExtensionType) => {
                 const oneOrMoreExtensions = configDto[extensionType];
                 const extensionsArray = Array.isArray(oneOrMoreExtensions)
                     ? [...oneOrMoreExtensions]
                     : [oneOrMoreExtensions];
 
+                const extDef = projectSdkParams.extensions?.find(e => {
+                    return e.type === extensionType;
+                });
+
+                if (!extDef) {
+                    this.loggerService.warn(
+                        `Could not find extension definition for type: ${extensionType}. Skipping...`
+                    );
+                    undefinedTypes.push(extensionType);
+                    return acc;
+                }
+
                 const matchedExtensions = extensionsArray
                     .map(extensionParams => {
-                        const extDef = projectSdkParams.extensions?.find(e => {
-                            return e.type === extensionType;
-                        });
-
-                        if (!extDef) {
-                            this.loggerService.warn(
-                                `Could not find extension definition for type: ${extensionType}. Skipping...`
-                            );
-                            return null;
-                        }
-
                         if (Object.keys(tagsFilters).length > 0) {
                             const extDefTags = extDef.tags;
 
@@ -184,6 +193,8 @@ export class DefaultGetProjectConfigService implements GetProjectConfigService.I
             },
             {} as IHydratedProjectConfig
         );
+
+        return { hydratedConfig, undefinedTypes };
     }
 }
 

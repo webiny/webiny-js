@@ -28,7 +28,12 @@ export const postgresConnectionSchema = {
         .string()
         .optional()
         .describe("Full connection string (overrides host/port/user/password/database)."),
-    applicationName: z.string().optional().describe("Application name for pg_stat_activity."),
+    applicationName: z
+        .string()
+        .optional()
+        .describe(
+            "Application name for pg_stat_activity. Connection poolers such as Supabase's Supavisor drop it at connect."
+        ),
     connectionTimeoutMillis: z.number().optional().describe("Milliseconds to wait for connection."),
     statementTimeout: z.number().optional().describe("Milliseconds before a statement times out."),
     queryTimeout: z.number().optional().describe("Milliseconds before a query times out."),
