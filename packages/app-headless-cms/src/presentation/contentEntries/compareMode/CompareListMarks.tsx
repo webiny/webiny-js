@@ -1,6 +1,6 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { cn } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import get from "lodash/get.js";
 import {
     ListAfterItems,
@@ -20,7 +20,6 @@ import { anchorKey } from "./align/alignment.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
 import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
 import { Anchor } from "./align/Anchor.js";
-import { childFields, itemSummary } from "./changes/valueText.js";
 
 /**
  * Tags beside the title of a list item: "Added", "Moved" or "2 edits" on the open revision, and
@@ -150,47 +149,34 @@ const HATCH: React.CSSProperties = {
         "repeating-linear-gradient(135deg, var(--border-color-neutral-dimmed) 0 1px, transparent 1px 8px)"
 };
 
-/** Stripes where an item is on the other side only, as tall as that item, with what it was. */
-const MissingItem = createReactiveComponent(
-    ({ context, missing }: { context: ICompareHighlightContext; missing: IMissingItem }) => {
-        const { change } = missing;
-        const value = change.kind === "removed" ? change.baselineValue : change.currentValue;
-        const summary = itemSummary(childFields(change.field, value, change.template), value);
-        const current = context.side === "current";
-        return (
-            <Anchor anchor={missing.anchor} fill={true} data-compare-change-ids={change.id}>
-                <div
-                    style={HATCH}
-                    data-testid={`cms.compare.${change.kind}-item`}
-                    className={"flex items-start rounded-lg border-sm border-neutral-dimmed p-sm"}
-                >
-                    <div
-                        className={
-                            "flex min-w-0 flex-1 items-center gap-sm rounded-md bg-neutral-base px-sm py-xs text-sm"
-                        }
-                    >
-                        <span
-                            className={cn(
-                                "min-w-0 flex-1 truncate text-neutral-strong",
-                                change.kind === "removed" && "line-through"
-                            )}
-                        >
-                            <span className={"font-semibold"}>{change.label}</span>
-                            {summary ? ` · ${summary}` : null}
-                        </span>
-                        {current ? (
-                            <ChangeKindTag kind={"removed"} />
-                        ) : (
-                            <span className={"shrink-0 text-neutral-strong"}>
-                                {`Not in ${context.baselineLabel || "the baseline"}`}
-                            </span>
-                        )}
-                    </div>
-                </div>
-            </Anchor>
-        );
-    }
-);
+/**
+ * Stripes where an item is on the other side only, as tall as that item: "Removed in v2" on the
+ * open revision and "Added in v2" on the baseline.
+ */
+const MissingItem = ({
+    context,
+    missing
+}: {
+    context: ICompareHighlightContext;
+    missing: IMissingItem;
+}) => {
+    const { change } = missing;
+    const revision = context.currentLabel || "this revision";
+    const label = change.kind === "removed" ? `Removed in ${revision}` : `Added in ${revision}`;
+    return (
+        <Anchor anchor={missing.anchor} fill={true} data-compare-change-ids={change.id}>
+            <div
+                style={HATCH}
+                data-testid={`cms.compare.${change.kind}-item`}
+                className={"rounded-lg border-sm border-neutral-dimmed px-md py-sm-extra"}
+            >
+                <Text size={"sm"} className={"font-semibold text-neutral-strong"}>
+                    {label}
+                </Text>
+            </div>
+        </Anchor>
+    );
+};
 
 /** The ids of the changes to a whole list item on this side: added, removed or moved. */
 const itemChangeIds = (context: ICompareHighlightContext, path: string): string | undefined => {

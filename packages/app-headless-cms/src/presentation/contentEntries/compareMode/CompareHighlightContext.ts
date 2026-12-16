@@ -15,6 +15,8 @@ export interface ICompareHighlightContext {
     changedOnly: boolean;
     /** The baseline revision, as "v1". */
     baselineLabel: string;
+    /** The open revision, as "v2". */
+    currentLabel: string;
     /** The key a field or list item of this side lines up at with the other side. */
     anchorKey: (path: string) => string;
     /** The values of each side, as the forms have them now. */

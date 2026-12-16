@@ -10,6 +10,11 @@ export const revisionLabel = (revision: CmsContentEntryRevision): string => {
     return `v${revision.meta.version} · ${status}`;
 };
 
+/** The open revision as "v2", or "" while it is not known. */
+export const currentLabel = (version: number | undefined): string => {
+    return version ? `v${version}` : "";
+};
+
 /** The baseline revision as "v1", or "" while there is none. */
 export const baselineLabel = (vm: CompareModePresenter.ViewModel): string => {
     const baseline = vm.baselineOptions.find(revision => revision.id === vm.baselineRevisionId);

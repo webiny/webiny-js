@@ -31,6 +31,7 @@ interface CompareFormsProps {
     currentForm: IFormVM;
     changedOnly: boolean;
     baselineLabel: string;
+    currentLabel: string;
 }
 
 /**
@@ -76,6 +77,7 @@ export const CompareForms = createReactiveComponent((props: CompareFormsProps) =
                 values={values}
                 changedOnly={props.changedOnly}
                 baselineLabel={props.baselineLabel}
+                currentLabel={props.currentLabel}
             >
                 {children}
             </CompareHighlightProvider>

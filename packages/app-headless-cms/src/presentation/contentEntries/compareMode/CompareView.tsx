@@ -23,7 +23,7 @@ import { CompareForms } from "./CompareForms.js";
 import { OverviewRuler } from "./OverviewRuler.js";
 import type { CompareModePresenter } from "./abstractions.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
-import { baselineLabel, revisionLabel } from "./revisionLabel.js";
+import { baselineLabel, currentLabel, revisionLabel } from "./revisionLabel.js";
 
 /** True when a key press is typing into a field, not a shortcut. */
 const isTyping = (event: KeyboardEvent): boolean => {
@@ -281,6 +281,7 @@ const CompareBody = createReactiveComponent(() => {
                     currentForm={currentForm}
                     changedOnly={vm.changedOnly}
                     baselineLabel={baselineLabel(vm)}
+                    currentLabel={currentLabel(formPresenter.vm.entry?.meta?.version)}
                 />
             </>
         );
