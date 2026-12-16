@@ -5,6 +5,7 @@ import { useState } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { cn } from "@webiny/admin-ui";
 import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 import { useContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
 import type { SidebarPanelConfig } from "~/admin/config/contentEntries/editor/Sidebar/SidebarPanel.js";
 import type { EntrySidebarPresenter } from "./abstractions.js";
@@ -223,21 +224,30 @@ export const EntrySidebar = createReactiveComponent(() => {
             </div>
             <div
                 className={cn(
-                    "flex h-full w-[45px] flex-none flex-col items-center gap-xs py-sm",
+                    "flex h-full w-[45px] flex-none flex-col items-center gap-xs pt-sm pb-sm",
                     "border-l-sm border-neutral-dimmed bg-neutral-base"
                 )}
             >
-                {/* The buttons and their line show only when a button renders. */}
+                {/*
+                 * The buttons and their line show only when a button renders. The line is 42px from
+                 * the top, where the panel headers beside the rail draw their rule, as
+                 * `SidePanelRail` does. A rail button is 32px high, so the buttons reach 4px past
+                 * their row at the top and bottom, and one button keeps the 24px row of a rail.
+                 */}
                 <div
                     className={cn(
-                        "flex flex-col items-center gap-xs",
+                        "flex flex-col items-center self-stretch",
                         "[&:not(:has(button))]:hidden"
                     )}
                 >
-                    {sidebarButtons.map(button => (
-                        <React.Fragment key={button.name}>{button.element}</React.Fragment>
-                    ))}
-                    <span className={"my-xxs h-px w-md-plus bg-neutral-dimmed"} />
+                    <div className={"-my-xs flex flex-col items-center gap-xs"}>
+                        {sidebarButtons.map(button => (
+                            <React.Fragment key={button.name}>{button.element}</React.Fragment>
+                        ))}
+                    </div>
+                    <div className={"mt-sm-plus mb-sm-extra self-stretch px-sm pb-px"}>
+                        <Separator />
+                    </div>
                 </div>
                 {ordered.filter(panel => panel.group !== "bottom").map(railButton)}
                 <div className={"flex-1"} />
