@@ -73,27 +73,30 @@ export const MultiValueDynamicZone = observer(
 
         const content = (
             <div className={"flex flex-col gap-lg"}>
-                {itemCount > 0 ? (
-                    <Accordion
-                        background={"base"}
-                        variant={"container"}
-                        className={"gap-md flex flex-col"}
-                    >
-                        {field.items.map((item, index) => (
-                            <TemplatedListItem
-                                key={item.key}
-                                field={field}
-                                item={item}
-                                index={index}
-                                total={itemCount}
-                                templates={field.availableTemplates}
-                                disabled={field.disabled}
-                                sortable={presenter.getItemProps(index)}
-                            />
-                        ))}
-                    </Accordion>
-                ) : null}
-                <ListAfterItems field={field} />
+                {/* What comes after the items is spaced like an item. Hidden when empty, so it adds no gap. */}
+                <div className={"flex flex-col gap-md empty:hidden"}>
+                    {itemCount > 0 ? (
+                        <Accordion
+                            background={"base"}
+                            variant={"container"}
+                            className={"gap-md flex flex-col"}
+                        >
+                            {field.items.map((item, index) => (
+                                <TemplatedListItem
+                                    key={item.key}
+                                    field={field}
+                                    item={item}
+                                    index={index}
+                                    total={itemCount}
+                                    templates={field.availableTemplates}
+                                    disabled={field.disabled}
+                                    sortable={presenter.getItemProps(index)}
+                                />
+                            ))}
+                        </Accordion>
+                    ) : null}
+                    <ListAfterItems field={field} />
+                </div>
                 {!field.disabled && (
                     <div className={"flex gap-sm items-center"}>
                         <AddTemplateButton
