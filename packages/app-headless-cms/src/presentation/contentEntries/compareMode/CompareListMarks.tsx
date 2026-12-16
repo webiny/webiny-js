@@ -14,7 +14,11 @@ import type {
     ListItemFrameProps,
     ListItemMetaProps
 } from "@webiny/app-admin/features/formModel/ListSlots.js";
-import type { EntryDiffKind, IEntryChange } from "~/domain/contentEntry/diff/index.js";
+import type {
+    EntryDiffKind,
+    EntryDiffSide,
+    IEntryChange
+} from "~/domain/contentEntry/diff/index.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import { anchorKey } from "./align/alignment.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
@@ -108,20 +112,30 @@ interface IMissingItem {
 }
 
 /**
- * The items of the other side that the list at `listPath` does not have on this side: removed
- * items on the open revision, added items on the baseline. Each goes before the first item that
- * follows it on the other side and is on this side too.
+ * The places in the list at `listPath` where the other side has an item and this side does not:
+ * removed items on the open revision, added items on the baseline, and on both sides the other
+ * place of an item that moved. Each goes before the first item that follows it on the other side
+ * and is on this side too.
  */
 const missingItems = (context: ICompareHighlightContext, listPath: string): IMissingItem[] => {
     const { diff, side } = context;
     const other = OTHER_SIDE[side];
-    const changes = side === "current" ? diff.removedFrom(listPath) : diff.addedTo(listPath);
+    const changes = [
+        ...(side === "current" ? diff.removedFrom(listPath) : diff.addedTo(listPath)),
+        ...diff.movedIn(side, listPath)
+    ];
     const ids = (list: unknown) => {
         return (Array.isArray(list) ? list : []).map(
             item => (item as { _id?: string } | null)?._id
         );
     };
     const here = ids(get(context.values(side), listPath));
+
+    const otherIndexOf = (change: IEntryChange) => {
+        return (side === "current" ? change.item?.baselineIndex : change.item?.currentIndex) ?? -1;
+    };
+    // In the other side's order, so placeholders that go to the same place stay in that order.
+    changes.sort((a, b) => otherIndexOf(a) - otherIndexOf(b));
 
     return changes.flatMap(change => {
         const item = change.item;
@@ -139,7 +153,11 @@ const missingItems = (context: ICompareHighlightContext, listPath: string): IMis
                 break;
             }
         }
-        const anchor = anchorKey(context.values(other), `${otherPath}.${otherIndex}`);
+        let anchor = anchorKey(context.values(other), `${otherPath}.${otherIndex}`);
+        if (change.kind === "moved") {
+            // The moved item's anchor on the other side has that side in its key.
+            anchor = `${anchor}@${other}`;
+        }
         return [{ change, anchor, before }];
     });
 };
@@ -149,9 +167,18 @@ const HATCH: React.CSSProperties = {
         "repeating-linear-gradient(135deg, var(--border-color-neutral-dimmed) 0 1px, transparent 1px 8px)"
 };
 
+/** What a placeholder says, by the kind of change and the side it is on. */
+const placeholderLabel = (change: IEntryChange, side: EntryDiffSide, revision: string) => {
+    if (change.kind === "moved") {
+        return side === "current" ? `Moved away in ${revision}` : `Moved here in ${revision}`;
+    }
+    return change.kind === "removed" ? `Removed in ${revision}` : `Added in ${revision}`;
+};
+
 /**
- * Stripes where an item is on the other side only, as tall as that item: "Removed in v2" on the
- * open revision and "Added in v2" on the baseline.
+ * Stripes where the other side has an item and this side does not, as tall as that item: "Removed
+ * in v2" on the open revision, "Added in v2" on the baseline, and for a moved item "Moved away in
+ * v2" at its old place and "Moved here in v2" at its new one.
  */
 const MissingItem = ({
     context,
@@ -161,10 +188,14 @@ const MissingItem = ({
     missing: IMissingItem;
 }) => {
     const { change } = missing;
-    const revision = context.currentLabel || "this revision";
-    const label = change.kind === "removed" ? `Removed in ${revision}` : `Added in ${revision}`;
+    const label = placeholderLabel(change, context.side, context.currentLabel || "this revision");
     return (
-        <Anchor anchor={missing.anchor} fill={true} data-compare-change-ids={change.id}>
+        <Anchor
+            anchor={missing.anchor}
+            fill={true}
+            // The overview ruler finds a moved item at its place, not at the placeholder.
+            data-compare-change-ids={change.kind === "moved" ? undefined : change.id}
+        >
             <div
                 style={HATCH}
                 data-testid={`cms.compare.${change.kind}-item`}

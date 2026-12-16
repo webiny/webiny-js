@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchorKey, pairAnchors, planSpacers } from "./alignment.js";
+import { anchorKey, pairAnchors, planSpacers, sideAnchorKey } from "./alignment.js";
 
 describe("anchorKey", () => {
     const values = {
@@ -27,6 +27,32 @@ describe("anchorKey", () => {
     it("gives a moved item the same key on both sides", () => {
         const moved = { content: [values.content[1], values.content[0]] };
         expect(anchorKey(moved, "content.1.title")).toBe(anchorKey(values, "content.0.title"));
+    });
+});
+
+describe("sideAnchorKey", () => {
+    const values = {
+        content: [
+            { _id: "hero", title: "Hi" },
+            { _id: "banner", title: "Sale" }
+        ]
+    };
+    const movedBanner = (path: string) => path === "content.1";
+
+    it("adds the side to a moved item and to everything inside it", () => {
+        expect(sideAnchorKey(values, "content.1", "current", movedBanner)).toBe(
+            "content.#banner@current"
+        );
+        expect(sideAnchorKey(values, "content.1.title", "current", movedBanner)).toBe(
+            "content.#banner.title@current"
+        );
+    });
+
+    it("keeps the key of anything not in a moved item", () => {
+        expect(sideAnchorKey(values, "content.0.title", "current", movedBanner)).toBe(
+            "content.#hero.title"
+        );
+        expect(sideAnchorKey(values, "content", "current", movedBanner)).toBe("content");
     });
 });
 

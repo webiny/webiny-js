@@ -186,6 +186,13 @@ export class EntryDiff {
         });
     }
 
+    /** The items moved inside or out of the list at `path` on `side`. */
+    movedIn(side: EntryDiffSide, path: string): IEntryChange[] {
+        return this.changes.filter(change => {
+            return change.kind === "moved" && change.item?.listPath[side] === path;
+        });
+    }
+
     /**
      * True when something changed at `path` on one side, inside it, or around it: the field
      * changed, a field inside it changed, or it is inside a value that changed as a whole. On the

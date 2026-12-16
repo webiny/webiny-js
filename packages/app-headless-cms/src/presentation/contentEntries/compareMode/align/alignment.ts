@@ -28,6 +28,27 @@ export const anchorKey = (values: unknown, path: string): string => {
 };
 
 /**
+ * The key of a path on one side, for lining it up. A moved item, and everything inside it, gets
+ * the side in its key: it lines up with the placeholder at its place on the other side, not with
+ * itself there, which would cross the items around it.
+ */
+export const sideAnchorKey = (
+    values: unknown,
+    path: string,
+    side: string,
+    isMoved: (itemPath: string) => boolean
+): string => {
+    const key = anchorKey(values, path);
+    const parts = path.split(".");
+    for (let length = parts.length; length > 0; length--) {
+        if (/^\d+$/.test(parts[length - 1]) && isMoved(parts.slice(0, length).join("."))) {
+            return `${key}@${side}`;
+        }
+    }
+    return key;
+};
+
+/**
  * Pairs the anchors that are on both sides, keeping both in order: the longest run of shared keys
  * that is in the same order on both sides. An item moved to another place is not paired, since
  * pairing it would cross the pairs around it.

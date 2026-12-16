@@ -4,7 +4,7 @@ import { useContainer } from "@webiny/app";
 import type { EntryDiff } from "~/domain/contentEntry/diff/index.js";
 import type { EntryDiffSide } from "~/domain/contentEntry/diff/index.js";
 import { CompareHighlightContext } from "./CompareHighlightContext.js";
-import { anchorKey } from "./align/alignment.js";
+import { sideAnchorKey } from "./align/alignment.js";
 
 interface CompareHighlightProviderProps {
     diff: EntryDiff;
@@ -40,7 +40,11 @@ export const CompareHighlightProvider = ({
             changedOnly,
             baselineLabel,
             currentLabel,
-            anchorKey: (path: string) => anchorKey(values(side), path),
+            anchorKey: (path: string) => {
+                return sideAnchorKey(values(side), path, side, itemPath => {
+                    return diff[side].get(itemPath) === "moved";
+                });
+            },
             values
         };
     }, [diff, side, container, changedOnly, baselineLabel, currentLabel, values]);

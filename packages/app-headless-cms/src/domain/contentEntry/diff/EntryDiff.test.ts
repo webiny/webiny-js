@@ -487,4 +487,19 @@ describe("EntryDiff.changes", () => {
             ["moved", "blocks.1"]
         ]);
     });
+
+    it("finds a moved item in its list on each side", () => {
+        const moved = EntryDiff.compare(
+            model,
+            { blocks: [baseline.blocks[0], baseline.blocks[2]] },
+            { blocks: [baseline.blocks[2], baseline.blocks[0]] }
+        );
+        expect(moved.movedIn("current", "blocks").map(change => change.currentPath)).toEqual([
+            "blocks.1"
+        ]);
+        expect(moved.movedIn("baseline", "blocks").map(change => change.baselinePath)).toEqual([
+            "blocks.0"
+        ]);
+        expect(moved.movedIn("current", "title")).toEqual([]);
+    });
 });
