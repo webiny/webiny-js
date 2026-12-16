@@ -3,13 +3,12 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import type { AiModel } from "@webiny/api-core/features/ai/index.js";
 import { Encryption } from "@webiny/api-core/features/encryption/index.js";
-import { StepType } from "@webiny/api-workflows/features/stepTypes/StepType/index.js";
-import type { StepRunReachService } from "@webiny/api-workflows/features/stepRun/StepRunReachService/index.js";
-import { ReviewStepNotCurrentError } from "@webiny/api-workflows/domain/review/errors.js";
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
-import { REVIEW_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
-import type { WorkflowStep } from "@webiny/api-workflows/domain/workflow/types.js";
-import type { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
+import { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/index.js";
+import type { StepRunReachService } from "@webiny/workflows/api/features/stepRun/StepRunReachService/index.js";
+import { ReviewStepNotCurrentError } from "@webiny/workflows/api/domain/review/errors.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
+import type { WorkflowStep } from "@webiny/workflows/api/domain/workflow/types.js";
+import type { WorkflowAiTool } from "@webiny/workflows/api/features/aiTools/WorkflowAiTool/index.js";
 import {
     AiCapabilityDisabledError,
     AiModelNotAvailableError
@@ -59,6 +58,7 @@ import {
     paramsFor,
     requester
 } from "~tests/__helpers/aiStepFixtures.js";
+import { REVIEW_STEP_TYPE } from "@webiny/workflows/shared/workflow/stepTypes.js";
 
 const MODELS: AiModel[] = [
     createAiModel("anthropic", "claude-a"),
@@ -298,7 +298,7 @@ describe("AiStepType (R164, R165, R166)", () => {
 
             const result = stepType.validate(paramsFor(step));
 
-            expect(result.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result.error?.message).toBe('Step "AI check" needs instructions.');
         });
 
@@ -349,7 +349,7 @@ describe("AiStepType (R164, R165, R166)", () => {
 
             const result = stepType.validate(paramsFor(step));
 
-            expect(result.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result.error?.message).toBe(
                 'Step "AI check" uses the AI tool "ghostTool", which is not defined.'
             );
@@ -420,7 +420,7 @@ describe("AiStepType (R164, R165, R166)", () => {
 
             const result = await stepType.checkConfig?.(paramsFor(step));
 
-            expect(result?.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result?.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result?.error?.message).toBe(
                 `Step "AI check" uses the model "${model}", which is not available.`
             );
@@ -431,7 +431,7 @@ describe("AiStepType (R164, R165, R166)", () => {
 
             const result = await stepType.checkConfig?.(paramsFor(createAiStep()));
 
-            expect(result?.error?.code).toBe("Workflows/Workflow/Validation");
+            expect(result?.error?.code).toBe("Workflows/Workflow/ValidationError");
             expect(result?.error?.message).toBe(
                 'Step "AI check" could not be checked: the configured AI models could not be loaded.'
             );

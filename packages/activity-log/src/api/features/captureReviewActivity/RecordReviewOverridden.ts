@@ -1,4 +1,4 @@
-import { ReviewOverriddenEventHandler } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
+import { ReviewOverriddenEventHandler } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /** The revision was published without the review's approval. */

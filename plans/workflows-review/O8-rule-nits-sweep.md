@@ -153,8 +153,8 @@ Each phase is one commit.
 ### Phase 2 — Autofix pass (≈ 1,000 files, no hand edits)
 
 ```bash
-npx oxlint --fix packages/api-workflows packages/api-headless-cms-workflows packages/api-website-builder-workflows packages/app-workflows packages/app-headless-cms-workflows packages/app-website-builder-workflows
-npx oxfmt packages/api-workflows packages/api-headless-cms-workflows packages/api-website-builder-workflows packages/app-workflows packages/app-headless-cms-workflows packages/app-website-builder-workflows
+npx oxlint --fix packages/workflows packages/workflows-cms packages/workflows-wb packages/workflows packages/workflows-cms packages/workflows-wb
+npx oxfmt packages/workflows packages/workflows-cms packages/workflows-wb packages/workflows packages/workflows-cms packages/workflows-wb
 ```
 
 This fixes imports, `//` runs and trailing periods. Review the diff for comment periods appended
@@ -256,7 +256,7 @@ Set the phase 1 rules to `"error"` in `.oxlintrc.json`, then run `yarn lint`.
 ## 6. Verification
 
 ```bash
-npx oxlint --deny-warnings packages/api-workflows packages/api-headless-cms-workflows packages/api-website-builder-workflows packages/app-workflows packages/app-headless-cms-workflows packages/app-website-builder-workflows
+npx oxlint --deny-warnings packages/workflows packages/workflows-cms packages/workflows-wb packages/workflows packages/workflows-cms packages/workflows-wb
 yarn format:check
 yarn lint
 
@@ -267,12 +267,12 @@ yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
 
-WEBINY_STORAGE=sql yarn test packages/api-workflows 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows 2>&1 | tail -50
-yarn test packages/app-workflows 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb 2>&1 | tail -50
+yarn test packages/workflows 2>&1 | tail -50
+yarn test packages/workflows-cms 2>&1 | tail -50
+yarn test packages/workflows-wb 2>&1 | tail -50
 ```
 
 The full-package test runs are deliberate here: the sweep touches every file. Run them one at a
@@ -303,3 +303,11 @@ Feasibility verified on oxlint 1.95.0 (fixable JS-plugin rules, `getAllComments(
 5. `comment-style` (a): skip trailing comments (a token before the comment on the same line).
 6. Step 5.1: `moveDisabledReason` is also in `buildTargetReviewViewModel.ts`, its `.test.ts`, and `getEditorRules.test.ts`.
 7. Step 5.4: match backtick-quoted codes too (`["'\`]`); 4 `` `Workflows/Workflow/Validation` `` references exist.
+
+## Owner decisions (2026-12-14)
+
+Supersedes DECISION NEEDED 1 and 2. Remove all comments in the workflows packages except lint directives
+(`oxlint-disable…`, `@vitest-environment`) and rare "why" comments the code cannot express (a workaround, a
+load-bearing order). Planning ids go everywhere, including GraphQL descriptions. Exported-type `/** */` docs go too.
+Update `ai-context/code-style/comments.md` to state this rule. Code that needs a comment to say what it does should
+be rewritten instead.

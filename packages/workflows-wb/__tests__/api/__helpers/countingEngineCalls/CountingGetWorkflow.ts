@@ -1,0 +1,18 @@
+import type { Container } from "@webiny/di";
+import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
+import { engineCalls } from "./engineCalls.js";
+
+class CountingGetWorkflow implements GetWorkflowUseCase.Interface {
+    public constructor(private decoratee: GetWorkflowUseCase.Interface) {}
+
+    public async execute(input: GetWorkflowUseCase.Input): GetWorkflowUseCase.Return {
+        engineCalls.push("GetWorkflow");
+        return this.decoratee.execute(input);
+    }
+}
+
+export const countGetWorkflowCalls = (container: Container): void => {
+    container.registerDecorator(
+        GetWorkflowUseCase.createDecorator({ decorator: CountingGetWorkflow, dependencies: [] })
+    );
+};

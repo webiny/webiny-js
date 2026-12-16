@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { AiIssue } from "@webiny/api-workflows/domain/review/types.js";
+import type { AiIssue } from "@webiny/workflows/api/domain/review/types.js";
 import {
     aiReviewOutputSchema,
     normalizeAiIssues

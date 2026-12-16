@@ -1,0 +1,30 @@
+import zod from "zod";
+
+const routingRuleFolderConditionSchema = zod.object({
+    id: zod.string().min(1, "Folder ID is required."),
+    type: zod.string().min(1, "Folder type is required."),
+    includeDescendants: zod.boolean()
+});
+
+const routingRuleSchema = zod.object({
+    id: zod.string().min(1, "Rule ID is required."),
+    conditions: zod.object({
+        requesterUserId: zod.string().min(1).optional(),
+        requesterTeamId: zod.string().min(1).optional(),
+        folder: routingRuleFolderConditionSchema.optional(),
+        modelId: zod.string().min(1).optional()
+    }),
+    target: zod.object({
+        type: zod.enum(["user", "team"]),
+        id: zod.string().min(1, "Rule target ID is required.")
+    })
+});
+
+export const reviewStepConfigSchema = zod.object({
+    teams: zod.array(zod.string().min(1, "Team ID is required.")),
+    assignment: zod.object({
+        strategy: zod.enum(["none", "roundRobin", "leastLoaded"]),
+        allowManualPick: zod.boolean(),
+        rules: zod.array(routingRuleSchema)
+    })
+});

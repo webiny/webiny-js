@@ -1,0 +1,40 @@
+import { createAbstraction } from "@webiny/feature/admin";
+
+export interface ListedModel {
+    modelId: string;
+    name: string;
+    tags?: string[];
+    isBeingDeleted?: boolean;
+}
+
+export interface ContentType {
+    modelId: string;
+    name: string;
+}
+
+export interface CmsContentTypeOption {
+    label: string;
+    value: string;
+    app: "cms";
+    icon: "devices_other";
+}
+
+export interface ICmsContentReviewsViewModel {
+    loading: boolean;
+    namespaces: string[];
+    options: CmsContentTypeOption[];
+}
+
+export interface ICmsContentReviewsPresenter {
+    readonly vm: ICmsContentReviewsViewModel;
+    init(): Promise<void>;
+}
+
+export const CmsContentReviewsPresenter = createAbstraction<ICmsContentReviewsPresenter>(
+    "Cms/Workflows/ContentReviewsPresenter"
+);
+
+export namespace CmsContentReviewsPresenter {
+    export type Interface = ICmsContentReviewsPresenter;
+    export type ViewModel = ICmsContentReviewsViewModel;
+}

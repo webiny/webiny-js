@@ -83,7 +83,7 @@ rejected.
 
 ## 4. Tests
 
-- API: in the existing cancel-for-delete tests (`grep -rl "ReviewsForDelete" packages/api-headless-cms-workflows/__tests__ packages/api-website-builder-workflows/__tests__`),
+- API: in the existing cancel-for-delete tests (`grep -rl "ReviewsForDelete" packages/workflows-cms/__tests__ packages/workflows-wb/__tests__`),
   switch the calls to the list form. Add one case: two targets in one call, one of them not
   deletable by the user, cancels only the other.
 - `app-workflows/src/review/trash/ActiveReviewGuard/ActiveReviewGuard.test.ts`: change the bulk
@@ -109,11 +109,11 @@ yarn build -p @webiny/api-website-builder-workflows --safe-replace 2>&1 | tail -
 yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
-yarn test packages/app-workflows/src/review/trash/ActiveReviewGuard/ActiveReviewGuard.test.ts 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows/src/features/gateway/CmsReviewGateway/CmsReviewGateway.test.ts 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows/src/features/gateway/WbReviewGateway/WbReviewGateway.test.ts 2>&1 | tail -50
+yarn test packages/workflows/src/admin/review/trash/ActiveReviewGuard/ActiveReviewGuard.test.ts 2>&1 | tail -50
+yarn test packages/workflows-cms/src/admin/features/gateway/CmsReviewGateway/CmsReviewGateway.test.ts 2>&1 | tail -50
+yarn test packages/workflows-wb/src/admin/features/gateway/WbReviewGateway/WbReviewGateway.test.ts 2>&1 | tail -50
 # API test files found in §4, one at a time, with WEBINY_STORAGE=sql
-grep -rn "entryId: ID!" packages/api-headless-cms-workflows/src/graphql/CmsWorkflowsSchemaFactory.ts   # the cancel-for-delete field no longer has it
+grep -rn "entryId: ID!" packages/workflows-cms/src/api/graphql/CmsWorkflowsSchemaFactory.ts   # the cancel-for-delete field no longer has it
 ```
 
 ## Review corrections (apply these; they override the text above)
@@ -121,3 +121,7 @@ grep -rn "entryId: ID!" packages/api-headless-cms-workflows/src/graphql/CmsWorkf
 1. Step 1: no read inside a loop: one `CmsEntryTargetReader.readMany({ model, targetRevisionIds })` call (`abstractions.ts:30-36`) using the first in-progress review's revision per target; WB `WbPageTargetReader.readMany` (`abstractions.ts:33`). Delete "where the CMS reader's per-request cache applies". `canDelete(target)` stays per target (verify it does no uncached I/O).
 2. Outcomes: a target missing from `readMany` fails the call with NotFound; `!canDelete` skips the target; any non-cancellable review fails the whole call. The `targetRevisionId` filter runs in memory (`ListReviewsByTargets` has no revision filter).
 3. Order: can land before O1; O1 step 7 then keeps `CancelForDeleteParams` with `targetIds`.
+
+## Owner decision (2026-12-14)
+
+Dropped: keep one cancel call per item. Considered and rejected: batching (this plan) and cancelling reviews inside a confirmed delete.

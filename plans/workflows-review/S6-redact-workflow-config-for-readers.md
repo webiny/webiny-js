@@ -9,26 +9,26 @@ because the change is small and is mostly a deletion.
 Who can read a workflow:
 
 - CMS: workflow editors, and anyone who can read entries of one bound model:
-  `packages/api-headless-cms-workflows/src/features/wrappers/shared/canReadCmsWorkflow.ts:37-46`.
+  `packages/workflows-cms/src/api/features/wrappers/shared/canReadCmsWorkflow.ts:37-46`.
   The check is used by `GetCmsEntryWorkflowUseCase.ts:41` and `ListCmsEntryWorkflowsUseCase.ts:58`.
 - WB: editors, and anyone with page read:
-  `packages/api-website-builder-workflows/src/features/wrappers/shared/canReadWbWorkflows.ts:8-16`.
+  `packages/workflows-wb/src/api/features/wrappers/shared/canReadWbWorkflows.ts:8-16`.
   The check is used by `GetWebsiteBuilderPageWorkflowUseCase.ts:30` and `ListWebsiteBuilderPageWorkflowsUseCase.ts:31`.
 - These readers get every step's `config` unchanged (`WorkflowsStep.config: JSON`,
-  `packages/api-workflows/src/graphql/WorkflowsSchemaFactory.ts:212`). That includes:
+  `packages/workflows/src/api/graphql/WorkflowsSchemaFactory.ts:212`). That includes:
   - review steps: `assignment.rules`, with requester user ids, team ids, folder ids and user
-    targets (`packages/api-workflows/src/domain/workflow/reviewStepConfigSchema.ts:10-22`);
+    targets (`packages/workflows/src/api/domain/workflow/reviewStepConfigSchema.ts:10-22`);
   - AI steps: `instructions`, `model` and `tools`
     (`packages/ai-powerups/src/api/features/WorkflowReview/aiStepConfigSchema.ts:9-13`);
   - automation steps: `settings`, which hold whatever the author typed
-    (`packages/api-workflows/src/domain/automation/automationStepConfigSchema.ts:16-19`).
+    (`packages/workflows/src/api/domain/automation/automationStepConfigSchema.ts:16-19`).
 - Review reads leak the same data. `WorkflowsReviewStep.config: JSON`
   (`WorkflowsSchemaFactory.ts:334`) returns the step snapshot to anyone who can read the review.
 
 What non-editors actually need (verified):
 
 - The admin review side reads only `assignment.allowManualPick` and `assignment.strategy` of a
-  review step: `packages/app-workflows/src/review/gateway/mapWorkflow.ts:26-44`.
+  review step: `packages/workflows/src/admin/review/gateway/mapWorkflow.ts:26-44`.
 - `WorkflowsStep.candidateTeams` is resolved from `config.teams`, through
   `parseReviewStepConfig`, which needs the full review shape: `WorkflowsSchemaFactory.ts:770-777`
   and `reviewStepConfigSchema.ts:28-41`.
@@ -39,7 +39,7 @@ What non-editors actually need (verified):
   read is therefore not an option.
 
 Secrets: the `AutomationDefinition` contract says credentials must not go in `settingsSchema`
-(R154, `packages/api-workflows/src/features/automation/AutomationDefinition/abstractions.ts:46-53`).
+(R154, `packages/workflows/src/api/features/automation/AutomationDefinition/abstractions.ts:46-53`).
 A webhook URL (the documented `keySetting` example, `:56-59`) can still carry a token. AI
 instructions and routing rules are internal policy, not secrets. Hence the low severity.
 
@@ -49,7 +49,7 @@ instructions and routing rules are internal policy, not secrets. Hence the low s
    no-backwards-compat rule.
 2. **Redact `steps[].config` in the four workflow read wrappers for callers without `editor`.**
    This follows the existing rule that redaction lives "in the wrapper and not in the resolver"
-   (`packages/api-headless-cms-workflows/src/features/wrappers/GetCmsEntryReview/abstractions.ts:26`, R96).
+   (`packages/workflows-cms/src/api/features/wrappers/GetCmsEntryReview/abstractions.ts:26`, R96).
    A reader gets:
    - a review step: `{ teams, assignment: { strategy, allowManualPick, rules: [] } }`. This keeps
      `candidateTeams` and `mapWorkflow` working. `rules: []` keeps the shape parseable.
@@ -64,7 +64,7 @@ Alternatives considered:
 
 ## 3. Steps
 
-1. New file `packages/api-workflows/src/domain/workflow/WorkflowReaderView.ts`, one class, no DI:
+1. New file `packages/workflows/src/api/domain/workflow/WorkflowReaderView.ts`, one class, no DI:
    ```ts
    /** A workflow as a reader without `editor` sees it (S6): step configs cut to what the review UI reads. */
    export class WorkflowReaderView {
@@ -77,32 +77,32 @@ Alternatives considered:
    }
    ```
    Build objects with `if` statements: no conditional spreads and no multi-line ternaries.
-2. `packages/api-headless-cms-workflows/src/features/wrappers/GetCmsEntryWorkflow/GetCmsEntryWorkflowUseCase.ts`:
+2. `packages/workflows-cms/src/api/features/wrappers/GetCmsEntryWorkflow/GetCmsEntryWorkflowUseCase.ts`:
    inside the existing `try` (lines 40-52), also read `const canEdit = await this.permissions.canEdit();`
    (`IdentityContext` caches the permissions, `WorkflowsPermissions.ts` header). At line 56,
    return `workflow.value` when `canEdit`, else `WorkflowReaderView.from(workflow.value).toWorkflow()`.
 3. `.../ListCmsEntryWorkflows/ListCmsEntryWorkflowsUseCase.ts`: read `canEdit` once in the existing
    `try` (lines 64-76). At line 79, map `readable` through `WorkflowReaderView` when `!canEdit`.
-4. `packages/api-website-builder-workflows/src/features/wrappers/GetWebsiteBuilderPageWorkflow/GetWebsiteBuilderPageWorkflowUseCase.ts`
+4. `packages/workflows-wb/src/api/features/wrappers/GetWebsiteBuilderPageWorkflow/GetWebsiteBuilderPageWorkflowUseCase.ts`
    and `.../ListWebsiteBuilderPageWorkflows/ListWebsiteBuilderPageWorkflowsUseCase.ts`: read
    `canEdit` in the existing `try` around `canReadWbWorkflows` (lines 29-37 / 30-38). Redact the
    returned value(s) at line 49 / line 50 the same way.
 5. Update the doc comments of `canReadCmsWorkflow.ts:13-16` and `canReadWbWorkflows.ts:4-7`:
    readers now get the reader view.
-6. `packages/api-workflows/src/graphql/WorkflowsSchemaFactory.ts`: delete `config: JSON` from
+6. `packages/workflows/src/api/graphql/WorkflowsSchemaFactory.ts`: delete `config: JSON` from
    `type WorkflowsReviewStep` (line 334). Leave `WorkflowsStep.config` (line 212) and
    `WorkflowsStepInput.config` (line 239) as they are.
-7. `packages/app-workflows/src/review/gateway/dto.ts:147`: fix the comment to name the two keys
+7. `packages/workflows/src/admin/review/gateway/dto.ts:147`: fix the comment to name the two keys
    read (`allowManualPick`, `strategy`) and say that readers get only those plus `teams`.
 
 The build stays green after each step. Step 1 adds a class. Steps 2-4 use it. Step 6 is a schema-only deletion.
 
 ## 4. Tests
 
-- `packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts:1078`: the
+- `packages/workflows/__tests__/api/graphql/workflowsSchema.test.ts:1078`: the
   `WorkflowsReviewStep` member list spreads `stepFields`, which include `config`. Spread a copy
   without `config` there.
-- `packages/api-headless-cms-workflows/__tests__/graphql/cmsWorkflowsSchema.test.ts`: add one
+- `packages/workflows-cms/__tests__/api/graphql/cmsWorkflowsSchema.test.ts`: add one
   `it("gives a content reader the workflow without routing rules", ...)`.
   - Store a workflow as the editor whose review step has one rule. Use a team target inside the
     step's teams, so `WorkflowValidator` accepts it.
@@ -110,7 +110,7 @@ The build stays green after each step. Step 1 adds a class. Steps 2-4 use it. St
     `steps { type config candidateTeams { id } }`, as `READER` (`CMS_READER`) and as the editor.
   - Expect: the reader gets `assignment.rules: []` with the same `teams`, `strategy`,
     `allowManualPick` and `candidateTeams`; the editor gets the rule.
-- `packages/api-website-builder-workflows/__tests__/graphql/pageWorkflows.test.ts`: the same
+- `packages/workflows-wb/__tests__/api/graphql/pageWorkflows.test.ts`: the same
   single case for a page reader. `__helpers/graphql.ts:23-33` already selects `steps { config }`.
 - No unit test for `WorkflowReaderView`: the two GraphQL cases cover it through the wrappers.
 
@@ -132,11 +132,11 @@ yarn build -p @webiny/api-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/api-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/api-website-builder-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts 2>&1 | tail -30
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/graphql/cmsWorkflowsSchema.test.ts 2>&1 | tail -30
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/graphql/pageWorkflows.test.ts 2>&1 | tail -30
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/graphql/cmsReviewCandidateTeams.test.ts 2>&1 | tail -30
-grep -n "config: JSON" packages/api-workflows/src/graphql/WorkflowsSchemaFactory.ts
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/graphql/workflowsSchema.test.ts 2>&1 | tail -30
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/graphql/cmsWorkflowsSchema.test.ts 2>&1 | tail -30
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/graphql/pageWorkflows.test.ts 2>&1 | tail -30
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/graphql/cmsReviewCandidateTeams.test.ts 2>&1 | tail -30
+grep -n "config: JSON" packages/workflows/src/api/graphql/WorkflowsSchemaFactory.ts
 # Expect 2 hits (WorkflowsStep, WorkflowsStepInput), none in WorkflowsReviewStep.
 ```
 
@@ -149,3 +149,7 @@ Run them one at a time.
 3. Tests, `workflowsSchema.test.ts:1079`: replace `...stepFields,` with `...stepFields.filter(field => field !== "config"),`.
 4. Tests, WB reader case: use `asGraphQLUser({ identity: REVIEWER, permissions: WB_READER })` as at `pageWorkflows.test.ts:5,86`; CMS: reuse the reader client pattern at `cmsWorkflowsSchema.test.ts:318`.
 5. Step 1: `stepConfig` stays a `private static` (allowed). `toWorkflow()` copies `steps` with `map`; build the cut config with plain object literals, not spreads of the stored config.
+
+## Owner decision (2026-12-14)
+
+Yes, fix: redact step config for readers who are not workflow editors.

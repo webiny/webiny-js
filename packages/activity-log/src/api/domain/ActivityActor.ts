@@ -1,5 +1,5 @@
 import type { Identity } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
 import type { ActivityActorDto } from "./types.js";
 
 /** The stored columns an actor is read back from. A record written without a name stores none. */

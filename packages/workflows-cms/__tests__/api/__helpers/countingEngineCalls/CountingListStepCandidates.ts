@@ -1,0 +1,21 @@
+import type { Container } from "@webiny/di";
+import { ListStepCandidatesUseCase } from "@webiny/workflows/api/features/routing/ListStepCandidates/index.js";
+import { engineCalls } from "./engineCalls.js";
+
+class CountingListStepCandidates implements ListStepCandidatesUseCase.Interface {
+    public constructor(private decoratee: ListStepCandidatesUseCase.Interface) {}
+
+    public async execute(input: ListStepCandidatesUseCase.Input): ListStepCandidatesUseCase.Return {
+        engineCalls.push("ListStepCandidates");
+        return this.decoratee.execute(input);
+    }
+}
+
+export const countListStepCandidatesCalls = (container: Container): void => {
+    container.registerDecorator(
+        ListStepCandidatesUseCase.createDecorator({
+            decorator: CountingListStepCandidates,
+            dependencies: []
+        })
+    );
+};

@@ -3,12 +3,12 @@
   "include": ["src"],
   "references": [
     { "path": "../api-core/tsconfig.build.json" },
-    { "path": "../api-workflows/tsconfig.build.json" },
     { "path": "../collaboration/tsconfig.build.json" },
     { "path": "../feature/tsconfig.build.json" },
     { "path": "../notifications/tsconfig.build.json" },
     { "path": "../project-extensions/tsconfig.build.json" },
-    { "path": "../utils/tsconfig.build.json" }
+    { "path": "../utils/tsconfig.build.json" },
+    { "path": "../workflows/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -19,8 +19,6 @@
       "~tests/*": ["./__tests__/*"],
       "@webiny/api-core/*": ["../api-core/src/*"],
       "@webiny/api-core": ["../api-core/src"],
-      "@webiny/api-workflows/*": ["../api-workflows/src/*"],
-      "@webiny/api-workflows": ["../api-workflows/src"],
       "@webiny/collaboration/*": ["../collaboration/src/*"],
       "@webiny/collaboration": ["../collaboration/src"],
       "@webiny/feature/*": ["../feature/src/*"],
@@ -30,7 +28,9 @@
       "@webiny/project-extensions/*": ["../project-extensions/src/*"],
       "@webiny/project-extensions": ["../project-extensions/src"],
       "@webiny/utils/*": ["../utils/src/*"],
-      "@webiny/utils": ["../utils/src"]
+      "@webiny/utils": ["../utils/src"],
+      "@webiny/workflows/*": ["../workflows/src/*"],
+      "@webiny/workflows": ["../workflows/src"]
     }
   }
 }

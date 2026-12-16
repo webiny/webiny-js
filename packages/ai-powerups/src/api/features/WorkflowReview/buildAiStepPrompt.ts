@@ -1,5 +1,5 @@
-import { AI_STEP_MAX_INPUT_CHARACTERS } from "@webiny/api-workflows/features/aiTools/constants.js";
-import type { ReviewTargetContent } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
+import { AI_STEP_MAX_INPUT_CHARACTERS } from "@webiny/workflows/api/features/aiTools/constants.js";
+import type { ReviewTargetContent } from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
 import { withAdditionalInstructions } from "~/api/features/Capabilities/index.js";
 
 export interface AiStepPreviousComment {

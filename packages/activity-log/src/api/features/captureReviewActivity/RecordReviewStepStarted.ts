@@ -1,4 +1,4 @@
-import { ReviewStepStartedEventHandler } from "@webiny/api-workflows/features/review/StartReviewStep/index.js";
+import { ReviewStepStartedEventHandler } from "@webiny/workflows/api/features/review/StartReviewStep/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /** A reviewer started a step taken from the pool. */

@@ -1,0 +1,23 @@
+import type { Container } from "@webiny/di";
+import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
+import { engineCalls } from "./engineCalls.js";
+
+class CountingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interface {
+    public constructor(private decoratee: DeleteTargetReviewsUseCase.Interface) {}
+
+    public async execute(
+        input: DeleteTargetReviewsUseCase.Input
+    ): DeleteTargetReviewsUseCase.Return {
+        engineCalls.push("DeleteTargetReviews");
+        return this.decoratee.execute(input);
+    }
+}
+
+export const countDeleteTargetReviewsCalls = (container: Container): void => {
+    container.registerDecorator(
+        DeleteTargetReviewsUseCase.createDecorator({
+            decorator: CountingDeleteTargetReviews,
+            dependencies: []
+        })
+    );
+};

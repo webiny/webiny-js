@@ -4,32 +4,43 @@ State as of 2026-12-14, for the next session.
 
 ## Where things are
 
-- Branch: `bruno/refactor/workflows-review-2026-12-13`, rebased onto `next` after PR #6419 (force publish as a
-  `workflows` permission, create-as-published needs force publish, bound-workflow lookup cached per request) was merged.
-- On top of `next`, this branch has: S7, S3, S5, O5, O4, O7, P8, P7, P12, P9, P11, the review plans, and
-  `fffd87b287` (fix: `WorkflowEditorConfig` registered at the app root again; see Gotchas).
-- Deployed to the dev environment (API and admin) from this branch and smoke-tested. All checks pass after
-  `fffd87b287`.
-- Local backups: `backup/workflows-exempt-full-2026-12-13`, `backup/workflows-review-pre-rebase-2026-12-14`.
-  Delete them when no longer needed.
+- Branch: `bruno/refactor/workflow-consolidation-2026-12-14` (PR #6421), on top of `next` after #6420 (the review
+  fixes) was merged.
+- C1 is done: the six packages are now `@webiny/workflows`, `@webiny/workflows-cms` and `@webiny/workflows-wb`
+  (`src/api`, `src/admin`, `__tests__/api`, `__tests__/admin`). The WB bridge no longer depends on the CMS bridge.
+  GraphQL schema keys are `<package>/<FactoryName>` (no `Impl`). All three run `ddb`, `ddb-os,ddb`, `sql` and
+  `pg,sql` in CI.
+- Test counts after C1: `workflows` 5418, `workflows-cms` 960, `workflows-wb` 800 (three WB cases removed in step 1,
+  all mirrored in the CMS suite or WB-only after the decoupling).
+- Not deployed from this branch yet. Before deploying: `yarn build`, `yarn link-workspaces`.
 - Not pushed. The owner pushes; never `git push`.
 
-## Next step: C1
+## Next steps (state 2026-12-15, night)
 
-Consolidate the six workflows packages into three webhooks-shaped packages:
-[C1-consolidate-workflows-package.md](./C1-consolidate-workflows-package.md). It is reviewed, and the review
-corrections are at the end of the file (they override the text above them). Owner decisions already made: package
-names `@webiny/workflows`, `@webiny/workflows-cms`, `@webiny/workflows-wb`; each shaped like `packages/webhooks`;
-adapters depend only on the engine. Confirm C1's D1–D6 with the owner before starting (recommendations are in the
-plan).
+Everything in the build order is built, committed on `bruno/refactor/workflow-consolidation-2026-12-14`
+(PR #6421, not pushed), deployed to dev and UI-checked: C1–C3, S2, S6, O1, O2, O3, O6, O8, O9 (static-only classes
+with a subject → instance value objects; 74 subject-less mappers/factories stay static), P4, P5, P6, P14, plus a
+picker typing fix. P3 dropped.
 
-After C1, continue with the plans in [README.md](./README.md), rewriting their paths with C1's script.
+Deep test pass after O9 (sql, pg via PGlite, ddb): workflows 402/5454, workflows-cms 100/959, workflows-wb 89/789,
+ai-powerups 42/564, activity-log 72/1162, notifications-integrations 3/18 — all green (ddb failures were the port
+8001 clash with another session; every one passes alone). OpenSearch runs only in CI.
 
-## Waiting on owner decisions
+Two-user UI test on dev (admin requester, `reviewer@webiny.com` in Content Team): request → reviewer toast/inbox in
+~5 s (P5 task), start, approve, reject (requester notified live), cancel, reassign dialog — all pass. Restart is only
+for failed automated steps (none on dev), so it is UI-untested.
 
-S2, S6, O1, O2 phase 1, O3, O8, P3, P5, P6, P13 — each plan states its options and a recommendation. P4, P13 and O6
-build after O1. P3 had a rework applied as corrections; give it one more review before building (it touches the
-publish guards).
+Contract changes for the PR body: review actions on the `workflows` GraphQL root (O1); persistence/validation error
+codes end in `Error` (O8); notification handlers implement `ReviewNotificationHandler` (P5).
+
+Pushed; PR body updated. Reviewer login confirmed by the owner. Test-type check ignored (owner).
+
+## Owner decisions (2026-12-14)
+
+All recorded at the end of each plan: S2 (a) now, variants as review targets later; S6 fix; O1 (a) workflows root;
+O2 refreshed (22 phases), step type = server title + neutral icon; O3 singletons + dispose; O8 remove all comments
+except lint directives and rare "why" (update `comments.md`); P3 document only; P5 background task; P6 keep widgets
+visible; P13 dropped. P4 and O6 build after O1.
 
 ## How work was done (keep doing it)
 
@@ -53,9 +64,10 @@ publish guards).
   still exits 0 and publishes an `index` that references the missing chunk ("Loading chunk n failed" in the admin).
   Redeploy fixes it. Root cause: `packages/project-aws/src/pulumi/utils/uploadFolderToS3.ts:172-180` (no retry, errors
   swallowed, `index.html` not uploaded last). Not fixed.
-- **Tests**: `api-workflows` full runs can show `EADDRINUSE :::8001` flakes when another test run holds the port
-  (including a subagent's leftover background run); re-run the failed files alone. Storage-backed suites:
-  `WEBINY_STORAGE=sql` locally; CI runs `ddb` and `ddb-os,ddb`.
+- **Tests**: `EADDRINUSE :::8001` means another ddb test run (another session or agent) holds the dynalite port; it is
+  not a test or setup bug. Re-run the failed files alone. Locally: `yarn test:ddb`, `yarn test:sql`, and
+  `WEBINY_STORAGE=pg,sql WEBINY_SQL_CLIENT=pglite yarn test` (in-process Postgres); OpenSearch only in CI. Admin
+  tests of the workflows packages need a storage too (plain `yarn test` throws "Missing required --storage").
 - **Subagents**: architect agents are read-only and cannot write plan files (save their output yourself). Tell
   implementers to run tests in the foreground only and leave nothing running.
 - Dev environment URLs and credentials: ask the owner (not stored in the repo).
