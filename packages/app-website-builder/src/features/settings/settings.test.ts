@@ -25,8 +25,10 @@ function setup(answer: Answer) {
             if (answer.error) {
                 throw answer.error;
             }
+            // Reads go through Website Builder's `getSettings`, saves through `frontend.updateSettings`.
             return {
-                websiteBuilder: { getSettings: answer.envelope, updateSettings: answer.envelope }
+                websiteBuilder: { getSettings: answer.envelope },
+                frontend: { updateSettings: answer.envelope }
             } as any;
         }
     };
