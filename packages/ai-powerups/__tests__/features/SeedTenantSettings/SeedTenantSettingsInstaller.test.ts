@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { AppInstaller } from "@webiny/api-core/features/tenancy/InstallTenant/index.js";
-import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
+import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import type { TenantScope } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { SeedTenantSettingsInstaller } from "~/api/features/SeedTenantSettings/SeedTenantSettingsInstaller.js";
@@ -10,68 +11,74 @@ import { AI_POWER_UPS_SETTINGS } from "~/api/constants.js";
 
 const tenant = (id: string) => ({ id, name: id }) as Tenant;
 
-/** One record per tenant, written to whichever tenant is current: the shape of the real store. */
-function setup(stored: Record<string, Record<string, unknown>> = {}) {
-    let current = tenant("root");
+/**
+ * One record per tenant, and one container per tenant, as each tenant scope is: its key-value store
+ * reads and writes that tenant's records only, so a read through the wrong tenant's store finds the
+ * wrong tenant's data.
+ */
+function setup(stored: Record<string, Record<string, any>> = {}) {
+    const containers = new Map<string, Container>();
 
-    class FakeTenantContext implements TenantContext.Interface {
-        setTenant(next: Tenant) {
-            current = next;
-        }
-        getTenant() {
-            return current;
-        }
-        async withRootTenant<T>(cb: () => T) {
-            return this.withTenant(tenant("root"), async () => cb());
-        }
-        async withEachTenant<T>(tenants: Tenant[], cb: (t: Tenant) => Promise<T>) {
-            const results: T[] = [];
+    const scopeOf = (target: Tenant): TenantScope.Interface => {
+        const container = containerOf(target.id);
+        return {
+            tenant: target,
+            storage: "default",
+            resolve: abstraction => container.resolve(abstraction),
+            resolveAll: abstraction => container.resolveAll(abstraction)
+        };
+    };
+
+    const tenantScopes: TenantScopes.Interface = {
+        withTenant: (target, cb) => cb(scopeOf(target)),
+        withRootTenant: cb => cb(scopeOf(tenant("root"))),
+        withEachTenant: async (tenants, cb) => {
+            const results = [];
             for (const each of tenants) {
-                results.push(await this.withTenant(each, cb));
+                results.push(await cb(scopeOf(each)));
             }
             return results;
         }
-        async withTenant<T>(next: Tenant, cb: (t: Tenant) => Promise<T>) {
-            const previous = current;
-            current = next;
-            try {
-                return await cb(next);
-            } finally {
-                current = previous;
+    };
+
+    const containerOf = (id: string): Container => {
+        const existing = containers.get(id);
+        if (existing) {
+            return existing;
+        }
+
+        class FakeKeyValueStore implements KeyValueStore.Interface {
+            async get<T>(key: string) {
+                return Result.ok(stored[id]?.[key] as T);
+            }
+            async set(key: string, value: unknown) {
+                stored[id] = { ...stored[id], [key]: value };
+                return Result.ok();
+            }
+            async delete(key: string) {
+                delete stored[id]?.[key];
+                return Result.ok();
             }
         }
-    }
 
-    class FakeKeyValueStore implements KeyValueStore.Interface {
-        async get<T>(key: string) {
-            return Result.ok(stored[current.id]?.[key] as T);
-        }
-        async set(key: string, value: unknown) {
-            stored[current.id] = { ...stored[current.id], [key]: value };
-            return Result.ok();
-        }
-        async delete(key: string) {
-            delete stored[current.id]?.[key];
-            return Result.ok();
-        }
-    }
+        const container = new Container();
+        container.registerInstance(TenantScopes, tenantScopes);
+        container.register(
+            KeyValueStore.createImplementation({
+                implementation: FakeKeyValueStore,
+                dependencies: []
+            })
+        );
+        container.register(SeedTenantSettingsInstaller);
+        containers.set(id, container);
+        return container;
+    };
 
-    const container = new Container();
-    container.register(
-        TenantContext.createImplementation({ implementation: FakeTenantContext, dependencies: [] })
-    );
-    container.register(
-        KeyValueStore.createImplementation({ implementation: FakeKeyValueStore, dependencies: [] })
-    );
-    container.register(SeedTenantSettingsInstaller);
+    // As InstallTenantUseCase runs installers: in the new tenant's scope.
+    const installerOf = (id: string) => containerOf(id).resolve(AppInstaller);
+    const install = (id: string) => installerOf(id).install(tenant(id), {});
 
-    const context = container.resolve(TenantContext);
-    const installer = container.resolve(AppInstaller);
-    // As InstallTenantUseCase runs installers: inside the new tenant's context.
-    const install = (id: string) =>
-        context.withTenant(tenant(id), next => installer.install(next, {}));
-
-    return { stored, install, installer, context };
+    return { stored, install, installerOf };
 }
 
 const rootSettings = {
@@ -91,7 +98,7 @@ describe("SeedTenantSettingsInstaller", () => {
     });
 
     it("runs on every install, without being asked for", () => {
-        const { installer } = setup();
+        const installer = setup().installerOf("acme");
 
         expect(installer.alwaysRun).toBe(true);
         expect(installer.dependsOn).toEqual([]);
@@ -126,12 +133,12 @@ describe("SeedTenantSettingsInstaller", () => {
     });
 
     it("removes the copy on rollback, from the new tenant only", async () => {
-        const { stored, install, installer, context } = setup({
+        const { stored, install, installerOf } = setup({
             root: { [AI_POWER_UPS_SETTINGS]: rootSettings }
         });
 
         await install("acme");
-        await context.withTenant(tenant("acme"), next => installer.uninstall(next));
+        await installerOf("acme").uninstall(tenant("acme"));
 
         expect(stored.acme[AI_POWER_UPS_SETTINGS]).toBeUndefined();
         expect(stored.root[AI_POWER_UPS_SETTINGS]).toEqual(rootSettings);

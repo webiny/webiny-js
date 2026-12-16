@@ -1,6 +1,6 @@
 import { createImplementation } from "@webiny/feature/api";
 import { AppInstaller } from "@webiny/api-core/features/tenancy/InstallTenant/index.js";
-import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
+import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { AI_POWER_UPS_SETTINGS } from "~/api/constants.js";
@@ -14,9 +14,10 @@ const ROOT_TENANT_ID = "root";
  * The stored record is copied as it is, not read and saved through the use cases. API keys are
  * stored encrypted with the project's key, which every tenant shares, so they decrypt in the new
  * tenant unchanged; going through the mappers would only see them as masks. It also keeps the
- * settings cache out of it: that cache is not keyed by tenant, and an install switches tenants.
+ * settings cache out of it: that cache is not keyed by tenant.
  *
- * Installers run inside the new tenant's context, so `keyValueStore` writes to the new tenant.
+ * Installers run in the new tenant's scope, so `keyValueStore` writes to the new tenant. Root's
+ * settings are read with root's store, resolved from root's scope.
  */
 class SeedTenantSettingsInstallerImpl implements AppInstaller.Interface {
     readonly alwaysRun = true;
@@ -24,7 +25,7 @@ class SeedTenantSettingsInstallerImpl implements AppInstaller.Interface {
     readonly dependsOn = [];
 
     constructor(
-        private tenantContext: TenantContext.Interface,
+        private tenantScopes: TenantScopes.Interface,
         private keyValueStore: KeyValueStore.Interface
     ) {}
 
@@ -39,8 +40,9 @@ class SeedTenantSettingsInstallerImpl implements AppInstaller.Interface {
             return;
         }
 
-        const root = await this.tenantContext.withRootTenant(() =>
-            this.keyValueStore.get<Record<string, unknown>>(AI_POWER_UPS_SETTINGS)
+        // Root's store, from root's scope: the injected one is the new tenant's.
+        const root = await this.tenantScopes.withRootTenant(scope =>
+            scope.resolve(KeyValueStore).get<Record<string, unknown>>(AI_POWER_UPS_SETTINGS)
         );
         // Root has never saved its settings: the new tenant starts from the defaults, as root does.
         if (root.isFail() || !root.value) {
@@ -63,5 +65,5 @@ class SeedTenantSettingsInstallerImpl implements AppInstaller.Interface {
 export const SeedTenantSettingsInstaller = createImplementation({
     abstraction: AppInstaller,
     implementation: SeedTenantSettingsInstallerImpl,
-    dependencies: [TenantContext, KeyValueStore]
+    dependencies: [TenantScopes, KeyValueStore]
 });
