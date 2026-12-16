@@ -1,0 +1,198 @@
+import React from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { ReactComponent as TimelineIcon } from "@webiny/icons/timeline.svg";
+import { REVIEW_NOTICE_ICONS } from "./reviewBarAppearance.js";
+import { REVIEW_TILE_ICON_COLORS } from "./reviewBarAppearance.js";
+import { REVIEW_TILE_ICONS } from "./reviewBarAppearance.js";
+import { ReviewActionList } from "./ReviewActionList.js";
+import { ReviewBarFrame } from "./ReviewBarFrame.js";
+import { ReviewBarFailed } from "./ReviewBarFailed.js";
+import { ReviewBarSkeleton } from "./ReviewBarSkeleton.js";
+import type { ReviewBarLayout } from "./ReviewBarLayout.js";
+import { ReviewProgress } from "./ReviewProgress.js";
+import { ReviewStepTag } from "./ReviewStepTag.js";
+import { ReviewActionDialogs } from "../../actionDialog/components/ReviewActionDialogs.js";
+import { RequestReviewDialog } from "../../requestReview/components/RequestReviewDialog.js";
+import { ReviewActionOpen } from "~/admin/review/presentation/actionDialog/ReviewActionOpen.js";
+import type { TargetReviewPresenter } from "../abstractions.js";
+
+export interface ReviewBarProps {
+    presenter: TargetReviewPresenter.Interface;
+    reviewsUrl: string | null;
+    requestReviewsUrl?: string | null;
+    onOpenDetails?: () => void;
+    layout?: ReviewBarLayout;
+}
+
+export const ReviewBar = createReactiveComponent(function ReviewBar(props: ReviewBarProps) {
+    const {
+        presenter,
+        reviewsUrl,
+        requestReviewsUrl = reviewsUrl,
+        onOpenDetails,
+        layout = "card"
+    } = props;
+    const { vm } = presenter;
+
+    if (vm.status === "noWorkflow") {
+        return null;
+    }
+    if (vm.status === "loading") {
+        return <ReviewBarSkeleton />;
+    }
+    if (vm.status === "failed") {
+        return <ReviewBarFailed presenter={presenter} />;
+    }
+
+    const TileIcon = REVIEW_TILE_ICONS[vm.tile];
+    const request = ReviewActionOpen.toRequest(vm.openAction);
+    const target = { namespace: vm.namespace, targetRevisionId: vm.targetRevisionId };
+
+    const inlineLock = layout === "strip";
+    const hasMeta =
+        vm.stepMeta !== null ||
+        vm.stepStateTag !== null ||
+        !!vm.ownerName ||
+        (inlineLock && !!vm.lockText);
+
+    const lockText = !!vm.lockText && (
+        <Text
+            data-role={"review-bar-lock-text"}
+            size={"sm"}
+            className={"min-w-0 break-words text-neutral-strong"}
+        >
+            {vm.lockText}
+        </Text>
+    );
+
+    let notice: React.ReactElement | null = null;
+    if (vm.contentNotice !== null) {
+        const NoticeIcon = REVIEW_NOTICE_ICONS[vm.contentNotice.icon];
+        notice = (
+            <Alert
+                data-role={"content-notice"}
+                className={"rounded-none"}
+                role={"status"}
+                type={"success"}
+                variant={"subtle"}
+                icon={<NoticeIcon />}
+            >
+                <Text size={"sm"}>{vm.contentNotice.text}</Text>
+            </Alert>
+        );
+    }
+
+    return (
+        <>
+            <ReviewBarFrame data-role={"review-bar"}>
+                <div className={"flex flex-col gap-sm-plus"}>
+                    <div className={"flex items-center gap-sm-plus px-md py-sm-extra"}>
+                        <Icon
+                            data-role={"review-bar-tile"}
+                            icon={<TileIcon />}
+                            label={""}
+                            size={"lg"}
+                            color={REVIEW_TILE_ICON_COLORS[vm.tile]}
+                        />
+                        <div className={"flex min-w-0 grow flex-col gap-xs"}>
+                            <div className={"flex flex-wrap items-center gap-sm"}>
+                                {vm.stateTag && (
+                                    <Tag
+                                        variant={vm.stateTag.variant}
+                                        content={vm.stateTag.label}
+                                    />
+                                )}
+                                <Text size={"md"} className={"min-w-0 break-words"}>
+                                    {vm.message}
+                                </Text>
+                            </div>
+                            {hasMeta && (
+                                <div
+                                    data-role={"review-bar-meta"}
+                                    className={"flex flex-wrap items-center gap-sm-plus"}
+                                >
+                                    {vm.stepMeta !== null && vm.stepColor !== null && (
+                                        <Tag
+                                            variant={"neutral-light"}
+                                            content={vm.stepMeta}
+                                            swatchColor={vm.stepColor}
+                                        />
+                                    )}
+                                    {vm.stepMeta !== null && vm.stepColor === null && (
+                                        <Text size={"sm"}>{vm.stepMeta}</Text>
+                                    )}
+                                    {vm.stepStateTag && (
+                                        <ReviewStepTag
+                                            tag={vm.stepStateTag}
+                                            tooltip={vm.stepStateTooltip}
+                                        />
+                                    )}
+                                    {!!vm.ownerName && (
+                                        <Text size={"sm"} className={"text-neutral-strong"}>
+                                            {`Owner: ${vm.ownerName}`}
+                                        </Text>
+                                    )}
+                                    {inlineLock ? lockText : null}
+                                </div>
+                            )}
+                            {inlineLock ? null : lockText}
+                        </div>
+                        <div
+                            data-role={"review-bar-actions"}
+                            className={"flex flex-wrap items-center justify-end gap-sm"}
+                        >
+                            <ReviewActionList
+                                actions={vm.actions}
+                                busy={vm.busy}
+                                onSelect={(kind, stepId) => presenter.openAction(kind, stepId)}
+                            />
+                        </div>
+                    </div>
+                    {vm.progress && vm.progress.total > 0 && (
+                        <>
+                            <Separator />
+                            <div
+                                data-role={"review-bar-progress"}
+                                className={"flex items-center justify-between gap-sm px-md pb-sm"}
+                            >
+                                <ReviewProgress progress={vm.progress} />
+                                {onOpenDetails && (
+                                    <Button
+                                        variant={"ghost"}
+                                        size={"sm"}
+                                        text={"Review details"}
+                                        icon={<TimelineIcon />}
+                                        onClick={onOpenDetails}
+                                    />
+                                )}
+                            </div>
+                        </>
+                    )}
+                    {notice}
+                </div>
+            </ReviewBarFrame>
+            {vm.openAction !== null && vm.openAction.kind === "request" && (
+                <RequestReviewDialog
+                    target={target}
+                    reviewsUrl={requestReviewsUrl}
+                    onConflict={() => presenter.refresh()}
+                    onDone={() => presenter.actionDone()}
+                    onClose={() => presenter.closeAction()}
+                />
+            )}
+            <ReviewActionDialogs
+                request={request}
+                reviewsUrl={reviewsUrl}
+                onConflict={() => presenter.refresh()}
+                onDone={() => presenter.actionDone()}
+                onClose={() => presenter.closeAction()}
+            />
+        </>
+    );
+});

@@ -1,0 +1,111 @@
+import { AutomationSettings } from "~/api/domain/automation/AutomationSettings.js";
+import { ReviewActor } from "~/api/domain/review/ReviewActor.js";
+import { Result } from "@webiny/feature/api";
+import { StepRunReachService } from "~/api/features/stepRun/StepRunReachService/index.js";
+import { WorkflowValidationError } from "~/api/domain/workflow/errors.js";
+import { automationStepConfigSchema } from "~/api/domain/automation/automationStepConfigSchema.js";
+import { AutomationScope } from "~/shared/automation/AutomationScope.js";
+import { AutomationDefinitionRegistryService } from "~/api/features/automation/AutomationDefinitionRegistryService/abstractions.js";
+import { StepType } from "~/api/features/stepTypes/StepType/abstractions.js";
+import { AUTOMATION_STEP_TYPE } from "~/shared/workflow/stepTypes.js";
+
+const fail = (message: string, stepId: string, field: string) => {
+    return Result.fail(new WorkflowValidationError(message, { stepId, field }));
+};
+
+class AutomationStepTypeImpl implements StepType.Interface {
+    public readonly type = AUTOMATION_STEP_TYPE;
+    public readonly title = "Automation";
+    public readonly configSchema = automationStepConfigSchema;
+
+    public constructor(
+        private definitions: AutomationDefinitionRegistryService.Interface,
+        private stepRunReach: StepRunReachService.Interface
+    ) {}
+
+    public async describeAvailability(): Promise<StepType.Availability> {
+        if (this.definitions.list().length === 0) {
+            return { available: false, unavailableReason: "No automation is defined." };
+        }
+        return { available: true, unavailableReason: null };
+    }
+
+    public validate({ step, workflow }: StepType.ValidateParams) {
+        const shell = automationStepConfigSchema.safeParse(step.config);
+        if (!shell.success) {
+            return fail(
+                `Step "${step.title}" needs an automation.`,
+                step.id,
+                "config.automationId"
+            );
+        }
+        const { automationId, settings } = shell.data;
+
+        const definition = this.definitions.get(automationId);
+        if (!definition) {
+            return fail(
+                `Step "${step.title}" uses the automation "${automationId}", which is not defined.`,
+                step.id,
+                "config.automationId"
+            );
+        }
+        if (!AutomationScope.from(definition.models).covers(workflow.models)) {
+            return fail(
+                `Automation "${automationId}" is not available for this workflow's models.`,
+                step.id,
+                "config.automationId"
+            );
+        }
+
+        const parsed = AutomationSettings.issueIn(definition.settingsSchema, settings);
+        if (parsed.isFail()) {
+            const { path, message } = parsed.error;
+            const detail = path ? `${path}: ${message}` : message;
+            const field = path ? `config.settings.${path}` : "config.settings";
+            return fail(`Step "${step.title}" settings are not valid: ${detail}.`, step.id, field);
+        }
+
+        return Result.ok({ ...step, config: { automationId, settings } });
+    }
+
+    public async reach({ review, step, actor, now }: StepType.ReachParams) {
+        const data = review.toData();
+
+        let failure: string | null = null;
+        const config = automationStepConfigSchema.safeParse(step.config);
+        if (!config.success) {
+            failure = "The automation step configuration is not valid.";
+        } else {
+            const automationId = config.data.automationId;
+            const definition = this.definitions.get(automationId);
+            if (!definition) {
+                failure = `The automation "${automationId}" is not available.`;
+            } else if (!AutomationScope.from(definition.models).covers(data.workflow.models)) {
+                failure = `The automation "${automationId}" is not available for this workflow's models.`;
+            } else {
+                const settings = AutomationSettings.parse(
+                    definition.settingsSchema,
+                    config.data.settings
+                );
+                if (settings.isFail()) {
+                    failure = `The automation settings are not valid: ${settings.error}.`;
+                }
+            }
+        }
+
+        return this.stepRunReach.reach({
+            review,
+            step,
+            actor,
+            owner: ReviewActor.automationFor(data.createdBy),
+            now,
+            failure,
+            startFailure: "The automation could not be started."
+        });
+    }
+}
+
+export const AutomationStepType = StepType.createImplementation({
+    implementation: AutomationStepTypeImpl,
+    dependencies: [AutomationDefinitionRegistryService, StepRunReachService]
+});

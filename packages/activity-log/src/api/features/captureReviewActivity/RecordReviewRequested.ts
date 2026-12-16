@@ -1,4 +1,4 @@
-import { ReviewRequestedEventHandler } from "@webiny/api-workflows/features/review/RequestReview/index.js";
+import { ReviewRequestedEventHandler } from "@webiny/workflows/api/features/review/RequestReview/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /** The review was requested: the revision is submitted for review. */

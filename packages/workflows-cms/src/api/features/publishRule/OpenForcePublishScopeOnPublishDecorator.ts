@@ -1,0 +1,25 @@
+import { type IPublishEntryUseCaseOptions } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/abstractions.js";
+import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/abstractions.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
+
+class OpenForcePublishScopeOnPublishDecoratorImpl implements PublishEntryUseCase.Interface {
+    public constructor(
+        private forcePublishMarkers: ForcePublishMarkers.Interface,
+        private decoratee: PublishEntryUseCase.Interface
+    ) {}
+
+    public async execute<T extends CmsEntryValues = CmsEntryValues>(
+        model: CmsModel,
+        id: string,
+        options?: IPublishEntryUseCaseOptions<T>
+    ): PublishEntryUseCase.Return<T> {
+        return this.forcePublishMarkers.run(() => this.decoratee.execute<T>(model, id, options));
+    }
+}
+
+export const OpenForcePublishScopeOnPublishDecorator = PublishEntryUseCase.createDecorator({
+    decorator: OpenForcePublishScopeOnPublishDecoratorImpl,
+    dependencies: [ForcePublishMarkers]
+});

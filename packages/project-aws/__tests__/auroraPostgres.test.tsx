@@ -1,7 +1,7 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
-import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
+import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
 import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsConfig.js";
 
 const asArray = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []);
@@ -67,21 +67,21 @@ describe("<Infra.AuroraPostgres /> in an AWS project", () => {
         );
         const none = await renderAwsConfig(null);
 
-        expect(getPostgresConfigFromExtension(toProjectConfig(defaults))).toEqual({
+        expect(PostgresDatabaseConfig.fromExtension(toProjectConfig(defaults))).toEqual({
             minCapacity: 0.5,
             maxCapacity: 16,
             readers: 0,
             poolSize: 16,
             rdsProxy: false
         });
-        expect(getPostgresConfigFromExtension(toProjectConfig(custom))).toEqual({
+        expect(PostgresDatabaseConfig.fromExtension(toProjectConfig(custom))).toEqual({
             minCapacity: 2,
             maxCapacity: 32,
             readers: 1,
             poolSize: 16,
             rdsProxy: true
         });
-        expect(getPostgresConfigFromExtension(toProjectConfig(none))).toBeUndefined();
+        expect(PostgresDatabaseConfig.fromExtension(toProjectConfig(none))).toBeUndefined();
     });
 
     it("turns bitmap hints off by default through a build param, only with the proxy", async () => {

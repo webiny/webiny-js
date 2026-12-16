@@ -1,4 +1,4 @@
-import { WorkflowAiToolRegistryService } from "@webiny/api-workflows/features/aiTools/WorkflowAiToolRegistryService/index.js";
+import { WorkflowAiToolRegistryService } from "@webiny/workflows/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
 
 /** Tool names the registry no longer knows. Clear it in `beforeEach`. */
 export const hiddenAiTools = new Set<string>();

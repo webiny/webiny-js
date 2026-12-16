@@ -1,0 +1,140 @@
+import { Result } from "@webiny/feature/api";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import { isSingletonModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
+import { BindableModel } from "~/api/domain/BindableModel.js";
+import { ListCmsEntryWorkflowsUseCase } from "../ListCmsEntryWorkflows/index.js";
+import type { CmsEntryWorkflowModelWorkflow } from "./abstractions.js";
+import { ListCmsEntryWorkflowModelsUseCase as UseCase } from "./abstractions.js";
+import { ModelListCursor } from "./ModelListCursor.js";
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
+
+const MODEL_NOT_AUTHORIZED = "Cms/Model/NotAuthorized";
+
+const compareModels = (a: CmsModel, b: CmsModel): number => {
+    return a.name.localeCompare(b.name) || a.modelId.localeCompare(b.modelId);
+};
+
+class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
+    public constructor(
+        private viewer: CurrentReviewViewer.Interface,
+        private permissions: WorkflowsPermissions.Interface,
+        private listModels: ListModelsUseCase.Interface,
+        private listWorkflows: ListCmsEntryWorkflowsUseCase.Interface
+    ) {}
+
+    public async execute(input: UseCase.Input): UseCase.Return {
+        const actor = this.viewer.getActor();
+        if (actor.isFail()) {
+            return Result.fail(actor.error);
+        }
+        let canEdit: boolean;
+        try {
+            canEdit = await this.permissions.canEdit();
+        } catch (error) {
+            return Result.fail(new WorkflowPersistenceError(error));
+        }
+        if (!canEdit) {
+            return Result.fail(new WorkflowsNotAuthorizedError({ action: "manage workflows" }));
+        }
+
+        const cursor = input.after ? ModelListCursor.decode(input.after) : ModelListCursor.at(0);
+        if (!cursor) {
+            return Result.fail(new WorkflowValidationError("The model list cursor is not valid."));
+        }
+
+        let models: Awaited<ListModelsUseCase.Return>;
+        try {
+            models = await this.listModels.execute({ includePrivate: false, includePlugins: true });
+        } catch (error) {
+            return Result.fail(new WorkflowPersistenceError(error));
+        }
+        if (models.isFail() && models.error.code !== MODEL_NOT_AUTHORIZED) {
+            return Result.fail(new WorkflowPersistenceError(models.error));
+        }
+
+        const workflows = await this.listWorkflows.execute();
+        if (workflows.isFail()) {
+            return Result.fail(workflows.error);
+        }
+        const bound = new Map<string, CmsEntryWorkflowModelWorkflow>();
+        for (const workflow of workflows.value) {
+            for (const namespace of workflow.models) {
+                bound.set(namespace, {
+                    id: workflow.id,
+                    name: workflow.name,
+                    stepCount: workflow.steps.length
+                });
+            }
+        }
+
+        const search = (input.search ?? "").trim().toLowerCase();
+        const hasWorkflow = typeof input.hasWorkflow === "boolean" ? input.hasWorkflow : null;
+        const matching = (models.isOk() ? models.value : [])
+            .filter(model => BindableModel.from(model).isBindable())
+            .filter(model => !isSingletonModel(model))
+            .filter(model => {
+                if (!search) {
+                    return true;
+                }
+                return (
+                    model.name.toLowerCase().includes(search) ||
+                    model.modelId.toLowerCase().includes(search)
+                );
+            })
+            .filter(model => {
+                if (hasWorkflow === null) {
+                    return true;
+                }
+                return (
+                    bound.has(CmsNamespace.fromModelId(model.modelId).toString()) === hasWorkflow
+                );
+            })
+            .sort(compareModels);
+        let requested = DEFAULT_LIMIT;
+        if (typeof input.limit === "number" && Number.isFinite(input.limit)) {
+            requested = Math.floor(input.limit);
+        }
+        const limit = Math.min(Math.max(requested, 1), MAX_LIMIT);
+        const page = matching.slice(cursor.offset, cursor.offset + limit);
+        const nextOffset = cursor.offset + page.length;
+        const hasMoreItems = nextOffset < matching.length;
+        if (page.length === 0) {
+            return Result.ok({ items: [], meta: { cursor: null, hasMoreItems: false } });
+        }
+
+        return Result.ok({
+            items: page.map(model => {
+                const namespace = CmsNamespace.fromModelId(model.modelId).toString();
+                return {
+                    model: namespace,
+                    modelId: model.modelId,
+                    name: model.name,
+                    workflow: bound.get(namespace) ?? null
+                };
+            }),
+            meta: {
+                cursor: hasMoreItems ? ModelListCursor.at(nextOffset).encode() : null,
+                hasMoreItems
+            }
+        });
+    }
+}
+
+export const ListCmsEntryWorkflowModelsUseCase = UseCase.createImplementation({
+    implementation: ListCmsEntryWorkflowModelsUseCaseImpl,
+    dependencies: [
+        CurrentReviewViewer,
+        WorkflowsPermissions,
+        ListModelsUseCase,
+        ListCmsEntryWorkflowsUseCase
+    ]
+});

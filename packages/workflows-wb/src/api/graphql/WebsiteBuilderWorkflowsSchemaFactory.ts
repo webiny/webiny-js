@@ -1,0 +1,436 @@
+import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
+import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { ListErrorResponse } from "@webiny/api-graphql";
+import { ListResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
+import { parseIdentifier } from "@webiny/utils";
+import type { ReviewPick } from "@webiny/workflows/api/domain/review/types.js";
+import { ReviewValidationError } from "@webiny/workflows/api/domain/review/errors.js";
+import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
+import { RevisionId } from "@webiny/workflows/shared/review/RevisionId.js";
+import { ListWebsiteBuilderPageWorkflowsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageWorkflows/index.js";
+import { GetWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageWorkflow/index.js";
+import { StoreWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/StoreWebsiteBuilderPageWorkflow/index.js";
+import { DeleteWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/DeleteWebsiteBuilderPageWorkflow/index.js";
+import { GetWebsiteBuilderPageTargetReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageTargetReview/index.js";
+import { ListWebsiteBuilderPageReviewsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
+import { RequestWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
+import { CancelWebsiteBuilderPageReviewsForDeleteUseCase } from "~/api/features/wrappers/CancelWebsiteBuilderPageReviewsForDelete/index.js";
+import { ListWebsiteBuilderPageStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageStepCandidates/index.js";
+import { InspectWebsiteBuilderPageRoutingUseCase } from "~/api/features/wrappers/InspectWebsiteBuilderPageRouting/index.js";
+import { WebsiteBuilderPageFolderExistsUseCase } from "~/api/features/wrappers/WebsiteBuilderPageFolderExists/index.js";
+import type { ReviewActiveOnTrashAction } from "@webiny/workflows/shared/review/ReviewActiveOnTrashAction.js";
+
+interface StoreWebsiteBuilderPageWorkflowArgs {
+    data: WorkflowValues;
+    savedOn?: string | null;
+}
+
+interface GetWebsiteBuilderPageTargetReviewArgs {
+    revisionId: string;
+}
+
+interface RequestWebsiteBuilderPageReviewArgs {
+    revisionId: string;
+    picks?: ReviewPick[] | null;
+}
+
+interface CancelWebsiteBuilderPageReviewsForDeleteArgs {
+    pageId: string;
+    revisionId?: string | null;
+    action: ReviewActiveOnTrashAction;
+}
+
+interface ListWebsiteBuilderPageStepCandidatesArgs {
+    workflowId: string;
+    stepId: string;
+    revisionId: string;
+}
+
+const WB_WORKFLOWS_TYPE_DEFS = `
+    type WbPageWorkflowResponse {
+        data: WorkflowsWorkflow
+        error: WorkflowsError
+    }
+
+    type WbPageWorkflowListResponse {
+        data: [WorkflowsWorkflow!]
+        meta: WorkflowsListMeta
+        error: WorkflowsError
+    }
+
+    type WbPageReviewResponse {
+        data: WorkflowsReview
+        error: WorkflowsError
+    }
+
+    type WbPageReviewArrayResponse {
+        data: [WorkflowsReview!]
+        error: WorkflowsError
+    }
+
+    type WbPageReviewWithFlagsResponse {
+        data: WorkflowsReviewWithFlags
+        error: WorkflowsError
+    }
+
+    type WbPageReviewListResponse {
+        data: [WorkflowsReviewWithFlags!]
+        meta: WorkflowsListMeta
+        error: WorkflowsError
+    }
+
+    type WbPageStepCandidateListResponse {
+        data: [WorkflowsStepCandidate!]
+        error: WorkflowsError
+    }
+
+    type WbPageRoutingInspectionResponse {
+        data: WorkflowsRoutingInspection
+        error: WorkflowsError
+    }
+
+    input WbPageReviewListWhere {
+        titleContains: String
+        "Default all; applies to every scope."
+        state: WorkflowsReviewListState
+    }
+
+    extend type WbQuery {
+        listWebsiteBuilderPageWorkflows: WbPageWorkflowListResponse!
+        getWebsiteBuilderPageWorkflow(id: ID!): WbPageWorkflowResponse!
+        "The active review of a page revision; data is null when it has none."
+        getWebsiteBuilderPageTargetReview(revisionId: ID!): WbPageReviewWithFlagsResponse!
+        listWebsiteBuilderPageReviews(
+            "all: every review with reassign, else the reviews that involve the viewer."
+            scope: WorkflowsReviewListScope!
+            where: WbPageReviewListWhere
+            sort: WorkflowsReviewListSort
+            limit: Int
+            after: String
+        ): WbPageReviewListResponse!
+        "Who could take a step of a review of this page revision (request dialog)."
+        listWebsiteBuilderPageStepCandidates(
+            workflowId: ID!
+            stepId: ID!
+            revisionId: ID!
+        ): WbPageStepCandidateListResponse!
+        "folderId: a page folder; omitted or null is the root."
+        inspectWebsiteBuilderPageRouting(
+            stepConfig: JSON!
+            requesterId: ID!
+            folderId: ID
+        ): WbPageRoutingInspectionResponse!
+        "Whether a page folder still exists; the answer only."
+        websiteBuilderPageFolderExists(id: ID!): WorkflowsBooleanResponse!
+    }
+
+    extend type WbMutation {
+        "savedOn: the value the editor loaded; omit when creating."
+        storeWebsiteBuilderPageWorkflow(
+            data: WorkflowsWorkflowInput!
+            savedOn: String
+        ): WbPageWorkflowResponse!
+        deleteWebsiteBuilderPageWorkflow(id: ID!): WbPageWorkflowResponse!
+        requestWebsiteBuilderPageReview(
+            revisionId: ID!
+            picks: [WorkflowsReviewPickInput!]
+        ): WbPageReviewResponse!
+        "Cancels every in-progress review of the page, or of one revision when \`revisionId\` is given, before a trash or delete."
+        cancelWebsiteBuilderPageReviewsForDelete(
+            pageId: ID!
+            revisionId: ID
+            action: WorkflowsReviewsForDeleteAction!
+        ): WbPageReviewArrayResponse!
+    }
+`;
+
+class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
+    public getSchemaKey = staticSchemaKey("workflows-wb/WebsiteBuilderWorkflowsSchemaFactory");
+
+    public async execute(builder: GraphQLSchemaFactory.SchemaBuilder): GraphQLSchemaFactory.Return {
+        builder.addTypeDefs(WB_WORKFLOWS_TYPE_DEFS);
+
+        builder.addResolver({
+            path: "WbQuery.listWebsiteBuilderPageWorkflows",
+            dependencies: [ListWebsiteBuilderPageWorkflowsUseCase, Logger],
+            resolver: (
+                listWorkflows: ListWebsiteBuilderPageWorkflowsUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async () => {
+                    const result = await listWorkflows.execute();
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ListErrorResponse(result.error);
+                    }
+                    return new ListResponse(result.value, { cursor: null, hasMoreItems: false });
+                };
+            }
+        });
+
+        builder.addResolver<GetWebsiteBuilderPageWorkflowUseCase.Input>({
+            path: "WbQuery.getWebsiteBuilderPageWorkflow",
+            dependencies: [GetWebsiteBuilderPageWorkflowUseCase, Logger],
+            resolver: (
+                getWorkflow: GetWebsiteBuilderPageWorkflowUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    const result = await getWorkflow.execute({ id: args.id });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<StoreWebsiteBuilderPageWorkflowArgs>({
+            path: "WbMutation.storeWebsiteBuilderPageWorkflow",
+            dependencies: [StoreWebsiteBuilderPageWorkflowUseCase, Logger],
+            resolver: (
+                storeWorkflow: StoreWebsiteBuilderPageWorkflowUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    const result = await storeWorkflow.execute({
+                        workflow: args.data,
+                        savedOn: args.savedOn
+                    });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<DeleteWebsiteBuilderPageWorkflowUseCase.Input>({
+            path: "WbMutation.deleteWebsiteBuilderPageWorkflow",
+            dependencies: [DeleteWebsiteBuilderPageWorkflowUseCase, Logger],
+            resolver: (
+                deleteWorkflow: DeleteWebsiteBuilderPageWorkflowUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    const result = await deleteWorkflow.execute({ id: args.id });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<GetWebsiteBuilderPageTargetReviewArgs>({
+            path: "WbQuery.getWebsiteBuilderPageTargetReview",
+            dependencies: [GetWebsiteBuilderPageTargetReviewUseCase, Logger],
+            resolver: (
+                getTargetReview: GetWebsiteBuilderPageTargetReviewUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    if (!RevisionId.isValid(args.revisionId)) {
+                        return new ErrorResponse(
+                            new ReviewValidationError("The revision id is not valid.")
+                        );
+                    }
+                    const result = await getTargetReview.execute({
+                        targetRevisionId: args.revisionId
+                    });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<ListWebsiteBuilderPageReviewsUseCase.Input>({
+            path: "WbQuery.listWebsiteBuilderPageReviews",
+            dependencies: [ListWebsiteBuilderPageReviewsUseCase, Logger],
+            resolver: (
+                listReviews: ListWebsiteBuilderPageReviewsUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    const result = await listReviews.execute({
+                        scope: args.scope,
+                        where: args.where,
+                        sort: args.sort,
+                        limit: args.limit,
+                        after: args.after
+                    });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ListErrorResponse(result.error);
+                    }
+                    return new ListResponse(result.value.items, result.value.meta);
+                };
+            }
+        });
+
+        builder.addResolver<RequestWebsiteBuilderPageReviewArgs>({
+            path: "WbMutation.requestWebsiteBuilderPageReview",
+            dependencies: [RequestWebsiteBuilderPageReviewUseCase, Logger],
+            resolver: (
+                requestReview: RequestWebsiteBuilderPageReviewUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    if (!RevisionId.isValid(args.revisionId)) {
+                        return new ErrorResponse(
+                            new ReviewValidationError("The revision id is not valid.")
+                        );
+                    }
+                    const result = await requestReview.execute({
+                        targetId: parseIdentifier(args.revisionId).id,
+                        targetRevisionId: args.revisionId,
+                        picks: args.picks ?? undefined
+                    });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<CancelWebsiteBuilderPageReviewsForDeleteArgs>({
+            path: "WbMutation.cancelWebsiteBuilderPageReviewsForDelete",
+            dependencies: [CancelWebsiteBuilderPageReviewsForDeleteUseCase, Logger],
+            resolver: (
+                cancelForDelete: CancelWebsiteBuilderPageReviewsForDeleteUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    if (
+                        args.revisionId !== null &&
+                        args.revisionId !== undefined &&
+                        !RevisionId.isValid(args.revisionId)
+                    ) {
+                        return new ErrorResponse(
+                            new ReviewValidationError("The revision id is not valid.")
+                        );
+                    }
+                    const result = await cancelForDelete.execute({
+                        targetId: args.pageId,
+                        targetRevisionId: args.revisionId,
+                        action: args.action
+                    });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<ListWebsiteBuilderPageStepCandidatesArgs>({
+            path: "WbQuery.listWebsiteBuilderPageStepCandidates",
+            dependencies: [ListWebsiteBuilderPageStepCandidatesUseCase, Logger],
+            resolver: (
+                listCandidates: ListWebsiteBuilderPageStepCandidatesUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    if (!RevisionId.isValid(args.revisionId)) {
+                        return new ErrorResponse(
+                            new ReviewValidationError("The revision id is not valid.")
+                        );
+                    }
+                    const result = await listCandidates.execute({
+                        workflowId: args.workflowId,
+                        stepId: args.stepId,
+                        targetId: parseIdentifier(args.revisionId).id,
+                        targetRevisionId: args.revisionId
+                    });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<InspectWebsiteBuilderPageRoutingUseCase.Input>({
+            path: "WbQuery.inspectWebsiteBuilderPageRouting",
+            dependencies: [InspectWebsiteBuilderPageRoutingUseCase, Logger],
+            resolver: (
+                inspectRouting: InspectWebsiteBuilderPageRoutingUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    const result = await inspectRouting.execute({
+                        stepConfig: args.stepConfig,
+                        requesterId: args.requesterId,
+                        folderId: args.folderId
+                    });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<WebsiteBuilderPageFolderExistsUseCase.Input>({
+            path: "WbQuery.websiteBuilderPageFolderExists",
+            dependencies: [WebsiteBuilderPageFolderExistsUseCase, Logger],
+            resolver: (
+                folderExists: WebsiteBuilderPageFolderExistsUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    const result = await folderExists.execute({ id: args.id });
+                    if (result.isFail()) {
+                        if (PersistenceError.hasSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        return builder;
+    }
+}
+
+export const WebsiteBuilderWorkflowsSchemaFactory = GraphQLSchemaFactory.createImplementation({
+    implementation: WebsiteBuilderWorkflowsSchemaFactoryImpl,
+    dependencies: []
+});

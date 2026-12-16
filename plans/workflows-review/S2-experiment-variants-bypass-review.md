@@ -78,18 +78,18 @@ gets only a comment fix.
 
 ## 3. Steps
 
-1. **New file `packages/api-website-builder-workflows/src/domain/VariantForcePublishRequiredError.ts`.**
+1. **New file `packages/workflows-wb/src/api/domain/VariantForcePublishRequiredError.ts`.**
    - `export class VariantForcePublishRequiredError extends BaseError`, with
      `code = "Workflows/Variant/NotAuthorized" as const`.
    - Message: "A pages workflow is active: only someone who may force publish pages can mark a variant
      ready or change a ready variant."
    - Import `BaseError` from `@webiny/feature/api`.
    - Imports for step 2:
-     - `GetBoundWorkflowUseCase`: `@webiny/api-workflows/features/workflow/GetBoundWorkflow/index.js`.
-     - `WorkflowsPermissions`: `@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js`.
-     - `WorkflowPersistenceError`: `@webiny/api-workflows/domain/workflow/errors.js`.
+     - `GetBoundWorkflowUseCase`: `@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js`.
+     - `WorkflowsPermissions`: `@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js`.
+     - `WorkflowPersistenceError`: `@webiny/workflows/api/domain/workflow/errors.js`.
      - `WB_PAGE_NAMESPACE`: `~/constants.js`.
-2. **New file `packages/api-website-builder-workflows/src/features/hooks/RequireForcePublishOnVariantReadyDecorator.ts`.**
+2. **New file `packages/workflows-wb/src/api/features/hooks/RequireForcePublishOnVariantReadyDecorator.ts`.**
    - Class `RequireForcePublishOnVariantReadyDecoratorImpl implements UpdateVariantUseCase.Interface`
      (`@webiny/api-website-builder/features/variants/UpdateVariant/index.js`).
    - Constructor: `GetBoundWorkflowUseCase`, `WorkflowsPermissions`, `GetVariantByIdUseCase`
@@ -120,7 +120,7 @@ gets only a comment fix.
 ## 4. Tests
 
 Add one `describe("variants on a reviewed site")` to
-`packages/api-website-builder-workflows/__tests__/hooks/forcePublishPage.test.ts`. It already
+`packages/workflows-wb/__tests__/api/hooks/forcePublishPage.test.ts`. It already
 imports both identities and `storeWbWorkflow`. Copy the experiment and variant setup from
 `target/WbPageAdapter.test.ts:292-310`. Three cases:
 
@@ -152,10 +152,10 @@ No new helpers or fixtures.
 ```bash
 yarn build -p @webiny/api-website-builder-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/api-website-builder --safe-replace 2>&1 | tail -30
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/hooks/forcePublishPage.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/target/WbPageAdapter.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/registration.test.ts 2>&1 | tail -50
-grep -n "RequireForcePublishOnVariantReadyDecorator" packages/api-website-builder-workflows/src/features/hooks/feature.ts
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/hooks/forcePublishPage.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/target/WbPageAdapter.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/registration.test.ts 2>&1 | tail -50
+grep -n "RequireForcePublishOnVariantReadyDecorator" packages/workflows-wb/src/api/features/hooks/feature.ts
 ```
 
 Check that each run reports tests as passed, not skipped.
@@ -169,3 +169,10 @@ Check that each run reports tests as passed, not skipped.
 5. §5: note the gate is weaker than the publish rule: `canForcePublish` checks permissions only, while the rule also requires authorization enabled, an admin/API-key identity and no step run.
 6. Options: (b) "variant traffic gets NotFound (SDK fallback unverified)" instead of "silently breaks". Neither (a) nor (b) covers variants already `ready` at bind time; a publish-time gate in the cascade would, at (b)'s cost for non-force publishers; (a) remains preferred.
 7. Cite the augmentation as "the `IScheduleActionErrors` augmentation next to `ApprovedReviewPublishRule`" (O5 moves it), not by line number.
+
+## Owner decision (2026-12-14)
+
+Build (a), narrowed as recommended: marking a variant `ready` (or editing a `ready` one) on a site with a bound pages
+workflow needs force publish on `wb.page`. Option (b) is rejected: workflows must never be skipped automatically.
+Follow-up to record: variants should eventually go through the review flow themselves (option (c), a `wb.variant`
+review target); (a) is the stopgap until then.

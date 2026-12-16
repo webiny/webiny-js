@@ -1,0 +1,1 @@
+export const REJECT_COMMENT_MIN_LENGTH = 10;

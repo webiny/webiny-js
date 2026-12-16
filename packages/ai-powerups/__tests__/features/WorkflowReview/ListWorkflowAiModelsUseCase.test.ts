@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import type { AiModel } from "@webiny/api-core/features/ai/index.js";
-import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 import { ConfiguredAiModelsFeature } from "~/api/features/ConfiguredAiModels/feature.js";
 import { ConfiguredAiModelsService } from "~/api/features/ConfiguredAiModels/index.js";
 import { ListWorkflowAiModelsFeature } from "~/api/features/WorkflowReview/ListWorkflowAiModels/feature.js";
@@ -155,7 +155,7 @@ describe("ListWorkflowAiModelsUseCase (R169, R176)", () => {
 
         const result = await listAiModels.execute();
 
-        expect(result.error?.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error?.code).toBe("Workflows/Workflow/PersistenceError");
         // Persistence errors send a fixed text; the use case's text is the raw cause (R146).
         expect(result.error?.message).toBe("The workflow could not be read or saved.");
         expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
@@ -172,7 +172,7 @@ describe("ListWorkflowAiModelsUseCase (R169, R176)", () => {
 
         const result = await listAiModels.execute();
 
-        expect(result.error?.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error?.code).toBe("Workflows/Workflow/PersistenceError");
         expect(result.error?.message).toBe("The workflow could not be read or saved.");
         expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Failed to load AI Power-Ups settings."
@@ -189,7 +189,7 @@ describe("ListWorkflowAiModelsUseCase (R169, R176)", () => {
 
         const result = await listAiModels.execute();
 
-        expect(result.error?.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error?.code).toBe("Workflows/Workflow/PersistenceError");
         expect(result.error?.message).toBe("The workflow could not be read or saved.");
         expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Failed to list the configured AI models."
@@ -210,7 +210,7 @@ describe("ListWorkflowAiModelsUseCase (R169, R176)", () => {
 
         const result = await listAiModels.execute();
 
-        expect(result.error?.code).toBe("Workflows/Workflow/Persistence");
+        expect(result.error?.code).toBe("Workflows/Workflow/PersistenceError");
         expect(result.error?.message).toBe("The workflow could not be read or saved.");
         expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Could not list the AI models."

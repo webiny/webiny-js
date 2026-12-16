@@ -1,4 +1,4 @@
-import { ReviewStepRestartedEventHandler } from "@webiny/api-workflows/features/review/RestartReviewStep/index.js";
+import { ReviewStepRestartedEventHandler } from "@webiny/workflows/api/features/review/RestartReviewStep/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /** A failed step was restarted. */

@@ -108,7 +108,6 @@ Run `yarn test` for each package below, sequentially. Count active tests first a
 - `api-headless-cms-import-export`
 - `api-headless-cms-scheduler`
 - `api-headless-cms-tasks`
-- `api-headless-cms-workflows`
 - `api-mailer`
 - `api-record-locking`
 - `api-scheduler`
@@ -116,7 +115,6 @@ Run `yarn test` for each package below, sequentially. Count active tests first a
 - `api-website-builder`
 - `api-website-builder-scheduler`
 - `api-websockets`
-- `api-workflows`
 - `app-admin`
 - `cognito`
 - `db-dynamodb`
@@ -132,6 +130,9 @@ Run `yarn test` for each package below, sequentially. Count active tests first a
 - `react-rich-text-lexical-renderer`
 - `tasks`
 - `utils`
+- `workflows`
+- `workflows-cms`
+- `workflows-wb`
 
 ```bash
 # 1. Count active tests
@@ -163,9 +164,11 @@ Run `yarn test:os` for each package below, sequentially. Count active tests firs
 - `api-headless-cms-import-export`
 - `api-mailer`
 - `api-scheduler`
-- `api-workflows`
 - `mailer-smtp`
 - `tasks`
+- `workflows`
+- `workflows-cms`
+- `workflows-wb`
 
 **Packages that need ONLY `yarn test:os` (not in step 11):**
 

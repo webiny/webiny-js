@@ -5,18 +5,18 @@ import { join } from "node:path";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ReviewApprovedEventHandler } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
-import { ReviewStepApprovedEventHandler } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
-import { ReviewCancelledEventHandler } from "@webiny/api-workflows/features/review/CancelReview/index.js";
-import { ReviewOverriddenEventHandler } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
-import { ReviewStepReassignedEventHandler } from "@webiny/api-workflows/features/review/ReassignReviewStep/index.js";
-import { ReviewStepRejectedEventHandler } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
-import { ReviewRequestedEventHandler } from "@webiny/api-workflows/features/review/RequestReview/index.js";
-import { ReviewStepRestartedEventHandler } from "@webiny/api-workflows/features/review/RestartReviewStep/index.js";
-import { ReviewStepReachedEventHandler } from "@webiny/api-workflows/features/review/ReviewStepReacher/events.js";
-import { ReviewStepFailedEventHandler } from "@webiny/api-workflows/features/review/shared/events.js";
-import { ReviewStepStartedEventHandler } from "@webiny/api-workflows/features/review/StartReviewStep/index.js";
-import { ReviewStepTakenOverEventHandler } from "@webiny/api-workflows/features/review/TakeOverReviewStep/index.js";
+import { ReviewApprovedEventHandler } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
+import { ReviewStepApprovedEventHandler } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
+import { ReviewCancelledEventHandler } from "@webiny/workflows/api/features/review/CancelReview/index.js";
+import { ReviewOverriddenEventHandler } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
+import { ReviewStepReassignedEventHandler } from "@webiny/workflows/api/features/review/ReassignReviewStep/index.js";
+import { ReviewStepRejectedEventHandler } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
+import { ReviewRequestedEventHandler } from "@webiny/workflows/api/features/review/RequestReview/index.js";
+import { ReviewStepRestartedEventHandler } from "@webiny/workflows/api/features/review/RestartReviewStep/index.js";
+import { ReviewStepReachedEventHandler } from "@webiny/workflows/api/features/review/ReviewStepReacher/events.js";
+import { ReviewStepFailedEventHandler } from "@webiny/workflows/api/features/review/shared/events.js";
+import { ReviewStepStartedEventHandler } from "@webiny/workflows/api/features/review/StartReviewStep/index.js";
+import { ReviewStepTakenOverEventHandler } from "@webiny/workflows/api/features/review/TakeOverReviewStep/index.js";
 import { minimalContainer } from "../captureEntryActivity/minimalContainer.js";
 
 /*
@@ -62,7 +62,7 @@ const OPT_OUT_RULES: OptOutRule[] = [
     }
 ];
 
-const WORKFLOWS_SRC = join(import.meta.dirname, "../../../../../api-workflows/src");
+const WORKFLOWS_SRC = join(import.meta.dirname, "../../../../../workflows/src/api");
 
 const EVENT_TYPE = /eventType\s*=\s*"(Workflows\/[^"]+)"/g;
 

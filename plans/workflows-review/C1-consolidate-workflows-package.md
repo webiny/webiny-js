@@ -539,3 +539,7 @@ Deploy and smoke test: `yarn link-workspaces`, deploy the dev project (`yarn web
 9. **setupDom guard**: only the engine needs it (`app-workflows/__tests__/setup/setupDom.ts:13` touches `Element.prototype`); CMS/WB copies only set `globalThis.ResizeObserver` (harmless in node). Steps 3/4: no guard. In step 5's skills update note that admin tests of the three packages now need `yarn test:ddb` (plain `yarn test` throws "Missing required --storage parameter!", `build-tools/testing/presets.js:63-64`).
 10. **Shared scripts**: run them in `bash` (the default shell here is zsh): paste into a bash session or a script file.
 11. **D2 cost**: ≈16 WB test files depend on the CMS adapter through `createCmsReview` (correction 1); fakes add 2 helper files. D1–D6 recommendations otherwise fine; §5 order (C1 first) is consistent with the README.
+
+## Owner decision (2026-12-15)
+
+D6 dropped: no npm deprecation and no upgrade note for the six old package names; nobody uses them outside Webiny.

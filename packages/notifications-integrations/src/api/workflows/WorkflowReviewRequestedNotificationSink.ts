@@ -1,11 +1,11 @@
+import { ErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/ErrorLogFields.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ConcurrencySlots } from "@webiny/utils";
-import { ReviewNotificationSink } from "@webiny/api-workflows/features/notifications/ReviewNotificationSink/index.js";
-import { WorkflowModelParserService } from "@webiny/api-workflows/features/model/WorkflowModelParserService/index.js";
-import { getErrorLogFields } from "@webiny/api-workflows/features/notifications/shared/getErrorLogFields.js";
+import { ReviewNotificationSink } from "@webiny/workflows/api/features/notifications/ReviewNotificationSink/index.js";
+import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
-import { getReviewNotificationLink } from "./getReviewNotificationLink.js";
+import { ReviewNotificationLink } from "./ReviewNotificationLink.js";
 import { toNotificationActor } from "./toNotificationActor.js";
 
 /** At most this many inbox writes run at once. */
@@ -44,7 +44,7 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
         const step = review.steps.find(item => item.id === stepId);
         const actor = toNotificationActor(requester, step?.title ?? "");
         const parsedModel = this.modelParser.parse(review.model);
-        const link = getReviewNotificationLink(parsedModel, review.targetId);
+        const link = ReviewNotificationLink.from(parsedModel, review);
 
         // The notifier removes duplicates within a delivery; handlers put a person in one only.
         const notifications: RequestedNotification[] = deliveries.flatMap(delivery => {
@@ -67,7 +67,7 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
                     link
                 });
                 if (created.isFail()) {
-                    const logFields = getErrorLogFields(created.error);
+                    const logFields = ErrorLogFields.from(created.error);
                     this.logger.error(
                         {
                             ...logFields,
@@ -80,7 +80,7 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
                 }
             } catch (error) {
                 // Code and name only: a storage error message can embed anything.
-                const logFields = getErrorLogFields(error);
+                const logFields = ErrorLogFields.from(error);
                 this.logger.error(
                     {
                         ...logFields,

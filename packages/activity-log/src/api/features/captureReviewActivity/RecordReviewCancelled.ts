@@ -1,4 +1,4 @@
-import { ReviewCancelledEventHandler } from "@webiny/api-workflows/features/review/CancelReview/index.js";
+import { ReviewCancelledEventHandler } from "@webiny/workflows/api/features/review/CancelReview/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /**

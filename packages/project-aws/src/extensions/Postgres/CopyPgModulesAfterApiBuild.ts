@@ -25,7 +25,13 @@ export class CopyPgModulesAfterApiBuildImpl implements ApiAfterBuild.Interface {
         private ui: UiService.Interface
     ) {}
 
+    /** Whether `build-web` gets the RDS CA bundle: always, for a database on Amazon RDS. */
+    protected async shouldCopyRdsCaBundle(): Promise<boolean> {
+        return true;
+    }
+
     async execute() {
+        const copyRdsCaBundle = await this.shouldCopyRdsCaBundle();
         const graphqlFolder = this.getApp.execute("api").paths.workspaceFolder.join("graphql");
 
         for (const buildFolder of BUILD_FOLDERS) {
@@ -46,7 +52,7 @@ export class CopyPgModulesAfterApiBuildImpl implements ApiAfterBuild.Interface {
                 files
             );
 
-            if (buildFolder === WEB_BUILD_FOLDER) {
+            if (buildFolder === WEB_BUILD_FOLDER && copyRdsCaBundle) {
                 fs.copyFileSync(RDS_CA_BUNDLE_SOURCE, path.join(buildDir, RDS_CA_BUNDLE_FILE));
                 this.ui.info("Copied the RDS CA bundle into the API's %s.", buildFolder);
             }

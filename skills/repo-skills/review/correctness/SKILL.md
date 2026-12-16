@@ -10,6 +10,7 @@ description: >
 You are reviewing a diff for correctness only. Ignore style, naming, and performance.
 
 Look for:
+
 - Edge cases: empty arrays, null/undefined values, zero-length strings
 - Off-by-one errors in loops, slices, ranges
 - Error paths that swallow or mishandle exceptions

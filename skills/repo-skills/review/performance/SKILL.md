@@ -10,6 +10,7 @@ description: >
 You are reviewing a diff for performance only. Ignore correctness and style.
 
 Look for:
+
 - Database or API calls inside loops (N+1)
 - Missing memoization on expensive computations or React components
 - Unnecessary re-render triggers: new object/array literals in render, unstable references in deps

@@ -54,6 +54,7 @@
     "@webiny/validation": "0.0.0",
     "@webiny/webhooks": "0.0.0",
     "@webiny/website-builder-sdk": "0.0.0",
+    "@webiny/workflows": "0.0.0",
     "react": "19.3.1"
   },
   "devDependencies": {
@@ -170,9 +171,10 @@
     "./infra/api": "./infra/api.js",
     "./infra/core": "./infra/core.js",
     "./infra": "./infra.js",
-    "./api/tenant-manager": "./api/tenant-manager.js"
+    "./api/tenant-manager": "./api/tenant-manager.js",
+    "./api/workflows": "./api/workflows.js"
   },
-  "exportGenerationHash": "ef0414fcf2f13c032ba06cfb633b0916696b44d2d7abf62e4e35b3ee49d58987",
+  "exportGenerationHash": "b6750b3259f7dcbe8c95a3cd797823b817d7ed2f124215a7cff2dda7189b72f2",
   "webiny": {
     "publishFrom": "dist"
   }
