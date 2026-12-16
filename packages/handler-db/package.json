@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@webiny/build-tools": "0.0.0",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "typescript": "7.0.2"
   },
   "publishConfig": {

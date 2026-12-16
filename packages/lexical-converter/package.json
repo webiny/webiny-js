@@ -7,14 +7,14 @@
     "./*": "./*"
   },
   "dependencies": {
-    "@lexical/headless": "^0.53.0",
-    "@lexical/html": "^0.53.0",
+    "@lexical/headless": "^0.54.0",
+    "@lexical/html": "^0.54.0",
     "@webiny/lexical-nodes": "0.0.0",
-    "lexical": "^0.53.0"
+    "lexical": "^0.54.0"
   },
   "devDependencies": {
     "@webiny/build-tools": "0.0.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "vitest": "^5.1.2"
   },
   "publishConfig": {

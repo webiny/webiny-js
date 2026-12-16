@@ -14,9 +14,9 @@
     "./*": "./*"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.111",
-    "@ai-sdk/google": "^4.0.128",
-    "@ai-sdk/openai": "^4.0.125",
+    "@ai-sdk/anthropic": "^4.0.120",
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/openai": "^4.0.134",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@webiny/api": "0.0.0",
     "@webiny/di": "^1.1.0",
@@ -29,12 +29,12 @@
     "@webiny/plugins": "0.0.0",
     "@webiny/utils": "0.0.0",
     "@webiny/wcp": "0.0.0",
-    "ai": "^7.0.184",
+    "ai": "^7.1.5",
     "dataloader": "^2.2.3",
-    "jose": "^6.2.18",
+    "jose": "^6.3.1",
     "jsonwebtoken": "^9.0.3",
     "lodash": "^4.18.1",
-    "minimatch": "^11.0.9",
+    "minimatch": "^11.0.13",
     "pino": "^10.4.0",
     "pino-lambda": "^4.4.1",
     "zod": "4.6.7"
@@ -44,7 +44,7 @@
     "@webiny/build-tools": "0.0.0",
     "@webiny/handler-aws": "0.0.0",
     "@webiny/project-utils": "0.0.0",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "typescript": "7.0.2",
     "vitest": "^5.1.2"
   },

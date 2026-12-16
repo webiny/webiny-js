@@ -22,12 +22,12 @@
   "devDependencies": {
     "@webiny/build-tools": "0.0.0",
     "jest-dynalite": "^3.6.1",
-    "listr2": "^11.4.1",
+    "listr2": "^12.1.0",
     "load-json-file": "^7.0.1",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
     "vitest": "^5.1.2",
-    "yargs": "^18.2.0"
+    "yargs": "^18.2.1"
   },
   "peerDependencies": {
     "@webiny/api": "0.0.0",
