@@ -26,7 +26,6 @@ import { AdminAssistantFeature } from "./features/AdminAssistant/index.js";
 import { AiChatsFeature } from "./features/AiChats/index.js";
 import { CmsCompareEntryRevisionsFeature } from "./features/CmsCompareEntryRevisions/feature.js";
 import { WbTranslatePageFeature } from "./features/WbTranslatePage/feature.js";
-import { SeedTenantSettingsFeature } from "./features/SeedTenantSettings/feature.js";
 import { CmsCompareEntryRevisionsSchema } from "./graphql/CmsCompareEntryRevisionsSchema.js";
 import { WorkflowsReviewCapability } from "./features/WorkflowReview/WorkflowsReviewCapability.js";
 import { ListWorkflowAiModelsFeature } from "./features/WorkflowReview/ListWorkflowAiModels/feature.js";
@@ -63,7 +62,6 @@ export const Extension = createFeature({
         GetDecryptedSettingsFeature.register(container);
         ListModelsFeature.register(container);
         UpdateSettingsFeature.register(container);
-        SeedTenantSettingsFeature.register(container);
         /*
          * `ProvidersFeature` is still registered so the legacy `providers` section keeps round-
          * tripping through storage. `Connections` and `ModelRoles` read it once to seed
