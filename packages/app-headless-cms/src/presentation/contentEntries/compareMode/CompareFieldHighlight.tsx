@@ -106,10 +106,12 @@ const MarkedText = ({ label, text, side, onEdit }: MarkedTextProps) => {
                     }
                 }}
                 className={cn(
-                    "min-h-[38px] whitespace-pre-wrap rounded-md px-sm-extra py-xs-plus text-md",
+                    // The padding and border of an Input, so the text is as tall as the input it replaces.
+                    "whitespace-pre-wrap rounded-md border-sm text-md",
+                    "py-[calc(var(--padding-sm-plus)-(var(--border-width-sm)))] px-[calc(var(--padding-sm-extra)-(var(--border-width-sm)))]",
                     baseline
-                        ? "bg-neutral-disabled text-neutral-strong"
-                        : "cursor-text border-sm border-neutral-muted bg-neutral-base text-neutral-primary"
+                        ? "border-transparent bg-neutral-disabled text-neutral-strong"
+                        : "cursor-text border-neutral-muted bg-neutral-base text-neutral-primary"
                 )}
             >
                 {text.empty ? <span className={"text-neutral-muted"}>(empty)</span> : null}
@@ -187,7 +189,7 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
             <Anchor anchor={anchor} data-compare-change-ids={changeIdsAt(context, path)}>
                 <div
                     ref={ref}
-                    className={"relative -mx-sm rounded-md px-sm py-xs"}
+                    className={"relative -mx-sm -my-xs rounded-md px-sm py-xs"}
                     data-compare-change={change}
                 >
                     <div
