@@ -25,6 +25,12 @@ const READ_ONLY = [
     "[&_textarea]:!border-transparent [&_textarea]:!bg-neutral-disabled [&_textarea]:!text-neutral-strong [&_textarea]:resize-none"
 ].join(" ");
 
+/**
+ * With "Changed" on, an unchanged field renders nothing, but its layout row stays and keeps the
+ * gap after it. A row with no field in it, which is a row without an anchor, is left out.
+ */
+const CHANGED_ONLY = "[&_.grid-cols-12:not(:has([data-compare-anchor]))]:hidden";
+
 interface CompareFormsProps {
     diff: EntryDiff;
     baselineForm: IFormVM;
@@ -90,7 +96,11 @@ export const CompareForms = createReactiveComponent((props: CompareFormsProps) =
             <div
                 ref={setLeft}
                 inert={true}
-                className={cn("min-w-0 rounded-lg bg-neutral-base p-lg", READ_ONLY)}
+                className={cn(
+                    "min-w-0 rounded-lg bg-neutral-base p-lg",
+                    READ_ONLY,
+                    props.changedOnly && CHANGED_ONLY
+                )}
                 data-testid={"cms.compare.baseline"}
             >
                 {side(
@@ -100,7 +110,10 @@ export const CompareForms = createReactiveComponent((props: CompareFormsProps) =
             </div>
             <div
                 ref={setRight}
-                className={"min-w-0 rounded-lg bg-neutral-base p-lg"}
+                className={cn(
+                    "min-w-0 rounded-lg bg-neutral-base p-lg",
+                    props.changedOnly && CHANGED_ONLY
+                )}
                 data-testid={"cms.compare.current"}
             >
                 {side("current", <ContentEntryForm />)}
