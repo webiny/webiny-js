@@ -1,7 +1,9 @@
+import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { createDecorator } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
@@ -72,7 +74,12 @@ describe("ListPublishedPagesUseCase", () => {
         return result.value;
     };
 
+    const tick = () => {
+        vi.setSystemTime(Date.now() + 1000);
+    };
+
     const createPublished = async (params: CreatePageParams) => {
+        tick();
         const page = await createPage(params);
         const result = await context.container.resolve(PublishPageUseCase).execute({ id: page.id });
         if (result.isFail()) {
@@ -102,6 +109,7 @@ describe("ListPublishedPagesUseCase", () => {
     };
 
     beforeEach(async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
         storageCalls = 0;
         failStorage = false;
         failResult = false;
@@ -111,6 +119,10 @@ describe("ListPublishedPagesUseCase", () => {
                 (container: Container) => container.registerDecorator(CountingDecorator)
             ]
         }).handler();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     describe("path prefix", () => {
@@ -212,6 +224,7 @@ describe("ListPublishedPagesUseCase", () => {
         if (revision.isFail()) {
             throw revision.error;
         }
+        tick();
         const republished = await context.container
             .resolve(PublishPageUseCase)
             .execute({ id: revision.value.id });
