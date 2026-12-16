@@ -16,6 +16,8 @@ describe("settings keys", () => {
     it("validates field keys", () => {
         expect(SettingsKey.isValidFieldKey("cms.models.*.entryUrlTemplate")).toBe(true);
         expect(SettingsKey.isValidFieldKey("cms.*x.y")).toBe(false);
+        expect(SettingsKey.isValidFieldKey("cms.*.x.*")).toBe(false);
+        expect(SettingsKey.isValidFieldKey("*.x")).toBe(false);
     });
 
     it("matches field keys", () => {
