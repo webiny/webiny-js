@@ -2,6 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { KeyValueStore as ServiceAbstraction } from "./abstractions.js";
 import { KeyValueStoreRepository } from "./abstractions.js";
 import type { IKeyValueSetOptions } from "./abstractions.js";
+import type { IKeyValueStoreGetOptions } from "./abstractions.js";
 import type { IKeyValueDeleteOptions } from "./abstractions.js";
 import type { IKeyValueListParams } from "./abstractions.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
@@ -16,8 +17,11 @@ class KeyValueStoreImpl implements ServiceAbstraction.Interface {
         private repository: KeyValueStoreRepository.Interface
     ) {}
 
-    async get<T = unknown>(key: string): Promise<Result<T, ServiceAbstraction.Error>> {
-        return this.repository.get<T>(key, this.scope());
+    async get<T = unknown>(
+        key: string,
+        options?: IKeyValueStoreGetOptions
+    ): Promise<Result<T, ServiceAbstraction.Error>> {
+        return this.repository.get<T>(key, this.scope(), options);
     }
 
     async set(
