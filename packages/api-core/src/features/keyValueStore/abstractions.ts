@@ -95,18 +95,6 @@ export interface IKeyValueListResult<T = any> {
 export interface IGlobalKeyValueStoreOptions {
     scope?: string;
     expiresAt?: Date;
-    /**
-     * Read with strong consistency (DynamoDB `ConsistentRead`) instead of the eventually-consistent
-     * default. For a record updated read-modify-write under concurrency, where a stale read would drop a
-     * just-committed write. Slightly higher cost, so opt in only where freshness is load-bearing.
-     */
-    consistent?: boolean;
-}
-
-/** Read options for a single key-value get. */
-export interface IKeyValueStoreGetOptions {
-    /** See {@link IGlobalKeyValueStoreOptions.consistent}. */
-    consistent?: boolean;
 }
 
 export interface IGlobalKeyValueSetOptions
@@ -163,10 +151,7 @@ export interface IKeyValueSetOptions
 }
 
 export interface IKeyValueStore {
-    get<T = unknown>(
-        key: string,
-        options?: IKeyValueStoreGetOptions
-    ): Promise<Result<T, KeyValueStoreRepository.Error>>;
+    get<T = unknown>(key: string): Promise<Result<T, KeyValueStoreRepository.Error>>;
     set(
         key: string,
         value: any,
@@ -213,11 +198,7 @@ export interface IKeyValueStoreSetOptions
 }
 
 export interface IKeyValueStoreRepository {
-    get<T = unknown>(
-        key: string,
-        scope: string,
-        options?: IKeyValueStoreGetOptions
-    ): Promise<Result<T, RepositoryError>>;
+    get<T = unknown>(key: string, scope: string): Promise<Result<T, RepositoryError>>;
     set(
         key: string,
         value: any,
@@ -247,11 +228,7 @@ export namespace KeyValueStoreRepository {
 // Storage Operations
 
 export interface IKeyValueStorageOperations {
-    get(
-        key: string,
-        scope: string,
-        options?: IKeyValueStoreGetOptions
-    ): Promise<{ key: string; value: any } | null>;
+    get(key: string, scope: string): Promise<{ key: string; value: any } | null>;
     /**
      * Puts the record in `options.collection`, or in none when it is not given. With a condition in
      * `options`, checks it and writes as one atomic step; resolves to whether it wrote.

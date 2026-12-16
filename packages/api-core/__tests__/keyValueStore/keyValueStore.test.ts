@@ -130,16 +130,6 @@ describe("KeyValueStore Feature", () => {
                 expect(getResult.value).toEqual({ mode: "dark" });
             });
 
-            it("should retrieve a value with a strongly consistent read", async () => {
-                await globalKeyValueStore.set("config/consistent", { fresh: true });
-
-                const getResult = await globalKeyValueStore.get("config/consistent", {
-                    consistent: true
-                });
-                expect(getResult.isOk()).toBe(true);
-                expect(getResult.value).toEqual({ fresh: true });
-            });
-
             it("should store and retrieve a value with explicit scope", async () => {
                 const result = await globalKeyValueStore.set(
                     "deployment/config",

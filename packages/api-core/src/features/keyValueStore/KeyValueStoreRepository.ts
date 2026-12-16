@@ -6,7 +6,6 @@ import type { IKeyValueListParams } from "./abstractions.js";
 import type { IKeyValueListResult } from "./abstractions.js";
 import type { IKeyValueRecord } from "./abstractions.js";
 import type { IKeyValueStoreSetOptions } from "./abstractions.js";
-import type { IKeyValueStoreGetOptions } from "./abstractions.js";
 import type { IKeyValueDeleteOptions } from "./abstractions.js";
 import { KeyNotFoundError } from "./errors.js";
 import { KeyValueStorageError } from "./errors.js";
@@ -112,11 +111,10 @@ class KeyValueStoreRepositoryImpl implements RepositoryAbstraction.Interface {
 
     async get<T = unknown>(
         key: string,
-        scope: string,
-        options?: IKeyValueStoreGetOptions
+        scope: string
     ): Promise<Result<T, RepositoryAbstraction.Error>> {
         try {
-            const record = await this.storageOperations.get(key, scope, options);
+            const record = await this.storageOperations.get(key, scope);
 
             if (!record) {
                 return Result.fail(new KeyNotFoundError(key));

@@ -21,7 +21,7 @@ class GlobalKeyValueStoreImpl implements ServiceAbstraction.Interface {
         options?: IGlobalKeyValueStoreOptions
     ): Promise<Result<T, ServiceAbstraction.Error>> {
         const scope = this.getScope(options);
-        return this.repository.get<T>(key, scope, { consistent: options?.consistent });
+        return this.repository.get<T>(key, scope);
     }
 
     async set(
