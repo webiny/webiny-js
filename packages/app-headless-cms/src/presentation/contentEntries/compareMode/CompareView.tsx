@@ -286,16 +286,21 @@ const CompareBody = createReactiveComponent(() => {
         );
     }
 
+    const hasRuler = !!vm.diff?.hasChanges;
     return (
         <div className={"flex min-h-0 flex-1"}>
             <div
                 ref={setScroller}
-                className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}
+                className={cn(
+                    "min-h-0 flex-1 overflow-y-auto bg-neutral-light",
+                    // The overview ruler takes the place of the scrollbar.
+                    hasRuler && "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                )}
                 data-testid={"cms.compare.body"}
             >
                 <div className={"p-md"}>{content}</div>
             </div>
-            {vm.diff?.hasChanges ? <OverviewRuler scroller={scroller} /> : null}
+            {hasRuler ? <OverviewRuler scroller={scroller} /> : null}
         </div>
     );
 });

@@ -1,5 +1,6 @@
 import React from "react";
 import { useEffect } from "react";
+import { useRef } from "react";
 import { useState } from "react";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
@@ -88,8 +89,8 @@ const useView = (scroller: HTMLElement | null, changeIds: string[]): IView => {
 
 /**
  * A strip beside the compare view with a tick for every change, in the colour of its kind, and
- * a box around the part in view. A click on a tick goes to the change. A click anywhere else in
- * the strip scrolls there.
+ * a box around the part in view. It takes the place of the scrollbar. A click on a tick goes to
+ * the change. Pressing anywhere else in the strip scrolls there, and dragging keeps scrolling.
  */
 export const OverviewRuler = createReactiveComponent(
     ({ scroller }: { scroller: HTMLElement | null }) => {
@@ -101,21 +102,46 @@ export const OverviewRuler = createReactiveComponent(
         );
         const changes = new Map(vm.changes.map(change => [change.id, change]));
 
-        const scrollTo = (event: React.MouseEvent<HTMLDivElement>) => {
-            if (!scroller) {
+        // While dragging: where the pointer holds the box, from its top, as a part of the strip.
+        const grab = useRef<number | null>(null);
+
+        const pointerAt = (event: React.PointerEvent<HTMLDivElement>) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            return (event.clientY - rect.top) / rect.height;
+        };
+
+        const scrollTo = (event: React.PointerEvent<HTMLDivElement>) => {
+            if (!scroller || grab.current === null) {
                 return;
             }
-            const rect = event.currentTarget.getBoundingClientRect();
-            const at = (event.clientY - rect.top) / rect.height;
-            scroller.scrollTop = at * scroller.scrollHeight - scroller.clientHeight / 2;
+            scroller.scrollTop = (pointerAt(event) - grab.current) * scroller.scrollHeight;
+        };
+
+        const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+            if (event.button !== 0) {
+                return;
+            }
+            const at = pointerAt(event);
+            const inBox = at >= view.viewTop && at <= view.viewTop + view.viewHeight;
+            // The box keeps its place under the pointer. Pressed outside it, it centres there.
+            grab.current = inBox ? at - view.viewTop : Math.min(view.viewHeight, 1) / 2;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            scrollTo(event);
+        };
+
+        const endDrag = () => {
+            grab.current = null;
         };
 
         return (
             <div
                 className={
-                    "relative w-[16px] shrink-0 cursor-pointer border-l-sm border-neutral-dimmed bg-neutral-base"
+                    "relative w-[16px] shrink-0 cursor-pointer touch-none select-none border-l-sm border-neutral-dimmed bg-neutral-base"
                 }
-                onClick={scrollTo}
+                onPointerDown={startDrag}
+                onPointerMove={scrollTo}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
                 data-testid={"cms.compare.ruler"}
             >
                 <div
@@ -145,6 +171,8 @@ export const OverviewRuler = createReactiveComponent(
                                 TICK_CLASSES[change.kind]
                             )}
                             style={{ top: `${tick.top * 100}%` }}
+                            // A press on a tick goes to the change; it does not start a drag.
+                            onPointerDown={event => event.stopPropagation()}
                             onClick={event => {
                                 event.stopPropagation();
                                 presenter.goTo(tick.id);
