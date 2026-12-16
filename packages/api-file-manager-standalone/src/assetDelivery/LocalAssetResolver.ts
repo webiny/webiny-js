@@ -22,9 +22,8 @@ class AssetResolverImpl implements AssetResolverAbstraction.Interface {
     ): Promise<AssetFactory.Asset | undefined> {
         const objectKey = this.objectKey.from(request.getKey());
         const fileId = objectKey.id();
-        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(
-            FileDeliveryMetadata.storeKey(fileId)
-        );
+        const storeKey = FileDeliveryMetadata.storeKey(fileId);
+        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(storeKey);
 
         if (result.isFail()) {
             return undefined;

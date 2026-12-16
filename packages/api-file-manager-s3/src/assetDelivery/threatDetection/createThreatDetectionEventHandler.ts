@@ -48,9 +48,8 @@ class ThreatDetectionEventBridgeLambdaHandlerImpl implements EventBridgeInputHan
 
         try {
             const fileId = ObjectKey.from(objectKey).id();
-            const result = await keyValueStore.get<FileDeliveryMetadataDto>(
-                FileDeliveryMetadata.storeKey(fileId)
-            );
+            const storeKey = FileDeliveryMetadata.storeKey(fileId);
+            const result = await keyValueStore.get<FileDeliveryMetadataDto>(storeKey);
 
             if (result.isOk()) {
                 const tenantResult = await this.getTenantById.execute(result.value.tenant);

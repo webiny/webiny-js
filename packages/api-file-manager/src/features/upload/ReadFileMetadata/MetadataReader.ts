@@ -1,10 +1,10 @@
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import {
     MetadataReader as MetadataReaderAbstraction,
-    type IMetadataReader,
-    type AssetMetadata
+    type IMetadataReader
 } from "./abstractions.js";
 import { FileDeliveryMetadata } from "~/domain/file/FileDeliveryMetadata.js";
+import type { FileDeliveryMetadataDto } from "~/domain/file/FileDeliveryMetadata.js";
 
 class MetadataReaderImpl implements IMetadataReader {
     private readonly keyValueStore: GlobalKeyValueStore.Interface;
@@ -13,10 +13,9 @@ class MetadataReaderImpl implements IMetadataReader {
         this.keyValueStore = keyValueStore;
     }
 
-    public async read(fileId: string): Promise<AssetMetadata | undefined> {
-        const result = await this.keyValueStore.get<AssetMetadata>(
-            FileDeliveryMetadata.storeKey(fileId)
-        );
+    public async read(fileId: string): Promise<FileDeliveryMetadataDto | undefined> {
+        const storeKey = FileDeliveryMetadata.storeKey(fileId);
+        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(storeKey);
 
         if (result.isFail()) {
             return undefined;

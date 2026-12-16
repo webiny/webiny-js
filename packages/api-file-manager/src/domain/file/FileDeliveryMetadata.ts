@@ -18,10 +18,10 @@ interface DeliveredFile {
     type: string;
 }
 
-/**
+/*
  * The record asset delivery finds a file by, on S3 and on standalone: its tenant and storage key,
- * stored globally under the file id. Every writer builds it here, and every reader finds it by
- * `storeKey()` and reads it as `FileDeliveryMetadataDto`, so the two sides can't drift apart.
+ * stored globally under the file id. Writers build it here, and readers find it by `storeKey()`, so
+ * the key and the shape are defined once.
  */
 export class FileDeliveryMetadata {
     private constructor(private readonly dto: FileDeliveryMetadataDto) {}

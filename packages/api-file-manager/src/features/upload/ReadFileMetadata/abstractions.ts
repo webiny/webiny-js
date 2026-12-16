@@ -1,11 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { FileDeliveryMetadataDto } from "~/domain/file/FileDeliveryMetadata.js";
 
-// The delivery record, as stored.
-export type AssetMetadata = FileDeliveryMetadataDto;
-
 export interface IMetadataReader {
-    read(fileId: string): Promise<AssetMetadata | undefined>;
+    read(fileId: string): Promise<FileDeliveryMetadataDto | undefined>;
 }
 
 export const MetadataReader = createAbstraction<IMetadataReader>(
@@ -14,5 +11,5 @@ export const MetadataReader = createAbstraction<IMetadataReader>(
 
 export namespace MetadataReader {
     export type Interface = IMetadataReader;
-    export type Metadata = AssetMetadata;
+    export type Metadata = FileDeliveryMetadataDto;
 }

@@ -6,9 +6,8 @@ export class MetadataReader {
     constructor(private keyValueStore: GlobalKeyValueStore.Interface) {}
 
     async read(fileId: string): Promise<FileDeliveryMetadataDto | undefined> {
-        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(
-            FileDeliveryMetadata.storeKey(fileId)
-        );
+        const storeKey = FileDeliveryMetadata.storeKey(fileId);
+        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(storeKey);
 
         if (result.isFail()) {
             return undefined;

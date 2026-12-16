@@ -18,9 +18,8 @@ export class S3AssetResolver implements AssetResolver {
 
     async resolve(request: AssetRequest): Promise<Asset | undefined> {
         const fileId = ObjectKey.from(request.getKey()).id();
-        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(
-            FileDeliveryMetadata.storeKey(fileId)
-        );
+        const storeKey = FileDeliveryMetadata.storeKey(fileId);
+        const result = await this.keyValueStore.get<FileDeliveryMetadataDto>(storeKey);
 
         if (result.isFail()) {
             return undefined;
