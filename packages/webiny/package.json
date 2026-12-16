@@ -131,6 +131,7 @@
     "./admin/graphql-client": "./admin/graphql-client.js",
     "./admin/local-storage": "./admin/local-storage.js",
     "./admin/router": "./admin/router.js",
+    "./admin/runtime-config": "./admin/runtime-config.js",
     "./admin/security": "./admin/security.js",
     "./admin": "./admin.js",
     "./admin/aco": "./admin/aco.js",
@@ -173,7 +174,7 @@
     "./api/tenant-manager": "./api/tenant-manager.js",
     "./api/workflows": "./api/workflows.js"
   },
-  "exportGenerationHash": "3b05a76026ac46a78939d55174de73af5d6a5ed5cb323633a716cc917fb7f7a0",
+  "exportGenerationHash": "b6750b3259f7dcbe8c95a3cd797823b817d7ed2f124215a7cff2dda7189b72f2",
   "webiny": {
     "publishFrom": "dist"
   }

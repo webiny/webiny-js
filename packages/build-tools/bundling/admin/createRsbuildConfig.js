@@ -1,5 +1,7 @@
 import fs from "fs";
 import path from "path";
+import { getRuntimeConfig } from "./getRuntimeConfig.js";
+import { RUNTIME_CONFIG_PATH } from "./getRuntimeConfig.js";
 import { pluginReact } from "@rsbuild/plugin-react";
 import { pluginSass } from "@rsbuild/plugin-sass";
 import { pluginTypeCheck } from "@rsbuild/plugin-type-check";
@@ -62,10 +64,36 @@ export const createRsbuildConfig = ({ cwd }) => {
         server: {
             port: Number(process.env.WEBINY_ADMIN_PORT || process.env.PORT || 3001),
             strictPort: Boolean(process.env.WEBINY_ADMIN_PORT),
-            host: "0.0.0.0"
+            host: "0.0.0.0",
+            // Serves `config.json` from the current env, as a deploy would write it.
+            setup: ({ server }) => {
+                server.middlewares.use(RUNTIME_CONFIG_PATH, (req, res) => {
+                    res.setHeader("Content-Type", "application/json");
+                    res.setHeader("Cache-Control", "no-store");
+                    const config = getRuntimeConfig();
+                    res.end(JSON.stringify(config));
+                });
+            }
         },
         html: {
-            template: paths.projectRootFolder + "/public/index.html"
+            template: paths.projectRootFolder + "/public/index.html",
+            /*
+                The admin fetches `config.json` before it starts. Preloading it lets the browser
+                fetch (or revalidate) it while the bundle downloads, not after. `crossorigin`
+                matches the credentials mode of the admin's own `fetch`, so the preload is reused.
+            */
+            tags: [
+                {
+                    tag: "link",
+                    attrs: {
+                        rel: "preload",
+                        href: RUNTIME_CONFIG_PATH,
+                        as: "fetch",
+                        crossorigin: "anonymous"
+                    },
+                    head: true
+                }
+            ]
         },
         plugins: [
             createImportValidatorPlugin(),
@@ -161,39 +189,28 @@ const createStripTailwindSourceLeftoverPlugin = () => ({
     }
 });
 
+/*
+    Bakes the same values that go into `config.json` into the bundle as `process.env.*`, plus
+    NODE_ENV, which switches React into the right mode and lets the minifier drop development-only
+    code.
+
+    Webiny's own admin code never reads them here: it reads `RuntimeConfig`, so one build can run on
+    any environment. They stay available for project code that prefers `process.env`, which then
+    has the values of the build and needs a rebuild to change them.
+*/
 const getEnvVars = () => {
-    const raw = Object.keys(process.env)
-        .filter(key => {
-            if (new RegExp(/^REACT_APP_/i).test(key)) {
-                return true;
-            }
-
-            return new RegExp(/^WEBINY_ADMIN_/i).test(key);
-        })
-        .reduce(
-            (env, key) => {
-                env[key] = process.env[key];
-                return env;
-            },
-            {
-                // Useful for determining whether we're running in production mode.
-                // Most importantly, it switches React into the correct mode.
-                NODE_ENV: process.env.NODE_ENV || "development"
-            }
-        );
-
-    // Stringify all values so we can feed into Webpack DefinePlugin.
-    // Provide values one by one, not as a single process.env object,
-    // because otherwise plugin will put a big JSON object every time process.env is used in code.
-    // This way minifier also removes redundant code on prod (like if(process.env.NODE_ENV === 'development')).
-    const envVarsAsStrings = {
-        "process.env": "{}"
+    const nodeEnv = process.env.NODE_ENV || "development";
+    const envVars = {
+        "process.env": "{}",
+        "process.env.NODE_ENV": JSON.stringify(nodeEnv)
     };
-    for (const key of Object.keys(raw)) {
-        envVarsAsStrings[`process.env.${key}`] = JSON.stringify(raw[key]);
+
+    const runtimeConfig = getRuntimeConfig();
+    for (const key of Object.keys(runtimeConfig)) {
+        envVars[`process.env.${key}`] = JSON.stringify(runtimeConfig[key]);
     }
 
-    return envVarsAsStrings;
+    return envVars;
 };
 
 const getMode = () => {
