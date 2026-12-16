@@ -129,6 +129,12 @@ export class LayoutTree {
             switch (layoutNode.type) {
                 case "row":
                     for (const field of layoutNode.fields) {
+                        // A passthrough object draws its children with no wrapper, so the tree lists them in its place.
+                        if (LayoutTree.isPassthrough(field)) {
+                            const prefix = `${idPrefix}${field.scopedName}:`;
+                            nodes.push(...LayoutTree.walkLayout(field.layout, prefix));
+                            continue;
+                        }
                         if (LayoutTree.isShownInTree(field)) {
                             const node = LayoutTree.fieldNode(field, idPrefix);
                             nodes.push(node);
@@ -280,6 +286,15 @@ export class LayoutTree {
 
     private static isShownInTree(field: IFieldVM): boolean {
         return field.visible && field.renderer !== "hidden" && field.name !== "_id";
+    }
+
+    private static isPassthrough(field: IFieldVM): field is IObjectFieldVM {
+        return (
+            LayoutTree.isObjectFieldVM(field) &&
+            !field.isList &&
+            field.visible &&
+            field.renderer === "passthrough"
+        );
     }
 
     private static isObjectFieldVM(field: IFieldVM): field is IObjectFieldVM {
