@@ -1,6 +1,6 @@
 import { createImplementation } from "@webiny/feature/api";
 import { AppInstaller } from "@webiny/api-core/features/tenancy/InstallTenant/index.js";
-import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
+import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { FRONTEND_SETTINGS_KEY } from "~/shared/constants.js";
@@ -26,7 +26,7 @@ class SeedTenantSettingsInstallerImpl implements AppInstaller.Interface {
     readonly dependsOn = [];
 
     constructor(
-        private tenantContext: TenantContext.Interface,
+        private tenantScopes: TenantScopes.Interface,
         private keyValueStore: KeyValueStore.Interface
     ) {}
 
@@ -42,7 +42,7 @@ class SeedTenantSettingsInstallerImpl implements AppInstaller.Interface {
         }
 
         // Root's store, from root's scope: the injected one is the new tenant's.
-        const settings = await this.tenantContext.withRootTenant((_root, scope) =>
+        const settings = await this.tenantScopes.withRootTenant(scope =>
             this.rootSettings(scope.resolve(KeyValueStore))
         );
         if (!settings) {
@@ -81,5 +81,5 @@ class SeedTenantSettingsInstallerImpl implements AppInstaller.Interface {
 export const SeedTenantSettingsInstaller = createImplementation({
     abstraction: AppInstaller,
     implementation: SeedTenantSettingsInstallerImpl,
-    dependencies: [TenantContext, KeyValueStore]
+    dependencies: [TenantScopes, KeyValueStore]
 });

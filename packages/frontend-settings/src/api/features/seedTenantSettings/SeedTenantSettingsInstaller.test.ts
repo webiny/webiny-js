@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { AppInstaller } from "@webiny/api-core/features/tenancy/InstallTenant/index.js";
-import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
+import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import type { TenantScope } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
@@ -29,36 +29,22 @@ function setup(stored: Record<string, Record<string, any>> = {}) {
         };
     };
 
+    const tenantScopes: TenantScopes.Interface = {
+        withTenant: (target, cb) => cb(scopeOf(target)),
+        withRootTenant: cb => cb(scopeOf(tenant("root"))),
+        withEachTenant: async (tenants, cb) => {
+            const results = [];
+            for (const each of tenants) {
+                results.push(await cb(scopeOf(each)));
+            }
+            return results;
+        }
+    };
+
     const containerOf = (id: string): Container => {
         const existing = containers.get(id);
         if (existing) {
             return existing;
-        }
-
-        class FakeTenantContext implements TenantContext.Interface {
-            setTenant() {}
-            getTenant() {
-                return tenant(id);
-            }
-            async withRootTenant<T>(cb: (t: Tenant, scope: TenantScope.Interface) => T) {
-                return cb(tenant("root"), scopeOf(tenant("root")));
-            }
-            async withEachTenant<T>(
-                tenants: Tenant[],
-                cb: (t: Tenant, scope: TenantScope.Interface) => Promise<T>
-            ) {
-                const results: T[] = [];
-                for (const each of tenants) {
-                    results.push(await this.withTenant(each, cb));
-                }
-                return results;
-            }
-            async withTenant<T>(
-                next: Tenant,
-                cb: (t: Tenant, scope: TenantScope.Interface) => Promise<T>
-            ) {
-                return cb(next, scopeOf(next));
-            }
         }
 
         class FakeKeyValueStore implements KeyValueStore.Interface {
@@ -76,12 +62,7 @@ function setup(stored: Record<string, Record<string, any>> = {}) {
         }
 
         const container = new Container();
-        container.register(
-            TenantContext.createImplementation({
-                implementation: FakeTenantContext,
-                dependencies: []
-            })
-        );
+        container.registerInstance(TenantScopes, tenantScopes);
         container.register(
             KeyValueStore.createImplementation({
                 implementation: FakeKeyValueStore,
