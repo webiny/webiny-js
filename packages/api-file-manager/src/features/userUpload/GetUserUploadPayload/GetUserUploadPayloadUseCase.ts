@@ -103,6 +103,7 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
             /*
              * A permanent upload is delivered by URL like any other file. Asset delivery finds it
              * through its metadata, written now, before the bytes arrive: until then it answers 404.
+             * Known gap: if the bytes never arrive, nothing deletes this metadata.
              */
             let url: string | null = null;
             if (!purpose.temporary) {
