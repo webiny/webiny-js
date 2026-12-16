@@ -1,10 +1,11 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
+import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import { EmptyState } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
-import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
+import { ReactComponent as CommentIcon } from "@webiny/icons/comment.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import type { CommentsPresenter } from "../abstractions.js";
 import { ThreadList } from "./ThreadList.js";
@@ -30,33 +31,31 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
     const total = openThreads.length + outdatedThreads.length + resolvedThreads.length;
 
     return (
-        <aside className="flex h-full flex-col border-l-sm border-neutral-dimmed bg-neutral-base font-sans text-neutral-primary">
-            <div className="flex shrink-0 items-center justify-between border-b-sm border-neutral-dimmed px-md py-sm-extra">
-                <div className="flex items-center gap-sm">
-                    <span className="text-md font-semibold">Comments</span>
-                    <span className="inline-flex h-md-plus min-w-md-plus items-center justify-center rounded-full bg-neutral-light px-xs-plus text-sm font-semibold text-neutral-strong">
-                        {total}
-                    </span>
-                </div>
-                <div className="flex items-center gap-xxs">
-                    <IconButton
-                        variant="ghost"
-                        size="sm"
-                        title="Refresh comments"
-                        aria-label="Refresh comments"
-                        disabled={vm.loading}
-                        onClick={() => void presenter.reload()}
-                        icon={<RefreshIcon className={cn(vm.loading && "animate-spin")} />}
-                    />
-                    <IconButton
-                        variant="ghost"
-                        size="sm"
-                        title="Close"
-                        aria-label="Close"
-                        onClick={() => presenter.closePanel()}
-                        icon={<CloseIcon />}
-                    />
-                </div>
+        <aside className="flex h-full flex-col bg-neutral-base font-sans text-neutral-primary">
+            <div className="shrink-0 p-sm pb-0">
+                <CollapsibleSidePanelHeader
+                    label={"Comments"}
+                    side={"right"}
+                    icon={<CommentIcon />}
+                    onCollapse={() => presenter.closePanel()}
+                    className={"px-sm"}
+                    actions={
+                        <>
+                            <span className="inline-flex h-md-plus min-w-md-plus items-center justify-center rounded-full bg-neutral-light px-xs-plus text-sm font-semibold text-neutral-strong">
+                                {total}
+                            </span>
+                            <IconButton
+                                variant="ghost"
+                                size="xs"
+                                title="Refresh comments"
+                                aria-label="Refresh comments"
+                                disabled={vm.loading}
+                                onClick={() => void presenter.reload()}
+                                icon={<RefreshIcon className={cn(vm.loading && "animate-spin")} />}
+                            />
+                        </>
+                    }
+                />
             </div>
 
             {filter ? (
