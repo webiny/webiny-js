@@ -5,7 +5,7 @@ import { ReviewNotificationSink } from "@webiny/workflows/api/features/notificat
 import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
-import { getReviewNotificationLink } from "./getReviewNotificationLink.js";
+import { ReviewNotificationLink } from "./ReviewNotificationLink.js";
 import { toNotificationActor } from "./toNotificationActor.js";
 
 /** At most this many inbox writes run at once. */
@@ -44,7 +44,7 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
         const step = review.steps.find(item => item.id === stepId);
         const actor = toNotificationActor(requester, step?.title ?? "");
         const parsedModel = this.modelParser.parse(review.model);
-        const link = getReviewNotificationLink(parsedModel, review.targetId);
+        const link = ReviewNotificationLink.from(parsedModel, review);
 
         // The notifier removes duplicates within a delivery; handlers put a person in one only.
         const notifications: RequestedNotification[] = deliveries.flatMap(delivery => {
