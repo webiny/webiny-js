@@ -1,5 +1,6 @@
 import React from "react";
 import { useEffect } from "react";
+import { useMemo } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
@@ -13,6 +14,9 @@ import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
 import { diffWords } from "./changes/wordDiff.js";
 import { Anchor } from "./align/Anchor.js";
 import type { IWordDiffPart } from "./changes/wordDiff.js";
+import { richTextMarks } from "./changes/richTextDiff.js";
+import { setRichTextHighlights } from "./changes/richTextHighlights.js";
+import { clearRichTextHighlights } from "./changes/richTextHighlights.js";
 
 interface WrapperProps {
     field: FormModel.FieldVM;
@@ -44,11 +48,8 @@ interface IMarkedText {
     empty: boolean;
 }
 
-/**
- * The value of an edited text field on one side, with the words only that side has marked.
- * `null` when the field is not an edited text field on that side.
- */
-const markedText = (context: ICompareHighlightContext, path: string): IMarkedText | null => {
+/** The change of a field that is not a list and was edited, as one side has it. */
+const editedChange = (context: ICompareHighlightContext, path: string) => {
     const { side, diff } = context;
     if (diff[side].get(path) !== "changed") {
         return null;
@@ -56,7 +57,56 @@ const markedText = (context: ICompareHighlightContext, path: string): IMarkedTex
     const change = diff.changes.find(item => {
         return (side === "baseline" ? item.baselinePath : item.currentPath) === path;
     });
-    if (!change || !TEXT_TYPES.includes(change.field.type) || change.field.list) {
+    return change && !change.field.list ? change : null;
+};
+
+/**
+ * Marks the words only this side of an edited rich text field has, in its editor inside `ref`.
+ * The editor is not replaced, so the marks stay while typing and follow the text as it changes.
+ */
+const useRichTextMarks = (
+    ref: React.RefObject<HTMLDivElement | null>,
+    context: ICompareHighlightContext | null,
+    path: string
+) => {
+    const change = context ? editedChange(context, path) : null;
+    const richText = change?.field.type === "rich-text" ? change : null;
+    const side = context?.side ?? "current";
+    const before = richText?.baselineValue;
+    const after = richText?.currentValue;
+    const marks = useMemo(() => {
+        return richText ? richTextMarks(side, before, after) : null;
+    }, [!!richText, side, before, after]);
+
+    const owner = useRef({}).current;
+    useEffect(() => {
+        const wrapper = ref.current;
+        if (!marks || !wrapper) {
+            return;
+        }
+        // The editor draws its text after it mounts, and again on every edit.
+        const apply = () => {
+            const root = wrapper.querySelector<HTMLElement>("[data-lexical-editor]");
+            setRichTextHighlights(owner, root, marks);
+        };
+        apply();
+        const observer = new MutationObserver(apply);
+        observer.observe(wrapper, { childList: true, subtree: true, characterData: true });
+        return () => {
+            observer.disconnect();
+            clearRichTextHighlights(owner);
+        };
+    }, [marks]);
+};
+
+/**
+ * The value of an edited text field on one side, with the words only that side has marked.
+ * `null` when the field is not an edited text field on that side.
+ */
+const markedText = (context: ICompareHighlightContext, path: string): IMarkedText | null => {
+    const { side } = context;
+    const change = editedChange(context, path);
+    if (!change || !TEXT_TYPES.includes(change.field.type)) {
         return null;
     }
     const before = typeof change.baselineValue === "string" ? change.baselineValue : "";
@@ -141,6 +191,7 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
  * A changed field gets a bar on its left in the colour of the change. An edited text field shows
  * its value as text with the words only that side has marked: removed words on the baseline,
  * added words on the open revision. A click on the open revision's text puts the input back.
+ * An edited rich text field keeps its editor, and its words are marked in the editor.
  * With "Changed" on, a field with no change at, inside or around it is not rendered.
  */
 export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original => {
@@ -161,11 +212,12 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                 setEditing(false);
             }
         };
+        const path = props.field.scopedName;
+        useRichTextMarks(ref, context, path);
         if (!context) {
             return <Original {...props} />;
         }
 
-        const path = props.field.scopedName;
         if (context.changedOnly && !context.diff.touches(context.side, path)) {
             return null;
         }
