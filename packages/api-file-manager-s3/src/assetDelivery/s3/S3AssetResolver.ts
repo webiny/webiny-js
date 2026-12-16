@@ -13,6 +13,7 @@ interface AssetMetadata {
     size: number;
     contentType: string;
     bucketKey: string;
+    userUpload?: boolean;
 }
 
 export class S3AssetResolver implements AssetResolver {
@@ -39,7 +40,8 @@ export class S3AssetResolver implements AssetResolver {
             tenant: metadata.tenant,
             size: metadata.size,
             contentType: metadata.contentType,
-            key: metadata.bucketKey
+            key: metadata.bucketKey,
+            userUpload: metadata.userUpload
         });
 
         asset.setContentsReader(new S3ContentsReader(this.s3, this.bucket));

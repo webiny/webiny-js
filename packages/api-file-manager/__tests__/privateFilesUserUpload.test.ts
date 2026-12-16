@@ -5,6 +5,7 @@ import { Result } from "@webiny/feature/api";
 import type { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { File } from "~/domain/file/types.js";
 import { Asset } from "~/delivery/AssetDelivery/Asset.js";
+import { FileDeliveryMetadata } from "~/domain/file/FileDeliveryMetadata.js";
 import { AssetRequest } from "~/delivery/AssetDelivery/AssetRequest.js";
 import type { GetFileUseCase } from "~/features/file/GetFile/index.js";
 import type { IAssetAuthorizer } from "~/features/assetDelivery/abstractions.js";
@@ -61,6 +62,7 @@ const requestFor = (key: string, isPrivate: boolean) => {
     });
 };
 
+// An asset as the resolvers build it from a File Manager file's delivery record.
 const assetAt = (id: string, relativeKey: string) => {
     return new Asset({
         id,
@@ -69,6 +71,26 @@ const assetAt = (id: string, relativeKey: string) => {
         size: 100,
         contentType: "application/pdf"
     });
+};
+
+// An asset as the resolvers build it from the delivery record a user upload writes.
+const uploadedAssetAt = (id: string, relativeKey: string) => {
+    const file = { id, key: relativeKey, size: 100, type: "image/png" };
+    const stored = FileDeliveryMetadata.forUserUpload(file, "root").toStored();
+    return new Asset({
+        id: stored.id,
+        tenant: stored.tenant,
+        key: stored.bucketKey,
+        size: stored.size,
+        contentType: stored.contentType,
+        userUpload: stored.userUpload
+    });
+};
+
+const processPublicRequest = async (processor: IAssetProcessor, key: string, asset: Asset) => {
+    asset.setOutputStrategy({ output: async () => ({ body: "", headers: {} }) } as never);
+    const result = await processor.process(requestFor(key, false), asset);
+    return Reflect.get(result, "outputStrategy");
 };
 
 describe("Private files and user uploads", () => {
@@ -102,15 +124,25 @@ describe("Private files and user uploads", () => {
     it("serves a real user upload without a File Manager lookup", async () => {
         const { processor, loaded } = createProcessor();
         const key = "uploads/0123456789abcdef/avatar/abc123/me.png";
-        const request = requestFor(key, false);
-        const asset = assetAt("abc123", key);
-        asset.setOutputStrategy({ output: async () => ({ body: "", headers: {} }) } as never);
 
-        const result = await processor.process(request, asset);
+        const strategy = await processPublicRequest(processor, key, uploadedAssetAt("abc123", key));
 
         expect(loaded).toEqual([]);
-        const strategy = Reflect.get(result, "outputStrategy");
         expect(strategy).not.toBeInstanceOf(NotAuthorizedOutputStrategy);
         expect(strategy).not.toBeInstanceOf(RedirectToPrivateUrlOutputStrategy);
+    });
+
+    /*
+     * Only the record's flag skips the lookup, never the key's shape. A record without the flag,
+     * like every one written before user uploads, is a File Manager file's and is checked.
+     */
+    it("checks a file stored at an upload-shaped key when its record has no flag", async () => {
+        const { processor, loaded } = createProcessor();
+        const key = `uploads/0123456789abcdef/avatar/${PRIVATE_FILE_ID}/me.png`;
+
+        const strategy = await processPublicRequest(processor, key, assetAt(PRIVATE_FILE_ID, key));
+
+        expect(loaded).toEqual([PRIVATE_FILE_ID]);
+        expect(strategy).toBeInstanceOf(RedirectToPrivateUrlOutputStrategy);
     });
 });

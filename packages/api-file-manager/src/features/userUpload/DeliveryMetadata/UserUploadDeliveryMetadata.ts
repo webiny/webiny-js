@@ -16,7 +16,7 @@ class UserUploadDeliveryMetadataImpl implements Abstraction.Interface {
 
     async write(file: FileData): Promise<Result<void, FilePersistenceError>> {
         const tenant = this.tenantContext.getTenant();
-        const metadata = FileDeliveryMetadata.for(file, tenant.id);
+        const metadata = FileDeliveryMetadata.forUserUpload(file, tenant.id);
 
         // The store is global and keyed only by file id. Never overwrite another tenant's record.
         const existing = await this.keyValueStore.get<FileDeliveryMetadataDto>(metadata.storeKey);

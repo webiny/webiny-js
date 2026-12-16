@@ -3,7 +3,6 @@ import type { Asset } from "~/delivery/AssetDelivery/Asset.js";
 import type { AssetRequest } from "~/delivery/AssetDelivery/AssetRequest.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetFileUseCase } from "~/features/file/GetFile/index.js";
-import { UserUploadFolder } from "~/domain/userUpload/UserUploadFolder.js";
 import { NotAuthorizedOutputStrategy } from "./NotAuthorizedOutputStrategy.js";
 import { RedirectToPublicUrlOutputStrategy } from "./RedirectToPublicUrlOutputStrategy.js";
 import { RedirectToPrivateUrlOutputStrategy } from "./RedirectToPrivateUrlOutputStrategy.js";
@@ -43,14 +42,10 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
         // so no per-request license guard is needed here.
 
         /*
-         * A user's permanent upload, such as an avatar, has no File Manager record. It is public.
-         * The resolved key decides it, never the requested one: a request can put any file's id in
-         * a key shaped like an upload, and that would skip the check on a private file.
+         * A file without a File Manager record, such as a user's uploaded avatar, is public. The
+         * stored delivery record says so, never the request's key, so a request can't claim it.
          */
-        const relativeKey = this.relativeKeyOf(asset);
-        const uploadId = UserUploadFolder.permanentFileId(relativeKey);
-        const isUserUpload = uploadId !== null;
-        const file = isUserUpload ? null : await this.loadFile(asset.getId());
+        const file = asset.hasFileManagerRecord() ? await this.loadFile(asset.getId()) : null;
         const isPrivateFile = file ? this.isPrivate(file) : false;
 
         if (!isPrivateFile && this.requestedViaPrivateEndpoint(assetRequest)) {
@@ -92,16 +87,6 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
             }
             return fileResult.value;
         });
-    }
-
-    // The asset's storage key without `tenants/<tenant>/files/`, as File Manager stores it.
-    private relativeKeyOf(asset: Asset): string {
-        const prefix = `tenants/${asset.getTenant()}/files/`;
-        const key = asset.getKey();
-        if (!key.startsWith(prefix)) {
-            return key;
-        }
-        return key.slice(prefix.length);
     }
 
     private isPrivate(file: File) {
