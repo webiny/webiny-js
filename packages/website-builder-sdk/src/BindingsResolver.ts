@@ -130,11 +130,10 @@ export class BindingsResolver implements IBindingsResolver {
                          *
                          * A component reading a list does `value.map(...)`, so a scalar reaches it as
                          * a crash, and during server rendering one component's crash is the whole
-                         * page. Stored documents carry that shape: until this was fixed,
-                         * `ComponentInputTraverser` wrote every item of a scalar list to one path, so
-                         * each overwrote the last and the binding kept a single string. Those
-                         * documents are not rewritten by fixing the writer, so they are repaired on
-                         * the way in.
+                         * page. Stored documents carry that shape: `ComponentInputTraverser` used to
+                         * write every item of a scalar list to one path, so each overwrote the last
+                         * and the binding kept a single string. Fixing the writer doesn't rewrite
+                         * those documents, so they are repaired on the way in.
                          *
                          * READ THIS WITH `assertBindingShapes`, and do not remove one without the
                          * other. The tolerance here is recovery, and the assertion there is the alarm

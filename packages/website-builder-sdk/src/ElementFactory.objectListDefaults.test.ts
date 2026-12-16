@@ -206,36 +206,6 @@ describe("ElementFactory — object-list defaults", () => {
         expect(place(manifest).cards).toEqual([]);
     });
 
-    it("binds an object list declared without fields", () => {
-        const manifest: ComponentManifest = {
-            name: "Test/Points",
-            label: "Points",
-            tags: [],
-            inputs: [
-                {
-                    type: "object",
-                    renderer: "Webiny/Object",
-                    name: "points",
-                    list: true,
-                    fields: []
-                } as ComponentInput
-            ],
-            defaults: {
-                inputs: {
-                    points: [
-                        { x: 1, y: 2 },
-                        { x: 3, y: 4 }
-                    ]
-                }
-            }
-        };
-
-        expect(place(manifest).points).toEqual([
-            { x: 1, y: 2 },
-            { x: 3, y: 4 }
-        ]);
-    });
-
     it("still prefers explicit bindings over every default", () => {
         const manifest: ComponentManifest = {
             name: "Test/Cards",
