@@ -5,7 +5,9 @@ import { AsyncProperties } from "@webiny/react-properties";
 import { toObject } from "@webiny/react-properties";
 import { type Property } from "@webiny/react-properties";
 import { type IProjectConfigDto } from "~/abstractions/models/index.js";
+import { type IProjectModel } from "~/abstractions/models/index.js";
 import { type ProjectSdkParamsService } from "~/abstractions/index.js";
+import { ExtensionRenderContextProvider } from "~/defineExtension/ExtensionRenderContext.js";
 import { ConfigRenderErrorBoundary } from "./ConfigRenderErrorBoundary.js";
 import { EnvProvider } from "./EnvContext.js";
 import { FeatureFlagsProvider } from "./FeatureFlagsContext.js";
@@ -18,6 +20,8 @@ const RENDER_TIMEOUT_MS = 30_000;
 export interface RenderExtensionsParams {
     Extensions: React.ComponentType;
     sdkParams: ProjectSdkParamsService.Params;
+    /** What schema functions are built with: each extension parses its props while rendering. */
+    project: IProjectModel;
 }
 
 /*
@@ -30,6 +34,8 @@ export interface RenderExtensionsParams {
  */
 export const renderExtensions = (params: RenderExtensionsParams): Promise<IProjectConfigDto> => {
     const { Extensions, sdkParams } = params;
+    // Created once, so the context value doesn't change while the tree renders.
+    const extensionContext = { project: params.project };
 
     return new Promise<IProjectConfigDto>((resolve, reject) => {
         // The container is what the renderer hands to the host config as the root. Ours creates
@@ -104,9 +110,11 @@ export const renderExtensions = (params: RenderExtensionsParams): Promise<IProje
                             region={sdkParams.region}
                         >
                             <ProductionEnvironmentsCollector>
-                                <AsyncProperties onChange={onChange}>
-                                    <Extensions />
-                                </AsyncProperties>
+                                <ExtensionRenderContextProvider value={extensionContext}>
+                                    <AsyncProperties onChange={onChange}>
+                                        <Extensions />
+                                    </AsyncProperties>
+                                </ExtensionRenderContextProvider>
                             </ProductionEnvironmentsCollector>
                         </EnvProvider>
                     </FeatureFlagsProvider>

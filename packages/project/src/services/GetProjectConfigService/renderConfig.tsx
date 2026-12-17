@@ -30,5 +30,5 @@ export const renderConfig = async (params: RenderConfigParams): Promise<IProject
 
     const { Extensions } = await import(configSpecifier);
 
-    return renderExtensions({ Extensions, sdkParams: params.sdkParams });
+    return renderExtensions({ Extensions, sdkParams: params.sdkParams, project: params.project });
 };

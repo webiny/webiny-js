@@ -48,35 +48,16 @@ export type ExtensionMetaProps = {
 export type ExtensionReactComponentProps<TParamsSchema extends z.ZodTypeAny> =
     z.input<TParamsSchema> & ExtensionMetaProps;
 
-/**
- * The props `render` receives.
- *
- * - Static schema: the parsed output, defaults and transforms applied. (When the props are invalid,
- *   `render` gets them as written, and validation reports them.)
- * - Schema function: the props as written. Rendering has no project to build the schema with.
- */
-export type ExtensionRenderProps<
-    TParamsSchema extends z.ZodTypeAny,
-    TSchemaDefinition extends ExtensionParamsSchemaDefinition<TParamsSchema>
-> = ([TSchemaDefinition] extends [z.ZodTypeAny]
-    ? z.output<TParamsSchema>
-    : z.input<TParamsSchema>) &
+/** The props `render` receives: the parsed params (defaults and transforms applied), plus the meta props. */
+export type ExtensionRenderProps<TParamsSchema extends z.ZodTypeAny> = z.output<TParamsSchema> &
     ExtensionMetaProps;
 
-/**
- * `TSchemaDefinition` is how `paramsSchema` is given, which decides what `render` receives.
- * `defineExtension` has an overload for each.
- */
-export interface DefineExtensionParams<
-    TParamsSchema extends z.ZodTypeAny,
-    TSchemaDefinition extends ExtensionParamsSchemaDefinition<TParamsSchema> =
-        ExtensionParamsSchemaDefinition<TParamsSchema>
-> {
+export interface DefineExtensionParams<TParamsSchema extends z.ZodTypeAny> {
     type: string;
     tags: ExtensionDefinitionTags;
     description?: string;
     multiple?: boolean;
-    paramsSchema?: TSchemaDefinition;
+    paramsSchema?: ExtensionParamsSchemaDefinition<TParamsSchema>;
     /** Receives the parsed params: defaults and transforms applied. */
     build?: (
         params: z.output<TParamsSchema>,
@@ -85,8 +66,8 @@ export interface DefineExtensionParams<
     /** Receives the parsed params: defaults and transforms applied. */
     validate?: (params: z.output<TParamsSchema>) => Promise<void> | void;
     /**
-     * Receives the parsed params with a static schema, and the props as written with a schema
-     * function. See `ExtensionRenderProps`.
+     * Receives the parsed params, whether the schema is static or a function. It isn't called when
+     * the params don't parse: validation reports them.
      */
-    render?: (props: ExtensionRenderProps<TParamsSchema, TSchemaDefinition>) => React.ReactNode;
+    render?: (props: ExtensionRenderProps<TParamsSchema>) => React.ReactNode;
 }

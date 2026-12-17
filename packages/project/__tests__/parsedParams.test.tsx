@@ -1,3 +1,4 @@
+import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { defineExtension } from "~/defineExtension/index.js";
@@ -11,16 +12,28 @@ import type {
 } from "~/abstractions/index.js";
 
 /*
- * Rendering `webiny.config.tsx` needs a real project on disk. These tests are about what extension
- * code receives after it, so the rendered config is supplied directly.
+ * Loading `webiny.config.tsx` needs a real project on disk. These tests are about what extension
+ * code receives, so the config's extensions are given directly and rendered as `renderConfig` would.
  */
-const rendered = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+const config = vi.hoisted(() => ({ current: null as unknown }));
 
-vi.mock("~/services/GetProjectConfigService/renderConfig.js", () => ({
-    renderConfig: async () => rendered.current
-}));
+vi.mock("~/services/GetProjectConfigService/renderConfig.js", async () => {
+    const { renderExtensions } = await import(
+        "~/services/GetProjectConfigService/renderExtensions.js"
+    );
+    return {
+        renderConfig: (params: { project: any; sdkParams: any }) => {
+            return renderExtensions({
+                Extensions: () => config.current as React.ReactElement,
+                sdkParams: params.sdkParams,
+                project: params.project
+            });
+        }
+    };
+});
 
 const received = {
+    render: [] as unknown[],
     build: [] as unknown[],
     validate: [] as unknown[],
     asyncChecks: [] as unknown[],
@@ -35,6 +48,10 @@ const WithDefaults = defineExtension({
         mode: z.enum(["a", "b"]).default("a"),
         label: z.string().optional()
     }),
+    render: props => {
+        received.render.push(props);
+        return null;
+    },
     build: params => {
         received.build.push(params);
     },
@@ -44,8 +61,8 @@ const WithDefaults = defineExtension({
 });
 
 /*
- * Like the `zodSrcPath` extensions: the schema is a function of `{ project }`, and it has an async
- * refinement (and a transform), so it can only be parsed asynchronously.
+ * Like the `zodSrcPath` extensions: the schema is a function of `{ project }`, with an async check
+ * and a transform.
  */
 const AsyncFromFunction = defineExtension({
     type: "Test/AsyncFromFunction",
@@ -66,16 +83,10 @@ const AsyncFromFunction = defineExtension({
             singleton: z.boolean().optional().default(true)
         });
     },
-    build: params => {
-        received.build.push(params);
-    }
-});
-
-// A schema whose parsed output is `null`: a cached `null` must not read as "not parsed yet".
-const ParsesToNull = defineExtension({
-    type: "Test/ParsesToNull",
-    tags: { runtimeContext: "project", hosting: "all" },
-    paramsSchema: z.object({ ignored: z.string().optional() }).transform(() => null),
+    render: props => {
+        received.render.push(props);
+        return null;
+    },
     build: params => {
         received.build.push(params);
     }
@@ -88,12 +99,7 @@ const createServices = () => {
         { execute: () => project } as unknown as GetProjectService.Interface,
         {
             get: () => ({
-                extensions: [
-                    WithDefaults.def,
-                    AsyncFromFunction.def,
-                    ParsesToNull.def,
-                    Telemetry.def
-                ]
+                extensions: [WithDefaults.def, AsyncFromFunction.def, Telemetry.def]
             })
         } as unknown as ProjectSdkParamsService.Interface,
         {
@@ -112,14 +118,15 @@ const createServices = () => {
 
 describe("extension params", () => {
     beforeEach(() => {
+        received.render = [];
         received.build = [];
         received.validate = [];
         received.asyncChecks = [];
         received.schemaContexts = [];
     });
 
-    it("gives `build`, `validate` and `.params` the defaults of omitted props once validated", async () => {
-        rendered.current = { "Test/WithDefaults": { label: "x" } };
+    it("gives `render`, `build`, `validate` and `.params` the same parsed params", async () => {
+        config.current = <WithDefaults label="x" />;
         const services = createServices();
 
         const projectConfig = await services.getProjectConfig();
@@ -129,58 +136,36 @@ describe("extension params", () => {
         await extension.build();
 
         const expected = { enabled: false, mode: "a", label: "x" };
+        expect(received.render).toEqual([expected]);
         expect(extension.params).toEqual(expected);
         expect(received.validate).toEqual([expected]);
         expect(received.build).toEqual([expected]);
     });
 
-    it("keeps the parsed params for later reads of the same rendered config", async () => {
-        rendered.current = { "Project/Telemetry": {} };
+    it("gives `.params` the defaults without validation having run", async () => {
+        config.current = (
+            <>
+                <Telemetry />
+                <WithDefaults />
+            </>
+        );
         const services = createServices();
 
-        await services.validate.execute(await services.getProjectConfig());
-
-        // A later read, like `IsTelemetryEnabled`'s, builds new instances and doesn't validate.
-        const laterConfig = await services.getProjectConfig();
-        const [telemetry] = laterConfig.extensionsByType(Telemetry);
-        expect(telemetry.params).toEqual({ enabled: true });
-    });
-
-    it("keeps a parsed `null` for later reads, instead of falling back to the raw params", async () => {
-        rendered.current = { "Test/ParsesToNull": { ignored: "x" } };
-        const services = createServices();
-
-        await services.validate.execute(await services.getProjectConfig());
-
-        const laterConfig = await services.getProjectConfig();
-        const [extension] = laterConfig.extensionsByType(ParsesToNull);
-        await extension.build();
-
-        expect(extension.params).toBeNull();
-        expect(received.build).toEqual([null]);
-    });
-
-    it("parses nothing until validation, so no async check runs on hydration", async () => {
-        rendered.current = {
-            "Test/WithDefaults": {},
-            "Test/AsyncFromFunction": { src: "hook.ts" }
-        };
-        const services = createServices();
-
+        // Like `IsTelemetryEnabled`, which reads the config without validating it.
         const projectConfig = await services.getProjectConfig();
 
-        expect(received.schemaContexts).toEqual([]);
-        expect(received.asyncChecks).toEqual([]);
-        expect(projectConfig.extensionsByType(WithDefaults)[0].params).toEqual({});
-        expect(projectConfig.extensionsByType(AsyncFromFunction)[0].params).toEqual({
-            src: "hook.ts"
+        expect(projectConfig.extensionsByType(Telemetry)[0].params).toEqual({ enabled: true });
+        expect(projectConfig.extensionsByType(WithDefaults)[0].params).toEqual({
+            enabled: false,
+            mode: "a"
         });
     });
 
-    it("validates and builds a schema-as-function with an async refinement", async () => {
-        rendered.current = { "Test/AsyncFromFunction": { src: "hook.ts" } };
+    it("parses a schema function with an async check while rendering, once, however often it's read", async () => {
+        config.current = <AsyncFromFunction src="hook.ts" />;
         const services = createServices();
 
+        await services.validate.execute(await services.getProjectConfig());
         const projectConfig = await services.getProjectConfig();
         await services.validate.execute(projectConfig);
 
@@ -190,39 +175,13 @@ describe("extension params", () => {
         const expected = { src: "HOOK.TS", singleton: true };
         expect(received.schemaContexts).toEqual([{ project }]);
         expect(received.asyncChecks).toEqual(["hook.ts"]);
+        expect(received.render).toEqual([expected]);
         expect(extension.params).toEqual(expected);
         expect(received.build).toEqual([expected]);
     });
 
-    it("parses a rendered config once, however often it's read and validated", async () => {
-        rendered.current = { "Test/AsyncFromFunction": { src: "hook.ts" } };
-        const services = createServices();
-
-        await services.validate.execute(await services.getProjectConfig());
-        await services.validate.execute(await services.getProjectConfig());
-
-        expect(received.asyncChecks).toEqual(["hook.ts"]);
-    });
-
-    it("parses a config rendered again, instead of reusing the old result", async () => {
-        rendered.current = { "Test/WithDefaults": { enabled: true } };
-        const first = createServices();
-        await first.validate.execute(await first.getProjectConfig());
-
-        rendered.current = { "Test/WithDefaults": { mode: "b" } };
-        const second = createServices();
-        const projectConfig = await second.getProjectConfig();
-        expect(projectConfig.extensionsByType(WithDefaults)[0].params).toEqual({ mode: "b" });
-
-        await second.validate.execute(projectConfig);
-        expect(projectConfig.extensionsByType(WithDefaults)[0].params).toEqual({
-            enabled: false,
-            mode: "b"
-        });
-    });
-
-    it("fails validation of an invalid prop with the same message, and keeps the raw params", async () => {
-        rendered.current = { "Test/WithDefaults": { enabled: "yes" } };
+    it("fails validation of an invalid prop with the same message, and keeps the params as written", async () => {
+        config.current = <WithDefaults enabled={"yes" as unknown as boolean} />;
         const services = createServices();
 
         const projectConfig = await services.getProjectConfig();
@@ -233,15 +192,17 @@ describe("extension params", () => {
         expect(projectConfig.extensionsByType(WithDefaults)[0].params).toEqual({
             enabled: "yes"
         });
+        expect(received.render).toEqual([]);
         expect(received.validate).toEqual([]);
     });
 
-    it("fails validation when an async refinement rejects the value", async () => {
-        rendered.current = { "Test/AsyncFromFunction": { src: "hook.js" } };
+    it("fails validation when an async check rejects the value", async () => {
+        config.current = <AsyncFromFunction src="hook.js" />;
         const services = createServices();
 
         await expect(services.validate.execute(await services.getProjectConfig())).rejects.toThrow(
             "Validation failed for extension of type Test/AsyncFromFunction: [src] Not a .ts file."
         );
+        expect(received.render).toEqual([]);
     });
 });

@@ -1,5 +1,7 @@
 import React from "react";
 import { renderExtensions } from "@webiny/project/services/GetProjectConfigService/renderExtensions.js";
+import type { IProjectModel } from "@webiny/project/abstractions/models/index.js";
+import { PathModel } from "@webiny/project/models/PathModel.js";
 import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import path from "path";
 import type { z } from "zod";
@@ -21,6 +23,15 @@ import "@webiny/project-aws/extensions/registerExtensionImplementations.js";
 
 const sdkParams = { env: "dev" } as unknown as ProjectSdkParamsService.Params;
 
+// What schema functions are built with while the config renders (`zodSrcPath` reads its paths).
+const project = {
+    name: "test-project",
+    paths: {
+        rootFolder: PathModel.from(process.cwd()),
+        tsConfigFile: PathModel.from(`${process.cwd()}/tsconfig.json`)
+    }
+} as unknown as IProjectModel;
+
 /*
  * Renders a config the way `getProjectConfig` does in an AWS project, and returns the collected
  * properties. Set `WEBINY_HOSTING_TYPE=aws` first.
@@ -33,7 +44,7 @@ export const renderAwsConfig = async (children: React.ReactNode) => {
             {children}
         </>
     );
-    return (await renderExtensions({ Extensions, sdkParams })) as Record<string, any>;
+    return (await renderExtensions({ Extensions, sdkParams, project })) as Record<string, any>;
 };
 
 interface Definition {

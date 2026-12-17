@@ -48,9 +48,10 @@ const FromFunction = defineExtension({
         expectTypeOf(params.src).toEqualTypeOf<number>();
     },
     render: props => {
-        // Not parsed: there is no project to build the schema with while rendering.
-        expectTypeOf(props.singleton).toEqualTypeOf<boolean | undefined>();
-        expectTypeOf(props.src).toEqualTypeOf<string>();
+        // Parsed like a static schema's: the schema is built with the project while rendering.
+        expectTypeOf(props.singleton).toEqualTypeOf<boolean>();
+        expectTypeOf(props.src).toEqualTypeOf<number>();
+        expectTypeOf(props.name).toEqualTypeOf<string | undefined>();
         return null;
     }
 });
