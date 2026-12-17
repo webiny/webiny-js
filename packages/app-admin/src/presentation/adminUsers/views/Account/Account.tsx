@@ -75,13 +75,16 @@ export const UserAccountForm = createReactiveComponent(() => {
             return;
         }
 
+        // The API makes an uploaded avatar permanent on save, so the saved user has its real URL.
+        const savedUser = result.value;
+        setUser(savedUser);
         identity.update({
-            displayName: `${formData.firstName} ${formData.lastName}`,
+            displayName: `${savedUser.firstName} ${savedUser.lastName}`,
             profile: {
                 ...(identity.profile || {}),
-                firstName: formData.firstName,
-                lastName: formData.lastName,
-                avatar: formData.avatar
+                firstName: savedUser.firstName,
+                lastName: savedUser.lastName,
+                avatar: savedUser.avatar
             }
         });
 

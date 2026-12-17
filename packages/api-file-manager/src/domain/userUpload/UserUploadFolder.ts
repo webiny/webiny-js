@@ -95,6 +95,24 @@ export class UserUploadFolder {
         return segments[3];
     }
 
+    /*
+     * The permanent key a temporary upload moves to, for the purpose:
+     * `tmp/<day>/<owner>/<id>/<name>` becomes `uploads/<owner>/<purpose>/<id>/<name>`. The owner, id
+     * and name stay, so the same temporary key always moves to the same place. `null` for any
+     * other key.
+     */
+    static permanentKeyFor(temporaryKey: string, purposeName: string): string | null {
+        const segments = temporaryKey.split("/");
+        if (segments.some(segment => segment === "" || segment === "." || segment === "..")) {
+            return null;
+        }
+        if (segments[0] !== TEMPORARY_ROOT || segments.length < 5) {
+            return null;
+        }
+        const [, , owner, id, ...name] = segments;
+        return [PERMANENT_ROOT, owner, purposeName, id, ...name].join("/");
+    }
+
     /**
      * The folder of one permanent upload, `uploads/<owner>/<purpose>/<id>/`, or `null` for any other
      * key. It holds the file and the resized copies asset delivery writes beside it.
