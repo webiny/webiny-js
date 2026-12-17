@@ -1,4 +1,5 @@
 import { BaseError } from "@webiny/feature/api";
+import { TEMPORARY_UPLOAD_DAYS } from "./UserUploadFolder.js";
 
 export class UserUploadNotAuthenticatedError extends BaseError {
     override readonly code = "Security/Identity/NotAuthenticated" as const;
@@ -30,7 +31,7 @@ export class UserUploadNotFoundError extends BaseError<{ key: string }> {
 
     constructor(key: string) {
         super({
-            message: `There is no uploaded file "${key}". A temporary upload is deleted after 7 days.`,
+            message: `There is no uploaded file "${key}". A temporary upload is deleted after ${TEMPORARY_UPLOAD_DAYS} days.`,
             data: { key }
         });
     }

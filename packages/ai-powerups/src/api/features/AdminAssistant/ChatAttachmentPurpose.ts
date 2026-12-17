@@ -7,7 +7,7 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 /**
  * A file a user uploads into the assistant's chat. It is temporary: it is never delivered by URL,
- * and it is deleted after 7 days. Only types the assistant can read as text are accepted.
+ * and it is deleted after `TEMPORARY_UPLOAD_DAYS` days. Only types the assistant can read as text are accepted.
  */
 class ChatAttachmentPurposeImpl implements UserUploadPurpose.Interface {
     readonly name = CHAT_ATTACHMENT_PURPOSE;

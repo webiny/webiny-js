@@ -5,8 +5,11 @@ import { PermanentUploadKey } from "./PermanentUploadKey.js";
 const PERMANENT_ROOT = "uploads";
 const TEMPORARY_ROOT = "tmp";
 
-// Today and the 7 days before it (UTC) are kept, so a temporary file lives for at least 7 days.
-const KEPT_DAYS = 8;
+// How many days a temporary file is kept, at least. Messages that tell users about it use this too.
+export const TEMPORARY_UPLOAD_DAYS = 7;
+
+// Today and the `TEMPORARY_UPLOAD_DAYS` before it (UTC) are kept.
+const KEPT_DAYS = TEMPORARY_UPLOAD_DAYS + 1;
 
 /*
  * How many days before the kept ones count as expired. A cleanup that is missed is made up by the
