@@ -103,5 +103,6 @@ export const definitions = [
 ];
 
 export { Project } from "./Project.js";
+export { ProjectNamespace } from "./ProjectNamespace.js";
 
 export * from "../defineExtension/index.js";
