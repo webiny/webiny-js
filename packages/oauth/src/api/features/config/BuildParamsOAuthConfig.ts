@@ -15,6 +15,7 @@ import { OAuthConfig } from "./abstractions.js";
 class BuildParamsOAuthConfigImpl implements OAuthConfig.Interface {
     public readonly lifetimes: OAuthConfig.Lifetimes;
     public readonly clients: OAuthConfig.ClientPolicy;
+    public readonly issuerDomain: OAuthConfig.IssuerDomain | null;
     public readonly signingKey: string | null;
 
     constructor(buildParams: BuildParams.Interface) {
@@ -23,11 +24,13 @@ class BuildParamsOAuthConfigImpl implements OAuthConfig.Interface {
             grantLifetime: param?.grantLifetime,
             accessTokenLifetime: param?.accessTokenLifetime,
             clients: param?.clients,
+            issuerDomain: param?.issuerDomain,
             signingKey: process.env[SIGNING_KEY_ENV_VAR]
         });
 
         this.lifetimes = config.lifetimes;
         this.clients = config.clients;
+        this.issuerDomain = config.issuerDomain;
         this.signingKey = config.signingKey;
     }
 }

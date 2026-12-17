@@ -2,6 +2,8 @@ import type { Knex } from "knex";
 import type { SqlStorage } from "@webiny/api-core-sql";
 import { createPgConnection } from "./createPgConnection.js";
 import { createPgStorage } from "./createPgStorage.js";
+import { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
+import { PgSchema } from "./PgSchema.js";
 
 /** The env var the extra storages are read from. `webiny watch` and `serve` set it from the config. */
 export const TENANT_STORAGES_ENV = "WEBINY_TENANT_STORAGES";
@@ -13,7 +15,11 @@ export interface TenantStorageEnvEntry {
     retired?: boolean;
     /** The storage's family. Only `postgres` is read here. */
     type: string;
-    /** The storage's connection, under the `WEBINY_PG_*` names `<Infra.Postgres>` uses. */
+    /**
+     * The storage's connection, under the `WEBINY_PG_*` names `<Infra.Postgres>` uses, with its
+     * schema (`WEBINY_PG_SCHEMA`) and its schema setup's own connection (`WEBINY_PG_SETUP_HOST`,
+     * `_PORT`, `_USER`, `_PASSWORD`) when it has them, as the default storage's env does.
+     */
     connection: Record<string, string>;
 }
 
@@ -80,10 +86,22 @@ export interface CreatePgTenantStoragesParams {
     connect?: (connection: Record<string, string>) => Knex;
 }
 
+/* A storage's setup settings, as a connection's settings: only those that are set. */
+const toConnectionSettings = (env: Env): Record<string, string> => {
+    return Object.fromEntries(
+        Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)
+    );
+};
+
 /**
  * The extra Postgres storages of the standalone API, each with its own connection pool, for
  * `createSqlApiHandler({ storages })`. Their connections are read from `WEBINY_TENANT_STORAGES` when
  * the API starts; the default storage's `WEBINY_PG_*` settings never fill in for one.
+ *
+ * A storage whose entry has `WEBINY_PG_SETUP_*` settings runs its schema setup at start on a
+ * connection of its own with them (e.g. another port and the role that owns the schema), closed when
+ * the setup is done; without them, on the storage's connection. With a `WEBINY_PG_SCHEMA`, the setup
+ * first checks that the schema exists and is the one its session creates tables in.
  */
 export function createPgTenantStorages(params: CreatePgTenantStoragesParams): SqlStorage[] {
     const entries = readTenantStoragesEnv(params.env);
@@ -110,11 +128,28 @@ export function createPgTenantStorages(params: CreatePgTenantStoragesParams): Sq
                 `Storage "${entry.id}" in ${TENANT_STORAGES_ENV} is of type "${entry.type}"; the standalone API runs extra storages on Postgres only.`
             );
         }
+        const setupEnv = readStorageSetting(entry.id, () => readPgSchemaSetupEnv(entry.connection));
+        const schema = readStorageSetting(entry.id, () =>
+            PgSchema.parse(entry.connection.WEBINY_PG_SCHEMA)
+        );
         return createPgStorage({
             id: entry.id,
             label: entry.label,
             retired: entry.retired === true,
-            knex: connect(entry.connection)
+            knex: connect(entry.connection),
+            setupKnex: setupEnv ? () => connect(toConnectionSettings(setupEnv)) : undefined,
+            schema
         });
     });
+}
+
+/* A storage's setting, read when the API starts: an invalid one names the storage. */
+function readStorageSetting<T>(id: string, read: () => T): T {
+    try {
+        return read();
+    } catch (error) {
+        throw new Error(
+            `Storage "${id}" in ${TENANT_STORAGES_ENV}: ${error instanceof Error ? error.message : String(error)}`
+        );
+    }
 }

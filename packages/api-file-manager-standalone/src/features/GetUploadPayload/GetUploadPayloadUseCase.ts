@@ -1,9 +1,9 @@
-import { validation } from "@webiny/validation";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { GetUploadPayloadUseCase as GetUploadPayloadUseCaseAbstraction } from "@webiny/api-file-manager/features/upload/GetUploadPayload/index.js";
 import type { FileData } from "@webiny/api-file-manager/features/upload/types.js";
 import type { UploadPayloadResponse } from "@webiny/api-file-manager/features/upload/types.js";
 import type { FileManagerSettings } from "@webiny/api-file-manager/domain/settings/types.js";
+import { UploadSizeRange } from "@webiny/api-file-manager/domain/upload/UploadSizeRange.js";
 import { createUploadToken } from "~/utils/uploadToken.js";
 import { toTenantFileKey } from "~/utils/toTenantFileKey.js";
 import { FileManagerStandaloneConfig } from "~/features/FileManagerStandaloneConfig/abstractions.js";
@@ -11,17 +11,7 @@ import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { ObjectStorage } from "@webiny/api-object-storage";
 import { ensureNewFileId } from "~/utils/ensureNewFileId.js";
 
-const UPLOAD_MAX_FILE_SIZE_DEFAULT = 1099511627776; /* 1TB */
 const DEFAULT_EXPIRES_IN = 60;
-
-const sanitizeFileSizeValue = (value: number, defaultValue: number): number => {
-    try {
-        validation.validateSync(value, "required,numeric,gte:0");
-        return value;
-    } catch {
-        return defaultValue;
-    }
-};
 
 class GetUploadPayloadUseCaseImpl implements GetUploadPayloadUseCaseAbstraction.Interface {
     public constructor(
@@ -36,11 +26,9 @@ class GetUploadPayloadUseCaseImpl implements GetUploadPayloadUseCaseAbstraction.
         settings: FileManagerSettings,
         options: GetUploadPayloadUseCaseAbstraction.Options = {}
     ): Promise<UploadPayloadResponse> {
-        const uploadMinFileSize = sanitizeFileSizeValue(settings.uploadMinFileSize, 0);
-        const uploadMaxFileSize = sanitizeFileSizeValue(
-            settings.uploadMaxFileSize,
-            UPLOAD_MAX_FILE_SIZE_DEFAULT
-        );
+        const sizeRange = UploadSizeRange.from(settings, options.maxFileSize);
+        const uploadMinFileSize = sizeRange.min;
+        const uploadMaxFileSize = sizeRange.max;
 
         const tenant = this.tenantContext.getTenant();
         await ensureNewFileId({

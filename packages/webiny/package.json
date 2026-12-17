@@ -54,6 +54,7 @@
     "@webiny/validation": "0.0.0",
     "@webiny/webhooks": "0.0.0",
     "@webiny/website-builder-sdk": "0.0.0",
+    "@webiny/workflows": "0.0.0",
     "react": "19.3.1"
   },
   "devDependencies": {
@@ -107,6 +108,7 @@
     "./api/file-manager/file": "./api/file-manager/file.js",
     "./api/file-manager/permissions": "./api/file-manager/permissions.js",
     "./api/file-manager/settings": "./api/file-manager/settings.js",
+    "./api/file-manager/userUpload": "./api/file-manager/userUpload.js",
     "./api/cms/entry": "./api/cms/entry.js",
     "./api/cms/graphql": "./api/cms/graphql.js",
     "./api/cms/group": "./api/cms/group.js",
@@ -129,6 +131,7 @@
     "./admin/graphql-client": "./admin/graphql-client.js",
     "./admin/local-storage": "./admin/local-storage.js",
     "./admin/router": "./admin/router.js",
+    "./admin/runtime-config": "./admin/runtime-config.js",
     "./admin/security": "./admin/security.js",
     "./admin": "./admin.js",
     "./admin/aco": "./admin/aco.js",
@@ -168,9 +171,10 @@
     "./infra/api": "./infra/api.js",
     "./infra/core": "./infra/core.js",
     "./infra": "./infra.js",
-    "./api/tenant-manager": "./api/tenant-manager.js"
+    "./api/tenant-manager": "./api/tenant-manager.js",
+    "./api/workflows": "./api/workflows.js"
   },
-  "exportGenerationHash": "ea0260210be8a9c38935eead7788d82bd6a98d2258f7a1330c880e2dd8972f7e",
+  "exportGenerationHash": "b6750b3259f7dcbe8c95a3cd797823b817d7ed2f124215a7cff2dda7189b72f2",
   "webiny": {
     "publishFrom": "dist"
   }

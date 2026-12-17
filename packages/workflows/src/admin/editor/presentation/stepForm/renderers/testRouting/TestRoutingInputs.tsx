@@ -1,0 +1,78 @@
+import React from "react";
+import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
+import { WorkflowPicker } from "~/admin/components/picker/WorkflowPicker.js";
+import { TEST_ROUTING_TAB_MESSAGES } from "./testRoutingMessages.js";
+import { PickerFailure } from "./PickerFailure.js";
+
+export interface TestRoutingPickerProps {
+    value: string | null;
+    selected: PickerOption | null;
+    options: PickerOption[];
+    failed: boolean;
+    retry(): void;
+    error: string | null;
+    onSearch(query: string): void;
+    onChange(id: string | null): void;
+}
+
+export interface TestRoutingInputsProps {
+    requester: TestRoutingPickerProps;
+    folder: TestRoutingPickerProps;
+}
+
+export const TestRoutingInputs = (props: TestRoutingInputsProps) => {
+    const { requester, folder } = props;
+
+    let requesterField: React.ReactNode = (
+        <WorkflowPicker
+            label={TEST_ROUTING_TAB_MESSAGES.requesterLabel}
+            placeholder={TEST_ROUTING_TAB_MESSAGES.requesterPlaceholder}
+            anyLabel={null}
+            icon={"person"}
+            value={requester.value}
+            selected={requester.selected}
+            options={requester.options}
+            onSearch={requester.onSearch}
+            onChange={requester.onChange}
+            disabled={false}
+            error={requester.error}
+        />
+    );
+    if (requester.failed) {
+        requesterField = (
+            <PickerFailure
+                label={TEST_ROUTING_TAB_MESSAGES.requesterLabel}
+                retry={requester.retry}
+            />
+        );
+    }
+
+    let folderField: React.ReactNode = (
+        <WorkflowPicker
+            label={TEST_ROUTING_TAB_MESSAGES.folderLabel}
+            placeholder={TEST_ROUTING_TAB_MESSAGES.folderPlaceholder}
+            anyLabel={TEST_ROUTING_TAB_MESSAGES.rootFolder}
+            anyAsValue={true}
+            icon={"folder"}
+            value={folder.value}
+            selected={folder.selected}
+            options={folder.options}
+            onSearch={folder.onSearch}
+            onChange={folder.onChange}
+            disabled={false}
+            error={folder.error}
+        />
+    );
+    if (folder.failed) {
+        folderField = (
+            <PickerFailure label={TEST_ROUTING_TAB_MESSAGES.folderLabel} retry={folder.retry} />
+        );
+    }
+
+    return (
+        <div className={"grid grid-cols-2 gap-md"}>
+            {requesterField}
+            {folderField}
+        </div>
+    );
+};

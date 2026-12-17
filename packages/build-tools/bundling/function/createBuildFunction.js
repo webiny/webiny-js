@@ -4,6 +4,10 @@ import { printBuildStats } from "../printBuildStats.js";
 /**
  * `options.web`: also build `src/web.ts` into `build-web/index.mjs`, the entry of a Lambda web
  * function. The workspace decides, in its own `webiny.config.ts`.
+ *
+ * `options.enforceMaxBundleSize`: fail the build when the bundle is larger than
+ * `WEBINY_INFRA_API_MAX_BUNDLE_SIZE`. Defaults to `true`. The limit is a Lambda budget, so the
+ * standalone workspace turns it off.
  */
 export const createBuildFunction =
     (options = {}) =>
@@ -12,7 +16,10 @@ export const createBuildFunction =
 
         // Must be a dynamic import — see rslibCompile.js for the reason.
         const { createRsbuild } = await import("@rsbuild/core");
-        const rsbuildConfig = await createRsbuildConfig({ cwd, enforceMaxBundleSize: true });
+        const rsbuildConfig = await createRsbuildConfig({
+            cwd,
+            enforceMaxBundleSize: options.enforceMaxBundleSize !== false
+        });
 
         const rsbuild = await createRsbuild({ rsbuildConfig });
 

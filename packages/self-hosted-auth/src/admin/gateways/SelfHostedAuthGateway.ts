@@ -70,8 +70,8 @@ export interface ISelfHostedAuthGateway {
  *
  * It sends the requests itself rather than going through `MainGraphQLClient`, which is the one way
  * it differs from gateways elsewhere. The screen renders before anyone is authenticated, and the
- * endpoint comes from the admin's own `resolveGraphqlUrl()` so that a relative API URL (what the dev
- * proxy bakes in) resolves the same way here as in the rest of the app.
+ * endpoint comes from `EnvConfig` so that a relative API URL (what the dev proxy sets) resolves
+ * the same way here as in the rest of the app.
  */
 export const SelfHostedAuthGateway =
     createAbstraction<ISelfHostedAuthGateway>("SelfHostedAuthGateway");

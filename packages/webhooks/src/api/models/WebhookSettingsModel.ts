@@ -12,7 +12,12 @@ class WebhookSettingsModelFactory implements ModelFactory.Interface {
                 name: "Webhook Settings",
                 lifecycleEvents: false
             })
-            .tags(["$publishing:false", "$hidden:true", "$collaboration:false"])
+            .tags([
+                "$publishing:false",
+                "$hidden:true",
+                "$collaboration:false",
+                "$layoutPanel:false"
+            ])
             .singleEntry();
 
         model.fields(fields => ({

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-10T02:16:16.715Z",
+  "createdAt": "2026-12-17T02:12:19.623Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry was saved. The URL now carries the new entry id (id=6b1a0b5e89965934a0dff180#0001) and the heading reads \"E2E tenant 1796868956095\". The form shows the name and description \"E2E tenant description\".",
+    "summary": "Tenant \"E2E tenant 1797473520379\" was saved. The URL now carries the entry id (6b2344f1d84eb637f48f7642#0001), the heading shows the tenant name, and the Save button is disabled.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b1a0b5e89965934a0dff180%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b2344f1d84eb637f48f7642%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -127,7 +127,7 @@
         "name": "New Entry"
       }
     ],
-    "endWaitMs": 10115,
+    "endWaitMs": 10108,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

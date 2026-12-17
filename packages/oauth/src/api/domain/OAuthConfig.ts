@@ -1,6 +1,7 @@
 import { DEFAULT_LIFETIMES } from "./constants.js";
 import { OAuthClientPolicy } from "./OAuthClientPolicy.js";
 import type { OAuthClientPolicyInput } from "./OAuthClientPolicy.js";
+import { IssuerDomain } from "./IssuerDomain.js";
 
 /** Lifetimes, in seconds. */
 export interface OAuthLifetimes {
@@ -18,6 +19,7 @@ export interface OAuthConfigInput {
     grantLifetime?: unknown;
     accessTokenLifetime?: unknown;
     clients?: OAuthClientPolicyInput;
+    issuerDomain?: unknown;
     signingKey?: string | null;
 }
 
@@ -32,23 +34,30 @@ const toSeconds = (value: unknown, fallback: number): number => {
 /**
  * How the authorization server is set up. `create` turns raw values (the `OAuth` build param, the
  * `WEBINY_OAUTH_SIGNING_KEY` env var) into valid ones: a lifetime that is not a positive number
- * falls back to its default, the client policy is open unless the project narrows it, and an empty
- * key means none.
+ * falls back to its default, the client policy is open unless the project narrows it, an issuer
+ * domain that isn't a bare domain is ignored, and an empty key means none.
  */
 export class OAuthConfig {
     public readonly lifetimes: OAuthLifetimes;
     // Which clients may register and where they may send the browser.
     public readonly clients: OAuthClientPolicy;
+    /*
+     * The domain the issuer uses instead of the deployment's, e.g. `abc.ngrok.app` for a tunnel; it
+     * builds the issuer from the path Webiny would use anyway. `null`: the deployment's URL.
+     */
+    public readonly issuerDomain: IssuerDomain | null;
     // A key the deployment provides, used instead of the stored ones.
     public readonly signingKey: string | null;
 
     private constructor(
         lifetimes: OAuthLifetimes,
         clients: OAuthClientPolicy,
+        issuerDomain: IssuerDomain | null,
         signingKey: string | null
     ) {
         this.lifetimes = lifetimes;
         this.clients = clients;
+        this.issuerDomain = issuerDomain;
         this.signingKey = signingKey;
     }
 
@@ -62,8 +71,9 @@ export class OAuthConfig {
             unapprovedClient: DEFAULT_LIFETIMES.unapprovedClient
         };
         const clients = OAuthClientPolicy.create(input.clients);
+        const issuerDomain = IssuerDomain.fromUnknown(input.issuerDomain);
         const signingKey = input.signingKey?.trim() ? input.signingKey : null;
 
-        return new OAuthConfig(lifetimes, clients, signingKey);
+        return new OAuthConfig(lifetimes, clients, issuerDomain, signingKey);
     }
 }

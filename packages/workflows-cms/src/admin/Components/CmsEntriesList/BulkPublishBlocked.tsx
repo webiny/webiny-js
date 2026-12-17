@@ -1,0 +1,28 @@
+import React from "react";
+import { useId } from "react";
+import { BulkActionButton } from "@webiny/app-admin/components/BulkActions/index.js";
+import { ReactComponent as PublishIcon } from "@webiny/icons/visibility.svg";
+
+export interface BulkPublishBlockedProps {
+    reason: string;
+}
+
+export const BulkPublishBlocked = ({ reason }: BulkPublishBlockedProps) => {
+    const descriptionId = useId();
+
+    return (
+        <span aria-describedby={descriptionId}>
+            <BulkActionButton
+                text="Publish"
+                tooltipContent={reason}
+                icon={<PublishIcon />}
+                disabled={true}
+                onClick={() => {}}
+                data-testid={"cms.bulk.publish.blocked"}
+            />
+            <span id={descriptionId} className={"sr-only"}>
+                {reason}
+            </span>
+        </span>
+    );
+};

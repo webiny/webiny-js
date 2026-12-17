@@ -18,9 +18,10 @@ import {
 import { OpenSearch } from "~/extensions/OpenSearch.js";
 import { CoreVpc } from "~/pulumi/apps/core/CoreVpc.js";
 import {
-    getDefaultStorageFamily,
-    getTenantStoragesFromExtension
+    getTenantStoragesFromExtension,
+    TenantStorage
 } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 import {
     estimateTenantStoragesEnvSize,
     TENANT_STORAGES_ENV_BUDGET,
@@ -103,17 +104,14 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                 </>
             );
 
-            expect(getTenantStoragesFromExtension(toProjectConfig(config))).toEqual([
+            expect(getTenantStoragesFromExtension(toProjectConfig(config))).toMatchObject([
                 {
                     id: "pg-eu",
                     label: "Postgres EU",
                     retired: false,
                     family: "Aurora Postgres",
                     component: "<Infra.TenantStorage.AuroraPostgres>",
-                    minCapacity: 0.5,
-                    maxCapacity: 16,
-                    readers: 0,
-                    rdsProxy: false
+                    cluster: { minCapacity: 0.5, maxCapacity: 16, readers: 0, rdsProxy: false }
                 },
                 {
                     id: "pg-us",
@@ -121,10 +119,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                     retired: true,
                     family: "Aurora Postgres",
                     component: "<Infra.TenantStorage.AuroraPostgres>",
-                    minCapacity: 1,
-                    maxCapacity: 8,
-                    readers: 0,
-                    rdsProxy: true
+                    cluster: { minCapacity: 1, maxCapacity: 8, readers: 0, rdsProxy: true }
                 }
             ]);
             const apiExtensions = asArray(config["Api/Extension"]).map((ext: { src: string }) =>
@@ -140,13 +135,12 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
         });
 
         it("names the default storage by the database setup the config picks", async () => {
-            expect(getDefaultStorageFamily(await render(null))).toBe("DynamoDB");
-            expect(getDefaultStorageFamily(await render(<OpenSearch enabled />))).toBe(
-                "DynamoDB + OpenSearch"
-            );
-            expect(getDefaultStorageFamily(await render(<AuroraPostgres />))).toBe(
-                "Aurora Postgres"
-            );
+            const familyOf = (config: Awaited<ReturnType<typeof render>>) =>
+                DefaultStorage.fromProjectConfig(config).family;
+
+            expect(familyOf(await render(null))).toBe("DynamoDB");
+            expect(familyOf(await render(<OpenSearch enabled />))).toBe("DynamoDB + OpenSearch");
+            expect(familyOf(await render(<AuroraPostgres />))).toBe("Aurora Postgres");
         });
     });
 
@@ -260,7 +254,8 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
                 TENANT_STORAGES_ENV + getTenantStoragesLambdaEnv([storage, storage])
             );
 
-            expect(estimateTenantStoragesEnvSize([storage, storage])).toBeGreaterThanOrEqual(
+            const declared = TenantStorage.fromDeployed(storage);
+            expect(estimateTenantStoragesEnvSize([declared, declared])).toBeGreaterThanOrEqual(
                 actual
             );
         });

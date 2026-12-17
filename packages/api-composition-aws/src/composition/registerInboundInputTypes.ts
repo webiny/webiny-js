@@ -5,8 +5,10 @@ import { EventBridgeInputType } from "@webiny/api-kernel-aws";
 import { WebSocketInputType } from "@webiny/api-kernel-aws";
 import { BackgroundTasksAwsFeature } from "@webiny/background-tasks-aws";
 import { BulkActionsEventBridgeLambdaHandlerFeature } from "@webiny/api-headless-cms-bulk-actions-aws";
+import { DeleteTemporaryUploadsEventBridgeFeature } from "@webiny/api-file-manager-s3";
 import { ScheduledActionLambdaHandler } from "@webiny/api-scheduler";
 import { WebSocketTenantSource } from "@webiny/api-websockets-aws";
+import { ActivityLogSweepEventBridgeFeature } from "~/activityLogSweep/feature.js";
 
 /**
  * Registers every NON-HTTP way this Lambda can be invoked: the event type that recognises the
@@ -28,9 +30,13 @@ export function registerInboundInputTypes(container: Container): void {
     container.register(BackgroundTaskInputType);
     BackgroundTasksAwsFeature.register(container);
 
-    // EventBridge invocations (e.g. scheduled empty-trash-bin).
+    // EventBridge invocations: the daily rules that empty the trash bins and delete old temporary
+    // uploads, and the weekly activity log sweep. Each handler passes an event that isn't its own
+    // on to the next.
     container.register(EventBridgeInputType);
     BulkActionsEventBridgeLambdaHandlerFeature.register(container);
+    DeleteTemporaryUploadsEventBridgeFeature.register(container);
+    ActivityLogSweepEventBridgeFeature.register(container);
 
     // EventBridge Scheduler invocations (a scheduled publish/unpublish firing). SchedulerAwsFeature
     // wires only the OUTBOUND side (creating the schedule), so the inbound half belongs here.

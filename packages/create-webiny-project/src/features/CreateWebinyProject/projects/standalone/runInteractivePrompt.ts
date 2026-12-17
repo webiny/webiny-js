@@ -14,6 +14,10 @@ const STORAGE_OPTIONS: Record<StorageOps, { value: StorageOps; name: string }> =
     postgres: {
         value: "postgres",
         name: "PostgreSQL (connect to a Postgres server)"
+    },
+    supabase: {
+        value: "supabase",
+        name: "Postgres (Supabase), in a Supabase project of your own"
     }
 };
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { createReactiveComponent, Route, useRouter } from "@webiny/app-admin";
+import { createReactiveComponent, useRouter } from "@webiny/app-admin";
 import { Avatar, IconButton, TimeAgo } from "@webiny/admin-ui";
 import { ReactComponent as MentionIcon } from "@webiny/icons/alternate_email.svg";
 import { ReactComponent as ReplyIcon } from "@webiny/icons/reply.svg";
@@ -10,42 +10,8 @@ import { ReactComponent as ArchiveIcon } from "@webiny/icons/archive.svg";
 import { ReactComponent as UnarchiveIcon } from "@webiny/icons/unarchive.svg";
 import type { NotificationsPresenter } from "../abstractions.js";
 import { avatarColor, initials } from "../styles.js";
-import type { Notification, NotificationLink, NotificationType } from "~/admin/types.js";
-
-// Mirrors the Headless CMS "content entries" route so we can navigate without depending on
-// @webiny/app-headless-cms. `goToRoute` resolves by the route name.
-// Deep-link query params consumed by @webiny/app-collaboration to open + highlight the thread
-// once the target entry loads. Duplicated (not imported) so notifications carries no dependency
-// on collaboration.
-const COLLAB_THREAD_PARAM = "commentThread";
-const COLLAB_FIELD_PARAM = "commentField";
-
-const CMS_ENTRIES_ROUTE = new Route({
-    name: "Cms/ContentEntries/List",
-    path: "/cms/content-entries/:modelId",
-    params: zod => ({
-        modelId: zod.string(),
-        id: zod.string().optional(),
-        [COLLAB_THREAD_PARAM]: zod.string().optional(),
-        [COLLAB_FIELD_PARAM]: zod.string().optional()
-    })
-});
-
-/**
- * Resolves a Headless CMS entry route from a notification link. Collaboration links encode
- * `contentId` as "<modelId>:<entryId>". Returns null for links we can't navigate to yet
- * (e.g. workflow links that carry only a bare targetId without a model).
- */
-const cmsEntryTarget = (link?: NotificationLink | null) => {
-    if (!link || link.app !== "cms" || !link.contentId) {
-        return null;
-    }
-    const [modelId, entryId] = link.contentId.split(":");
-    if (!modelId || !entryId) {
-        return null;
-    }
-    return { modelId, entryId };
-};
+import type { Notification, NotificationType } from "~/admin/types.js";
+import { NotificationTarget } from "../NotificationTarget.js";
 
 interface Props {
     presenter: NotificationsPresenter.Interface;
@@ -83,7 +49,7 @@ const renderSnippet = (body: string) => {
 export const NotificationItem = createReactiveComponent(({ presenter, notification }: Props) => {
     const router = useRouter();
     const actorName = notification.actor.displayName || "Someone";
-    const target = cmsEntryTarget(notification.link);
+    const target = NotificationTarget.fromLink(notification.link);
 
     const open = () => {
         void presenter.markRead(notification.id);
@@ -91,21 +57,7 @@ export const NotificationItem = createReactiveComponent(({ presenter, notificati
         if (!target) {
             return;
         }
-        const params: {
-            modelId: string;
-            id: string;
-            commentThread?: string;
-            commentField?: string;
-        } = { modelId: target.modelId, id: target.entryId };
-        const threadId = notification.link?.threadId;
-        if (threadId) {
-            // Non-path params become query string; collaboration reads them on entry load.
-            params.commentThread = threadId;
-            if (notification.link?.locator) {
-                params.commentField = notification.link.locator;
-            }
-        }
-        router.goToRoute(CMS_ENTRIES_ROUTE, params);
+        target.open(router);
     };
 
     return (

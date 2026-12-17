@@ -1076,3 +1076,23 @@ export namespace RuleEvaluator {
     export type Rule = IRule;
     export type Action = RuleAction;
 }
+
+/**
+ * Whether an access-control rule names the signed-in identity, read from the rule alone.
+ *
+ * The form applies access-control rules through `RuleEvaluator`, which this backs. Code that has
+ * a model's rules but no form (a list of an entry's changed fields, say) asks this instead, so it
+ * reaches the same answer as the form beside it.
+ */
+export interface IAccessControlRuleMatcher {
+    matches(rule: IRule): boolean;
+}
+
+export const AccessControlRuleMatcher = createAbstraction<IAccessControlRuleMatcher>(
+    "FormModel/AccessControlRuleMatcher"
+);
+
+export namespace AccessControlRuleMatcher {
+    export type Interface = IAccessControlRuleMatcher;
+    export type Rule = IRule;
+}

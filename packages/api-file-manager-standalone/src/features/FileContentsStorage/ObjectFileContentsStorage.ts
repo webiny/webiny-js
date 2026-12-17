@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { FileContentsStorage } from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
+import type { FolderPrefix } from "@webiny/api-file-manager/domain/file/FolderPrefix.js";
 import { FileAlreadyExistsError } from "@webiny/api-file-manager/domain/file/errors.js";
 import { FilePersistenceError } from "@webiny/api-file-manager/domain/file/errors.js";
 import { ObjectStorage } from "@webiny/api-object-storage";
@@ -48,6 +49,21 @@ class ObjectFileContentsStorageImpl implements FileContentsStorage.Interface {
         }
     }
 
+    async deletePrefix(
+        prefix: FolderPrefix
+    ): Promise<Result<void, FileContentsStorage.DeleteError>> {
+        try {
+            // The folder is checked as a key without its `/`: a key never ends in one.
+            const folderKey = prefix.toFolderKey();
+            const objectKey = this.toObjectKey(folderKey);
+            await this.objectStorage.deletePrefix(`${objectKey}/`);
+            return Result.ok();
+        } catch (error) {
+            const persistenceError = toPersistenceError(error);
+            return Result.fail(persistenceError);
+        }
+    }
+
     /* Object storage keeps no content type, only the size. */
     async stat(
         key: string
@@ -59,6 +75,17 @@ class ObjectFileContentsStorageImpl implements FileContentsStorage.Interface {
                 return Result.ok(null);
             }
             return Result.ok({ size, contentType: null });
+        } catch (error) {
+            const persistenceError = toPersistenceError(error);
+            return Result.fail(persistenceError);
+        }
+    }
+
+    async read(key: string): Promise<Result<Buffer | null, FileContentsStorage.ReadError>> {
+        try {
+            const objectKey = this.toObjectKey(key);
+            const contents = await this.objectStorage.get(objectKey);
+            return Result.ok(contents);
         } catch (error) {
             const persistenceError = toPersistenceError(error);
             return Result.fail(persistenceError);

@@ -15,15 +15,15 @@ export function pointAppsAtDevProxy(): void {
     // same build works on localhost, on a portless domain like https://wby6.localhost, and behind a
     // real reverse proxy — without knowing any of them at build time.
     //
-    // Overwritten rather than filled in: a project that renders `<Admin.ApiUrl>` had it written by
-    // `applyEnvVars` during the bootstrap config render, so filling blanks would never win. AWS does
+    // Overwritten rather than filled in: a value from the environment or an `<Infra.EnvVar>` is
+    // already set by the time this runs, so filling blanks would never win. AWS does
     // the same in `SetAdminEnvVarsBeforeWatch`, where the real URL is only knowable at watch time
     // from stack output. While the proxy is on it owns these URLs; `--no-proxy` is the way out.
     process.env.WEBINY_ADMIN_API_URL = API_PREFIX;
 
     // The websocket URL too. The admin would otherwise derive it from the API URL and land in the
-    // right place anyway, but only when nothing else sets it: `<Admin.WebsocketsUrl>` takes priority
-    // when present, and a project that pins it to a port (the obvious thing to write) would point the
+    // right place anyway, but only when nothing else sets it: `WEBINY_ADMIN_WS_API_URL` takes priority
+    // when set, and a project that pins it to a port (the obvious thing to write) would point the
     // socket somewhere the proxy isn't. It is the full socket URL, so it carries the `/ws` path the
     // api takes upgrades on (`WEBSOCKETS_PATH` in @webiny/api-websockets-standalone).
     process.env.WEBINY_ADMIN_WS_API_URL = `${API_PREFIX}/ws`;

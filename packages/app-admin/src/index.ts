@@ -152,6 +152,10 @@ export {
  * aiPowerUps GraphQL operations, so they exist only where the admin assistant does.
  */
 export { AiChatsFeature, AiChatsRepository, AiChatsGateway } from "./features/aiChats/index.js";
+export { UploadUserFileFeature } from "./features/userUpload/index.js";
+export { UploadUserFileUseCase } from "./features/userUpload/index.js";
+export type { UserUpload } from "./features/userUpload/index.js";
+export type { UserUploadProgress } from "./features/userUpload/index.js";
 export type {
     AiChat,
     AiChatSummary,
@@ -200,6 +204,7 @@ import "./features/formModel/fieldTypes/FileUrlFieldType.js";
 import "./features/formModel/fieldTypes/ObjectFieldType.js";
 import "./features/formModel/fieldTypes/LexicalFieldType.js";
 export { FormModelFactory } from "./features/formModel/abstractions.js";
+export { AccessControlRuleMatcher } from "./features/formModel/abstractions.js";
 export type { FormModel } from "./features/formModel/abstractions.js";
 export type {
     IFieldRendererRegistry,

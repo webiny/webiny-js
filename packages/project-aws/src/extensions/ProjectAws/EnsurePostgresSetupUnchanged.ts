@@ -1,10 +1,10 @@
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/abstractions/index.js";
 import { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
-import { DatabaseSetup } from "@webiny/project/extensions/index.js";
 import { GracefulError } from "@webiny/project";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 
-const POSTGRES = "pg";
+const POSTGRES = DefaultStorage.POSTGRES_SETUP;
 
 /**
  * A core deployed with DynamoDB can't move to Postgres in place, nor the other way round: the data
@@ -13,6 +13,10 @@ const POSTGRES = "pg";
  *
  * Rendered by `ProjectAws`, not by `<Infra.AuroraPostgres />`, so it also runs when
  * `<Infra.AuroraPostgres />` is removed from a project that was deployed with it.
+ *
+ * Its hint names the Postgres component involved: the one the core was deployed with (its
+ * `defaultStorageComponent` output; `<Infra.AuroraPostgres />` on a core deployed before that
+ * output existed), or the one the config now adds.
  */
 export class EnsurePostgresSetupUnchangedImpl implements CoreBeforeDeploy.Interface {
     constructor(
@@ -28,14 +32,17 @@ export class EnsurePostgresSetupUnchangedImpl implements CoreBeforeDeploy.Interf
         }
 
         const projectConfig = await this.getProjectConfigService.execute();
-        const [databaseSetupExtension] = projectConfig.extensionsByType(DatabaseSetup);
-        const configuredSetup = databaseSetupExtension?.params.setupName ?? "ddb";
+        const configured = DefaultStorage.fromProjectConfig(projectConfig);
 
         const wasPostgres = deployedSetup === POSTGRES;
-        const isPostgres = configuredSetup === POSTGRES;
+        const isPostgres = configured.isPostgres();
         if (wasPostgres === isPostgres) {
             return;
         }
+
+        const component = DefaultStorage.postgresComponentOf(
+            isPostgres ? configured : DefaultStorage.fromDeployedOutput(output)
+        );
 
         const error = isPostgres
             ? new Error(
@@ -57,7 +64,7 @@ export class EnsurePostgresSetupUnchangedImpl implements CoreBeforeDeploy.Interf
             "DynamoDB",
             "Postgres",
             "webiny.config.tsx",
-            isPostgres ? "remove <Infra.AuroraPostgres />" : "add <Infra.AuroraPostgres />"
+            isPostgres ? `remove ${component}` : `add ${component}`
         );
     }
 }

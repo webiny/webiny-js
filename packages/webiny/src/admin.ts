@@ -70,7 +70,15 @@ export {
 } from "@webiny/feature/admin/index.js";
 export type { DomainErrorData, DomainErrorInput } from "@webiny/feature/admin/index.js";
 export { usePreviewDomain } from "@webiny/frontend-settings/admin/usePreviewDomain.js";
+export { PreviewDomainFeature } from "@webiny/frontend-settings/admin/features/previewDomain/feature.js";
+export { PreviewDomainRepository } from "@webiny/frontend-settings/admin/features/previewDomain/abstractions.js";
+export { PreviewDomain } from "@webiny/frontend-settings/admin/domain/PreviewDomain.js";
+export { PreviewDomains } from "@webiny/frontend-settings/admin/domain/PreviewDomains.js";
 export { PreviewDomainMenu } from "@webiny/frontend-settings/admin/presentation/PreviewDomainMenu.js";
+export { PreviewConnectionFeature } from "@webiny/frontend-settings/admin/presentation/PreviewConnection/feature.js";
+export { PreviewConnectionPresenter } from "@webiny/frontend-settings/admin/presentation/PreviewConnection/abstractions.js";
+export { FRONTEND_SETUP_DOCS_URL } from "@webiny/frontend-settings/admin/domain/FrontendSetupDocs.js";
+export { ConfigureFrontendButton } from "@webiny/frontend-settings/admin/presentation/StarterKitConfig/ConfigureFrontendButton.js";
 export { FrontendPermissions } from "@webiny/frontend-settings/admin/features/permissions/abstractions.js";
 export { GetFrontendSettingsUseCase } from "@webiny/frontend-settings/admin/features/getSettings/abstractions.js";
 export { GetFrontendSettingsGateway } from "@webiny/frontend-settings/admin/features/getSettings/abstractions.js";

@@ -1,6 +1,6 @@
 import { StorageTransform } from "../abstractions/StorageTransform.js";
 import { WebinyError } from "@webiny/error";
-import { CompressionHandler } from "@webiny/utils/exports/api.js";
+import { StorageCompression } from "../abstractions/StorageCompression.js";
 
 interface StorageValue {
     compression: string;
@@ -14,7 +14,7 @@ class LongTextStorageTransformImpl implements StorageTransform.Interface<
 > {
     public readonly fieldType = "long-text";
 
-    public constructor(private readonly compressionHandler: CompressionHandler.Interface) {}
+    public constructor(private readonly compression: StorageCompression.Interface) {}
 
     public async fromStorage({
         field,
@@ -39,7 +39,7 @@ class LongTextStorageTransformImpl implements StorageTransform.Interface<
 
         try {
             const sv = storageValue as unknown as StorageValue;
-            const result = await this.compressionHandler.decompress<string>(storageValue);
+            const result = await this.compression.decompress<string>(storageValue);
             if (!sv.isArray) {
                 return result;
             }
@@ -60,18 +60,22 @@ class LongTextStorageTransformImpl implements StorageTransform.Interface<
         if (initialValue && (initialValue as unknown as StorageValue).compression) {
             return initialValue as unknown as StorageValue;
         }
+        if (!this.compression.isEnabled()) {
+            return initialValue as unknown as StorageValue;
+        }
         const isArray = Array.isArray(initialValue);
         const value = isArray ? JSON.stringify(initialValue) : initialValue;
-        const compressed = await this.compressionHandler.compress(value);
+        const compressed = await this.compression.compress(value);
+        const stored = compressed as StorageValue;
 
         if (!isArray) {
-            return compressed as unknown as StorageValue;
+            return stored;
         }
-        return { ...compressed, isArray } as unknown as StorageValue;
+        return { ...stored, isArray };
     }
 }
 
 export const LongTextStorageTransform = StorageTransform.createImplementation({
     implementation: LongTextStorageTransformImpl,
-    dependencies: [CompressionHandler]
+    dependencies: [StorageCompression]
 });

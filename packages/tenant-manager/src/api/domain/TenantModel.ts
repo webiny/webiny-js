@@ -30,7 +30,12 @@ class TenantModelFactory implements ModelFactory.Interface {
             .icon("fas/building")
             .singularApiName("Tenant")
             .pluralApiName("Tenants")
-            .tags(["$publishing:false", "$hidden:true", "$collaboration:false"]);
+            .tags([
+                "$publishing:false",
+                "$hidden:true",
+                "$collaboration:false",
+                "$layoutPanel:false"
+            ]);
 
         model
             .fields(fields => ({

@@ -1,0 +1,80 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { NotificationMail } from "./NotificationMail.js";
+import { NotificationMessages } from "~/api/domain/notifications/NotificationMessages.js";
+import { SendMailUseCase } from "@webiny/api-mailer/features/SendMail/index.js";
+import { NoTransportAvailableError } from "@webiny/api-mailer/domain/MailerService/errors.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { MAIL_BCC_CHUNK_SIZE } from "~/api/features/notifications/shared/constants.js";
+import { NotificationTransport } from "./abstractions.js";
+
+const PLAIN_ADDRESS = /^[^@\s,;<>]+@[^@\s,;<>]+$/;
+
+const SEND_FAILURE_LOG = "Could not send a workflow notification e-mail.";
+
+class MailNotificationTransportImpl implements NotificationTransport.Interface {
+    public readonly id = "e-mail";
+    public readonly title = "E-mail";
+    public readonly description = "Sends an e-mail to the people who need to act.";
+
+    public constructor(
+        private sendMail: SendMailUseCase.Interface,
+        private logger: Logger.Interface
+    ) {}
+
+    public async send(params: NotificationTransport.SendParams): Promise<void> {
+        const { users, message } = params;
+
+        const seen = new Set<string>();
+        const recipients = users.filter(user => {
+            if (typeof user.email !== "string" || !PLAIN_ADDRESS.test(user.email)) {
+                return false;
+            }
+            if (seen.has(user.email)) {
+                return false;
+            }
+            seen.add(user.email);
+            return true;
+        });
+        if (recipients.length === 0) {
+            return;
+        }
+
+        const subject = NotificationMessages.toSingleLine(message.title);
+        const { text, html } = NotificationMail.render(message);
+
+        for (let start = 0; start < recipients.length; start += MAIL_BCC_CHUNK_SIZE) {
+            const chunk = recipients.slice(start, start + MAIL_BCC_CHUNK_SIZE);
+            const bcc = chunk.map(user => user.email);
+            const userIds = chunk.map(user => user.id);
+            try {
+                // oxlint-disable-next-line no-await-in-loop -- one mail per BCC chunk.
+                const result = await this.sendMail.execute({ bcc, subject, text, html });
+                if (result.isFail() && result.error instanceof NoTransportAvailableError) {
+                    return;
+                }
+                if (result.isFail()) {
+                    this.logger.error(
+                        {
+                            ...ErrorLogFields.from(result.error),
+                            userIds
+                        },
+                        SEND_FAILURE_LOG
+                    );
+                }
+            } catch (error) {
+                this.logger.error(
+                    {
+                        ...ErrorLogFields.from(error),
+                        userIds
+                    },
+                    SEND_FAILURE_LOG
+                );
+            }
+        }
+    }
+}
+
+export const MailNotificationTransport = NotificationTransport.createImplementation({
+    implementation: MailNotificationTransportImpl,
+    dependencies: [SendMailUseCase, Logger]
+});

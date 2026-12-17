@@ -6,10 +6,17 @@ images and push them to a registry**; your container platform then pulls and run
 
 ## What's here
 
+The `Dockerfile` these workflows build is already in your project: `create-webiny-project` adds it
+to every SQLite and Postgres standalone project, together with `docker/` (the Admin image's nginx
+config) and a `compose.yml` that runs the whole project on one machine. The Dockerfile builds two
+images:
+
+- `api`: Node runs `node start.mjs`. It serves GraphQL, uploads, file delivery and websockets.
+- `admin`: nginx serves the Admin app and forwards `/api/*` to the api, so the Admin and the API
+  share one domain.
+
 | File | Copy to | Purpose |
 |------|---------|---------|
-| `Dockerfile` | project root | Multi-stage build → `api` (Node, `node start.mjs`) and `admin` (nginx, static) images |
-| `nginx-spa.conf` | project root | nginx config for the Admin image — SPA fallback so deep-links/refresh don't 404 |
 | `pushDev.yml` / `pushStaging.yml` / `pushProd.yml` | `.github/workflows/` | On push to `dev` / `staging` / `prod`: build + push `api` and `admin` images tagged per environment |
 | `pullRequest.yml` | `.github/workflows/` | On PRs: static analysis + a build-only smoke check (standalone PRs create no infrastructure, so there is no per-PR environment to deploy or destroy — hence no "pull request closed" workflow) |
 
@@ -31,16 +38,19 @@ changing the `registry` + `tags`.
 
 ## Configuration
 
-**GitHub secret (per environment):**
+**No GitHub secrets.** Neither image contains a URL or a secret, so one build runs in every
+environment. The Admin calls the API at `/api` on its own domain. When the API has a domain of its
+own instead, build the Admin with `--build-arg WEBINY_ADMIN_API_URL=https://api.example.com`, and
+the API then has to allow the Admin's origin (CORS).
 
-- `PROD_WEBINY_API_URL` (and `STAGING_` / `DEV_`) — the Admin bundle bakes this at **build time** so the
-  browser knows where the API is. Set it to the public API URL for that environment. Only the Admin
-  image uses it.
+The Admin image sends `/api/*` to `WEBINY_API_UPSTREAM` (default `http://api:3002`, the api service in
+`compose.yml`). Set it on the Admin container when the api runs somewhere else.
 
 **Runtime env — set on your container platform, not in CI.** The API reads these when it starts, so
 the API image built and tested in one environment runs unchanged in the others:
 
-- `WEBINY_API_URL` (required) — the public API URL. Used for file URLs and upload URLs.
+- `WEBINY_API_URL` (required) — the public API URL. Used for file URLs and upload URLs. Behind the
+  Admin image this is the Admin's address plus `/api`, for example `https://cms.example.com/api`.
 - `WEBINY_ADMIN_URL` (optional) — the public Admin URL, handed to websites by the starter-kit configs.
 - Uploaded files (one of the two is required):
   - `WEBINY_LOCAL_STORAGE_PATH`: a folder on a persistent volume. Only when every API process runs on
@@ -115,6 +125,6 @@ let a platform that watches the registry (Render, Railway, …) pull automatical
 - **SQLite vs Postgres**: SQLite on a **persistent volume** is the simplest single-node setup (data +
   uploads survive restarts, but a volume pins you to one machine). For multiple instances / HA, use
   **Postgres** (shared) — no volume needed for the database.
-- **Admin is static + cross-origin**: it's served by nginx and calls the API on another origin, so the
-  API must allow the Admin's origin (CORS). The SPA fallback in `nginx-spa.conf` is what stops a hard
-  refresh on a client-side route from 404-ing.
+- **One machine**: `docker compose up --build` in the project runs the Admin, the API and (on
+  Postgres) the database, with data on Docker volumes. Open http://localhost:8080, or set
+  `WEBINY_PUBLIC_URL` in `.env` to the public address and put a TLS proxy in front of port 8080.

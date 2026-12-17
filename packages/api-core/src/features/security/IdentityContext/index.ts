@@ -6,3 +6,4 @@ export type { IIdentityContext } from "./abstractions.js";
 export { Identity, type IdentityData } from "./Identity.js";
 export { AuthenticatedIdentity } from "./AuthenticatedIdentity.js";
 export { AnonymousIdentity } from "./AnonymousIdentity.js";
+export { TeamIdentity } from "./TeamIdentity.js";

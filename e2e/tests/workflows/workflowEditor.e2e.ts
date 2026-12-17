@@ -207,7 +207,7 @@ describe(
             await openModel(screen, model!);
 
             await expect(
-                header.getByText(`Applies to ${model!.name} (Headless CMS)`, { exact: false })
+                header.getByText(`Applies to ${model!.name} (CMS)`, { exact: false })
             ).toBeVisible();
             await expect(stepNumber(browser, finalStepId)).toHaveText("1");
             await expect(stepNumber(browser, legalStepId)).toHaveText("2");

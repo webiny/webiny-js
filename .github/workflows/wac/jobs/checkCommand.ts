@@ -18,8 +18,13 @@
  * NOT a longer word that merely starts with it (`/e2eanything`).
  */
 export const commandTriggeredIf = (command: string): string => {
+    return `\${{ ${commandTriggeredCondition(command)} }}`;
+};
+
+// The condition `commandTriggeredIf` wraps, for use inside a larger expression.
+export const commandTriggeredCondition = (command: string): string => {
     const body = "github.event.comment.body";
-    return `\${{ github.event.issue.pull_request && (${body} == '/${command}' || startsWith(${body}, '/${command} ')) }}`;
+    return `github.event.issue.pull_request && (${body} == '/${command}' || startsWith(${body}, '/${command} '))`;
 };
 
 interface CheckCommandStepParams {

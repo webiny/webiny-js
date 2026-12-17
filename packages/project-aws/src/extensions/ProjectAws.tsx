@@ -61,6 +61,8 @@ export const ProjectAws = () => {
             <ApiBeforeDeploy src={p("ProjectAws/EnsureCoreDeployedBeforeApiDeploy.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/ValidateProductionPulumiState.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/EnsurePostgresSetupUnchanged.js")} />
+            {/* After the refusal above: a switch it allows goes ahead, with a warning. */}
+            <CoreBeforeDeploy src={p("ProjectAws/WarnOnDefaultStorageChange.js")} />
 
             {/*
              * Tenant storages (<Infra.TenantStorage.AuroraPostgres>): rendered here, once, and each

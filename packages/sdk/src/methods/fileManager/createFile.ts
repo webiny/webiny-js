@@ -7,7 +7,7 @@ import { buildFieldsSelection } from "./buildFieldsSelection.js";
 import { executeGraphQL } from "../executeGraphQL.js";
 import { ApiError } from "../../errors.js";
 import { getPresignedPostPayload } from "./getPresignedPostPayload.js";
-import { uploadToS3 } from "./utils/uploadToS3.js";
+import { uploadWithPostPayload } from "./utils/uploadWithPostPayload.js";
 import { getImageMetadata } from "./utils/getImageMetadata.js";
 import { uploadLargeFile } from "./utils/uploadLargeFile.js";
 
@@ -40,7 +40,7 @@ export interface CreateFileParams {
 
 /**
  * Creates a new file in the file manager.
- * If a file is provided, it will be uploaded to S3 first, then the record is created.
+ * If a file is provided, it will be uploaded to storage first, then the record is created.
  * If no file is provided, only the metadata record is created.
  *
  * @param config - SDK configuration
@@ -122,15 +122,15 @@ async function uploadSmallFile(
         return Result.fail(presignedResult.error);
     }
 
-    // 2. Upload to S3.
-    await uploadToS3(file, presignedResult.value.data, { onProgress, signal });
+    // 2. Upload to storage (S3, or the standalone upload endpoint).
+    await uploadWithPostPayload(file, presignedResult.value.data, { onProgress, signal });
 
     // 3. Extract image metadata (dimensions) if applicable.
     const imageMetadata = data.type?.startsWith("image/")
         ? await getImageMetadata(file)
         : undefined;
 
-    // 4. Create file record with S3 key from presigned response.
+    // 4. Create file record with the storage key from the upload payload.
     const fileMetadata: CreateFileData = {
         ...data,
         id: presignedResult.value.file.id,

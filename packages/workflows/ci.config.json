@@ -1,0 +1,9 @@
+{
+  "$schema": "../../.github/workflows/ci.config.schema.json",
+  "vitest": {
+    "storageOps": ["ddb", "ddb-os,ddb", "sql", "pg,sql"],
+    "sharding": {
+      "shardsCount": 4
+    }
+  }
+}
