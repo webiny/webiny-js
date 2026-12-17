@@ -42,8 +42,8 @@ export const resolveTenantStoragePglite = (params: TenantStoragePgliteParams): R
  *
  * Only tenants whose `settings.storage` names its `id` run on it. It renders the Postgres CMS and
  * folder modules they need, which register only for tenants on a Postgres storage. A deployed build
- * never starts it: for a
- * deployment, declare `<Infra.TenantStorage.Postgres>` with your server instead.
+ * never starts it: for a deployment, declare `<Infra.TenantStorage.Postgres>` with your server
+ * instead.
  */
 export const TenantStoragePglite = defineExtension({
     type: "Infra/TenantStorage/Pglite",

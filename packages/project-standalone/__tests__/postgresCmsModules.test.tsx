@@ -1,8 +1,13 @@
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { renderExtensions } from "@webiny/project/services/GetProjectConfigService/renderExtensions.js";
 import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
-import type { ExtensionDto, IProjectConfigDto } from "@webiny/project/abstractions/models/index.js";
+import type { ExtensionDto } from "@webiny/project/abstractions/models/index.js";
+import type { IProjectConfigDto } from "@webiny/project/abstractions/models/index.js";
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";

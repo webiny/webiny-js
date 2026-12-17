@@ -45,7 +45,7 @@ export interface StandaloneDatabase {
 }
 
 /** What every PGlite needs to be reached: it accepts any credentials, and one connection at a time. */
-const PGLITE_CONNECTION: Record<string, string> = {
+export const PGLITE_CONNECTION: Record<string, string> = {
     WEBINY_PG_HOST: "127.0.0.1",
     WEBINY_PG_USER: "postgres",
     WEBINY_PG_PASSWORD: "postgres",

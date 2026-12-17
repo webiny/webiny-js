@@ -2,6 +2,7 @@ import { type IServerProcessSpec } from "@webiny/project/features/Watch/watchers
 import type { StandaloneDatabase } from "../deploy/getStandaloneDbDriver.js";
 import { TENANT_STORAGES_ENV, toTenantStoragesEnv } from "../deploy/tenantStoragesEnv.js";
 import { createPgliteProcess, PglitePorts } from "./spawnPglite.js";
+import { applyPgliteConnection } from "./applyPgliteConnection.js";
 
 export interface DatabaseProcesses {
     /** One PGlite process per `<Infra.Pglite>` and `<Infra.TenantStorage.Pglite>`. */
@@ -35,7 +36,7 @@ export const createDatabaseProcesses = (database: StandaloneDatabase): DatabaseP
             name: "db",
             ports,
             onPort: port => {
-                process.env.WEBINY_PG_PORT = String(port);
+                applyPgliteConnection(port);
             }
         });
         specs.push(db.spec);
