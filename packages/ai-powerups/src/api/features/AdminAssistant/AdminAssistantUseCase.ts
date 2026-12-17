@@ -438,9 +438,9 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
                 return readOnlyNames.has(toolCall.toolName) ? "not-applicable" : "user-approval";
             },
             /*
-             * The follow-ups call comes last, after the answer. Stopping on it saves the step the
-             * SDK would otherwise spend letting the model react to its own suggestions. A turn with
-             * no answer yet does not stop there; see `answeredWithFollowUps`.
+             * The prompt asks for the follow-ups call before the answer, so a turn normally ends on
+             * the answer text. A model that still answers first and suggests last stops on the
+             * follow-ups call; see `answeredWithFollowUps`.
              */
             stopWhen: [stepCountIs(this.config.maxSteps), answeredWithFollowUps]
         };
