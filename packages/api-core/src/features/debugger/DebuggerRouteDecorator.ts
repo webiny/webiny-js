@@ -3,12 +3,12 @@ import { KernelExecution } from "@webiny/api-kernel-core";
 import type { IHttpResponse } from "@webiny/api-kernel-core";
 import type { IHttpResponseBuilder } from "@webiny/api-kernel-core";
 import { Debugger } from "./abstractions.js";
+import { ConsoleCapture } from "./abstractions.js";
 import { IdentityContext } from "~/features/security/IdentityContext/index.js";
 import { Logger } from "~/features/logger/index.js";
 import { parseNamespaceHeader } from "./parseNamespaceHeader.js";
 import { canCaptureDebugData } from "./permissions.js";
 import { GRAPHQL_TARGET } from "./GraphQLDebuggerTransport.js";
-import { runWithConsoleCapture } from "./ConsoleCapture.js";
 import type { IGraphQLDeliveryTarget } from "./GraphQLDebuggerTransport.js";
 
 export const DEBUG_HEADER = "x-webiny-debug";
@@ -103,6 +103,7 @@ const describeError = (error: unknown): string => {
 class DebuggerRouteDecoratorImpl implements HttpRouteHandler.Interface {
     public constructor(
         private readonly debuggerService: Debugger.Interface,
+        private readonly consoleCapture: ConsoleCapture.Interface,
         private readonly identityContext: IdentityContext.Interface,
         private readonly logger: Logger.Interface,
         private readonly kernelExecution: KernelExecution.Interface,
@@ -117,7 +118,7 @@ class DebuggerRouteDecoratorImpl implements HttpRouteHandler.Interface {
 
         let result: RouteResult;
         try {
-            result = await runWithConsoleCapture(this.debuggerService, () => {
+            result = await this.consoleCapture.run(this.debuggerService, () => {
                 return this.decoratee.handle(request, response);
             });
         } catch (ex) {
@@ -218,5 +219,5 @@ class DebuggerRouteDecoratorImpl implements HttpRouteHandler.Interface {
 
 export const DebuggerRouteDecorator = HttpRouteHandler.createDecorator({
     decorator: DebuggerRouteDecoratorImpl,
-    dependencies: [Debugger, IdentityContext, Logger, KernelExecution]
+    dependencies: [Debugger, ConsoleCapture, IdentityContext, Logger, KernelExecution]
 });

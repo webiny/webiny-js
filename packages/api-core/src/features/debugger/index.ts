@@ -4,7 +4,6 @@ export type { DebugNamespace } from "./abstractions.js";
 export type { DebugNamespaces } from "./abstractions.js";
 export { DebuggerFeature } from "./feature.js";
 export { DEBUG_HEADER } from "./DebuggerRouteDecorator.js";
-export { CONSOLE_NAMESPACE } from "./ConsoleCapture.js";
 export { DEBUG_PERMISSION } from "./permissions.js";
 export { GRAPHQL_TARGET } from "./GraphQLDebuggerTransport.js";
 export type { IGraphQLDeliveryTarget } from "./GraphQLDebuggerTransport.js";
