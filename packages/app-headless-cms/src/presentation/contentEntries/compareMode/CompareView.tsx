@@ -24,46 +24,13 @@ import type { CompareModePresenter } from "./abstractions.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
 import { baselineLabel, currentLabel, revisionLabel } from "./revisionLabel.js";
 
-/** True when a key press is typing into a field, not a shortcut. */
-const isTyping = (event: KeyboardEvent): boolean => {
-    const target = event.target as HTMLElement | null;
-    if (!target) {
-        return false;
-    }
-    const tag = target.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
-};
-
-/** J and K go to the next and the previous change while compare mode is on. */
-const useChangeShortcuts = (presenter: CompareModePresenter.Interface, enabled: boolean) => {
-    useEffect(() => {
-        if (!enabled) {
-            return;
-        }
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event)) {
-                return;
-            }
-            if (event.key === "j") {
-                event.preventDefault();
-                presenter.next();
-            } else if (event.key === "k") {
-                event.preventDefault();
-                presenter.previous();
-            }
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, [presenter, enabled]);
-};
-
 /** How long scrolling stays unlinked after going to a change, so each form scrolls to its field. */
 const GO_TO_PAUSE = 1000;
 
 /**
  * Going to a change opens its field in the form, and the form focuses the field once it is
- * rendered. That focus goes back to the toolbar, so J and K keep moving between changes instead
- * of typing. The field keeps its outline.
+ * rendered. That focus goes back to the toolbar, so the field does not switch to its input and
+ * keeps its marks and its outline.
  */
 const useKeepFocus = (presenter: CompareModePresenter.Interface) => {
     const toolbarRef = useRef<HTMLDivElement>(null);
@@ -126,16 +93,16 @@ const CompareToolbar = createReactiveComponent(() => {
                     variant={"ghost"}
                     size={"sm"}
                     icon={<UpIcon />}
-                    aria-label={"Previous change (K)"}
-                    title={"Previous change (K)"}
+                    aria-label={"Previous change"}
+                    title={"Previous change"}
                     onClick={() => presenter.previous()}
                 />
                 <IconButton
                     variant={"ghost"}
                     size={"sm"}
                     icon={<DownIcon />}
-                    aria-label={"Next change (J)"}
-                    title={"Next change (J)"}
+                    aria-label={"Next change"}
+                    title={"Next change"}
                     onClick={() => presenter.next()}
                 />
             </div>
@@ -370,7 +337,6 @@ export const CompareView = createReactiveComponent(({ children, className }: Com
     const comparing = presenter.vm.enabled;
     const [element, setElement] = useState<HTMLDivElement | null>(null);
     const baselineShown = useSideBySide(element, comparing);
-    useChangeShortcuts(presenter, comparing);
 
     if (!comparing) {
         return (
