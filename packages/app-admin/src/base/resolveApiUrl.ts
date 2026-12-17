@@ -27,7 +27,7 @@ const toAbsoluteUrl = (url: string): string => {
     return new URL(url, window.location.origin).toString().replace(/\/+$/, "");
 };
 
-// Prefer the configured API URL (set by `<Admin.ApiUrl>` as WEBINY_ADMIN_API_URL); else
+// Prefer the configured API URL (the WEBINY_ADMIN_API_URL env var); else
 // same-origin (a deployed standalone admin served behind the same domain as the API needs no
 // configured URL).
 export const resolveApiUrl = (config: RuntimeConfig.Interface): string => {
@@ -51,7 +51,7 @@ const STANDALONE_WEBSOCKETS_PATH = "/ws";
 /*
  * Resolve the WebSocket URL for the admin, in order:
  *   1. REACT_APP_WEBSOCKET_URL   — AWS: the dedicated API Gateway WebSocket URL.
- *   2. WEBINY_ADMIN_WS_API_URL   — standalone: the full socket URL (baked via `<Admin.WebsocketsUrl>`),
+ *   2. WEBINY_ADMIN_WS_API_URL   — standalone: the full socket URL (the env var of that name),
  *                                  only needed when WS is served from somewhere the default can't
  *                                  derive, like a different origin or a proxy that rewrites the path.
  *   3. derived from the API URL  — standalone default: the server handles WS upgrades on its own

@@ -49,8 +49,6 @@ import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/exte
 import { Supabase, TenantStorageSupabase } from "@webiny/supabase";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/index.js";
 import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
-import { AdminUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { ApiUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { DiskFileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
@@ -136,8 +134,6 @@ export const Infra = {
     Sqlite,
     Pglite,
     FileStorage,
-    ApiUrl,
-    AdminUrl,
 
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
