@@ -13805,6 +13805,7 @@ __metadata:
     "@webiny/project-aws": "npm:0.0.0"
     "@webiny/project-extensions-aws": "npm:0.0.0"
     "@webiny/project-extensions-standalone": "npm:0.0.0"
+    "@webiny/project-standalone": "npm:0.0.0"
     "@webiny/pulumi": "npm:0.0.0"
     react: "npm:19.3.1"
     rimraf: "npm:^6.1.4"

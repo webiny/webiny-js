@@ -13,7 +13,7 @@ import {
 } from "./params.js";
 import { SupabaseHooks } from "./SupabaseHooks.js";
 import { SupabaseStandalone } from "./standalone/SupabaseStandalone.js";
-import { isStandaloneHosting } from "./hosting.js";
+import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
 
 /**
  * Postgres in a Supabase project: the API, with the Postgres CMS storage and the ACO folder catalog,
@@ -60,7 +60,7 @@ export const Supabase = defineExtension({
         return (
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
-                {isStandaloneHosting() ? (
+                {ProjectHosting.fromEnv().isStandalone() ? (
                     <SupabaseStandalone {...params} />
                 ) : (
                     <>

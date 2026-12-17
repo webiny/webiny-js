@@ -18,6 +18,10 @@ const STORAGE_OPTIONS: Record<StorageOps, { value: StorageOps; name: string }> =
     supabase: {
         value: "supabase",
         name: "Postgres (Supabase), in a Supabase project of your own"
+    },
+    planetscale: {
+        value: "planetscale",
+        name: "Postgres (PlanetScale), in a PlanetScale database of your own"
     }
 };
 

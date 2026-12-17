@@ -110,7 +110,7 @@ export const Infra = {
     AuroraPostgres,
     // Postgres in a Supabase project, through its shared pooler: AWS (no VPC) and standalone.
     Supabase,
-    // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC).
+    // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC) and standalone.
     PlanetScale,
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
@@ -147,7 +147,7 @@ export const Infra = {
         AuroraPostgres: TenantStorageAuroraPostgres,
         // A Supabase database, through its shared pooler.
         Supabase: TenantStorageSupabase,
-        // A PlanetScale Postgres database, through its PgBouncer: AWS (no VPC).
+        // A PlanetScale Postgres database, through its PgBouncer.
         PlanetScale: TenantStoragePlanetScale,
         // Standalone.
         Postgres: TenantStoragePostgres,

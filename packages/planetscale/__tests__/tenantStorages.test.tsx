@@ -292,17 +292,6 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 "poolSize"
             );
         });
-
-        it("refuses to render in a standalone project, which it doesn't support yet", async () => {
-            const restore = useHostingType("standalone");
-            try {
-                await expect(
-                    renderAwsConfig(<TenantStoragePlanetScale {...S1_PARAMS} />)
-                ).rejects.toThrow(/Infra\/TenantStorage\/PlanetScale/);
-            } finally {
-                restore();
-            }
-        });
     });
 
     describe("the schema", () => {

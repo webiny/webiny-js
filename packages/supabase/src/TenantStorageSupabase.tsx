@@ -13,7 +13,7 @@ import {
 import { SupabaseHooks } from "./SupabaseHooks.js";
 import { SupabaseTenantStorage } from "./infra/SupabaseConfig.js";
 import { TenantStorageSupabaseStandalone } from "./standalone/TenantStorageSupabaseStandalone.js";
-import { isStandaloneHosting } from "./hosting.js";
+import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
 
 /**
  * An extra storage tenants can be placed on, in a Supabase database: a project of its own, or a
@@ -55,7 +55,7 @@ export const TenantStorageSupabase = defineExtension({
         return (
             <>
                 <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
-                {isStandaloneHosting() ? (
+                {ProjectHosting.fromEnv().isStandalone() ? (
                     <TenantStorageSupabaseStandalone {...params} />
                 ) : (
                     <>

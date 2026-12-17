@@ -102,6 +102,23 @@ export class PlanetScaleConfig {
             WEBINY_PG_SETUP_SECRET_ARN: migratorSecretArn
         };
     }
+
+    /**
+     * What a standalone server needs on top of `<Infra.Postgres>`'s connection (PgBouncer as the app
+     * role, `PlanetScaleStandalone`): the schema every connection sends as its `search_path`, the
+     * server's pool, and the schema setup's own connection, which the server runs at start: the
+     * database directly (5432) as `<migratorRole>.<branch id>`, with its password, as there are no
+     * secrets to read it from. The setup keeps the storage's host, database and TLS.
+     */
+    toStandaloneEnv(): Record<string, string> {
+        return {
+            WEBINY_PG_SCHEMA: this.schema,
+            WEBINY_PG_POOL_MAX: String(this.poolSize),
+            WEBINY_PG_SETUP_PORT: String(PLANETSCALE_DIRECT_PORT),
+            WEBINY_PG_SETUP_USER: this.branchUser(this.migratorRole),
+            WEBINY_PG_SETUP_PASSWORD: this.migratorPassword
+        };
+    }
 }
 
 /**

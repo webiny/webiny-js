@@ -1,4 +1,4 @@
-export type StorageOps = "sqlite" | "pglite" | "postgres" | "supabase";
+export type StorageOps = "sqlite" | "pglite" | "postgres" | "supabase" | "planetscale";
 export type AiAgent = string | "other";
 
 export interface StandaloneProjectParams {

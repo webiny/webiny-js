@@ -315,17 +315,6 @@ describe("<Infra.PlanetScale /> in an AWS project's config", () => {
         // No `maxDbConnections`: PgBouncer's settings are the branch's, set by hand.
         expect(Object.keys(planetScaleParamsSchema.shape)).not.toContain("maxDbConnections");
     });
-
-    it("refuses to render in a standalone project, which it doesn't support yet", async () => {
-        const restore = useHostingType("standalone");
-        try {
-            await expect(renderAwsConfig(<PlanetScale {...PARAMS} />)).rejects.toThrow(
-                /Infra\/PlanetScale/
-            );
-        } finally {
-            restore();
-        }
-    });
 });
 
 describe("deploy core with <Infra.PlanetScale />", () => {

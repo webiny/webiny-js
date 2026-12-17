@@ -8,7 +8,7 @@
     ".": "./index.js",
     "./*": "./*"
   },
-  "description": "Run the Webiny API on a PlanetScale Postgres database: <Infra.PlanetScale />.",
+  "description": "Run the Webiny API on a PlanetScale Postgres database: <Infra.PlanetScale />, in AWS and standalone projects.",
   "author": "Webiny Ltd.",
   "repository": {
     "type": "git",
@@ -49,6 +49,7 @@
     "@types/react": "19.3.0",
     "@webiny/build-tools": "0.0.0",
     "@webiny/project-aws": "0.0.0",
+    "@webiny/project-standalone": "0.0.0",
     "@webiny/pulumi": "0.0.0",
     "rimraf": "^6.1.4",
     "typescript": "^7.0.2",

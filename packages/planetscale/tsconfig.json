@@ -8,6 +8,7 @@
     { "path": "../project-extensions-aws" },
     { "path": "../project-extensions-standalone" },
     { "path": "../project-aws" },
+    { "path": "../project-standalone" },
     { "path": "../pulumi" }
   ],
   "compilerOptions": {
@@ -29,6 +30,8 @@
       "@webiny/project-extensions-standalone": ["../project-extensions-standalone/src"],
       "@webiny/project-aws/*": ["../project-aws/src/*"],
       "@webiny/project-aws": ["../project-aws/src"],
+      "@webiny/project-standalone/*": ["../project-standalone/src/*"],
+      "@webiny/project-standalone": ["../project-standalone/src"],
       "@webiny/pulumi/*": ["../pulumi/src/*"],
       "@webiny/pulumi": ["../pulumi/src"]
     }
