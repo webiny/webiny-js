@@ -66,8 +66,9 @@ export class ProjectSdk {
         const env = params.env || "";
         const variant = params.variant || "";
         const region = params.region || "";
+        const localDev = params.localDev ? "local-dev" : "";
         const hostingType = register?.name || "";
-        return `${env}:${variant}:${region}:${hostingType}`;
+        return `${env}:${variant}:${region}:${localDev}:${hostingType}`;
     }
 
     // Project-related methods.
