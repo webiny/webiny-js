@@ -12,9 +12,7 @@ export class MetadataWriter {
     ) {}
 
     async write(files: File[]) {
-        /**
-         * We need to write each file with retry.
-         */
+        // Each file is written once, in parallel. A failed write is logged, not retried.
         const writers = files.map(async file => {
             const tenant = this.tenantContext.getTenant();
             const metadata = FileDeliveryMetadata.for(file, tenant.id);
