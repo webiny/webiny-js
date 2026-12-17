@@ -1,4 +1,3 @@
-import { hasToolCall } from "ai";
 import { stepCountIs } from "ai";
 import type { ModelMessage } from "ai";
 import type { ToolSet } from "ai";
@@ -26,6 +25,7 @@ import type { AdminAssistantEvent } from "./events.js";
 import { FOLLOW_UPS_TOOL } from "./followUps.js";
 import { followUpsTool } from "./followUps.js";
 import { readFollowUps } from "./followUps.js";
+import { answeredWithFollowUps } from "./followUps.js";
 import { unansweredApprovals } from "./unansweredApprovals.js";
 import { decidesExactly } from "./decidesExactly.js";
 import { describePageContext } from "./describePageContext.js";
@@ -439,9 +439,10 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
             },
             /*
              * The follow-ups call comes last, after the answer. Stopping on it saves the step the
-             * SDK would otherwise spend letting the model react to its own suggestions.
+             * SDK would otherwise spend letting the model react to its own suggestions. A turn with
+             * no answer yet does not stop there; see `answeredWithFollowUps`.
              */
-            stopWhen: [stepCountIs(this.config.maxSteps), hasToolCall(FOLLOW_UPS_TOOL)]
+            stopWhen: [stepCountIs(this.config.maxSteps), answeredWithFollowUps]
         };
 
         return { request, history, clientToolNames };

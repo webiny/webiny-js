@@ -1,4 +1,6 @@
 import { tool } from "ai";
+import type { StopCondition } from "ai";
+import type { ToolSet } from "ai";
 import { z } from "zod";
 
 export const FOLLOW_UPS_TOOL = "suggestFollowUps";
@@ -28,9 +30,9 @@ const inputSchema = z.object({
  * Defined here, not registered as an `AiSdkToolDefinition`. Those are offered to every AI caller,
  * and suggesting a next question only means something in the palette.
  *
- * The loop stops as soon as this is called (see `AdminAssistantUseCase`), so it costs no extra model
- * step. `execute` exists only because the SDK needs a result to record in the history the client
- * replays.
+ * Once the turn has an answer, the loop stops on this call (see `answeredWithFollowUps`), so it costs
+ * no extra model step. `execute` exists only because the SDK needs a result to record in the history
+ * the client replays.
  */
 export const followUpsTool = tool({
     description:
@@ -38,6 +40,22 @@ export const followUpsTool = tool({
     inputSchema,
     execute: async () => "Shown to the user."
 });
+
+/**
+ * Stops the loop on the follow-ups call, but only once the turn has an answer.
+ *
+ * The model sometimes skips the answer and goes straight to the follow-ups after a lookup. Stopping
+ * there left the turn with no text, and the palette showed "No answer returned". Without an answer
+ * the loop runs one more step, in which the model writes it.
+ */
+export const answeredWithFollowUps: StopCondition<ToolSet> = ({ steps }) => {
+    const last = steps[steps.length - 1];
+    if (!last?.toolCalls.some(call => call.toolName === FOLLOW_UPS_TOOL)) {
+        return false;
+    }
+
+    return steps.some(step => step.text.trim().length > 0);
+};
 
 /** The questions from a call's input, or none when the model sent something else. */
 export const readFollowUps = (input: unknown): string[] => {
