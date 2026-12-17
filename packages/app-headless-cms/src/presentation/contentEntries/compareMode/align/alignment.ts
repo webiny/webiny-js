@@ -101,48 +101,80 @@ export interface IAnchorMeasure {
     top: number;
     /** The height of the spacer above the anchor's content. */
     spacer: number;
+    /** The height of the anchor's content, without its spacer. */
+    height?: number;
+}
+
+/**
+ * The spacers of one side while they are planned. Anchors with the same top share a row, and a
+ * row is as tall as its tallest anchor. A row that grows moves everything below it, and an
+ * anchor next to a taller one can get a spacer without growing its row.
+ */
+class SideSpacers {
+    public readonly spacers: number[];
+    private readonly rows: number[][] = [];
+
+    constructor(private readonly anchors: IAnchorMeasure[]) {
+        this.spacers = anchors.map(anchor => anchor.spacer);
+        const byTop = new Map<number, number[]>();
+        anchors.forEach((anchor, index) => {
+            const top = Math.round(anchor.top);
+            byTop.set(top, [...(byTop.get(top) ?? []), index]);
+        });
+        this.rows = [...byTop.values()];
+    }
+
+    /** Where the content of anchor `index` is now. */
+    contentTop(index: number): number {
+        const top = this.anchors[index].top;
+        let shift = 0;
+        for (const row of this.rows) {
+            if (this.anchors[row[0]].top + 0.5 < top) {
+                shift += this.rowHeight(row, this.spacers) - this.rowHeight(row, null);
+            }
+        }
+        return top + shift + this.spacers[index];
+    }
+
+    private rowHeight(row: number[], spacers: number[] | null): number {
+        let height = 0;
+        for (const index of row) {
+            const anchor = this.anchors[index];
+            const spacer = spacers ? spacers[index] : anchor.spacer;
+            height = Math.max(height, spacer + (anchor.height ?? 0));
+        }
+        return height;
+    }
 }
 
 /**
  * The spacer heights that put each pair's content at the same height. Pairs go from the top
- * down. Moving one anchor moves everything below it on its side, which the later pairs take into
+ * down. A row that grows moves everything below it on its side, which the later pairs take into
  * account. A side that is lower first loses its own spacer before the other side gets one.
- * Anchors next to each other in one row do not move each other, so a second run settles those.
  */
 export const planSpacers = (
     left: IAnchorMeasure[],
     right: IAnchorMeasure[],
     pairs: [number, number][]
 ): { left: number[]; right: number[] } => {
-    const leftSpacers = left.map(anchor => anchor.spacer);
-    const rightSpacers = right.map(anchor => anchor.spacer);
-    let leftShift = 0;
-    let rightShift = 0;
+    const leftSide = new SideSpacers(left);
+    const rightSide = new SideSpacers(right);
 
     for (const [i, j] of pairs) {
-        const leftTop = left[i].top + leftShift + leftSpacers[i];
-        const rightTop = right[j].top + rightShift + rightSpacers[j];
-        let difference = leftTop - rightTop;
-        if (Math.abs(difference) < 0.5) {
+        const leftTop = leftSide.contentTop(i);
+        const rightTop = rightSide.contentTop(j);
+        const difference = Math.abs(leftTop - rightTop);
+        if (difference < 0.5) {
             continue;
         }
         // The lower side gives up its own spacer first.
-        const [lower, higher] =
-            difference > 0 ? [leftSpacers, rightSpacers] : [rightSpacers, leftSpacers];
-        const index = difference > 0 ? [i, j] : [j, i];
-        difference = Math.abs(difference);
-        const cut = Math.min(lower[index[0]], difference);
-        lower[index[0]] -= cut;
-        higher[index[1]] += difference - cut;
-        if (lower === leftSpacers) {
-            leftShift -= cut;
-            rightShift += difference - cut;
-        } else {
-            rightShift -= cut;
-            leftShift += difference - cut;
-        }
+        const [lower, lowerIndex, higher, higherIndex] =
+            leftTop > rightTop ? [leftSide, i, rightSide, j] : [rightSide, j, leftSide, i];
+        const cut = Math.min(lower.spacers[lowerIndex], difference);
+        lower.spacers[lowerIndex] -= cut;
+        higher.spacers[higherIndex] += difference - cut;
     }
 
     const round = (value: number) => Math.max(0, Math.round(value));
-    return { left: leftSpacers.map(round), right: rightSpacers.map(round) };
+    return { left: leftSide.spacers.map(round), right: rightSide.spacers.map(round) };
 };

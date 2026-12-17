@@ -102,6 +102,36 @@ describe("planSpacers", () => {
         expect(plan).toEqual({ left: [0, 0, 0], right: [0, 40, 0] });
     });
 
+    it("gives each anchor in one row its own spacer", () => {
+        // First and last name share a row at 100 on both sides. The left row is 8 lower.
+        const plan = planSpacers(at(0, 108, 108, 200), at(0, 100, 100, 192), [
+            [0, 0],
+            [1, 1],
+            [2, 2],
+            [3, 3]
+        ]);
+        expect(plan).toEqual({ left: [0, 0, 0, 0], right: [0, 8, 8, 0] });
+    });
+
+    it("does not move the rows below for a spacer beside a taller anchor", () => {
+        // The left row holds a 40px tall field and a 100px tall one. The short one gets a
+        // spacer of 20, which fits beside the tall one, so the next row stays where it is.
+        const left = [
+            { top: 100, spacer: 0, height: 40 },
+            { top: 100, spacer: 0, height: 100 },
+            { top: 200, spacer: 0, height: 40 }
+        ];
+        const right = [
+            { top: 120, spacer: 0, height: 40 },
+            { top: 200, spacer: 0, height: 40 }
+        ];
+        const plan = planSpacers(left, right, [
+            [0, 0],
+            [2, 1]
+        ]);
+        expect(plan).toEqual({ left: [20, 0, 0], right: [0, 0] });
+    });
+
     it("takes back a spacer that is no longer needed", () => {
         const left = [
             { top: 0, spacer: 0 },

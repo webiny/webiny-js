@@ -32,17 +32,18 @@ const anchorsOf = (root: HTMLElement): IAnchor[] => {
 
 const spacerHeight = (anchor: IAnchor) => parseFloat(anchor.spacer.style.height) || 0;
 
+/** The height of an anchor's content, without its spacer. */
+const contentHeight = (anchor: IAnchor) => {
+    return anchor.element.getBoundingClientRect().height - spacerHeight(anchor);
+};
+
 const measure = (root: HTMLElement, anchors: IAnchor[]): IAnchorMeasure[] => {
     const rootTop = root.getBoundingClientRect().top;
     return anchors.map(anchor => ({
         top: anchor.element.getBoundingClientRect().top - rootTop,
-        spacer: spacerHeight(anchor)
+        spacer: spacerHeight(anchor),
+        height: contentHeight(anchor)
     }));
-};
-
-/** The height of an anchor's content, without its spacer. */
-const contentHeight = (anchor: IAnchor) => {
-    return anchor.element.getBoundingClientRect().height - spacerHeight(anchor);
 };
 
 /**
