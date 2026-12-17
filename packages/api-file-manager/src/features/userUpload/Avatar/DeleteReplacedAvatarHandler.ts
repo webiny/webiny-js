@@ -1,4 +1,5 @@
 import { UserAfterUpdateEventHandler } from "@webiny/api-core/features/users/UpdateUser/index.js";
+import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { UploadedAvatar } from "~/domain/userUpload/UploadedAvatar.js";
@@ -11,12 +12,13 @@ import { DeletePermanentUserUploadUseCase } from "~/features/userUpload/DeletePe
  *
  * Only a file the user or the person saving uploaded is deleted. An admin who uploads an avatar for
  * someone else is its owner, and can replace it later; a key someone copied into their own avatar
- * is left alone. A failed delete leaves a stray file, never a broken avatar, so it is logged and not
- * thrown.
+ * is left alone. A file the user's record in another tenant still shows is left alone too. A failed
+ * delete leaves a stray file, never a broken avatar, so it is logged and not thrown.
  */
 class DeleteReplacedAvatarHandlerImpl implements UserAfterUpdateEventHandler.Interface {
     constructor(
         private identityContext: IdentityContext.Interface,
+        private findUserRecords: FindUserRecordsUseCase.Interface,
         private deleteUpload: DeletePermanentUserUploadUseCase.Interface,
         private logger: Logger.Interface
     ) {}
@@ -34,6 +36,18 @@ class DeleteReplacedAvatarHandlerImpl implements UserAfterUpdateEventHandler.Int
             return;
         }
 
+        const records = await this.findUserRecords.execute(originalUser.id);
+        if (records.isFail()) {
+            this.logger.error(
+                { error: records.error },
+                `Could not check whether the replaced avatar "${oldAvatar.key}" of user "${updatedUser.id}" is used in another tenant. The file is kept.`
+            );
+            return;
+        }
+        if (oldAvatar.isUsedOutside(originalUser.tenant, records.value)) {
+            return;
+        }
+
         const deleted = await this.deleteUpload.execute(oldAvatar.key);
         if (deleted.isFail()) {
             this.logger.error(
@@ -46,5 +60,10 @@ class DeleteReplacedAvatarHandlerImpl implements UserAfterUpdateEventHandler.Int
 
 export const DeleteReplacedAvatarHandler = UserAfterUpdateEventHandler.createImplementation({
     implementation: DeleteReplacedAvatarHandlerImpl,
-    dependencies: [IdentityContext, DeletePermanentUserUploadUseCase, Logger]
+    dependencies: [
+        IdentityContext,
+        FindUserRecordsUseCase,
+        DeletePermanentUserUploadUseCase,
+        Logger
+    ]
 });

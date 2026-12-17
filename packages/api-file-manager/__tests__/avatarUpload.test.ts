@@ -11,6 +11,8 @@ import { UserAfterUpdateEvent } from "@webiny/api-core/features/users/UpdateUser
 import { UserAfterUpdateEventHandler } from "@webiny/api-core/features/users/UpdateUser/index.js";
 import { UserAfterDeleteEvent } from "@webiny/api-core/features/users/DeleteUser/index.js";
 import { UserAfterDeleteEventHandler } from "@webiny/api-core/features/users/DeleteUser/index.js";
+import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
+import { UserStorageError } from "@webiny/api-core/features/users/shared/errors.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
 import type { FolderPrefix } from "~/domain/file/FolderPrefix.js";
@@ -35,11 +37,11 @@ const UPLOADED = `uploads/${USER}/avatar/abc123/me.png`;
 const UPLOADED_AGAIN = `uploads/${USER}/avatar/def456/me-too.png`;
 const FILE_MANAGER_ID = "65a1b2c3d4e5f6a7b8c9d0e1";
 
-const userWith = (avatarId: string | null): AdminUser => {
+const userWith = (avatarId: string | null, tenant = "root"): AdminUser => {
     const avatar = avatarId
         ? { id: avatarId, src: `https://example.test/files/${avatarId}` }
         : null;
-    return { id: USER_ID, email: "user@example.test", avatar } as AdminUser;
+    return { id: USER_ID, tenant, email: "user@example.test", avatar } as AdminUser;
 };
 
 interface StoredMetadata {
@@ -52,7 +54,15 @@ const metadataFor = (id: string, key: string, tenant = "root"): StoredMetadata =
     return { id, tenant, bucketKey: `tenants/${tenant}/files/${key}` };
 };
 
-const createSetup = (params: { deleteFails?: boolean; actingAs?: string } = {}) => {
+interface SetupParams {
+    deleteFails?: boolean;
+    actingAs?: string;
+    // The user's records in other tenants, as `FindUserRecordsUseCase` returns them.
+    otherRecords?: AdminUser[];
+    recordsLookupFails?: boolean;
+}
+
+const createSetup = (params: SetupParams = {}) => {
     const deleted: string[] = [];
     const errors: unknown[] = [];
     const metadata = new Map<string, StoredMetadata>();
@@ -91,6 +101,16 @@ const createSetup = (params: { deleteFails?: boolean; actingAs?: string } = {}) 
             return { id: params.actingAs ?? USER_ID };
         }
     };
+    const findUserRecords = {
+        async execute() {
+            if (params.recordsLookupFails) {
+                const cause = new Error("DynamoDB is down");
+                const error = new UserStorageError(cause);
+                return Result.fail(error);
+            }
+            return Result.ok(params.otherRecords ?? []);
+        }
+    };
     const logger = {
         error(details: unknown) {
             errors.push(details);
@@ -110,6 +130,10 @@ const createSetup = (params: { deleteFails?: boolean; actingAs?: string } = {}) 
     container.registerInstance(
         IdentityContext,
         identityContext as unknown as IdentityContext.Interface
+    );
+    container.registerInstance(
+        FindUserRecordsUseCase,
+        findUserRecords as unknown as FindUserRecordsUseCase.Interface
     );
     container.registerInstance(Logger, logger as unknown as Logger.Interface);
     container.register(UserUploadDeliveryMetadataImplementation);
@@ -268,6 +292,42 @@ describe("Deleting a replaced avatar", () => {
         expect(hasMetadata("abc123")).toBe(true);
     });
 
+    // Linking the user to another tenant copied the avatar into that tenant's record.
+    it("keeps the avatar while the user's record in another tenant shows it", async () => {
+        const otherRecords = [userWith(UPLOADED, "tenant-b")];
+        const { deleted, errors, hasMetadata, store, update } = createSetup({ otherRecords });
+        store("abc123", UPLOADED);
+
+        await update(UPLOADED, UPLOADED_AGAIN);
+
+        expect(deleted).toEqual([]);
+        expect(hasMetadata("abc123")).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    it("deletes the avatar when the other tenant's record shows a different one", async () => {
+        const otherRecords = [userWith(UPLOADED_AGAIN, "tenant-b")];
+        const { deleted, store, update } = createSetup({ otherRecords });
+        store("abc123", UPLOADED);
+
+        await update(UPLOADED, null);
+
+        expect(deleted).toEqual([`uploads/${USER}/avatar/abc123/`]);
+    });
+
+    it("keeps the avatar when the user's other records can't be read", async () => {
+        const { deleted, errors, hasMetadata, store, update } = createSetup({
+            recordsLookupFails: true
+        });
+        store("abc123", UPLOADED);
+
+        await update(UPLOADED, UPLOADED_AGAIN);
+
+        expect(deleted).toEqual([]);
+        expect(hasMetadata("abc123")).toBe(true);
+        expect(errors).toHaveLength(1);
+    });
+
     it("logs a failed delete instead of failing the update", async () => {
         const { deleted, errors, hasMetadata, store, update } = createSetup({ deleteFails: true });
         store("abc123", UPLOADED);
@@ -290,6 +350,20 @@ describe("Deleting a deleted user's avatar", () => {
 
         expect(deleted).toEqual([`uploads/${USER}/avatar/abc123/`]);
         expect(hasMetadata("abc123")).toBe(false);
+    });
+
+    it("keeps the avatar while the user's record in another tenant shows it", async () => {
+        const otherRecords = [userWith(UPLOADED, "tenant-b")];
+        const { deleted, hasMetadata, store, deleteUser } = createSetup({
+            actingAs: ADMIN_ID,
+            otherRecords
+        });
+        store("abc123", UPLOADED);
+
+        await deleteUser(UPLOADED);
+
+        expect(deleted).toEqual([]);
+        expect(hasMetadata("abc123")).toBe(true);
     });
 
     it("leaves an avatar picked from File Manager alone", async () => {
