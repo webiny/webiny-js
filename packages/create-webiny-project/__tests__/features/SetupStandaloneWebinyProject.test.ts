@@ -91,3 +91,46 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
         expect(steps).not.toContain("deploy");
     });
 });
+
+describe("SetupStandaloneWebinyProject with Postgres", () => {
+    let projectRoot: string;
+
+    const readConfig = () => fs.readFileSync(path.join(projectRoot, "webiny.config.tsx"), "utf-8");
+
+    beforeEach(() => {
+        projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), "webiny-cwp-standalone-"));
+        fs.writeJsonSync(path.join(projectRoot, "package.json"), {
+            name: "my-project",
+            dependencies: { webiny: "latest" }
+        });
+    });
+
+    afterEach(() => {
+        fs.removeSync(projectRoot);
+    });
+
+    it("runs PGlite under webiny watch and a Postgres server everywhere else", async () => {
+        const setup = new SetupStandaloneWebinyProject();
+        const args = await setup.execute(createCliParams(projectRoot, { storageOps: "postgres" }));
+
+        expect(args.storageOps).toBe("postgres");
+
+        const config = readConfig();
+        expect(config).toMatch(/<Infra\.Watch\.Is>\s*<Infra\.Pglite /);
+        expect(config).toMatch(/<Infra\.Watch\.IsNot>\s*<Infra\.Postgres/);
+        expect(config).not.toContain("@webiny/api-headless-cms-pg");
+        expect(config).not.toContain("@webiny/api-aco-pg");
+
+        // The deployed half is a Postgres server, so the project gets the Docker setup.
+        expect(fs.existsSync(path.join(projectRoot, "compose.yml"))).toBe(true);
+        expect(fs.existsSync(path.join(projectRoot, "Dockerfile"))).toBe(true);
+    });
+
+    it("gives a script that still passes pglite the Postgres project", async () => {
+        const setup = new SetupStandaloneWebinyProject();
+        const args = await setup.execute(createCliParams(projectRoot, { storageOps: "pglite" }));
+
+        expect(args.storageOps).toBe("postgres");
+        expect(readConfig()).toContain("<Infra.Watch.Is>");
+    });
+});

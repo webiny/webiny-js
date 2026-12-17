@@ -30,7 +30,7 @@ export class SetupStandaloneWebinyProject {
         fs.copySync(storageTemplatePath, projectRootFolderPath);
 
         // The Dockerfile and its nginx config, which `compose.yml` builds. A storage template without
-        // a `compose.yml` gets neither: PGlite, for one, runs only next to `webiny watch`.
+        // a `compose.yml` gets neither.
         const composeFilePath = path.join(storageTemplatePath, "compose.yml");
         if (fs.existsSync(composeFilePath)) {
             const dockerTemplatePath = path.join(templatesFolderPath, "standalone", "docker");
@@ -72,7 +72,13 @@ export class SetupStandaloneWebinyProject {
         const { templateOptions: templateOptionsString } = cliArgs;
         if (templateOptionsString) {
             try {
-                Object.assign(standaloneArgs, JSON.parse(templateOptionsString));
+                const templateOptions = JSON.parse(templateOptionsString);
+                // PGlite used to be a choice of its own. The Postgres project now runs it under
+                // `webiny watch`, so scripts that still pass "pglite" get that project.
+                if (templateOptions.storageOps === "pglite") {
+                    templateOptions.storageOps = "postgres";
+                }
+                Object.assign(standaloneArgs, templateOptions);
             } catch {
                 // Do nothing.
             }
