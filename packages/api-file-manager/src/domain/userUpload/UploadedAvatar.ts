@@ -40,10 +40,7 @@ export class UploadedAvatar {
         });
     }
 
-    /**
-     * Whether a user record in a tenant other than `tenant` still shows this avatar. Linking a user
-     * to another tenant copies the avatar into the new record, so one file can serve several.
-     */
+    // Linking a user to another tenant copies the avatar into the new record.
     isUsedOutside(tenant: string, records: AvatarHolder[]): boolean {
         return records.some(record => {
             return record.tenant !== tenant && record.avatar?.id === this.key;

@@ -57,8 +57,9 @@ const metadataFor = (id: string, key: string, tenant = "root"): StoredMetadata =
 interface SetupParams {
     deleteFails?: boolean;
     actingAs?: string;
-    // The user's records in other tenants, as `FindUserRecordsUseCase` returns them.
     otherRecords?: AdminUser[];
+    // Records from before the user-to-tenant index, found only by an exhaustive lookup.
+    unindexedRecords?: AdminUser[];
     recordsLookupFails?: boolean;
 }
 
@@ -102,13 +103,15 @@ const createSetup = (params: SetupParams = {}) => {
         }
     };
     const findUserRecords = {
-        async execute() {
+        async execute(_id: string, options?: FindUserRecordsUseCase.Options) {
             if (params.recordsLookupFails) {
                 const cause = new Error("DynamoDB is down");
                 const error = new UserStorageError(cause);
                 return Result.fail(error);
             }
-            return Result.ok(params.otherRecords ?? []);
+            const indexed = params.otherRecords ?? [];
+            const unindexed = options?.exhaustive ? (params.unindexedRecords ?? []) : [];
+            return Result.ok([...indexed, ...unindexed]);
         }
     };
     const logger = {
@@ -305,6 +308,16 @@ describe("Deleting a replaced avatar", () => {
         expect(errors).toEqual([]);
     });
 
+    it("keeps the avatar while a record outside the user-to-tenant index shows it", async () => {
+        const unindexedRecords = [userWith(UPLOADED, "tenant-b")];
+        const { deleted, store, update } = createSetup({ unindexedRecords });
+        store("abc123", UPLOADED);
+
+        await update(UPLOADED, UPLOADED_AGAIN);
+
+        expect(deleted).toEqual([]);
+    });
+
     it("deletes the avatar when the other tenant's record shows a different one", async () => {
         const otherRecords = [userWith(UPLOADED_AGAIN, "tenant-b")];
         const { deleted, store, update } = createSetup({ otherRecords });
@@ -364,6 +377,19 @@ describe("Deleting a deleted user's avatar", () => {
 
         expect(deleted).toEqual([]);
         expect(hasMetadata("abc123")).toBe(true);
+    });
+
+    it("keeps the avatar while a record outside the user-to-tenant index shows it", async () => {
+        const unindexedRecords = [userWith(UPLOADED, "tenant-b")];
+        const { deleted, store, deleteUser } = createSetup({
+            actingAs: ADMIN_ID,
+            unindexedRecords
+        });
+        store("abc123", UPLOADED);
+
+        await deleteUser(UPLOADED);
+
+        expect(deleted).toEqual([]);
     });
 
     it("leaves an avatar picked from File Manager alone", async () => {
