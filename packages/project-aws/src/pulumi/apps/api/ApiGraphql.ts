@@ -113,7 +113,7 @@ export const ApiGraphql = createAppModule({
 
         addScheduledRule({
             name: "delete-temporary-uploads",
-            description: "Deletes the temporary files users uploaded before yesterday",
+            description: "Deletes the temporary files users uploaded more than 7 days ago",
             scheduleExpression: "cron(30 3 * * ? *)",
             detailType: "WebinyDeleteTemporaryUploads"
         });

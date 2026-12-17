@@ -30,7 +30,7 @@ export class UserUploadNotFoundError extends BaseError<{ key: string }> {
 
     constructor(key: string) {
         super({
-            message: `There is no uploaded file "${key}". A temporary upload is deleted after a day.`,
+            message: `There is no uploaded file "${key}". A temporary upload is deleted after 7 days.`,
             data: { key }
         });
     }

@@ -99,7 +99,7 @@ interface FileBytes {
 
 // What `read_project_file` returns for an uploaded file that was deleted.
 const UPLOADED_FILE_GONE =
-    "This file is no longer available: files uploaded into the chat are deleted after a day. " +
+    "This file is no longer available: files uploaded into the chat are deleted after 7 days. " +
     "Tell the user, and ask them to upload it again if they still need it.";
 
 class AiPromptContextBuilderImpl implements Abstraction.Interface {
@@ -223,7 +223,7 @@ class AiPromptContextBuilderImpl implements Abstraction.Interface {
 
     /*
      * Uploaded files are read by key, as the signed-in user: the use case refuses a key outside
-     * their own folder. A temporary upload is deleted after a day, so a file that is gone stays in
+     * their own folder. A temporary upload is deleted after 7 days, so a file that is gone stays in
      * the list with a note, and the model can tell the user to upload it again.
      */
     private async fetchUploadedFiles(
