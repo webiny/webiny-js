@@ -8,6 +8,7 @@ import type { FileData } from "~/features/upload/types.js";
 import { FileMimeType } from "~/domain/file/FileMimeType.js";
 import { UserUploadOwner } from "~/domain/userUpload/UserUploadOwner.js";
 import { UserUploadFolder } from "~/domain/userUpload/UserUploadFolder.js";
+import type { PermanentUploadKey } from "~/domain/userUpload/PermanentUploadKey.js";
 import { UserUploadNotAuthenticatedError } from "~/domain/userUpload/errors.js";
 import { UserUploadNotFoundError } from "~/domain/userUpload/errors.js";
 import { UserUploadValidationError } from "~/domain/userUpload/errors.js";
@@ -39,18 +40,18 @@ class MakeUserUploadPermanentUseCaseImpl implements Abstraction.Interface {
 
         // Only the uploader may keep a temporary file. The owner is in the key.
         const owner = UserUploadOwner.fromIdentityId(identity.id);
-        const permanentKey = UserUploadFolder.permanentKeyFor(input.key, purpose.name);
-        if (!permanentKey || !UserUploadFolder.isOwnedBy(input.key, owner)) {
+        const permanent = UserUploadFolder.permanentKeyFor(input.key, purpose.name);
+        if (!permanent || !UserUploadFolder.isOwnedBy(input.key, owner)) {
             return Result.fail(new UserUploadNotFoundError(input.key));
         }
 
         // Made permanent before, by an earlier save of the same form.
-        const stored = await this.deliveryMetadata.isStoredFor(permanentKey);
-        if (stored.isFail()) {
-            return Result.fail(stored.error);
+        const keptBefore = await this.isKept(permanent);
+        if (keptBefore.isFail()) {
+            return Result.fail(keptBefore.error);
         }
-        if (stored.value) {
-            return this.toPermanentUpload(permanentKey);
+        if (keptBefore.value) {
+            return this.toPermanentUpload(permanent);
         }
 
         const read = await this.storage.read(input.key);
@@ -58,29 +59,38 @@ class MakeUserUploadPermanentUseCaseImpl implements Abstraction.Interface {
             return Result.fail(read.error);
         }
         if (!read.value) {
+            // An overlapping save of the same form may have moved it a moment ago.
+            const keptMeanwhile = await this.isKept(permanent);
+            if (keptMeanwhile.isOk() && keptMeanwhile.value) {
+                return this.toPermanentUpload(permanent);
+            }
             return Result.fail(new UserUploadNotFoundError(input.key));
         }
         const contents = read.value;
 
-        const segments = permanentKey.split("/");
-        const id = segments[3];
-        const name = segments.slice(4).join("/");
-        const type = FileMimeType.fromName(name).toString();
+        // Checked again: a temporary upload may come from another purpose, like a chat attachment.
+        const type = FileMimeType.fromName(permanent.name).toString();
         if (!purpose.accepts(type) || contents.byteLength > purpose.maxFileSize) {
             const error = new UserUploadValidationError(
-                `The file "${name}" can't be kept as "${purpose.name}".`,
+                `The file "${permanent.name}" can't be kept as "${purpose.name}".`,
                 purpose.name
             );
             return Result.fail(error);
         }
 
-        const put = await this.storage.put({ key: permanentKey, contents, contentType: type });
+        const put = await this.storage.put({ key: permanent.key, contents, contentType: type });
         // The file is there when an earlier attempt stopped before writing the delivery record.
         if (put.isFail() && put.error.code !== "FileManager/File/AlreadyExistsError") {
             return Result.fail(put.error);
         }
 
-        const file: FileData = { id, key: permanentKey, name, type, size: contents.byteLength };
+        const file: FileData = {
+            id: permanent.id,
+            key: permanent.key,
+            name: permanent.name,
+            type,
+            size: contents.byteLength
+        };
         const written = await this.deliveryMetadata.write(file);
         if (written.isFail()) {
             return Result.fail(written.error);
@@ -89,12 +99,16 @@ class MakeUserUploadPermanentUseCaseImpl implements Abstraction.Interface {
         // A temporary file that stays is deleted with the other temporary uploads.
         await this.storage.delete(input.key);
 
-        return this.toPermanentUpload(permanentKey);
+        return this.toPermanentUpload(permanent);
     }
 
-    private async toPermanentUpload(key: string): Abstraction.Return {
+    private async isKept(permanent: PermanentUploadKey) {
+        return this.deliveryMetadata.isStoredFor(permanent.key);
+    }
+
+    private async toPermanentUpload(permanent: PermanentUploadKey): Abstraction.Return {
         const prefix = await this.urlPrefix.getPrefix();
-        return Result.ok({ key, url: prefix + key });
+        return Result.ok({ key: permanent.key, url: prefix + permanent.key });
     }
 }
 

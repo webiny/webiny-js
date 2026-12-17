@@ -16,13 +16,7 @@ export interface AvatarUploadVM {
 export interface IAvatarUploadPresenter {
     vm: AvatarUploadVM;
 
-    /**
-     * Uploads an avatar from the user's computer, as a temporary file. It never shows in File
-     * Manager. Returns the value to save on the user, or `null` when the upload failed, with the
-     * reason in `vm.error`. Its `src` is a preview of the picked file: saving the user makes the
-     * file permanent and sets `src` to its URL. An avatar that is never saved is deleted after a
-     * day.
-     */
+    // `src` is only a preview of the picked file. Saving the user sets it to the kept file's URL.
     upload(file: File): Promise<AvatarValue | null>;
 
     /**

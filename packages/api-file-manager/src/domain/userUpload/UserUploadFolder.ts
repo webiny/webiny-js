@@ -1,5 +1,6 @@
 import type { UserUploadOwner } from "./UserUploadOwner.js";
 import { FolderPrefix } from "~/domain/file/FolderPrefix.js";
+import { PermanentUploadKey } from "./PermanentUploadKey.js";
 
 const PERMANENT_ROOT = "uploads";
 const TEMPORARY_ROOT = "tmp";
@@ -95,13 +96,8 @@ export class UserUploadFolder {
         return segments[3];
     }
 
-    /*
-     * The permanent key a temporary upload moves to, for the purpose:
-     * `tmp/<day>/<owner>/<id>/<name>` becomes `uploads/<owner>/<purpose>/<id>/<name>`. The owner, id
-     * and name stay, so the same temporary key always moves to the same place. `null` for any
-     * other key.
-     */
-    static permanentKeyFor(temporaryKey: string, purposeName: string): string | null {
+    // The owner, id and name stay, so keeping the same temporary upload twice lands on one key.
+    static permanentKeyFor(temporaryKey: string, purposeName: string): PermanentUploadKey | null {
         const segments = temporaryKey.split("/");
         if (segments.some(segment => segment === "" || segment === "." || segment === "..")) {
             return null;
@@ -109,8 +105,10 @@ export class UserUploadFolder {
         if (segments[0] !== TEMPORARY_ROOT || segments.length < 5) {
             return null;
         }
-        const [, , owner, id, ...name] = segments;
-        return [PERMANENT_ROOT, owner, purposeName, id, ...name].join("/");
+        const [, , owner, id, ...nameSegments] = segments;
+        const name = nameSegments.join("/");
+        const key = [PERMANENT_ROOT, owner, purposeName, id, name].join("/");
+        return PermanentUploadKey.from({ key, id, name });
     }
 
     /**

@@ -64,7 +64,14 @@ const metadataFor = (id: string, key: string, tenant = "root"): StoredMetadata =
     return { id, tenant, bucketKey: `tenants/${tenant}/files/${key}` };
 };
 
-const createSetup = (params: { deleteFails?: boolean; actingAs?: string } = {}) => {
+interface SetupParams {
+    deleteFails?: boolean;
+    actingAs?: string;
+    // Runs inside every storage read, for what another request does at that moment.
+    duringRead?: () => void;
+}
+
+const createSetup = (params: SetupParams = {}) => {
     const deleted: string[] = [];
     const errors: unknown[] = [];
     const metadata = new Map<string, StoredMetadata>();
@@ -72,7 +79,9 @@ const createSetup = (params: { deleteFails?: boolean; actingAs?: string } = {}) 
 
     const storage = {
         async read(key: string) {
-            return Result.ok(files.get(key) ?? null);
+            params.duringRead?.();
+            const contents = files.get(key) ?? null;
+            return Result.ok(contents);
         },
         async put(input: FileContentsStorage.PutInput) {
             if (files.has(input.key)) {
@@ -399,6 +408,26 @@ describe("Keeping an uploaded avatar when the user is saved", () => {
         expect(again).toEqual({ id: KEPT, src: URL_PREFIX + KEPT });
     });
 
+    // A double click on Save: the other save moved the file between this one's two reads.
+    it("returns the permanent file when an overlapping save moved it first", async () => {
+        const record = {
+            id: "abc123",
+            tenant: "root",
+            bucketKey: `tenants/root/files/${KEPT}`
+        };
+        let metadata: Map<string, StoredMetadata> | undefined;
+        const setup = createSetup({
+            duringRead: () => {
+                metadata?.set("FileManager/File/abc123/Metadata", record);
+            }
+        });
+        metadata = setup.metadata;
+
+        const avatar = await setup.saveAvatar(preview);
+
+        expect(avatar).toEqual({ id: KEPT, src: URL_PREFIX + KEPT });
+    });
+
     it("refuses a temporary upload of another user", async () => {
         const key = `tmp/2026-12-17/${ownerOf(OTHER_ID)}/abc123/them.png`;
         const { files, metadata, saveAvatar } = createSetup();
@@ -436,9 +465,13 @@ describe("Keeping an uploaded avatar when the user is saved", () => {
         const saved = { id: KEPT, src: URL_PREFIX + KEPT };
         const picked = { id: FILE_MANAGER_ID, src: "https://example.test/files/a.png" };
 
-        expect(await saveAvatar(saved)).toEqual(saved);
-        expect(await saveAvatar(picked)).toEqual(picked);
-        expect(await saveAvatar(null)).toBeNull();
+        const savedAfter = await saveAvatar(saved);
+        const pickedAfter = await saveAvatar(picked);
+        const noneAfter = await saveAvatar(null);
+
+        expect(savedAfter).toEqual(saved);
+        expect(pickedAfter).toEqual(picked);
+        expect(noneAfter).toBeNull();
         expect(files.size).toBe(0);
     });
 });
