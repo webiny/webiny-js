@@ -8,6 +8,7 @@ import { Logger } from "~/features/logger/index.js";
 import { parseNamespaceHeader } from "./parseNamespaceHeader.js";
 import { canCaptureDebugData } from "./permissions.js";
 import { GRAPHQL_TARGET } from "./GraphQLDebuggerTransport.js";
+import { runWithConsoleCapture } from "./ConsoleCapture.js";
 import type { IGraphQLDeliveryTarget } from "./GraphQLDebuggerTransport.js";
 
 export const DEBUG_HEADER = "x-webiny-debug";
@@ -116,7 +117,9 @@ class DebuggerRouteDecoratorImpl implements HttpRouteHandler.Interface {
 
         let result: RouteResult;
         try {
-            result = await this.decoratee.handle(request, response);
+            result = await runWithConsoleCapture(this.debuggerService, () => {
+                return this.decoratee.handle(request, response);
+            });
         } catch (ex) {
             this.debuggerService.discard();
             throw ex;
