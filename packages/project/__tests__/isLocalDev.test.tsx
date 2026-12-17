@@ -7,8 +7,8 @@ import type { ProjectSdkParamsService } from "~/abstractions/index.js";
 import type { ExtensionDto } from "~/abstractions/models/index.js";
 import type { IProjectConfigDto } from "~/abstractions/models/index.js";
 import { EnvVar } from "~/extensions/EnvVar.js";
-import { WatchIs } from "~/extensions/infra/WatchIs.js";
-import { WatchIsNot } from "~/extensions/infra/WatchIsNot.js";
+import { IsLocalDev } from "~/extensions/infra/IsLocalDev.js";
+import { IsNotLocalDev } from "~/extensions/infra/IsNotLocalDev.js";
 import { WATCH_RUN_ENV_VAR } from "~/extensions/infra/watchRunEnvVar.js";
 import { getRenderCacheKey } from "~/services/GetProjectConfigService/getRenderCacheKey.js";
 import { renderExtensions } from "~/services/GetProjectConfigService/renderExtensions.js";
@@ -29,19 +29,19 @@ const asArray = (value: ExtensionDto | ExtensionDto[] | undefined): ExtensionDto
 const renderedVarNames = async () => {
     const Extensions = () => (
         <>
-            <WatchIs>
+            <IsLocalDev>
                 <EnvVar varName="UNDER_WATCH" value="1" />
-            </WatchIs>
-            <WatchIsNot>
+            </IsLocalDev>
+            <IsNotLocalDev>
                 <EnvVar varName="NOT_UNDER_WATCH" value="1" />
-            </WatchIsNot>
+            </IsNotLocalDev>
         </>
     );
     const config: IProjectConfigDto = await renderExtensions({ Extensions, sdkParams });
     return asArray(config["Project/EnvVar"]).map(ext => ext.varName);
 };
 
-describe("watch run", () => {
+describe("local development", () => {
     const originalHostingType = process.env.WEBINY_HOSTING_TYPE;
 
     afterEach(() => {
@@ -53,12 +53,12 @@ describe("watch run", () => {
         }
     });
 
-    it("renders <Infra.Watch.IsNot> outside webiny watch", async () => {
+    it("renders <Infra.IsNotLocalDev> outside webiny watch", async () => {
         process.env.WEBINY_HOSTING_TYPE = "standalone";
         expect(await renderedVarNames()).toEqual(["NOT_UNDER_WATCH"]);
     });
 
-    it("renders <Infra.Watch.Is> under webiny watch", async () => {
+    it("renders <Infra.IsLocalDev> under webiny watch", async () => {
         process.env.WEBINY_HOSTING_TYPE = "standalone";
         process.env[WATCH_RUN_ENV_VAR] = "true";
         expect(await renderedVarNames()).toEqual(["UNDER_WATCH"]);
@@ -66,7 +66,7 @@ describe("watch run", () => {
 
     it("refuses to render in an AWS project", async () => {
         process.env.WEBINY_HOSTING_TYPE = "aws";
-        await expect(renderedVarNames()).rejects.toThrow("Infra.Watch.Is");
+        await expect(renderedVarNames()).rejects.toThrow("Infra.IsLocalDev");
     });
 
     // A config rendered for a watch run must not be served to a render outside one.

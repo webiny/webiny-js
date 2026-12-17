@@ -110,7 +110,7 @@ export const createCliContainer = async (
         // Immediately set CLI instance params via the `CliParamsService`.
         container.resolve(CliParamsService).set(params);
 
-        // Lets webiny.config.tsx tell `webiny watch` from a build (`<Infra.Watch.Is>`). Set before
+        // Lets webiny.config.tsx tell `webiny watch` from a build (`<Infra.IsLocalDev>`). Set before
         // the project SDK starts, because starting it renders the config.
         const argv = container.resolve(GetArgvService).execute<{ _: Array<string | number> }>();
         markWatchRun(argv);

@@ -14,7 +14,7 @@ import { WATCH_RUN_ENV_VAR } from "~/extensions/infra/watchRunEnvVar.js";
  *
  * The license is hashed because it is a few kilobytes of base64, and only its identity matters here.
  *
- * Whether the run is `webiny watch` is a third input: `<Infra.Watch.Is>` renders different children
+ * Whether the run is `webiny watch` is a third input: `<Infra.IsLocalDev>` renders different children
  * for it.
  */
 export const getRenderCacheKey = (renderArgs: Record<string, any> | undefined): string => {

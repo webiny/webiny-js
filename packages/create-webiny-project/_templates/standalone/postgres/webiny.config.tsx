@@ -15,16 +15,16 @@ export const Extensions = () => {
                 folder catalog.
                 Under `webiny watch`, PGlite (Postgres compiled to WebAssembly) runs next to the api,
                 so local development needs nothing installed. Its data is kept in `dataDir`. To use a
-                Postgres server locally too, remove the <Infra.Watch.Is> block and the
-                <Infra.Watch.IsNot> wrapper. */}
-            <Infra.Watch.Is>
+                Postgres server locally too, remove the <Infra.IsLocalDev> block and the
+                <Infra.IsNotLocalDev> wrapper. */}
+            <Infra.IsLocalDev>
                 <Infra.Pglite dataDir="./.webiny/postgres" />
-            </Infra.Watch.Is>
+            </Infra.IsLocalDev>
 
             {/* A build and `webiny serve` connect to a Postgres server. Connection params come from
                 the WEBINY_PG_* env vars (see `.env`); set `ssl` when connecting to a managed Postgres
                 that requires it. */}
-            <Infra.Watch.IsNot>
+            <Infra.IsNotLocalDev>
                 <Infra.Postgres
                     host={process.env.WEBINY_PG_HOST || "localhost"}
                     port={Number(process.env.WEBINY_PG_PORT) || 5432}
@@ -32,7 +32,7 @@ export const Extensions = () => {
                     password={process.env.WEBINY_PG_PASSWORD || "postgres"}
                     database={process.env.WEBINY_PG_DATABASE || "webiny"}
                 />
-            </Infra.Watch.IsNot>
+            </Infra.IsNotLocalDev>
 
             {/* Local file storage for uploaded files. The path resolves against the project root,
                 so uploads persist across rebuilds. */}

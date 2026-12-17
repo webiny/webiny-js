@@ -116,8 +116,8 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
         expect(args.storageOps).toBe("postgres");
 
         const config = readConfig();
-        expect(config).toMatch(/<Infra\.Watch\.Is>\s*<Infra\.Pglite /);
-        expect(config).toMatch(/<Infra\.Watch\.IsNot>\s*<Infra\.Postgres/);
+        expect(config).toMatch(/<Infra\.IsLocalDev>\s*<Infra\.Pglite /);
+        expect(config).toMatch(/<Infra\.IsNotLocalDev>\s*<Infra\.Postgres/);
         expect(config).not.toContain("@webiny/api-headless-cms-pg");
         expect(config).not.toContain("@webiny/api-aco-pg");
 
@@ -131,6 +131,6 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
         const args = await setup.execute(createCliParams(projectRoot, { storageOps: "pglite" }));
 
         expect(args.storageOps).toBe("postgres");
-        expect(readConfig()).toContain("<Infra.Watch.Is>");
+        expect(readConfig()).toContain("<Infra.IsLocalDev>");
     });
 });
