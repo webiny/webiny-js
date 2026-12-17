@@ -1,21 +1,21 @@
-import { UserUploadFolder } from "@webiny/api-file-manager/domain/userUpload/UserUploadFolder.js";
+import { UserUploadFolder } from "~/domain/userUpload/UserUploadFolder.js";
 
-export class ObjectKey {
-    private bucketKey: string;
+/*
+ * A file's key in the bucket, `tenants/<tenant>/files/<key>`, as asset delivery and the S3 threat
+ * scan receive it. They need the file id from it, to find the file's delivery record.
+ */
+export class FileObjectKey {
+    private constructor(private readonly bucketKey: string) {}
 
-    static from(key: string) {
-        return new ObjectKey(key);
-    }
-
-    private constructor(key: string) {
-        this.bucketKey = key;
+    static from(bucketKey: string): FileObjectKey {
+        return new FileObjectKey(bucketKey);
     }
 
     /*
      * A File Manager file's key starts with its id: `<id>/<name>`. A user's permanent upload
      * carries it deeper: `uploads/<owner>/<purpose>/<id>/<name>`.
      */
-    id() {
+    id(): string {
         const relativeKey = this.relativeKey();
         const uploadId = UserUploadFolder.permanentFileId(relativeKey);
         if (uploadId) {
@@ -25,7 +25,7 @@ export class ObjectKey {
         return id;
     }
 
-    relativeKey() {
+    relativeKey(): string {
         return this.bucketKey.replace(/^tenants\/[^/]+\/files\//, "");
     }
 }
