@@ -450,18 +450,18 @@ describe("EntryDiff.changes", () => {
     });
 
     it("finds the edits inside an item and the items removed from a list", () => {
-        expect(diff.changesInside("blocks.0").map(change => change.currentPath)).toEqual([
+        expect(diff.allChangesInside("current", "blocks.0").map(change => change.currentPath)).toEqual([
             "blocks.0.title"
         ]);
-        expect(diff.changesInside("blocks.2")).toEqual([]);
+        expect(diff.allChangesInside("current", "blocks.2")).toEqual([]);
         expect(diff.removedFrom("blocks").map(change => change.baselinePath)).toEqual(["blocks.1"]);
     });
 
     it("finds the edits inside a baseline item and the items added to a baseline list", () => {
-        expect(diff.baselineChangesInside("blocks.0").map(change => change.baselinePath)).toEqual([
+        expect(diff.allChangesInside("baseline", "blocks.0").map(change => change.baselinePath)).toEqual([
             "blocks.0.title"
         ]);
-        expect(diff.baselineChangesInside("blocks.1")).toEqual([]);
+        expect(diff.allChangesInside("baseline", "blocks.1")).toEqual([]);
         expect(diff.addedTo("blocks").map(change => change.currentPath)).toEqual(["blocks.2"]);
     });
 
@@ -501,5 +501,64 @@ describe("EntryDiff.changes", () => {
             "blocks.0"
         ]);
         expect(moved.movedIn("current", "title")).toEqual([]);
+    });
+});
+
+describe("EntryDiff.allChangesInside", () => {
+    const faqFields: CmsModelField[] = [
+        field("faqs", "object", {
+            list: true,
+            settings: {
+                fields: [
+                    field("title", "text"),
+                    field("items", "object", {
+                        list: true,
+                        settings: { fields: [field("q", "text")] }
+                    })
+                ]
+            }
+        })
+    ];
+    const baseline = {
+        faqs: [
+            {
+                _id: "faq",
+                title: "FAQ",
+                items: [
+                    { _id: "a", q: "Shipping?" },
+                    { _id: "b", q: "Returns?" },
+                    { _id: "c", q: "Abroad?" }
+                ]
+            }
+        ]
+    };
+    const current = {
+        faqs: [
+            {
+                _id: "faq",
+                title: "FAQ",
+                items: [
+                    { _id: "c", q: "Abroad?" },
+                    { _id: "b", q: "Can I return items?" },
+                    { _id: "d", q: "Warranty?" }
+                ]
+            }
+        ]
+    };
+    const diff = EntryDiff.compare(faqFields, baseline, current);
+
+    it("counts the items added, removed and moved in a nested list, and the edits", () => {
+        const kinds = (side: "current" | "baseline") =>
+            diff
+                .allChangesInside(side, "faqs.0")
+                .map(change => change.kind)
+                .sort();
+        expect(kinds("current")).toEqual(["added", "changed", "moved", "removed"]);
+        expect(kinds("baseline")).toEqual(["added", "changed", "moved", "removed"]);
+    });
+
+    it("does not count the change of the item itself", () => {
+        expect(diff.allChangesInside("current", "faqs.0.items.1")).toHaveLength(1);
+        expect(diff.allChangesInside("current", "faqs.0.items.0")).toEqual([]);
     });
 });

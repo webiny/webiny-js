@@ -156,19 +156,19 @@ export class EntryDiff {
         return undefined;
     }
 
-    /** The changed fields inside the value at `path` on the current side, like a list item. */
-    changesInside(path: string): IEntryChange[] {
+    /**
+     * Every change inside the value at `path` on one side, like a list item: edited fields, and
+     * items added to, removed from or moved in the lists inside it.
+     */
+    allChangesInside(side: EntryDiffSide, path: string): IEntryChange[] {
         const prefix = `${path}.`;
         return this.changes.filter(change => {
-            return change.kind === "changed" && !!change.currentPath?.startsWith(prefix);
-        });
-    }
-
-    /** The changed fields inside the value at `path` on the baseline side, like a list item. */
-    baselineChangesInside(path: string): IEntryChange[] {
-        const prefix = `${path}.`;
-        return this.changes.filter(change => {
-            return change.kind === "changed" && !!change.baselinePath?.startsWith(prefix);
+            const own = side === "baseline" ? change.baselinePath : change.currentPath;
+            if (own) {
+                return own.startsWith(prefix);
+            }
+            // An item that is on the other side only is in its list on this side.
+            return !!change.item?.listPath[side].startsWith(prefix);
         });
     }
 

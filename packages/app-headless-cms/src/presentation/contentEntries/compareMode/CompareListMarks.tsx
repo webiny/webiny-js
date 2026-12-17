@@ -27,7 +27,8 @@ import { Anchor } from "./align/Anchor.js";
 
 /**
  * Tags beside the title of a list item: "Added", "Moved" or "2 edits" on the open revision, and
- * "Removed", "Moved" or "2 edits" on the baseline.
+ * "Removed", "Moved" or "2 edits" on the baseline. Items added, removed or moved in a list inside
+ * the item count too, as "changes".
  */
 export const CompareListItemMeta = ListItemMeta.createDecorator(Original => {
     return createReactiveComponent(function CompareListItemMeta(props: ListItemMetaProps) {
@@ -37,10 +38,11 @@ export const CompareListItemMeta = ListItemMeta.createDecorator(Original => {
         }
         const path = `${props.field.scopedName}.${props.index}`;
         const kind = context.diff[context.side].get(path);
-        const edits =
-            context.side === "current"
-                ? context.diff.changesInside(path).length
-                : context.diff.baselineChangesInside(path).length;
+        const inside = context.diff.allChangesInside(context.side, path);
+        const edits = inside.length;
+        // "2 edits" when only fields changed, "4 changes" when items inside were added, removed
+        // or moved too.
+        const noun = inside.every(change => change.kind === "changed") ? "edit" : "change";
 
         let tags: React.ReactNode = null;
         if (kind === "added" || kind === "removed" || (kind === "changed" && edits === 0)) {
@@ -52,7 +54,7 @@ export const CompareListItemMeta = ListItemMeta.createDecorator(Original => {
                     {edits > 0 ? (
                         <ChangeKindTag
                             kind={"changed"}
-                            text={edits === 1 ? "1 edit" : `${edits} edits`}
+                            text={edits === 1 ? `1 ${noun}` : `${edits} ${noun}s`}
                         />
                     ) : null}
                 </>
@@ -92,11 +94,8 @@ export const CompareListItemColorMark = useListItemColorMark.createDecorator(ori
         if (kind) {
             return MARK_COLORS[kind];
         }
-        const edits =
-            context.side === "current"
-                ? context.diff.changesInside(path)
-                : context.diff.baselineChangesInside(path);
-        return edits.length > 0 ? MARK_COLORS.changed : colorMark;
+        const inside = context.diff.allChangesInside(context.side, path);
+        return inside.length > 0 ? MARK_COLORS.changed : colorMark;
     };
 });
 
