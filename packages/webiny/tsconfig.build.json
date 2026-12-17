@@ -47,6 +47,7 @@
     { "path": "../validation/tsconfig.build.json" },
     { "path": "../webhooks/tsconfig.build.json" },
     { "path": "../website-builder-sdk/tsconfig.build.json" },
+    { "path": "../workflows/tsconfig.build.json" },
     { "path": "../db-dynamodb/tsconfig.build.json" },
     { "path": "../project-aws/tsconfig.build.json" }
   ],
@@ -147,6 +148,8 @@
       "@webiny/webhooks": ["../webhooks/src"],
       "@webiny/website-builder-sdk/*": ["../website-builder-sdk/src/*"],
       "@webiny/website-builder-sdk": ["../website-builder-sdk/src"],
+      "@webiny/workflows/*": ["../workflows/src/*"],
+      "@webiny/workflows": ["../workflows/src"],
       "@webiny/db-dynamodb/*": ["../db-dynamodb/src/*"],
       "@webiny/db-dynamodb": ["../db-dynamodb/src"],
       "@webiny/project-aws/*": ["../project-aws/src/*"],

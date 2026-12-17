@@ -14,8 +14,8 @@ import {
     WebsocketsListConnectionsUseCase,
     WebsocketsSendToConnectionsUseCase
 } from "@webiny/api-websockets/exports/api.js";
-import { WorkflowsFeature } from "@webiny/api-workflows";
-import { CmsWorkflowsFeature } from "@webiny/api-headless-cms-workflows";
+import { WorkflowsFeature } from "@webiny/workflows/api";
+import { CmsWorkflowsFeature } from "@webiny/workflows-cms/api";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
 import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
@@ -30,6 +30,8 @@ import {
 import { ScriptedAi } from "./ScriptedAi.js";
 import { createModelPlugins } from "./AuthorModel.js";
 import { FakeTaskService } from "./FakeTaskService.js";
+import { ReviewNotificationTaskTrigger } from "@webiny/workflows/api/features/notifications/ReviewNotificationTaskTrigger/index.js";
+import { NoopReviewNotificationTaskTrigger } from "./NoopReviewNotificationTaskTrigger.js";
 import { registerFakeFolders } from "./FakeFolders.js";
 import { captureLoggedErrors } from "./CapturingLogger.js";
 import { ProbeUpdateEntry } from "./ProbeUpdateEntry.js";
@@ -104,6 +106,10 @@ export const createAiStepContext = async () => {
             registerFakeFolders(container);
             // The saver and the reach call `TaskService`; there is no background-tasks feature.
             container.register(FakeTaskService);
+            container.registerInstance(
+                ReviewNotificationTaskTrigger,
+                new NoopReviewNotificationTaskTrigger()
+            );
             container.registerInstance(GetTaskUseCase, {
                 execute: async () => Result.fail(new TaskNotFoundError())
             });

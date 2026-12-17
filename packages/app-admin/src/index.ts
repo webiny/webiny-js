@@ -204,6 +204,7 @@ import "./features/formModel/fieldTypes/FileUrlFieldType.js";
 import "./features/formModel/fieldTypes/ObjectFieldType.js";
 import "./features/formModel/fieldTypes/LexicalFieldType.js";
 export { FormModelFactory } from "./features/formModel/abstractions.js";
+export { AccessControlRuleMatcher } from "./features/formModel/abstractions.js";
 export type { FormModel } from "./features/formModel/abstractions.js";
 export type {
     IFieldRendererRegistry,

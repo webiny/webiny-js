@@ -59,6 +59,11 @@ const createStorage = () => {
                 return Result.ok();
             }
 
+            async read(key: string) {
+                const object = objects.get(this.toObjectKey(key));
+                return Result.ok(object ? Buffer.from(object.contents) : null);
+            }
+
             async stat(key: string) {
                 const object = objects.get(this.toObjectKey(key));
                 if (!object) {

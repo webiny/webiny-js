@@ -1,9 +1,9 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import type { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
 
 /** A model the workflow editor can offer on an AI step: its provider has a connection with a key. */
 export interface WorkflowAiModelInfo {

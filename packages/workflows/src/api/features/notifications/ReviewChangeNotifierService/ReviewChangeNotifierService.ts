@@ -1,0 +1,51 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import type { WorkflowReviewChangedWebsocketData } from "~/api/domain/notifications/types.js";
+import { ReviewWebsocketSender } from "~/api/features/notifications/ReviewWebsocketSender/abstractions.js";
+import { ReviewChangeNotifierService as Abstraction } from "./abstractions.js";
+import { WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION } from "~/shared/notifications/constants.js";
+
+const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
+
+class ReviewChangeNotifierServiceImpl implements Abstraction.Interface {
+    public constructor(
+        private websocketSender: ReviewWebsocketSender.Interface,
+        private logger: Logger.Interface
+    ) {}
+
+    public async notify(params: Abstraction.Params): Promise<void> {
+        const { review, stepId, kind, recipientIds } = params;
+        if (recipientIds.length === 0) {
+            return;
+        }
+
+        const data: WorkflowReviewChangedWebsocketData = {
+            kind,
+            reviewId: review.id,
+            stepId,
+            namespace: review.model,
+            targetId: review.targetId,
+            targetRevisionId: review.targetRevisionId
+        };
+
+        try {
+            await this.websocketSender.send({
+                reviewId: review.id,
+                event: kind,
+                recipientIds,
+                action: WORKFLOWS_REVIEW_CHANGED_WEBSOCKET_ACTION,
+                data
+            });
+        } catch (error) {
+            this.logger.error(
+                { ...ErrorLogFields.from(error), reviewId: review.id, event: kind },
+                WEBSOCKET_TEXT
+            );
+        }
+    }
+}
+
+export const ReviewChangeNotifierService = Abstraction.createImplementation({
+    implementation: ReviewChangeNotifierServiceImpl,
+    dependencies: [ReviewWebsocketSender, Logger]
+});

@@ -4,6 +4,8 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { ObjectStorage } from "@webiny/api-object-storage";
 import { toTenantFileKey } from "~/utils/toTenantFileKey.js";
+import { FileDeliveryMetadata } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
+import type { FileDeliveryMetadataDto } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
 
 class DeleteFileFromStorageHandlerImpl implements FileAfterDeleteEventHandler.Interface {
     constructor(
@@ -36,8 +38,8 @@ class DeleteFileFromStorageHandlerImpl implements FileAfterDeleteEventHandler.In
      */
     private async deleteMetadata(fileId: string): Promise<void> {
         const tenant = this.tenantContext.getTenant();
-        const metadataKey = `FileManager/File/${fileId}/Metadata`;
-        const existing = await this.keyValueStore.get<{ tenant?: string }>(metadataKey);
+        const metadataKey = FileDeliveryMetadata.storeKey(fileId);
+        const existing = await this.keyValueStore.get<FileDeliveryMetadataDto>(metadataKey);
         if (existing.isOk() && existing.value?.tenant && existing.value.tenant !== tenant.id) {
             return;
         }

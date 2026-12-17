@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { ReviewToastCopy } from "./ReviewToastCopy.js";
+
+describe("ReviewToastCopy.of", () => {
+    it("requested: names the first step", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "requested",
+                stepTitle: "Editorial check",
+                personName: null,
+                reviewsUrl: null
+            })
+        ).toEqual({
+            title: "Review requested",
+            description: "Editorial check is the first step."
+        });
+    });
+
+    it("started: names the step and says where it went", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "started",
+                stepTitle: "Draft check",
+                personName: null,
+                reviewsUrl: null
+            })
+        ).toEqual({
+            title: "Started “Draft check”",
+            description: "It’s now in Assigned to me."
+        });
+    });
+
+    it("restarted: names the step and says it is running again", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "restarted",
+                stepTitle: "AI tone check",
+                personName: null,
+                reviewsUrl: null
+            })
+        ).toEqual({
+            title: "Restarted “AI tone check”",
+            description: "The step is running again."
+        });
+    });
+
+    it("approved: names the next step when there is one", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "approved",
+                stepTitle: "Draft check",
+                personName: null,
+                reviewsUrl: null,
+                nextStepTitle: "Legal check"
+            })
+        ).toEqual({
+            title: "Approved “Draft check”",
+            description: "Next: Legal check."
+        });
+    });
+
+    it("approved: says the content is ready when it was the last step", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "approved",
+                stepTitle: "Draft check",
+                personName: null,
+                reviewsUrl: null,
+                nextStepTitle: null
+            })
+        ).toEqual({
+            title: "Approved “Draft check”",
+            description: "All steps approved. It’s ready to publish."
+        });
+    });
+
+    it("rejected: tells the requester is notified", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "rejected",
+                stepTitle: "Draft check",
+                personName: null,
+                reviewsUrl: null
+            })
+        ).toEqual({
+            title: "Rejected “Draft check”",
+            description: "The requester is notified."
+        });
+    });
+
+    it("tookOver: names who was notified when notify was ticked", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "tookOver",
+                stepTitle: "Draft check",
+                personName: "Ada Lovelace",
+                reviewsUrl: null
+            })
+        ).toEqual({
+            title: "Took over “Draft check”",
+            description: "Ada Lovelace was notified."
+        });
+    });
+
+    it("tookOver: says the viewer is the owner when notify was not ticked", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "tookOver",
+                stepTitle: "Draft check",
+                personName: null,
+                reviewsUrl: null
+            })
+        ).toEqual({
+            title: "Took over “Draft check”",
+            description: "You’re now the owner of this step."
+        });
+    });
+
+    it("reassigned: names the new owner and says both are notified", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "reassigned",
+                stepTitle: "Draft check",
+                personName: "Grace Hopper",
+                reviewsUrl: null
+            })
+        ).toEqual({
+            title: "Reassigned “Draft check” to Grace Hopper",
+            description: "Both the previous and the new owner are notified."
+        });
+    });
+
+    it("cancelled: says editing is unlocked", () => {
+        expect(
+            ReviewToastCopy.of({
+                kind: "cancelled",
+                stepTitle: null,
+                personName: null,
+                reviewsUrl: null
+            })
+        ).toEqual({
+            title: "Review cancelled",
+            description: "Editing is unlocked for the requester."
+        });
+    });
+});

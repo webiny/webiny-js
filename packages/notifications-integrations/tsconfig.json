@@ -3,11 +3,12 @@
   "include": ["src", "__tests__"],
   "references": [
     { "path": "../api-core" },
-    { "path": "../api-workflows" },
     { "path": "../collaboration" },
     { "path": "../feature" },
     { "path": "../notifications" },
-    { "path": "../project-extensions" }
+    { "path": "../project-extensions" },
+    { "path": "../utils" },
+    { "path": "../workflows" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -18,8 +19,6 @@
       "~tests/*": ["./__tests__/*"],
       "@webiny/api-core/*": ["../api-core/src/*"],
       "@webiny/api-core": ["../api-core/src"],
-      "@webiny/api-workflows/*": ["../api-workflows/src/*"],
-      "@webiny/api-workflows": ["../api-workflows/src"],
       "@webiny/collaboration/*": ["../collaboration/src/*"],
       "@webiny/collaboration": ["../collaboration/src"],
       "@webiny/feature/*": ["../feature/src/*"],
@@ -27,7 +26,11 @@
       "@webiny/notifications/*": ["../notifications/src/*"],
       "@webiny/notifications": ["../notifications/src"],
       "@webiny/project-extensions/*": ["../project-extensions/src/*"],
-      "@webiny/project-extensions": ["../project-extensions/src"]
+      "@webiny/project-extensions": ["../project-extensions/src"],
+      "@webiny/utils/*": ["../utils/src/*"],
+      "@webiny/utils": ["../utils/src"],
+      "@webiny/workflows/*": ["../workflows/src/*"],
+      "@webiny/workflows": ["../workflows/src"]
     }
   }
 }

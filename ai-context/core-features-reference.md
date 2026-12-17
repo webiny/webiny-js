@@ -771,32 +771,32 @@ Stored transport settings are core: a transport that needs them registers a `Tra
 
 ### ListReviewsAcrossAppsUseCase
 
-- **Import:** `import { ListReviewsAcrossAppsUseCase } from "@webiny/api-workflows/features/review/ListReviewsAcrossApps/index.js"`
-- **Interface Type:** See `packages/api-workflows/src/features/review/ListReviewsAcrossApps/abstractions.ts`
+- **Import:** `import { ListReviewsAcrossAppsUseCase } from "@webiny/workflows/api/features/review/ListReviewsAcrossApps/index.js"`
+- **Interface Type:** See `packages/workflows/src/api/features/review/ListReviewsAcrossApps/abstractions.ts`
 - **Usage:** `.execute({ scope, where, sort, limit, after })` returns one page of the current viewer's reviews across every app. `scope` is `assignedToMe`, `pool` or `myRequests`. It merges the read filter of every registered `ReviewListReadFilterProvider` and makes one `ListReviewsUseCase` call; each row carries the viewer's flags. Fails with `WorkflowsNotAuthenticatedError`, `ReviewPersistenceError` or an error of `ListReviewsUseCase`. GraphQL: `workflows { listReviewsAcrossApps }`.
 
 ### ReviewListReadFilterProvider
 
-- **Import:** `import { ReviewListReadFilterProvider } from "@webiny/api-workflows/features/review/ReviewListReadFilterProvider/index.js"`
-- **Interface Type:** See `packages/api-workflows/src/features/review/ReviewListReadFilterProvider/abstractions.ts`
-- **Usage:** One implementation per app; consumers inject it with `{ multiple: true }`. `.build()` returns `Result<ReviewListReadFilter, ReviewPersistenceError>`: the part of the cross-app list read filter that covers the app's namespaces (permissions and folder rules only, no content is read). Implemented by `CmsEntryReviewListReadFilterProvider` (`@webiny/api-headless-cms-workflows`) and `WbPageReviewListReadFilterProvider` (`@webiny/api-website-builder-workflows`).
+- **Import:** `import { ReviewListReadFilterProvider } from "@webiny/workflows/api/features/review/ReviewListReadFilterProvider/index.js"`
+- **Interface Type:** See `packages/workflows/src/api/features/review/ReviewListReadFilterProvider/abstractions.ts`
+- **Usage:** One implementation per app; consumers inject it with `{ multiple: true }`. `.build()` returns `Result<ReviewListReadFilter, ReviewPersistenceError>`: the part of the cross-app list read filter that covers the app's namespaces (permissions and folder rules only, no content is read). Implemented by `CmsEntryReviewListReadFilterProvider` (`@webiny/workflows-cms`) and `WbPageReviewListReadFilterProvider` (`@webiny/workflows-wb`).
 
 ### SyncTargetFolderUseCase
 
-- **Import:** `import { SyncTargetFolderUseCase } from "@webiny/api-workflows/features/review/SyncTargetFolder/index.js"`
-- **Interface Type:** See `packages/api-workflows/src/features/review/SyncTargetFolder/abstractions.ts`
+- **Import:** `import { SyncTargetFolderUseCase } from "@webiny/workflows/api/features/review/SyncTargetFolder/index.js"`
+- **Interface Type:** See `packages/workflows/src/api/features/review/SyncTargetFolder/abstractions.ts`
 - **Usage:** Internal. `.execute({ model, targetId, folder, folderType })` writes the target's current folder into `targetContext.folder` of its active reviews, through `ReviewRepository.update`, with no review event. Called by the after-move and after-update handlers of the app adapters (`SyncReviewFolderOnEntryMove`, `SyncReviewFolderOnEntryUpdate`, `SyncReviewFolderOnPageMove`, `SyncReviewFolderOnPageUpdate`), which log a failure instead of throwing.
 
 ### ReviewNotificationSink
 
-- **Import:** `import { ReviewNotificationSink } from "@webiny/api-workflows/features/notifications/ReviewNotificationSink/index.js"`
-- **Interface Type:** See `packages/api-workflows/src/features/notifications/ReviewNotificationSink/abstractions.ts`
+- **Import:** `import { ReviewNotificationSink } from "@webiny/workflows/api/features/notifications/ReviewNotificationSink/index.js"`
+- **Interface Type:** See `packages/workflows/src/api/features/notifications/ReviewNotificationSink/abstractions.ts`
 - **Usage:** Multiple implementations. `.receive({ review, stepId, event, deliveries })` gets every review notification `ReviewNotifierService` sends, after the websocket frames, deduplicated and limited to recipients who can read the content. A sink picks the events it handles; a throw is logged and never fails the review action. Implemented by `WorkflowReviewRequestedNotificationSink` (`@webiny/notifications-integrations`, admin inbox).
 
 ### ReviewRecipientReadFilter
 
-- **Import:** `import { ReviewRecipientReadFilter } from "@webiny/api-workflows/features/notifications/ReviewRecipientReadFilter/index.js"`
-- **Interface Type:** See `packages/api-workflows/src/features/notifications/ReviewRecipientReadFilter/abstractions.ts`
+- **Import:** `import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifications/ReviewRecipientReadFilter/index.js"`
+- **Interface Type:** See `packages/workflows/src/api/features/notifications/ReviewRecipientReadFilter/abstractions.ts`
 - **Usage:** Internal. `.filter({ review, recipientIds })` returns the `NotificationUser`s among the ids who can read the review's target revision now. One user lookup (with teams) and one `ReviewTargetReadAccess.filterReadableUsers` call. It never rejects: a missing read access adapter, a failed lookup or a failed check is logged and leaves everyone out. Used by `ReviewNotifierService` and the approved and rejected inbox handlers.
 
 ---

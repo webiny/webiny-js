@@ -40,6 +40,11 @@ export interface CmsTestHandlerParams {
      */
     permissionsByIdentity?: Record<string, SecurityPermission[]>;
     /**
+     * Permissions of a `TeamIdentity`, by team id, for code that evaluates a team as a whole.
+     * Teams not listed here get none.
+     */
+    permissionsByTeam?: Record<string, SecurityPermission[]>;
+    /**
      * The request identity's permissions in the listed tenants (by tenant id), instead of
      * `permissions`, for code that crosses tenants.
      */
@@ -94,6 +99,7 @@ export const createCmsTestHandler = (params: CmsTestHandlerParams = {}) => {
         container.registerInstance(TestPermissions, {
             list: permissions,
             byIdentity: params.permissionsByIdentity,
+            byTeam: params.permissionsByTeam,
             byTenant: params.permissionsByTenant
         });
         container.register(TestAuthenticator);

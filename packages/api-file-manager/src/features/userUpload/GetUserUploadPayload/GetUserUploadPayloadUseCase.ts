@@ -3,6 +3,8 @@ import { mdbid } from "@webiny/utils";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetSettingsUseCase } from "~/features/settings/GetSettings/abstractions.js";
 import { GetUploadPayloadUseCase } from "~/features/upload/GetUploadPayload/index.js";
+import { FileUrlPrefixProvider } from "~/features/file/FileUrlGenerator/abstractions.js";
+import { UserUploadDeliveryMetadata } from "~/features/userUpload/DeliveryMetadata/abstractions.js";
 import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index.js";
 import { FileKey } from "~/features/upload/utils/FileKey.js";
 import type { FileData } from "~/features/upload/types.js";
@@ -20,7 +22,9 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
         private identityContext: IdentityContext.Interface,
         private purposes: UserUploadPurpose.Interface[],
         private getSettings: GetSettingsUseCase.Interface,
-        private getUploadPayload: GetUploadPayloadUseCase.Interface
+        private getUploadPayload: GetUploadPayloadUseCase.Interface,
+        private urlPrefix: FileUrlPrefixProvider.Interface,
+        private deliveryMetadata: UserUploadDeliveryMetadata.Interface
     ) {}
 
     async execute(input: Abstraction.Input): Abstraction.Return {
@@ -71,9 +75,15 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
         const owner = UserUploadOwner.fromIdentityId(identity.id);
         const folder = UserUploadFolder.for({ owner, purpose, now: new Date() });
         const id = mdbid();
+        /*
+         * A permanent upload's key ends up in its URL as is. Asset delivery decodes the path with
+         * `decodeURI`, which leaves `%23` and `%3F` encoded, so `#`, `?` and `%` are dropped from
+         * the key. The file keeps its name.
+         */
+        const keyName = input.name.replace(/[#?%]/g, "");
         const fileKey = new FileKey({
             id,
-            name: input.name,
+            name: keyName,
             type,
             size: input.size,
             keyPrefix: folder.toString()
@@ -90,7 +100,25 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
             const payload = await this.getUploadPayload.execute(file, settings, {
                 maxFileSize: purpose.maxFileSize
             });
-            return Result.ok(payload);
+            /*
+             * A permanent upload is delivered by URL like any other file. Asset delivery finds it
+             * through its metadata, written now, before the bytes arrive: until then it answers 404.
+             * Known gap: if the bytes never arrive, nothing deletes this metadata.
+             */
+            let url: string | null = null;
+            if (!purpose.temporary) {
+                const written = await this.deliveryMetadata.write(payload.file);
+                if (written.isFail()) {
+                    return Result.fail(written.error);
+                }
+                const prefix = await this.urlPrefix.getPrefix();
+                url = prefix + payload.file.key;
+            }
+            const userUploadPayload: Abstraction.Payload = {
+                data: payload.data,
+                file: { ...payload.file, url }
+            };
+            return Result.ok(userUploadPayload);
         } catch (error) {
             let cause: Error;
             if (error instanceof Error) {
@@ -110,6 +138,8 @@ export const GetUserUploadPayloadUseCaseImplementation = Abstraction.createImple
         IdentityContext,
         [UserUploadPurpose, { multiple: true }],
         GetSettingsUseCase,
-        GetUploadPayloadUseCase
+        GetUploadPayloadUseCase,
+        FileUrlPrefixProvider,
+        UserUploadDeliveryMetadata
     ]
 });

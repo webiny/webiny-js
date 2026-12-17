@@ -1,5 +1,6 @@
 import type { AiPromptContextBuilder } from "~/api/features/AiPromptContext/index.js";
 import type { ProjectFileContent } from "~/api/features/AiPromptContext/index.js";
+import type { UploadedFileRef } from "~/api/features/AiPromptContext/abstractions.js";
 import { isRecord } from "./clientTools/isRecord.js";
 
 /**
@@ -13,12 +14,32 @@ const MAX_ATTACHED_FILES = 10;
 
 const MAX_ID_LENGTH = 100;
 
-const idOf = (value: unknown): string | undefined => {
-    if (typeof value !== "string" || !value || value.length > MAX_ID_LENGTH) {
+// A user upload's key: `tmp/<day>/<owner>/<id>/<name>`, with a name of up to a few hundred characters.
+const MAX_KEY_LENGTH = 1024;
+
+const MAX_NAME_LENGTH = 255;
+
+const textOf = (value: unknown, maxLength: number): string | undefined => {
+    if (typeof value !== "string" || !value || value.length > maxLength) {
         return undefined;
     }
     return value;
 };
+
+const uploadedFileOf = (value: unknown): UploadedFileRef | undefined => {
+    if (!isRecord(value)) {
+        return undefined;
+    }
+    const key = textOf(value["key"], MAX_KEY_LENGTH);
+    const name = textOf(value["name"], MAX_NAME_LENGTH);
+    const type = textOf(value["type"], MAX_NAME_LENGTH);
+    if (!key || !name || !type) {
+        return undefined;
+    }
+    return { key, name, type };
+};
+
+const idOf = (value: unknown): string | undefined => textOf(value, MAX_ID_LENGTH);
 
 /**
  * Reads the control's value from the request's `controls`. Anything malformed is dropped rather
@@ -38,18 +59,30 @@ export const parsePromptContext = (
         .filter((id): id is string => !!id)
         .slice(0, MAX_ATTACHED_FILES);
 
+    /*
+     * Files uploaded into the chat, by the key their upload returned. Only the key is trusted, and
+     * only as far as the user's own folder: reading one checks it is theirs.
+     */
+    const uploads = Array.isArray(value["uploadedFiles"]) ? value["uploadedFiles"] : [];
+    const uploadedFiles = uploads
+        .map(uploadedFileOf)
+        .filter((file): file is UploadedFileRef => !!file)
+        .slice(0, MAX_ATTACHED_FILES - additionalFileIds.length);
+
     const params: AiPromptContextBuilder.Params = {
         projectId: idOf(value["projectId"]) ?? null,
         readerPersonaId: idOf(value["readerPersonaId"]) ?? null,
         writerPersonaId: idOf(value["writerPersonaId"]) ?? null,
-        additionalFileIds
+        additionalFileIds,
+        uploadedFiles
     };
 
     const empty =
         !params.projectId &&
         !params.readerPersonaId &&
         !params.writerPersonaId &&
-        additionalFileIds.length === 0;
+        additionalFileIds.length === 0 &&
+        uploadedFiles.length === 0;
     return empty ? undefined : params;
 };
 

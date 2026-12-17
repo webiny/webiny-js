@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-11T02:12:50.305Z",
+  "createdAt": "2026-12-17T02:12:19.623Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry \"E2E tenant 1796955150138\" was created and saved. The page now shows the entry's edit view with a saved entry id in the URL (id=6b1b5c0fa2e9b13af5881e0b#0001), and the heading shows the tenant name. I didn't open the entries list to confirm it appears there.",
+    "summary": "Tenant \"E2E tenant 1797473520379\" was saved. The URL now carries the entry id (6b2344f1d84eb637f48f7642#0001), the heading shows the tenant name, and the Save button is disabled.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b1b5c0fa2e9b13af5881e0b%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b2344f1d84eb637f48f7642%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -127,7 +127,7 @@
         "name": "New Entry"
       }
     ],
-    "endWaitMs": 10106,
+    "endWaitMs": 10108,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
