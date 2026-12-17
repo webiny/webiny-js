@@ -1,4 +1,4 @@
-import { ReviewStepRejectedEventHandler } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
+import { ReviewStepRejectedEventHandler } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /**

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readPgConnectionEnv } from "~/readPgConnectionEnv.js";
+import { PgSchema } from "~/PgSchema.js";
 
 describe("readPgConnectionEnv", () => {
     it("reads nothing from an empty env", () => {
@@ -105,5 +106,73 @@ describe("readPgConnectionEnv", () => {
             WEBINY_PG_SSL_REJECT_UNAUTHORIZED: ""
         });
         expect(env.connection.ssl).toBeUndefined();
+    });
+
+    describe("WEBINY_PG_SCHEMA", () => {
+        it("sends the schema as the session's search_path at connect", () => {
+            const env = readPgConnectionEnv({ WEBINY_PG_SCHEMA: "webiny_s1" });
+            expect(env.connection.options).toBe("-c search_path=webiny_s1");
+        });
+
+        it("adds it after WEBINY_PG_OPTIONS", () => {
+            const env = readPgConnectionEnv({
+                WEBINY_PG_OPTIONS: "-c work_mem=8MB",
+                WEBINY_PG_SCHEMA: "webiny"
+            });
+            expect(env.connection.options).toBe("-c work_mem=8MB -c search_path=webiny");
+        });
+
+        it("leaves the connection's options alone when it isn't set", () => {
+            expect(readPgConnectionEnv({}).connection.options).toBeUndefined();
+            expect(
+                readPgConnectionEnv({ WEBINY_PG_SCHEMA: "" }).connection.options
+            ).toBeUndefined();
+        });
+
+        it.each(["Webiny", "1webiny", "webiny,public", "webiny -c role=postgres", "web iny"])(
+            "refuses %j, which isn't a plain lowercase schema name",
+            schema => {
+                expect(() => readPgConnectionEnv({ WEBINY_PG_SCHEMA: schema })).toThrow(
+                    /WEBINY_PG_SCHEMA must be a lowercase Postgres schema name/
+                );
+            }
+        );
+
+        it.each(["WEBINY_PG_SCHEMA", "WEBINY_PG_OPTIONS"])(
+            "refuses %s next to a connection string with its own options, which would replace it",
+            name => {
+                expect(() =>
+                    readPgConnectionEnv({
+                        WEBINY_PG_CONNECTION_STRING:
+                            "postgres://u:p@db.local:5432/webiny?options=-c%20search_path%3Dpublic",
+                        [name]: name === "WEBINY_PG_SCHEMA" ? "webiny" : "-c work_mem=8MB"
+                    })
+                ).toThrow(
+                    `Startup options are set twice: in WEBINY_PG_CONNECTION_STRING (options=) and in ${name}.`
+                );
+            }
+        );
+
+        it("lets a connection string carry its own options when neither is set", () => {
+            const env = readPgConnectionEnv({
+                WEBINY_PG_CONNECTION_STRING:
+                    "postgres://u:p@db.local:5432/webiny?options=-c%20work_mem%3D8MB",
+                WEBINY_PG_SCHEMA: ""
+            });
+            expect(env.connection.options).toBeUndefined();
+        });
+    });
+});
+
+describe("PgSchema", () => {
+    it("is null when unset or empty", () => {
+        expect(PgSchema.parse(undefined)).toBeNull();
+        expect(PgSchema.parse("")).toBeNull();
+    });
+
+    it("hands its name to the connection as the search_path option", () => {
+        const schema = PgSchema.parse("webiny_s1");
+        expect(String(schema)).toBe("webiny_s1");
+        expect(schema?.toSearchPathOption()).toBe("-c search_path=webiny_s1");
     });
 });

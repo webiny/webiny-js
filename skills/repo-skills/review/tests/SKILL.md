@@ -11,6 +11,7 @@ description: >
 You are reviewing a diff for test coverage only. Ignore correctness and style.
 
 Look for:
+
 - New branches (if/else, switch cases, error paths) with no test assertion
 - Changed behaviour that existing tests do not cover
 - Removed tests with no replacement

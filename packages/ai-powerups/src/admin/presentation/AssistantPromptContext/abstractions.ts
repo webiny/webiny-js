@@ -14,6 +14,18 @@ export interface PromptContextFile {
     name: string;
 }
 
+/**
+ * A file in the composer: one attached from File Manager, or one uploaded from the user's computer.
+ * An upload is sent with the question only once it has finished.
+ */
+export interface PromptContextAttachment extends PromptContextFile {
+    status: "attached" | "uploading" | "failed";
+    /** 0 to 100, while it uploads. */
+    progress?: number;
+    /** Why the upload failed. */
+    error?: string;
+}
+
 export interface IPromptContextViewModel {
     /** Empty until the settings load, and when none are set up. A kind with none shows no picker. */
     projects: PromptContextOption[];
@@ -22,7 +34,9 @@ export interface IPromptContextViewModel {
     project: PromptContextOption | null;
     readerPersona: PromptContextOption | null;
     writerPersona: PromptContextOption | null;
-    files: PromptContextFile[];
+    files: PromptContextAttachment[];
+    /** Whether any upload is still running. A question sent now goes without that file. */
+    uploading: boolean;
 }
 
 /**
@@ -37,8 +51,14 @@ export interface IPromptContextPresenter {
     setProject(id: string | null): void;
     setReaderPersona(id: string | null): void;
     setWriterPersona(id: string | null): void;
-    /** Attach files. One already attached is not added twice. */
+    /** Attach files from File Manager. One already attached is not added twice. */
     attachFiles(files: PromptContextFile[]): void;
+    /**
+     * Upload files from the user's computer for the assistant to read. They are temporary: the API
+     * deletes them after a day, and they never show in File Manager.
+     */
+    uploadFiles(files: File[]): Promise<void>;
+    /** Removes an attached or uploaded file. An upload still running is stopped. */
     removeFile(id: string): void;
     /** What the request carries, as the server's `promptContext` control reads it. */
     value(): Record<string, unknown> | undefined;
@@ -53,4 +73,5 @@ export namespace PromptContextPresenter {
     export type ViewModel = IPromptContextViewModel;
     export type Option = PromptContextOption;
     export type File = PromptContextFile;
+    export type Attachment = PromptContextAttachment;
 }

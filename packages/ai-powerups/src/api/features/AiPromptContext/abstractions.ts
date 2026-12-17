@@ -45,6 +45,16 @@ export interface AiPromptContextParams {
     writerPersonaId?: string | null;
     excludedFileIds?: string[] | null;
     additionalFileIds?: string[] | null;
+    /** Files the user uploaded without File Manager, read by their key. */
+    uploadedFiles?: UploadedFileRef[] | null;
+}
+
+export interface UploadedFileRef {
+    /** The key the upload payload returned. Only its owner can read it. */
+    key: string;
+    name: string;
+    /** The MIME type the client uploaded it as. */
+    type: string;
 }
 
 export interface ProjectFileContent {

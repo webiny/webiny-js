@@ -54,7 +54,7 @@ export class SetupStandaloneWebinyProject {
         });
 
         // On Postgres, the CMS storage and the folder catalog are modules `webiny.config.tsx` adds
-        // (`<HeadlessCmsPg />`, `<AcoPg />`).
+        // (`<HeadlessCmsPg />`, `<AcoPg />`); on Supabase, `<Infra.Supabase />` renders them.
         if (standaloneArgs.storageOps !== "sqlite") {
             addProjectDependencies(projectRootFolderPath, {
                 "@webiny/api-aco-pg": "latest",

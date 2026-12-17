@@ -1,0 +1,295 @@
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
+import { createUserContext } from "~tests/api/__helpers/userContext.js";
+import { type UserContextParams } from "~tests/api/__helpers/userContext.js";
+import { createPage } from "~tests/api/__helpers/pages.js";
+import { expectOk } from "~tests/api/__helpers/pages.js";
+import { readPage } from "~tests/api/__helpers/engine.js";
+import { requestPageReview } from "~tests/api/__helpers/engine.js";
+import { STEP_ID } from "~tests/api/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import { NOBODY } from "~tests/api/__helpers/identities.js";
+import { READER } from "~tests/api/__helpers/identities.js";
+import { REQUESTER } from "~tests/api/__helpers/identities.js";
+import { REVIEWER } from "~tests/api/__helpers/identities.js";
+import { toActor } from "~tests/api/__helpers/identities.js";
+import { WB_READER } from "~tests/api/__helpers/identities.js";
+import { WB_WRITER } from "~tests/api/__helpers/identities.js";
+import { folderLevels } from "~tests/api/__helpers/FakeFolderLevelPermissions.js";
+import { countEngineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
+import { mismatchedTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { scriptTargetReads } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/api/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
+import { RequestWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
+import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
+
+const createScenario = async () => {
+    const admin = await createUserContext();
+    await storeWbWorkflow(admin);
+    const page = await createPage(admin, { title: "Page A" });
+    const lockedPage = await createPage(admin, { title: "Locked", folderId: "folder-locked" });
+    return { admin, page, lockedPage };
+};
+
+const createCountingContext = (params: UserContextParams) => {
+    return createUserContext({
+        ...params,
+        legacyPlugins: [countEngineCalls, scriptTargetReads, throwOnAccessChecks]
+    });
+};
+
+const request = (context: CmsContext, page: WbPage) => {
+    return context.container
+        .resolve(RequestWebsiteBuilderPageReviewUseCase)
+        .execute({ targetId: page.entryId, targetRevisionId: page.id });
+};
+
+const getReview = (context: CmsContext, id: string) => {
+    return context.container.resolve(AuthorizedGetReviewUseCase).execute({ id });
+};
+
+describe("WB request and get review wrappers", () => {
+    beforeEach(() => {
+        engineCalls.length = 0;
+    });
+
+    afterEach(() => {
+        folderLevels.clear();
+        throwingTargetRevisions.clear();
+        mismatchedTargetRevisions.clear();
+        throwingAccessChecks.clear();
+    });
+
+    it("requests a review for a user with write access, as that user", async () => {
+        const { admin, page } = await createScenario();
+        const requester = await createUserContext({ identity: REQUESTER, permissions: WB_WRITER });
+
+        const review = expectOk(await request(requester, page));
+
+        expect(review.model).toBe("wb.page");
+        expect(review.createdBy).toEqual(toActor(REQUESTER));
+        expect((await readPage(admin, page.id)).system?.workflow?.reviewState).toBe("inProgress");
+    });
+
+    it("refuses a request without write access", async () => {
+        const { page } = await createScenario();
+        const reader = await createCountingContext({ identity: READER, permissions: WB_READER });
+
+        const result = await request(reader, page);
+
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(result.error.data).toEqual({ action: "request a review" });
+        expect(engineCalls).toEqual([]);
+    });
+
+    it("refuses a request without folder write access", async () => {
+        const { lockedPage } = await createScenario();
+        folderLevels.set("folder-locked", new Map([[REQUESTER.id, "viewer"]]));
+        const requester = await createCountingContext({
+            identity: REQUESTER,
+            permissions: WB_WRITER
+        });
+
+        const result = await request(requester, lockedPage);
+
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(result.error.data).toEqual({ action: "request a review" });
+        expect(engineCalls).toEqual([]);
+    });
+
+    it("refuses a user without page permissions before loading the page", async () => {
+        const { page } = await createScenario();
+        const nobody = await createCountingContext({ identity: NOBODY, permissions: [] });
+        const requestReview = nobody.container.resolve(RequestWebsiteBuilderPageReviewUseCase);
+
+        const existing = await requestReview.execute({
+            targetId: page.entryId,
+            targetRevisionId: page.id
+        });
+        const missing = await requestReview.execute({
+            targetId: page.entryId,
+            targetRevisionId: `${page.entryId}#0009`
+        });
+
+        expect(existing.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(missing.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(engineCalls).toEqual([]);
+    });
+
+    it("reports a missing page as not found for a user with page permissions", async () => {
+        const { page } = await createScenario();
+        const requester = await createCountingContext({
+            identity: REQUESTER,
+            permissions: WB_WRITER
+        });
+
+        const result = await requester.container
+            .resolve(RequestWebsiteBuilderPageReviewUseCase)
+            .execute({ targetId: page.entryId, targetRevisionId: `${page.entryId}#0009` });
+
+        expect(result.error.code).toBe("Workflows/Review/TargetNotFound");
+        expect(engineCalls).toEqual([]);
+    });
+
+    it("rejects a pick on a step without manual picks", async () => {
+        const { page } = await createScenario();
+        const requester = await createUserContext({ identity: REQUESTER, permissions: WB_WRITER });
+
+        const result = await requester.container
+            .resolve(RequestWebsiteBuilderPageReviewUseCase)
+            .execute({
+                targetId: page.entryId,
+                targetRevisionId: page.id,
+                picks: [{ stepId: STEP_ID, userId: REVIEWER.id }]
+            });
+
+        expect(result.error.code).toBe("Workflows/Review/ValidationError");
+    });
+
+    it("returns the review with the viewer's flags", async () => {
+        const { admin, page } = await createScenario();
+        const review = await requestPageReview(admin, page);
+        const reviewer = await createUserContext({ identity: REVIEWER, permissions: WB_READER });
+        const requester = await createUserContext({ identity: REQUESTER, permissions: WB_WRITER });
+
+        const asReviewer = expectOk(await getReview(reviewer, review.id));
+        const asRequester = expectOk(await getReview(requester, review.id));
+
+        expect(asReviewer.review.id).toBe(review.id);
+        expect(asReviewer.flags).toEqual({
+            canStart: true,
+            canTakeOver: false,
+            canApprove: false,
+            canReject: false,
+            canCancel: false,
+            canReassign: false,
+            canRestart: false
+        });
+        expect(asRequester.flags).toMatchObject({ canStart: false, canCancel: true });
+    });
+
+    it("refuses get review without read access to the page", async () => {
+        const { admin, lockedPage } = await createScenario();
+        const review = await requestPageReview(admin, lockedPage);
+        folderLevels.set("folder-locked", new Map([[REVIEWER.id, "no-access"]]));
+        const reviewer = await createUserContext({ identity: REVIEWER, permissions: WB_READER });
+        const nobody = await createUserContext({ identity: NOBODY, permissions: [] });
+
+        const folderDenied = await getReview(reviewer, review.id);
+        const permissionDenied = await getReview(nobody, review.id);
+
+        expect(folderDenied.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(folderDenied.error.data).toEqual({ action: "view this review" });
+        expect(permissionDenied.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(permissionDenied.error.data).toEqual({ action: "view this review" });
+    });
+
+    it("refuses an anonymous identity, before the engine", async () => {
+        const { admin, page } = await createScenario();
+        const review = await requestPageReview(admin, page);
+        const anonymous = await createCountingContext({ identity: null, permissions: [] });
+
+        const requested = await request(anonymous, page);
+        const viewed = await getReview(anonymous, review.id);
+
+        expect(requested.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(viewed.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(engineCalls).toEqual([]);
+    });
+
+    it("reports a target id that is not the revision's page as not found", async () => {
+        const { page } = await createScenario();
+        const requester = await createCountingContext({
+            identity: REQUESTER,
+            permissions: WB_WRITER
+        });
+
+        const result = await request(requester, { ...page, entryId: "another-page" });
+
+        expect(result.error.code).toBe("Workflows/Review/TargetNotFound");
+        expect(engineCalls).toEqual([]);
+    });
+
+    it("refuses get review when the revision is another page's", async () => {
+        const { admin, page } = await createScenario();
+        const review = await requestPageReview(admin, page);
+        const reviewer = await createCountingContext({
+            identity: REVIEWER,
+            permissions: WB_READER
+        });
+        mismatchedTargetRevisions.add(page.id);
+
+        const result = await getReview(reviewer, review.id);
+
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(engineCalls).toEqual(["GetReview"]);
+    });
+
+    it("fails with a persistence error when the target read throws", async () => {
+        const { admin, page } = await createScenario();
+        const review = await requestPageReview(admin, page);
+        const requester = await createCountingContext({
+            identity: REQUESTER,
+            permissions: WB_WRITER
+        });
+        throwingTargetRevisions.add(page.id);
+
+        const requested = await request(requester, page);
+        const viewed = await getReview(requester, review.id);
+
+        expect(requested.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(viewed.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(engineCalls).toEqual(["GetReview"]);
+    });
+
+    it("fails a request with a persistence error when the entity write check throws", async () => {
+        const { page } = await createScenario();
+        const requester = await createCountingContext({
+            identity: REQUESTER,
+            permissions: WB_WRITER
+        });
+        throwingAccessChecks.add("canWriteAnyPage");
+
+        const result = await request(requester, page);
+
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(engineCalls).toEqual([]);
+    });
+
+    it("fails a request with a persistence error when the write check throws", async () => {
+        const { page } = await createScenario();
+        const requester = await createCountingContext({
+            identity: REQUESTER,
+            permissions: WB_WRITER
+        });
+        throwingAccessChecks.add("canWrite");
+
+        const result = await request(requester, page);
+
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(engineCalls).toEqual([]);
+    });
+
+    it("fails get review with a persistence error when the read check throws", async () => {
+        const { admin, page } = await createScenario();
+        const review = await requestPageReview(admin, page);
+        const reviewer = await createCountingContext({
+            identity: REVIEWER,
+            permissions: WB_READER
+        });
+        throwingAccessChecks.add("canRead");
+
+        const result = await getReview(reviewer, review.id);
+
+        expect(result.error.code).toBe("Workflows/Review/PersistenceError");
+        expect(engineCalls).toEqual(["GetReview"]);
+    });
+});

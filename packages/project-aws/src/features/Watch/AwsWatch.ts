@@ -7,6 +7,7 @@ import { ListAppLambdaFunctionsService } from "~/abstractions/services/ListAppLa
 import { PulumiExportService } from "~/abstractions/services/PulumiExportService.js";
 import { PulumiGetStackOutputService } from "~/abstractions/services/PulumiGetStackOutputService.js";
 import { WatchedLambdaFunctionsService } from "~/abstractions/services/WatchedLambdaFunctionsService.js";
+import { WatchLocalFilesService } from "~/abstractions/services/WatchLocalFilesService.js";
 import chalk from "chalk";
 import type inspectorType from "inspector";
 import { type CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/services/CoreStackOutputService.js";
@@ -21,6 +22,7 @@ export class AwsWatch implements Watch.Interface {
         private pulumiExportService: PulumiExportService.Interface,
         private watchedLambdaFunctionsService: WatchedLambdaFunctionsService.Interface,
         private projectSdkParamsService: ProjectSdkParamsService.Interface,
+        private watchLocalFilesService: WatchLocalFilesService.Interface,
         private decoratee: Watch.Interface
     ) {}
 
@@ -171,7 +173,9 @@ export class AwsWatch implements Watch.Interface {
             iotEndpoint,
             iotEndpointTopic,
             functionsList,
-            sessionId
+            sessionId,
+            // The deployed env's paths into the function's code, as the watch hooks map them.
+            toLocalEnv: env => this.watchLocalFilesService.toLocalEnv(env)
         });
 
         return result;
@@ -188,6 +192,7 @@ export const awsWatch = Watch.createDecorator({
         PulumiGetStackOutputService,
         PulumiExportService,
         WatchedLambdaFunctionsService,
-        ProjectSdkParamsService
+        ProjectSdkParamsService,
+        WatchLocalFilesService
     ]
 });

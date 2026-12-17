@@ -1,4 +1,4 @@
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
 import type { NotificationIdentity } from "@webiny/notifications/api/domain/notification/abstractions.js";
 
 /**

@@ -10557,9 +10557,7 @@ __metadata:
     "@webiny/api-core-testing": "npm:0.0.0"
     "@webiny/api-graphql": "npm:0.0.0"
     "@webiny/api-headless-cms": "npm:0.0.0"
-    "@webiny/api-headless-cms-workflows": "npm:0.0.0"
     "@webiny/api-kernel-core": "npm:0.0.0"
-    "@webiny/api-workflows": "npm:0.0.0"
     "@webiny/app": "npm:0.0.0"
     "@webiny/app-admin": "npm:0.0.0"
     "@webiny/app-headless-cms": "npm:0.0.0"
@@ -10573,6 +10571,7 @@ __metadata:
     "@webiny/project-extensions": "npm:0.0.0"
     "@webiny/utils": "npm:0.0.0"
     "@webiny/wcp": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
     mobx: "npm:^7.1.8"
     react: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
@@ -10650,12 +10649,10 @@ __metadata:
     "@webiny/api-graphql": "npm:0.0.0"
     "@webiny/api-headless-cms": "npm:0.0.0"
     "@webiny/api-headless-cms-testing": "npm:0.0.0"
-    "@webiny/api-headless-cms-workflows": "npm:0.0.0"
     "@webiny/api-kernel-core": "npm:0.0.0"
     "@webiny/api-mailer": "npm:0.0.0"
     "@webiny/api-website-builder": "npm:0.0.0"
     "@webiny/api-websockets": "npm:0.0.0"
-    "@webiny/api-workflows": "npm:0.0.0"
     "@webiny/app": "npm:0.0.0"
     "@webiny/app-admin": "npm:0.0.0"
     "@webiny/app-headless-cms": "npm:0.0.0"
@@ -10673,6 +10670,8 @@ __metadata:
     "@webiny/utils": "npm:0.0.0"
     "@webiny/wcp": "npm:0.0.0"
     "@webiny/website-builder-sdk": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
+    "@webiny/workflows-cms": "npm:0.0.0"
     ai: "npm:^7.0.184"
     front-matter: "npm:^4.0.2"
     graphql: "npm:^16.15.0"
@@ -11028,21 +11027,21 @@ __metadata:
     "@webiny/api-headless-cms-aco": "npm:0.0.0"
     "@webiny/api-headless-cms-scheduler": "npm:0.0.0"
     "@webiny/api-headless-cms-tasks": "npm:0.0.0"
-    "@webiny/api-headless-cms-workflows": "npm:0.0.0"
     "@webiny/api-kernel-core": "npm:0.0.0"
     "@webiny/api-mailer": "npm:0.0.0"
     "@webiny/api-record-locking": "npm:0.0.0"
     "@webiny/api-scheduler": "npm:0.0.0"
     "@webiny/api-website-builder": "npm:0.0.0"
     "@webiny/api-website-builder-scheduler": "npm:0.0.0"
-    "@webiny/api-website-builder-workflows": "npm:0.0.0"
     "@webiny/api-websockets": "npm:0.0.0"
-    "@webiny/api-workflows": "npm:0.0.0"
     "@webiny/background-tasks": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/di": "npm:^2.0.0"
     "@webiny/feature": "npm:0.0.0"
     "@webiny/handler": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
+    "@webiny/workflows-cms": "npm:0.0.0"
+    "@webiny/workflows-wb": "npm:0.0.0"
     jsonwebtoken: "npm:^9.0.3"
     pino: "npm:^10.4.0"
     rimraf: "npm:^6.1.4"
@@ -11671,38 +11670,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@webiny/api-headless-cms-workflows@npm:0.0.0, @webiny/api-headless-cms-workflows@workspace:packages/api-headless-cms-workflows":
-  version: 0.0.0-use.local
-  resolution: "@webiny/api-headless-cms-workflows@workspace:packages/api-headless-cms-workflows"
-  dependencies:
-    "@webiny/api": "npm:0.0.0"
-    "@webiny/api-aco": "npm:0.0.0"
-    "@webiny/api-core": "npm:0.0.0"
-    "@webiny/api-core-testing": "npm:0.0.0"
-    "@webiny/api-graphql": "npm:0.0.0"
-    "@webiny/api-headless-cms": "npm:0.0.0"
-    "@webiny/api-headless-cms-scheduler": "npm:0.0.0"
-    "@webiny/api-headless-cms-tasks": "npm:0.0.0"
-    "@webiny/api-headless-cms-testing": "npm:0.0.0"
-    "@webiny/api-mailer": "npm:0.0.0"
-    "@webiny/api-opensearch": "npm:0.0.0"
-    "@webiny/api-scheduler": "npm:0.0.0"
-    "@webiny/api-websockets": "npm:0.0.0"
-    "@webiny/api-workflows": "npm:0.0.0"
-    "@webiny/background-tasks": "npm:0.0.0"
-    "@webiny/build-tools": "npm:0.0.0"
-    "@webiny/di": "npm:^2.0.0"
-    "@webiny/feature": "npm:0.0.0"
-    "@webiny/handler": "npm:0.0.0"
-    "@webiny/plugins": "npm:0.0.0"
-    "@webiny/utils": "npm:0.0.0"
-    "@webiny/wcp": "npm:0.0.0"
-    typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.2"
-    zod: "npm:4.6.7"
-  languageName: unknown
-  linkType: soft
-
 "@webiny/api-headless-cms@npm:0.0.0, @webiny/api-headless-cms@workspace:packages/api-headless-cms":
   version: 0.0.0-use.local
   resolution: "@webiny/api-headless-cms@workspace:packages/api-headless-cms"
@@ -12153,37 +12120,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@webiny/api-website-builder-workflows@npm:0.0.0, @webiny/api-website-builder-workflows@workspace:packages/api-website-builder-workflows":
-  version: 0.0.0-use.local
-  resolution: "@webiny/api-website-builder-workflows@workspace:packages/api-website-builder-workflows"
-  dependencies:
-    "@webiny/api": "npm:0.0.0"
-    "@webiny/api-aco": "npm:0.0.0"
-    "@webiny/api-core": "npm:0.0.0"
-    "@webiny/api-graphql": "npm:0.0.0"
-    "@webiny/api-headless-cms": "npm:0.0.0"
-    "@webiny/api-headless-cms-testing": "npm:0.0.0"
-    "@webiny/api-headless-cms-workflows": "npm:0.0.0"
-    "@webiny/api-mailer": "npm:0.0.0"
-    "@webiny/api-scheduler": "npm:0.0.0"
-    "@webiny/api-website-builder": "npm:0.0.0"
-    "@webiny/api-website-builder-scheduler": "npm:0.0.0"
-    "@webiny/api-websockets": "npm:0.0.0"
-    "@webiny/api-workflows": "npm:0.0.0"
-    "@webiny/background-tasks": "npm:0.0.0"
-    "@webiny/build-tools": "npm:0.0.0"
-    "@webiny/di": "npm:^2.0.0"
-    "@webiny/feature": "npm:0.0.0"
-    "@webiny/languages": "npm:0.0.0"
-    "@webiny/plugins": "npm:0.0.0"
-    "@webiny/utils": "npm:0.0.0"
-    "@webiny/wcp": "npm:0.0.0"
-    typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.2"
-    zod: "npm:4.6.7"
-  languageName: unknown
-  linkType: soft
-
 "@webiny/api-website-builder@npm:0.0.0, @webiny/api-website-builder@workspace:packages/api-website-builder":
   version: 0.0.0-use.local
   resolution: "@webiny/api-website-builder@workspace:packages/api-website-builder"
@@ -12327,35 +12263,6 @@ __metadata:
     type-fest: "npm:^6.0.3"
     typescript: "npm:^7.0.2"
     vitest: "npm:^5.1.2"
-  languageName: unknown
-  linkType: soft
-
-"@webiny/api-workflows@npm:0.0.0, @webiny/api-workflows@workspace:packages/api-workflows":
-  version: 0.0.0-use.local
-  resolution: "@webiny/api-workflows@workspace:packages/api-workflows"
-  dependencies:
-    "@webiny/api": "npm:0.0.0"
-    "@webiny/api-aco": "npm:0.0.0"
-    "@webiny/api-core": "npm:0.0.0"
-    "@webiny/api-core-testing": "npm:0.0.0"
-    "@webiny/api-graphql": "npm:0.0.0"
-    "@webiny/api-headless-cms": "npm:0.0.0"
-    "@webiny/api-headless-cms-testing": "npm:0.0.0"
-    "@webiny/api-mailer": "npm:0.0.0"
-    "@webiny/api-scheduler": "npm:0.0.0"
-    "@webiny/api-websockets": "npm:0.0.0"
-    "@webiny/background-tasks": "npm:0.0.0"
-    "@webiny/build-tools": "npm:0.0.0"
-    "@webiny/di": "npm:^2.0.0"
-    "@webiny/feature": "npm:0.0.0"
-    "@webiny/plugins": "npm:0.0.0"
-    "@webiny/utils": "npm:0.0.0"
-    "@webiny/wcp": "npm:0.0.0"
-    dataloader: "npm:^2.2.3"
-    type-fest: "npm:^6.0.3"
-    typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.2"
-    zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
 
@@ -12638,36 +12545,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@webiny/app-headless-cms-workflows@npm:0.0.0, @webiny/app-headless-cms-workflows@workspace:packages/app-headless-cms-workflows":
-  version: 0.0.0-use.local
-  resolution: "@webiny/app-headless-cms-workflows@workspace:packages/app-headless-cms-workflows"
-  dependencies:
-    "@fortawesome/react-fontawesome": "npm:^3.5.0"
-    "@testing-library/react": "npm:^16.3.3"
-    "@types/react": "npm:19.3.0"
-    "@webiny/admin-ui": "npm:0.0.0"
-    "@webiny/app": "npm:0.0.0"
-    "@webiny/app-aco": "npm:0.0.0"
-    "@webiny/app-admin": "npm:0.0.0"
-    "@webiny/app-headless-cms": "npm:0.0.0"
-    "@webiny/app-headless-cms-common": "npm:0.0.0"
-    "@webiny/app-websockets": "npm:0.0.0"
-    "@webiny/app-workflows": "npm:0.0.0"
-    "@webiny/build-tools": "npm:0.0.0"
-    "@webiny/di": "npm:^2.0.0"
-    "@webiny/feature": "npm:0.0.0"
-    "@webiny/feature-flags": "npm:0.0.0"
-    "@webiny/icons": "npm:0.0.0"
-    "@webiny/react-composition": "npm:0.0.0"
-    mobx: "npm:^7.1.8"
-    react: "npm:19.3.1"
-    react-dom: "npm:19.3.1"
-    rimraf: "npm:^6.1.4"
-    typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.2"
-  languageName: unknown
-  linkType: soft
-
 "@webiny/app-headless-cms@npm:0.0.0, @webiny/app-headless-cms@workspace:packages/app-headless-cms":
   version: 0.0.0-use.local
   resolution: "@webiny/app-headless-cms@workspace:packages/app-headless-cms"
@@ -12829,22 +12706,22 @@ __metadata:
     "@webiny/app-graphql-playground": "npm:0.0.0"
     "@webiny/app-headless-cms": "npm:0.0.0"
     "@webiny/app-headless-cms-scheduler": "npm:0.0.0"
-    "@webiny/app-headless-cms-workflows": "npm:0.0.0"
     "@webiny/app-mailer": "npm:0.0.0"
     "@webiny/app-record-locking": "npm:0.0.0"
     "@webiny/app-scheduler": "npm:0.0.0"
     "@webiny/app-sdk-playground": "npm:0.0.0"
     "@webiny/app-website-builder": "npm:0.0.0"
     "@webiny/app-website-builder-scheduler": "npm:0.0.0"
-    "@webiny/app-website-builder-workflows": "npm:0.0.0"
     "@webiny/app-websockets": "npm:0.0.0"
-    "@webiny/app-workflows": "npm:0.0.0"
     "@webiny/background-tasks": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/di": "npm:^2.0.0"
     "@webiny/lexical-editor-actions": "npm:0.0.0"
     "@webiny/lexical-theme": "npm:0.0.0"
     "@webiny/plugins": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
+    "@webiny/workflows-cms": "npm:0.0.0"
+    "@webiny/workflows-wb": "npm:0.0.0"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
@@ -12878,36 +12755,6 @@ __metadata:
     react-dom: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
     typescript: "npm:^7.0.2"
-  languageName: unknown
-  linkType: soft
-
-"@webiny/app-website-builder-workflows@npm:0.0.0, @webiny/app-website-builder-workflows@workspace:packages/app-website-builder-workflows":
-  version: 0.0.0-use.local
-  resolution: "@webiny/app-website-builder-workflows@workspace:packages/app-website-builder-workflows"
-  dependencies:
-    "@testing-library/react": "npm:^16.3.3"
-    "@types/react": "npm:19.3.0"
-    "@webiny/admin-ui": "npm:0.0.0"
-    "@webiny/app": "npm:0.0.0"
-    "@webiny/app-aco": "npm:0.0.0"
-    "@webiny/app-admin": "npm:0.0.0"
-    "@webiny/app-headless-cms-workflows": "npm:0.0.0"
-    "@webiny/app-website-builder": "npm:0.0.0"
-    "@webiny/app-websockets": "npm:0.0.0"
-    "@webiny/app-workflows": "npm:0.0.0"
-    "@webiny/build-tools": "npm:0.0.0"
-    "@webiny/di": "npm:^2.0.0"
-    "@webiny/feature": "npm:0.0.0"
-    "@webiny/feature-flags": "npm:0.0.0"
-    "@webiny/icons": "npm:0.0.0"
-    "@webiny/react-composition": "npm:0.0.0"
-    "@webiny/website-builder-sdk": "npm:0.0.0"
-    mobx: "npm:^7.1.8"
-    react: "npm:19.3.1"
-    react-dom: "npm:19.3.1"
-    rimraf: "npm:^6.1.4"
-    typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
 
@@ -12979,36 +12826,6 @@ __metadata:
     rimraf: "npm:^6.1.4"
     typescript: "npm:^7.0.2"
     vitest: "npm:^5.1.2"
-  languageName: unknown
-  linkType: soft
-
-"@webiny/app-workflows@npm:0.0.0, @webiny/app-workflows@workspace:packages/app-workflows":
-  version: 0.0.0-use.local
-  resolution: "@webiny/app-workflows@workspace:packages/app-workflows"
-  dependencies:
-    "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.13"
-    "@types/react": "npm:19.3.0"
-    "@webiny/admin-ui": "npm:0.0.0"
-    "@webiny/app": "npm:0.0.0"
-    "@webiny/app-admin": "npm:0.0.0"
-    "@webiny/app-websockets": "npm:0.0.0"
-    "@webiny/background-tasks": "npm:0.0.0"
-    "@webiny/build-tools": "npm:0.0.0"
-    "@webiny/di": "npm:^2.0.0"
-    "@webiny/feature": "npm:0.0.0"
-    "@webiny/icons": "npm:0.0.0"
-    "@webiny/react-composition": "npm:0.0.0"
-    "@webiny/utils": "npm:0.0.0"
-    minimatch: "npm:^11.0.9"
-    mobx: "npm:^7.1.8"
-    react: "npm:19.3.1"
-    react-dom: "npm:19.3.1"
-    react-helmet: "npm:^6.1.0"
-    rimraf: "npm:^6.1.4"
-    typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.2"
-    zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
 
@@ -13878,13 +13695,13 @@ __metadata:
   dependencies:
     "@types/react": "npm:19.3.0"
     "@webiny/api-core": "npm:0.0.0"
-    "@webiny/api-workflows": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/collaboration": "npm:0.0.0"
     "@webiny/feature": "npm:0.0.0"
     "@webiny/notifications": "npm:0.0.0"
     "@webiny/project-extensions": "npm:0.0.0"
     "@webiny/utils": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
     react: "npm:19.3.1"
     typescript: "npm:7.0.2"
     vitest: "npm:^5.1.2"
@@ -14014,7 +13831,6 @@ __metadata:
     "@webiny/api-headless-cms-scheduler": "npm:0.0.0"
     "@webiny/api-headless-cms-sql": "npm:0.0.0"
     "@webiny/api-headless-cms-tasks": "npm:0.0.0"
-    "@webiny/api-headless-cms-workflows": "npm:0.0.0"
     "@webiny/api-mailer": "npm:0.0.0"
     "@webiny/api-opensearch": "npm:0.0.0"
     "@webiny/api-record-locking": "npm:0.0.0"
@@ -14025,12 +13841,10 @@ __metadata:
     "@webiny/api-search-index-tasks-ddb-os": "npm:0.0.0"
     "@webiny/api-sync-ddb-to-opensearch": "npm:0.0.0"
     "@webiny/api-website-builder": "npm:0.0.0"
-    "@webiny/api-website-builder-workflows": "npm:0.0.0"
     "@webiny/api-websockets": "npm:0.0.0"
     "@webiny/api-websockets-aws": "npm:0.0.0"
     "@webiny/api-websockets-sql": "npm:0.0.0"
     "@webiny/api-websockets-standalone": "npm:0.0.0"
-    "@webiny/api-workflows": "npm:0.0.0"
     "@webiny/app": "npm:0.0.0"
     "@webiny/app-serverless-cms": "npm:0.0.0"
     "@webiny/aws-layers": "npm:0.0.0"
@@ -14039,6 +13853,9 @@ __metadata:
     "@webiny/project": "npm:0.0.0"
     "@webiny/project-aws": "npm:0.0.0"
     "@webiny/project-template-base": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
+    "@webiny/workflows-cms": "npm:0.0.0"
+    "@webiny/workflows-wb": "npm:0.0.0"
     react: "npm:19.3.1"
   languageName: unknown
   linkType: soft
@@ -14127,6 +13944,7 @@ __metadata:
     "@webiny/project": "npm:0.0.0"
     "@webiny/project-extensions-aws": "npm:0.0.0"
     "@webiny/project-extensions-standalone": "npm:0.0.0"
+    "@webiny/supabase": "npm:0.0.0"
     react: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
     typescript: "npm:^7.0.2"
@@ -14469,6 +14287,44 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@webiny/supabase@npm:0.0.0, @webiny/supabase@workspace:packages/supabase":
+  version: 0.0.0-use.local
+  resolution: "@webiny/supabase@workspace:packages/supabase"
+  dependencies:
+    "@pulumi/aws": "npm:^7.55.0"
+    "@pulumi/pulumi": "npm:^3.278.0"
+    "@types/react": "npm:19.3.0"
+    "@webiny/api-aco-pg": "npm:0.0.0"
+    "@webiny/api-headless-cms-pg": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    "@webiny/project-aws": "npm:0.0.0"
+    "@webiny/project-extensions-aws": "npm:0.0.0"
+    "@webiny/project-extensions-standalone": "npm:0.0.0"
+    "@webiny/project-standalone": "npm:0.0.0"
+    "@webiny/pulumi": "npm:0.0.0"
+    react: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  peerDependencies:
+    "@pulumi/aws": ^7.55.0
+    "@pulumi/pulumi": ^3.278.0
+    "@webiny/project-aws": 0.0.0
+    "@webiny/pulumi": 0.0.0
+  peerDependenciesMeta:
+    "@pulumi/aws":
+      optional: true
+    "@pulumi/pulumi":
+      optional: true
+    "@webiny/project-aws":
+      optional: true
+    "@webiny/pulumi":
+      optional: true
+  languageName: unknown
+  linkType: soft
+
 "@webiny/system-requirements@npm:0.0.0, @webiny/system-requirements@workspace:packages/system-requirements":
   version: 0.0.0-use.local
   resolution: "@webiny/system-requirements@workspace:packages/system-requirements"
@@ -14707,6 +14563,145 @@ __metadata:
     vue: "npm:^3.5.46"
   peerDependencies:
     vue: ">=3.3"
+  languageName: unknown
+  linkType: soft
+
+"@webiny/workflows-cms@npm:0.0.0, @webiny/workflows-cms@workspace:packages/workflows-cms":
+  version: 0.0.0-use.local
+  resolution: "@webiny/workflows-cms@workspace:packages/workflows-cms"
+  dependencies:
+    "@fortawesome/react-fontawesome": "npm:^3.5.0"
+    "@testing-library/react": "npm:^16.3.3"
+    "@types/react": "npm:19.3.0"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api": "npm:0.0.0"
+    "@webiny/api-aco": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-core-testing": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-scheduler": "npm:0.0.0"
+    "@webiny/api-headless-cms-tasks": "npm:0.0.0"
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/api-mailer": "npm:0.0.0"
+    "@webiny/api-opensearch": "npm:0.0.0"
+    "@webiny/api-scheduler": "npm:0.0.0"
+    "@webiny/api-websockets": "npm:0.0.0"
+    "@webiny/app": "npm:0.0.0"
+    "@webiny/app-aco": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/app-headless-cms": "npm:0.0.0"
+    "@webiny/app-headless-cms-common": "npm:0.0.0"
+    "@webiny/app-websockets": "npm:0.0.0"
+    "@webiny/background-tasks": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/feature-flags": "npm:0.0.0"
+    "@webiny/handler": "npm:0.0.0"
+    "@webiny/icons": "npm:0.0.0"
+    "@webiny/plugins": "npm:0.0.0"
+    "@webiny/react-composition": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
+    "@webiny/wcp": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
+    mobx: "npm:^7.1.8"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@webiny/workflows-wb@npm:0.0.0, @webiny/workflows-wb@workspace:packages/workflows-wb":
+  version: 0.0.0-use.local
+  resolution: "@webiny/workflows-wb@workspace:packages/workflows-wb"
+  dependencies:
+    "@testing-library/react": "npm:^16.3.3"
+    "@types/react": "npm:19.3.0"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api": "npm:0.0.0"
+    "@webiny/api-aco": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/api-mailer": "npm:0.0.0"
+    "@webiny/api-scheduler": "npm:0.0.0"
+    "@webiny/api-website-builder": "npm:0.0.0"
+    "@webiny/api-website-builder-scheduler": "npm:0.0.0"
+    "@webiny/api-websockets": "npm:0.0.0"
+    "@webiny/app": "npm:0.0.0"
+    "@webiny/app-aco": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/app-website-builder": "npm:0.0.0"
+    "@webiny/app-websockets": "npm:0.0.0"
+    "@webiny/background-tasks": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/feature-flags": "npm:0.0.0"
+    "@webiny/icons": "npm:0.0.0"
+    "@webiny/languages": "npm:0.0.0"
+    "@webiny/plugins": "npm:0.0.0"
+    "@webiny/react-composition": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
+    "@webiny/wcp": "npm:0.0.0"
+    "@webiny/website-builder-sdk": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
+    mobx: "npm:^7.1.8"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@webiny/workflows@npm:0.0.0, @webiny/workflows@workspace:packages/workflows":
+  version: 0.0.0-use.local
+  resolution: "@webiny/workflows@workspace:packages/workflows"
+  dependencies:
+    "@testing-library/react": "npm:^16.3.3"
+    "@testing-library/user-event": "npm:^14.6.13"
+    "@types/react": "npm:19.3.0"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api": "npm:0.0.0"
+    "@webiny/api-aco": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-core-testing": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/api-mailer": "npm:0.0.0"
+    "@webiny/api-scheduler": "npm:0.0.0"
+    "@webiny/api-websockets": "npm:0.0.0"
+    "@webiny/app": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/app-websockets": "npm:0.0.0"
+    "@webiny/background-tasks": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/icons": "npm:0.0.0"
+    "@webiny/plugins": "npm:0.0.0"
+    "@webiny/react-composition": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
+    "@webiny/wcp": "npm:0.0.0"
+    dataloader: "npm:^2.2.3"
+    minimatch: "npm:^11.0.9"
+    mobx: "npm:^7.1.8"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    react-helmet: "npm:^6.1.0"
+    rimraf: "npm:^6.1.4"
+    type-fest: "npm:^6.0.3"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
 
@@ -26525,6 +26520,7 @@ __metadata:
     "@webiny/validation": "npm:0.0.0"
     "@webiny/webhooks": "npm:0.0.0"
     "@webiny/website-builder-sdk": "npm:0.0.0"
+    "@webiny/workflows": "npm:0.0.0"
     react: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
     typescript: "npm:^7.0.2"

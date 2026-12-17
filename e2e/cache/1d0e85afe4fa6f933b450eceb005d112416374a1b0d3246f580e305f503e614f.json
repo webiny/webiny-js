@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-14T02:17:03.390Z",
+  "createdAt": "2026-12-17T02:12:19.623Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry \"E2E tenant 1797214602648\" was saved. The page URL now includes the new entry id (6b1f518c7d27903c1655e722#0001) and the heading shows the tenant name. I did not see a save toast or check the entry list.",
+    "summary": "Tenant \"E2E tenant 1797473520379\" was saved. The URL now carries the entry id (6b2344f1d84eb637f48f7642#0001), the heading shows the tenant name, and the Save button is disabled.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b1f518c7d27903c1655e722%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b2344f1d84eb637f48f7642%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -97,9 +97,6 @@
     ],
     "goneAnchors": [
       {
-        "text": "Expand / Collapse"
-      },
-      {
         "role": "heading",
         "name": "Tenant"
       },
@@ -124,9 +121,13 @@
       {
         "role": "button",
         "name": "New Folder"
+      },
+      {
+        "role": "button",
+        "name": "New Entry"
       }
     ],
-    "endWaitMs": 10119,
+    "endWaitMs": 10108,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

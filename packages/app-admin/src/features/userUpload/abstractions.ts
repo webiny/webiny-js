@@ -10,6 +10,8 @@ export interface UserUpload {
     name: string;
     type: string;
     size: number;
+    /** Where a permanent file is delivered once uploaded. `null` for a temporary one. */
+    url: string | null;
 }
 
 export interface UserUploadProgress {

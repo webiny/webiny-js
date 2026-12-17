@@ -8,7 +8,7 @@ Rules: `presenter-owns-component-state`, `services-through-di-not-react-context`
 
 The finding is confirmed.
 
-- `packages/app-workflows/src/editor/presentation/editor/WorkflowEditorPresenter.ts` is 2,133
+- `packages/workflows/src/admin/editor/presentation/editor/WorkflowEditorPresenter.ts` is 2,133
   lines. It has 15 dependencies (`:2116-2132`) and implements a 54-member interface
   (`abstractions.ts:271-353`). One class holds six concerns:
 
@@ -297,9 +297,9 @@ yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
 
-yarn test packages/app-workflows/src/editor 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows/src/features/editorMounting 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows/src/features/editorMounting 2>&1 | tail -50
+yarn test packages/workflows/src/admin/editor 2>&1 | tail -50
+yarn test packages/workflows-cms/src/admin/features/editorMounting 2>&1 | tail -50
+yarn test packages/workflows-wb/src/admin/features/editorMounting 2>&1 | tail -50
 ```
 
 These must print nothing:
@@ -326,3 +326,7 @@ Singletons are safe (no screen mounts two editors; `init()` starts with `dispose
 5. Phase 1 gateway: rewrite the `IWorkflowEditorAppGateway.ts:40-46` doc (every method resolves with an envelope), not only the note beside `folderExists`. The app gateway computes the folder type itself: CMS `cms:${modelId}` with `null` → `[]` (`CmsWorkflowEditorAppAdapter.tsx:52-62`), WB `wb:page`, then `buildAppFolders(folders, ROOT_FOLDER)`. Use-case params `{ app, modelId }`, type `ListAppFoldersParams`. Real paths: `features/editorGateway/{Cms,Wb}WorkflowEditorGateway/*.ts`, `features/editorGateway/feature.ts`.
 6. Phase 1 tests: also `WbWorkflowEditorAppAdapter.test.tsx`, both `editorMounting/feature.test.ts`, both `*WorkflowEditorGateway.test.ts`; add `yarn test packages/app-{headless-cms,website-builder}-workflows/src/features/editorGateway` to §6.
 7. Delete the "editor transient, sub-presenters singleton" alternative (a singleton drawer would capture a different editor instance) and the "verify" note (`editorPresenterSetup.ts:155` already builds a new Container per setup).
+
+## Owner decision (2026-12-14)
+
+Presenter lifetime: editor and sub-presenters are singletons, reset on `dispose()`.

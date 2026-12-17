@@ -193,7 +193,7 @@ Each phase is one commit.
    `api-website-builder-workflows/__tests__/target/WbPageTrashAndDelete.test.ts`,
    `WbPageRevisionDelete.test.ts`. They must pass unchanged. Add one
    `api-workflows/__tests__/review/ReviewTargetRemovalGuard.test.ts` next to the update guard's
-   test (find it with `grep -rl ReviewTargetUpdateGuard packages/api-workflows/__tests__`). Put it
+   test (find it with `grep -rl ReviewTargetUpdateGuard packages/workflows/__tests__`). Put it
    in that same file if it is a shared guards file. It needs four cases: unbound → ok; no reviews
    → ok; delete → `ReviewActiveOnTrashError` with reviews in target order; move →
    `ReviewTargetLockedError`.
@@ -328,15 +328,15 @@ yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
 
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/review 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/target 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/registration.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/target 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/registration.test.ts 2>&1 | tail -50
-yarn test packages/app-workflows/src/editor/presentation/editor 2>&1 | tail -50
-yarn test packages/app-workflows/src/review 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/review 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/target 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/registration.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/target 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/registration.test.ts 2>&1 | tail -50
+yarn test packages/workflows/src/admin/editor/presentation/editor 2>&1 | tail -50
+yarn test packages/workflows/src/admin/review 2>&1 | tail -50
+yarn test packages/workflows-cms 2>&1 | tail -50
+yarn test packages/workflows-wb 2>&1 | tail -50
 ```
 
 Check that the storage runs do not report `N skipped`. These must print nothing:
@@ -356,3 +356,7 @@ grep -rlE "extends (ReviewCacheSyncHandler|ReviewChangeMessageHandler|ReviewNoti
 3. Phase 3: `CmsNamespace.fromModel(model)` returns an object; use `?.toString()`.
 4. Phase 5: confirm `ReviewChangedHandler` and `WebsocketEventHandler` implementations are resolved after both apps' `RegisterFeature` calls, or a `multiple` dependency captured early misses an app (prior art: `ReviewWidgetPresenter.ts:359`, `WorkflowEditorGateway.ts:101`).
 5. Line fix: the AccessControl loop is at `BlockDeleteMultipleWhileInReview.ts:42-49`.
+
+## Owner decision (2026-12-14)
+
+Keep the two per-app `EditorReviewSession` subclasses; no shared singleton session.

@@ -334,16 +334,16 @@ yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
 
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/review/ReviewActionGuard.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/registration.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/wrappers/reviewTransitions.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/wrappers/getReviewStepRun.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/graphql/cmsWorkflowsSchema.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/wrappers/reviewTransitions.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/graphql/pageReviews.test.ts 2>&1 | tail -50
-yarn test packages/app-workflows/src/review/gateway/ReviewGateway.test.ts 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows/src/features/gateway/CmsReviewGateway/CmsReviewGateway.test.ts 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows/src/features/gateway/WbReviewGateway/WbReviewGateway.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/review/ReviewActionGuard.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/registration.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/wrappers/reviewTransitions.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/wrappers/getReviewStepRun.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/graphql/cmsWorkflowsSchema.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/wrappers/reviewTransitions.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/graphql/pageReviews.test.ts 2>&1 | tail -50
+yarn test packages/workflows/src/admin/review/gateway/ReviewGateway.test.ts 2>&1 | tail -50
+yarn test packages/workflows-cms/src/admin/features/gateway/CmsReviewGateway/CmsReviewGateway.test.ts 2>&1 | tail -50
+yarn test packages/workflows-wb/src/admin/features/gateway/WbReviewGateway/WbReviewGateway.test.ts 2>&1 | tail -50
 ```
 
 Then run the remaining edited test files listed in section 4, one at a time.
@@ -364,3 +364,7 @@ grep -rnE "(Approve|Reject|Start|TakeOver|Reassign|Restart)(CmsEntry|WebsiteBuil
 ## Ordering note (added when O7 was built first)
 
 O7 landed before O1. Where the moved code converts unknown errors or picks a log cause, use O7's `PersistenceError` statics instead of the `error instanceof Error ? error : new Error(String(error))` and `hasErrorSource(e) ? e.source : e` patterns.
+
+## Owner decision (2026-12-14)
+
+(a): shared review actions on `WorkflowsQuery`/`WorkflowsMutation` with app-neutral names; the shared endpoint answers for any installed app's review under that app's read rules.

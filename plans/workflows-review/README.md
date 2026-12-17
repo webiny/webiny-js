@@ -29,18 +29,19 @@ committed on its own.
 
 Goal: the system must not get slow because of workflows; tenants and models without workflows pay close to nothing.
 
-| Plan                                                     | What                                                                  | Verdict / placement                              |
-| -------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| [P1](./P1-bound-workflows-per-request.md)                | Cache the bound-workflow lookup per request                           | fix; any time                                    |
-| [P2](./P2-skip-review-queries-without-reviews.md)        | Gate review queries on "any reviews"                                  | drop (the gate is itself a full query)           |
-| [P3](./P3-active-review-pointer.md)                      | Active-review pointer instead of scanning all reviews (DynamoDB-only) | decision needed; after O7                        |
-| [P4](./P4-parallel-candidate-read-checks.md)             | Candidate read checks in parallel batches                             | fix; right after O1                              |
-| [P5](./P5-notification-fan-out.md)                       | Notification fan-out                                                  | decision needed; last                            |
-| [P8](./P8-editor-review-rerender-per-keystroke.md)       | No review re-render per keystroke in editors                          | fix; no dependencies                             |
-| [P7](./P7-content-reviews-models-on-route.md)            | Load models on the Content Reviews route, not at boot                 | fix; no dependencies                             |
-| [P6](./P6-dashboard-review-widgets-cost.md)              | Dashboard review widgets cost                                         | decision needed (opt-in widgets); after O6       |
-| [P9](./P9-skip-target-review-without-stored-workflow.md) | Skip target review lookup without a stored workflow                   | fix; after O2, O6                                |
-| [P12](./P12-skip-unchanged-review-cache-writes.md)       | Skip unchanged review cache writes                                    | fix; after O6                                    |
-| [P13](./P13-batch-cancel-reviews-for-delete.md)          | Batch cancel reviews blocking a delete                                | decision needed (breaking GraphQL); after O1, O6 |
-| [P11](./P11-lazy-load-editor-and-exclusions.md)          | Lazy-load the workflow editor and exclusions screens                  | fix; last, after O3                              |
-| [P10](./P10-negative-cache-list-workflows.md)            | Negative cache for listWorkflows                                      | drop                                             |
+| Plan                                                     | What                                                                  | Verdict / placement                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [P1](./P1-bound-workflows-per-request.md)                | Cache the bound-workflow lookup per request                           | fix; any time                                                        |
+| [P2](./P2-skip-review-queries-without-reviews.md)        | Gate review queries on "any reviews"                                  | drop (the gate is itself a full query)                               |
+| [P3](./P3-active-review-pointer.md)                      | Active-review pointer instead of scanning all reviews (DynamoDB-only) | decision needed; after O7                                            |
+| [P4](./P4-parallel-candidate-read-checks.md)             | Candidate read checks in parallel batches                             | fix; right after O1                                                  |
+| [P5](./P5-notification-fan-out.md)                       | Notification fan-out                                                  | decision needed; last                                                |
+| [P8](./P8-editor-review-rerender-per-keystroke.md)       | No review re-render per keystroke in editors                          | fix; no dependencies                                                 |
+| [P7](./P7-content-reviews-models-on-route.md)            | Load models on the Content Reviews route, not at boot                 | fix; no dependencies                                                 |
+| [P6](./P6-dashboard-review-widgets-cost.md)              | Dashboard review widgets cost                                         | decision needed (opt-in widgets); after O6                           |
+| [P9](./P9-skip-target-review-without-stored-workflow.md) | Skip target review lookup without a stored workflow                   | fix; after O2, O6                                                    |
+| [P12](./P12-skip-unchanged-review-cache-writes.md)       | Skip unchanged review cache writes                                    | fix; after O6                                                        |
+| [P13](./P13-batch-cancel-reviews-for-delete.md)          | Batch cancel reviews blocking a delete                                | decision needed (breaking GraphQL); after O1, O6                     |
+| [P11](./P11-lazy-load-editor-and-exclusions.md)          | Lazy-load the workflow editor and exclusions screens                  | fix; last, after O3                                                  |
+| [P10](./P10-negative-cache-list-workflows.md)            | Negative cache for listWorkflows                                      | drop                                                                 |
+| [P14](./P14-team-level-read-check.md)                    | Team-level read check before per-user checks                          | plan; after P4; needs review and owner go (api-core security change) |

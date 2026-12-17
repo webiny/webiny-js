@@ -1,4 +1,4 @@
-import { ReviewApprovedEventHandler } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
+import { ReviewApprovedEventHandler } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /** The last step was approved, so the review is approved and the revision can be published. */

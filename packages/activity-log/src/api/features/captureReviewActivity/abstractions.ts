@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import type { ActivityReviewAction } from "~/api/domain/types.js";
 
 export interface IRecordReviewActivityParams {

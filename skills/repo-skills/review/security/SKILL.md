@@ -10,6 +10,7 @@ description: >
 You are reviewing a diff for security only. Skip diffs that touch no handler or request path.
 
 Look for:
+
 - Missing authorization checks on endpoints or mutations
 - Tenant isolation: cross-tenant data access, leaked tenant context
 - Injection: SQL, command, template, XSS in rendered output

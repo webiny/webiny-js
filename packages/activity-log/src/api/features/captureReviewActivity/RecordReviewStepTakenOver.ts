@@ -1,4 +1,4 @@
-import { ReviewStepTakenOverEventHandler } from "@webiny/api-workflows/features/review/TakeOverReviewStep/index.js";
+import { ReviewStepTakenOverEventHandler } from "@webiny/workflows/api/features/review/TakeOverReviewStep/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /** A reviewer took a step over from its owner. */

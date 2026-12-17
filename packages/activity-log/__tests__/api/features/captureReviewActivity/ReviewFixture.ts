@@ -1,6 +1,6 @@
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { ReviewStepChange } from "@webiny/api-workflows/domain/review/facts.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { ReviewStepChange } from "@webiny/workflows/api/domain/review/facts.js";
 
 /**
  * Reviews and facts as the workflows app publishes them, with only the fields capture reads filled

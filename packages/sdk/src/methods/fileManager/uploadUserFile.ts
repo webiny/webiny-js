@@ -3,7 +3,7 @@ import { Result } from "../../Result.js";
 import type { HttpError } from "../../errors.js";
 import { ApiError } from "../../errors.js";
 import { NetworkError } from "../../errors.js";
-import type { PresignedPostPayloadResponse } from "./fileManagerTypes.js";
+import type { PresignedPostPayload } from "./fileManagerTypes.js";
 import type { UploadProgress } from "./fileManagerTypes.js";
 import { executeGraphQL } from "../executeGraphQL.js";
 import { getFileSize } from "./utils/fileTypeDetection.js";
@@ -26,6 +26,13 @@ export interface UserUploadedFile {
     name: string;
     type: string;
     size: number;
+    /** Where a permanent file is delivered once uploaded. `null` for a temporary one. */
+    url: string | null;
+}
+
+interface UserUploadPayloadResponse {
+    data: PresignedPostPayload;
+    file: UserUploadedFile;
 }
 
 const GET_USER_UPLOAD_PAYLOAD = /* GraphQL */ `
@@ -40,6 +47,7 @@ const GET_USER_UPLOAD_PAYLOAD = /* GraphQL */ `
                         name
                         type
                         size
+                        url
                     }
                 }
                 error {
@@ -76,7 +84,7 @@ export async function uploadUserFile(
         return Result.fail(new ApiError(response.error.message, response.error.code));
     }
 
-    const payload: PresignedPostPayloadResponse = response.data;
+    const payload: UserUploadPayloadResponse = response.data;
     try {
         await uploadWithPostPayload(file, payload.data, { onProgress, signal });
     } catch (error) {

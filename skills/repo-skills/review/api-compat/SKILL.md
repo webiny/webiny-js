@@ -11,6 +11,7 @@ description: >
 You are reviewing a diff for API compatibility only.
 
 Look for:
+
 - Exported function signatures changed (parameters added/removed/reordered)
 - Return type changed
 - Enum values removed or renamed

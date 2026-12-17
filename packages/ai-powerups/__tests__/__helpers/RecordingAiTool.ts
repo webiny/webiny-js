@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
+import { WorkflowAiTool } from "@webiny/workflows/api/features/aiTools/WorkflowAiTool/index.js";
 
 export interface RecordedToolCall {
     input: unknown;

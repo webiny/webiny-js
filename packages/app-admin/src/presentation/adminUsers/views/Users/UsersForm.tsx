@@ -26,6 +26,7 @@ import { ResetMfa } from "./components/ResetMfa.js";
 import { useUserForm } from "~/presentation/adminUsers/views/Users/hooks/useUserForm.js";
 import { PasswordPolicyFeature } from "~/features/adminUsers/passwordPolicy/index.js";
 import { Routes } from "~/presentation/adminUsers/routes.js";
+import { AvatarUploadFeature } from "~/presentation/adminUsers/avatarUpload/feature.js";
 
 const t = i18n.ns("app-security-admin-users/account-form");
 
@@ -37,6 +38,7 @@ export const UserForm = createReactiveComponent(({ teams }: UserFormProps) => {
     const { identity } = useAuthentication();
     const userForm = useUserForm();
     const { passwordPolicy } = useFeature(PasswordPolicyFeature);
+    const { presenter: avatarUpload } = useFeature(AvatarUploadFeature);
     const { getLink } = useRouter();
 
     const isExternal = userForm.user?.external === true;
@@ -106,7 +108,8 @@ export const UserForm = createReactiveComponent(({ teams }: UserFormProps) => {
     const isDisabled = isExternal || isSelf;
 
     return (
-        <Form data={userForm.user} onSubmit={userForm.onSubmit}>
+        // A new form per user, so an upload still running for one user can't land in the next.
+        <Form key={userForm.user?.id} data={userForm.user} onSubmit={userForm.onSubmit}>
             {({ data, form, Bind }) => (
                 <SimpleForm size={"lg"}>
                     {userForm.loading && <OverlayLoader />}
@@ -269,7 +272,7 @@ export const UserForm = createReactiveComponent(({ teams }: UserFormProps) => {
                         <Button
                             variant={"primary"}
                             text={submitLabel}
-                            disabled={isDisabled}
+                            disabled={isDisabled || avatarUpload.vm.uploading}
                             onClick={form.submit}
                         />
                     </SimpleFormFooter>

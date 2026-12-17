@@ -14,8 +14,10 @@ import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { processThreatScanResult } from "./processThreatScanResult.js";
-import { ObjectKey } from "./ObjectKey.js";
+import { FileObjectKey } from "@webiny/api-file-manager/domain/file/FileObjectKey.js";
 import type { GuardDutyEvent } from "./types.js";
+import { FileDeliveryMetadata } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
+import type { FileDeliveryMetadataDto } from "@webiny/api-file-manager/domain/file/FileDeliveryMetadata.js";
 
 const DETAIL_TYPE = "GuardDuty Malware Protection Object Scan Result";
 
@@ -45,10 +47,9 @@ class ThreatDetectionEventBridgeLambdaHandlerImpl implements EventBridgeInputHan
         let tenant: Tenant | null = null;
 
         try {
-            const fileId = ObjectKey.from(objectKey).id();
-            const result = await keyValueStore.get<{ tenant: string }>(
-                `FileManager/File/${fileId}/Metadata`
-            );
+            const fileId = FileObjectKey.from(objectKey).id();
+            const storeKey = FileDeliveryMetadata.storeKey(fileId);
+            const result = await keyValueStore.get<FileDeliveryMetadataDto>(storeKey);
 
             if (result.isOk()) {
                 const tenantResult = await this.getTenantById.execute(result.value.tenant);
