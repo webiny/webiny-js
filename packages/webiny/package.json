@@ -174,7 +174,7 @@
     "./api/tenant-manager": "./api/tenant-manager.js",
     "./api/workflows": "./api/workflows.js"
   },
-  "exportGenerationHash": "b6750b3259f7dcbe8c95a3cd797823b817d7ed2f124215a7cff2dda7189b72f2",
+  "exportGenerationHash": "d89bc47600312270e5fb7e85b986eae8ca48f69153ca9ad88feed47a2b743946",
   "webiny": {
     "publishFrom": "dist"
   }
