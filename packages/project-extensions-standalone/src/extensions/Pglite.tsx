@@ -3,6 +3,8 @@ import path from "node:path";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
+import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
+import { AcoPg } from "@webiny/api-aco-pg/project.js";
 
 /** Where the search for a free port starts when no `port` is configured. */
 export const PGLITE_DEFAULT_PORT = 54320;
@@ -49,7 +51,7 @@ export const resolvePglite = (params: PgliteParams): ResolvedPglite => {
  * The api connects to it like to any Postgres server, through the same `WEBINY_PG_*` settings
  * `<Infra.Postgres>` emits, so moving to a real server is a change of extension, not of code. It
  * serves one connection at a time, so the api's pool is limited to one. For production, use
- * `<Infra.Postgres>`.
+ * `<Infra.Postgres>`. Like it, this renders `<HeadlessCmsPg />` and `<AcoPg />` itself.
  *
  * The port is only known once the database starts (unless configured), so WEBINY_PG_PORT is set then,
  * by `watch` / `serve`, before the api starts, rather than here.
@@ -71,6 +73,8 @@ export const Pglite = defineExtension({
                 <EnvVar varName="WEBINY_PG_DATABASE" value="postgres" />
                 <EnvVar varName="WEBINY_PG_POOL_MAX" value="1" />
                 <EnvVar varName="WEBINY_PGLITE_DATA_DIR" value={dataDir} />
+                <HeadlessCmsPg />
+                <AcoPg />
             </>
         );
     }

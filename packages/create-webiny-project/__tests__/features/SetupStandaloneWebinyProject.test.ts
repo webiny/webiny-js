@@ -71,8 +71,9 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
 
         const dependencies = readDependencies();
         expect(dependencies["@webiny/project-standalone"]).toBe("latest");
-        expect(dependencies["@webiny/api-headless-cms-pg"]).toBe("latest");
-        expect(dependencies["@webiny/api-aco-pg"]).toBe("latest");
+        // The CMS storage and the folder catalog come with the database, through `webiny`.
+        expect(dependencies["@webiny/api-headless-cms-pg"]).toBeUndefined();
+        expect(dependencies["@webiny/api-aco-pg"]).toBeUndefined();
         // No Docker setup: the database isn't one compose can start.
         expect(fs.existsSync(path.join(projectRoot, "compose.yml"))).toBe(false);
         expect(fs.existsSync(path.join(projectRoot, "Dockerfile"))).toBe(false);
