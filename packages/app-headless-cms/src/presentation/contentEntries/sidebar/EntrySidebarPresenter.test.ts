@@ -22,9 +22,9 @@ function setup(saved: Record<string, unknown> = {}) {
     EntrySidebarFeature.register(container);
     const { presenter } = EntrySidebarFeature.resolve(container);
     presenter.define([
-        { name: "aiAssistant", defaultOpen: false },
-        { name: "activity", defaultOpen: true },
-        { name: "comments", defaultOpen: false }
+        { name: "aiAssistant", group: "top", defaultOpen: false },
+        { name: "activity", group: "top", defaultOpen: true },
+        { name: "comments", group: "bottom", defaultOpen: false }
     ]);
     return { presenter, store };
 }
@@ -36,11 +36,34 @@ describe("EntrySidebarPresenter", () => {
         expect(presenter.isOpen("comments")).toBe(false);
     });
 
-    it("keeps several panels open at once, in rail order", () => {
+    it("keeps one panel of each group open, in rail order", () => {
         const { presenter } = setup();
         presenter.open("comments");
+        expect(presenter.vm.shown).toEqual(["activity", "comments"]);
+
         presenter.open("aiAssistant");
-        expect(presenter.vm.shown).toEqual(["aiAssistant", "activity", "comments"]);
+        expect(presenter.vm.shown).toEqual(["aiAssistant", "comments"]);
+        expect(presenter.isOpen("activity")).toBe(false);
+
+        presenter.toggle("activity");
+        expect(presenter.vm.shown).toEqual(["activity", "comments"]);
+    });
+
+    it("shows only the first open panel of a group from open states kept from before", () => {
+        const { presenter } = setup({
+            [OPEN_KEY]: { aiAssistant: true, activity: true, comments: true }
+        });
+        expect(presenter.vm.shown).toEqual(["aiAssistant", "comments"]);
+
+        // The panel that looks closed opens on the first click.
+        presenter.toggle("activity");
+        expect(presenter.vm.shown).toEqual(["activity", "comments"]);
+    });
+
+    it("lets the other panel of a group show while the open one is hidden", () => {
+        const { presenter } = setup({ [OPEN_KEY]: { aiAssistant: true, activity: true } });
+        presenter.setHidden("aiAssistant", true);
+        expect(presenter.vm.shown).toEqual(["activity"]);
     });
 
     it("remembers what the user opened and closed", () => {

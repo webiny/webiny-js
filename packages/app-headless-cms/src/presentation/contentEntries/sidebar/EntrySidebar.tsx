@@ -140,11 +140,15 @@ export const EntrySidebar = createReactiveComponent(() => {
     const sections = useRef(new Map<string, HTMLDivElement>()).current;
 
     const definitionsKey = sidebarPanels
-        .map(panel => `${panel.name}:${panel.defaultOpen}`)
+        .map(panel => `${panel.name}:${panel.group}:${panel.defaultOpen}`)
         .join(",");
     useEffect(() => {
         sidebar.define(
-            sidebarPanels.map(panel => ({ name: panel.name, defaultOpen: panel.defaultOpen }))
+            sidebarPanels.map(panel => ({
+                name: panel.name,
+                group: panel.group,
+                defaultOpen: panel.defaultOpen
+            }))
         );
     }, [definitionsKey]);
 

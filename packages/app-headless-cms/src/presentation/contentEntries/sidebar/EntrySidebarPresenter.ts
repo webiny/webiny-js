@@ -70,16 +70,45 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
         this.definitions = panels;
     }
 
+    /**
+     * Open as stored or by default. A group shows one open panel at a time, so where open states
+     * kept from before have two, only the first one on the rail counts. A hidden panel does not
+     * take its group's place.
+     */
     isOpen(name: string): boolean {
-        if (name in this.stored) {
-            return this.stored[name];
+        if (!this.isOpenAsStored(name)) {
+            return false;
+        }
+        if (this.hidden[name]) {
+            return true;
         }
         const definition = this.definitions.find(panel => panel.name === name);
-        return definition?.defaultOpen ?? false;
+        if (!definition) {
+            return true;
+        }
+        const first = this.definitions.find(panel => {
+            return (
+                panel.group === definition.group &&
+                !this.hidden[panel.name] &&
+                this.isOpenAsStored(panel.name)
+            );
+        });
+        return first?.name === name;
     }
 
     open(name: string): void {
-        this.setOpen(name, true);
+        const definition = this.definitions.find(panel => panel.name === name);
+        const others = this.definitions.filter(panel => {
+            return panel.name !== name && panel.group === definition?.group;
+        });
+        const next = { ...this.stored, [name]: true };
+        for (const other of others) {
+            if (this.isOpenAsStored(other.name)) {
+                next[other.name] = false;
+            }
+        }
+        this.stored = next;
+        this.localStorage.set(OPEN_KEY, this.stored);
     }
 
     close(name: string): void {
@@ -87,7 +116,11 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
     }
 
     toggle(name: string): void {
-        this.setOpen(name, !this.isOpen(name));
+        if (this.isOpen(name)) {
+            this.close(name);
+        } else {
+            this.open(name);
+        }
     }
 
     setHidden(name: string, hidden: boolean): void {
@@ -105,6 +138,14 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
         }
         this.weights = next;
         this.localStorage.set(WEIGHTS_KEY, next);
+    }
+
+    private isOpenAsStored(name: string): boolean {
+        if (name in this.stored) {
+            return this.stored[name];
+        }
+        const definition = this.definitions.find(panel => panel.name === name);
+        return definition?.defaultOpen ?? false;
     }
 
     private setOpen(name: string, open: boolean): void {

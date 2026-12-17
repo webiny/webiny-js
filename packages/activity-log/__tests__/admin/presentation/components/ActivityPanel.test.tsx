@@ -192,7 +192,7 @@ const renderEditor = (options: {
     } as unknown as LocalStorage.Interface);
     EntrySidebarFeature.register(container);
     const { presenter: sidebar } = EntrySidebarFeature.resolve(container);
-    sidebar.define([{ name: PANEL, defaultOpen: false }]);
+    sidebar.define([{ name: PANEL, group: "top", defaultOpen: false }]);
 
     const rendered = render(
         <DiContainerProvider container={container}>

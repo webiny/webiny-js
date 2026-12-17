@@ -1,8 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
 
-/** A panel as the sidebar knows it: its name and whether it starts open. */
+/** Where a panel's button sits on the rail. Each group shows at most one open panel. */
+export type EntrySidebarGroup = "top" | "bottom";
+
+/** A panel as the sidebar knows it: its name, its rail group and whether it starts open. */
 export interface IEntrySidebarPanelDefinition {
     name: string;
+    group: EntrySidebarGroup;
     defaultOpen: boolean;
 }
 
@@ -35,6 +39,7 @@ export interface IEntrySidebarPresenter {
     /** Takes the panels the editor config registers, in rail order. */
     define(panels: IEntrySidebarPanelDefinition[]): void;
     isOpen(name: string): boolean;
+    /** Opens the panel and closes the open panel of its group, if there is one. */
     open(name: string): void;
     close(name: string): void;
     toggle(name: string): void;
