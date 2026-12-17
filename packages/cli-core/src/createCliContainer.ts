@@ -47,6 +47,7 @@ import {
 } from "~/abstractions/index.js";
 import { GracefulError, toImportSpecifier } from "@webiny/project";
 import { traceAsync } from "@webiny/project/utils/trace/index.js";
+import { markWatchRun } from "~/utils/markWatchRun.js";
 import { commandsWithGracefulErrorHandling } from "./decorators/index.js";
 import { CliCommand } from "~/extensions/index.js";
 
@@ -108,6 +109,11 @@ export const createCliContainer = async (
     try {
         // Immediately set CLI instance params via the `CliParamsService`.
         container.resolve(CliParamsService).set(params);
+
+        // Lets webiny.config.tsx tell `webiny watch` from a build (`<Infra.Watch.Is>`). Set before
+        // the project SDK starts, because starting it renders the config.
+        const argv = container.resolve(GetArgvService).execute<{ _: Array<string | number> }>();
+        markWatchRun(argv);
 
         const getProjectSdk = container.resolve(GetProjectSdkService);
         const projectSdk = await traceAsync("initialize project SDK", () =>

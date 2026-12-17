@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { WATCH_RUN_ENV_VAR } from "~/extensions/infra/watchRunEnvVar.js";
 
 /*
  * Identifies one render of the project config, so that asking for the same config twice renders it
@@ -12,6 +13,9 @@ import crypto from "crypto";
  * with a config rendered as though the project had no license.
  *
  * The license is hashed because it is a few kilobytes of base64, and only its identity matters here.
+ *
+ * Whether the run is `webiny watch` is a third input: `<Infra.Watch.Is>` renders different children
+ * for it.
  */
 export const getRenderCacheKey = (renderArgs: Record<string, any> | undefined): string => {
     const license = process.env.WCP_PROJECT_LICENSE;
@@ -21,5 +25,9 @@ export const getRenderCacheKey = (renderArgs: Record<string, any> | undefined): 
         licenseHash = crypto.createHash("sha1").update(license).digest("hex");
     }
 
-    return JSON.stringify({ renderArgs: renderArgs ?? null, license: licenseHash });
+    return JSON.stringify({
+        renderArgs: renderArgs ?? null,
+        license: licenseHash,
+        watchRun: process.env[WATCH_RUN_ENV_VAR] === "true"
+    });
 };

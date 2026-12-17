@@ -14,4 +14,3 @@ export * from "./trace/index.js";
 export * from "./projectSdkContext.js";
 export * from "./registerExtension.js";
 export * from "./registerSrcExtensions.js";
-export * from "./watchRun.js";

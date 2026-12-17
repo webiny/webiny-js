@@ -7,11 +7,11 @@ import type { ProjectSdkParamsService } from "~/abstractions/index.js";
 import type { ExtensionDto } from "~/abstractions/models/index.js";
 import type { IProjectConfigDto } from "~/abstractions/models/index.js";
 import { EnvVar } from "~/extensions/EnvVar.js";
-import { WatchIs } from "~/extensions/infra/Watch.js";
-import { WatchIsNot } from "~/extensions/infra/Watch.js";
+import { WatchIs } from "~/extensions/infra/WatchIs.js";
+import { WatchIsNot } from "~/extensions/infra/WatchIsNot.js";
+import { WATCH_RUN_ENV_VAR } from "~/extensions/infra/watchRunEnvVar.js";
+import { getRenderCacheKey } from "~/services/GetProjectConfigService/getRenderCacheKey.js";
 import { renderExtensions } from "~/services/GetProjectConfigService/renderExtensions.js";
-import { WATCH_RUN_ENV_VAR } from "~/utils/watchRun.js";
-import { markWatchRun } from "~/utils/watchRun.js";
 
 const sdkParams = { env: "dev" } as unknown as ProjectSdkParamsService.Params;
 
@@ -42,28 +42,37 @@ const renderedVarNames = async () => {
 };
 
 describe("watch run", () => {
+    const originalHostingType = process.env.WEBINY_HOSTING_TYPE;
+
     afterEach(() => {
         delete process.env[WATCH_RUN_ENV_VAR];
-    });
-
-    it("marks a run as watch only when the command is watch", () => {
-        markWatchRun(["build", "api"]);
-        expect(process.env[WATCH_RUN_ENV_VAR]).toBeUndefined();
-
-        markWatchRun(["serve"]);
-        expect(process.env[WATCH_RUN_ENV_VAR]).toBeUndefined();
-
-        markWatchRun(["--debug", "watch", "api"]);
-        expect(process.env[WATCH_RUN_ENV_VAR]).toBe("true");
+        if (originalHostingType === undefined) {
+            delete process.env.WEBINY_HOSTING_TYPE;
+        } else {
+            process.env.WEBINY_HOSTING_TYPE = originalHostingType;
+        }
     });
 
     it("renders <Infra.Watch.IsNot> outside webiny watch", async () => {
-        markWatchRun(["build", "api"]);
+        process.env.WEBINY_HOSTING_TYPE = "standalone";
         expect(await renderedVarNames()).toEqual(["NOT_UNDER_WATCH"]);
     });
 
     it("renders <Infra.Watch.Is> under webiny watch", async () => {
-        markWatchRun(["watch"]);
+        process.env.WEBINY_HOSTING_TYPE = "standalone";
+        process.env[WATCH_RUN_ENV_VAR] = "true";
         expect(await renderedVarNames()).toEqual(["UNDER_WATCH"]);
+    });
+
+    it("refuses to render in an AWS project", async () => {
+        process.env.WEBINY_HOSTING_TYPE = "aws";
+        await expect(renderedVarNames()).rejects.toThrow("Infra.Watch.Is");
+    });
+
+    // A config rendered for a watch run must not be served to a render outside one.
+    it("gives a watch run its own render cache key", () => {
+        const outside = getRenderCacheKey(undefined);
+        process.env[WATCH_RUN_ENV_VAR] = "true";
+        expect(getRenderCacheKey(undefined)).not.toBe(outside);
     });
 });
