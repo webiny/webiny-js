@@ -23,6 +23,8 @@ import { ProductionEnvironments } from "@webiny/project/extensions/index.js";
 import { PulumiResourceNamePrefix } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CiIs } from "@webiny/project/extensions/infra/index.js";
 import { CiIsNot } from "@webiny/project/extensions/infra/index.js";
+import { WatchIs } from "@webiny/project/extensions/infra/index.js";
+import { WatchIsNot } from "@webiny/project/extensions/infra/index.js";
 import { EnvIs } from "@webiny/project/extensions/infra/index.js";
 import { EnvIsNot } from "@webiny/project/extensions/infra/index.js";
 import { EnvIsNotProd } from "@webiny/project/extensions/infra/index.js";
@@ -152,6 +154,11 @@ export const Infra = {
     Ci: {
         Is: CiIs,
         IsNot: CiIsNot
+    },
+    // `webiny watch`, i.e. local development, against a build, a deploy or `webiny serve`.
+    Watch: {
+        Is: WatchIs,
+        IsNot: WatchIsNot
     },
     Admin: {
         BeforeBuild: AdminBeforeBuild,
