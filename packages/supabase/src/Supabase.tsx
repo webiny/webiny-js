@@ -14,6 +14,7 @@ import {
 import { SupabaseHooks } from "./SupabaseHooks.js";
 import { SupabaseStandalone } from "./standalone/SupabaseStandalone.js";
 import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
+import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
 
 /**
  * Postgres in a Supabase project: the API, with the Postgres CMS storage and the ACO folder catalog,
@@ -50,6 +51,9 @@ import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
  *   connection, the schema setup's own, and the same refusal as the AWS deploy check before the
  *   server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.AuroraPostgres />` does.
+ * - in both, `SupabaseConnectionType`: the storage's `SqlConnectionType/<storage id>` build param
+ *   names the `supabase` connection type, and the API's root extension registers it with Webiny's
+ *   Supavisor error handler, so its connections ask only Supabase's handlers.
  */
 export const Supabase = defineExtension({
     type: SUPABASE_EXTENSION_TYPE,
@@ -72,6 +76,7 @@ export const Supabase = defineExtension({
                         <SupabaseHooks />
                     </>
                 )}
+                <SupabaseConnectionType />
                 <HeadlessCmsPg />
                 <AcoPg />
             </>

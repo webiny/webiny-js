@@ -240,10 +240,11 @@ describe("<Infra.PlanetScale /> in an AWS project's config", () => {
         expect(fileNames(config, "Api/AfterBuild")).toEqual(["CopyPgModulesOnlyAfterApiBuild.js"]);
     });
 
-    it("adds the Postgres CMS storage and the ACO folder catalog to the api", async () => {
+    it("adds its connection errors' root extension, the Postgres CMS storage and the ACO folder catalog to the api", async () => {
         const config = await renderAwsConfig(<PlanetScale {...PARAMS} />);
 
         expect(fileNames(config, "Api/Extension")).toEqual([
+            "PlanetScaleConnectionErrors.js",
             "HeadlessCmsPgExtension.js",
             "AcoPgExtension.js"
         ]);
@@ -622,6 +623,30 @@ describe("the API's functions on <Infra.PlanetScale />", () => {
             }
             const setupNames = Object.keys(env).filter(key => key.startsWith("WEBINY_PG_SETUP"));
             expect(setupNames, name).toEqual([]);
+        }
+    });
+
+    it("get no env variable for the connection type, which is a build param", async () => {
+        const envs = await createPlanetScaleApi().functionEnvs();
+        const pgNames = (name: string) =>
+            Object.keys(envs[name])
+                .filter(key => key.startsWith("WEBINY_PG_"))
+                .sort();
+
+        // Exactly the connection settings: the storage's type (`SqlConnectionType/default`) is a
+        // build param written into the API's code, so it takes no space in the 4 KB env.
+        expect(pgNames("graphql")).toEqual(Object.keys(API_ENV).sort());
+        expect(pgNames("graphql-web")).toEqual(
+            [...Object.keys(API_ENV), "WEBINY_PG_POOL_MAX"].sort()
+        );
+        expect(pgNames("schema-setup")).toEqual(
+            [...Object.keys(API_ENV), ...Object.keys(SETUP_ENV)].sort()
+        );
+        for (const [name, env] of Object.entries(envs)) {
+            expect(
+                Object.keys(env).filter(key => /CONNECTION_TYPE/i.test(key)),
+                name
+            ).toEqual([]);
         }
     });
 

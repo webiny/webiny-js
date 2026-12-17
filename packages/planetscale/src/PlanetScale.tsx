@@ -14,6 +14,7 @@ import {
 import { PlanetScaleHooks } from "./PlanetScaleHooks.js";
 import { PlanetScaleStandalone } from "./standalone/PlanetScaleStandalone.js";
 import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
+import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
 
 /**
  * Postgres on a PlanetScale Postgres branch: the API, with the Postgres CMS storage and the ACO
@@ -53,6 +54,9 @@ import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
  *   connection, the schema setup's own, and the same refusal as the AWS deploy check before the
  *   server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.AuroraPostgres />` does.
+ * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
+ *   param names the `planetscale` connection type, and the API's root extension registers it with
+ *   Webiny's PgBouncer error handler, so its connections ask only PlanetScale's handlers.
  */
 export const PlanetScale = defineExtension({
     type: PLANETSCALE_EXTENSION_TYPE,
@@ -75,6 +79,7 @@ export const PlanetScale = defineExtension({
                         <PlanetScaleHooks />
                     </>
                 )}
+                <PlanetScaleConnectionType />
                 <HeadlessCmsPg />
                 <AcoPg />
             </>

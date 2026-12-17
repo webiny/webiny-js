@@ -6,6 +6,7 @@ import {
     createSqlRequestStorage,
     createSqlTenantStorageBackend,
     registerTenantStorageBackend,
+    resolveSqlConnectionErrorHandlers,
     runSchemaSetupSteps,
     setSqlServiceManifestLoader,
     SqlConnectionFeature,
@@ -25,6 +26,10 @@ import { createPgConnection } from "./createPgConnection.js";
 import { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 import { PgSchema } from "./PgSchema.js";
 import { assertSetupSchema } from "./assertSetupSchema.js";
+import {
+    type IPgConnectionErrorHandlers,
+    setPgConnectionErrorHandlers
+} from "./connectionRetry/index.js";
 
 export interface CreatePgStorageParams extends SqlStorageIdentityParams {
     /** The connection: `createPgConnection()` on a server, `createLambdaPgConnection()` on Lambda. */
@@ -128,6 +133,8 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
         private readonly openSetupKnex: (() => Knex) | undefined,
         /** The schema its own connections must create the tables in; `null` when none is set. */
         private readonly schema: PgSchema | null,
+        /** The storage's connection error handlers, which the setup's own connection gets too. */
+        private readonly errorHandlers: IPgConnectionErrorHandlers,
         /** An extra storage's backend on the setup's connection; none for the default storage. */
         private readonly backendOn?: (knex: Knex) => TenantStorageBackend.Interface
     ) {}
@@ -143,7 +150,8 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
         if (!this.openSetupKnex) {
             return this.runOn(this.knex, params, this.schema);
         }
-        const setupKnex = this.openSetupKnex();
+        // The same storage, so the same connection type and error handlers as its API connection.
+        const setupKnex = setPgConnectionErrorHandlers(this.openSetupKnex(), this.errorHandlers);
         try {
             return await this.runOn(setupKnex, params, this.schema);
         } finally {
@@ -209,12 +217,22 @@ class PgStorage implements SqlStorage {
                   : null;
     }
 
+    /*
+     * First, the storage's connection gets the error handlers of its connection type (its
+     * `SqlConnectionType/<id>` build param), resolved in the root after the root extensions: a type
+     * nobody registered stops the API here, at start.
+     */
     public register(container: Container): void {
+        const errorHandlers: IPgConnectionErrorHandlers = {
+            storage: this.id,
+            handlers: resolveSqlConnectionErrorHandlers(container, this.id)
+        };
+        setPgConnectionErrorHandlers(this.knex, errorHandlers);
         if (this.storageId.isDefault()) {
-            this.registerAsDefault(container);
+            this.registerAsDefault(container, errorHandlers);
             return;
         }
-        this.registerAsExtra(container);
+        this.registerAsExtra(container, errorHandlers);
     }
 
     /*
@@ -222,7 +240,10 @@ class PgStorage implements SqlStorage {
      * reads the manifests on the connection. Every storage is registered per scope, by
      * `PgRequestStorage`, which the default storage's backend registers.
      */
-    private registerAsDefault(container: Container): void {
+    private registerAsDefault(
+        container: Container,
+        errorHandlers: IPgConnectionErrorHandlers
+    ): void {
         SqlConnectionFeature.register(container, {
             knex: this.knex,
             dialect: PG_DIALECT,
@@ -248,7 +269,8 @@ class PgStorage implements SqlStorage {
                 this.state,
                 this.id,
                 this.openSetupKnex,
-                this.schema
+                this.schema,
+                errorHandlers
             )
         );
     }
@@ -258,7 +280,7 @@ class PgStorage implements SqlStorage {
      * registered in each scope on the storage, never in the root, where it would replace the default
      * storage's. Service discovery stays on the default storage.
      */
-    private registerAsExtra(container: Container): void {
+    private registerAsExtra(container: Container, errorHandlers: IPgConnectionErrorHandlers): void {
         registerTenantStorageBackend(
             container,
             this.backendOn(this.knex, () => this.state.managed)
@@ -273,6 +295,7 @@ class PgStorage implements SqlStorage {
                 this.id,
                 this.openSetupKnex,
                 this.schema,
+                errorHandlers,
                 // The setup's connection is a transaction: nothing is set up yet.
                 knex => this.backendOn(knex, () => false)
             )

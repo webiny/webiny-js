@@ -15,6 +15,7 @@ import {
 import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
 import { SchemaSetupUser, SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
+import { withStorageErrorHandlers } from "~/connection/withStorageErrorHandlers.js";
 
 type Env = Record<string, string | undefined>;
 
@@ -51,13 +52,13 @@ const settingsOf = (storage: TenantStorageEnvEntry, env: Env): Env => {
 };
 
 /* The API's requests connect elsewhere than the setup (an RDS Proxy): the setup waits for it. */
-const apiConnectionToWaitFor = (settings: Env): (() => Knex) | undefined => {
+const apiConnectionToWaitFor = (settings: Env, storageKnex: Knex): (() => Knex) | undefined => {
     const apiHost = settings.WEBINY_PG_HOST;
     const writerHost = settings.WEBINY_PG_WRITER_HOST;
     if (!apiHost || !writerHost || apiHost === writerHost) {
         return undefined;
     }
-    return () => createLambdaPgConnection({ env: settings });
+    return withStorageErrorHandlers(storageKnex, () => createLambdaPgConnection({ env: settings }));
 };
 
 const registerStorages = (container: Container, options: CreateAwsPgTenantStoragesOptions) => {
@@ -96,10 +97,14 @@ const registerStorages = (container: Container, options: CreateAwsPgTenantStorag
             user: options.connectSetup
                 ? SchemaSetupUser.apiUser()
                 : SchemaSetupUser.fromEnv(settings),
-            open: options.connectSetup
-                ? () => options.connectSetup!(entry)
-                : () => createLambdaPgConnection(getSchemaSetupPgConnectionOptions(settings)),
-            openApi: options.connectSetup ? undefined : apiConnectionToWaitFor(settings)
+            // The storage's connection type's error handlers, as its API connection has them.
+            open: withStorageErrorHandlers(
+                knex,
+                options.connectSetup
+                    ? () => options.connectSetup!(entry)
+                    : () => createLambdaPgConnection(getSchemaSetupPgConnectionOptions(settings))
+            ),
+            openApi: options.connectSetup ? undefined : apiConnectionToWaitFor(settings, knex)
         });
     }
 

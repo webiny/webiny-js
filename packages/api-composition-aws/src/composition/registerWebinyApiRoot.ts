@@ -10,6 +10,7 @@ import {
     registerRootBuildParams
 } from "@webiny/api-composition-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { registerRootExtensions } from "@webiny/handler";
 import { pinoLambdaDestination } from "pino-lambda";
 import { StructuredLogFormatter } from "pino-lambda";
 import type { WebinyApiCompositionConfig } from "./types.js";
@@ -28,6 +29,11 @@ export async function registerWebinyApiRoot(
     // Values from the deploy: the same for every request and tenant, so they live in the root, and
     // every request container and tenant scope reads them from here.
     await registerRootBuildParams(container, config.extensions());
+
+    // ── Root extensions ────────────────────────────────────────
+    // `<ApiExtension root>`: registered once, here, before the storage, so what the storage's
+    // connections use (their connection types and error handlers) is there when it registers.
+    await registerRootExtensions(container, config.extensions());
 
     // ── Logger ─────────────────────────────────────────────────
     // One per Lambda instance, in CloudWatch's structured format. Every request container inherits it.

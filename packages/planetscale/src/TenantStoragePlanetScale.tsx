@@ -14,6 +14,7 @@ import { PlanetScaleHooks } from "./PlanetScaleHooks.js";
 import { PlanetScaleTenantStorage } from "./infra/PlanetScaleConfig.js";
 import { TenantStoragePlanetScaleStandalone } from "./standalone/TenantStoragePlanetScaleStandalone.js";
 import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
+import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
 
 /**
  * An extra storage tenants can be placed on, in a PlanetScale Postgres branch: a branch of its own,
@@ -45,6 +46,9 @@ import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
  *   `<Infra.TenantStorage.Postgres>` on PgBouncer, with its schema and the schema setup's own
  *   connection, and the same refusal as the AWS deploy check before the server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage.
+ * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
+ *   param names the `planetscale` connection type, and the API's root extension registers it with
+ *   Webiny's PgBouncer error handler, so its connections ask only PlanetScale's handlers.
  */
 export const TenantStoragePlanetScale = defineExtension({
     type: PLANETSCALE_TENANT_STORAGE_EXTENSION_TYPE,
@@ -76,6 +80,7 @@ export const TenantStoragePlanetScale = defineExtension({
                         <PlanetScaleHooks />
                     </>
                 )}
+                <PlanetScaleConnectionType storageId={params.id} />
                 <HeadlessCmsPg />
                 <AcoPg />
             </>

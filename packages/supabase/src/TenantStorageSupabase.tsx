@@ -14,6 +14,7 @@ import { SupabaseHooks } from "./SupabaseHooks.js";
 import { SupabaseTenantStorage } from "./infra/SupabaseConfig.js";
 import { TenantStorageSupabaseStandalone } from "./standalone/TenantStorageSupabaseStandalone.js";
 import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
+import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
 
 /**
  * An extra storage tenants can be placed on, in a Supabase database: a project of its own, or a
@@ -43,6 +44,9 @@ import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
  *   the transaction pooler, with its schema and the schema setup's own connection, and the same
  *   refusal as the AWS deploy check before the server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage.
+ * - in both, `SupabaseConnectionType`: the storage's `SqlConnectionType/<storage id>` build param
+ *   names the `supabase` connection type, and the API's root extension registers it with Webiny's
+ *   Supavisor error handler, so its connections ask only Supabase's handlers.
  */
 export const TenantStorageSupabase = defineExtension({
     type: SUPABASE_TENANT_STORAGE_EXTENSION_TYPE,
@@ -72,6 +76,7 @@ export const TenantStorageSupabase = defineExtension({
                         <SupabaseHooks />
                     </>
                 )}
+                <SupabaseConnectionType storageId={params.id} />
                 <HeadlessCmsPg />
                 <AcoPg />
             </>

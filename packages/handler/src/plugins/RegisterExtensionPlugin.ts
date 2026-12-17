@@ -76,3 +76,41 @@ export async function registerBuildParams(
         }
     }
 }
+
+/**
+ * Registers an extension once, in the API's root container, when the API starts (`<ApiExtension
+ * root>`), instead of in every request's container. For what must exist before any request: the
+ * root builds the database connections, and what those connections use (their error handlers) has
+ * to be there first. Registrations in the root are seen by every request container and tenant
+ * scope. A separate type, so `registerExtensions` (per request) skips these.
+ */
+export class RegisterRootExtensionPlugin<
+    C extends Context = Context
+> extends RegisterExtensionPlugin<C> {
+    public static override readonly type: string = "handler.register.rootExtension";
+}
+
+export const createRegisterRootExtensionPlugin = <C extends Context = Context>(
+    cb: IRegisterExtensionPluginCb<C>
+) => {
+    return new RegisterRootExtensionPlugin<C>(cb);
+};
+
+/**
+ * Apply RegisterRootExtensionPlugins to the root container. Call it once, in the root, after the
+ * build params and before the storage, so the storage's connections find what these register.
+ */
+export async function registerRootExtensions(
+    container: Container,
+    plugins: unknown | unknown[]
+): Promise<void> {
+    const flat = [plugins].flat(Infinity as 1).filter(Boolean) as RegisterRootExtensionPlugin[];
+    for (const plugin of flat) {
+        if (
+            plugin?.type === RegisterRootExtensionPlugin.type &&
+            typeof plugin.apply === "function"
+        ) {
+            await plugin.apply({ container } as unknown as Context);
+        }
+    }
+}

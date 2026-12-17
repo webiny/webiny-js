@@ -27,9 +27,9 @@ on Postgres 18 and later.
 
 Everything that is specific to PlanetScale is in this package. The shared packages only know about
 a Postgres database "the project connects to but Webiny doesn't create" (`ExternalPostgres` and
-`ExternalTenantStorage` in `@webiny/project-extensions-aws` and `@webiny/project-aws`), and
-`isConnectionError` in `@webiny/api-core-sql` recognises PgBouncer's errors (below), with no
-PlanetScale in either.
+`ExternalTenantStorage` in `@webiny/project-extensions-aws` and `@webiny/project-aws`), and about
+a SQL connection whose errors its own handlers judge (`SqlConnectionType` in `@webiny/api-core-sql`,
+below). PgBouncer's errors are handled here, with no pooler or provider named in either.
 
 ## What's where
 
@@ -40,6 +40,8 @@ PlanetScale in either.
 | `src/PlanetScaleHooks.tsx`                              | The AWS deploy steps below, which both components render. Each step reads every PlanetScale database of the config; the project SDK registers a step several components name once. No build or watch step: there's no CA to copy.                                                                                                                     |
 | `src/params.ts`                                         | Both components' params (the connection params they share, `schema` included), their defaults, the two ports and the default pool size.                                                                                                                                                                                                               |
 | `src/definitions.ts`                                    | Registers both components with the project SDK (`<ExtensionDefinitions>`). Reading a rendered type back without its definition fails, so the deploy steps can't run with no settings.                                                                                                                                                                 |
+| `src/PlanetScaleConnectionType.tsx`                     | What both components render so a storage's connections ask only PlanetScale's error handlers: the storage's `SqlConnectionType/<storage id>` build param and the root API extension below. The same in AWS and standalone projects.                                                                                                                   |
+| `src/api/`                                              | The API's runtime code (imported from `@webiny/planetscale/api/index.js`, not the package's index): the `PlanetScaleConnectionErrorHandler` abstraction, Webiny's `PgBouncerConnectionErrorHandler`, and `PlanetScaleConnectionErrors`, the root extension that registers the `planetscale` connection type and that handler.                         |
 | `src/infra/`                                            | Deploy-time code. Each file is loaded by path, by the deploy step it hooks into, so a project without PlanetScale loads none of it.                                                                                                                                                                                                                   |
 | `src/infra/PlanetScaleApiPulumi.ts`                     | `ApiPulumi`: the api app's Pulumi part. It creates two secrets per database, gives every API function the default's PgBouncer env, adds each storage's entry to `WEBINY_TENANT_STORAGES`, lets the API role read only the app roles' secrets, and gives the schema setup a role of its own that can read every secret, the Aurora clusters' included. |
 | `src/infra/PlanetScaleConfig.ts`                        | A database's params with their defaults filled in, its `WEBINY_PG_*` env for the functions (`toLambdaEnv`), the schema setup (`toSchemaSetupEnv`) and a standalone server (`toStandaloneEnv`), and a storage's `WEBINY_TENANT_STORAGES` entry (`PlanetScaleTenantStorage.toEntry`).                                                                   |
@@ -53,6 +55,7 @@ PlanetScale in either.
 | `src/standalone/PlanetScaleStandaloneHooks.tsx`         | The standalone steps both components render: `ValidatePlanetScaleBeforeApiWatch` and `ValidatePlanetScaleBeforeApiBuild`, which run `PlanetScaleDatabases.assertStandalone` before the server is watched or built.                                                                                                                                    |
 | `__tests__/planetscale.test.tsx`                        | What `<Infra.PlanetScale />` renders and deploys on AWS, without AWS.                                                                                                                                                                                                                                                                                 |
 | `__tests__/tenantStorages.test.tsx`                     | What `<Infra.TenantStorage.PlanetScale>` renders and deploys next to each kind of default, without AWS.                                                                                                                                                                                                                                               |
+| `__tests__/connectionErrors.test.tsx`                   | PgBouncer's errors through PlanetScale's handler, the build param each storage adds, and the functions' env left as it was.                                                                                                                                                                                                                           |
 | `__tests__/standalone.test.tsx`                         | What both components render in a standalone project, the connections the server opens with them, and the standalone checks.                                                                                                                                                                                                                           |
 | `../api-composition-aws-pg/__tests__/planetscale/`      | `livePlanetScale.test.ts`: opt-in tests that run the API's Lambda handler against a real PlanetScale branch, skipped unless `WEBINY_TEST_PLANETSCALE` is set (below). They live in `@webiny/api-composition-aws-pg`, whose handler they drive: this package can't depend on that one, because it would make a cycle in the workspace graph.           |
 
@@ -79,9 +82,26 @@ session's `current_schema()` (`assertSetupSchema` in `@webiny/api-storage-pg`).
 
 ### PgBouncer's errors
 
-`isConnectionError` (`@webiny/api-core-sql`) retries three of PgBouncer's errors for up to 15 s,
-matched on their message, because all of them use the code `08P01`, which PgBouncer also uses for a
-wrong password:
+A connection's errors are judged the way an event's handlers are found: each connection names its
+own handler abstraction, and asks only that one.
+
+- Each PlanetScale storage adds a build param, `SqlConnectionType/<storage id>` = `planetscale`
+  (`default` for the default storage). A build param is written into the API's code, so it takes no
+  space in the functions' env. The schema setup's connection belongs to the same storage, so it
+  reads the same param.
+- Both components also add a root API extension (`<ApiExtension root>`, `src/api/PlanetScaleConnectionErrors.ts`),
+  registered once in the API's root container, where the connections are built. It registers the
+  `planetscale` connection type, whose handler abstraction is `PlanetScaleConnectionErrorHandler`,
+  and Webiny's handler of it, `PgBouncerConnectionErrorHandler`.
+- When a read or a transaction fails, the retry (`withPgConnectionRetry` in `@webiny/api-storage-pg`)
+  asks the handlers of its storage's type first: `retry`, `fail` or no opinion, with `fail` beating
+  `retry`. Then Postgres's own rules decide. A Supabase or Aurora storage in the same project never
+  asks PlanetScale's handlers, and the other way round.
+- A storage whose param names a type nobody registered stops the API at startup, naming both.
+
+`PgBouncerConnectionErrorHandler` retries three of PgBouncer's errors for up to 15 s, matched on
+their message, because all of them use the code `08P01`, which PgBouncer also uses for a wrong
+password:
 
 - `no more connections allowed (max_client_conn)`: the client limit (below). Logged as the pooler's
   client limit, like Supabase's `EMAXCONN`.
@@ -93,6 +113,32 @@ wrong password:
 
 A wrong password (`08P01 SASL authentication failed`), `query_wait_timeout` (the client already
 waited 120 s) and `53300` aren't retried.
+
+A project adds its own handler to PlanetScale's connections as it would an event handler: implement
+`PlanetScaleConnectionErrorHandler` (`@webiny/planetscale/api/index.js`) and register it in the
+API's root.
+
+```ts
+// extensions/api/MyPlanetScaleErrors.ts
+import { PlanetScaleConnectionErrorHandler } from "@webiny/planetscale/api/index.js";
+
+class MyPlanetScaleErrors implements PlanetScaleConnectionErrorHandler.Interface {
+  handle({ error }: PlanetScaleConnectionErrorHandler.Context) {
+    // Return { action: "retry" }, { action: "fail" }, or undefined for no opinion.
+    return undefined;
+  }
+}
+
+export default PlanetScaleConnectionErrorHandler.createImplementation({
+  implementation: MyPlanetScaleErrors,
+  dependencies: []
+});
+```
+
+```tsx
+// webiny.config.tsx
+<Api.Extension root src={"/extensions/api/MyPlanetScaleErrors.ts"} />
+```
 
 ## Setting a project up
 

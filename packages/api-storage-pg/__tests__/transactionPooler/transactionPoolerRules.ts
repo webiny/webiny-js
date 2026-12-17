@@ -1,16 +1,14 @@
 /**
  * The SQL rules Webiny's Postgres code keeps so it can run behind a transaction-mode connection
- * pooler (Supabase's Supavisor on port 6543, PlanetScale's PgBouncer on port 6432). Such a pooler
- * hands each transaction to whichever database connection is free, so anything that outlives a
- * transaction stays on that connection for the next client (Phase 3 of the Supabase and PlanetScale
- * spikes):
+ * pooler, as the hosted Postgres providers put in front of their databases. Such a pooler hands
+ * each transaction to whichever database connection is free, so anything that outlives a
+ * transaction stays on that connection for the next client (measured on two providers' poolers):
  *
  * - a session `SET` (or `set_config(…, false)`) leaks to other clients: use `SET LOCAL` in a
  *   transaction, or a role setting;
  * - knex's `searchPath` option runs a session `SET search_path` on every new connection;
  * - a named prepared statement may meet another client's statement of the same name, and return
- *   that client's rows (PgBouncer with `max_prepared_statements` keeps them apart, but not every
- *   pooler does);
+ *   that client's rows (some poolers keep them apart, but not every pooler does);
  * - a session advisory lock (`pg_advisory_lock`) stays held after the client leaves: use
  *   `pg_advisory_xact_lock`;
  * - `LISTEN` only hears notifications on the connection it ran on;
