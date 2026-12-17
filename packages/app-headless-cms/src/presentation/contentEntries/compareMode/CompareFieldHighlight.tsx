@@ -48,8 +48,8 @@ interface IMarkedText {
     empty: boolean;
 }
 
-/** The change of a field that is not a list and was edited, as one side has it. */
-const editedChange = (context: ICompareHighlightContext, path: string) => {
+/** The change of a field whose own value was edited, as one side has it. */
+const fieldChange = (context: ICompareHighlightContext, path: string) => {
     const { side, diff } = context;
     if (diff[side].get(path) !== "changed") {
         return null;
@@ -57,7 +57,39 @@ const editedChange = (context: ICompareHighlightContext, path: string) => {
     const change = diff.changes.find(item => {
         return (side === "baseline" ? item.baselinePath : item.currentPath) === path;
     });
+    return change ?? null;
+};
+
+/** The change of a field that is not a list and was edited, as one side has it. */
+const editedChange = (context: ICompareHighlightContext, path: string) => {
+    const change = fieldChange(context, path);
     return change && !change.field.list ? change : null;
+};
+
+/** A cleared field can be stored as `null`, `undefined`, `""` or `[]`. */
+const isEmpty = (value: unknown): boolean => {
+    if (value === null || value === undefined || value === "") {
+        return true;
+    }
+    return Array.isArray(value) && value.length === 0;
+};
+
+/**
+ * The kind the bar shows. An edited field that had no value in the baseline was added, and one
+ * that has no value in the open revision was removed.
+ */
+const barKind = (context: ICompareHighlightContext, path: string, kind: EntryDiffKind) => {
+    const change = kind === "changed" ? fieldChange(context, path) : null;
+    if (!change) {
+        return kind;
+    }
+    if (isEmpty(change.baselineValue)) {
+        return "added";
+    }
+    if (isEmpty(change.currentValue)) {
+        return "removed";
+    }
+    return kind;
 };
 
 /**
@@ -107,6 +139,11 @@ const markedText = (context: ICompareHighlightContext, path: string): IMarkedTex
     const { side } = context;
     const change = editedChange(context, path);
     if (!change || !TEXT_TYPES.includes(change.field.type)) {
+        return null;
+    }
+    // A field with predefined values keeps its select box, radio buttons or checkboxes, so the
+    // option labels stay on screen.
+    if (change.field.predefinedValues?.enabled) {
         return null;
     }
     const before = typeof change.baselineValue === "string" ? change.baselineValue : "";
@@ -188,7 +225,8 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
  * Marks a field on either side of compare mode, inside a `CompareHighlightProvider`. Every field
  * is an anchor the two sides line up at.
  *
- * A changed field gets a bar on its left in the colour of the change. An edited text field shows
+ * A changed field gets a bar on its left in the colour of the change: a field that gained a value
+ * is added and one that lost it is removed. An edited text field shows
  * its value as text with the words only that side has marked: removed words on the baseline,
  * added words on the open revision. A click on the open revision's text puts the input back.
  * An edited rich text field keeps its editor, and its words are marked in the editor.
@@ -241,7 +279,7 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
                             aria-hidden={true}
                             className={cn(
                                 "absolute top-xs bottom-xs left-[-4px] w-[4px] rounded-sm",
-                                BAR_CLASSES[change]
+                                BAR_CLASSES[barKind(context, path, change)]
                             )}
                         />
                     ) : null}

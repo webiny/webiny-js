@@ -71,12 +71,20 @@ export const CompareForms = createReactiveComponent((props: CompareFormsProps) =
                 return `${anchorKey(values(side), path)}:${part}`;
             };
             return {
-                get: openKey => open.get(key(openKey)),
+                get: openKey => {
+                    const isOpen = open.get(key(openKey));
+                    if (isOpen !== undefined || openKey.part === "item" || !openKey.field) {
+                        return isOpen;
+                    }
+                    // An object or a dynamic zone with a change inside starts open, so the change
+                    // is on screen. List items keep their tags and stay as they are.
+                    return diff.touches(side, openKey.field.scopedName) ? true : undefined;
+                },
                 set: (openKey, isOpen) => runInAction(() => open.set(key(openKey), isOpen))
             };
         };
         return { baseline: forSide("baseline"), current: forSide("current") };
-    }, [open, values]);
+    }, [open, values, diff]);
 
     const side = (name: EntryDiffSide, children: React.ReactNode) => (
         <FormOpenStateContext.Provider value={openStates[name]}>
