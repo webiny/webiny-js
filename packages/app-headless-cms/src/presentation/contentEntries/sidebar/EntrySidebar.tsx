@@ -164,15 +164,25 @@ export const EntrySidebar = createReactiveComponent(() => {
         ...sidebarPanels.filter(panel => panel.group === "bottom")
     ];
     const shown = ordered.filter(panel => vm.shown.includes(panel.name)).map(panel => panel.name);
+    const open = shown.length > 0;
+    /*
+     * The column slides closed, so while it does, it keeps showing the panels it had. They stay
+     * in the closed column, out of sight, until a panel opens again.
+     */
+    const lastShown = useRef<string[]>([]);
+    if (open) {
+        lastShown.current = shown;
+    }
+    const displayed = open ? shown : lastShown.current;
 
     const column: React.ReactNode[] = [];
     ordered.forEach(panel => {
-        const index = shown.indexOf(panel.name);
+        const index = displayed.indexOf(panel.name);
         if (index > 0) {
             column.push(
                 <ResizeHandle
                     key={`handle:${panel.name}`}
-                    above={shown[index - 1]}
+                    above={displayed[index - 1]}
                     below={panel.name}
                     sections={sections}
                     weights={weights}
@@ -217,14 +227,26 @@ export const EntrySidebar = createReactiveComponent(() => {
 
     return (
         <div data-role={"entry-sidebar"} className={"flex h-full flex-none"}>
+            {/*
+             * The column slides open and closed like a collapsible side panel. Its content keeps
+             * the full width, so it does not reflow while the column moves.
+             */}
             <div
-                className={cn(
-                    "flex h-full flex-col border-l-sm border-neutral-dimmed bg-neutral-base",
-                    shown.length === 0 && "hidden"
-                )}
-                style={{ width: COLUMN_WIDTH }}
+                className={
+                    "h-full overflow-hidden transition-[width] duration-200 ease-in-out motion-reduce:transition-none"
+                }
+                style={{ width: open ? COLUMN_WIDTH : 0 }}
+                aria-hidden={!open}
+                inert={!open}
             >
-                {column}
+                <div
+                    className={
+                        "flex h-full flex-col border-l-sm border-neutral-dimmed bg-neutral-base"
+                    }
+                    style={{ width: COLUMN_WIDTH }}
+                >
+                    {column}
+                </div>
             </div>
             <div
                 className={cn(
