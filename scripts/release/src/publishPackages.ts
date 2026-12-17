@@ -35,9 +35,24 @@ interface PublishOptions {
     };
 }
 
+const REPOSITORY_URL = "https://github.com/webiny/webiny-js.git";
+
+const isThisRepository = (url: string | undefined) => {
+    const normalized = url?.replace(/^git\+/, "").replace(/\.git$/, "");
+    return normalized === "https://github.com/webiny/webiny-js";
+};
+
 export async function publishPackages(opts: PublishOptions): Promise<PublishResult[]> {
     const { distTag, version, concurrency = 10, retries = 3, logger } = opts;
     const toPublish = listPublicPackages();
+
+    // npm provenance rejects a publish whose repository.url is not this repo.
+    const wrongRepository = toPublish.filter(pkg => !isThisRepository(pkg.repositoryUrl));
+    if (wrongRepository.length > 0) {
+        const names = wrongRepository.map(pkg => pkg.name);
+        const nameList = names.join(", ");
+        throw Error(`Set "repository" to ${REPOSITORY_URL} in package.json of: ${nameList}`);
+    }
 
     logger.info(
         "Publishing %s packages as %s with dist-tag %s",

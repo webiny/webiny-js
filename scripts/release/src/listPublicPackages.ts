@@ -7,11 +7,11 @@ export interface PublicPackage {
     name: string;
     pkgRoot: string;
     publishDir: string;
+    repositoryUrl?: string;
 }
 
-/**
- * Every non-private package under `packages/`, with the folder it is published from.
- */
+type WebinyPackageJson = PackageJson & { webiny?: { publishFrom?: string } };
+
 export function listPublicPackages(cwd = process.cwd()): PublicPackage[] {
     const packagesDir = path.resolve(cwd, "packages");
     const entries = fs.readdirSync(packagesDir, { withFileTypes: true });
@@ -30,16 +30,18 @@ export function listPublicPackages(cwd = process.cwd()): PublicPackage[] {
             continue;
         }
 
-        const pkgJson = loadJsonFileSync<PackageJson>(pkgJsonPath);
+        const pkgJson = loadJsonFileSync<WebinyPackageJson>(pkgJsonPath);
 
         if (pkgJson.private) {
             continue;
         }
 
-        const webiny = (pkgJson as any).webiny as { publishFrom?: string } | undefined;
-        const publishDir = webiny?.publishFrom ? path.join(pkgRoot, webiny.publishFrom) : pkgRoot;
+        const publishFrom = pkgJson.webiny?.publishFrom;
+        const publishDir = publishFrom ? path.join(pkgRoot, publishFrom) : pkgRoot;
+        const repository = pkgJson.repository;
+        const repositoryUrl = typeof repository === "string" ? repository : repository?.url;
 
-        packages.push({ name: pkgJson.name!, pkgRoot, publishDir });
+        packages.push({ name: pkgJson.name!, pkgRoot, publishDir, repositoryUrl });
     }
 
     return packages;
