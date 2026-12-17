@@ -38,15 +38,18 @@ interface CompareFormsProps {
     changedOnly: boolean;
     baselineLabel: string;
     currentLabel: string;
+    /** False when the live preview is open beside the form: the open form shows its marks alone. */
+    baselineShown?: boolean;
 }
 
 /**
  * Both revisions as the editor renders them, side by side: the baseline read-only on the left,
  * the open revision's own form on the right. Matching fields and list items are kept level, and
- * opening an accordion on one side opens it on the other.
+ * opening an accordion on one side opens it on the other. Without the baseline, only the open
+ * revision's form shows, with its marks.
  */
 export const CompareForms = createReactiveComponent((props: CompareFormsProps) => {
-    const { diff, baselineForm, currentForm } = props;
+    const { diff, baselineForm, currentForm, baselineShown = true } = props;
     const [left, setLeft] = useState<HTMLDivElement | null>(null);
     const [right, setRight] = useState<HTMLDivElement | null>(null);
     useAlignment(left, right);
@@ -90,6 +93,23 @@ export const CompareForms = createReactiveComponent((props: CompareFormsProps) =
         </FormOpenStateContext.Provider>
     );
 
+    const current = (
+        <div
+            ref={setRight}
+            className={cn(
+                "min-w-0 rounded-lg bg-neutral-base p-lg",
+                props.changedOnly && CHANGED_ONLY
+            )}
+            data-testid={"cms.compare.current"}
+        >
+            {side("current", <ContentEntryForm />)}
+        </div>
+    );
+
+    if (!baselineShown) {
+        return current;
+    }
+
     return (
         <div className={"grid grid-cols-2 items-start gap-md"}>
             {/* `inert`: the baseline is shown for reading. Its fields take no input. */}
@@ -108,16 +128,7 @@ export const CompareForms = createReactiveComponent((props: CompareFormsProps) =
                     <FormView name={"ContentEntryCompareBaseline"} form={baselineForm} />
                 )}
             </div>
-            <div
-                ref={setRight}
-                className={cn(
-                    "min-w-0 rounded-lg bg-neutral-base p-lg",
-                    props.changedOnly && CHANGED_ONLY
-                )}
-                data-testid={"cms.compare.current"}
-            >
-                {side("current", <ContentEntryForm />)}
-            </div>
+            {current}
         </div>
     );
 });

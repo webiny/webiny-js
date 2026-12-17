@@ -188,8 +188,15 @@ const savedText = (revision: CmsContentEntryRevision): string => {
     return author ? `${date}, ${author}` : date;
 };
 
-/** The baseline picker over the left side, and the open revision over the right one. */
-const RevisionsHeader = createReactiveComponent(() => {
+interface RevisionsHeaderProps {
+    baselineShown: boolean;
+}
+
+/**
+ * The baseline picker over the left side, and the open revision over the right one. Without the
+ * baseline side, both sit in one row: the open revision, then the one it is compared with.
+ */
+const RevisionsHeader = createReactiveComponent(({ baselineShown }: RevisionsHeaderProps) => {
     const { presenter } = useFeature(CompareModeFeature);
     const formPresenter = useContentEntryFormPresenter();
     const { vm } = presenter;
@@ -218,6 +225,31 @@ const RevisionsHeader = createReactiveComponent(() => {
         );
     }
 
+    const current = meta ? (
+        <Tag
+            variant={"neutral-light"}
+            content={revisionLabel({ meta } as CmsContentEntryRevision)}
+        />
+    ) : null;
+    const unsaved = isDirty ? <ChangeKindTag kind={"changed"} text={"Unsaved changes"} /> : null;
+
+    if (!baselineShown) {
+        return (
+            <div
+                className={
+                    "flex h-[48px] shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-base px-md"
+                }
+            >
+                {current}
+                <Text size={"sm"} className={"shrink-0 text-neutral-strong"}>
+                    compared with
+                </Text>
+                {picker}
+                {unsaved}
+            </div>
+        );
+    }
+
     return (
         <div
             className={
@@ -233,13 +265,8 @@ const RevisionsHeader = createReactiveComponent(() => {
                 ) : null}
             </div>
             <div className={"flex min-w-0 items-center gap-sm"}>
-                {meta ? (
-                    <Tag
-                        variant={"neutral-light"}
-                        content={revisionLabel({ meta } as CmsContentEntryRevision)}
-                    />
-                ) : null}
-                {isDirty ? <ChangeKindTag kind={"changed"} text={"Unsaved changes"} /> : null}
+                {current}
+                {unsaved}
                 <Text size={"sm"} className={"truncate text-neutral-strong"}>
                     you are editing this
                 </Text>
@@ -248,8 +275,12 @@ const RevisionsHeader = createReactiveComponent(() => {
     );
 });
 
+interface CompareBodyProps {
+    baselineShown: boolean;
+}
+
 /** Both revisions as cards, or why there is nothing to compare yet. */
-const CompareBody = createReactiveComponent(() => {
+const CompareBody = createReactiveComponent(({ baselineShown }: CompareBodyProps) => {
     const { presenter } = useFeature(CompareModeFeature);
     const formPresenter = useContentEntryFormPresenter();
     const { vm } = presenter;
@@ -281,6 +312,7 @@ const CompareBody = createReactiveComponent(() => {
                     changedOnly={vm.changedOnly}
                     baselineLabel={baselineLabel(vm)}
                     currentLabel={currentLabel(formPresenter.vm.entry?.meta?.version)}
+                    baselineShown={baselineShown}
                 />
             </>
         );
@@ -300,6 +332,11 @@ interface CompareViewProps {
     /** The open revision's form, in its scroll container. */
     children: React.ReactNode;
     className?: string;
+    /**
+     * False while the live preview is open beside the form. The open form then shows its marks
+     * alone, and the preview switches between the two revisions.
+     */
+    baselineShown?: boolean;
 }
 
 /**
@@ -307,20 +344,22 @@ interface CompareViewProps {
  * them, in one scroll: the baseline read-only on the left and the open revision on the right, with
  * a toolbar over them. While it is off, it shows the form alone.
  */
-export const CompareView = createReactiveComponent(({ children, className }: CompareViewProps) => {
-    const { presenter } = useFeature(CompareModeFeature);
-    const comparing = presenter.vm.enabled;
-    useChangeShortcuts(presenter, comparing);
+export const CompareView = createReactiveComponent(
+    ({ children, className, baselineShown = true }: CompareViewProps) => {
+        const { presenter } = useFeature(CompareModeFeature);
+        const comparing = presenter.vm.enabled;
+        useChangeShortcuts(presenter, comparing);
 
-    if (!comparing) {
-        return <div className={cn("flex min-w-0 flex-1 flex-col", className)}>{children}</div>;
+        if (!comparing) {
+            return <div className={cn("flex min-w-0 flex-1 flex-col", className)}>{children}</div>;
+        }
+
+        return (
+            <div className={cn("flex min-w-0 flex-1 flex-col", className)} data-compare-view={true}>
+                <CompareToolbar />
+                <RevisionsHeader baselineShown={baselineShown} />
+                <CompareBody baselineShown={baselineShown} />
+            </div>
+        );
     }
-
-    return (
-        <div className={cn("flex min-w-0 flex-1 flex-col", className)} data-compare-view={true}>
-            <CompareToolbar />
-            <RevisionsHeader />
-            <CompareBody />
-        </div>
-    );
-});
+);

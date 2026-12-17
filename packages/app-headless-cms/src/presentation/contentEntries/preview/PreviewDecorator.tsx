@@ -1,11 +1,12 @@
 import React from "react";
 import { useEffect } from "react";
-import { useRef } from "react";
+import { useState } from "react";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { cn } from "@webiny/admin-ui";
 import { CollapsibleSidePanel } from "@webiny/admin-ui";
 import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
+import { SegmentedControl } from "@webiny/admin-ui";
 import { ReactComponent as FormIcon } from "@webiny/icons/edit_note.svg";
 import { ReactComponent as PreviewIcon } from "@webiny/icons/visibility.svg";
 import {
@@ -20,6 +21,8 @@ import { FormPaneHeader } from "~/presentation/contentEntries/views/FormPaneHead
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { CompareModeFeature } from "~/presentation/contentEntries/compareMode/feature.js";
 import { CompareView } from "~/presentation/contentEntries/compareMode/CompareView.js";
+import { revisionLabel } from "~/presentation/contentEntries/compareMode/revisionLabel.js";
+import type { CmsContentEntryRevision } from "~/types.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
@@ -42,12 +45,28 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
             const previewPanel = usePanelRef();
             const { presenter: compareMode } = useFeature(CompareModeFeature);
             const comparing = compareMode.vm.enabled;
-            const reopenPreview = useRef(false);
+            // The revision the preview renders while compare mode is on.
+            const [previewSide, setPreviewSide] = useState<"baseline" | "current">("current");
 
             const form = presenter.vm.form;
             const entry = presenter.vm.entry;
             const formValues = form ? (form.getData() as Record<string, unknown>) : null;
-            const entryData = formValues ? { ...entry, values: formValues } : null;
+            const baselineForm = comparing ? compareMode.vm.baselineForm : null;
+            const baseline = baselineForm
+                ? compareMode.vm.baselineOptions.find(
+                      revision => revision.id === compareMode.vm.baselineRevisionId
+                  )
+                : undefined;
+            const showsBaseline = previewSide === "baseline" && !!baselineForm;
+            const previewValues = showsBaseline
+                ? (baselineForm.getData() as Record<string, unknown>)
+                : formValues;
+            const entryData = previewValues ? { ...entry, values: previewValues } : null;
+
+            // Compare mode starts on the open revision each time.
+            useEffect(() => {
+                setPreviewSide("current");
+            }, [comparing]);
 
             const refFieldIds =
                 previewPath && model ? getPatternRefFieldIds(previewPath, model.fields) : [];
@@ -70,40 +89,26 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                 return () => panes.detach();
             }, []);
 
-            /*
-             * Compare mode puts the baseline beside the form, so the preview shrinks to its rail to
-             * leave them the width. An open preview opens again when compare mode ends.
-             */
-            useEffect(() => {
-                if (!previewPath) {
-                    return;
-                }
-                if (comparing) {
-                    if (panes.vm.previewOpen) {
-                        reopenPreview.current = true;
-                        panes.collapse("preview");
-                    }
-                    return;
-                }
-                if (reopenPreview.current) {
-                    reopenPreview.current = false;
-                    panes.open("preview");
-                }
-            }, [comparing]);
-
             if (!previewPath) {
                 return <Original {...props} />;
             }
 
-            // Only the preview URL gets the referenced values; the iframe receives the raw form data.
-            const urlEntryData = entryData
-                ? withRefValues(entryData, refFieldIds, livePreview.vm.refValues)
+            /*
+             * Only the preview URL gets the referenced values; the iframe receives the raw form data.
+             * The URL always comes from the open revision, so switching revisions does not reload
+             * the page.
+             */
+            const urlEntryData = formValues
+                ? withRefValues(
+                      { ...entry, values: formValues },
+                      refFieldIds,
+                      livePreview.vm.refValues
+                  )
                 : null;
 
             const entryId = entry?.id || "new";
 
-            // Compare mode takes the preview's width, so the preview is not shown while it is on.
-            const previewShown = panes.vm.previewOpen && !comparing;
+            const previewShown = panes.vm.previewOpen;
 
             const formPane = (
                 <CollapsibleSidePanel
@@ -119,8 +124,12 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                 >
                     <div className={"flex h-full flex-col bg-neutral-base"}>
                         <FormPaneHeader onCollapse={() => panes.collapse("form")} />
-                        {/* Compare mode puts the baseline next to the form, inside this pane. */}
-                        <CompareView className={"min-h-0"}>
+                        {/*
+                         * Compare mode puts the baseline next to the form, inside this pane. With
+                         * the preview open there is no room for it: the preview switches between
+                         * the two revisions instead.
+                         */}
+                        <CompareView className={"min-h-0"} baselineShown={!previewShown}>
                             <div className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}>
                                 {/*
                                  * The header stays white; the body is gray with the form as a white card
@@ -148,12 +157,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     // The pane sets the width, and its resize handle draws the border.
                     fill={true}
                     bordered={false}
-                    onExpand={() => {
-                        // Opening the preview ends compare mode, and the pane stays open for it.
-                        reopenPreview.current = false;
-                        compareMode.disable();
-                        panes.open("preview");
-                    }}
+                    onExpand={() => panes.open("preview")}
                     className={"h-full bg-neutral-base"}
                 >
                     <div className={"flex h-full flex-col bg-neutral-base px-sm pb-md"}>
@@ -166,6 +170,34 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                                 className={"px-sm"}
                             />
                         </div>
+                        {baseline && form ? (
+                            // Lines up with the compare toolbar beside it, which takes back the
+                            // header's 8px the same way.
+                            <div className={"-mt-sm flex h-[48px] shrink-0 items-center px-sm"}>
+                                <SegmentedControl
+                                    variant={"dimmed"}
+                                    fullWidth={true}
+                                    items={[
+                                        { value: "baseline", label: revisionLabel(baseline) },
+                                        {
+                                            value: "current",
+                                            label: entry?.meta
+                                                ? revisionLabel({
+                                                      meta: entry.meta
+                                                  } as CmsContentEntryRevision)
+                                                : "Current"
+                                        }
+                                    ]}
+                                    value={showsBaseline ? "baseline" : "current"}
+                                    onChange={value =>
+                                        setPreviewSide(
+                                            value === "baseline" ? "baseline" : "current"
+                                        )
+                                    }
+                                    aria-label={"Revision in the preview"}
+                                />
+                            </div>
+                        ) : null}
                         <div className={"flex min-h-0 flex-1 flex-col px-sm"}>
                             {domain.previewDomain ? (
                                 <PreviewPane
