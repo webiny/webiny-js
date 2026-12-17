@@ -1,7 +1,10 @@
+import React from "react";
 import path from "node:path";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { tenantStorageIdentitySchema } from "@webiny/project/tenantStorages/index.js";
+import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
+import { AcoPg } from "@webiny/api-aco-pg/project.js";
 import { type ResolvedPglite } from "./Pglite.js";
 
 const paramsSchema = z.object({
@@ -37,8 +40,9 @@ export const resolveTenantStoragePglite = (params: TenantStoragePgliteParams): R
  * its own port and data folder. With `<Infra.Sqlite>` as the default storage, it lets one machine
  * run root on SQLite and tenants on Postgres.
  *
- * Only tenants whose `settings.storage` names its `id` run on it. They need the Postgres CMS and
- * folder modules (`<HeadlessCmsPg />`, `<AcoPg />`). A deployed build never starts it: for a
+ * Only tenants whose `settings.storage` names its `id` run on it. It renders the Postgres CMS and
+ * folder modules they need, which register only for tenants on a Postgres storage. A deployed build
+ * never starts it: for a
  * deployment, declare `<Infra.TenantStorage.Postgres>` with your server instead.
  */
 export const TenantStoragePglite = defineExtension({
@@ -47,5 +51,13 @@ export const TenantStoragePglite = defineExtension({
     description:
         "Declare an extra PGlite storage tenants can be placed on, for local development (standalone hosting type).",
     multiple: true,
-    paramsSchema
+    paramsSchema,
+    render: () => {
+        return (
+            <>
+                <HeadlessCmsPg />
+                <AcoPg />
+            </>
+        );
+    }
 });

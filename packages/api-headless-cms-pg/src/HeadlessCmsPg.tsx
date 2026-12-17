@@ -58,9 +58,9 @@ const settingsSchema = {
 
 /**
  * The Postgres CMS storage: entries in a jsonb table with a typed search table, kept in the same
- * transaction. Add it to a project whose API runs on the Postgres SQL storage (`<Infra.Postgres>` or
- * `<Infra.Pglite>`); without it, that API refuses to start. `<Infra.AuroraPostgres />` on AWS
- * renders it itself.
+ * transaction. Every Postgres database extension renders it itself: `<Infra.Postgres>`,
+ * `<Infra.Pglite>`, `<Infra.AuroraPostgres />`, `<Infra.Supabase />` and the Postgres tenant
+ * storages. Without it, an API on the Postgres SQL storage refuses to start.
  */
 export const HeadlessCmsPg = defineExtension({
     type: "Project/HeadlessCmsPg",

@@ -129,10 +129,9 @@ function optionalString(value: string | number | boolean | undefined): string | 
     return String(value);
 }
 
-/**
- * Renders `<HeadlessCmsPg />` and `<AcoPg />` itself, as `<Infra.AuroraPostgres />` does on AWS. A
- * project may still render them next to it, e.g. `<HeadlessCmsPg indexMode="lean" />`, and gets one
- * of each.
+/*
+ * Renders the Postgres CMS storage and the folder catalog itself, as `<Infra.AuroraPostgres />` does
+ * on AWS.
  */
 export const Postgres = defineExtension({
     type: "Infra/Postgres",

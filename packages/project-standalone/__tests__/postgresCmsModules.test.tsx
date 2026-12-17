@@ -2,20 +2,29 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { renderExtensions } from "@webiny/project/services/GetProjectConfigService/renderExtensions.js";
 import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
-import {
-    Pglite,
-    Postgres,
-    Sqlite
-} from "@webiny/project-extensions-standalone/extensions/index.js";
+import type { ExtensionDto, IProjectConfigDto } from "@webiny/project/abstractions/models/index.js";
+import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 const sdkParams = { env: "dev" } as unknown as ProjectSdkParamsService.Params;
 
-const asArray = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []);
+const asArray = (value: ExtensionDto | ExtensionDto[] | undefined): ExtensionDto[] => {
+    if (Array.isArray(value)) {
+        return value;
+    }
+    if (value) {
+        return [value];
+    }
+    return [];
+};
 
 const apiExtensions = async (children: React.ReactNode) => {
     const Extensions = () => <>{children}</>;
-    const config = (await renderExtensions({ Extensions, sdkParams })) as Record<string, any>;
-    return asArray(config["Api/Extension"]).map((ext: { src: string }) => ext.src.split("/").pop());
+    const config: IProjectConfigDto = await renderExtensions({ Extensions, sdkParams });
+    return asArray(config["Api/Extension"]).map(ext => ext.src.split("/").pop());
 };
 
 const pgServer = { host: "localhost", port: 5432, user: "u", password: "p", database: "webiny" };
@@ -48,6 +57,26 @@ describe("standalone Postgres storages bring the Postgres CMS modules", () => {
             "HeadlessCmsPgExtension.js",
             "AcoPgExtension.js"
         ]);
+    });
+
+    it("adds both with <Infra.TenantStorage.Postgres> next to a SQLite default", async () => {
+        const extensions = await apiExtensions(
+            <>
+                <Sqlite filename="db.sqlite" />
+                <TenantStoragePostgres id="pg-eu" label="Postgres EU" {...pgServer} />
+            </>
+        );
+        expect(extensions).toEqual(["HeadlessCmsPgExtension.js", "AcoPgExtension.js"]);
+    });
+
+    it("adds both with <Infra.TenantStorage.Pglite> next to a SQLite default", async () => {
+        const extensions = await apiExtensions(
+            <>
+                <Sqlite filename="db.sqlite" />
+                <TenantStoragePglite id="local-pg" label="Local" />
+            </>
+        );
+        expect(extensions).toEqual(["HeadlessCmsPgExtension.js", "AcoPgExtension.js"]);
     });
 
     it("adds neither with <Infra.Sqlite>", async () => {
