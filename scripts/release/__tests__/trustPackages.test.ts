@@ -1,11 +1,16 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 
 vi.mock("execa", () => ({
     execa: vi.fn()
 }));
 
 import { execa } from "execa";
-import { trustPackages, TRUSTED_WORKFLOWS } from "../src/trustPackages.js";
+import { trustPackages } from "../src/trustPackages.js";
+import { TRUSTED_WORKFLOWS } from "../src/trustPackages.js";
 
 const mockedExeca = vi.mocked(execa);
 
@@ -17,19 +22,28 @@ const logger = {
 };
 
 function npmError(stderr: string) {
-    return Object.assign(Error("Command failed with exit code 1: npm trust github"), { stderr });
+    const error = Error("Command failed with exit code 1: npm trust github");
+    return Object.assign(error, { stderr });
 }
 
+type Respond = (name: string, workflow: string) => Error | undefined;
+
 // Answers `npm trust github <name> ... --file <workflow>` with whatever `respond` returns.
-function mockNpm(respond: (name: string, workflow: string) => Error | undefined) {
-    mockedExeca.mockImplementation((async (_cmd: string, args: string[]) => {
+function mockNpm(respond: Respond) {
+    const fakeNpm: any = async (_cmd: string, args: string[]) => {
         const workflow = args[args.indexOf("--file") + 1];
         const error = respond(args[2], workflow);
         if (error) {
             throw error;
         }
-        return { stdout: "" } as any;
-    }) as any);
+        return { stdout: "" };
+    };
+    mockedExeca.mockImplementation(fakeNpm);
+}
+
+function calledFor(): string[] {
+    const calls: any[][] = mockedExeca.mock.calls;
+    return calls.map(([, args]) => args[2]);
 }
 
 beforeEach(() => {
@@ -62,11 +76,13 @@ describe("trustPackages", () => {
     });
 
     it("skips an entry that already exists", async () => {
-        mockNpm((_name, workflow) =>
-            workflow === "pullRequestsCommandBeta.yml"
-                ? npmError("npm error code E409\nnpm error 409 Conflict - already exists")
-                : undefined
-        );
+        const conflict = npmError("npm error code E409\nnpm error 409 Conflict - already exists");
+        mockNpm((_name, workflow) => {
+            if (workflow === "pullRequestsCommandBeta.yml") {
+                return conflict;
+            }
+            return undefined;
+        });
 
         const results = await trustPackages({ packages: ["@webiny/a"], delayMs: 0, logger });
 
@@ -74,11 +90,13 @@ describe("trustPackages", () => {
     });
 
     it("stops calling npm for a package that is not on the registry", async () => {
-        mockNpm(name =>
-            name === "@webiny/new"
-                ? npmError("npm error code E404\nnpm error 404 Not Found")
-                : undefined
-        );
+        const notFound = npmError("npm error code E404\nnpm error 404 Not Found");
+        mockNpm(name => {
+            if (name === "@webiny/new") {
+                return notFound;
+            }
+            return undefined;
+        });
 
         const results = await trustPackages({
             packages: ["@webiny/new", "@webiny/a"],
@@ -86,8 +104,7 @@ describe("trustPackages", () => {
             logger
         });
 
-        const calledFor = mockedExeca.mock.calls.map(call => (call[1] as string[])[2]);
-        expect(calledFor.filter(name => name === "@webiny/new")).toHaveLength(1);
+        expect(calledFor().filter(name => name === "@webiny/new")).toHaveLength(1);
         expect(results.filter(r => r.name === "@webiny/new").map(r => r.status)).toEqual([
             "missing",
             "missing",
@@ -99,7 +116,13 @@ describe("trustPackages", () => {
     });
 
     it("reports any other error as a failure and carries on", async () => {
-        mockNpm(name => (name === "@webiny/a" ? npmError("npm error code E401") : undefined));
+        const unauthorized = npmError("npm error code E401");
+        mockNpm(name => {
+            if (name === "@webiny/a") {
+                return unauthorized;
+            }
+            return undefined;
+        });
 
         const results = await trustPackages({
             packages: ["@webiny/a", "@webiny/b"],

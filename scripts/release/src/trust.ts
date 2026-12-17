@@ -1,14 +1,10 @@
 #!/usr/bin/env node
-/**
- * Adds the npm trusted publisher entries that let our release workflows publish without a token.
- * Run it locally, logged in to npm as an owner of the packages:
+/*
+ * Adds the npm trust entries that let the release workflows publish without a token. Run it
+ * locally as an npm owner of the packages; npm asks for 2FA. Re-running skips existing entries.
  *
- *   yarn release:trust                              # every public package
- *   yarn release:trust --package @webiny/telemetry  # one package, e.g. to test
- *   yarn release:trust --dryRun                     # npm validates, nothing is saved
- *
- * npm asks for 2FA on the first call and offers to skip it for the next 5 minutes. Re-running is
- * safe: entries that already exist are skipped.
+ *   yarn release:trust
+ *   yarn release:trust --package @webiny/telemetry --dryRun
  */
 import { execa } from "execa";
 import semver from "semver";
@@ -17,6 +13,7 @@ import { hideBin } from "yargs/helpers";
 import { ConsoleLogger } from "./ConsoleLogger.js";
 import { listPublicPackages } from "./listPublicPackages.js";
 import { trustPackages } from "./trustPackages.js";
+import type { TrustResult, TrustStatus } from "./trustPackages.js";
 
 // The first npm version with the `npm trust` command.
 const MIN_NPM_VERSION = "11.15.0";
@@ -29,12 +26,14 @@ interface TrustArgs {
 
 async function runTrust() {
     const logger = new ConsoleLogger();
-    const args = yargs(hideBin(process.argv)).version(false).parseSync() as TrustArgs;
+    const argv = hideBin(process.argv);
+    const args = yargs(argv).version(false).parseSync() as TrustArgs;
 
-    const { stdout: npmVersion } = await execa("npm", ["--version"]);
-    if (semver.lt(npmVersion.trim(), MIN_NPM_VERSION)) {
+    const { stdout } = await execa("npm", ["--version"]);
+    const npmVersion = stdout.trim();
+    if (semver.lt(npmVersion, MIN_NPM_VERSION)) {
         throw Error(
-            `npm ${npmVersion.trim()} has no "npm trust" command. Install ${MIN_NPM_VERSION} or newer.`
+            `npm ${npmVersion} has no "npm trust" command. Install ${MIN_NPM_VERSION} or newer.`
         );
     }
 
@@ -43,7 +42,8 @@ async function runTrust() {
 
     const unknown = requested?.filter(name => !allPackages.includes(name)) ?? [];
     if (unknown.length > 0) {
-        throw Error(`Not a public package in this repo: ${unknown.join(", ")}`);
+        const unknownList = unknown.join(", ");
+        throw Error(`Not a public package in this repo: ${unknownList}`);
     }
 
     const packages = requested ?? allPackages;
@@ -56,24 +56,34 @@ async function runTrust() {
         logger
     });
 
-    const count = (status: string) => results.filter(r => r.status === status).length;
-    logger.info(
-        args.dryRun
-            ? "Dry run, nothing was saved. Would create %s, already there %s, not on npm %s, failed %s"
-            : "Created %s, already there %s, not on npm %s, failed %s",
-        count("created"),
-        count("exists"),
-        count("missing"),
-        count("failed")
-    );
+    logSummary(logger, results, Boolean(args.dryRun));
 
-    const missing = [...new Set(results.filter(r => r.status === "missing").map(r => r.name))];
-    if (missing.length > 0) {
-        logger.warning("Publish these once by hand, then run this again: %s", missing.join(", "));
-    }
-
-    if (count("failed") > 0) {
+    const failed = results.filter(r => r.status === "failed");
+    if (failed.length > 0) {
         process.exit(1);
+    }
+}
+
+function logSummary(logger: ConsoleLogger, results: TrustResult[], dryRun: boolean) {
+    const count = (status: TrustStatus) => results.filter(r => r.status === status).length;
+    const created = count("created");
+    const exists = count("exists");
+    const missingCount = count("missing");
+    const failed = count("failed");
+
+    let summary = "Created %s, already there %s, not on npm %s, failed %s";
+    if (dryRun) {
+        summary =
+            "Dry run, nothing was saved. Would create %s, already there %s, not on npm %s, failed %s";
+    }
+    logger.info(summary, created, exists, missingCount, failed);
+
+    const missingResults = results.filter(r => r.status === "missing");
+    const missingNames = missingResults.map(r => r.name);
+    const missing = new Set(missingNames);
+    if (missing.size > 0) {
+        const missingList = [...missing].join(", ");
+        logger.warning("Publish these once by hand, then run this again: %s", missingList);
     }
 }
 

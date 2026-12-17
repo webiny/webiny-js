@@ -2,10 +2,7 @@ import { execa } from "execa";
 
 export const TRUST_REPOSITORY = "webiny/webiny-js";
 
-/**
- * The workflow files that run `npm publish` for v6 packages. npm checks the workflow file of
- * each publish against the package's trusted publishers, so every one of them needs an entry.
- */
+// npm checks each publish's workflow file against the package's trust entries.
 export const TRUSTED_WORKFLOWS = [
     "pullRequestsCommandAlpha.yml",
     "pullRequestsCommandBeta.yml",
@@ -14,8 +11,10 @@ export const TRUSTED_WORKFLOWS = [
 
 // npm answers a trust entry that already exists with an error. A re-run should skip it.
 const ALREADY_EXISTS = /already exists|E409|409 Conflict/i;
-// The package is not on the registry yet. Trust can only be added after its first publish.
+// Trust can only be added to a package after its first publish.
 const NOT_FOUND = /E404|404 Not Found/i;
+// npm recommends 2 seconds between calls to stay under its rate limit.
+const DEFAULT_DELAY_MS = 2000;
 
 export type TrustStatus = "created" | "exists" | "missing" | "failed";
 
@@ -30,7 +29,6 @@ interface TrustOptions {
     packages: string[];
     workflows?: string[];
     dryRun?: boolean;
-    // Pause between calls. npm recommends 2 seconds to stay under its rate limit.
     delayMs?: number;
     logger: {
         info(...args: any[]): void;
@@ -47,7 +45,7 @@ export async function trustPackages(opts: TrustOptions): Promise<TrustResult[]> 
         packages,
         workflows = TRUSTED_WORKFLOWS,
         dryRun = false,
-        delayMs = 2000,
+        delayMs = DEFAULT_DELAY_MS,
         logger
     } = opts;
     const results: TrustResult[] = [];
@@ -84,8 +82,10 @@ export async function trustPackages(opts: TrustOptions): Promise<TrustResult[]> 
             first = false;
 
             try {
-                // stdin is inherited so npm can ask for 2FA. Output is piped as well as shown,
-                // so the error text can be read below.
+                /*
+                 * stdin is inherited so npm can ask for 2FA. Output is piped as well as shown,
+                 * so the error text can be read below.
+                 */
                 await execa("npm", args, {
                     stdin: "inherit",
                     stdout: ["pipe", "inherit"],
@@ -93,7 +93,7 @@ export async function trustPackages(opts: TrustOptions): Promise<TrustResult[]> 
                 });
                 results.push({ name, workflow, status: "created" });
                 logger.success("%s trusts %s", name, workflow);
-            } catch (e) {
+            } catch (e: any) {
                 const output = `${e.stderr ?? ""}\n${e.stdout ?? ""}`;
 
                 if (ALREADY_EXISTS.test(output)) {
