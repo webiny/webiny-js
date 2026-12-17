@@ -1,4 +1,5 @@
 export { PlanetScale } from "./PlanetScale.js";
+export { TenantStoragePlanetScale } from "./TenantStoragePlanetScale.js";
 export {
     planetScaleParamsSchema,
     tenantStoragePlanetScaleParamsSchema,

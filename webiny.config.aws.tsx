@@ -36,6 +36,23 @@ export const AwsExtensions = () => {
                     migratorPassword={process.env.PLANETSCALE_MIGRATOR_PASSWORD || ""}
                 />
             )}
+            {/* An extra storage tenants can be placed on, when PLANETSCALE_S1_APP_PASSWORD is set: the
+                schema webiny_s1 of the same PlanetScale branch, with a role pair of its own (set up
+                with planetscale-roles.sql). It also turns the Tenant Manager's storage picker on
+                (webiny.config.tsx). */}
+            {process.env.PLANETSCALE_S1_APP_PASSWORD && (
+                <Infra.TenantStorage.PlanetScale
+                    id="ps-s1"
+                    label="PlanetScale S1"
+                    host={process.env.PLANETSCALE_HOST || ""}
+                    branchId={process.env.PLANETSCALE_BRANCH_ID || ""}
+                    schema="webiny_s1"
+                    appRole="webiny_s1_app"
+                    appPassword={process.env.PLANETSCALE_S1_APP_PASSWORD}
+                    migratorRole="webiny_s1_migrator"
+                    migratorPassword={process.env.PLANETSCALE_S1_MIGRATOR_PASSWORD || ""}
+                />
+            )}
             <Infra.Crypto.Encryption passphrase={"my-passphrase"} />
             {/* Optional server-side pepper folded into every hash (e.g. self-hosted auth passwords). */}
             <Infra.Crypto.Hashing pepper={"my-hashing-pepper"} />

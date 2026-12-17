@@ -216,11 +216,15 @@ describe("<Infra.PlanetScale /> in an AWS project's config", () => {
         ]);
         // No cluster, no RDS Proxy: no core Pulumi module at all.
         expect(fileNames(config, "Core/Pulumi")).toEqual([]);
+        // The same checks before `deploy api` on its own, which runs no core step.
+        expect(fileNames(config, "Api/BeforeDeploy")).toEqual([
+            "ValidatePlanetScaleBeforeApiDeploy.js"
+        ]);
         expect(fileNames(config, "Api/Pulumi")).toEqual(["PlanetScaleApiPulumi.js"]);
         // No CA to copy into the bundles or to map for `webiny watch`.
         expect(fileNames(config, "Api/BeforeWatch")).toEqual([]);
 
-        for (const type of ["Core/BeforeDeploy", "Api/Pulumi"]) {
+        for (const type of ["Core/BeforeDeploy", "Api/BeforeDeploy", "Api/Pulumi"]) {
             for (const hook of asArray(config[type])) {
                 expect(hook.src, type).toContain(`${path.sep}planetscale${path.sep}`);
                 // The file the deploy loads is there (as `.ts` in the package's source).
@@ -373,6 +377,8 @@ describe("deploy core with <Infra.PlanetScale />", () => {
         expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
         expect(result.message).toContain("<Infra.Supabase />");
         expect(result.message).toContain("<Infra.PlanetScale />");
+        // No tenant storage on the other provider: a project can't mix the two at all.
+        expect(result.message).not.toContain("TenantStorage");
     });
 
     it("stops with OpenSearch or blue-green deployments, which are DynamoDB-only", async () => {
