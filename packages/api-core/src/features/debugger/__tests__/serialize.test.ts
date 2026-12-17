@@ -133,4 +133,33 @@ describe("serialize", () => {
 
         expect(parsed).toEqual({ a: "Infinity", b: "NaN" });
     });
+
+    it("should stop walking a wide object once the node budget is spent", () => {
+        const wide: Record<string, number> = {};
+        for (let i = 0; i < 1000; i++) {
+            wide[`key${i}`] = i;
+        }
+
+        const { parsed } = parse(wide, { nodeCount: 10 });
+
+        expect(Object.keys(parsed)).toHaveLength(10);
+        expect(parsed.key0).toBe(0);
+        expect(parsed["…"]).toBe("#[Node limit]");
+    });
+
+    it("should bound the walk of an object reachable through many paths", () => {
+        /**
+         * Every level points at the next one twice, so a full walk visits 2^20 nodes.
+         */
+        let node: Record<string, unknown> = { leaf: true };
+        for (let i = 0; i < 20; i++) {
+            node = { left: node, right: node };
+        }
+
+        const startedAt = Date.now();
+        const { json } = serialize(node, limits({ depth: 30, nodeCount: 1000 }));
+
+        expect(json).toContain("#[Node limit]");
+        expect(Date.now() - startedAt).toBeLessThan(1000);
+    });
 });
