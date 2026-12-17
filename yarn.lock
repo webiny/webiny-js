@@ -13791,6 +13791,43 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@webiny/planetscale@npm:0.0.0, @webiny/planetscale@workspace:packages/planetscale":
+  version: 0.0.0-use.local
+  resolution: "@webiny/planetscale@workspace:packages/planetscale"
+  dependencies:
+    "@pulumi/aws": "npm:^7.55.0"
+    "@pulumi/pulumi": "npm:^3.278.0"
+    "@types/react": "npm:19.3.0"
+    "@webiny/api-aco-pg": "npm:0.0.0"
+    "@webiny/api-headless-cms-pg": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    "@webiny/project-aws": "npm:0.0.0"
+    "@webiny/project-extensions-aws": "npm:0.0.0"
+    "@webiny/project-extensions-standalone": "npm:0.0.0"
+    "@webiny/pulumi": "npm:0.0.0"
+    react: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  peerDependencies:
+    "@pulumi/aws": ^7.55.0
+    "@pulumi/pulumi": ^3.278.0
+    "@webiny/project-aws": 0.0.0
+    "@webiny/pulumi": 0.0.0
+  peerDependenciesMeta:
+    "@pulumi/aws":
+      optional: true
+    "@pulumi/pulumi":
+      optional: true
+    "@webiny/project-aws":
+      optional: true
+    "@webiny/pulumi":
+      optional: true
+  languageName: unknown
+  linkType: soft
+
 "@webiny/plugins@npm:0.0.0, @webiny/plugins@workspace:packages/plugins":
   version: 0.0.0-use.local
   resolution: "@webiny/plugins@workspace:packages/plugins"
@@ -13941,6 +13978,7 @@ __metadata:
   dependencies:
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/mailer-smtp": "npm:0.0.0"
+    "@webiny/planetscale": "npm:0.0.0"
     "@webiny/project": "npm:0.0.0"
     "@webiny/project-extensions-aws": "npm:0.0.0"
     "@webiny/project-extensions-standalone": "npm:0.0.0"

@@ -76,8 +76,8 @@ const LOGIN_REFUSED_CODES = new Set(["28P01", "28000"]);
  * - `WEBINY_PG_APPLICATION_NAME` (default: the function's name), `WEBINY_PG_CONNECTION_TIMEOUT_MILLIS`
  *   (default 5,000), keep-alive on unless `WEBINY_PG_KEEP_ALIVE=false`. Connection poolers such as
  *   Supabase's Supavisor drop `application_name` at connect, so behind one it has no effect.
- * - A pooler that refuses a connection at its client limit (Supavisor's `EMAXCONN`) is retried like a
- *   lost connection, and logged as what it is.
+ * - A pooler that refuses a connection at its client limit (Supavisor's `EMAXCONN`, PgBouncer's
+ *   `max_client_conn`) is retried like a lost connection, and logged as what it is.
  */
 export function createLambdaPgConnection(options: CreateLambdaPgConnectionOptions = {}): Knex {
     const settings = options.env ?? process.env;
@@ -156,8 +156,9 @@ export function createLambdaPgConnection(options: CreateLambdaPgConnectionOption
 
 /*
  * A pooler that refuses a connection because its client slots are all taken (Supavisor's
- * `EMAXCONN`) is retried like a lost connection. The log says so, so it isn't mistaken for a
- * database error: the fix is fewer clients (pool size, concurrency) or a bigger client limit.
+ * `EMAXCONN`, PgBouncer's `max_client_conn`) is retried like a lost connection. The log says so, so
+ * it isn't mistaken for a database error: the fix is fewer clients (pool size, concurrency) or a
+ * bigger client limit.
  */
 const logPoolerClientLimit = (event: IPgConnectionRetryEvent): void => {
     if (!isPoolerClientLimitError(event.error)) {
@@ -165,11 +166,11 @@ const logPoolerClientLimit = (event: IPgConnectionRetryEvent): void => {
     }
     if (event.type === "retry") {
         console.warn(
-            `The Postgres connection pooler refused a connection: its client limit is reached (EMAXCONN). Retrying in ${event.delayMs} ms.`
+            `The Postgres connection pooler refused a connection: its client limit is reached. Retrying in ${event.delayMs} ms.`
         );
     } else if (event.type === "gaveUp") {
         console.error(
-            "The Postgres connection pooler kept refusing connections: its client limit is reached (EMAXCONN). " +
+            "The Postgres connection pooler kept refusing connections: its client limit is reached. " +
                 "Every Lambda environment holds its own pooler clients; lower the pool size or the concurrency, or raise the pooler's client limit."
         );
     }

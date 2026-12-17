@@ -22,6 +22,20 @@ export const AwsExtensions = () => {
             <Infra.Aws.Tags tags={{ OWNER2: "me2", PROJECT2: "my-project-2" }} />
             <Infra.Aws.DefaultRegion name={"eu-central-1"} />
             <Infra.Api.MaxBundleSize size={6291456} />
+            {/* Default storage, picked by WEBINY_DB:
+                - unset: DynamoDB (default)
+                - "planetscale": a PlanetScale Postgres branch, through its PgBouncer, configured
+                  with PLANETSCALE_HOST, PLANETSCALE_BRANCH_ID, PLANETSCALE_APP_PASSWORD and
+                  PLANETSCALE_MIGRATOR_PASSWORD (its roles set up once with
+                  @webiny/planetscale/infra/planetscale-roles.sql) */}
+            {process.env.WEBINY_DB === "planetscale" && (
+                <Infra.PlanetScale
+                    host={process.env.PLANETSCALE_HOST || ""}
+                    branchId={process.env.PLANETSCALE_BRANCH_ID || ""}
+                    appPassword={process.env.PLANETSCALE_APP_PASSWORD || ""}
+                    migratorPassword={process.env.PLANETSCALE_MIGRATOR_PASSWORD || ""}
+                />
+            )}
             <Infra.Crypto.Encryption passphrase={"my-passphrase"} />
             {/* Optional server-side pepper folded into every hash (e.g. self-hosted auth passwords). */}
             <Infra.Crypto.Hashing pepper={"my-hashing-pepper"} />
