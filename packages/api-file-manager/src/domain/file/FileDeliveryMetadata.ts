@@ -4,7 +4,7 @@ export interface FileDeliveryMetadataDto {
     tenant: string;
     size: number;
     contentType: string;
-    /**
+    /*
      * Set only on a user's permanent upload, which has no File Manager record. A record without it,
      * including every record written before user uploads existed, is a File Manager file's.
      */
@@ -18,10 +18,10 @@ interface DeliveredFile {
     type: string;
 }
 
-/**
+/*
  * The record asset delivery finds a file by, on S3 and on standalone: its tenant and storage key,
- * stored globally under the file id. Every writer builds it here, so the asset resolvers always
- * read the shape they expect.
+ * stored globally under the file id. Writers build it here, and readers find it by `storeKey()`, so
+ * the key and the shape are defined once.
  */
 export class FileDeliveryMetadata {
     private constructor(private readonly dto: FileDeliveryMetadataDto) {}
@@ -40,7 +40,7 @@ export class FileDeliveryMetadata {
         });
     }
 
-    /** The record of a user's permanent upload. It is marked, as it has no File Manager record. */
+    // The record of a user's permanent upload. It is marked, as it has no File Manager record.
     static forUserUpload(file: DeliveredFile, tenantId: string): FileDeliveryMetadata {
         const { dto } = FileDeliveryMetadata.for(file, tenantId);
         return new FileDeliveryMetadata({ ...dto, userUpload: true });
@@ -58,7 +58,7 @@ export class FileDeliveryMetadata {
         return this.dto.tenant;
     }
 
-    /** Whether this is the record of the file stored under the key, in the tenant. */
+    // Whether this is the record of the file stored under the key, in the tenant.
     isFor(key: string, tenantId: string): boolean {
         return (
             this.dto.tenant === tenantId &&
