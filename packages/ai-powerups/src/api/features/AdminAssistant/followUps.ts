@@ -1,6 +1,4 @@
 import { tool } from "ai";
-import type { StopCondition } from "ai";
-import type { ToolSet } from "ai";
 import { z } from "zod";
 
 export const FOLLOW_UPS_TOOL = "suggestFollowUps";
@@ -40,22 +38,6 @@ export const followUpsTool = tool({
     inputSchema,
     execute: async () => "Shown to the user."
 });
-
-/**
- * Stops the loop on the follow-ups call, but only once the turn has an answer.
- *
- * The model sometimes skips the answer and goes straight to the follow-ups after a lookup. Stopping
- * there left the turn with no text, and the palette showed "No answer returned". Without an answer
- * the loop runs one more step, in which the model writes it.
- */
-export const answeredWithFollowUps: StopCondition<ToolSet> = ({ steps }) => {
-    const last = steps[steps.length - 1];
-    if (!last?.toolCalls.some(call => call.toolName === FOLLOW_UPS_TOOL)) {
-        return false;
-    }
-
-    return steps.some(step => step.text.trim().length > 0);
-};
 
 /** The questions from a call's input, or none when the model sent something else. */
 export const readFollowUps = (input: unknown): string[] => {
