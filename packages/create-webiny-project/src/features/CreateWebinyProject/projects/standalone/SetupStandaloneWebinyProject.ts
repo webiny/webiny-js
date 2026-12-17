@@ -72,13 +72,7 @@ export class SetupStandaloneWebinyProject {
         const { templateOptions: templateOptionsString } = cliArgs;
         if (templateOptionsString) {
             try {
-                const templateOptions = JSON.parse(templateOptionsString);
-                // PGlite used to be a choice of its own. The Postgres project now runs it under
-                // `webiny watch`, so scripts that still pass "pglite" get that project.
-                if (templateOptions.storageOps === "pglite") {
-                    templateOptions.storageOps = "postgres";
-                }
-                Object.assign(standaloneArgs, templateOptions);
+                Object.assign(standaloneArgs, JSON.parse(templateOptionsString));
             } catch {
                 // Do nothing.
             }

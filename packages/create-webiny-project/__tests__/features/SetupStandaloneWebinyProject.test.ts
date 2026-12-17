@@ -125,12 +125,4 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
         expect(fs.existsSync(path.join(projectRoot, "compose.yml"))).toBe(true);
         expect(fs.existsSync(path.join(projectRoot, "Dockerfile"))).toBe(true);
     });
-
-    it("gives a script that still passes pglite the Postgres project", async () => {
-        const setup = new SetupStandaloneWebinyProject();
-        const args = await setup.execute(createCliParams(projectRoot, { storageOps: "pglite" }));
-
-        expect(args.storageOps).toBe("postgres");
-        expect(readConfig()).toContain("<Infra.IsLocalDev>");
-    });
 });
