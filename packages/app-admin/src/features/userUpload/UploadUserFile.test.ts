@@ -11,7 +11,8 @@ const UPLOAD: UserUpload = {
     key: "uploads/0123456789abcdef/avatar/abc/me.png",
     name: "me.png",
     type: "image/png",
-    size: 5
+    size: 5,
+    url: "https://api.example.test/files/uploads/0123456789abcdef/avatar/abc/me.png"
 };
 
 const createContainer = (execute: UploadUserFileGateway.Interface["execute"]) => {

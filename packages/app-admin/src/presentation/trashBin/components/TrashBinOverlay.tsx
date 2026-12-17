@@ -14,6 +14,7 @@ import { useTrashBinPresenter, TrashBinProvider, type TrashBinContext } from "..
 import { useTrashBinListConfig, TrashBinListWithConfig } from "../configs/index.js";
 import { CompositionScope } from "@webiny/react-composition";
 import type { ITrashBinPresenter, TrashBinItem } from "../abstractions.js";
+import { useRuntimeConfig } from "@webiny/app/presentation/runtimeConfig/useRuntimeConfig.js";
 
 interface TrashBinOverlayProps {
     presenter: ITrashBinPresenter;
@@ -120,15 +121,17 @@ const BottomBar = observer(() => {
     );
 });
 
-const RETENTION_PERIOD_DAYS = (() => {
-    const env = process.env["WEBINY_ADMIN_TRASH_BIN_RETENTION_PERIOD_DAYS"];
-    const parsed = env ? parseInt(env, 10) : 90;
+const getRetentionPeriodDays = (value: string | undefined) => {
+    const parsed = value ? parseInt(value, 10) : 90;
     return isNaN(parsed) || parsed === 0 ? 90 : parsed;
-})();
+};
 
 const TrashBinEmpty = observer(() => {
     const { vm } = useTrashBinPresenter();
-    const days = RETENTION_PERIOD_DAYS === 1 ? "1 day" : `${RETENTION_PERIOD_DAYS} days`;
+    const runtimeConfig = useRuntimeConfig();
+    const retention = runtimeConfig.get("WEBINY_ADMIN_TRASH_BIN_RETENTION_PERIOD_DAYS");
+    const retentionPeriodDays = getRetentionPeriodDays(retention);
+    const days = retentionPeriodDays === 1 ? "1 day" : `${retentionPeriodDays} days`;
 
     if (vm.list.emptyWithFilters) {
         return <EmptyView icon={<SearchIcon />} title={"No items found."} action={null} />;

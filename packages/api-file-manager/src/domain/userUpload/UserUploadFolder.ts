@@ -69,6 +69,46 @@ export class UserUploadFolder {
         return trimmed.startsWith(`${TEMPORARY_ROOT}/`);
     }
 
+    /**
+     * Whether the key is a permanent upload for the purpose, by any owner:
+     * `uploads/<owner>/<purpose>/<id>/<name>`. A File Manager file's key never matches.
+     */
+    static isPermanentKeyFor(key: string, purposeName: string): boolean {
+        const segments = key.split("/");
+        if (segments.some(segment => segment === "" || segment === "." || segment === "..")) {
+            return false;
+        }
+        return (
+            segments.length >= 5 && segments[0] === PERMANENT_ROOT && segments[2] === purposeName
+        );
+    }
+
+    /**
+     * The file id in a permanent upload's key, `uploads/<owner>/<purpose>/<id>/<name>`, or `null`
+     * for any other key. Asset delivery finds a file's metadata by this id.
+     */
+    static permanentFileId(key: string): string | null {
+        const segments = key.split("/");
+        if (segments[0] !== PERMANENT_ROOT || segments.length < 5 || !segments[3]) {
+            return null;
+        }
+        return segments[3];
+    }
+
+    /**
+     * The folder of one permanent upload, `uploads/<owner>/<purpose>/<id>/`, or `null` for any other
+     * key. It holds the file and the resized copies asset delivery writes beside it.
+     */
+    static permanentFileFolder(key: string): FolderPrefix | null {
+        const id = UserUploadFolder.permanentFileId(key);
+        if (!id) {
+            return null;
+        }
+        const segments = key.split("/").slice(0, 4);
+        const folder = `${segments.join("/")}/`;
+        return FolderPrefix.from(folder);
+    }
+
     /** Whether the key is a file this owner uploaded, permanent or temporary. */
     static isOwnedBy(key: string, owner: UserUploadOwner): boolean {
         const segments = key.split("/");

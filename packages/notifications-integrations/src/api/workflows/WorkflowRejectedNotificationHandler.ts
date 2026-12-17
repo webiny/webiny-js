@@ -8,7 +8,7 @@ import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifi
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
 import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
-import { getReviewNotificationLink } from "./getReviewNotificationLink.js";
+import { ReviewNotificationLink } from "./ReviewNotificationLink.js";
 import { toNotificationActor } from "./toNotificationActor.js";
 
 const CREATE_TEXT = "Could not store a workflow rejection notification in the inbox.";
@@ -61,7 +61,7 @@ class WorkflowRejectedNotificationHandlerImpl implements ReviewNotificationHandl
                 comment: fact.comment
             });
             const parsedModel = this.modelParser.parse(review.model);
-            const link = getReviewNotificationLink(parsedModel, review.targetId);
+            const link = ReviewNotificationLink.from(parsedModel, review);
             const notificationActor = toNotificationActor(actor, stepTitle);
 
             const created = await this.createNotification.execute({

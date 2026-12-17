@@ -126,7 +126,7 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
                 this.federatedProviders = config.providers;
             });
 
-            const domain = process.env.REACT_APP_USER_POOL_DOMAIN;
+            const domain = params.domain;
             if (domain) {
                 oauthConfig = {
                     Cognito: {

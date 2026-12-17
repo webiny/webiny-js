@@ -1,15 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
-
-export interface AssetMetadata {
-    id: string;
-    tenant: string;
-    size: number;
-    contentType: string;
-    bucketKey: string;
-}
+import type { FileDeliveryMetadataDto } from "~/domain/file/FileDeliveryMetadata.js";
 
 export interface IMetadataReader {
-    read(fileId: string): Promise<AssetMetadata | undefined>;
+    read(fileId: string): Promise<FileDeliveryMetadataDto | undefined>;
 }
 
 export const MetadataReader = createAbstraction<IMetadataReader>(
@@ -18,5 +11,5 @@ export const MetadataReader = createAbstraction<IMetadataReader>(
 
 export namespace MetadataReader {
     export type Interface = IMetadataReader;
-    export type Metadata = AssetMetadata;
+    export type Metadata = FileDeliveryMetadataDto;
 }

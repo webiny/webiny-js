@@ -50,6 +50,7 @@ export interface ICognitoInitParams {
     region: string;
     userPoolId: string;
     clientId: string;
+    domain?: string;
 }
 
 export interface SignInVM {

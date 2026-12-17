@@ -11,6 +11,7 @@ import {
 } from "./abstractions.js";
 import { TelemetryService } from "~/features/telemetry/index.js";
 import { NewsletterSubscriptionService } from "~/features/newsletter/index.js";
+import { RuntimeConfig } from "@webiny/app/features/runtimeConfig/index.js";
 
 class SystemInstallerPresenterImpl implements Abstraction.Interface {
     private loading = true;
@@ -25,8 +26,12 @@ class SystemInstallerPresenterImpl implements Abstraction.Interface {
     constructor(
         private telemetry: TelemetryService.Interface,
         private newsletter: NewsletterSubscriptionService.Interface,
-        private repository: SystemInstallerRepository.Interface
+        private repository: SystemInstallerRepository.Interface,
+        private runtimeConfig: RuntimeConfig.Interface
     ) {
+        const idpType = runtimeConfig.get("REACT_APP_IDP_TYPE");
+        const installerAppName = runtimeConfig.get("REACT_APP_AUTH_INSTALLER_APP_NAME");
+
         // TODO: Wizard steps need to be implemented via plugins, but this will do for now.
         this.wizardSteps = [
             { name: "introduction", label: "Introduction" },
@@ -34,8 +39,7 @@ class SystemInstallerPresenterImpl implements Abstraction.Interface {
             // Show the admin-account step for IdPs that seed the first admin user during install:
             // Cognito (idp type) or any IdP that declares an installer app name (e.g. standalone).
             // External IdPs (Okta/Auth0) set neither, so the step stays hidden for them.
-            process.env.REACT_APP_IDP_TYPE === "cognito" ||
-            Boolean(process.env.REACT_APP_AUTH_INSTALLER_APP_NAME)
+            idpType === "cognito" || Boolean(installerAppName)
                 ? { name: "admin-account", label: "Admin account" }
                 : undefined,
             { name: "finish", label: "Finish setup" }
@@ -146,7 +150,8 @@ class SystemInstallerPresenterImpl implements Abstraction.Interface {
             // so a slow/failed newsletter call never blocks the wizard.
             // Admin-user data is keyed by the active IdP's installer app name (Cognito,
             // SelfHostedAuth, …), so don't hardcode "Cognito".
-            const authApp = process.env.REACT_APP_AUTH_INSTALLER_APP_NAME || "Cognito";
+            const authApp =
+                this.runtimeConfig.get("REACT_APP_AUTH_INSTALLER_APP_NAME") || "Cognito";
             const adminUser = installerData[authApp];
             if (adminUser) {
                 this.newsletter.subscribe({
@@ -172,5 +177,10 @@ class SystemInstallerPresenterImpl implements Abstraction.Interface {
 export const SystemInstallerPresenter = createImplementation({
     abstraction: Abstraction,
     implementation: SystemInstallerPresenterImpl,
-    dependencies: [TelemetryService, NewsletterSubscriptionService, SystemInstallerRepository]
+    dependencies: [
+        TelemetryService,
+        NewsletterSubscriptionService,
+        SystemInstallerRepository,
+        RuntimeConfig
+    ]
 });

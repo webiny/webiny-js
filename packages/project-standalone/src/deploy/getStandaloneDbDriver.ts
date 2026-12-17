@@ -11,7 +11,7 @@ import { type ResolvedPglite } from "@webiny/project-extensions-standalone/exten
 import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { resolveTenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { toPostgresConnectionEnv } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { toTenantStoragePostgresConnectionEnv } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 export type ServerDbDriver = "sqlite" | "postgres";
 
@@ -95,7 +95,7 @@ export const getStandaloneDatabase = async (
             retired: params.retired === true,
             family: "Postgres",
             component: `<Infra.TenantStorage.Postgres id="${params.id}">`,
-            connection: toPostgresConnectionEnv(params)
+            connection: toTenantStoragePostgresConnectionEnv(params)
         })),
         ...projectConfig.extensionsByType(TenantStoragePglite).map(({ params }) => {
             const resolved = resolveTenantStoragePglite(params);

@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { UploadPayloadResponse } from "~/features/upload/types.js";
+import type { FileData } from "~/features/upload/types.js";
 import type { FilePersistenceError } from "~/domain/file/errors.js";
 import type { UserUploadNotAuthenticatedError } from "~/domain/userUpload/errors.js";
 import type { UserUploadValidationError } from "~/domain/userUpload/errors.js";
@@ -13,6 +13,17 @@ export interface GetUserUploadPayloadInput {
     type?: string;
     /** In bytes. */
     size: number;
+}
+
+export interface UserUploadFileData extends FileData {
+    /** Where a permanent file is delivered once uploaded. `null` for a temporary one: it has none. */
+    url: string | null;
+}
+
+export interface UserUploadPayload {
+    /** Where and how to send the file: the same shape as File Manager's upload payload. */
+    data: Record<string, unknown>;
+    file: UserUploadFileData;
 }
 
 export interface IGetUserUploadPayloadUseCase {
@@ -40,5 +51,6 @@ export namespace GetUserUploadPayloadUseCase {
     export type Interface = IGetUserUploadPayloadUseCase;
     export type Input = GetUserUploadPayloadInput;
     export type Error = UseCaseError;
-    export type Return = Promise<Result<UploadPayloadResponse, UseCaseError>>;
+    export type Payload = UserUploadPayload;
+    export type Return = Promise<Result<UserUploadPayload, UseCaseError>>;
 }

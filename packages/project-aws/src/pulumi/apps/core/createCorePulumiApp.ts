@@ -29,7 +29,7 @@ import { configureS3BucketMalwareProtection } from "./configureS3BucketMalwarePr
 import { addCoreDynamoDb } from "./coreDynamoDb.js";
 import { addCoreVpcEndpoints, addDynamoDbGatewayEndpoint } from "./coreVpcEndpoints.js";
 import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
-import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
+import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
 
 export type CorePulumiApp = ReturnType<typeof createCorePulumiApp>;
 
@@ -48,7 +48,7 @@ export function createCorePulumiApp() {
             }>("core");
             const vpcExtensionsConfig = getVpcConfigFromExtension(projectConfig);
             const opensearchExtensionConfig = getOsConfigFromExtension(projectConfig);
-            const usesPostgres = Boolean(getPostgresConfigFromExtension(projectConfig));
+            const usesPostgres = Boolean(PostgresDatabaseConfig.fromExtension(projectConfig));
 
             const deploymentId = new random.RandomId("deploymentId", { byteLength: 8 });
 

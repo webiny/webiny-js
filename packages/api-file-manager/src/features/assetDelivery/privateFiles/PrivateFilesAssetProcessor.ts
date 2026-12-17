@@ -40,17 +40,13 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
     async process(assetRequest: AssetRequest, asset: Asset): Promise<Asset> {
         // Only registered when private files are licensed (register-time gate in AssetDeliveryFeature),
         // so no per-request license guard is needed here.
-        const id = asset.getId();
 
-        const file = await this.identityContext.withoutAuthorization(async () => {
-            const fileResult = await this.getFile.execute(id);
-            if (fileResult.isFail()) {
-                throw fileResult.error;
-            }
-            return fileResult.value;
-        });
-
-        const isPrivateFile = this.isPrivate(file);
+        /*
+         * A file without a File Manager record, such as a user's uploaded avatar, is public. The
+         * stored delivery record says so, never the request's key, so a request can't claim it.
+         */
+        const file = asset.hasFileManagerRecord() ? await this.loadFile(asset.getId()) : null;
+        const isPrivateFile = file ? this.isPrivate(file) : false;
 
         if (!isPrivateFile && this.requestedViaPrivateEndpoint(assetRequest)) {
             asset.setOutputStrategy(new RedirectToPublicUrlOutputStrategy(assetRequest));
@@ -63,7 +59,9 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
         }
 
         try {
-            await this.assetAuthorizer.authorize(file);
+            if (file) {
+                await this.assetAuthorizer.authorize(file);
+            }
         } catch {
             asset.setOutputStrategy(new NotAuthorizedOutputStrategy());
             return asset;
@@ -79,6 +77,16 @@ export class PrivateFilesAssetProcessor implements IAssetProcessor {
         });
 
         return processedAsset;
+    }
+
+    private async loadFile(id: string): Promise<File> {
+        return this.identityContext.withoutAuthorization(async () => {
+            const fileResult = await this.getFile.execute(id);
+            if (fileResult.isFail()) {
+                throw fileResult.error;
+            }
+            return fileResult.value;
+        });
     }
 
     private isPrivate(file: File) {

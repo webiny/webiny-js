@@ -46,10 +46,9 @@ import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/index.js
 import { OpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { Supabase, TenantStorageSupabase } from "@webiny/supabase";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/index.js";
 import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
-import { AdminUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { ApiUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { DiskFileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
@@ -108,6 +107,8 @@ export const Infra = {
     Vpc,
     // Postgres on AWS: an Aurora cluster Webiny creates. Standalone connects with `Infra.Postgres`.
     AuroraPostgres,
+    // Postgres in a Supabase project, through its shared pooler: AWS (no VPC) and standalone.
+    Supabase,
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
     OpenSearch,
@@ -133,8 +134,6 @@ export const Infra = {
     Sqlite,
     Pglite,
     FileStorage,
-    ApiUrl,
-    AdminUrl,
 
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
@@ -143,6 +142,8 @@ export const Infra = {
     TenantStorage: {
         // AWS.
         AuroraPostgres: TenantStorageAuroraPostgres,
+        // A Supabase database, through its shared pooler.
+        Supabase: TenantStorageSupabase,
         // Standalone.
         Postgres: TenantStoragePostgres,
         Pglite: TenantStoragePglite

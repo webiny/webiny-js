@@ -27,16 +27,41 @@ const CONNECTION_ERROR_CODES = new Set([
     "25006"
 ]);
 
+/**
+ * Supavisor, Supabase's connection pooler, refuses a client beyond its client limit at connect, with
+ * `XX000` (internal_error, too broad to retry on its own) and this message. Slots free up as other
+ * clients leave, so a later connect can get in.
+ */
+const POOLER_CLIENT_LIMIT_MESSAGE = /\(EMAXCONN\) max client connections reached/i;
+
 const CONNECTION_ERROR_MESSAGE =
     /Connection terminated|Client has encountered a connection error|terminating connection|Connection ended unexpectedly|timeout exceeded when trying to connect|the database system is (starting up|shutting down|in recovery)|cannot execute [A-Z ]+ in a read-only transaction/i;
+
+const errorMessage = (error: unknown): string | undefined => {
+    if (!error || typeof error !== "object") {
+        return undefined;
+    }
+    const { message } = error as { message?: unknown };
+    return typeof message === "string" ? message : undefined;
+};
+
+/** The connection pooler refused the connection because all its client slots are taken. */
+export const isPoolerClientLimitError = (error: unknown): boolean => {
+    const message = errorMessage(error);
+    return message !== undefined && POOLER_CLIENT_LIMIT_MESSAGE.test(message);
+};
 
 export const isConnectionError = (error: unknown): boolean => {
     if (!error || typeof error !== "object") {
         return false;
     }
-    const { code, message } = error as { code?: unknown; message?: unknown };
+    const { code } = error as { code?: unknown };
     if (typeof code === "string" && CONNECTION_ERROR_CODES.has(code)) {
         return true;
     }
-    return typeof message === "string" && CONNECTION_ERROR_MESSAGE.test(message);
+    if (isPoolerClientLimitError(error)) {
+        return true;
+    }
+    const message = errorMessage(error);
+    return message !== undefined && CONNECTION_ERROR_MESSAGE.test(message);
 };

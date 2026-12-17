@@ -4,6 +4,7 @@ export {
     SqlSchemaSetupInputHandler,
     SqlSchemaSetupService
 } from "./abstractions.js";
+export { SchemaSetupUser } from "./SchemaSetupUser.js";
 export type {
     ISqlSchemaSetupConnection,
     ISqlSchemaSetupEvent,
