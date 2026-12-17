@@ -4,6 +4,7 @@ import { loadJsonFileSync } from "load-json-file";
 import { execa } from "execa";
 import pRetry, { AbortError } from "p-retry";
 import type { PackageJson } from "type-fest";
+import { listPublicPackages } from "./listPublicPackages.js";
 
 // NPM answers a re-publish of an existing version with a permanent 403, not the 409 that local
 // registries such as Verdaccio use. Retrying it only multiplies PUTs: a 150-package release that
@@ -36,34 +37,7 @@ interface PublishOptions {
 
 export async function publishPackages(opts: PublishOptions): Promise<PublishResult[]> {
     const { distTag, version, concurrency = 10, retries = 3, logger } = opts;
-    const packagesDir = path.resolve(process.cwd(), "packages");
-    const entries = fs.readdirSync(packagesDir, { withFileTypes: true });
-
-    const toPublish: { name: string; pkgRoot: string; publishDir: string }[] = [];
-
-    for (const entry of entries) {
-        if (!entry.isDirectory()) {
-            continue;
-        }
-
-        const pkgRoot = path.join(packagesDir, entry.name);
-        const pkgJsonPath = path.join(pkgRoot, "package.json");
-
-        if (!fs.existsSync(pkgJsonPath)) {
-            continue;
-        }
-
-        const pkgJson = loadJsonFileSync<PackageJson>(pkgJsonPath);
-
-        if (pkgJson.private) {
-            continue;
-        }
-
-        const webiny = (pkgJson as any).webiny as { publishFrom?: string } | undefined;
-        const publishDir = webiny?.publishFrom ? path.join(pkgRoot, webiny.publishFrom) : pkgRoot;
-
-        toPublish.push({ name: pkgJson.name!, pkgRoot, publishDir });
-    }
+    const toPublish = listPublicPackages();
 
     logger.info(
         "Publishing %s packages as %s with dist-tag %s",
