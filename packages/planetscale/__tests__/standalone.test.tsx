@@ -457,5 +457,48 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
                 );
             }
         });
+
+        /* The config rendered from `children`, with Supabase components of the given types added. */
+        const checkWithSupabase = async (children: React.ReactNode, supabaseTypes: string[]) => {
+            // Supabase's components by type: this package doesn't depend on @webiny/supabase.
+            const config = await renderStandaloneConfig(children);
+            const projectConfig = toStandaloneProjectConfig(config);
+            const withSupabase = Object.assign(Object.create(projectConfig), {
+                extensionsByType: (type: unknown) =>
+                    supabaseTypes.includes(type as string)
+                        ? [{ params: {} }]
+                        : projectConfig.extensionsByType(type as never)
+            });
+            const getProjectConfigService = {
+                execute: async () => withSupabase
+            } as unknown as GetProjectConfigService.Interface;
+            return Promise.all(
+                [
+                    new ValidatePlanetScaleBeforeApiWatchImpl(getProjectConfigService),
+                    new ValidatePlanetScaleBeforeApiBuildImpl(getProjectConfigService)
+                ].map(hook => hook.execute({} as never))
+            );
+        };
+
+        it("accepts a Supabase tenant storage next to <Infra.PlanetScale /> and its storages", async () => {
+            await expect(
+                checkWithSupabase(
+                    <>
+                        <PlanetScale {...PARAMS} />
+                        <TenantStoragePlanetScale {...S1_PARAMS} />
+                    </>,
+                    ["Infra/TenantStorage/Supabase"]
+                )
+            ).resolves.toBeDefined();
+        });
+
+        it("accepts a PlanetScale tenant storage next to <Infra.Supabase />", async () => {
+            await expect(
+                checkWithSupabase(<TenantStoragePlanetScale {...S1_PARAMS} />, [
+                    "Infra/Supabase",
+                    "Infra/TenantStorage/Supabase"
+                ])
+            ).resolves.toBeDefined();
+        });
     });
 });

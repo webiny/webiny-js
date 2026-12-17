@@ -366,8 +366,8 @@ describe("deploy core with <Infra.PlanetScale />", () => {
         expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
         expect(result.message).toContain("<Infra.Supabase />");
         expect(result.message).toContain("<Infra.PlanetScale />");
-        // No tenant storage on the other provider: a project can't mix the two at all.
-        expect(result.message).not.toContain("TenantStorage");
+        // The other provider's databases may still be tenant storages.
+        expect(result.message).toContain("<Infra.TenantStorage.Supabase>");
     });
 
     it("stops with OpenSearch or blue-green deployments, which are DynamoDB-only", async () => {

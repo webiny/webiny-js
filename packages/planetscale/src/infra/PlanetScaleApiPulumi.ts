@@ -7,12 +7,11 @@ import type { ApiPulumiApp } from "@webiny/project-aws/pulumi/apps/api/createApi
 import { createPostgresSecretPolicy } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetup.js";
 import { addTenantStorageEntries } from "@webiny/project-aws/pulumi/apps/api/ApiTenantStorages.js";
 import { tenantStorageNamePrefix } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
-import { createLambdaRole } from "@webiny/project-aws/pulumi/apps/lambdaUtils.js";
+import { addSchemaSetupSecrets } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetupRole.js";
 import { PlanetScaleConfig, PlanetScaleTenantStorage } from "./PlanetScaleConfig.js";
 import { createPlanetScaleSecrets, type PlanetScaleSecrets } from "./PlanetScaleSecrets.js";
 
 type LambdaFunction = PulumiAppResource<typeof aws.lambda.Function>;
-type Dependency = pulumi.Input<pulumi.Resource>;
 
 /* Adds variables to a function's env, over the ones it has. */
 const addEnv = (fn: LambdaFunction, variables: Record<string, pulumi.Input<string>>) => {
@@ -22,22 +21,12 @@ const addEnv = (fn: LambdaFunction, variables: Record<string, pulumi.Input<strin
     }));
 };
 
-/* Makes a resource wait for more resources than it already does. */
-const addDependsOn = (
-    resource: { opts: pulumi.CustomResourceOptions },
-    dependencies: Dependency[]
-) => {
-    const current = resource.opts.dependsOn;
-    const existing = Array.isArray(current) ? current : current ? [current] : [];
-    resource.opts.dependsOn = [...(existing as Dependency[]), ...dependencies];
-};
-
 /**
  * Connects the api app to the project's PlanetScale databases: `<Infra.PlanetScale />`'s
  * (`database`, the default storage) and each `<Infra.TenantStorage.PlanetScale>`'s (`storages`),
- * in any mix with DynamoDB and Aurora. The api app adds the API's functions and the schema-setup
- * function with no PlanetScale env; this runs after its program, before any resource is created,
- * and:
+ * in any mix with DynamoDB, Aurora and other providers' storages. The api app adds the API's
+ * functions and the schema-setup function with no PlanetScale env; this runs after its program,
+ * before any resource is created, and:
  *
  * - creates two secrets per database with its roles' passwords (`createPlanetScaleSecrets`);
  * - with `<Infra.PlanetScale />`, gives every API function the branch's PgBouncer as its app role
@@ -48,9 +37,10 @@ const addDependsOn = (
  * - adds each storage's entry, with both connections, to the same functions'
  *   `WEBINY_TENANT_STORAGES` (`addTenantStorageEntries`);
  * - lets the API role, which those functions share, read the app roles' secrets, and only those;
- * - gives the schema setup a role of its own: the GraphQL function's policy, the secrets of the
- *   Aurora clusters the api app set up (if any), and every PlanetScale secret. Only the setup may
- *   read the password of a role that owns a schema;
+ * - lets the schema setup read every PlanetScale secret, through the IAM role every external
+ *   provider of the project shares (`addSchemaSetupSecrets`), so tenant storages of other
+ *   providers may sit next to these. Only the setup may read the password of a role that owns
+ *   a schema;
  * - makes the deploy's schema-setup invocation wait until every password is stored and the setup
  *   may read it.
  */
@@ -114,40 +104,15 @@ export const addPlanetScaleToApi = (
         }
     });
 
-    const setupRole = createLambdaRole(app, {
-        name: "planetscale-schema-setup-role",
-        policy: graphql.policy.output
+    // The schema setup's role, which every external provider of the project shares.
+    const { role: setupRole, secretPolicy: setupSecretPolicy } = addSchemaSetupSecrets(app, {
+        name: "planetscale",
+        secretArns: [...appArns, ...migratorArns],
+        dependencies: secrets.flatMap(item => [
+            item.app.version.output,
+            item.migrator.version.output
+        ])
     });
-    const setupSecretPolicy = app.addResource(aws.iam.RolePolicy, {
-        name: "planetscale-schema-setup-pg-secret",
-        config: {
-            role: setupRole.output.id,
-            policy: pulumi
-                .all([...appArns, ...migratorArns])
-                .apply(arns => JSON.stringify(createPostgresSecretPolicy(arns)))
-        }
-    });
-    const setupDependencies: Dependency[] = [setupSecretPolicy.output];
-
-    // The Aurora clusters' secrets the API role may read (`<Infra.AuroraPostgres />`, each
-    // `<Infra.TenantStorage.AuroraPostgres>`): the setup sets those databases up too.
-    if (schemaSetup.secretPolicy) {
-        const clusterSecretPolicy = app.addResource(aws.iam.RolePolicy, {
-            name: "planetscale-schema-setup-cluster-secrets",
-            config: {
-                role: setupRole.output.id,
-                policy: schemaSetup.secretPolicy.output.policy
-            }
-        });
-        setupDependencies.push(clusterSecretPolicy.output);
-    }
-
-    setup.config.role(setupRole.output.arn);
-
-    addDependsOn(schemaSetup.invocation, [
-        ...setupDependencies,
-        ...secrets.flatMap(item => [item.app.version.output, item.migrator.version.output])
-    ]);
 
     return { secrets, setupRole, setupSecretPolicy };
 };

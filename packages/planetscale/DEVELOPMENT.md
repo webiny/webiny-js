@@ -216,10 +216,11 @@ default storage's pool.
   use its own schema, so one storage's password can't reach another storage's data.
 - **The deploy check refuses** two PlanetScale databases in the same branch and schema, and one role
   pair used for two schemas: either would mix tenants' data.
-- **Not with Supabase on AWS.** The schema-setup function has one IAM role, and each package gives it
-  one that can read only its own databases' passwords. The deploy refuses a project that has both a
-  PlanetScale and a Supabase database, default or tenant storage. (A standalone server has no IAM
-  role, so there a Supabase tenant storage next to a PlanetScale one works.)
+- **One default storage, tenant storages of any provider.** A project has one default storage
+  (`<Infra.PlanetScale />`, `<Infra.Supabase />`, `<Infra.AuroraPostgres />` or DynamoDB); two of
+  them are refused. Tenant storages of PlanetScale, Supabase and Aurora may sit next to it and next to
+  each other, on AWS and in standalone. On AWS the schema-setup function reads every provider's
+  passwords through one IAM role, which the providers share.
 - The Tenant Manager offers storages only with the `perTenantStorage` feature flag. A tenant's own
   record stays in the default storage; its data goes to its storage's schema.
 - Retire a storage (`retired`) before removing its declaration: the deploy refuses to go on when a
@@ -364,7 +365,6 @@ affects only the next deploy's schema setup. This order wasn't tested end to end
   Webiny uses the PgBouncer every branch has.
 - **Webiny setting PgBouncer's `max_db_connections` itself**, on deploy or on a local start. It's set
   by hand (step 3).
-- **Supabase and PlanetScale databases in one AWS project.**
 - Moving a tenant's or a project's data between storages. Switching the default storage (e.g. from
   `<Infra.AuroraPostgres />` to `<Infra.PlanetScale />`) is allowed: the deploy warns that no data is
   moved. The switch between DynamoDB and Postgres is refused.

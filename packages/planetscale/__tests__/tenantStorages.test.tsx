@@ -48,6 +48,7 @@ import {
 } from "~/params.js";
 import { PlanetScaleConfig, PlanetScaleTenantStorage } from "~/infra/PlanetScaleConfig.js";
 import { addPlanetScaleToApi } from "~/infra/PlanetScaleApiPulumi.js";
+import { addSchemaSetupSecrets } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetupRole.js";
 import { ValidatePlanetScaleBeforeCoreDeployImpl } from "~/infra/ValidatePlanetScaleBeforeCoreDeploy.js";
 import { ValidatePlanetScaleBeforeApiDeploy } from "~/infra/ValidatePlanetScaleBeforeApiDeploy.js";
 import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/renderAwsConfig.js";
@@ -346,6 +347,11 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
             default: "dynamodb" | "aurora" | "planetscale";
             storages?: PlanetScaleTenantStorage[];
             auroraStorages?: Array<typeof AURORA_STORAGE_OUTPUT>;
+            /*
+             * Another external provider's Pulumi (Supabase's, which this package doesn't depend on),
+             * run before or after this package's: it grants its secrets as every provider does.
+             */
+            otherProvider?: "before" | "after";
         }) => {
             const auroraStorages = params.auroraStorages ?? [];
             const aurora = params.default === "aurora";
@@ -372,7 +378,18 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 params.default === "planetscale"
                     ? PlanetScaleConfig.fromParams(DEFAULT_PARAMS)
                     : undefined;
+            const otherProvider = () =>
+                addSchemaSetupSecrets(api.app, {
+                    name: "supabase",
+                    secretArns: ["supabase-app-pg.arn", "supabase-migrator-pg.arn"]
+                });
+            if (params.otherProvider === "before") {
+                otherProvider();
+            }
             addPlanetScaleToApi(api.app, planetScale, params.storages ?? [S1]);
+            if (params.otherProvider === "after") {
+                otherProvider();
+            }
             return api;
         };
 
@@ -517,6 +534,101 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 auroraStorages: [AURORA_STORAGE_OUTPUT]
             }).functionEnvs();
             expect(entriesOf(envs.graphql).map(entry => entry.id)).toEqual(["pg-eu", "s1"]);
+        });
+
+        describe("with another provider's storages in the same project", () => {
+            const rolesOf = (api: ReturnType<typeof deploy>) =>
+                api.resources.filter(resource => resource.type === aws.iam.Role);
+
+            it.each(["before", "after"] as const)(
+                "runs the schema setup with one role that reads both providers' secrets, the other provider's Pulumi running %s",
+                async order => {
+                    const api = deploy({ default: "planetscale", otherProvider: order });
+                    api.create();
+
+                    // One role for the setup, named by the provider that asked for it first.
+                    const first = order === "before" ? "supabase" : "planetscale";
+                    const setupRoles = rolesOf(api).filter(role =>
+                        role.name.endsWith("-schema-setup-role")
+                    );
+                    expect(setupRoles.map(role => role.name)).toEqual([
+                        `${first}-schema-setup-role`
+                    ]);
+                    const setupRole = setupRoles[0];
+                    const setup = api.one(aws.lambda.Function, "schema-setup");
+                    expect(await resolve(setup.raw.role)).toBe(await resolve(setupRole.output.arn));
+
+                    // Each provider's secrets, on that one role.
+                    for (const name of [
+                        "planetscale-schema-setup-pg-secret",
+                        "supabase-schema-setup-pg-secret"
+                    ]) {
+                        const policy = api.one(aws.iam.RolePolicy, name);
+                        expect(await resolve(policy.raw.role), name).toBe(
+                            await resolve(setupRole.output.id)
+                        );
+                    }
+                    expect(await policyOf(api, "planetscale-schema-setup-pg-secret")).toEqual([
+                        "planetscale-app-pg.arn",
+                        "storage-s1-planetscale-app-pg.arn",
+                        "planetscale-migrator-pg.arn",
+                        "storage-s1-planetscale-migrator-pg.arn"
+                    ]);
+                    expect(await policyOf(api, "supabase-schema-setup-pg-secret")).toEqual([
+                        "supabase-app-pg.arn",
+                        "supabase-migrator-pg.arn"
+                    ]);
+
+                    // The setup runs once both providers' policies are in place.
+                    const dependsOn = api.one(aws.lambda.Invocation, "schema-setup").opts
+                        .dependsOn as unknown[];
+                    for (const name of [
+                        "planetscale-schema-setup-pg-secret",
+                        "supabase-schema-setup-pg-secret"
+                    ]) {
+                        expect(dependsOn, name).toContain(api.one(aws.iam.RolePolicy, name).output);
+                    }
+                }
+            );
+
+            it("grants the Aurora clusters' secrets once, to the shared role", async () => {
+                const api = deploy({
+                    default: "dynamodb",
+                    auroraStorages: [AURORA_STORAGE_OUTPUT],
+                    otherProvider: "before"
+                });
+                api.create();
+                const clusterPolicies = api.resources.filter(resource =>
+                    resource.name.endsWith("-schema-setup-cluster-secrets")
+                );
+                expect(clusterPolicies.map(policy => policy.name)).toEqual([
+                    "supabase-schema-setup-cluster-secrets"
+                ]);
+                expect(await policyOf(api, "supabase-schema-setup-cluster-secrets")).toEqual([
+                    "pg-eu-cluster-secret"
+                ]);
+                expect(await resolve(clusterPolicies[0].raw.role)).toBe(
+                    await resolve(api.one(aws.iam.Role, "supabase-schema-setup-role").output.id)
+                );
+            });
+
+            it("creates the same role resources as before without another provider", () => {
+                const api = deploy({ default: "aurora" });
+                expect(
+                    api.resources
+                        .filter(resource => resource.name.includes("schema-setup"))
+                        .filter(resource => resource.type !== aws.lambda.Function)
+                        .filter(resource => resource.type !== aws.lambda.Invocation)
+                        .map(resource => resource.name)
+                        .sort()
+                ).toEqual([
+                    "planetscale-schema-setup-cluster-secrets",
+                    "planetscale-schema-setup-pg-secret",
+                    "planetscale-schema-setup-role",
+                    "planetscale-schema-setup-role-default-execution-role",
+                    "planetscale-schema-setup-role-policy"
+                ]);
+            });
         });
 
         it("creates nothing without a PlanetScale database", () => {
@@ -752,9 +864,8 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
     });
 
     /*
-     * Each package gives the schema-setup function a role of its own, and a function has one role:
-     * with both, one of them couldn't set its databases up. So any mix is refused, whichever is the
-     * default storage.
+     * A project has one default storage; tenant storages of any provider may sit next to it and next
+     * to each other. The providers' schema setup shares one IAM role, so none of them is locked out.
      */
     describe("deploy core with Supabase in the same project", () => {
         const SUPABASE = ["Infra/Supabase", { projectRef: "abcdefghijklmnopqrst" }] as [
@@ -779,55 +890,56 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                 getProjectConfigService(projectConfigWith(extensions))
             ).execute();
 
-        it.each([
+        const validateApi = (extensions: Array<[string, Record<string, unknown>]>) => {
+            const Step = ValidatePlanetScaleBeforeApiDeploy as unknown as new (
+                service: ReturnType<typeof getProjectConfigService>
+            ) => ApiBeforeDeploy.Interface;
+            return new Step(getProjectConfigService(projectConfigWith(extensions))).execute(
+                {} as never
+            );
+        };
+
+        const MIXES: Array<[string, Array<[string, Record<string, unknown>]>]> = [
             ["a Supabase default and a PlanetScale storage", [SUPABASE, PLANETSCALE_STORAGE]],
             [
                 "a PlanetScale default and a Supabase storage",
                 [PLANETSCALE_DEFAULT, SUPABASE_STORAGE]
             ],
             [
-                "a Supabase storage and a PlanetScale storage",
+                "a PlanetScale default with a PlanetScale and a Supabase storage",
+                [PLANETSCALE_DEFAULT, PLANETSCALE_STORAGE, SUPABASE_STORAGE]
+            ],
+            [
+                "a DynamoDB default with a Supabase and a PlanetScale storage",
                 [SUPABASE_STORAGE, PLANETSCALE_STORAGE]
             ]
-        ])("refuses %s", async (_name, extensions) => {
-            const result = await failure(() => validate(extensions));
-            expect(result.reason).toBe(
-                "Cannot deploy Supabase and PlanetScale databases in one project."
-            );
-            expect(result.message).toContain("The schema setup runs with one IAM role");
+        ];
+
+        it.each(MIXES)("accepts %s before deploy core", async (_name, extensions) => {
+            await validate(extensions);
         });
 
-        it("names both components in what to change", async () => {
-            const result = await failure(() => validate([SUPABASE, PLANETSCALE_STORAGE]));
-            expect(result.message).toContain("<Infra.Supabase />");
-            expect(result.message).toContain(COMPONENT);
+        it.each(MIXES)(
+            "accepts %s before `deploy api` on its own, which runs no core step",
+            async (_name, extensions) => {
+                await validateApi(extensions);
+            }
+        );
 
-            const other = await failure(() => validate([PLANETSCALE_DEFAULT, SUPABASE_STORAGE]));
-            expect(other.message).toContain("<Infra.TenantStorage.Supabase>");
-            expect(other.message).toContain("<Infra.PlanetScale />");
-        });
-
-        it("keeps the more precise refusal for two default databases", async () => {
-            const result = await failure(() => validate([PLANETSCALE_DEFAULT, SUPABASE]));
-            expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
+        it("still refuses two default databases, naming both", async () => {
+            for (const run of [validate, validateApi]) {
+                const result = await failure(() =>
+                    run([PLANETSCALE_DEFAULT, SUPABASE, PLANETSCALE_STORAGE])
+                );
+                expect(result.reason).toBe("Cannot deploy PlanetScale and Supabase together.");
+                expect(result.message).toContain("The API runs on one default database");
+                expect(result.message).toContain("<Infra.Supabase />");
+                expect(result.message).toContain("<Infra.PlanetScale />");
+            }
         });
 
         it("refuses nothing without a PlanetScale database", async () => {
             await validate([SUPABASE, SUPABASE_STORAGE]);
-        });
-
-        it("refuses the same before `deploy api` on its own, which runs no core step", async () => {
-            const Step = ValidatePlanetScaleBeforeApiDeploy as unknown as new (
-                service: ReturnType<typeof getProjectConfigService>
-            ) => ApiBeforeDeploy.Interface;
-            const result = await failure(() =>
-                new Step(
-                    getProjectConfigService(projectConfigWith([SUPABASE, PLANETSCALE_STORAGE]))
-                ).execute({} as never)
-            );
-            expect(result.reason).toBe(
-                "Cannot deploy Supabase and PlanetScale databases in one project."
-            );
         });
     });
 });

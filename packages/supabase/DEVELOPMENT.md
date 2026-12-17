@@ -147,6 +147,10 @@ default storage's pool.
   password can't reach another storage's data.
 - **The deploy check refuses** two Supabase databases in the same project and schema, and one role
   pair used for two schemas: either would mix tenants' data.
+- **Tenant storages of other providers** (`<Infra.TenantStorage.PlanetScale>`,
+  `<Infra.TenantStorage.AuroraPostgres>`) may sit next to Supabase ones, with any one default
+  storage. On AWS the schema-setup function reads every provider's passwords through one IAM role,
+  which the providers share.
 - **Schema setup refuses to run** when the schema doesn't exist, or when the session would put tables
   in another schema, so tables never land in `public` by mistake.
 - The Tenant Manager offers storages only with the `perTenantStorage` feature flag. A tenant's own

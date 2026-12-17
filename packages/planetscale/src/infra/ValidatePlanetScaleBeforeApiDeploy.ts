@@ -4,9 +4,8 @@ import { ValidatePlanetScaleBeforeCoreDeployImpl } from "./ValidatePlanetScaleBe
 
 /**
  * The core step's checks, before `deploy api`: deploying the API on its own runs no core step, and
- * `PlanetScaleApiPulumi` would otherwise apply settings the core step refuses (e.g. a Supabase
- * database next to a PlanetScale one, whose schema-setup roles would overwrite each other) and fail
- * half-way.
+ * `PlanetScaleApiPulumi` would otherwise apply settings the core step refuses (e.g. two default
+ * databases, whose connections would overwrite each other) and fail half-way.
  *
  * A subclass, not the same class: the DI container keeps a class's abstraction on the class itself.
  */
