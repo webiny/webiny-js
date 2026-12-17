@@ -125,11 +125,10 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     <div className={"flex h-full flex-col bg-neutral-base"}>
                         <FormPaneHeader onCollapse={() => panes.collapse("form")} />
                         {/*
-                         * Compare mode puts the baseline next to the form, inside this pane. With
-                         * the preview open there is no room for it: the preview switches between
-                         * the two revisions instead.
+                         * Compare mode puts the baseline next to the form, inside this pane, when
+                         * the pane is wide enough for both.
                          */}
-                        <CompareView className={"min-h-0"} baselineShown={!previewShown}>
+                        <CompareView className={"min-h-0"}>
                             <div className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}>
                                 {/*
                                  * The header stays white; the body is gray with the form as a white card

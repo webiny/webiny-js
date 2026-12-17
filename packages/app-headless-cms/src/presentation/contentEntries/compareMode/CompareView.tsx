@@ -1,6 +1,7 @@
 import React from "react";
 import { useEffect } from "react";
 import { useRef } from "react";
+import { useState } from "react";
 import { reaction } from "mobx";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
@@ -328,38 +329,66 @@ const CompareBody = createReactiveComponent(({ baselineShown }: CompareBodyProps
     );
 });
 
+/**
+ * The narrowest form area that fits both forms side by side, with room for a field in each. A
+ * narrower one, like a form pane beside an open preview on a small screen, shows the open form
+ * alone.
+ */
+const SIDE_BY_SIDE_MIN_WIDTH = 760;
+
+/** True while the element is wide enough for both forms. It is only watched while comparing. */
+const useSideBySide = (element: HTMLElement | null, comparing: boolean): boolean => {
+    const [wide, setWide] = useState(true);
+    useEffect(() => {
+        if (!element || !comparing) {
+            return;
+        }
+        const observer = new ResizeObserver(([entry]) => {
+            setWide(entry.contentRect.width >= SIDE_BY_SIDE_MIN_WIDTH);
+        });
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [element, comparing]);
+    return wide;
+};
+
 interface CompareViewProps {
     /** The open revision's form, in its scroll container. */
     children: React.ReactNode;
     className?: string;
-    /**
-     * False while the live preview is open beside the form. The open form then shows its marks
-     * alone, and the preview switches between the two revisions.
-     */
-    baselineShown?: boolean;
 }
 
 /**
  * The editor's form area. While compare mode is on, it shows both revisions as the editor renders
  * them, in one scroll: the baseline read-only on the left and the open revision on the right, with
- * a toolbar over them. While it is off, it shows the form alone.
+ * a toolbar over them. Where there is no room for two forms, the open one shows its marks alone,
+ * and the live preview can switch between the revisions. While compare mode is off, it shows the
+ * form alone.
  */
-export const CompareView = createReactiveComponent(
-    ({ children, className, baselineShown = true }: CompareViewProps) => {
-        const { presenter } = useFeature(CompareModeFeature);
-        const comparing = presenter.vm.enabled;
-        useChangeShortcuts(presenter, comparing);
+export const CompareView = createReactiveComponent(({ children, className }: CompareViewProps) => {
+    const { presenter } = useFeature(CompareModeFeature);
+    const comparing = presenter.vm.enabled;
+    const [element, setElement] = useState<HTMLDivElement | null>(null);
+    const baselineShown = useSideBySide(element, comparing);
+    useChangeShortcuts(presenter, comparing);
 
-        if (!comparing) {
-            return <div className={cn("flex min-w-0 flex-1 flex-col", className)}>{children}</div>;
-        }
-
+    if (!comparing) {
         return (
-            <div className={cn("flex min-w-0 flex-1 flex-col", className)} data-compare-view={true}>
-                <CompareToolbar />
-                <RevisionsHeader baselineShown={baselineShown} />
-                <CompareBody baselineShown={baselineShown} />
+            <div ref={setElement} className={cn("flex min-w-0 flex-1 flex-col", className)}>
+                {children}
             </div>
         );
     }
-);
+
+    return (
+        <div
+            ref={setElement}
+            className={cn("flex min-w-0 flex-1 flex-col", className)}
+            data-compare-view={true}
+        >
+            <CompareToolbar />
+            <RevisionsHeader baselineShown={baselineShown} />
+            <CompareBody baselineShown={baselineShown} />
+        </div>
+    );
+});

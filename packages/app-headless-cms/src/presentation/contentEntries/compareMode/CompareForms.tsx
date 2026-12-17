@@ -38,7 +38,7 @@ interface CompareFormsProps {
     changedOnly: boolean;
     baselineLabel: string;
     currentLabel: string;
-    /** False when the live preview is open beside the form: the open form shows its marks alone. */
+    /** False when the form area is too narrow for two forms: the open form shows its marks alone. */
     baselineShown?: boolean;
 }
 
