@@ -1,4 +1,10 @@
-import { GetApp, GetProjectConfigService, Watch } from "@webiny/project/abstractions/index.js";
+import {
+    GetApp,
+    GetProjectConfigService,
+    GetProjectService,
+    UiService,
+    Watch
+} from "@webiny/project/abstractions/index.js";
 import {
     ServersWatcher,
     type IServerProcessSpec
@@ -8,6 +14,7 @@ import { spawnDevProxy } from "../../serve/spawnDevProxy.js";
 import { isDevProxyEnabled } from "../../serve/devProxy/index.js";
 import { createDatabaseProcesses } from "../../serve/databaseProcesses.js";
 import { getStandaloneDatabase } from "../../deploy/getStandaloneDbDriver.js";
+import { LocalSecretsFile } from "./LocalSecretsFile.js";
 
 /**
  * Standalone hosting-type counterpart to project-aws's `AwsWatch`: where AWS forwards Lambda invocations to
@@ -70,6 +77,8 @@ export class StandaloneWatch implements Watch.Interface {
     constructor(
         private getApp: GetApp.Interface,
         private getProjectConfigService: GetProjectConfigService.Interface,
+        private getProjectService: GetProjectService.Interface,
+        private uiService: UiService.Interface,
         private decoratee: Watch.Interface
     ) {}
 
@@ -95,6 +104,9 @@ export class StandaloneWatch implements Watch.Interface {
         if (appName !== "api") {
             return [];
         }
+
+        this.writeMissingLocalSecrets();
+
         /*
          * `<Infra.Pglite>` and each `<Infra.TenantStorage.Pglite>`: the databases run next to the
          * api, each as a process of its own so an api restart on rebuild leaves them running. The
@@ -109,6 +121,17 @@ export class StandaloneWatch implements Watch.Interface {
             ...this.apiServerSpecs(appName, databases.ready),
             ...this.devProxySpecs(appName)
         ];
+    }
+
+    // A cloned project has no `.env`, and the api stops at startup without its secrets.
+    private writeMissingLocalSecrets(): void {
+        const project = this.getProjectService.execute();
+        const rootFolder = project.paths.rootFolder.toString();
+        const written = new LocalSecretsFile(rootFolder).writeMissing();
+        if (written.length > 0) {
+            const names = written.join(", ");
+            this.uiService.info(`Wrote random values for %s into .env.`, names);
+        }
     }
 
     /**
@@ -158,5 +181,5 @@ export class StandaloneWatch implements Watch.Interface {
 
 export const standaloneWatch = Watch.createDecorator({
     decorator: StandaloneWatch,
-    dependencies: [GetApp, GetProjectConfigService]
+    dependencies: [GetApp, GetProjectConfigService, GetProjectService, UiService]
 });
