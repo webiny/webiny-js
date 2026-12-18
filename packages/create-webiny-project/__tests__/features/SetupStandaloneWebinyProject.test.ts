@@ -79,6 +79,18 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
         expect(fs.existsSync(path.join(projectRoot, "Dockerfile"))).toBe(false);
     });
 
+    it("lists the SUPABASE_* variables in .env.example", async () => {
+        const setup = new SetupStandaloneWebinyProject();
+        const cliParams = createCliParams(projectRoot, { storageOps: "supabase" });
+        await setup.execute(cliParams);
+
+        const envExamplePath = path.join(projectRoot, ".env.example");
+        const envExample = fs.readFileSync(envExamplePath, "utf-8");
+        for (const [name] of SUPABASE_ENV_VARS) {
+            expect(envExample).toContain(`# ${name}=`);
+        }
+    });
+
     it("tells a standalone Supabase project to set up its database before it starts", () => {
         const steps = supabaseNextSteps("my-project", "standalone").join("\n");
 
