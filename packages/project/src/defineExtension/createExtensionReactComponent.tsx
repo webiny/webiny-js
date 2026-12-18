@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Property, useIdGenerator } from "@webiny/react-properties";
-import { type DefineExtensionParams } from "./types.js";
+import { type DefineExtensionParams, type ExtensionReactComponentProps } from "./types.js";
 import { type z } from "zod";
 import { assertHostingType } from "~/extensions/hosting/assertHostingType.js";
 import { getExtensionImplementation } from "~/extensions/hosting/getExtensionImplementation.js";
@@ -10,13 +10,6 @@ const KeyValues = (props: Record<string, any>) => {
     return Object.entries(props).map(([key, value]) => {
         return <Property key={key} name={key} id={getId(key)} value={value} />;
     });
-};
-
-type ExtensionReactComponentProps<TParamsSchema extends z.ZodTypeAny> = z.infer<TParamsSchema> & {
-    remove?: boolean;
-    before?: string;
-    after?: string;
-    name?: string;
 };
 
 export function createExtensionReactComponent<TParamsSchema extends z.ZodTypeAny>(

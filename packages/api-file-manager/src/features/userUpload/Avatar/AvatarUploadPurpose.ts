@@ -10,19 +10,14 @@ const MAX_FILE_SIZE = 2 * 1024 * 1024;
  */
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
-/**
- * A user's avatar, uploaded from their computer. It is permanent, so it is delivered by URL like
- * any other file, and it never shows in File Manager.
- *
- * Known gap: nothing deletes an avatar that was uploaded but never saved on a user. That happens
- * when the user leaves the form without saving, or uploads twice before saving (only the avatar
- * saved before is deleted, by `DeleteReplacedAvatarHandler`). Such files stay in storage. A fix is
- * to upload as temporary and make the file permanent on save, so `DeleteTemporaryUploadsTask`
- * deletes abandoned ones.
+/*
+ * Temporary until the user is saved, so an avatar nobody saves is deleted with the other temporary
+ * uploads. One gap stays: the file is kept before the user is stored, so a user write that fails
+ * after that leaves the kept file behind. Saving again reuses it.
  */
 class AvatarUploadPurposeImpl implements UserUploadPurpose.Interface {
     readonly name = UploadedAvatar.PURPOSE;
-    readonly temporary = false;
+    readonly temporary = true;
     readonly maxFileSize = MAX_FILE_SIZE;
 
     accepts(type: string): boolean {

@@ -8,19 +8,26 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { UserAfterUpdateEvent } from "@webiny/api-core/features/users/UpdateUser/index.js";
+import { UserBeforeUpdateEvent } from "@webiny/api-core/features/users/UpdateUser/index.js";
+import { UserBeforeUpdateEventHandler } from "@webiny/api-core/features/users/UpdateUser/index.js";
+import { UserBeforeCreateEvent } from "@webiny/api-core/features/users/CreateUser/index.js";
+import { UserBeforeCreateEventHandler } from "@webiny/api-core/features/users/CreateUser/index.js";
 import { UserAfterUpdateEventHandler } from "@webiny/api-core/features/users/UpdateUser/index.js";
 import { UserAfterDeleteEvent } from "@webiny/api-core/features/users/DeleteUser/index.js";
 import { UserAfterDeleteEventHandler } from "@webiny/api-core/features/users/DeleteUser/index.js";
 import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
 import { UserStorageError } from "@webiny/api-core/features/users/shared/errors.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
+import { FileAlreadyExistsError } from "~/domain/file/errors.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
 import type { FolderPrefix } from "~/domain/file/FolderPrefix.js";
 import { UserUploadOwner } from "~/domain/userUpload/UserUploadOwner.js";
 import { FileContentsStorage } from "~/features/file/FileContentsStorage/index.js";
+import { FileUrlPrefixProvider } from "~/features/file/FileUrlGenerator/abstractions.js";
 import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index.js";
 import { UserUploadDeliveryMetadataImplementation } from "~/features/userUpload/DeliveryMetadata/UserUploadDeliveryMetadata.js";
 import { DeletePermanentUserUploadUseCaseImplementation } from "~/features/userUpload/DeletePermanentUserUpload/DeletePermanentUserUploadUseCase.js";
+import { MakeUserUploadPermanentUseCaseImplementation } from "~/features/userUpload/MakeUserUploadPermanent/MakeUserUploadPermanentUseCase.js";
 import { AvatarUploadFeature } from "~/features/userUpload/Avatar/feature.js";
 
 const USER_ID = "user-1";
@@ -36,6 +43,9 @@ const USER = ownerOf(USER_ID);
 const UPLOADED = `uploads/${USER}/avatar/abc123/me.png`;
 const UPLOADED_AGAIN = `uploads/${USER}/avatar/def456/me-too.png`;
 const FILE_MANAGER_ID = "65a1b2c3d4e5f6a7b8c9d0e1";
+const TEMPORARY = `tmp/2026-12-17/${USER}/abc123/me.png`;
+const KEPT = `uploads/${USER}/avatar/abc123/me.png`;
+const URL_PREFIX = "https://api.example.test/files/";
 
 const userWith = (avatarId: string | null, tenant = "root"): AdminUser => {
     const avatar = avatarId
@@ -48,6 +58,8 @@ interface StoredMetadata {
     id: string;
     tenant: string;
     bucketKey: string;
+    contentType?: string;
+    userUpload?: true;
 }
 
 const metadataFor = (id: string, key: string, tenant = "root"): StoredMetadata => {
@@ -61,14 +73,33 @@ interface SetupParams {
     // Records from before the user-to-tenant index, found only by an exhaustive lookup.
     unindexedRecords?: AdminUser[];
     recordsLookupFails?: boolean;
+    // Runs inside every storage read, for what another request does at that moment.
+    duringRead?: () => void;
 }
 
 const createSetup = (params: SetupParams = {}) => {
     const deleted: string[] = [];
     const errors: unknown[] = [];
     const metadata = new Map<string, StoredMetadata>();
+    const files = new Map<string, Buffer>();
 
     const storage = {
+        async read(key: string) {
+            params.duringRead?.();
+            const contents = files.get(key) ?? null;
+            return Result.ok(contents);
+        },
+        async put(input: FileContentsStorage.PutInput) {
+            if (files.has(input.key)) {
+                return Result.fail(new FileAlreadyExistsError({ key: input.key }));
+            }
+            files.set(input.key, input.contents);
+            return Result.ok();
+        },
+        async delete(key: string) {
+            files.delete(key);
+            return Result.ok();
+        },
         async deletePrefix(prefix: FolderPrefix) {
             if (params.deleteFails) {
                 const cause = new Error("S3 is down");
@@ -99,7 +130,7 @@ const createSetup = (params: SetupParams = {}) => {
     };
     const identityContext = {
         getIdentity() {
-            return { id: params.actingAs ?? USER_ID };
+            return { id: params.actingAs ?? USER_ID, isAnonymous: () => false };
         }
     };
     const findUserRecords = {
@@ -139,8 +170,18 @@ const createSetup = (params: SetupParams = {}) => {
         findUserRecords as unknown as FindUserRecordsUseCase.Interface
     );
     container.registerInstance(Logger, logger as unknown as Logger.Interface);
+    const urlPrefix = {
+        async getPrefix() {
+            return URL_PREFIX;
+        }
+    };
+    container.registerInstance(
+        FileUrlPrefixProvider,
+        urlPrefix as unknown as FileUrlPrefixProvider.Interface
+    );
     container.register(UserUploadDeliveryMetadataImplementation);
     container.register(DeletePermanentUserUploadUseCaseImplementation);
+    container.register(MakeUserUploadPermanentUseCaseImplementation);
     AvatarUploadFeature.register(container);
 
     const store = (id: string, key: string, tenant?: string) => {
@@ -166,9 +207,29 @@ const createSetup = (params: SetupParams = {}) => {
         await deleteHandler.handle(event);
     };
 
+    const [beforeUpdateHandler] = container.resolveAll(UserBeforeUpdateEventHandler);
+    const saveAvatar = async (avatar: Record<string, any> | null) => {
+        const updateData: Partial<AdminUser> = { avatar };
+        const event = new UserBeforeUpdateEvent({ user: userWith(null), updateData, input: {} });
+        await beforeUpdateHandler.handle(event);
+        return updateData.avatar;
+    };
+
+    const [beforeCreateHandler] = container.resolveAll(UserBeforeCreateEventHandler);
+    const createWithAvatar = async (avatar: Record<string, any>) => {
+        const user = { ...userWith(null), avatar };
+        const event = new UserBeforeCreateEvent({ user, input: {} as never });
+        await beforeCreateHandler.handle(event);
+        return user.avatar;
+    };
+
     return {
         deleted,
         errors,
+        files,
+        metadata,
+        saveAvatar,
+        createWithAvatar,
         store,
         hasMetadata,
         update,
@@ -178,11 +239,12 @@ const createSetup = (params: SetupParams = {}) => {
 };
 
 describe("Avatar upload purpose", () => {
-    it("is permanent, so the avatar is delivered by URL", () => {
+    // An avatar that is never saved is deleted with the other temporary uploads.
+    it("is temporary until the user is saved", () => {
         const { purpose } = createSetup();
 
         expect(purpose.name).toBe("avatar");
-        expect(purpose.temporary).toBe(false);
+        expect(purpose.temporary).toBe(true);
     });
 
     it.each(["image/png", "image/jpeg", "image/gif", "image/webp"])("accepts %s", type => {
@@ -398,5 +460,113 @@ describe("Deleting a deleted user's avatar", () => {
         await deleteUser(FILE_MANAGER_ID);
 
         expect(deleted).toEqual([]);
+    });
+});
+
+describe("Keeping an uploaded avatar when the user is saved", () => {
+    const preview = { id: TEMPORARY, src: "blob:http://admin.example.test/preview" };
+
+    it("moves the temporary file to the avatar folder and saves its URL", async () => {
+        const { files, metadata, saveAvatar } = createSetup();
+        files.set(TEMPORARY, Buffer.from("image"));
+
+        const avatar = await saveAvatar(preview);
+
+        expect(avatar).toEqual({ id: KEPT, src: URL_PREFIX + KEPT });
+        expect([...files.keys()]).toEqual([KEPT]);
+        // Asset delivery finds the file by this record from now on.
+        expect(metadata.get("FileManager/File/abc123/Metadata")).toMatchObject({
+            tenant: "root",
+            bucketKey: `tenants/root/files/${KEPT}`,
+            contentType: "image/png",
+            userUpload: true
+        });
+    });
+
+    it("keeps an avatar uploaded for a new user", async () => {
+        const { files, createWithAvatar } = createSetup();
+        files.set(TEMPORARY, Buffer.from("image"));
+
+        const avatar = await createWithAvatar(preview);
+
+        expect(avatar).toEqual({ id: KEPT, src: URL_PREFIX + KEPT });
+    });
+
+    // The user form keeps the value it sent, so saving it again sends the temporary key again.
+    it("returns the same permanent file when the form is saved again", async () => {
+        const { files, saveAvatar } = createSetup();
+        files.set(TEMPORARY, Buffer.from("image"));
+
+        await saveAvatar(preview);
+        const again = await saveAvatar(preview);
+
+        expect(again).toEqual({ id: KEPT, src: URL_PREFIX + KEPT });
+    });
+
+    // A double click on Save: the other save moved the file between this one's two reads.
+    it("returns the permanent file when an overlapping save moved it first", async () => {
+        const record = {
+            id: "abc123",
+            tenant: "root",
+            bucketKey: `tenants/root/files/${KEPT}`
+        };
+        let metadata: Map<string, StoredMetadata> | undefined;
+        const setup = createSetup({
+            duringRead: () => {
+                metadata?.set("FileManager/File/abc123/Metadata", record);
+            }
+        });
+        metadata = setup.metadata;
+
+        const avatar = await setup.saveAvatar(preview);
+
+        expect(avatar).toEqual({ id: KEPT, src: URL_PREFIX + KEPT });
+    });
+
+    it("refuses a temporary upload of another user", async () => {
+        const key = `tmp/2026-12-17/${ownerOf(OTHER_ID)}/abc123/them.png`;
+        const { files, metadata, saveAvatar } = createSetup();
+        files.set(key, Buffer.from("image"));
+
+        await expect(saveAvatar({ id: key, src: "blob:x" })).rejects.toMatchObject({
+            code: "FileManager/UserUpload/NotFound"
+        });
+        expect([...files.keys()]).toEqual([key]);
+        expect(metadata.size).toBe(0);
+    });
+
+    // A temporary upload can come from another purpose, such as an AI chat attachment.
+    it("refuses a temporary upload the avatar purpose does not accept", async () => {
+        const key = `tmp/2026-12-17/${USER}/abc123/notes.pdf`;
+        const { files, saveAvatar } = createSetup();
+        files.set(key, Buffer.from("%PDF"));
+
+        await expect(saveAvatar({ id: key, src: "blob:x" })).rejects.toMatchObject({
+            code: "FileManager/UserUpload/ValidationError"
+        });
+        expect([...files.keys()]).toEqual([key]);
+    });
+
+    it("refuses a temporary upload that is gone", async () => {
+        const { saveAvatar } = createSetup();
+
+        await expect(saveAvatar(preview)).rejects.toMatchObject({
+            code: "FileManager/UserUpload/NotFound"
+        });
+    });
+
+    it("leaves a saved avatar and a File Manager file as they are", async () => {
+        const { files, saveAvatar } = createSetup();
+        const saved = { id: KEPT, src: URL_PREFIX + KEPT };
+        const picked = { id: FILE_MANAGER_ID, src: "https://example.test/files/a.png" };
+
+        const savedAfter = await saveAvatar(saved);
+        const pickedAfter = await saveAvatar(picked);
+        const noneAfter = await saveAvatar(null);
+
+        expect(savedAfter).toEqual(saved);
+        expect(pickedAfter).toEqual(picked);
+        expect(noneAfter).toBeNull();
+        expect(files.size).toBe(0);
     });
 });

@@ -55,7 +55,7 @@ export interface IPromptContextPresenter {
     attachFiles(files: PromptContextFile[]): void;
     /**
      * Upload files from the user's computer for the assistant to read. They are temporary: the API
-     * deletes them after a day, and they never show in File Manager.
+     * deletes them after 7 days (`TEMPORARY_UPLOAD_DAYS` in api-file-manager), and they never show in File Manager.
      */
     uploadFiles(files: File[]): Promise<void>;
     /** Removes an attached or uploaded file. An upload still running is stopped. */

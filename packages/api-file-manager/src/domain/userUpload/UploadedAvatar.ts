@@ -29,6 +29,15 @@ export class UploadedAvatar {
         return new UploadedAvatar(key);
     }
 
+    // The key of an avatar uploaded since the user was last saved: a temporary upload, not kept yet.
+    static pendingKey(avatar: AvatarValue | null | undefined): string | null {
+        const key = avatar?.id;
+        if (typeof key !== "string" || !UserUploadFolder.isTemporaryKey(key)) {
+            return null;
+        }
+        return key;
+    }
+
     /**
      * Whether one of these identities uploaded the file. The `avatar` field takes any value, so a
      * user can point it at someone else's key; only the uploader's own files may be deleted.
