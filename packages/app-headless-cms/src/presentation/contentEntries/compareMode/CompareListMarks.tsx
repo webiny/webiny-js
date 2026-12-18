@@ -41,8 +41,11 @@ export const CompareListItemMeta = ListItemMeta.createDecorator(Original => {
         const noun = inside.every(change => change.kind === "changed") ? "edit" : "change";
 
         let tags: React.ReactNode = null;
-        if (kind === "added" || kind === "removed" || (kind === "changed" && edits === 0)) {
+        if (kind === "added" || kind === "removed") {
             tags = <ChangeKindTag kind={kind} />;
+        } else if (kind === "changed" && edits === 0) {
+            // A list item changes as a whole only when a dynamic zone item gets another template.
+            tags = <ChangeKindTag kind={"changed"} text={"Template changed"} />;
         } else if (kind === "moved" || edits > 0) {
             tags = (
                 <>

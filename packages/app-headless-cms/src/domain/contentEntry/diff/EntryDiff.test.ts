@@ -574,3 +574,23 @@ describe("EntryDiff.allChangesInside", () => {
         expect(diff.allChangesInside("current", "faqs.0.items.0")).toEqual([]);
     });
 });
+
+describe("EntryDiff, a list item as a whole", () => {
+    it("is changed only when a dynamic zone item gets another template", () => {
+        const diff = EntryDiff.compare(
+            fields,
+            {
+                content: [{ _id: "a", _templateId: "text", body: "B" }],
+                variants: [{ _id: "v", sku: "1", stock: 1 }]
+            },
+            {
+                content: [{ _id: "a", _templateId: "quote", quote: "Q" }],
+                variants: [{ _id: "v", sku: "2", stock: 2 }]
+            }
+        );
+        expect(diff.current.get("content.0")).toBe("changed");
+        expect(diff.allChangesInside("current", "content.0")).toEqual([]);
+        expect(diff.current.get("variants.0")).toBeUndefined();
+        expect(diff.allChangesInside("current", "variants.0")).toHaveLength(2);
+    });
+});
