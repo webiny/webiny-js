@@ -34,7 +34,7 @@ export const resolveTenantStoragePglite = (params: TenantStoragePgliteParams): R
     };
 };
 
-/**
+/*
  * An extra storage for local work: a PGlite database (Postgres compiled to WebAssembly) that
  * `webiny watch` and `webiny-standalone serve` start next to the api, one per declaration, each with
  * its own port and data folder. With `<Infra.Sqlite>` as the default storage, it lets one machine

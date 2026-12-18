@@ -8,11 +8,11 @@ import { renderExtensions } from "@webiny/project/services/GetProjectConfigServi
 import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import type { ExtensionDto } from "@webiny/project/abstractions/models/index.js";
 import type { IProjectConfigDto } from "@webiny/project/abstractions/models/index.js";
-import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { Pglite } from "~/extensions/index.js";
+import { Postgres } from "~/extensions/index.js";
+import { Sqlite } from "~/extensions/index.js";
+import { TenantStoragePglite } from "~/extensions/index.js";
+import { TenantStoragePostgres } from "~/extensions/index.js";
 
 const sdkParams = { env: "dev" } as unknown as ProjectSdkParamsService.Params;
 

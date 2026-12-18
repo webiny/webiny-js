@@ -75,7 +75,7 @@ const REQUIRED_MODULES = [
     {
         name: "cms",
         message:
-            "The Postgres storage has no CMS storage. The Postgres database extensions render <HeadlessCmsPg /> (from @webiny/api-headless-cms-pg/project) themselves; without one of them, add it to webiny.config.tsx."
+            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with <Infra.Postgres /> or <Infra.Pglite />, which bring it."
     }
 ];
 

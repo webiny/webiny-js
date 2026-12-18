@@ -56,7 +56,7 @@ const settingsSchema = {
         .describe("true: all tenants share one table set. Default: false.")
 };
 
-/**
+/*
  * The Postgres CMS storage: entries in a jsonb table with a typed search table, kept in the same
  * transaction. Every Postgres database extension renders it itself: `<Infra.Postgres>`,
  * `<Infra.Pglite>`, `<Infra.AuroraPostgres />`, `<Infra.Supabase />` and the Postgres tenant

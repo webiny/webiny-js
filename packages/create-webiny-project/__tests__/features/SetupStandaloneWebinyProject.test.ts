@@ -95,11 +95,21 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
 describe("SetupStandaloneWebinyProject with Postgres", () => {
     let projectRoot: string;
 
-    const readConfig = () => fs.readFileSync(path.join(projectRoot, "webiny.config.tsx"), "utf-8");
+    const readConfig = () => {
+        const configPath = path.join(projectRoot, "webiny.config.tsx");
+        return fs.readFileSync(configPath, "utf-8");
+    };
+
+    const projectFileExists = (fileName: string) => {
+        const filePath = path.join(projectRoot, fileName);
+        return fs.existsSync(filePath);
+    };
 
     beforeEach(() => {
-        projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), "webiny-cwp-standalone-"));
-        fs.writeJsonSync(path.join(projectRoot, "package.json"), {
+        const tmpPrefix = path.join(os.tmpdir(), "webiny-cwp-standalone-");
+        projectRoot = fs.mkdtempSync(tmpPrefix);
+        const packageJsonPath = path.join(projectRoot, "package.json");
+        fs.writeJsonSync(packageJsonPath, {
             name: "my-project",
             dependencies: { webiny: "latest" }
         });
@@ -111,7 +121,8 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
 
     it("runs PGlite under webiny watch and a Postgres server everywhere else", async () => {
         const setup = new SetupStandaloneWebinyProject();
-        const args = await setup.execute(createCliParams(projectRoot, { storageOps: "postgres" }));
+        const cliParams = createCliParams(projectRoot, { storageOps: "postgres" });
+        const args = await setup.execute(cliParams);
 
         expect(args.storageOps).toBe("postgres");
 
@@ -122,7 +133,7 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
         expect(config).not.toContain("@webiny/api-aco-pg");
 
         // The deployed half is a Postgres server, so the project gets the Docker setup.
-        expect(fs.existsSync(path.join(projectRoot, "compose.yml"))).toBe(true);
-        expect(fs.existsSync(path.join(projectRoot, "Dockerfile"))).toBe(true);
+        expect(projectFileExists("compose.yml")).toBe(true);
+        expect(projectFileExists("Dockerfile")).toBe(true);
     });
 });

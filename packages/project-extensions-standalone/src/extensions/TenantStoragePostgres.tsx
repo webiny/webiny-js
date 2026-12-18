@@ -82,7 +82,7 @@ export const toTenantStoragePostgresConnectionEnv = (
     return env;
 };
 
-/**
+/*
  * An extra storage tenants can be placed on: a Postgres server the project runs, reached with the
  * same connection details as `<Infra.Postgres>`. Nothing is provisioned. Only tenants whose
  * `settings.storage` names its `id` run on it; root and every other tenant stay on the default
