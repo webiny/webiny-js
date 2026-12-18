@@ -21,7 +21,6 @@ class ArticleModelImpl implements ModelFactory.Interface {
                         .required("Title is a required field."),
                     description: fields.longText().renderer("textarea").label("Description"),
                     slug: fields.text().renderer("textInput").label("Slug").help("Page slug."),
-                    body: fields.richText().renderer("lexicalEditor").label("Body"),
                     content: fields
                         .dynamicZone()
                         .renderer("dynamicZone", {})
@@ -116,7 +115,7 @@ class ArticleModelImpl implements ModelFactory.Interface {
                             layout: [["content"]]
                         })
                 }))
-                .layout([["title"], ["description"], ["slug"], ["body"], ["content"]])
+                .layout([["title"], ["description"], ["slug"], ["content"]])
                 .titleFieldId("title")
                 .descriptionFieldId("description")
                 .singularApiName("Article")
