@@ -1,14 +1,9 @@
-import {
-    ListPagesUseCase as UseCaseAbstraction,
-    ListPagesRepository,
-    type IListPagesUseCaseParams,
-    type IListPagesUseCaseResult
-} from "./abstractions.js";
+import { ListPagesUseCase as UseCaseAbstraction, ListPagesRepository } from "./abstractions.js";
 
 class ListPagesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListPagesRepository.Interface) {}
 
-    async execute(params: IListPagesUseCaseParams): Promise<IListPagesUseCaseResult> {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

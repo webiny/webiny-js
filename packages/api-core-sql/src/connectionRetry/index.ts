@@ -4,4 +4,4 @@ export type {
     IPgConnectionRetryOptions,
     PgConnectionRetryEventType
 } from "./withPgConnectionRetry.js";
-export { isConnectionError } from "./isConnectionError.js";
+export { isConnectionError, isPoolerClientLimitError } from "./isConnectionError.js";

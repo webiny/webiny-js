@@ -9,6 +9,8 @@
  * Nothing here calls `exit`. The snippets are pasted into steps that go on to do other things.
  */
 
+import { WEBINY_BOT_TOKEN } from "../utils/index.js";
+
 export interface PrBodySection {
     name: string;
     start: string;
@@ -30,9 +32,18 @@ export const BETA_SECTION = section("beta-release");
 // Replaced on every `/alpha` run and dropped once "latest" is out. It has no placeholder.
 export const ALPHA_SECTION = section("alpha-release");
 
+/*
+ * The token release runs write the PR body and their status comment with, so both show up as
+ * webiny-bot. `/alpha` and `/beta` also post the status comment with it (`commentToken`), because
+ * a comment can only be edited by the account that posted it.
+ *
+ * It is a PAT, so the job's `permissions` block does not limit what it can do.
+ */
+export const RELEASE_STATUS_TOKEN = WEBINY_BOT_TOKEN;
+
 // Env a step needs to rewrite the PR body, on top of whatever variables its markdown uses.
 export const prBodyEnv = {
-    GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
+    GH_TOKEN: RELEASE_STATUS_TOKEN,
     REPO: "${{ github.repository }}",
     PR_NUMBER: "${{ github.event.issue.number }}"
 };

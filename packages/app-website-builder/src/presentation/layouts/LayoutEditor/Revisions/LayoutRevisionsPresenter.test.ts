@@ -3,7 +3,8 @@ import { Container } from "@webiny/di";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { WbPageStatus, type WbStatus } from "~/constants.js";
-import { type Layout, LayoutError, LayoutsGateway } from "~/features/layouts/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { type Layout, LayoutsGateway } from "~/features/layouts/index.js";
 import { LayoutsRepository } from "~/features/layouts/shared/LayoutsRepository.js";
 import { GetLayoutRevisionsFeature } from "~/features/layouts/getLayoutRevisions/feature.js";
 import { PublishLayoutFeature } from "~/features/layouts/publishLayout/feature.js";
@@ -90,7 +91,7 @@ describe("LayoutRevisionsPresenter", () => {
 
     it("explains why a layout in use can't be unpublished", async () => {
         gateway.unpublish.mockRejectedValue(
-            new LayoutError({
+            new GatewayError({
                 message: "Layout is in use.",
                 code: "WebsiteBuilder/Layout/InUse",
                 data: { id: "site", pages: 1, isDefault: false }
@@ -110,7 +111,7 @@ describe("LayoutRevisionsPresenter", () => {
 
     it("names the CMS model that uses a layout it can't unpublish", async () => {
         gateway.unpublish.mockRejectedValue(
-            new LayoutError({
+            new GatewayError({
                 message: "Layout is in use.",
                 code: "WebsiteBuilder/Layout/InUse",
                 data: {

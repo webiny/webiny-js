@@ -96,21 +96,21 @@ class LayoutAutoSavePresenterImpl implements PresenterAbstraction.Interface {
         const title = stored.properties.title;
         const titleChanged =
             typeof title === "string" && !!title.trim() && title !== this.savedTitle;
-        try {
-            await this.updateLayout.execute(document.id, {
-                // The editor adds its own properties (e.g., the preview path): only the layout's are saved.
-                ...(titleChanged ? { properties: { title } } : {}),
-                elements: stored.elements,
-                bindings: stored.bindings
-            });
-            if (titleChanged) {
-                this.savedTitle = title;
-            }
-        } catch (error) {
+        const result = await this.updateLayout.execute(document.id, {
+            // The editor adds its own properties (e.g., the preview path): only the layout's are saved.
+            ...(titleChanged ? { properties: { title } } : {}),
+            elements: stored.elements,
+            bindings: stored.bindings
+        });
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not save the layout",
-                description: error.message || "unknown error"
+                description: result.error.message || "unknown error"
             });
+            return;
+        }
+        if (titleChanged) {
+            this.savedTitle = title;
         }
     }
 }

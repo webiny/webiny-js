@@ -1,0 +1,61 @@
+import type { Container } from "@webiny/di";
+import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
+import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
+import { BackgroundTasksFeature } from "@webiny/background-tasks/api";
+import { TaskService } from "@webiny/background-tasks/api";
+import { createMockTaskService } from "@webiny/background-tasks/testing/index.js";
+import { WebsiteBuilderFeature } from "@webiny/api-website-builder";
+import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension.js";
+import { NoopFolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
+import { WorkflowsFeature } from "@webiny/workflows/api";
+import { FakeCmsWorkflowModelParser } from "./FakeCmsWorkflowModelParser.js";
+import { FakeCmsEntryTargetLoader } from "./FakeCmsEntryTargetLoader.js";
+import { WebsiteBuilderWorkflowsFeature } from "~/api/index.js";
+import { registerNoAcoFolders } from "./NoAcoFolders.js";
+import { createArticleModelPlugins } from "./cmsModel.js";
+import { MailerService } from "@webiny/api-mailer";
+import { SendMailFeature } from "@webiny/api-mailer/features/SendMail/feature.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { InertMailer } from "./InertMailer.js";
+import { InertWebsocketConnections } from "./InertWebsocketConnections.js";
+import { InertWebsocketsSend } from "./InertWebsocketsSend.js";
+
+export const createContextHandler = (params: CmsTestHandlerParams = {}) => {
+    const { getContext, invoke } = createCmsTestHandler({
+        ...params,
+        legacyPlugins: [
+            ...createArticleModelPlugins(),
+            (container: Container) => {
+                container.register(NoopFolderLevelPermissions);
+                registerNoAcoFolders(container);
+            },
+            ...[params.legacyPlugins].flat(Infinity as 1).filter(Boolean)
+        ],
+        setup: container => {
+            BackgroundTasksFeature.register(container);
+            WebsiteBuilderFeature.register(container);
+            WebsiteBuilderWorkflowsFeature.register(container);
+            LanguagesExtension.register(container);
+            container.registerInstance(TaskService, createMockTaskService());
+            WorkflowsFeature.register(container);
+            container.register(FakeCmsWorkflowModelParser);
+            container.register(FakeCmsEntryTargetLoader);
+            container.registerInstance(MailerService, new InertMailer());
+            SendMailFeature.register(container);
+            container.registerInstance(
+                WebsocketsListConnectionsUseCase,
+                new InertWebsocketConnections()
+            );
+            container.registerInstance(
+                WebsocketsSendToConnectionsUseCase,
+                new InertWebsocketsSend()
+            );
+        }
+    });
+
+    return {
+        context: () => getContext(),
+        invoke
+    };
+};

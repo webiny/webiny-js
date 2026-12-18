@@ -1,5 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
 import { StorageTransformRegistry } from "./StorageTransformRegistry.js";
+import { StorageCompression } from "./StorageCompression.js";
 import { DateStorageTransform } from "./fields/DateStorageTransform.js";
 import { DefaultStorageTransform } from "./fields/DefaultStorageTransform.js";
 import { JsonStorageTransform } from "./fields/JsonStorageTransform.js";
@@ -13,6 +14,8 @@ import { EncryptedTextStorageTransform } from "~/features/storage/fields/Encrypt
 export const StorageFeature = createFeature({
     name: "Cms/StorageFeature",
     register: container => {
+        container.register(StorageCompression).inSingletonScope();
+
         container.register(DateStorageTransform).inSingletonScope();
         container.register(DefaultStorageTransform).inSingletonScope();
         container.register(DynamicZoneStorageTransform).inSingletonScope();

@@ -55,7 +55,7 @@ export function useUserForm() {
         }
     }, [newUser]);
 
-    const showLoadError = (error: Error) => {
+    const showLoadError = (error: { message: string }) => {
         goToRoute(Routes.Users.List);
         toast.showWarningToast({
             title: "Error loading user profile",
@@ -74,21 +74,17 @@ export function useUserForm() {
             return;
         }
         setUserLoading(true);
-        getUser
-            .execute({ id })
-            .then(data => {
-                if (read !== lastRead.current) {
-                    return;
-                }
-                setUser(data);
-                setUserLoading(false);
-            })
-            .catch(error => {
-                if (read !== lastRead.current) {
-                    return;
-                }
-                showLoadError(error);
-            });
+        void getUser.execute({ id }).then(result => {
+            if (read !== lastRead.current) {
+                return;
+            }
+            if (result.isFail()) {
+                showLoadError(result.error);
+                return;
+            }
+            setUser(result.value);
+            setUserLoading(false);
+        });
     }, [id]);
 
     // The open user changed on the server, by the assistant or in another tab. Show what is stored
@@ -103,21 +99,19 @@ export function useUserForm() {
             () => revision.user(id),
             () => {
                 const read = ++lastRead.current;
-                getUser
-                    .execute({ id })
-                    .then(data => {
-                        if (read !== lastRead.current) {
-                            return;
+                void getUser.execute({ id }).then(result => {
+                    if (read !== lastRead.current) {
+                        return;
+                    }
+                    if (result.isFail()) {
+                        if (userLoading) {
+                            showLoadError(result.error);
                         }
-                        setUser(data);
-                        setUserLoading(false);
-                    })
-                    .catch(error => {
-                        if (read !== lastRead.current || !userLoading) {
-                            return;
-                        }
-                        showLoadError(error);
-                    });
+                        return;
+                    }
+                    setUser(result.value);
+                    setUserLoading(false);
+                });
             }
         );
     }, [id, revision, userLoading]);
@@ -149,26 +143,25 @@ export function useUserForm() {
 
             setMutationLoading(true);
 
-            try {
-                const { id: userId, ...rest } = data;
-                await updateUser.execute({
-                    id: userId as string,
-                    data: omit(rest, ["external"])
-                });
+            const { id: userId, ...rest } = data;
+            const result = await updateUser.execute({
+                id: userId as string,
+                data: omit(rest, ["external"])
+            });
+            setMutationLoading(false);
 
-                toast.showSuccessToast({
-                    title: "User saved successfully."
-                });
-            } catch (error) {
-                const message = error instanceof Error ? error.message : "Unknown error";
+            if (result.isFail()) {
                 toast.showWarningToast({
                     title: "Error updating user profile",
-                    description: message,
+                    description: result.error.message,
                     duration: Infinity
                 });
-            } finally {
-                setMutationLoading(false);
+                return;
             }
+
+            toast.showSuccessToast({
+                title: "User saved successfully."
+            });
         },
         [id, newUser]
     );

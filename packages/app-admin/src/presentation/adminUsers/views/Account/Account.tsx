@@ -17,6 +17,8 @@ import {
 import { useIdentity } from "~/presentation/security/hooks/useIdentity.js";
 import { CenteredView } from "~/base/ui/CenteredView.js";
 import { PasswordPolicyFeature } from "~/features/adminUsers/passwordPolicy/index.js";
+import { AvatarUploadFeature } from "~/presentation/adminUsers/avatarUpload/feature.js";
+import { createReactiveComponent } from "~/presentation/createReactiveComponent.js";
 import { Alert, Button, Grid, Input, OverlayLoader, useToast } from "@webiny/admin-ui";
 
 const t = i18n.ns("app-security-admin-users/account-form");
@@ -33,7 +35,7 @@ interface UserAccountFormData {
     };
 }
 
-export const UserAccountForm = () => {
+export const UserAccountForm = createReactiveComponent(() => {
     const [isSaving, setSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [user, setUser] = useState<Record<string, any>>({});
@@ -42,11 +44,14 @@ export const UserAccountForm = () => {
     const { passwordPolicy } = useFeature(PasswordPolicyFeature);
     const { useCase: getCurrentUser } = useFeature(GetCurrentUserFeature);
     const { useCase: updateCurrentUser } = useFeature(UpdateCurrentUserFeature);
+    const { presenter: avatarUpload } = useFeature(AvatarUploadFeature);
 
     useEffect(() => {
-        getCurrentUser.execute().then(data => {
-            setUser(data);
-            setIsLoading(false);
+        void getCurrentUser.execute().then(result => {
+            if (result.isOk()) {
+                setUser(result.value);
+                setIsLoading(false);
+            }
         });
     }, []);
 
@@ -58,30 +63,32 @@ export const UserAccountForm = () => {
     const onSubmit = async (formData: UserAccountFormData) => {
         setSaving(true);
 
-        try {
-            await updateCurrentUser.execute(omit(formData, ["id", "external"]));
+        const result = await updateCurrentUser.execute(omit(formData, ["id", "external"]));
+        setSaving(false);
 
-            identity.update({
-                displayName: `${formData.firstName} ${formData.lastName}`,
-                profile: {
-                    ...(identity.profile || {}),
-                    firstName: formData.firstName,
-                    lastName: formData.lastName,
-                    avatar: formData.avatar
-                }
-            });
-
-            toast.showSuccessToast({ title: "Account updated successfully!" });
-        } catch (error) {
-            const message = error instanceof Error ? error.message : "Unknown error";
+        if (result.isFail()) {
             toast.showWarningToast({
                 title: "Error updating user account",
-                description: message,
+                description: result.error.message,
                 duration: Infinity
             });
-        } finally {
-            setSaving(false);
+            return;
         }
+
+        // The API makes an uploaded avatar permanent on save, so the saved user has its real URL.
+        const savedUser = result.value;
+        setUser(savedUser);
+        identity.update({
+            displayName: `${savedUser.firstName} ${savedUser.lastName}`,
+            profile: {
+                ...(identity.profile || {}),
+                firstName: savedUser.firstName,
+                lastName: savedUser.lastName,
+                avatar: savedUser.avatar
+            }
+        });
+
+        toast.showSuccessToast({ title: "Account updated successfully!" });
     };
 
     return (
@@ -169,7 +176,7 @@ export const UserAccountForm = () => {
                         </SimpleFormContent>
                         <SimpleFormFooter data-testid={"form-footer"}>
                             <Button
-                                disabled={isExternal}
+                                disabled={isExternal || avatarUpload.vm.uploading}
                                 data-testid="account.updatebutton"
                                 onClick={form.submit}
                             >{t`Update account`}</Button>
@@ -179,4 +186,4 @@ export const UserAccountForm = () => {
             </Form>
         </CenteredView>
     );
-};
+});

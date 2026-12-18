@@ -6,7 +6,7 @@ import {
 class InstallTenantUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: InstallTenantRepository.Interface) {}
 
-    async execute(tenantId: string): Promise<void> {
+    async execute(tenantId: string): UseCaseAbstraction.Return {
         return this.repository.execute(tenantId);
     }
 }

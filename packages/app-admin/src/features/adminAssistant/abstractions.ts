@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { AiChatSaveFailure } from "~/features/aiChats/abstractions.js";
 import type { AiChatsRepository } from "~/features/aiChats/abstractions.js";
 import type { AssistantPageContext } from "~/features/assistantPageContext/abstractions.js";
@@ -87,12 +88,14 @@ export type AdminAssistantStreamEvent =
     | { type: "not-saved"; message: string; retryable: boolean }
     // Comes after `saved` or `not-saved`.
     | { type: "done"; steps: number }
-    | { type: "error"; message: string; code?: "AI_CAPABILITY_NOT_CONFIGURED" };
+    | { type: "error"; message: string; code?: "AiPowerUps/Capability/NotConfigured" };
 
 export interface IAdminAssistantGateway {
     /**
      * Run and yield progress as it arrives. Preferred in the UI: a multi-tool question takes tens of
      * seconds, and an approval request is worth showing the moment it appears.
+     *
+     * A failed request, or a stream that breaks off, throws a `GatewayError` while iterating.
      */
     stream(
         request: AdminAssistantRequest,
@@ -106,6 +109,8 @@ export const AdminAssistantGateway =
 
 export namespace AdminAssistantGateway {
     export type Interface = IAdminAssistantGateway;
+    // Thrown while iterating, never yielded.
+    export type Error = GatewayError;
     export type Message = AdminAssistantMessage;
     export type ToolCall = AdminAssistantToolCall;
     export type PendingApproval = AdminAssistantPendingApproval;
@@ -178,6 +183,13 @@ export interface IAdminAssistantViewModel {
      * succeeds, so the view can stop taking input.
      */
     setupRequired: boolean;
+    /**
+     * A control under the question box is not ready yet, such as a file still uploading. No
+     * question is taken until it is, so the question never goes without what the user attached.
+     */
+    controlsPending: boolean;
+    /** A control under the question box takes files dropped on it or pasted into it. */
+    acceptsFiles: boolean;
 }
 
 export interface IAdminAssistantPresenter {
@@ -195,6 +207,11 @@ export interface IAdminAssistantPresenter {
     open(chatId: string): Promise<void>;
     /** Ask the newest question again, when its run failed or was not saved. */
     retry(): void;
+    /**
+     * Hands files dropped on the question box, or pasted into it, to the control that takes them.
+     * Nothing happens when `vm.acceptsFiles` is false.
+     */
+    addFiles(files: File[]): void;
 }
 
 export const AdminAssistantPresenter =

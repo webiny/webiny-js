@@ -59,12 +59,20 @@ export class TaskExecutionsDataSource implements IDataSource<Task> {
             after: params.cursor,
             search: params.search
         });
+        if (result.isFail()) {
+            runInAction(() => {
+                this._loading = false;
+            });
+            // The list presenter shows a data source's rejection as the list's error.
+            throw result.error;
+        }
+        const { items, meta } = result.value;
         runInAction(() => {
-            this._rows = result.items;
+            this._rows = items;
             this._meta = {
-                cursor: result.meta.cursor,
-                hasMoreItems: result.meta.hasMoreItems,
-                totalCount: result.meta.totalCount
+                cursor: meta.cursor,
+                hasMoreItems: meta.hasMoreItems,
+                totalCount: meta.totalCount
             };
             this._loading = false;
         });
@@ -85,12 +93,20 @@ export class TaskExecutionsDataSource implements IDataSource<Task> {
             after: this._meta.cursor || undefined,
             search: params.search
         });
+        if (result.isFail()) {
+            runInAction(() => {
+                this._loading = false;
+            });
+            // The list presenter shows a data source's rejection as the list's error.
+            throw result.error;
+        }
+        const { items, meta } = result.value;
         runInAction(() => {
-            this._rows = [...this._rows, ...result.items];
+            this._rows = [...this._rows, ...items];
             this._meta = {
-                cursor: result.meta.cursor,
-                hasMoreItems: result.meta.hasMoreItems,
-                totalCount: result.meta.totalCount
+                cursor: meta.cursor,
+                hasMoreItems: meta.hasMoreItems,
+                totalCount: meta.totalCount
             };
             this._loading = false;
         });

@@ -70,7 +70,7 @@ describe("Get current user", function () {
         // Loading any user is not allowed...
         const getUserResult = await container.resolve(GetUserUseCase).execute({ id: user.id });
         expect(getUserResult.isFail()).toBe(true);
-        expect(getUserResult.error.code).toBe("AdminUser/NotAuthorized");
+        expect(getUserResult.error.code).toBe("Security/AdminUser/NotAuthorized");
 
         // ...but loading own user is.
         const result = await container.resolve(GetCurrentUserUseCase).execute();
@@ -85,7 +85,7 @@ describe("Get current user", function () {
 
         const result = await container.resolve(GetCurrentUserUseCase).execute();
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("AdminUser/NotAuthorized");
+        expect(result.error.code).toBe("Security/AdminUser/NotAuthorized");
     });
 
     it("should not return a user to an identity that is not an admin", async () => {
@@ -96,7 +96,7 @@ describe("Get current user", function () {
 
         const result = await container.resolve(GetCurrentUserUseCase).execute();
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("AdminUser/NotAuthorized");
+        expect(result.error.code).toBe("Security/AdminUser/NotAuthorized");
     });
 
     it("should fail when an admin identity has no user record", async () => {
@@ -104,6 +104,6 @@ describe("Get current user", function () {
 
         const result = await container.resolve(GetCurrentUserUseCase).execute();
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("AdminUser/NotFound");
+        expect(result.error.code).toBe("Security/AdminUser/NotFound");
     });
 });

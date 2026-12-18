@@ -1,13 +1,12 @@
 import {
     DeleteRedirectUseCase as UseCaseAbstraction,
-    DeleteRedirectRepository,
-    type DeleteRedirectParams
+    DeleteRedirectRepository
 } from "./abstractions.js";
 
 class DeleteRedirectUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteRedirectRepository.Interface) {}
 
-    async execute(params: DeleteRedirectParams): Promise<void> {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

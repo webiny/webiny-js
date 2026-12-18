@@ -1,5 +1,6 @@
 import { makeAutoObservable, runInAction, computed } from "mobx";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import {
     FileDetailsPresenter as Abstraction,
     type IFileDetailsPresenter,
@@ -25,7 +26,8 @@ class FileDetailsPresenterImpl implements IFileDetailsPresenter {
         private formModelFactory: FormModelFactory.Interface,
         private permissions: FileManagerPermissions.Interface,
         private settingsRepository: GetSettingsRepository.Interface,
-        private featureFlagsService: FeatureFlagsService.Interface
+        private featureFlagsService: FeatureFlagsService.Interface,
+        private notifications: Notifications.Interface
     ) {
         // Build an empty form initially.
         this.form = this.buildForm();
@@ -53,30 +55,33 @@ class FileDetailsPresenterImpl implements IFileDetailsPresenter {
 
         try {
             const result = await this.getFileUseCase.execute({ id });
+            if (result.isFail()) {
+                return;
+            }
+
+            const file = result.value;
             runInAction(() => {
-                if (result.success) {
-                    this.file = result.file;
-                    this.form = this.buildForm();
+                this.file = file;
+                this.form = this.buildForm();
 
-                    const formData: Record<string, unknown> = {
-                        name: result.file.name ?? "",
-                        description: result.file.description ?? "",
-                        tags: result.file.tags ?? []
-                    };
+                const formData: Record<string, unknown> = {
+                    name: file.name ?? "",
+                    description: file.description ?? "",
+                    tags: file.tags ?? []
+                };
 
+                if (this.canUsePrivateFiles()) {
+                    formData.accessControl = file.accessControl?.type ?? "public";
+                }
+
+                this.form.setData(formData);
+
+                if (!this.permissions.canEdit("file", file)) {
+                    this.form.field("name").setDisabled(true);
+                    this.form.field("description").setDisabled(true);
+                    this.form.field("tags").setDisabled(true);
                     if (this.canUsePrivateFiles()) {
-                        formData.accessControl = result.file.accessControl?.type ?? "public";
-                    }
-
-                    this.form.setData(formData);
-
-                    if (!this.permissions.canEdit("file", result.file)) {
-                        this.form.field("name").setDisabled(true);
-                        this.form.field("description").setDisabled(true);
-                        this.form.field("tags").setDisabled(true);
-                        if (this.canUsePrivateFiles()) {
-                            this.form.field("accessControl").setDisabled(true);
-                        }
+                        this.form.field("accessControl").setDisabled(true);
                     }
                 }
             });
@@ -120,10 +125,16 @@ class FileDetailsPresenterImpl implements IFileDetailsPresenter {
                 };
             }
 
-            await this.updateFileUseCase.execute({
+            const result = await this.updateFileUseCase.execute({
                 id: this.file.id,
                 data: updateData
             });
+
+            if (result.isFail()) {
+                this.notifications.error({ title: result.error.message });
+                return false;
+            }
+
             return true;
         } finally {
             runInAction(() => {
@@ -202,6 +213,7 @@ export const FileDetailsPresenter = Abstraction.createImplementation({
         FormModelFactory,
         FileManagerPermissions,
         GetSettingsRepository,
-        FeatureFlagsService
+        FeatureFlagsService,
+        Notifications
     ]
 });

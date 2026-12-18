@@ -1,3 +1,4 @@
+import React from "react";
 import { it, describe, expect, vi } from "vitest";
 import { SelectPresenter } from "./SelectPresenter.js";
 
@@ -167,5 +168,62 @@ describe("SelectPresenter", () => {
         presenter.resetValue();
         expect(onValueChange).toHaveBeenCalledWith("");
         expect(onValueReset).toHaveBeenCalled();
+    });
+
+    describe("option icons", () => {
+        const swatch = React.createElement("span", { "data-testid": "swatch" });
+        const nestedSwatch = React.createElement("span", { "data-testid": "nested" });
+
+        it("should expose the icon of the selected option", () => {
+            const presenter = new SelectPresenter();
+            presenter.init({
+                onValueChange,
+                value: "red",
+                options: [
+                    { value: "red", label: "Red", icon: swatch },
+                    { value: "blue", label: "Blue" }
+                ]
+            });
+            expect(presenter.vm.selectTrigger.selectedIcon).toBe(swatch);
+            expect(presenter.vm.selectOptions.options[0].icon).toBe(swatch);
+        });
+
+        it("should find the icon in nested options", () => {
+            const presenter = new SelectPresenter();
+            presenter.init({
+                onValueChange,
+                value: "green",
+                options: [
+                    {
+                        label: "Group",
+                        options: [{ value: "green", label: "Green", icon: nestedSwatch }]
+                    }
+                ]
+            });
+            expect(presenter.vm.selectTrigger.selectedIcon).toBe(nestedSwatch);
+        });
+
+        it("should return undefined when the selected option has no icon", () => {
+            const presenter = new SelectPresenter();
+            presenter.init({
+                onValueChange,
+                value: "blue",
+                options: [
+                    { value: "red", label: "Red", icon: swatch },
+                    { value: "blue", label: "Blue" }
+                ]
+            });
+            expect(presenter.vm.selectTrigger.selectedIcon).toBeUndefined();
+            expect(presenter.vm.selectOptions.options[1]).not.toHaveProperty("icon");
+        });
+
+        it("should return undefined when nothing is selected", () => {
+            const presenter = new SelectPresenter();
+            presenter.init({
+                onValueChange,
+                options: [{ value: "red", label: "Red", icon: swatch }]
+            });
+            expect(presenter.vm.selectTrigger.selectedIcon).toBeUndefined();
+        });
     });
 });

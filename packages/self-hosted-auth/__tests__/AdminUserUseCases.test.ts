@@ -114,7 +114,7 @@ describe("CreateAdminUserUseCase", () => {
 
         const result = await create.execute(newUser);
 
-        expect(result.isFail() && result.error.code).toBe("AdminUser/NotAuthorized");
+        expect(result.isFail() && result.error.code).toBe("Security/AdminUser/NotAuthorized");
         expect(users).toHaveLength(1);
         expect(credentials).toHaveLength(2);
     });
@@ -124,7 +124,7 @@ describe("CreateAdminUserUseCase", () => {
 
         const result = await create.execute({ ...newUser, password: "short" });
 
-        expect(result.isFail() && result.error.code).toBe("AdminUser/Validation");
+        expect(result.isFail() && result.error.code).toBe("Security/AdminUser/Validation");
         expect(users).toHaveLength(1);
     });
 
@@ -133,7 +133,7 @@ describe("CreateAdminUserUseCase", () => {
 
         const result = await create.execute({ ...newUser, email: elsewhereCredential.email });
 
-        expect(result.isFail() && result.error.code).toBe("ACCOUNT_EXISTS");
+        expect(result.isFail() && result.error.code).toBe("SelfHostedAuth/Account/AlreadyExists");
         expect(users).toHaveLength(1);
     });
 
@@ -142,7 +142,7 @@ describe("CreateAdminUserUseCase", () => {
 
         const result = await create.execute({ ...newUser, email: "Jane@Example.com" });
 
-        expect(result.isFail() && result.error.code).toBe("ACCOUNT_EXISTS");
+        expect(result.isFail() && result.error.code).toBe("SelfHostedAuth/Account/AlreadyExists");
         expect(users).toHaveLength(1);
     });
 
@@ -151,7 +151,9 @@ describe("CreateAdminUserUseCase", () => {
 
         const result = await create.execute(newUser);
 
-        expect(result.isFail() && result.error.code).toBe("CREDENTIALS_PERSISTENCE_ERROR");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/Credentials/PersistenceError"
+        );
         expect(users.map(row => row.id)).toEqual(["jane"]);
     });
 });
@@ -201,7 +203,7 @@ describe("UpdateAdminUserUseCase", () => {
             email: "jane.doe@example.com"
         });
 
-        expect(result.isFail() && result.error.code).toBe("AdminUser/Validation");
+        expect(result.isFail() && result.error.code).toBe("Security/AdminUser/Validation");
         expect(users.find(row => row.id === "jane")).toMatchObject({
             firstName: "Jane",
             email: jane.email
@@ -222,7 +224,7 @@ describe("UpdateAdminUserUseCase", () => {
 
         const result = await update.execute("jane", { password: "a-brand-new-password" });
 
-        expect(result.isFail() && result.error.code).toBe("AdminUser/NotAuthorized");
+        expect(result.isFail() && result.error.code).toBe("Security/AdminUser/NotAuthorized");
         expect(credentials.find(row => row.userId === "jane")).toEqual(janeCredential);
     });
 });
@@ -243,7 +245,9 @@ describe("DeleteAdminUserUseCase", () => {
 
         const result = await remove.execute("jane");
 
-        expect(result.isFail() && result.error.code).toBe("CANNOT_DELETE_OWN_ACCOUNT");
+        expect(result.isFail() && result.error.code).toBe(
+            "Security/AdminUser/CannotDeleteOwnAccount"
+        );
         expect(users).toHaveLength(1);
         expect(credentials.find(row => row.userId === "jane")).toEqual(janeCredential);
     });
@@ -253,7 +257,7 @@ describe("DeleteAdminUserUseCase", () => {
 
         const result = await remove.execute(elsewhereCredential.userId);
 
-        expect(result.isFail() && result.error.code).toBe("AdminUser/NotFound");
+        expect(result.isFail() && result.error.code).toBe("Security/AdminUser/NotFound");
         expect(credentials).toContainEqual(elsewhereCredential);
     });
 
@@ -262,7 +266,9 @@ describe("DeleteAdminUserUseCase", () => {
 
         const result = await remove.execute("jane");
 
-        expect(result.isFail() && result.error.code).toBe("CREDENTIALS_PERSISTENCE_ERROR");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/Credentials/PersistenceError"
+        );
         expect(users).toHaveLength(1);
     });
 
@@ -271,7 +277,7 @@ describe("DeleteAdminUserUseCase", () => {
 
         const result = await remove.execute("jane");
 
-        expect(result.isFail() && result.error.code).toBe("AdminUser/NotAuthorized");
+        expect(result.isFail() && result.error.code).toBe("Security/AdminUser/NotAuthorized");
         expect(credentials).toHaveLength(2);
     });
 });

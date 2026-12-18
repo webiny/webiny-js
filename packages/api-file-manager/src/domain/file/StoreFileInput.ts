@@ -1,4 +1,5 @@
 import { FileMimeType } from "./FileMimeType.js";
+import { FolderId } from "./FolderId.js";
 
 export interface StoreFileInputOptions {
     name: string;
@@ -13,8 +14,6 @@ export interface StoreFileInputOptions {
     metadata?: Record<string, any>;
 }
 
-const ROOT_FOLDER_ID = "root";
-
 /**
  * Input for `StoreFileUseCase`: a file's bytes and the attributes of its record.
  *
@@ -27,7 +26,7 @@ export class StoreFileInput {
     private name: string;
     private type: string | undefined = undefined;
     private id: string | undefined = undefined;
-    private folderId = ROOT_FOLDER_ID;
+    private folderId = FolderId.ROOT;
     private tags: string[] = [];
     private description = "";
     private metadata: Record<string, any> = {};
@@ -67,7 +66,7 @@ export class StoreFileInput {
     }
 
     setFolder(folderId: string | undefined): this {
-        this.folderId = folderId || ROOT_FOLDER_ID;
+        this.folderId = FolderId.from(folderId).toString();
         return this;
     }
 

@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { DeleteTaskGateway as GatewayAbstraction } from "./abstractions.js";
 
 const DELETE_TASK = /* GraphQL */ `
@@ -18,27 +20,22 @@ const DELETE_TASK = /* GraphQL */ `
 
 type DeleteTaskResponse = {
     backgroundTasks: {
-        deleteTask:
-            | { data: boolean; error: null }
-            | { data: null; error: { code: string; message: string; data: unknown } };
+        deleteTask: GraphQLResponseEnvelope<boolean>;
     };
 };
 
 class DeleteTaskGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(id: string): Promise<boolean> {
-        const response = await this.client.execute<DeleteTaskResponse>({
-            query: DELETE_TASK,
-            variables: { id }
+    async execute(id: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteTaskResponse>({
+                query: DELETE_TASK,
+                variables: { id }
+            });
+            return response.backgroundTasks.deleteTask;
         });
-
-        const envelope = response.backgroundTasks.deleteTask;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

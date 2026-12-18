@@ -24,11 +24,15 @@ export const CollapsibleSection = ({
     if (threads.length === 0) {
         return null;
     }
+    const ToggleIcon = open ? ExpandMoreIcon : ExpandLessIcon;
     return (
-        <div className="wby-collab-group">
-            <button className="wby-collab-section" onClick={() => setOpen(current => !current)}>
-                {open ? <ExpandMoreIcon /> : <ExpandLessIcon />}
-                <span className="wby-collab-section__label">
+        <div className="flex flex-col gap-sm-extra">
+            <button
+                className="flex cursor-pointer items-center gap-xs-plus border-0 bg-transparent p-0 text-neutral-strong select-none"
+                onClick={() => setOpen(current => !current)}
+            >
+                <ToggleIcon className="size-md-plus fill-current" />
+                <span className="text-sm font-semibold tracking-wide uppercase">
                     {label} · {threads.length}
                 </span>
             </button>

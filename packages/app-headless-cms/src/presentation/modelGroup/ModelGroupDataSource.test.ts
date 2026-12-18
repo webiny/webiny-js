@@ -1,7 +1,9 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import type { ModelGroupDto } from "~/features/modelGroup/listModelGroups/abstractions.js";
 import { ModelGroupDataSource } from "./ModelGroupDataSource.js";
@@ -20,7 +22,7 @@ describe("ModelGroupDataSource", () => {
         const cache = new ListCache<ModelGroupDto>();
         const execute = vi.fn(async () => {
             cache.setItems(GROUPS);
-            return GROUPS;
+            return Result.ok(GROUPS);
         });
         const dataSource = new ModelGroupDataSource({ execute }, cache);
 
@@ -35,5 +37,14 @@ describe("ModelGroupDataSource", () => {
         expect(dataSource.meta.totalCount).toBe(1);
 
         expect(execute).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects with the use case's error when the groups can't be loaded", async () => {
+        const cache = new ListCache<ModelGroupDto>();
+        const failure = new DomainError({ code: "Cms/ModelGroup/NotAuthorized", message: "No." });
+        const execute = vi.fn(async () => Result.fail(failure));
+        const dataSource = new ModelGroupDataSource({ execute }, cache);
+
+        await expect(dataSource.query({})).rejects.toBe(failure);
     });
 });

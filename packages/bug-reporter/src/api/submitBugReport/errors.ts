@@ -6,7 +6,7 @@ import { BaseError } from "@webiny/feature/api";
  * commits files under our PAT".
  */
 export class BugReportNotAuthorizedError extends BaseError {
-    readonly code = "BUG_REPORT_NOT_AUTHORIZED";
+    override readonly code = "BugReporter/BugReport/NotAuthorized" as const;
 
     constructor() {
         super({ message: "You have to be signed in to report a bug." });

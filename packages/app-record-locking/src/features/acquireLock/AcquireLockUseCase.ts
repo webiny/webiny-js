@@ -1,14 +1,17 @@
-import {
-    AcquireLockUseCase as UseCaseAbstraction,
-    AcquireLockGateway,
-    type IAcquireLockParams
-} from "./abstractions.js";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { AcquireLockUseCase as UseCaseAbstraction, AcquireLockGateway } from "./abstractions.js";
 
 class AcquireLockUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: AcquireLockGateway.Interface) {}
 
-    async execute(params: IAcquireLockParams) {
-        return this.gateway.execute(params);
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        try {
+            const lockRecord = await this.gateway.execute(params);
+            return Result.ok(lockRecord);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

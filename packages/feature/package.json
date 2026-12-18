@@ -31,7 +31,10 @@
         "namedExports": [
           "createFeature",
           "createAbstraction",
-          "BaseError"
+          "Result",
+          "ResultAsync",
+          "BaseError",
+          "DomainError"
         ]
       }
     },

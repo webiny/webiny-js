@@ -1,12 +1,17 @@
 import type { FormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsDynamicZoneTemplate, CmsModel, CmsModelField } from "~/types.js";
-import { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
+import type { EntryInvalidField } from "~/domain/contentEntry/errors.js";
+import type { CreateEntryUseCase } from "~/features/contentEntry/createEntry/abstractions.js";
+import type { UpdateEntryUseCase } from "~/features/contentEntry/updateEntry/abstractions.js";
+import type { CreateRevisionFromUseCase } from "~/features/contentEntry/createRevisionFrom/abstractions.js";
 
-interface ApiFieldError {
-    fieldId: string;
-    error: string;
-    parents?: (string | number)[];
-}
+type ApiFieldError = Pick<EntryInvalidField, "fieldId" | "error" | "parents">;
+
+/** What saving an entry can fail with: creating it, updating it, or creating a new revision. */
+export type SaveEntryError =
+    | CreateEntryUseCase.Error
+    | UpdateEntryUseCase.Error
+    | CreateRevisionFromUseCase.Error;
 
 const isApiFieldError = (value: unknown): value is ApiFieldError => {
     const item = value as ApiFieldError;
@@ -50,12 +55,12 @@ const toFieldPath = (model: CmsModel, error: ApiFieldError): string => {
 };
 
 /**
- * Converts a rejected save into form errors: per-field validation errors from the API are
- * placed on their fields, anything else is shown as a form-level error.
+ * Converts a failed save into form errors: per-field validation errors from the API are placed on
+ * their fields, anything else is shown as a form-level error.
  */
-export const toFormErrors = (error: unknown, model: CmsModel): FormModel.FormError[] => {
-    if (error instanceof CmsEntryError && Array.isArray(error.data)) {
-        const fieldErrors = error.data.filter(isApiFieldError);
+export const toFormErrors = (error: SaveEntryError, model: CmsModel): FormModel.FormError[] => {
+    if (error.is("Cms/Entry/ValidationError") && Array.isArray(error.data)) {
+        const fieldErrors = (error.data as unknown[]).filter(isApiFieldError);
         if (fieldErrors.length > 0) {
             return fieldErrors.map(item => ({
                 path: toFieldPath(model, item),
@@ -64,6 +69,5 @@ export const toFormErrors = (error: unknown, model: CmsModel): FormModel.FormErr
         }
     }
 
-    const message = error instanceof Error ? error.message : "Could not save the entry.";
-    return [{ path: "", message }];
+    return [{ path: "", message: error.message || "Could not save the entry." }];
 };

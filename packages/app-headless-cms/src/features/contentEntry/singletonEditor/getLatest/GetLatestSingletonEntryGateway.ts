@@ -1,7 +1,6 @@
-import { Result } from "@webiny/feature/api";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry, CmsErrorResponse, CmsModel } from "~/types.js";
-import { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
 import { EntryGraphQLFields } from "../../abstractions.js";
 import { GetLatestSingletonEntryGateway as GatewayAbstraction } from "./gatewayAbstractions.js";
 
@@ -32,18 +31,15 @@ class GetLatestSingletonEntryGatewayImpl implements GatewayAbstraction.Interface
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute(model: CmsModel) {
-        const response = await this.client.execute<GetLatestSingletonEntryResponse>({
-            query: createQuery(model, this.fields)
+    async execute(model: CmsModel): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetLatestSingletonEntryResponse>({
+                query: createQuery(model, this.fields)
+            });
+
+            return response.content;
         });
-
-        const { data, error } = response.content;
-
-        if (!data) {
-            return Result.fail(new CmsEntryError(error, "Could not fetch singleton entry"));
-        }
-
-        return Result.ok(data);
+        return data;
     }
 }
 

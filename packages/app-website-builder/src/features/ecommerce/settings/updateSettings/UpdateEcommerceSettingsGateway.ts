@@ -1,5 +1,6 @@
 import { UpdateEcommerceSettingsGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
 const UPDATE_INTEGRATIONS = /* GraphQL */ `
     mutation UpdateWebsiteBuilderSettings($settings: JSON!) {
@@ -18,25 +19,25 @@ const UPDATE_INTEGRATIONS = /* GraphQL */ `
 
 type UpdateIntegrationsResponse = {
     websiteBuilder: {
-        updateIntegrations:
-            | { data: boolean; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        updateIntegrations: {
+            data: boolean | null;
+            error: { code: string; message: string; data: any } | null;
+        };
     };
 };
 
 class UpdateEcommerceSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(settings: GatewayAbstraction.Params): Promise<void> {
-        const response = await this.client.execute<UpdateIntegrationsResponse>({
-            query: UPDATE_INTEGRATIONS,
-            variables: { settings }
-        });
+    async execute(settings: GatewayAbstraction.Params): GatewayAbstraction.Return {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateIntegrationsResponse>({
+                query: UPDATE_INTEGRATIONS,
+                variables: { settings }
+            });
 
-        const envelope = response.websiteBuilder.updateIntegrations;
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not update integrations settings.");
-        }
+            return response.websiteBuilder.updateIntegrations;
+        });
     }
 }
 

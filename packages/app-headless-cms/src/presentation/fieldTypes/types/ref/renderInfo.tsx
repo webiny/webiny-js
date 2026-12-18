@@ -24,7 +24,13 @@ const RenderInfo = observer(({ field }: RenderInfoParams) => {
     const [models, setModels] = React.useState<CmsModel[]>([]);
 
     React.useEffect(() => {
-        useCase.execute().then(setModels).catch(console.error);
+        useCase.execute().then(result => {
+            if (result.isFail()) {
+                console.error(result.error);
+                return;
+            }
+            setModels(result.value);
+        });
     }, []);
 
     const { items, badges } = useMemo(() => {

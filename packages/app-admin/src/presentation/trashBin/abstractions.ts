@@ -1,108 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type {
-    IListViewModel,
-    IListActions,
-    IDataSourceMeta
-} from "~/presentation/listPresenter/abstractions.js";
+import type { IListViewModel, IListActions } from "~/presentation/listPresenter/abstractions.js";
+import type { TrashBinItem } from "~/features/trashBin/abstractions.js";
 
-// ---------------------------------------------------------------------------
-// TrashBinItem — universal row type
-// ---------------------------------------------------------------------------
-
-export interface TrashBinIdentity {
-    id: string;
-    displayName: string;
-    type: string;
-}
-
-export interface TrashBinLocation {
-    folderId: string | undefined;
-}
-
-export interface TrashBinItem {
-    id: string;
-    title: string;
-    location: TrashBinLocation;
-    createdBy: TrashBinIdentity;
-    deletedBy: TrashBinIdentity;
-    deletedOn: string;
-    [key: string]: any;
-}
-
-// ---------------------------------------------------------------------------
-// Gateway abstractions
-// ---------------------------------------------------------------------------
-
-export interface ITrashBinListGatewayParams {
-    where?: Record<string, unknown>;
-    sort?: string[];
-    limit?: number;
-    after?: string;
-    search?: string;
-}
-
-export interface ITrashBinListGatewayResult {
-    data: TrashBinItem[];
-    meta: IDataSourceMeta;
-}
-
-export interface ITrashBinListGateway {
-    execute(params: ITrashBinListGatewayParams): Promise<ITrashBinListGatewayResult>;
-}
-
-export const TrashBinListGateway = createAbstraction<ITrashBinListGateway>("TrashBinListGateway");
-
-export namespace TrashBinListGateway {
-    export type Interface = ITrashBinListGateway;
-    export type Params = ITrashBinListGatewayParams;
-    export type Result = ITrashBinListGatewayResult;
-}
-
-export interface ITrashBinDeleteGateway {
-    execute(id: string): Promise<boolean>;
-}
-
-export const TrashBinDeleteGateway =
-    createAbstraction<ITrashBinDeleteGateway>("TrashBinDeleteGateway");
-
-export namespace TrashBinDeleteGateway {
-    export type Interface = ITrashBinDeleteGateway;
-}
-
-export interface ITrashBinRestoreGateway {
-    execute(id: string): Promise<TrashBinItem>;
-}
-
-export const TrashBinRestoreGateway =
-    createAbstraction<ITrashBinRestoreGateway>("TrashBinRestoreGateway");
-
-export namespace TrashBinRestoreGateway {
-    export type Interface = ITrashBinRestoreGateway;
-}
-
-export interface ITrashBinBulkActionParams {
-    action: string;
-    where?: Record<string, unknown>;
-    search?: string;
-}
-
-export interface ITrashBinBulkActionResult {
-    id: string;
-}
-
-export interface ITrashBinBulkActionGateway {
-    execute(params: ITrashBinBulkActionParams): Promise<ITrashBinBulkActionResult>;
-}
-
-export const TrashBinBulkActionGateway = createAbstraction<ITrashBinBulkActionGateway>(
-    "TrashBinBulkActionGateway"
-);
-
-export namespace TrashBinBulkActionGateway {
-    export type Interface = ITrashBinBulkActionGateway;
-    export type Params = ITrashBinBulkActionParams;
-    export type Result = ITrashBinBulkActionResult;
-}
+export type {
+    TrashBinItem,
+    TrashBinIdentity,
+    TrashBinLocation
+} from "~/features/trashBin/abstractions.js";
 
 // ---------------------------------------------------------------------------
 // Presenter abstraction
@@ -128,9 +32,11 @@ export interface ITrashBinViewModel {
 }
 
 export interface ITrashBinActions extends IListActions {
+    /** Rejects with the use case's error when the restore fails. */
     restoreItem(id: string): Promise<void>;
     /*
-     * Resolves false when the delete was not carried out (the item stays listed).
+     * Resolves false when the delete was not carried out (the item stays listed). Rejects with
+     * the use case's error when the delete fails.
      */
     deleteItem(id: string): Promise<boolean>;
     bulkRestore(params?: { where?: Record<string, unknown>; search?: string }): Promise<void>;

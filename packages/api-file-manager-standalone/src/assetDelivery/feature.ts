@@ -19,10 +19,12 @@ export const createLocalAssetDeliveryFeature = (params: AssetDeliveryParams = {}
             container.register(LocalAssetResolver);
             container.register(LocalOutputStrategy);
 
-            if (process.env.WEBINY_FUNCTION_TYPE === "asset-delivery") {
-                // Registered eagerly; `sharp` is still loaded lazily, inside the handler.
-                container.register(LazyLocalSharpTransformImpl).inSingletonScope();
-            }
+            /*
+             * Always registered: standalone serves files from the api process itself, so there is no
+             * separate asset-delivery function to gate this on. `sharp` is still loaded lazily, the
+             * first time an image is transformed.
+             */
+            container.register(LazyLocalSharpTransformImpl).inSingletonScope();
         }
     });
 };

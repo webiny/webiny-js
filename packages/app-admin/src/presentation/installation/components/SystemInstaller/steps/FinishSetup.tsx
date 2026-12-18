@@ -1,4 +1,6 @@
 import React, { useEffect } from "react";
+import { useFeature } from "@webiny/app";
+import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/feature.js";
 import { Button, Grid, Loader, Alert } from "@webiny/admin-ui";
 import { Center } from "./Center.js";
 import { Container } from "./Container.js";
@@ -24,6 +26,8 @@ export const FinishSetupStep = ({
     installSystem,
     finishInstallation
 }: StepProps) => {
+    const runtimeConfig = useFeature(RuntimeConfigFeature);
+
     useEffect(() => {
         installSystem();
     }, []);
@@ -76,7 +80,9 @@ export const FinishSetupStep = ({
                                     variant={"primary"}
                                     size={"lg"}
                                     text={"Start using Webiny"}
-                                    onClick={() => handleStartUsing(finishInstallation)}
+                                    onClick={() =>
+                                        handleStartUsing(finishInstallation, runtimeConfig)
+                                    }
                                 />
                             </Grid.Column>
                         ) : (

@@ -31,7 +31,7 @@ class AuthenticationErrorPublishingDecorator implements GraphQLClient.Interface 
     }
 
     private isAuthenticationError(error: BaseError): boolean {
-        return error.code?.startsWith("Authentication/") ?? false;
+        return error.code?.startsWith("Security/Authentication/") ?? false;
     }
 }
 

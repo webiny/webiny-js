@@ -4,7 +4,7 @@ import { CreateLayoutRevisionFromUseCase as UseCaseAbstraction } from "./abstrac
 class CreateLayoutRevisionFromUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: LayoutsRepository.Interface) {}
 
-    execute(id: string) {
+    execute(id: string): UseCaseAbstraction.Return {
         return this.repository.createRevisionFrom(id);
     }
 }

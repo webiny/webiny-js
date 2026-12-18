@@ -16,7 +16,10 @@ export class ModelGroupDataSource extends LocalDataSource<ModelGroupDto> {
     }
 
     protected async load(): Promise<void> {
-        await this.listModelGroupsUseCase.execute();
+        const result = await this.listModelGroupsUseCase.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
     protected searchIn(group: ModelGroupDto): Array<string | null | undefined> {

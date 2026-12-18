@@ -3,6 +3,7 @@ import { runInAction } from "mobx";
 import { computed } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { TestMailState } from "@webiny/app-mailer";
 import { GetSettingsUseCase } from "~/admin/features/getSettings/abstractions.js";
 import { SaveSettingsUseCase } from "~/admin/features/saveSettings/abstractions.js";
@@ -21,7 +22,8 @@ class SmtpSettingsPresenterImpl implements Abstraction.Interface {
         private getSettingsUseCase: GetSettingsUseCase.Interface,
         private saveSettingsUseCase: SaveSettingsUseCase.Interface,
         private testMailState: TestMailState.Interface,
-        private formModelFactory: FormModelFactory.Interface
+        private formModelFactory: FormModelFactory.Interface,
+        private notifications: Notifications.Interface
     ) {
         this.form = this.buildForm(null);
         makeAutoObservable(this, { vm: computed });
@@ -48,17 +50,25 @@ class SmtpSettingsPresenterImpl implements Abstraction.Interface {
             this.form = this.buildForm(this.source);
         });
 
-        try {
-            const settings = await this.getSettingsUseCase.execute();
+        const result = await this.getSettingsUseCase.execute();
 
-            runInAction(() => {
-                this.source = settings.source ?? null;
-                this.form = this.buildForm(this.source);
-                this.applySettings(settings);
-            });
-        } finally {
-            runInAction(() => {
-                this.loading = false;
+        runInAction(() => {
+            this.loading = false;
+
+            if (result.isFail()) {
+                return;
+            }
+
+            const settings = result.value;
+            this.source = settings.source ?? null;
+            this.form = this.buildForm(this.source);
+            this.applySettings(settings);
+        });
+
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not load the SMTP settings.",
+                description: result.error.message
             });
         }
     }
@@ -95,7 +105,14 @@ class SmtpSettingsPresenterImpl implements Abstraction.Interface {
                 payload.password = data.password as string;
             }
 
-            const saved = await this.saveSettingsUseCase.execute(payload);
+            const result = await this.saveSettingsUseCase.execute(payload);
+
+            // The view shows a failed save; `save()` rejects with the error, as it always has.
+            if (result.isFail()) {
+                throw result.error;
+            }
+
+            const saved = result.value;
 
             /*
              * What was just saved becomes the form's baseline, so the form is no longer dirty and
@@ -176,5 +193,11 @@ class SmtpSettingsPresenterImpl implements Abstraction.Interface {
 
 export const SmtpSettingsPresenter = Abstraction.createImplementation({
     implementation: SmtpSettingsPresenterImpl,
-    dependencies: [GetSettingsUseCase, SaveSettingsUseCase, TestMailState, FormModelFactory]
+    dependencies: [
+        GetSettingsUseCase,
+        SaveSettingsUseCase,
+        TestMailState,
+        FormModelFactory,
+        Notifications
+    ]
 });

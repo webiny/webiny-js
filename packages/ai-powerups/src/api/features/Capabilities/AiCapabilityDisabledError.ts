@@ -10,7 +10,7 @@
  * A caller a user triggered by hand can still show the message: it names the switch to flip.
  */
 export class AiCapabilityDisabledError extends Error {
-    readonly code = "AI_CAPABILITY_DISABLED" as const;
+    readonly code = "AiPowerUps/Capability/Disabled" as const;
 
     constructor(
         readonly capabilityId: string,

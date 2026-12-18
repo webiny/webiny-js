@@ -159,7 +159,7 @@ describe("API Keys", function () {
         const result = await getApiKeyBySlug.execute("non-existent-slug");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("ApiKey/NotFound");
+        expect(result.error?.code).toBe("Security/ApiKey/NotFound");
     });
 
     it("should return error when getting non-existent API key by token", async () => {
@@ -169,7 +169,7 @@ describe("API Keys", function () {
         const result = await getApiKeyByToken.execute("wat_non_existent_token");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("ApiKey/NotFound");
+        expect(result.error?.code).toBe("Security/ApiKey/NotFound");
     });
 
     it("should get factory API key by slug", async () => {
@@ -225,7 +225,7 @@ describe("API Keys", function () {
         });
 
         expect(createResult2.isFail()).toBe(true);
-        expect(createResult2.error?.code).toBe("ApiKey/Validation");
+        expect(createResult2.error?.code).toBe("Security/ApiKey/Validation");
     });
 
     it("should prevent creating API key with duplicate slug from factory", async () => {
@@ -241,7 +241,7 @@ describe("API Keys", function () {
         });
 
         expect(createResult.isFail()).toBe(true);
-        expect(createResult.error?.code).toBe("ApiKey/Validation");
+        expect(createResult.error?.code).toBe("Security/ApiKey/Validation");
     });
 
     it("should allow database API key to override factory key when DB key exists first", async () => {
@@ -291,6 +291,6 @@ describe("API Keys", function () {
         });
 
         expect(createResult.isFail()).toBe(true);
-        expect(createResult.error?.code).toBe("ApiKey/Validation");
+        expect(createResult.error?.code).toBe("Security/ApiKey/Validation");
     });
 });

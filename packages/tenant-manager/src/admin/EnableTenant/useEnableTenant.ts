@@ -1,20 +1,18 @@
 import { useState, useCallback } from "react";
 import { useFeature } from "@webiny/app-admin";
 import { EnableTenantFeature } from "./feature.js";
+import type { EnableTenantUseCase } from "./abstractions.js";
 
 export const useEnableTenant = () => {
     const { useCase } = useFeature(EnableTenantFeature);
     const [loading, setLoading] = useState(false);
 
     const enableTenant = useCallback(
-        async (tenantId: string) => {
+        async (tenantId: string): EnableTenantUseCase.Return => {
             setLoading(true);
-
-            try {
-                await useCase.execute(tenantId);
-            } finally {
-                setLoading(false);
-            }
+            const result = await useCase.execute(tenantId);
+            setLoading(false);
+            return result;
         },
         [useCase]
     );

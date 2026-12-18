@@ -148,7 +148,7 @@ describe("Who has access to a folder", () => {
             .resolve(ListFolderAccessUseCase)
             .execute(folder.id);
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Security/Identity/NotAuthorized");
     });
 });
 
@@ -303,7 +303,7 @@ describe("Which folders a user can access", () => {
             .resolve(ListUserFolderAccessUseCase)
             .execute({ userId: "someone-else", type });
         expect(result.isFail()).toBe(true);
-        expect((result.error as any).code).toBe("NOT_AUTHORIZED");
+        expect((result.error as any).code).toBe("Security/Identity/NotAuthorized");
     });
 });
 
@@ -503,6 +503,6 @@ describe("Can a user access an entry", () => {
             .resolve(GetUserFolderAccessUseCase)
             .execute({ userId: "someone-else", folderId: "any" });
         expect(result.isFail()).toBe(true);
-        expect((result.error as any).code).toBe("NOT_AUTHORIZED");
+        expect((result.error as any).code).toBe("Security/Identity/NotAuthorized");
     });
 });

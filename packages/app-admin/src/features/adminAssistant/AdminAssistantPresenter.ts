@@ -11,7 +11,6 @@ import { AssistantPageContext } from "~/features/assistantPageContext/abstractio
 import { AssistantClientTools } from "~/features/assistantClientTools/abstractions.js";
 import { AssistantComposerControls } from "~/features/assistantComposerControls/abstractions.js";
 import type { AiChatSaveFailure } from "~/features/aiChats/abstractions.js";
-import { messageOf } from "~/features/aiChats/messageOf.js";
 import { turnsFromMessages } from "./turnsFromMessages.js";
 
 /** A turn plus the state the view never sees. `needsSetup` is derived from `errorCode`. */
@@ -29,7 +28,7 @@ interface UnsavedAnswers {
 }
 
 /** The code a run fails with when the project's AI settings give the assistant no model. */
-const NOT_CONFIGURED = "AI_CAPABILITY_NOT_CONFIGURED";
+const NOT_CONFIGURED = "AiPowerUps/Capability/NotConfigured";
 
 const emptyTurn = (question: string): Turn => ({
     question,
@@ -128,6 +127,8 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
             storageError: this.storageError,
             saveFailure: this.saveFailure,
             setupRequired: this.setupRequired,
+            controlsPending: this.composerControls.pending(),
+            acceptsFiles: this.composerControls.acceptsFiles(),
             turns: this.turns.map(turn => {
                 const view: AiTurnViewModel = {
                     question: turn.question,
@@ -158,6 +159,10 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
         return vm;
     }
 
+    addFiles(files: File[]): void {
+        this.composerControls.addFiles(files);
+    }
+
     ask(question: string): void {
         const trimmed = question.trim();
 
@@ -165,7 +170,13 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
          * While a saved chat loads, a question would land in a conversation about to be replaced.
          * With no model set up it would fail the same way, so only "Try again" asks.
          */
-        if (!trimmed || this.busy || this.opening || this.setupRequired) {
+        if (
+            !trimmed ||
+            this.busy ||
+            this.opening ||
+            this.setupRequired ||
+            this.composerControls.pending()
+        ) {
             return;
         }
 
@@ -304,23 +315,20 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
         const generation = this.generation;
         this.setOpening(true);
 
-        try {
-            const chat = await this.chats.get(chatId);
-            if (generation !== this.generation) {
-                return;
-            }
+        const result = await this.chats.get(chatId);
+        // A newer `open` or `reset` replaced this one: it owns the screen now.
+        if (generation !== this.generation) {
+            return;
+        }
+
+        if (result.isFail()) {
+            this.setStorageError(result.error.message);
+        } else {
+            const chat = result.value;
             const turns = turnsFromMessages(chat.messages);
             this.setConversation(chat.id, turns);
-        } catch (error) {
-            if (generation === this.generation) {
-                const message = messageOf(error);
-                this.setStorageError(message);
-            }
-        } finally {
-            if (generation === this.generation) {
-                this.setOpening(false);
-            }
         }
+        this.setOpening(false);
     }
 
     /**

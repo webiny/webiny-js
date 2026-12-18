@@ -1,5 +1,6 @@
 import type { Knex } from "knex";
 import { WebinyError } from "@webiny/error";
+import { TableManager } from "@webiny/api-core-sql";
 import type {
     AcoFolderLevelPermissionsStorageOperations,
     FolderLevelPermission,
@@ -24,6 +25,17 @@ interface FlpRow {
 
 const BASE_TABLE_NAME = "webiny_aco_flp";
 
+const createColumns = (table: Knex.CreateTableBuilder): void => {
+    table.text("id").notNullable();
+    table.text("tenant").notNullable();
+    table.text("type").notNullable();
+    table.text("slug").notNullable();
+    table.text("path").notNullable();
+    table.text("parentId").notNullable();
+    table.text("permissions").notNullable();
+    table.primary(["tenant", "id"]);
+};
+
 export interface StorageOperationsConfig {
     knex: Knex;
     tableNamePrefix?: string;
@@ -39,16 +51,21 @@ export interface StorageOperationsConfig {
 export class FolderLevelPermissionsStorageOperations implements AcoFolderLevelPermissionsStorageOperations {
     private readonly knex: Knex;
     private readonly tableName: string;
-    private readonly schemaManaged: boolean;
     private readonly scopeTenant: ScopeTenant.Interface;
+    private readonly tables: TableManager;
+    /*
+     * Creates the table on first use. The storage is built for every request; `TableManager` keeps
+     * what it learned for the process, so this checks the table once per process and connection,
+     * and never when the schema is managed (`SqlSchemaConfig`).
+     */
+    private readonly ensureTable: () => Promise<void>;
 
     constructor({ knex, tableNamePrefix, schemaManaged, scopeTenant }: StorageOperationsConfig) {
         this.knex = knex;
         this.scopeTenant = scopeTenant;
-        this.schemaManaged = schemaManaged === true;
-        this.tableName = tableNamePrefix
-            ? `${tableNamePrefix}_${BASE_TABLE_NAME}`
-            : BASE_TABLE_NAME;
+        this.tables = new TableManager(knex, tableNamePrefix, { schemaManaged });
+        this.tableName = this.tables.resolve(BASE_TABLE_NAME);
+        this.ensureTable = this.tables.define(BASE_TABLE_NAME, createColumns);
     }
 
     public async list({
@@ -221,31 +238,9 @@ export class FolderLevelPermissionsStorageOperations implements AcoFolderLevelPe
         }
     }
 
-    private async ensureTable(): Promise<void> {
-        // Set up before the API took traffic, so don't check for it on every call.
-        if (this.schemaManaged) {
-            return;
-        }
-        await this.setupSchema();
-    }
-
     /* Creates the table if missing, whatever the mode (deploy-time schema setup). */
-    public async setupSchema(): Promise<void> {
-        const exists = await this.knex.schema.hasTable(this.tableName);
-        if (exists) {
-            return;
-        }
-
-        await this.knex.schema.createTable(this.tableName, table => {
-            table.text("id").notNullable();
-            table.text("tenant").notNullable();
-            table.text("type").notNullable();
-            table.text("slug").notNullable();
-            table.text("path").notNullable();
-            table.text("parentId").notNullable();
-            table.text("permissions").notNullable();
-            table.primary(["tenant", "id"]);
-        });
+    public setupSchema(): Promise<void> {
+        return this.tables.setup();
     }
 
     /** The permission with its scope's tenant, whatever tenant it carries. */

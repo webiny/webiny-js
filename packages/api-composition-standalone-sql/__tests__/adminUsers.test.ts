@@ -105,7 +105,9 @@ describe("api-composition-standalone-sql — admin users", () => {
             const editorToken = editorLogin.data.token;
 
             const duplicate = await server.graphql(CREATE_USER, { data: editor }, adminToken);
-            expect(duplicate.body.data.adminUsers.createUser.error.code).toBe("ACCOUNT_EXISTS");
+            expect(duplicate.body.data.adminUsers.createUser.error.code).toBe(
+                "SelfHostedAuth/Account/AlreadyExists"
+            );
 
             // The sign-in form lowercases what is typed, so an address created with capitals has to
             // sign in lowercased, and the same address in other capitals is the same account.
@@ -120,7 +122,9 @@ describe("api-composition-standalone-sql — admin users", () => {
                 { data: upperCase },
                 adminToken
             );
-            expect(duplicateCase.body.data.adminUsers.createUser.error.code).toBe("ACCOUNT_EXISTS");
+            expect(duplicateCase.body.data.adminUsers.createUser.error.code).toBe(
+                "SelfHostedAuth/Account/AlreadyExists"
+            );
 
             // Signed in as themselves, with no `adminUsers` permission of their own.
             const renamed = await server.graphql(
@@ -148,7 +152,9 @@ describe("api-composition-standalone-sql — admin users", () => {
                 adminToken
             );
             expect(moved.body.data.adminUsers.updateUser.data).toBeNull();
-            expect(moved.body.data.adminUsers.updateUser.error.code).toBe("AdminUser/Validation");
+            expect(moved.body.data.adminUsers.updateUser.error.code).toBe(
+                "Security/AdminUser/Validation"
+            );
             expect((await login(editor.email, editor.password)).error).toBeNull();
 
             // A new password on its own takes effect.
@@ -163,7 +169,7 @@ describe("api-composition-standalone-sql — admin users", () => {
             });
 
             expect((await login(editor.email, editor.password)).error.code).toBe(
-                "INVALID_CREDENTIALS"
+                "SelfHostedAuth/Credentials/Invalid"
             );
             expect((await login(editor.email, "another-password")).error).toBeNull();
 
@@ -171,7 +177,7 @@ describe("api-composition-standalone-sql — admin users", () => {
             expect(deleted.body.data.adminUsers.deleteUser).toEqual({ data: true, error: null });
 
             expect((await login(editor.email, "another-password")).error.code).toBe(
-                "INVALID_CREDENTIALS"
+                "SelfHostedAuth/Credentials/Invalid"
             );
         } finally {
             await server.close();

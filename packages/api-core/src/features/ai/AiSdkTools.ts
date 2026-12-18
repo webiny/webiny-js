@@ -4,6 +4,7 @@ import {
     AiSdkTools as AiSdkToolsAbstraction
 } from "./abstractions.js";
 import { isReadOnlyTool } from "./isReadOnlyTool.js";
+import { AiSdkToolAvailability } from "./AiSdkToolAvailability.js";
 import type { ToolSet } from "ai";
 
 class AiSdkToolsImpl implements AiSdkToolsAbstraction.Interface {
@@ -15,6 +16,10 @@ class AiSdkToolsImpl implements AiSdkToolsAbstraction.Interface {
     getToolSet(options: AiSdkToolsAbstraction.Options = {}): ToolSet {
         const map: ToolSet = {};
         for (const definition of this.definitions) {
+            // Every run that asks for a tool set is the assistant's side; MCP lists its own.
+            if (!AiSdkToolAvailability.of(definition).isAvailableIn("assistant")) {
+                continue;
+            }
             if (options.readOnly && !isReadOnlyTool(definition)) {
                 continue;
             }

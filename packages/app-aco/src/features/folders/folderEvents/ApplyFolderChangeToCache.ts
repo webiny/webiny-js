@@ -41,6 +41,10 @@ class ApplyFolderChangeToCacheImpl implements RecordChangedEventHandler.Interfac
         }
 
         const dto = await this.getFolder.execute(id);
+        if (!dto) {
+            return;
+        }
+
         const folder = Folder.create(dto);
         const cache = folderCacheFactory.getCache(folder.type);
 

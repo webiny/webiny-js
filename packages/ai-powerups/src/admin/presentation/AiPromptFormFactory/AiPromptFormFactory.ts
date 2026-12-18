@@ -142,7 +142,12 @@ class AiPromptFormFactoryImpl implements Abstraction.Interface {
     }
 
     private async loadSettings(): Promise<void> {
-        const settings = await this.getSettings.execute();
+        const result = await this.getSettings.execute();
+        if (result.isFail()) {
+            // No settings means no projects or personas to offer; those selects stay empty.
+            return;
+        }
+        const settings = result.value;
         runInAction(() => {
             this._settings = settings;
         });

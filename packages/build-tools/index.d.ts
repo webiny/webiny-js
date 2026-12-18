@@ -42,6 +42,11 @@ interface BuildFunctionConfig {
      * Also build `src/web.ts` into `build-web/index.mjs`, the entry of a Lambda web function.
      */
     web?: boolean;
+    /**
+     * Fail the build when the bundle is larger than `WEBINY_INFRA_API_MAX_BUNDLE_SIZE`.
+     * By default is set to `true`.
+     */
+    enforceMaxBundleSize?: boolean;
     overrides?: {
         entry?: string;
         output?: {

@@ -49,17 +49,18 @@ class TestMailPresenterImpl implements Abstraction.Interface {
         const to = this.recipient.trim();
         const run = this.state.start();
 
+        const sent = await this.sendTestMailUseCase.execute(to);
+
         let result: ITestMailResult;
-        try {
-            await this.sendTestMailUseCase.execute(to);
+        if (sent.isFail()) {
+            result = {
+                type: "danger",
+                message: `The test email was not sent. ${sent.error.message}`
+            };
+        } else {
             result = {
                 type: "success",
                 message: `The mail server accepted the message for ${to}. Check that inbox to confirm it arrived.`
-            };
-        } catch (e) {
-            result = {
-                type: "danger",
-                message: `The test email was not sent. ${e.message}`
             };
         }
 

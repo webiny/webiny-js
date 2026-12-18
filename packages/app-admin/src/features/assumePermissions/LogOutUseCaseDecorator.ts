@@ -11,9 +11,9 @@ class LogOutUseCaseDecoratorImpl implements LogOutUseCase.Interface {
         private decoratee: LogOutUseCase.Interface
     ) {}
 
-    async execute(): Promise<void> {
+    async execute(): LogOutUseCase.Return {
         this.assumePermissionsContext.set(null);
-        await this.decoratee.execute();
+        return this.decoratee.execute();
     }
 }
 

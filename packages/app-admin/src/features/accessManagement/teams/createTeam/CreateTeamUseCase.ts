@@ -1,4 +1,3 @@
-import type { Team } from "../../types.js";
 import {
     CreateTeamUseCase as UseCaseAbstraction,
     CreateTeamRepository,
@@ -8,7 +7,7 @@ import {
 class CreateTeamUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateTeamRepository.Interface) {}
 
-    async execute(data: ICreateTeamData): Promise<Team> {
+    async execute(data: ICreateTeamData): UseCaseAbstraction.Return {
         return this.repository.execute(data);
     }
 }

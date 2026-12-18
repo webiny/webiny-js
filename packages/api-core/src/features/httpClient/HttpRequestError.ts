@@ -7,7 +7,7 @@ export interface HttpRequestErrorData {
 
 /** The request didn't produce a usable response: it failed, timed out, or the body wasn't JSON. */
 export class HttpRequestError extends BaseError<HttpRequestErrorData> {
-    override readonly code = "HttpClient/Request" as const;
+    override readonly code = "Core/HttpClient/Request" as const;
 
     constructor(data: HttpRequestErrorData, cause: unknown) {
         super({

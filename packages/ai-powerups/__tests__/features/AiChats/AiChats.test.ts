@@ -165,11 +165,13 @@ describe("AI chats", () => {
 
         signInAs("user-2");
         expect((await list.execute({})).value.items).toEqual([]);
-        expect((await get.execute(mine.value.id)).error?.code).toBe("AiChat/NotFound");
-        expect((await remove.execute(mine.value.id)).error?.code).toBe("AiChat/NotFound");
+        expect((await get.execute(mine.value.id)).error?.code).toBe("AiPowerUps/AiChat/NotFound");
+        expect((await remove.execute(mine.value.id)).error?.code).toBe(
+            "AiPowerUps/AiChat/NotFound"
+        );
 
         const overwrite = await save.execute({ id: mine.value.id, messages: question("Theirs") });
-        expect(overwrite.error?.code).toBe("AiChat/NotFound");
+        expect(overwrite.error?.code).toBe("AiPowerUps/AiChat/NotFound");
 
         signInAs("user-1");
         expect((await get.execute(mine.value.id)).value.title).toBe("Mine");
@@ -181,8 +183,10 @@ describe("AI chats", () => {
 
         expect((await remove.execute(saved.value.id)).isOk()).toBe(true);
         expect((await list.execute({})).value.items).toEqual([]);
-        expect((await get.execute(saved.value.id)).error?.code).toBe("AiChat/NotFound");
-        expect((await remove.execute(saved.value.id)).error?.code).toBe("AiChat/NotFound");
+        expect((await get.execute(saved.value.id)).error?.code).toBe("AiPowerUps/AiChat/NotFound");
+        expect((await remove.execute(saved.value.id)).error?.code).toBe(
+            "AiPowerUps/AiChat/NotFound"
+        );
     });
 
     it("refuses to save over an id that does not exist", async () => {
@@ -192,34 +196,36 @@ describe("AI chats", () => {
             id: "000000000000000000000000",
             messages: question("x")
         });
-        expect(result.error?.code).toBe("AiChat/NotFound");
+        expect(result.error?.code).toBe("AiPowerUps/AiChat/NotFound");
     });
 
     it("refuses an id that could not have been saved", async () => {
         const { get } = setup();
 
-        expect((await get.execute("a:b")).error?.code).toBe("AiChat/NotFound");
+        expect((await get.execute("a:b")).error?.code).toBe("AiPowerUps/AiChat/NotFound");
     });
 
     it("refuses a chat with no messages", async () => {
         const { save } = setup();
 
         const result = await save.execute({ messages: [] });
-        expect(result.error?.code).toBe("AiChat/Validation");
+        expect(result.error?.code).toBe("AiPowerUps/AiChat/Validation");
     });
 
     it("refuses a limit outside 1 to 100", async () => {
         const { list } = setup();
 
-        expect((await list.execute({ limit: 0 })).error?.code).toBe("AiChat/Validation");
-        expect((await list.execute({ limit: 101 })).error?.code).toBe("AiChat/Validation");
+        expect((await list.execute({ limit: 0 })).error?.code).toBe("AiPowerUps/AiChat/Validation");
+        expect((await list.execute({ limit: 101 })).error?.code).toBe(
+            "AiPowerUps/AiChat/Validation"
+        );
     });
 
     it("refuses a cursor it did not return", async () => {
         const { list } = setup();
 
         const result = await list.execute({ after: "not-a-cursor" });
-        expect(result.error?.code).toBe("AiChat/Validation");
+        expect(result.error?.code).toBe("AiPowerUps/AiChat/Validation");
     });
 
     it("refuses a chat still too large once compressed", async () => {
@@ -228,16 +234,16 @@ describe("AI chats", () => {
         const noise = randomBytes(300_000).toString("base64");
 
         const result = await save.execute({ messages: question(noise) });
-        expect(result.error?.code).toBe("AiChat/TooLarge");
+        expect(result.error?.code).toBe("AiPowerUps/AiChat/TooLarge");
         expect((await list.execute({})).value.items).toEqual([]);
     });
 
     it("has no chats for an anonymous identity", async () => {
         const { list, save } = setup(null);
 
-        expect((await list.execute({})).error?.code).toBe("AiChat/NotAuthenticated");
+        expect((await list.execute({})).error?.code).toBe("Security/Identity/NotAuthenticated");
         expect((await save.execute({ messages: question("x") })).error?.code).toBe(
-            "AiChat/NotAuthenticated"
+            "Security/Identity/NotAuthenticated"
         );
     });
 });

@@ -14,7 +14,7 @@ const POSTGRES_MAX_READERS = 15;
 
 /*
  * Connections the API's web function keeps per execution environment. It matches the requests one
- * environment serves at once (`maxConcurrencyPerEnvironment` in `ApiGraphqlWeb.ts`), so no request
+ * environment serves at once (`WEB_FUNCTION_DEFAULT_CONCURRENCY` in `ApiGraphqlWeb.ts`), so no request
  * waits for a free connection; change both together. The plain Lambda functions serve one request
  * at a time and keep a pool of 1.
  */
@@ -112,7 +112,7 @@ export type AuroraPostgresClusterParams = z.infer<typeof auroraPostgresClusterPa
  * needs to run on it. Projects use `<Infra.AuroraPostgres />`, which renders this. Not in any
  * namespace; exported because `@webiny/project-aws` registers its implementation, which renders
  * the database setup, the deploy checks and the core Pulumi module, and reads its params
- * (`getPostgresConfigFromExtension`).
+ * (`PostgresDatabaseConfig.fromExtension`).
  */
 export const AuroraPostgresCluster = defineExtension({
     type: "Infra/AuroraPostgresCluster",

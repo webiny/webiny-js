@@ -461,7 +461,7 @@ describe("`filter` CRUD", () => {
         const notAuthorizedResponse = {
             data: null,
             error: {
-                code: "NOT_AUTHORIZED",
+                code: "Security/Identity/NotAuthorized",
                 message: "Not authorized!",
                 data: null
             }

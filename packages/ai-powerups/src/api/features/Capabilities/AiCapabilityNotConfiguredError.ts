@@ -8,5 +8,5 @@
  * only shows messages loses nothing.
  */
 export class AiCapabilityNotConfiguredError extends Error {
-    readonly code = "AI_CAPABILITY_NOT_CONFIGURED" as const;
+    readonly code = "AiPowerUps/Capability/NotConfigured" as const;
 }

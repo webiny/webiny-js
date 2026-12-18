@@ -60,17 +60,31 @@ class LivePreviewPresenterImpl implements ILivePreviewPresenter {
     }
 
     private async loadRef(ref: CmsReferenceValue): Promise<void> {
-        try {
-            const model = await this.getModelUseCase.execute({ modelId: ref.modelId });
-            const entry = await this.getEntryUseCase.execute({ model, id: ref.id });
-            runInAction(() => {
-                this.refValues = { ...this.refValues, [ref.id]: entry.values ?? {} };
-            });
-        } catch {
-            runInAction(() => {
-                this.refValues = { ...this.refValues, [ref.id]: null };
-            });
+        const modelResult = await this.getModelUseCase.execute({ modelId: ref.modelId });
+        if (modelResult.isFail()) {
+            this.markRefFailed(ref);
+            return;
         }
+
+        const result = await this.getEntryUseCase.execute({
+            model: modelResult.value,
+            id: ref.id
+        });
+        if (result.isFail()) {
+            this.markRefFailed(ref);
+            return;
+        }
+
+        const entry = result.value;
+        runInAction(() => {
+            this.refValues = { ...this.refValues, [ref.id]: entry.values ?? {} };
+        });
+    }
+
+    private markRefFailed(ref: CmsReferenceValue): void {
+        runInAction(() => {
+            this.refValues = { ...this.refValues, [ref.id]: null };
+        });
     }
 }
 

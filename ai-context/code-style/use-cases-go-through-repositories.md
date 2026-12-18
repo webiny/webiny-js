@@ -44,7 +44,9 @@ Prior art: `ApiKeysRepository` in `api-core`, and every repository under `api-we
 
 Absence is not automatically a failure. Return `Result.ok(null)` when "there is no such row" is an
 ordinary answer the caller has to branch on (a login that must not reveal whether an account
-exists), and fail with a `NotFound` error only when the caller genuinely cannot continue.
+exists), and fail with a `NotFound` error only when the caller genuinely cannot continue. This is
+API-side guidance: admin use cases and repositories never return `Result.ok(null)` for a missing
+record (see `admin-use-cases-return-result.md`).
 
 This is about use cases, not about the storage packages themselves: a `-sql` or `-ddb` package still
 implements `SomethingStorageOperations`, and the repository is the only thing that talks to it.

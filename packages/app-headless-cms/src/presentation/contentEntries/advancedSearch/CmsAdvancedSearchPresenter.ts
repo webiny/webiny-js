@@ -54,13 +54,12 @@ class CmsAdvancedSearchPresenterImpl implements Abstraction.Interface {
      */
     async loadAuthors(): Promise<void> {
         const modelId = this.contentEntries.vm.model.modelId;
-        let authors: EntryAuthor[];
-        try {
-            authors = await this.listReaders.execute(modelId);
-        } catch {
+        const result = await this.listReaders.execute(modelId);
+        if (result.isFail()) {
             return;
         }
 
+        const authors: EntryAuthor[] = result.value;
         runInAction(() => {
             this.authorsByModel.set(modelId, authors);
         });

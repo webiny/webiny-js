@@ -291,7 +291,9 @@ describe("AdminAssistantUseCase", () => {
 
         const events = await run(useCase);
 
-        expect(events).toEqual([{ type: "error", message, code: "AI_CAPABILITY_NOT_CONFIGURED" }]);
+        expect(events).toEqual([
+            { type: "error", message, code: "AiPowerUps/Capability/NotConfigured" }
+        ]);
     });
 
     it("leaves the code off any other error", async () => {
@@ -492,7 +494,8 @@ describe("AdminAssistantUseCase prompt context", () => {
                 projectId: "velo",
                 readerPersonaId: null,
                 writerPersonaId: "friendly",
-                additionalFileIds: ["schedule"]
+                additionalFileIds: ["schedule"],
+                uploadedFiles: []
             }
         ]);
         const system = requests[0].system as string;

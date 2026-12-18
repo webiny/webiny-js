@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { parse } from "graphql";
 import type { OperationDefinitionNode, FieldNode } from "graphql";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { DeletePageGateway as GatewayAbstraction } from "./abstractions.js";
 import { DeletePageGateway } from "./DeletePageGateway.js";
@@ -51,7 +51,7 @@ describe("DeletePageGateway", () => {
         expect(request.query).toMatch(/error\s*\{\s*code\s*data\s*message\s*\}/);
     });
 
-    it("throws a GraphQLOperationError carrying the code, data and message of the envelope error", async () => {
+    it("throws a GatewayError carrying the code, data and message of the envelope error", async () => {
         const { client, gateway } = setup();
         client.execute.mockResolvedValue({
             websiteBuilder: {
@@ -69,7 +69,7 @@ describe("DeletePageGateway", () => {
 
         const error = await gateway.execute("page-1#0001", false).catch(e => e);
 
-        expect(error).toBeInstanceOf(GraphQLOperationError);
+        expect(error).toBeInstanceOf(GatewayError);
         expect(error.message).toBe(
             "This content has a review in progress. Trashing it cancels the review."
         );
@@ -77,7 +77,7 @@ describe("DeletePageGateway", () => {
         expect(error.data).toEqual(blockedData);
     });
 
-    it("falls back to the existing message when the server sends none", async () => {
+    it("falls back to the default message when the server sends none", async () => {
         const { client, gateway } = setup();
         client.execute.mockResolvedValue({
             websiteBuilder: {
@@ -87,18 +87,19 @@ describe("DeletePageGateway", () => {
 
         const error = await gateway.execute("page-1#0001", false).catch(e => e);
 
-        expect(error).toBeInstanceOf(GraphQLOperationError);
-        expect(error.message).toBe("Could not delete page.");
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.message).toBe("The operation failed.");
         expect(error.code).toBe("Some/Code");
     });
 
-    it("lets a transport failure pass through unchanged", async () => {
+    it("turns a client failure into a GatewayError with the original message", async () => {
         const { client, gateway } = setup();
         client.execute.mockRejectedValue(new Error("Network down"));
 
         const error = await gateway.execute("page-1#0001", false).catch(e => e);
 
-        expect(error).not.toBeInstanceOf(GraphQLOperationError);
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.message).toBe("Network down");
     });
 

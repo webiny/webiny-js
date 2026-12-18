@@ -19,10 +19,14 @@ export function useMoveRedirectToFolder(redirect: Pick<RedirectDto, "id" | "titl
             acceptLabel: "Move redirect",
             focusedFolderId: redirect.location.folderId,
             async onAccept({ folder }) {
-                await moveRedirectUseCase.execute({
+                const result = await moveRedirectUseCase.execute({
                     id: redirect.id,
                     folderId: folder.id
                 });
+                if (result.isFail()) {
+                    // The move dialog's `onAccept` rejects on failure, as before.
+                    throw result.error;
+                }
                 showSnackbar(
                     `Redirect "${redirect.title}" was successfully moved to folder "${folder.label}"!`
                 );

@@ -22,7 +22,7 @@ class CmsEndpointAccessDecoratorImpl implements TestHttpInputHandler.Interface {
                     data: null,
                     error: {
                         message: `Not allowed to access "${type}" endpoint.`,
-                        code: "NOT_AUTHORIZED",
+                        code: "Security/Identity/NotAuthorized",
                         data: null,
                         stack: null
                     }

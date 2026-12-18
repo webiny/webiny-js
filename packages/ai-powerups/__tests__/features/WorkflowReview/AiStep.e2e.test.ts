@@ -8,30 +8,30 @@ import {
     IdentityContext
 } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { Actor, ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { WorkflowValues } from "@webiny/api-workflows/domain/workflow/types.js";
-import { Review } from "@webiny/api-workflows/domain/review/Review.js";
-import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
-import { ReviewSaver } from "@webiny/api-workflows/features/review/ReviewSaver/abstractions.js";
-import { RequestReviewUseCase } from "@webiny/api-workflows/features/review/RequestReview/index.js";
-import { CancelReviewUseCase } from "@webiny/api-workflows/features/review/CancelReview/index.js";
-import { RestartReviewStepUseCase } from "@webiny/api-workflows/features/review/RestartReviewStep/index.js";
-import { StoreWorkflowUseCase } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
-import { WorkflowStepRunTaskHandler } from "@webiny/api-workflows/features/stepRun/WorkflowStepRunTask/index.js";
-import { StepRunner } from "@webiny/api-workflows/features/stepRun/StepRunner/index.js";
-import { STEP_RUN_STALE_CHECK_INTERVAL_MS } from "@webiny/api-workflows/features/stepRun/constants.js";
-import type { StepRunTaskInput } from "@webiny/api-workflows/features/stepRun/types.js";
-import { StepType } from "@webiny/api-workflows/features/stepTypes/StepType/index.js";
-import { ListWorkflowStepTypesUseCase } from "@webiny/api-workflows/features/config/ListWorkflowStepTypes/index.js";
-import { WorkflowBypassService } from "@webiny/api-workflows/features/bypass/WorkflowBypassService/index.js";
+import type { Actor, ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
+import { Review } from "@webiny/workflows/api/domain/review/Review.js";
+import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
+import { ReviewSaver } from "@webiny/workflows/api/features/review/ReviewSaver/abstractions.js";
+import { RequestReviewUseCase } from "@webiny/workflows/api/features/review/RequestReview/index.js";
+import { CancelReviewUseCase } from "@webiny/workflows/api/features/review/CancelReview/index.js";
+import { RestartReviewStepUseCase } from "@webiny/workflows/api/features/review/RestartReviewStep/index.js";
+import { StoreWorkflowUseCase } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
+import { WorkflowStepRunTaskHandler } from "@webiny/workflows/api/features/stepRun/WorkflowStepRunTask/index.js";
+import { StepRunner } from "@webiny/workflows/api/features/stepRun/StepRunner/index.js";
+import { STEP_RUN_STALE_CHECK_INTERVAL_MS } from "@webiny/workflows/api/features/stepRun/constants.js";
+import type { StepRunTaskInput } from "@webiny/workflows/api/features/stepRun/types.js";
+import { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/index.js";
+import { ListWorkflowStepTypesUseCase } from "@webiny/workflows/api/features/config/ListWorkflowStepTypes/index.js";
+import { WorkflowBypassService } from "@webiny/workflows/api/features/bypass/WorkflowBypassService/index.js";
 import {
     AI_STEP_CONTENT_TOO_LARGE_MESSAGE,
     AI_STEP_MAX_INPUT_CHARACTERS,
     AI_TOOL_STEP_NOT_RUNNING_MESSAGE,
     READ_TARGET_TOOL_NAME,
     UPDATE_TARGET_FIELDS_TOOL_NAME
-} from "@webiny/api-workflows/features/aiTools/constants.js";
-import type { ReviewTargetContent } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
+} from "@webiny/workflows/api/features/aiTools/constants.js";
+import type { ReviewTargetContent } from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { WORKFLOWS_REVIEW_CAPABILITY_ID } from "~/api/features/WorkflowReview/constants.js";
 import { AI_MODEL, AI_STEP_ID } from "~tests/__helpers/aiStepFixtures.js";

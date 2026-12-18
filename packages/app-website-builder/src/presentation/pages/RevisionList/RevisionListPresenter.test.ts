@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { WbPageStatus, type WbStatus } from "~/constants.js";
 import { PageRevision, pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
 import { GetPageRevisionsUseCase } from "~/features/pages/getPageRevisions/abstractions.js";
@@ -31,7 +32,7 @@ describe("RevisionListPresenter", () => {
     const revisionsCache = pageRevisionsCacheFactory.getCache();
 
     const getPageRevisions = {
-        execute: vi.fn().mockResolvedValue([])
+        execute: vi.fn().mockResolvedValue(Result.ok([]))
     };
 
     const loadingRepository = {

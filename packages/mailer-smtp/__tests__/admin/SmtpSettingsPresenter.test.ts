@@ -6,6 +6,8 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { TestMailGuard } from "@webiny/app-mailer";
 import { TestMailRuns } from "@webiny/app-mailer/presentation/testMail/abstractions.js";
@@ -23,21 +25,34 @@ const settings = { host: "smtp.webiny.com", user: "user", from: "a@webiny.com" }
  * A class rather than a plain object: MobX copies a plain object it is given, and the test changes
  * `isDirty` on the instance the presenter holds.
  */
+class FakeNotifications implements Notifications.Interface {
+    notify = vi.fn();
+    success = vi.fn();
+    warning = vi.fn();
+    error = vi.fn();
+    getNotifications = vi.fn(() => []);
+    remove = vi.fn();
+}
+
 class FakeForm {
     vm = { isDirty: false };
     setData = vi.fn();
     submit = vi.fn(async () => settings);
 }
 
-const setup = () => {
+const setup = (
+    getSettings: () => GetSettingsUseCase.Return = async () => Result.ok(settings),
+    saveSettings: () => SaveSettingsUseCase.Return = async () =>
+        Result.ok({ ...settings, source: "storage" as const })
+) => {
     const form = new FakeForm();
-    const save = vi.fn(async () => ({ ...settings, source: "storage" as const }));
+    const save = vi.fn(saveSettings);
+    const notifications = new FakeNotifications();
 
     const container = new Container();
-    container.registerInstance(GetSettingsUseCase, {
-        execute: async () => settings
-    } as unknown as GetSettingsUseCase.Interface);
+    container.registerInstance(GetSettingsUseCase, { execute: getSettings });
     container.registerInstance(SaveSettingsUseCase, { execute: save });
+    container.registerInstance(Notifications, notifications);
     container.registerInstance(FormModelFactory, {
         create: () => form
     } as unknown as FormModelFactory.Interface);
@@ -52,7 +67,8 @@ const setup = () => {
         guard: container.resolve(TestMailGuard),
         testMail: container.resolve(TestMailRuns),
         form,
-        save
+        save,
+        notifications
     };
 };
 
@@ -97,9 +113,11 @@ describe("SmtpSettingsPresenter", () => {
 
         const container = new Container();
         container.registerInstance(GetSettingsUseCase, {
-            execute: () => new Promise(resolve => (resolveSettings = resolve))
-        } as unknown as GetSettingsUseCase.Interface);
+            execute: () =>
+                new Promise(resolve => (resolveSettings = value => resolve(Result.ok(value))))
+        });
         container.registerInstance(SaveSettingsUseCase, { execute: vi.fn() });
+        container.registerInstance(Notifications, new FakeNotifications());
         container.registerInstance(FormModelFactory, {
             create: () => {
                 const form = new FakeForm();
@@ -125,5 +143,38 @@ describe("SmtpSettingsPresenter", () => {
 
         resolveSettings(settings);
         await secondVisit;
+    });
+
+    it("shows an error notification when the settings fail to load", async () => {
+        const { presenter, notifications } = setup(async () =>
+            Result.fail(
+                new DomainError({
+                    code: "Mailer/Settings/NotAuthorized",
+                    message: "Not allowed to read the mailer settings."
+                })
+            )
+        );
+
+        await presenter.load();
+
+        expect(presenter.vm.loading).toBe(false);
+        expect(notifications.error).toHaveBeenCalledWith({
+            title: "Could not load the SMTP settings.",
+            description: "Not allowed to read the mailer settings."
+        });
+    });
+
+    it("rejects with the API's error when the save is refused, and stops saving", async () => {
+        const refused = new DomainError({
+            code: "Mailer/Settings/LockedByCode",
+            message: "Mailer settings are managed by code and cannot be saved via the API."
+        });
+        const { presenter, form } = setup(undefined, async () => Result.fail(refused));
+        await presenter.load();
+        form.setData.mockClear();
+
+        await expect(presenter.save()).rejects.toBe(refused);
+        expect(presenter.vm.saving).toBe(false);
+        expect(form.setData).not.toHaveBeenCalled();
     });
 });

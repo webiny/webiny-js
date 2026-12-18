@@ -1,7 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { makeDecoratable } from "@webiny/react-composition";
 import type { IFieldVM, IObjectFieldVM, FieldRendererSettings } from "./abstractions.js";
+import { afterScrollSettles } from "./afterScrollSettles.js";
+import { flashFocusTarget } from "./flashFocusTarget.js";
 
 /**
  * Decoratable wrapper rendered around every leaf field's content. Features can decorate it to
@@ -27,64 +31,44 @@ type FieldRendererFn<TName extends string> = (props: {
     field: RendererField<TName>;
 }) => React.ReactNode;
 
-// How long the field stays visually highlighted after focus lands, so the user's eye is drawn
-// to where "jump to field" (a comment locator, a form error) scrolled to.
+// How long the field stays marked after focus lands, so the user's eye is drawn to where
+// "jump to field" (the layout panel, a comment locator, a form error) scrolled to.
 const FOCUS_HIGHLIGHT_MS = 1800;
-
-// A 6px tint around the field, then a 2px ring outside it.
-const FOCUS_HIGHLIGHT_SHADOW = "0 0 0 6px var(--color-primary-100), 0 0 0 8px var(--color-primary)";
 
 const ScrollOnFocus = observer(
     ({ field, children }: { field: IFieldVM; children: React.ReactNode }) => {
         const ref = useRef<HTMLDivElement>(null);
-        const [highlighted, setHighlighted] = useState(false);
-        const highlightTimer = useRef<number | null>(null);
+        // Cancels the pending scroll or the running highlight. Kept in a ref (not tied to the
+        // effect cleanup) so clearing the focus request below, which re-runs this effect,
+        // doesn't cut the highlight short.
+        const cancelHighlight = useRef<(() => void) | null>(null);
 
         useEffect(() => {
             if (field.focusRequested && ref.current) {
-                setTimeout(() => {
-                    ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                cancelHighlight.current?.();
+                const timer = window.setTimeout(() => {
+                    if (!ref.current) {
+                        return;
+                    }
+                    const el = ref.current;
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    // Marked once the scroll stops, so the user sees the cue appear rather than
+                    // finding it half faded at the end of the scroll.
+                    cancelHighlight.current = afterScrollSettles(el, () => {
+                        cancelHighlight.current = flashFocusTarget(el, FOCUS_HIGHLIGHT_MS);
+                    });
                 }, 150);
-                // Flash a highlight ring so it's obvious where focus landed. The timer is kept in a
-                // ref (not tied to the effect cleanup) so clearing the focus request below — which
-                // re-runs this effect — doesn't cut the highlight short.
-                setHighlighted(true);
-                if (highlightTimer.current) {
-                    window.clearTimeout(highlightTimer.current);
-                }
-                highlightTimer.current = window.setTimeout(
-                    () => setHighlighted(false),
-                    FOCUS_HIGHLIGHT_MS
-                );
+                cancelHighlight.current = () => window.clearTimeout(timer);
             }
             field.clearFocusRequest();
         }, [field.focusRequested]);
 
         useEffect(() => {
-            return () => {
-                if (highlightTimer.current) {
-                    window.clearTimeout(highlightTimer.current);
-                }
-            };
+            return () => cancelHighlight.current?.();
         }, []);
 
         return (
-            <div
-                ref={ref}
-                data-field-path={field.qualifiedName}
-                style={{
-                    /*
-                     * The highlight is drawn with shadows, which paint around the field without
-                     * taking up room. Padding with a matching negative margin looked the same, but
-                     * the padded box still stuck out of the field, so a scroll area around a form
-                     * always had 6px to scroll.
-                     */
-                    borderRadius: 2,
-                    transition: "box-shadow .35s ease, background-color .35s ease",
-                    boxShadow: highlighted ? FOCUS_HIGHLIGHT_SHADOW : undefined,
-                    backgroundColor: highlighted ? "var(--color-primary-100)" : undefined
-                }}
-            >
+            <div ref={ref} data-field-path={field.qualifiedName}>
                 <FormFieldWrapper field={field}>{children}</FormFieldWrapper>
             </div>
         );

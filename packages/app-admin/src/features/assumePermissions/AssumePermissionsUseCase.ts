@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { AssumedPermissionsGrantNothingError } from "~/domain/assumePermissions/errors.js";
 import { IdentityContext } from "~/features/security/IdentityContext/index.js";
 import { LogInRepository } from "~/features/security/LogIn/abstractions.js";
 import { hasAppPermissions } from "~/features/security/LogIn/hasAppPermissions.js";
@@ -30,21 +32,20 @@ class AssumePermissionsUseCaseImpl implements Abstraction.Interface {
     async execute(
         target: Abstraction.Target | null,
         options: Abstraction.Options = {}
-    ): Promise<void> {
+    ): Abstraction.Return {
         const previous = this.assumePermissionsContext.get();
         const value = this.toStored(target, previous, options);
         this.assumePermissionsContext.set(value);
 
-        try {
-            await this.verify(value);
-        } catch (error) {
+        const result = await this.verify(value);
+        if (result.isFail()) {
             /*
              * Put the previous selection back. Otherwise the app keeps sending a header it has
              * already failed on, and because the selection is persisted, a reload won't clear it.
              */
             this.assumePermissionsContext.set(previous);
-            throw error;
         }
+        return result;
     }
 
     /*
@@ -72,13 +73,20 @@ class AssumePermissionsUseCaseImpl implements Abstraction.Interface {
         return value;
     }
 
-    private async verify(value: AssumePermissionsContext.Value | null): Promise<void> {
+    private async verify(value: AssumePermissionsContext.Value | null): Abstraction.Return {
         const result = await this.logInRepository.login();
+        if (result.isFail()) {
+            return Result.fail(result.error);
+        }
 
         // A login that asks for another tenant has no identity on this one, so nothing is granted here.
-        if (value && (result.step !== "done" || !hasAppPermissions(result.identity))) {
-            throw new Error(`"${value.name}" grants no permissions on this tenant.`);
+        const step = result.value;
+        if (value && (step.step !== "done" || !hasAppPermissions(step.identity))) {
+            const { type, id, name } = value;
+            return Result.fail(new AssumedPermissionsGrantNothingError({ type, id, name }));
         }
+
+        return Result.ok();
     }
 }
 

@@ -202,7 +202,7 @@ describe("reset-password command, talking to an API", () => {
                 selfHostedAuthCliResetPassword: {
                     data: null,
                     error: {
-                        code: "INVALID_RESET_TOKEN",
+                        code: "SelfHostedAuth/PasswordReset/InvalidToken",
                         message: "The password reset token is invalid or has expired."
                     }
                 }
@@ -222,7 +222,7 @@ describe("reset-password command, talking to an API", () => {
                 selfHostedAuthCliResetPassword: {
                     data: null,
                     error: {
-                        code: "CREDENTIAL_NOT_FOUND_FOR_EMAIL",
+                        code: "SelfHostedAuth/Credentials/NotFoundForEmail",
                         message: 'No credential found for "admin@example.com".'
                     }
                 }
@@ -232,7 +232,7 @@ describe("reset-password command, talking to an API", () => {
         const definition = await setup(configured).execute();
 
         await expect(definition.handler({ email: "admin@example.com" })).rejects.toThrow(
-            /No credential found for "admin@example.com"\. \(CREDENTIAL_NOT_FOUND_FOR_EMAIL\)/
+            /No credential found for "admin@example.com"\. \(SelfHostedAuth\/Credentials\/NotFoundForEmail\)/
         );
     });
 

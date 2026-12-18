@@ -8,19 +8,26 @@ import type {
     ITrashBinBulkActionParams,
     ITrashBinBulkActionResult,
     TrashBinItem
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+} from "@webiny/app-admin/features/trashBin/abstractions.js";
 import {
     TrashBinListGateway,
     TrashBinDeleteGateway,
     TrashBinRestoreGateway,
     TrashBinBulkActionGateway
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+} from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { ListDeletedEntriesUseCase } from "~/features/contentEntry/listDeletedEntries/abstractions.js";
 import { RestoreFromTrashUseCase } from "~/features/contentEntry/restoreFromTrash/abstractions.js";
 import { PermanentlyDeleteEntryUseCase } from "~/features/contentEntry/permanentlyDeleteEntry/abstractions.js";
 import { BulkActionUseCase } from "~/features/contentEntry/bulkAction/abstractions.js";
 import { CmsTrashBinItemMapper, type ICmsTrashBinItemMapper } from "./abstractions.js";
+
+/*
+ * These adapters implement app-admin's trash bin gateways for content entries. A gateway throws
+ * `GatewayError`, so a failed CMS `Result`'s error is thrown as one, keeping its code, message
+ * and data.
+ */
 
 class CmsTrashBinListGatewayAdapterImpl implements ITrashBinListGateway {
     constructor(
@@ -41,12 +48,18 @@ class CmsTrashBinListGatewayAdapterImpl implements ITrashBinListGateway {
             search: params.search
         });
 
+        if (result.isFail()) {
+            throw GatewayError.from(result.error);
+        }
+
+        const { data, meta } = result.value;
+
         return {
-            data: result.data.map(entry => this.itemMapper.toItem(entry)),
+            data: data.map(entry => this.itemMapper.toItem(entry)),
             meta: {
-                cursor: result.meta.cursor,
-                hasMoreItems: result.meta.hasMoreItems,
-                totalCount: result.meta.totalCount
+                cursor: meta.cursor,
+                hasMoreItems: meta.hasMoreItems,
+                totalCount: meta.totalCount
             }
         };
     }
@@ -65,7 +78,15 @@ class CmsTrashBinDeleteGatewayAdapterImpl implements ITrashBinDeleteGateway {
 
     async execute(id: string): Promise<boolean> {
         const model = this.modelAccessor.getModel();
-        return this.permanentlyDeleteUseCase.execute({ model, id });
+        const result = await this.permanentlyDeleteUseCase.execute({ model, id });
+        if (result.isFail()) {
+            // A dismissed confirmation (workflows' review warning) stops the delete quietly.
+            if (result.error.is("Cms/Entry/ActionCancelled")) {
+                return false;
+            }
+            throw GatewayError.from(result.error);
+        }
+        return true;
     }
 }
 
@@ -83,8 +104,11 @@ class CmsTrashBinRestoreGatewayAdapterImpl implements ITrashBinRestoreGateway {
 
     async execute(id: string): Promise<TrashBinItem> {
         const model = this.modelAccessor.getModel();
-        const entry = await this.restoreFromTrashUseCase.execute({ model, id });
-        return this.itemMapper.toItem(entry);
+        const result = await this.restoreFromTrashUseCase.execute({ model, id });
+        if (result.isFail()) {
+            throw GatewayError.from(result.error);
+        }
+        return this.itemMapper.toItem(result.value);
     }
 }
 
@@ -102,12 +126,18 @@ class CmsTrashBinBulkActionGatewayAdapterImpl implements ITrashBinBulkActionGate
     async execute(params: ITrashBinBulkActionParams): Promise<ITrashBinBulkActionResult> {
         const model = this.modelAccessor.getModel();
 
-        return this.bulkActionUseCase.execute({
+        const result = await this.bulkActionUseCase.execute({
             model,
             action: params.action,
             where: params.where,
             search: params.search
         });
+
+        if (result.isFail()) {
+            throw GatewayError.from(result.error);
+        }
+
+        return result.value;
     }
 }
 

@@ -189,7 +189,9 @@ describe("ResolveAiCapabilityUseCase with a model (R169)", () => {
         const result = await resolver.execute(CAPABILITY_ID, STEP_MODEL);
 
         expect(result.error).toBeInstanceOf(AiModelNotAvailableError);
-        expect((result.error as AiModelNotAvailableError).code).toBe("AI_MODEL_NOT_AVAILABLE");
+        expect((result.error as AiModelNotAvailableError).code).toBe(
+            "AiPowerUps/Model/NotAvailable"
+        );
         expect((result.error as AiModelNotAvailableError).model).toBe(STEP_MODEL);
         expect(result.error.message).toBe(
             'The model "openai/gpt-5" is not available. Add a connection for its provider under Settings → AI Power-Ups.'

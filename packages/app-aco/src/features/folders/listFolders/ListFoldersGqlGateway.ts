@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { RootFolder } from "~/domain/folder/RootFolder.js";
 import { FolderModelProvider } from "~/features/folders/abstractions.js";
@@ -42,24 +44,29 @@ class ListFoldersGqlGatewayImpl implements GatewayAbstraction.Interface {
         private folderModelProvider: FolderModelProvider.Interface
     ) {}
 
-    async execute(type: string) {
-        const fields = await this.folderModelProvider.getGraphQLSelection();
+    async execute(type: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const fields = await this.folderModelProvider.getGraphQLSelection();
 
-        const response = await this.client.execute<ListFoldersResponse, ListFoldersQueryVariables>({
-            query: LIST_FOLDERS(fields),
-            variables: {
-                type,
-                limit: 10000
-            }
+            const response = await this.client.execute<
+                ListFoldersResponse,
+                ListFoldersQueryVariables
+            >({
+                query: LIST_FOLDERS(fields),
+                variables: {
+                    type,
+                    limit: 10000
+                }
+            });
+
+            return response.aco.listFolders;
         });
 
-        const { data, error } = response.aco.listFolders;
-
         if (!data) {
-            throw new Error(error?.message || "Could not fetch folders");
+            throw new GatewayError({ message: "Could not fetch folders." });
         }
 
-        return [RootFolder.create(), ...(data || [])];
+        return [RootFolder.create(), ...data];
     }
 }
 

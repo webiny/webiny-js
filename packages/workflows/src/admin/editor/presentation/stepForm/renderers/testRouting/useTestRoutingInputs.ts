@@ -1,0 +1,71 @@
+import { useState } from "react";
+import { useFeature } from "@webiny/app";
+import type { PickerOption } from "~/admin/components/picker/PickerOption.js";
+import { PickerOptions } from "~/admin/components/picker/PickerOptions.js";
+import { StepFormPickerOption } from "../../StepFormPickerOption.js";
+import { ReferenceOptionsPresenterFeature } from "~/admin/editor/presentation/referenceOptions/feature.js";
+import { StepDrawerPresenterFeature } from "~/admin/editor/presentation/stepDrawer/feature.js";
+import type { TestRoutingInputsProps } from "./TestRoutingInputs.js";
+
+export const useTestRoutingInputs = (): TestRoutingInputsProps => {
+    const { presenter: referenceOptions } = useFeature(ReferenceOptionsPresenterFeature);
+    const { presenter: drawer } = useFeature(StepDrawerPresenterFeature);
+    const { users, folders } = referenceOptions.vm;
+    const testRouting = drawer.vm.testRouting;
+    const [picked, setPicked] = useState<PickerOption | null>(null);
+    const [folderQuery, setFolderQuery] = useState("");
+
+    const requesterOptions = users.items.map(user => StepFormPickerOption.forUser(user));
+    const heldOptions = users.selected.map(user => StepFormPickerOption.forUser(user));
+    const requesterId = testRouting === null ? null : testRouting.requesterId;
+    let requesterSelected: PickerOption | null = null;
+    if (requesterId !== null) {
+        const known = [...requesterOptions, ...heldOptions];
+        requesterSelected = known.find(option => option.id === requesterId) ?? null;
+        if (requesterSelected === null && picked !== null && picked.id === requesterId) {
+            requesterSelected = picked;
+        }
+    }
+
+    const allFolders = folders.items.map(folder => StepFormPickerOption.forFolder(folder));
+    const folderOptions = PickerOptions.from(allFolders).filter(folderQuery).toArray();
+    const folderId = testRouting === null ? null : testRouting.folderId;
+    let folderSelected: PickerOption | null = null;
+    if (folderId !== null) {
+        folderSelected = allFolders.find(option => option.id === folderId) ?? null;
+    }
+
+    const handleRequester = (id: string | null): void => {
+        const chosen = requesterOptions.find(option => option.id === id) ?? null;
+        setPicked(chosen);
+        drawer.setTestRequester(id);
+    };
+
+    const handleFolder = (id: string | null): void => {
+        setFolderQuery("");
+        drawer.setTestFolder(id);
+    };
+
+    return {
+        requester: {
+            value: requesterId,
+            selected: requesterSelected,
+            options: requesterOptions,
+            failed: users.failed,
+            retry: () => referenceOptions.retryUsers(),
+            error: null,
+            onSearch: query => referenceOptions.searchUsers(query),
+            onChange: handleRequester
+        },
+        folder: {
+            value: folderId,
+            selected: folderSelected,
+            options: folderOptions,
+            failed: folders.failed,
+            retry: () => referenceOptions.retryReferences(),
+            error: null,
+            onSearch: query => setFolderQuery(query),
+            onChange: handleFolder
+        }
+    };
+};

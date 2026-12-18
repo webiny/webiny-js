@@ -59,6 +59,17 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
     // The popover is rendered outside the editor, so it doesn't move when the page scrolls.
     // We keep the last range around to reposition the popover on scroll.
     const rangeRef = useRef<Range | null>(null);
+    const cancelPositionRef = useRef<(() => void) | null>(null);
+
+    const positionEditor = useCallback((range: Range | null, editorElem: HTMLElement) => {
+        cancelPositionRef.current?.();
+        cancelPositionRef.current = setFloatingElemPosition(range, editorElem);
+    }, []);
+
+    // A position still waiting on its timer would write to a popover that is gone.
+    useEffect(() => {
+        return () => cancelPositionRef.current?.();
+    }, []);
 
     const updateLinkEditor = useCallback(() => {
         const selection = $getSelection();
@@ -69,7 +80,7 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
             if (selectionKey === suppressedSelectionKeyRef.current) {
                 const editorElem = editorRef.current;
                 if (editorElem) {
-                    setFloatingElemPosition(null, editorElem);
+                    positionEditor(null, editorElem);
                 }
                 rangeRef.current = null;
                 setLastSelection(null);
@@ -100,11 +111,11 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
         ) {
             const range = nativeSelection.getRangeAt(0);
             rangeRef.current = range;
-            setFloatingElemPosition(range, editorElem);
+            positionEditor(range, editorElem);
             setLastSelection(selection);
         } else if (!activeElement || activeElement.className !== "link-input") {
             if (rootElement !== null) {
-                setFloatingElemPosition(null, editorElem);
+                positionEditor(null, editorElem);
             }
             rangeRef.current = null;
             setLastSelection(null);
@@ -112,7 +123,7 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
         }
 
         return true;
-    }, [editor]);
+    }, [editor, positionEditor]);
 
     const removeLink = useCallback(() => {
         editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
@@ -162,7 +173,7 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
     useEffect(() => {
         const reposition = () => {
             if (rangeRef.current && editorRef.current) {
-                setFloatingElemPosition(rangeRef.current, editorRef.current);
+                positionEditor(rangeRef.current, editorRef.current);
             }
         };
 
@@ -174,7 +185,7 @@ export function useFloatingLinkEditor(editor: LexicalEditor) {
             window.removeEventListener("scroll", reposition, true);
             window.removeEventListener("resize", reposition);
         };
-    }, []);
+    }, [positionEditor]);
 
     useEffect(() => {
         editor.read(() => {

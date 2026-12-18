@@ -21,6 +21,10 @@ import {
 } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WebsocketsSqlFeature } from "@webiny/api-websockets-sql";
 import { AuditLogsSqlFeature } from "@webiny/api-audit-logs-sql";
+import { createPgConnection } from "./createPgConnection.js";
+import { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
+import { PgSchema } from "./PgSchema.js";
+import { assertSetupSchema } from "./assertSetupSchema.js";
 
 export interface CreatePgStorageParams extends SqlStorageIdentityParams {
     /** The connection: `createPgConnection()` on a server, `createLambdaPgConnection()` on Lambda. */
@@ -33,14 +37,45 @@ export interface CreatePgStorageParams extends SqlStorageIdentityParams {
      * and creates each table on first use.
      */
     schemaManaged?: boolean;
+    /**
+     * Opens the connection the storage's schema setup runs on when whoever runs the setup hands it
+     * none (the standalone server at start; the AWS schema-setup event brings its own). The setup
+     * destroys it when it's done. Default, for the default storage: a connection with the
+     * `WEBINY_PG_SETUP_*` settings (`readPgSchemaSetupEnv`) when any of them is set; otherwise, and
+     * for an extra storage, the setup runs on `knex`. An extra storage's comes from its entry in
+     * `WEBINY_TENANT_STORAGES` (`createPgTenantStorages`).
+     */
+    setupKnex?: () => Knex;
+    /**
+     * The schema the storage's tables live in, which its connections send as their `search_path`.
+     * When the storage's schema setup runs on a connection of its own (no `knex` handed to `run`),
+     * it first checks that the schema exists and is the session's `current_schema()`
+     * (`assertSetupSchema`), so tables never land elsewhere. A caller that hands its own connection
+     * checks it itself, as the AWS schema setup does. `null`: no check, as on a local Postgres that
+     * names no schema. Default, for the default storage: `WEBINY_PG_SCHEMA`; for an extra storage:
+     * none (its entry's, from `createPgTenantStorages`).
+     */
+    schema?: PgSchema | null;
 }
+
+/*
+ * The default storage's setup connection from the `WEBINY_PG_SETUP_*` settings, read when the storage
+ * is built, as its own connection's settings were: none when they aren't set.
+ */
+const setupConnectionFromEnv = (): (() => Knex) | undefined => {
+    const setupEnv = readPgSchemaSetupEnv();
+    if (!setupEnv) {
+        return undefined;
+    }
+    return () => createPgConnection({ env: setupEnv });
+};
 
 /** What the API on Postgres can't run without: the CMS storage is a module the project adds. */
 const REQUIRED_MODULES = [
     {
         name: "cms",
         message:
-            "The Postgres storage has no CMS storage: add <HeadlessCmsPg /> (from @webiny/api-headless-cms-pg/project) to webiny.config.tsx."
+            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with <Infra.Postgres /> or <Infra.Pglite />, which bring it."
     }
 ];
 
@@ -89,13 +124,43 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
         private readonly tableNamePrefix: string | undefined,
         private readonly state: SchemaState,
         public readonly storage: string,
+        /** Opens the setup's own connection, when it has one (`CreatePgStorageParams.setupKnex`). */
+        private readonly openSetupKnex: (() => Knex) | undefined,
+        /** The schema its own connections must create the tables in; `null` when none is set. */
+        private readonly schema: PgSchema | null,
         /** An extra storage's backend on the setup's connection; none for the default storage. */
         private readonly backendOn?: (knex: Knex) => TenantStorageBackend.Interface
     ) {}
 
+    /*
+     * On the connection the caller hands it, which the caller checked; else on the setup's own,
+     * which it closes afterwards, else on the storage's, after checking the schema on either.
+     */
     public async run(params: SqlSchemaSetupRunner.RunParams): Promise<string[]> {
-        const knex = params.knex ?? this.knex;
+        if (params.knex) {
+            return this.runOn(params.knex, params, null);
+        }
+        if (!this.openSetupKnex) {
+            return this.runOn(this.knex, params, this.schema);
+        }
+        const setupKnex = this.openSetupKnex();
+        try {
+            return await this.runOn(setupKnex, params, this.schema);
+        } finally {
+            await setupKnex.destroy();
+        }
+    }
+
+    private async runOn(
+        knex: Knex,
+        params: SqlSchemaSetupRunner.RunParams,
+        schema: PgSchema | null
+    ): Promise<string[]> {
         const done = await knex.transaction(async trx => {
+            // Before anything is created, in the session that creates it.
+            if (schema) {
+                await assertSetupSchema(trx, schema);
+            }
             await trx.raw("SELECT pg_advisory_xact_lock(hashtext(?))", [
                 setupLockKey(this.tableNamePrefix)
             ]);
@@ -122,6 +187,8 @@ class PgStorage implements SqlStorage {
     private readonly label: string;
     private readonly retired: boolean;
     private readonly state: SchemaState;
+    private readonly openSetupKnex: (() => Knex) | undefined;
+    private readonly schema: PgSchema | null;
 
     public constructor(params: CreatePgStorageParams) {
         this.storageId = TenantStorageId.from(params.id);
@@ -131,6 +198,15 @@ class PgStorage implements SqlStorage {
         this.knex = params.knex;
         this.tableNamePrefix = params.tableNamePrefix;
         this.state = { managed: params.schemaManaged === true };
+        // The `WEBINY_PG_SETUP_*` settings are the default storage's: an extra one has its own env.
+        this.openSetupKnex =
+            params.setupKnex ?? (this.storageId.isDefault() ? setupConnectionFromEnv() : undefined);
+        this.schema =
+            params.schema !== undefined
+                ? params.schema
+                : this.storageId.isDefault()
+                  ? PgSchema.parse(process.env.WEBINY_PG_SCHEMA)
+                  : null;
     }
 
     public register(container: Container): void {
@@ -165,7 +241,15 @@ class PgStorage implements SqlStorage {
         );
         container.registerInstance(
             SqlSchemaSetupRunner,
-            new PgSchemaSetupRunner(container, this.knex, this.tableNamePrefix, this.state, this.id)
+            new PgSchemaSetupRunner(
+                container,
+                this.knex,
+                this.tableNamePrefix,
+                this.state,
+                this.id,
+                this.openSetupKnex,
+                this.schema
+            )
         );
     }
 
@@ -187,6 +271,8 @@ class PgStorage implements SqlStorage {
                 this.tableNamePrefix,
                 this.state,
                 this.id,
+                this.openSetupKnex,
+                this.schema,
                 // The setup's connection is a transaction: nothing is set up yet.
                 knex => this.backendOn(knex, () => false)
             )

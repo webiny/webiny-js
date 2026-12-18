@@ -79,6 +79,10 @@ export class NullLicense implements ILicense {
         return false;
     }
 
+    canUseAiMcp(): boolean {
+        return false;
+    }
+
     canUseAiEntryGeneration(): boolean {
         return false;
     }

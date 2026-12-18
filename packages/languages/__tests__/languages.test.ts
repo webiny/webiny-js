@@ -73,7 +73,7 @@ describe("Language Query Use Cases", () => {
 
             expect(result.isFail()).toBe(true);
             if (result.isFail()) {
-                expect(result.error.code).toBe("Languages/NotFound");
+                expect(result.error.code).toBe("Languages/Language/NotFound");
             }
         });
     });

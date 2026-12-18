@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { WebhookSettings } from "~/admin/shared/types.js";
 import { GetWebhookSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -20,28 +22,23 @@ const GET_WEBHOOK_SETTINGS = /* GraphQL */ `
     }
 `;
 
-type GetWebhookSettingsResponse = {
+interface GetWebhookSettingsResponse {
     webhooks: {
-        getSettings:
-            | { data: WebhookSettings; error: null }
-            | { data: null; error: { code: string; message: string; data: unknown } };
+        getSettings: GraphQLResponseEnvelope<WebhookSettings>;
     };
-};
+}
 
 class GetWebhookSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<WebhookSettings> {
-        const response = await this.client.execute<GetWebhookSettingsResponse>({
-            query: GET_WEBHOOK_SETTINGS
+    async execute(): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetWebhookSettingsResponse>({
+                query: GET_WEBHOOK_SETTINGS
+            });
+            return response.webhooks.getSettings;
         });
-
-        const envelope = response.webhooks.getSettings;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

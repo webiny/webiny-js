@@ -341,7 +341,7 @@ describe("crud graphql", () => {
                     listConnections: {
                         data: null,
                         error: {
-                            code: "NOT_AUTHORIZED",
+                            code: "Security/Identity/NotAuthorized",
                             message: "Not authorized!"
                         }
                     }
@@ -356,7 +356,7 @@ describe("crud graphql", () => {
                     disconnect: {
                         data: null,
                         error: {
-                            code: "NOT_AUTHORIZED",
+                            code: "Security/Identity/NotAuthorized",
                             message: "Not authorized!",
                             data: null
                         }
@@ -372,7 +372,7 @@ describe("crud graphql", () => {
                     disconnectIdentity: {
                         data: null,
                         error: {
-                            code: "NOT_AUTHORIZED",
+                            code: "Security/Identity/NotAuthorized",
                             message: "Not authorized!",
                             data: null
                         }
@@ -388,7 +388,7 @@ describe("crud graphql", () => {
                     disconnectAll: {
                         data: null,
                         error: {
-                            code: "NOT_AUTHORIZED",
+                            code: "Security/Identity/NotAuthorized",
                             message: "Not authorized!",
                             data: null
                         }

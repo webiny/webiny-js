@@ -140,12 +140,14 @@ export const useSetPermissionsDialog = (): UseSetPermissionsDialogResponse => {
     const onAccept = useCallback(async (folder: FolderDto, data: Partial<FolderDto>) => {
         const updateData = { ...folder, ...data };
 
-        try {
-            await updateFolder(updateData);
-            showSnackbar("Folder permissions updated successfully!");
-        } catch (error) {
-            showSnackbar(error.message);
+        const result = await updateFolder(updateData);
+
+        if (result.isFail()) {
+            showSnackbar(result.error.message);
+            return;
         }
+
+        showSnackbar("Folder permissions updated successfully!");
     }, []);
 
     const showDialog = ({ folder }: ShowDialogParams) => {

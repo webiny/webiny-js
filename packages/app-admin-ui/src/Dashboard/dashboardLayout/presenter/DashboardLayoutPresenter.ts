@@ -318,14 +318,16 @@ class DashboardLayoutPresenterImpl implements Abstraction.Interface {
     }
 
     private async revalidate(userId: string): Promise<void> {
-        let fetched: DashboardLayoutData | null;
-        try {
-            fetched = await this.fetchDashboardLayoutUseCase.execute(userId);
-        } catch {
-            // Ignore, the cached or default layout stays on screen.
+        const result = await this.fetchDashboardLayoutUseCase.execute(userId);
+        if (result.isOk()) {
+            this.applyFetchedLayout(userId, result.value);
             return;
         }
-        this.applyFetchedLayout(userId, fetched);
+        // The user never customized their dashboard: the default layout applies.
+        if (result.error.is("Dashboard/Layout/NotFound")) {
+            this.applyFetchedLayout(userId, null);
+        }
+        // Any other failure is ignored: the cached or default layout stays on screen.
     }
 
     private persist(): void {
@@ -355,11 +357,9 @@ class DashboardLayoutPresenterImpl implements Abstraction.Interface {
         while (this._pendingSave) {
             const { userId, layout } = this._pendingSave;
             this._pendingSave = null;
-            try {
-                await this.saveDashboardLayoutUseCase.execute(userId, layout);
-            } catch {
-                // Ignore, a failed save must not break the interaction. The layout still applies locally.
-            }
+            // A failed save is ignored: it must not break the interaction, and the layout still
+            // applies locally.
+            await this.saveDashboardLayoutUseCase.execute(userId, layout);
         }
         this._saving = false;
     }

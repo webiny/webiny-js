@@ -103,10 +103,15 @@ class OktaPresenterImpl implements Abstraction.Interface {
                 window.history.replaceState({}, "", url);
             };
 
-            await this.loginUseCase.execute({
+            const result = await this.loginUseCase.execute({
                 idTokenProvider: () => this.getOktaAuth().getIdToken(),
                 logoutCallback
             });
+
+            // This presenter has no error state: a failed login rejects, as it always has.
+            if (result.isFail()) {
+                throw result.error;
+            }
         } finally {
             runInAction(() => {
                 this.loggingIn = false;

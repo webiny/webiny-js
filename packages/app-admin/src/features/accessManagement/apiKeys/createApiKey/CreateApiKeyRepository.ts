@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import type { ApiKey } from "../../types.js";
 import { ApiKeysListCache } from "../listApiKeys/abstractions.js";
 import {
@@ -12,10 +14,16 @@ class CreateApiKeyRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: ApiKeysListCache.Interface
     ) {}
 
-    async execute(data: ICreateApiKeyData): Promise<ApiKey> {
-        const apiKey = await this.gateway.execute(data);
+    async execute(data: ICreateApiKeyData): RepositoryAbstraction.Return {
+        let apiKey: ApiKey;
+        try {
+            apiKey = await this.gateway.execute(data);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.addItems([apiKey]);
-        return apiKey;
+        return Result.ok(apiKey);
     }
 }
 

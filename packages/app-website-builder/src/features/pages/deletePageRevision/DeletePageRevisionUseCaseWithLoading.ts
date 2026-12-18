@@ -8,7 +8,7 @@ class DeletePageRevisionUseCaseWithLoadingImpl implements UseCaseAbstraction.Int
         private decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.loadingRepository.runCallBack(
             this.decoratee.execute(params),
             loadingActions.delete

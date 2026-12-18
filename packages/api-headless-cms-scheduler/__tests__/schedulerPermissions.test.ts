@@ -69,7 +69,7 @@ describe("Scheduler permissions", () => {
             namespace: scheduled.value.scheduledAction.namespace
         });
         expect(action.isFail()).toBe(true);
-        expect(action.error.code).toBe("Scheduler/NotAuthorized");
+        expect(action.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
     });
 });
 
@@ -91,7 +91,7 @@ describe("Scheduler permissions without an owning app", () => {
         const result = await container.resolve(ListScheduledActionsUseCase).execute({ where: {} });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Scheduler/NotAuthorized");
+        expect(result.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
     });
 
     it("doesn't let a CMS user list a namespace no app claims", async () => {
@@ -102,7 +102,7 @@ describe("Scheduler permissions without an owning app", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Scheduler/NotAuthorized");
+        expect(result.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
     });
 
     it("lets a full-access user list without a namespace", async () => {

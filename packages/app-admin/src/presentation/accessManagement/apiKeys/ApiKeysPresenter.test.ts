@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { ListCache } from "~/features/listCache/index.js";
 import { ListPresenter } from "~/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "~/features/assistantPageContext/abstractions.js";
@@ -38,10 +39,10 @@ describe("ApiKeysPresenter", () => {
         container.registerInstance(ListApiKeysUseCase, {
             execute: vi.fn(async () => {
                 cache.setItems(API_KEYS);
-                return { data: API_KEYS };
+                return Result.ok({ data: API_KEYS });
             })
         } as unknown as ListApiKeysUseCase.Interface);
-        getApiKey = vi.fn(async () => API_KEYS[0]);
+        getApiKey = vi.fn(async () => Result.ok(API_KEYS[0]));
         container.registerInstance(GetApiKeyUseCase, {
             execute: getApiKey
         } as unknown as GetApiKeyUseCase.Interface);
@@ -74,8 +75,8 @@ describe("ApiKeysPresenter", () => {
         let resolve: (apiKey: ApiKey) => void = () => {};
         getApiKey.mockImplementationOnce(
             () =>
-                new Promise<ApiKey>(done => {
-                    resolve = done;
+                new Promise(done => {
+                    resolve = value => done(Result.ok(value));
                 })
         );
 

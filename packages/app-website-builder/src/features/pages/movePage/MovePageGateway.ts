@@ -1,5 +1,6 @@
 import { MovePageGateway as GatewayAbstraction } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
 const MOVE_PAGE = /* GraphQL */ `
     mutation MovePage($id: ID!, $folderId: ID!) {
@@ -18,25 +19,25 @@ const MOVE_PAGE = /* GraphQL */ `
 
 type MovePageResponse = {
     websiteBuilder: {
-        movePage:
-            | { data: boolean; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        movePage: {
+            data: boolean | null;
+            error: { code: string; message: string; data: any } | null;
+        };
     };
 };
 
 class MovePageGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(id: string, folderId: string) {
-        const response = await this.client.execute<MovePageResponse>({
-            query: MOVE_PAGE,
-            variables: { id, folderId }
-        });
+    async execute(id: string, folderId: string): GatewayAbstraction.Return {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<MovePageResponse>({
+                query: MOVE_PAGE,
+                variables: { id, folderId }
+            });
 
-        const envelope = response.websiteBuilder.movePage;
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not move page.");
-        }
+            return response.websiteBuilder.movePage;
+        });
     }
 }
 

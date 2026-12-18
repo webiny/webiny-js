@@ -1,4 +1,4 @@
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableRef } from "mobx";
 import type { ColorResult } from "react-color";
 
 /**
@@ -41,7 +41,8 @@ class ColorPickerPresenter implements IColorPickerPresenter {
     private value = "";
 
     constructor() {
-        makeAutoObservable(this);
+        // `params` holds React elements (icons, labels); deep-observing them breaks React 19 dev builds.
+        makeAutoObservable<this, "params">(this, { params: observableRef });
     }
 
     get vm() {

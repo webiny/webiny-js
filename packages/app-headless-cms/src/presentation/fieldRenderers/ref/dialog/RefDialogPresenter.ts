@@ -42,8 +42,16 @@ class RefDialogPresenterImpl implements Abstraction.Interface {
         this.multiple = config.multiple;
         this.selectedValues = config.initialValues ? [...config.initialValues] : [];
 
-        const model = await this.getModelUseCase.execute({ modelId: config.modelId });
-        const dataSource = new RefDialogSingleModelDataSource(model, this.listEntriesUseCase);
+        // The dialog doesn't await `init`; if the model can't be loaded, the list stays empty.
+        const modelResult = await this.getModelUseCase.execute({ modelId: config.modelId });
+        if (modelResult.isFail()) {
+            return;
+        }
+
+        const dataSource = new RefDialogSingleModelDataSource(
+            modelResult.value,
+            this.listEntriesUseCase
+        );
 
         this.listPresenter.init({
             dataSource,

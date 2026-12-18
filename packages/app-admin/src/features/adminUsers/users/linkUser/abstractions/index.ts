@@ -6,6 +6,7 @@ export {
 } from "./LinkUserGateway.js";
 export {
     LinkUserUseCase,
+    type ILinkUserErrors,
     type ILinkUserUseCase,
     type ILinkUserUseCaseParams,
     type ILinkUserUseCaseResult

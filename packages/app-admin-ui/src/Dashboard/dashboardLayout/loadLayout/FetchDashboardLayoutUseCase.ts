@@ -1,12 +1,11 @@
 import { DashboardLayoutRepository } from "../repository/abstractions.js";
 import { FetchDashboardLayoutUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { DashboardLayoutData } from "../types.js";
 
 class FetchDashboardLayoutUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DashboardLayoutRepository.Interface) {}
 
-    async execute(userId: string): Promise<DashboardLayoutData | null> {
-        return await this.repository.fetch(userId);
+    async execute(userId: string): UseCaseAbstraction.Return {
+        return this.repository.fetch(userId);
     }
 }
 

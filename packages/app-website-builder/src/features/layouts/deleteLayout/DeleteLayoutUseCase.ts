@@ -4,7 +4,7 @@ import { DeleteLayoutUseCase as UseCaseAbstraction } from "./abstractions.js";
 class DeleteLayoutUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: LayoutsRepository.Interface) {}
 
-    execute(entryId: string) {
+    execute(entryId: string): UseCaseAbstraction.Return {
         return this.repository.delete(entryId);
     }
 }

@@ -28,6 +28,8 @@ type SelectTriggerVm = {
     placeholder: string;
     hasValue: boolean;
     displayResetAction: boolean;
+    /** Icon of the selected option; the trigger shows it unless the caller passes `startIcon`. */
+    selectedIcon?: React.ReactElement;
 };
 
 type SelectTriggerProps = SelectPrimitives.SelectValueProps &
@@ -50,6 +52,7 @@ const Trigger = ({
     variant,
     startIcon,
     endIcon,
+    selectedIcon,
     invalid,
     onValueReset,
     disabled,
@@ -57,7 +60,8 @@ const Trigger = ({
     ...props
 }: SelectTriggerProps) => {
     const resetButton = React.useMemo(() => {
-        if (!hasValue || !displayResetAction) {
+        // The reset icon renders as a span, which `disabled` doesn't stop from clearing the value.
+        if (!hasValue || !displayResetAction || disabled) {
             return undefined;
         }
 
@@ -90,7 +94,7 @@ const Trigger = ({
             size={size}
             variant={variant}
             invalid={invalid}
-            startIcon={startIcon}
+            startIcon={startIcon ?? selectedIcon}
             endIcon={endIcon}
             resetButton={resetButton}
         >
@@ -132,6 +136,7 @@ const SelectOptions = (props: SelectOptionsProps) => {
                         key={`item-${item.value}`}
                         value={item.value}
                         disabled={item.disabled}
+                        icon={item.icon}
                     >
                         {item.label}
                     </SelectItem>

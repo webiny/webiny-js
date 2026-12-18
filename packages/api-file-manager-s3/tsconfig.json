@@ -13,8 +13,7 @@
     { "path": "../background-tasks" },
     { "path": "../feature" },
     { "path": "../handler" },
-    { "path": "../plugins" },
-    { "path": "../validation" }
+    { "path": "../plugins" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -46,9 +45,7 @@
       "@webiny/handler/*": ["../handler/src/*"],
       "@webiny/handler": ["../handler/src"],
       "@webiny/plugins/*": ["../plugins/src/*"],
-      "@webiny/plugins": ["../plugins/src"],
-      "@webiny/validation/*": ["../validation/src/*"],
-      "@webiny/validation": ["../validation/src"]
+      "@webiny/plugins": ["../plugins/src"]
     }
   }
 }

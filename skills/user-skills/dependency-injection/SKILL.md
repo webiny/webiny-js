@@ -410,6 +410,35 @@ export const MyServiceLoggingDecorator = MyService.createDecorator({
 container.registerDecorator(MyServiceLoggingDecorator);
 ```
 
+#### Decorating a use case or repository
+
+Use cases and repositories (API and Admin) return `Result<T, E>`, so a decorator implements the same `Return` type and hands the decoratee's `Result` on. It never throws, and it never swallows or renames the error. A gateway decorator is different: gateways throw (on the Admin side, only `GatewayError`), so a gateway decorator lets the error through. On the Admin side, a use case's errors are domain errors: a decorator that fails on its own returns a domain error class or a `DomainError`, never a `GatewayError`.
+
+```ts
+import { Notifications } from "webiny/admin";
+import { PublishPageUseCase } from "webiny/admin/website-builder/pages";
+
+class PublishPageWithIssues implements PublishPageUseCase.Interface {
+  constructor(
+    private notifications: Notifications.Interface,
+    private decoratee: PublishPageUseCase.Interface
+  ) {}
+
+  async execute(params: { id: string }): PublishPageUseCase.Return {
+    const result = await this.decoratee.execute(params);
+    if (result.isFail() && result.error.is("PUBLISH_VALIDATION_FAILED")) {
+      this.notifications.error({ title: "Fix the publish issues first." });
+    }
+    return result; // unchanged, success or failure
+  }
+}
+
+export const PublishPageWithIssuesDecorator = PublishPageUseCase.createDecorator({
+  decorator: PublishPageWithIssues,
+  dependencies: [Notifications]
+});
+```
+
 ### Composites
 
 Composites aggregate multiple implementations behind a single `resolve()` call. Created via `Abstraction.createComposite()`:
@@ -444,6 +473,7 @@ container.registerComposite(ValidatorComposite);
 8. For multi-injection, type the constructor param as `T[]` and use `[Abstraction, { multiple: true }]` in the dependencies array.
 9. Each implementation of a multi-bound abstraction is a separate `container.register()` call — they accumulate.
 10. Never resolve services by hand, with one exception: to work in another tenant, inject `TenantScopes` and resolve that tenant's services from the `TenantScope` its callback gets (see above).
+11. A decorator or override of a use case or repository returns a `Result`, passing the decoratee's on unchanged. A decorator or override of an Admin gateway throws only `GatewayError`; an Admin repository override wraps it with `DomainError.from(error)`.
 
 ## Related Skills
 

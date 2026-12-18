@@ -29,8 +29,11 @@ export const PageEditor = () => {
         setLoading(true);
         Promise.all([
             getSettings.execute(),
-            getPage({ id: route.params.id }).then(page => {
-                setPage(pageToEditorDocument(page));
+            getPage({ id: route.params.id }).then(result => {
+                // A page that fails to load leaves the loader up, as before.
+                if (result.isOk()) {
+                    setPage(pageToEditorDocument(result.value));
+                }
             })
         ]).then(() => {
             setLoading(false);

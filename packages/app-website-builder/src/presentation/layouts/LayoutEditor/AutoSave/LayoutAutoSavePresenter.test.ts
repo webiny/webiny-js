@@ -1,5 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { Editor } from "~/editorSdk/Editor.js";
 import { UpdateLayoutUseCase } from "~/features/layouts/index.js";
@@ -43,7 +45,7 @@ describe("LayoutAutoSavePresenter", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.clearAllMocks();
-        updateLayout.execute.mockResolvedValue({});
+        updateLayout.execute.mockResolvedValue(Result.ok({}));
         overridesListener = null;
 
         const globalComponents = {
@@ -114,7 +116,7 @@ describe("LayoutAutoSavePresenter", () => {
     it("saves changes made while a save is in flight next, as the latest document", async () => {
         let finish: () => void = () => {};
         updateLayout.execute.mockImplementationOnce(
-            () => new Promise<void>(resolve => (finish = resolve))
+            () => new Promise(resolve => (finish = () => resolve(Result.ok({}))))
         );
 
         const editor = createEditor();
@@ -150,7 +152,11 @@ describe("LayoutAutoSavePresenter", () => {
     });
 
     it("warns when a save fails", async () => {
-        updateLayout.execute.mockRejectedValueOnce(new Error("Locked"));
+        updateLayout.execute.mockResolvedValueOnce(
+            Result.fail(
+                new DomainError({ code: "WebsiteBuilder/Layout/Locked", message: "Locked" })
+            )
+        );
         const editor = createEditor();
         presenter.init(editor);
 

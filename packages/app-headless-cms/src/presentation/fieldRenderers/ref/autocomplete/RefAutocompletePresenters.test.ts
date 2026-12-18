@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { SearchContentEntriesUseCase } from "~/features/contentEntry/searchContentEntries/abstractions.js";
 import { GetContentEntriesUseCase } from "~/features/contentEntry/getContentEntries/abstractions.js";
 import type { CmsReferenceEntry } from "~/features/contentEntry/refTypes.js";
@@ -31,10 +32,10 @@ const searchedEntry = createEntry("second", "Second");
 const createContainer = () => {
     const container = new Container();
     container.registerInstance(SearchContentEntriesUseCase, {
-        execute: async ({ query }) => ({ data: query ? [searchedEntry] : [defaultEntry] })
+        execute: async ({ query }) => Result.ok({ data: query ? [searchedEntry] : [defaultEntry] })
     });
     container.registerInstance(GetContentEntriesUseCase, {
-        execute: async () => ({ latest: [], published: [] })
+        execute: async () => Result.ok({ latest: [], published: [] })
     });
     return container;
 };
@@ -87,13 +88,13 @@ describe("RefMultiAutocompletePresenter", () => {
             execute: async ({ query }) => {
                 if (query === "B") {
                     await slow;
-                    return { data: [baker] };
+                    return Result.ok({ data: [baker] });
                 }
-                return { data: query ? [boulder] : [defaultEntry] };
+                return Result.ok({ data: query ? [boulder] : [defaultEntry] });
             }
         });
         container.registerInstance(GetContentEntriesUseCase, {
-            execute: async () => ({ latest: [], published: [] })
+            execute: async () => Result.ok({ latest: [], published: [] })
         });
         container.register(RefMultiAutocompletePresenter);
         const presenter = container.resolve(MultiAbstraction);

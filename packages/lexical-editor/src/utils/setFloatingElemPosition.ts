@@ -5,12 +5,16 @@ export interface FloatingElemPositionOptions {
     placement?: "below" | "above";
 }
 
+/**
+ * Positions the element from a short timer. Returns a function that cancels a position that
+ * hasn't been applied yet: call it when the element goes away.
+ */
 export function setFloatingElemPosition(
     basePosition: Range | null,
     elementToPosition: HTMLElement,
     { placement = "below" }: FloatingElemPositionOptions = {}
-): void {
-    setTimeout(() => {
+): () => void {
+    const timer = setTimeout(() => {
         if (basePosition === null) {
             Object.assign(elementToPosition.style, {
                 position: "fixed",
@@ -54,4 +58,6 @@ export function setFloatingElemPosition(
             transform: "none"
         });
     }, 10);
+
+    return () => clearTimeout(timer);
 }

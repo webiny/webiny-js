@@ -1,4 +1,7 @@
 import { makeAutoObservable, runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { TenantStoragesNotFoundError } from "~/admin/domain/errors.js";
 import {
     TenantStoragesRepository as RepositoryAbstraction,
     TenantStoragesGateway,
@@ -7,9 +10,9 @@ import {
 
 class TenantStoragesRepositoryImpl implements RepositoryAbstraction.Interface {
     private data: TenantStoragesData | undefined = undefined;
-    private error: Error | undefined = undefined;
+    private error: RepositoryAbstraction.Error | undefined = undefined;
     private loading = false;
-    private pending: Promise<void> | undefined = undefined;
+    private pending: RepositoryAbstraction.Return | undefined = undefined;
 
     constructor(private gateway: TenantStoragesGateway.Interface) {
         makeAutoObservable<this, "pending">(this, { pending: false });
@@ -19,7 +22,7 @@ class TenantStoragesRepositoryImpl implements RepositoryAbstraction.Interface {
         return this.data;
     }
 
-    getError(): Error | undefined {
+    getError(): RepositoryAbstraction.Error | undefined {
         return this.error;
     }
 
@@ -27,40 +30,50 @@ class TenantStoragesRepositoryImpl implements RepositoryAbstraction.Interface {
         return this.loading;
     }
 
-    load(): Promise<void> {
+    load(): RepositoryAbstraction.Return {
         if (this.data) {
-            return Promise.resolve();
+            return Promise.resolve(Result.ok(this.data));
         }
-        return this.fetch();
+        if (!this.pending) {
+            const pending = this.fetch().finally(() => {
+                if (this.pending === pending) {
+                    this.pending = undefined;
+                }
+            });
+            this.pending = pending;
+        }
+        return this.pending;
     }
 
-    private fetch(): Promise<void> {
-        if (this.pending) {
-            return this.pending;
-        }
+    private async fetch(): RepositoryAbstraction.Return {
         this.loading = true;
-        const run = this.gateway.listStorages().then(
-            data => {
-                runInAction(() => {
-                    this.data = data;
-                    this.error = undefined;
-                    this.loading = false;
-                });
-            },
-            error => {
-                runInAction(() => {
-                    this.error = error instanceof Error ? error : new Error(String(error));
-                    this.loading = false;
-                });
-            }
-        );
-        const tracked: Promise<void> = run.finally(() => {
-            if (this.pending === tracked) {
-                this.pending = undefined;
-            }
+
+        let data: TenantStoragesData | null;
+        try {
+            data = await this.gateway.listStorages();
+        } catch (error) {
+            return this.fail(DomainError.from(error));
+        }
+
+        if (!data) {
+            return this.fail(new TenantStoragesNotFoundError());
+        }
+
+        const storages = data;
+        runInAction(() => {
+            this.data = storages;
+            this.error = undefined;
+            this.loading = false;
         });
-        this.pending = tracked;
-        return tracked;
+        return Result.ok(storages);
+    }
+
+    private fail(error: RepositoryAbstraction.Error) {
+        runInAction(() => {
+            this.error = error;
+            this.loading = false;
+        });
+        return Result.fail(error);
     }
 }
 

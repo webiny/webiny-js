@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction, computed } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { CreateRedirectUseCase } from "~/features/redirects/createRedirect/abstractions.js";
 import {
     CreateRedirectPresenter as Abstraction,
@@ -15,7 +16,8 @@ class CreateRedirectPresenterImpl implements ICreateRedirectPresenter {
 
     constructor(
         private createRedirectUseCase: CreateRedirectUseCase.Interface,
-        private formModelFactory: FormModelFactory.Interface
+        private formModelFactory: FormModelFactory.Interface,
+        private notifications: Notifications.Interface
     ) {
         this._form = this.buildForm();
         makeAutoObservable(this, { vm: computed });
@@ -50,20 +52,28 @@ class CreateRedirectPresenterImpl implements ICreateRedirectPresenter {
             this._loading = "Creating redirect...";
         });
 
-        try {
-            await this.createRedirectUseCase.execute({
-                location: { folderId: this._folderId },
-                redirectFrom: data.redirectFrom,
-                redirectTo: data.redirectTo,
-                redirectType: data.redirectType,
-                isEnabled: data.isEnabled ?? false
+        const result = await this.createRedirectUseCase.execute({
+            location: { folderId: this._folderId },
+            redirectFrom: data.redirectFrom,
+            redirectTo: data.redirectTo,
+            redirectType: data.redirectType,
+            isEnabled: data.isEnabled ?? false
+        });
+
+        runInAction(() => {
+            this._loading = null;
+        });
+
+        if (result.isFail()) {
+            // The dialog stays open, so the user can correct the redirect and try again.
+            this.notifications.error({
+                title: "Could not create the redirect.",
+                description: result.error.message
             });
-            return true;
-        } finally {
-            runInAction(() => {
-                this._loading = null;
-            });
+            return false;
         }
+
+        return true;
     }
 
     private buildForm(): IFormModel {
@@ -97,5 +107,5 @@ class CreateRedirectPresenterImpl implements ICreateRedirectPresenter {
 
 export const CreateRedirectPresenter = Abstraction.createImplementation({
     implementation: CreateRedirectPresenterImpl,
-    dependencies: [CreateRedirectUseCase, FormModelFactory]
+    dependencies: [CreateRedirectUseCase, FormModelFactory, Notifications]
 });

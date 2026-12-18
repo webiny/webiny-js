@@ -43,6 +43,7 @@ const LICENSE_CHECKS: Record<string, (license: ILicense) => boolean> = {
     "aiPowerups.websiteBuilder.pageTranslation": l => l.canUseAiPageTranslation(),
     "aiPowerups.lexicalGeneration": l => l.canUseAiLexicalGeneration(),
     "aiPowerups.adminAssistant": l => l.canUseAiAdminAssistant(),
+    "aiPowerups.mcp": l => l.canUseAiMcp(),
     "aiPowerups.cms.entryGeneration": l => l.canUseAiEntryGeneration(),
     "aiPowerups.cms.entryComparison": l => l.canUseAiEntryComparison(),
     "aiPowerups.cms.entryTranslation": l => l.canUseAiEntryTranslation(),

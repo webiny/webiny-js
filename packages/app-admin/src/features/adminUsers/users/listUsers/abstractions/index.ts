@@ -5,6 +5,7 @@ export {
 } from "./ListUsersGateway.js";
 export {
     ListUsersUseCase,
+    type IListUsersErrors,
     type IListUsersUseCase,
     type IListUsersUseCaseResult
 } from "./ListUsersUseCase.js";

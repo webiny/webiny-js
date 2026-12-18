@@ -157,6 +157,10 @@ export class WcpContextImpl implements WcpContext.Interface {
         return this.license.canUseAiAdminAssistant();
     }
 
+    canUseAiMcp(): boolean {
+        return this.license.canUseAiMcp();
+    }
+
     canUseAiEntryGeneration(): boolean {
         return this.license.canUseAiEntryGeneration();
     }

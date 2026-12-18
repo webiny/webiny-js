@@ -1,6 +1,8 @@
 import { GetPageRevisionsGateway as GatewayAbstraction } from "./abstractions.js";
 import type { PageRevisionGatewayDto } from "./PageRevisionGatewayDto.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 
 const GET_PAGE_REVISIONS = /* GraphQL */ `
     query GetPageRevisions($entryId: ID!) {
@@ -34,33 +36,30 @@ const GET_PAGE_REVISIONS = /* GraphQL */ `
 
 type GetPageRevisionsResponse = {
     websiteBuilder: {
-        getPageRevisions:
-            | { data: PageRevisionGatewayDto[]; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        getPageRevisions: {
+            data: PageRevisionGatewayDto[] | null;
+            error: { code: string; message: string; data: any } | null;
+        };
     };
 };
 
 class GetPageRevisionsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(entryId: string): Promise<PageRevisionGatewayDto[]> {
+    async execute(entryId: string): GatewayAbstraction.Return {
         if (!entryId) {
-            throw new Error("Page `id` is mandatory");
+            throw new GatewayError({ message: "Page `id` is mandatory" });
         }
 
-        const response = await this.client.execute<GetPageRevisionsResponse>({
-            query: GET_PAGE_REVISIONS,
-            variables: { entryId }
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetPageRevisionsResponse>({
+                query: GET_PAGE_REVISIONS,
+                variables: { entryId }
+            });
+
+            return response.websiteBuilder.getPageRevisions;
         });
-
-        const envelope = response.websiteBuilder.getPageRevisions;
-        if (envelope.error) {
-            throw new Error(
-                envelope.error.message || `Could not fetch revisions for page: ${entryId}.`
-            );
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

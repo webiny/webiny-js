@@ -6,5 +6,6 @@ export type {
     IListPagesUseCaseParams,
     IListPagesUseCaseResult,
     IListPagesGatewayParams,
-    IListPagesGatewayResult
+    IListPagesGatewayResult,
+    IListPagesErrors
 } from "./abstractions.js";

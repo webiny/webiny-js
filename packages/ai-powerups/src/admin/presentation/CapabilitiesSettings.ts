@@ -46,7 +46,16 @@ class CapabilitiesSettingsImpl implements AiPowerUpsSettingsGroup.Interface {
     ) {}
 
     async init(): Promise<void> {
-        await Promise.all([this.listCapabilities.execute(), this.listModels.execute()]);
+        // A group's `init()` rejects on failure: the settings presenter reports it per section.
+        const results = await Promise.all([
+            this.listCapabilities.execute(),
+            this.listModels.execute()
+        ]);
+        for (const result of results) {
+            if (result.isFail()) {
+                throw result.error;
+            }
+        }
     }
 
     /**

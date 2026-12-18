@@ -1,14 +1,14 @@
+import { Result } from "@webiny/feature/admin";
 import {
     ListFilesUseCase as UseCaseAbstraction,
     ListFilesRepository,
-    type ListFilesUseCaseParams,
-    type ListFilesUseCaseResult
+    type ListFilesUseCaseParams
 } from "./abstractions.js";
 
 class ListFilesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListFilesRepository.Interface) {}
 
-    async execute(params: ListFilesUseCaseParams): Promise<ListFilesUseCaseResult> {
+    async execute(params: ListFilesUseCaseParams): UseCaseAbstraction.Return {
         const result = await this.repository.execute({
             search: params.search,
             where: params.where,
@@ -17,10 +17,14 @@ class ListFilesUseCaseImpl implements UseCaseAbstraction.Interface {
             after: params.after
         });
 
-        return {
-            data: result.data,
-            meta: result.meta
-        };
+        if (result.isFail()) {
+            return Result.fail(result.error);
+        }
+
+        return Result.ok({
+            data: result.value.data,
+            meta: result.value.meta
+        });
     }
 }
 

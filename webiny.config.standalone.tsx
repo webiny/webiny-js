@@ -1,10 +1,7 @@
 import React from "react";
-import { Admin } from "webiny/extensions";
-import { Infra } from "webiny/extensions";
+import { Api, Infra } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
 import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
-import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
-import { AcoPg } from "@webiny/api-aco-pg/project";
 
 /**
  * Standalone-only extensions, rendered by webiny.config.tsx when WEBINY_HOSTING_TYPE === "standalone".
@@ -18,9 +15,20 @@ export const StandaloneExtensions = () => {
                 - "pglite": PGlite (Postgres compiled to WebAssembly), which `webiny watch` starts next to
                   the api, nothing to install
                 - "postgres": a Postgres server you run, configured with WEBINY_PG_*
+                - "supabase": a Supabase project, through its shared pooler, configured with
+                  SUPABASE_POOLER_HOST, SUPABASE_PROJECT_REF, SUPABASE_APP_PASSWORD and
+                  SUPABASE_MIGRATOR_PASSWORD (its roles set up once with
+                  @webiny/supabase/infra/supabase-roles.sql)
                 Relative paths resolve against the project root (not the disposable app
                 workspace), so data persists across builds/watch restarts. */}
-            {process.env.WEBINY_DB === "pglite" ? (
+            {process.env.WEBINY_DB === "supabase" ? (
+                <Infra.Supabase
+                    poolerHost={process.env.SUPABASE_POOLER_HOST || ""}
+                    projectRef={process.env.SUPABASE_PROJECT_REF || ""}
+                    appPassword={process.env.SUPABASE_APP_PASSWORD || ""}
+                    migratorPassword={process.env.SUPABASE_MIGRATOR_PASSWORD || ""}
+                />
+            ) : process.env.WEBINY_DB === "pglite" ? (
                 <Infra.Pglite
                     dataDir={process.env.WEBINY_PGLITE_DIR || "./.webiny/postgres"}
                     // Unset: the first free port from 54320. Passed only when set, as an
@@ -54,46 +62,27 @@ export const StandaloneExtensions = () => {
                 />
             ) : null}
 
-            {/* On Postgres (and PGlite), content needs the Postgres CMS storage and the folder
-                catalog; SQLite has its own CMS built in. Tenants on a Postgres extra storage need
-                them too: they register only for tenants on a Postgres storage. */}
-            {process.env.WEBINY_DB === "pglite" ||
-            process.env.WEBINY_DB === "postgres" ||
-            process.env.WEBINY_PGLITE_STORAGE === "1" ? (
-                <>
-                    <HeadlessCmsPg />
-                    <AcoPg />
-                </>
-            ) : null}
-
             {/* Local file storage for uploaded files. The path resolves like
                 the SQLite file — against the project root — so uploads persist across rebuilds. */}
             <Infra.FileStorage.Disk
                 path={process.env.WEBINY_LOCAL_STORAGE_PATH || "./.webiny/storage"}
             />
 
-            {/* The API's public origin. AWS derives this from stack output; the server has none, so it
-                is configured here (build-time env is fine — this is config, not api runtime code) and
-                consumed via BuildParams. Admin.ApiUrl points the admin bundle at it; Infra.ApiUrl tells
-                the API its own origin (used for the file-upload URL + file srcPrefix).
-                `Infra.AdminUrl` tells it where the admin app is served from (handed to websites, e.g.
-                the Next.js starter kit). */}
-            <Admin.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.AdminUrl url={process.env.WEBINY_ADMIN_URL || "http://localhost:3001"} />
-
-            {/* NOT required — shown here for visibility/demo only. By default the admin derives the
-                WebSocket URL from the API URL (same origin, http -> ws), which is what the server
-                flavour needs. Set this only when WebSockets are served from a different origin. */}
-            <Admin.WebsocketsUrl
-                url={process.env.WEBINY_ADMIN_WS_API_URL || "ws://localhost:3002"}
-            />
+            {/* No URL components here. The API reads its public URLs from WEBINY_API_URL and
+                WEBINY_ADMIN_URL at startup: `webiny watch` and `webiny serve` set both when they
+                spawn it, and a deployed API gets them from its environment. The admin bundle calls
+                `/api` on its own origin unless WEBINY_ADMIN_API_URL is set when it is built. The
+                WebSocket URL follows the API URL unless WEBINY_ADMIN_WS_API_URL is set. */}
 
             {/* Auth: built-in self-hosted IdP (login screen + JWT), with its logins stored in the
                 SQL database. Its JWT signing secret is WEBINY_SELF_HOSTED_AUTH_SECRET, read from the
                 environment. */}
             <SelfHostedAuth />
             <SelfHostedAuthSql />
+
+            {/* MCP demo: the OAuth issuer is the ngrok tunnel's URL, so claude.ai can reach the
+                local app. Standalone only. */}
+            <Api.Extension src={"/extensions/mcpDemo/TunnelIssuer.ts"} />
         </>
     );
 };

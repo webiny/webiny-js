@@ -148,7 +148,7 @@ describe("KeyValueStore Feature", () => {
             it("should return error when key is not found", async () => {
                 const result = await globalKeyValueStore.get("nonexistent/key");
                 expect(result.isFail()).toBe(true);
-                expect(result.error.code).toBe("KeyValueStore/KeyNotFound");
+                expect(result.error.code).toBe("Core/KeyValueStore/KeyNotFound");
             });
 
             it("should not find key in different scope", async () => {
@@ -156,7 +156,7 @@ describe("KeyValueStore Feature", () => {
 
                 const result = await globalKeyValueStore.get("shared/key", { scope: "scope2" });
                 expect(result.isFail()).toBe(true);
-                expect(result.error.code).toBe("KeyValueStore/KeyNotFound");
+                expect(result.error.code).toBe("Core/KeyValueStore/KeyNotFound");
             });
         });
 
@@ -169,7 +169,7 @@ describe("KeyValueStore Feature", () => {
 
                 const getResult = await globalKeyValueStore.get("temp/data");
                 expect(getResult.isFail()).toBe(true);
-                expect(getResult.error.code).toBe("KeyValueStore/KeyNotFound");
+                expect(getResult.error.code).toBe("Core/KeyValueStore/KeyNotFound");
             });
 
             it("should delete a value from specific scope", async () => {
@@ -382,7 +382,7 @@ describe("KeyValueStore Feature", () => {
                     cursor: "not-a-cursor"
                 });
                 expect(result.isFail()).toBe(true);
-                expect(result.error.code).toBe("KeyValueStore/InvalidCursor");
+                expect(result.error.code).toBe("Core/KeyValueStore/InvalidCursor");
             });
 
             it("should reject a cursor from another collection", async () => {
@@ -395,7 +395,7 @@ describe("KeyValueStore Feature", () => {
                     cursor: first.value.cursor!
                 });
                 expect(result.isFail()).toBe(true);
-                expect(result.error.code).toBe("KeyValueStore/InvalidCursor");
+                expect(result.error.code).toBe("Core/KeyValueStore/InvalidCursor");
             });
 
             it("should keep a scope and collection apart when the names contain #", async () => {
@@ -413,7 +413,7 @@ describe("KeyValueStore Feature", () => {
                 // 334 three-byte characters are 1002 bytes.
                 const tooLong = await globalKeyValueStore.set("€".repeat(334), 1, { collection });
                 expect(tooLong.isFail()).toBe(true);
-                expect(tooLong.error.code).toBe("KeyValueStore/KeyTooLong");
+                expect(tooLong.error.code).toBe("Core/KeyValueStore/KeyTooLong");
 
                 // The limit is the index's, so a key outside every collection can be longer.
                 const outside = await globalKeyValueStore.set("k".repeat(1500), 1);
@@ -425,17 +425,17 @@ describe("KeyValueStore Feature", () => {
                     collection: "c".repeat(1001)
                 });
                 expect(result.isFail()).toBe(true);
-                expect(result.error.code).toBe("KeyValueStore/InvalidCollection");
+                expect(result.error.code).toBe("Core/KeyValueStore/InvalidCollection");
             });
 
             it("should reject an empty collection name", async () => {
                 const setResult = await globalKeyValueStore.set("a", 1, { collection: "" });
                 expect(setResult.isFail()).toBe(true);
-                expect(setResult.error.code).toBe("KeyValueStore/InvalidCollection");
+                expect(setResult.error.code).toBe("Core/KeyValueStore/InvalidCollection");
 
                 const listResult = await globalKeyValueStore.list({ collection: "" });
                 expect(listResult.isFail()).toBe(true);
-                expect(listResult.error.code).toBe("KeyValueStore/InvalidCollection");
+                expect(listResult.error.code).toBe("Core/KeyValueStore/InvalidCollection");
             });
         });
     });
@@ -443,7 +443,7 @@ describe("KeyValueStore Feature", () => {
     describe("GlobalKeyValueStore conditional writes", () => {
         const past = () => new Date(Date.now() - 5000);
         const future = () => new Date(Date.now() + 60_000);
-        const CONDITION_FAILED = "KeyValueStore/ConditionFailed";
+        const CONDITION_FAILED = "Core/KeyValueStore/ConditionFailed";
 
         describe("set with exists: false", () => {
             it("writes when there is no record", async () => {
@@ -631,7 +631,7 @@ describe("KeyValueStore Feature", () => {
         });
 
         describe("invalid conditions", () => {
-            const INVALID_CONDITION = "KeyValueStore/InvalidCondition";
+            const INVALID_CONDITION = "Core/KeyValueStore/InvalidCondition";
 
             // Each one bypasses the types, as plain JavaScript would.
             const invalid = (condition: unknown): any => condition;
@@ -767,7 +767,7 @@ describe("KeyValueStore Feature", () => {
             it("should return error when key not found in current tenant", async () => {
                 const result = await keyValueStore.get("nonexistent/key");
                 expect(result.isFail()).toBe(true);
-                expect(result.error.code).toBe("KeyValueStore/KeyNotFound");
+                expect(result.error.code).toBe("Core/KeyValueStore/KeyNotFound");
             });
 
             it("should not return a value after it expires", async () => {
@@ -782,7 +782,7 @@ describe("KeyValueStore Feature", () => {
                 expect(live.value).toBe("v1");
 
                 const expired = await keyValueStore.get("cache/expired");
-                expect(expired.error?.code).toBe("KeyValueStore/KeyNotFound");
+                expect(expired.error?.code).toBe("Core/KeyValueStore/KeyNotFound");
             });
         });
 
@@ -803,7 +803,7 @@ describe("KeyValueStore Feature", () => {
                 const notOwner = await keyValueStore.delete("lock/x", {
                     condition: { equals: "p1" }
                 });
-                expect(notOwner.error?.code).toBe("KeyValueStore/ConditionFailed");
+                expect(notOwner.error?.code).toBe("Core/KeyValueStore/ConditionFailed");
 
                 keyValueStore = storeFor(tenant1);
                 const owner = await keyValueStore.delete("lock/x", { condition: { equals: "p1" } });

@@ -360,6 +360,52 @@ if (language.isDefault()) { ... }
 
 See [Value Objects for Domain Values](#value-objects-for-domain-values).
 
+### ❌ A `domain/` folder of exported functions
+
+`domain/` is not a home for helpers that happen to be about the domain. A file there that exports functions (`createGrant.ts`, `isExpired.ts`, `scope.ts` exporting `resolveScope`, `userCode.ts` exporting `createUserCode`/`normalizeUserCode`/`formatUserCode`) is the same anti-pattern under a nicer folder name.
+
+```ts
+// WRONG — domain/createGrant.ts: generation, defaults and a predicate as loose functions
+export const createGrant = (params: CreateGrantParams): Grant => ({ id: createRecordId(), status: "active", ... });
+export const isGrantUsable = (grant: Grant | null, now: number): grant is Grant => !!grant && grant.status === "active" && grant.expiresAt > now;
+
+// CORRECT — domain/Grant.ts: the entity owns its defaults and answers its own questions
+export class Grant {
+  private constructor(private readonly dto: GrantDto) {}
+
+  static create(params: CreateGrantParams): Grant { ... }   // defaults: id, status, timestamps
+  static fromStored(dto: GrantDto): Grant { ... }           // what the repository hydrates
+
+  isUsable(now: number): boolean {
+    return this.dto.status === "active" && this.dto.expiresAt > now;
+  }
+}
+```
+
+The same holds for every kind of helper: generation (`createX()` → `X.generate()`), parsing and validation (`parseX(raw)` / `resolveX(raw)` → `X.parse(raw)` returning `Result`), conversion and formatting (`formatX(x)` / `toX(y)` → `x.toDisplay()` / `X.from(y)`), and predicates (`isX(value)` → `value.isX()`). Logic that does I/O or reads the request is not domain at all: it belongs to a class behind an abstraction in `features/`.
+
+#### Helpers anywhere in the package
+
+Moving the helpers out of `domain/` doesn't fix them. A `utils.ts`, a `helpers.ts`, or a file named after a verb (`isX.ts`, `toX.ts`, `createX.ts`, `parseX.ts`, `resolveX.ts`) that exports logic about a domain concept is the same smell: give the concept a class instead.
+
+| Helper                                      | Instead                                                        |
+| ------------------------------------------- | -------------------------------------------------------------- |
+| `createGrant(params)`, `createRecordId()`   | `Grant.create(params)`, `RecordId.generate()`                  |
+| `isGrantUsable(grant, now)`, `isExpired(…)` | `grant.isUsable(now)`, `expiry.hasPassed(now)`                 |
+| `resolveScope(raw)`, `parseFormBody(body)`  | `Scope.parse(raw)`, `FormBody.parse(body)`, returning `Result` |
+| `verifyS256(verifier, challenge)`           | `PkceChallenge.from(challenge).verify(verifier)`               |
+| `identityEmail(profileEmail)`               | `IdentityEmail.fromProfile(profileEmail)`                      |
+| `buildRedirectUrl(uri, params)`             | `RedirectUri.from(uri).withResponse(params)`                   |
+
+Logic that does I/O or reads the request (`issuerFromRequest(headers)`, `inRootTenant(scopes, cb)`, `saveGrant(root, grant)`) isn't domain at all: it belongs to a class behind an abstraction in `features/`, or to the repository that already owns the records.
+
+#### What stays allowed
+
+- An unexported function in the same file as its only user, for a purely technical step that names no domain concept, such as turning an unknown error into a message.
+- Composition steps, registration functions and entry points.
+
+If the function's name contains a domain noun (grant, scope, token, code, key, email, redirect), or something outside its file calls it, it is a method on that noun's class.
+
 ### ❌ Not filtering event handlers by model/entity type
 
 ```ts
@@ -532,7 +578,7 @@ Every feature defines domain-specific errors extending `BaseError`:
 import { BaseError } from "webiny/api";
 
 export class EntityNotFoundError extends BaseError {
-  override readonly code = "Entity/NotFound" as const;
+  override readonly code = "MyExt/Entity/NotFound" as const;
 
   constructor(id: string) {
     super({ message: `Entity with id "${id}" was not found!` });
@@ -540,7 +586,7 @@ export class EntityNotFoundError extends BaseError {
 }
 
 export class EntityPersistenceError extends BaseError<{ error: Error }> {
-  override readonly code = "Entity/Persist" as const;
+  override readonly code = "MyExt/Entity/PersistenceError" as const;
 
   constructor(error: Error) {
     super({ message: error.message, data: { error } });
@@ -551,7 +597,7 @@ export class EntityPersistenceError extends BaseError<{ error: Error }> {
 **Rules:**
 
 - Extend `BaseError` from `webiny/api`
-- Use `override readonly code` with a namespaced string (`"Domain/ErrorType"`)
+- Use `override readonly code` with a three-part `App/Entity/Error` string (`"MyExt/Entity/NotFound"`): your app's namespace, what the error is about, and what went wrong
 - Use `as const` on the code for type narrowing
 - If passing `data`, define a type and pass it as generic: `BaseError<TDataType>`
 
@@ -604,7 +650,7 @@ A plain string with no rules (a title, a description) stays a string — don't w
 - **Query methods** for every question callers ask: `isDefault()`, `equals(other)`, `matches(raw)`. Callers never compare raw values themselves.
 - **`toString()`** (or readonly fields for compound values) to hand the raw value to persistence, GraphQL and events.
 - **Immutable** — a change returns a new instance (`withX(...)`).
-- **No dependencies** — no DI, no I/O. Pure helpers it uses internally (hashing, `EntryId`) are fine.
+- **No dependencies** — no DI, no I/O. It may call library code internally (hashing, `crypto`, `EntryId`); it never delegates its own rules to helper functions in other files.
 
 ```ts
 // domain/EntityLanguage.ts
@@ -695,6 +741,8 @@ export class EntitySettingsEntryId {
 ```
 
 ### Domain Entity Class
+
+A record with rules of its own (defaults on creation, a validity check, state transitions) is an entity class, not an interface plus helper functions. Repositories hydrate it (`Entity.fromStored(dto)`) and persist it (`entity.toDto()`); use cases ask it questions (`grant.isUsable(now)`) instead of passing it to a function.
 
 ```ts
 // shared/Entity.ts
@@ -794,6 +842,7 @@ Singletons are per tenant scope, not per process: each tenant's scope gets its o
 - Never return `null` — use domain-specific NotFoundError
 - Wrap infrastructure errors in domain errors
 - Domain values with rules are value objects in `domain/` — never helper functions or inline rules
+- `domain/` exports classes, types and constants only — never functions
 
 ## Checklist
 
@@ -801,6 +850,7 @@ When building a new API feature:
 
 - [ ] Domain errors defined extending `BaseError` with `override readonly code`
 - [ ] Every domain value with rules (derived id, language, key, slug, document invariants) is a value object in `domain/`, with no helper functions or `utils/` modules for it
+- [ ] No file in `domain/` exports a function; generation, parsing, defaults, conversion and predicates are methods or static factories on an entity or value object
 - [ ] Abstractions define error interfaces, union types, and namespaces with `Interface` + `Error`
 - [ ] UseCase implements abstraction `.Interface`, uses `createImplementation`
 - [ ] Repository implements abstraction `.Interface`, uses CMS use cases, wraps errors
@@ -841,7 +891,7 @@ Creates a feature definition that the framework loads as an extension.
 5. **No `process.env` at runtime** — deployed API services must NEVER read `process.env`. All configuration flows through `BuildParams`.
 6. **Scoping** — use cases = transient (default), services/repositories = singleton (`.inSingletonScope()`).
 7. **Import extensions** — always use `.js` extensions in import paths (ESM).
-8. **Value objects, not helpers** — a domain value with rules is a value object class in `domain/`; its rules live only there.
+8. **Value objects, not helpers** — a domain value with rules is a value object class in `domain/`; its rules live only there. `domain/` never exports a function: generation, parsing, defaults, conversion and predicates are methods or static factories on an entity or value object.
 9. **Constructor injection only, except across tenants** — never resolve services by hand. Injected services act on the current tenant; to work in another tenant (root, or each of several), inject `TenantScopes` and resolve that tenant's services from the `TenantScope` its callback gets (`scope.resolve()`, `scope.resolveAll()`). See `webiny-dependency-injection`.
 10. **Resolvers only route** — a GraphQL resolver calls one use case and maps its `Result`. It never checks permissions, switches scope, disables authorization or touches a repository. Switching tenant scope happens inside the use case, after its permission checks.
 11. **No new abstraction for a simple mechanism** — if existing abstractions already do the thing, use them directly. To add a new abstraction, consult the architect first and explain why it deserves to exist.

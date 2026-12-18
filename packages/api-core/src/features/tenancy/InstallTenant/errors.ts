@@ -8,7 +8,7 @@ type InstallTenantErrorData = {
 };
 
 export class InstallTenantError extends BaseError<InstallTenantErrorData> {
-    override readonly code = "INSTALL_TENANT" as const;
+    override readonly code = "Tenancy/Tenant/InstallFailed" as const;
 
     constructor(data: InstallTenantErrorData) {
         super({
@@ -23,7 +23,7 @@ type InstallationDependencyErrorData = {
 };
 
 export class InstallationDependencyError extends BaseError<InstallationDependencyErrorData> {
-    override readonly code = "INSTALLATION_DEPENDENCY" as const;
+    override readonly code = "Tenancy/Tenant/InstallationDependency" as const;
 
     constructor(data: InstallationDependencyErrorData) {
         super({

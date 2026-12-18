@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Tenant } from "../../shared/Tenant.js";
 
 export interface ITenantListGateway {
@@ -14,4 +15,7 @@ export const TenantListGateway = createAbstraction<ITenantListGateway>("TenantLi
 
 export namespace TenantListGateway {
     export type Interface = ITenantListGateway;
+    // Thrown, never returned: the tenant switcher's source rejects with it.
+    export type Error = GatewayError;
+    export type Return = Promise<Tenant[]>;
 }

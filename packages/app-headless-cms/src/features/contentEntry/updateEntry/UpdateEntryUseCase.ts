@@ -1,10 +1,9 @@
 import { UpdateEntryUseCase as UseCaseAbstraction, UpdateEntryRepository } from "./abstractions.js";
-import type { IUpdateEntryParams } from "./abstractions.js";
 
 class UpdateEntryUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateEntryRepository.Interface) {}
 
-    async execute(params: IUpdateEntryParams) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

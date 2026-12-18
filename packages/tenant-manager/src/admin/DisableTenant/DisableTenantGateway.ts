@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { DisableTenantGateway as GatewayAbstraction } from "./abstractions.js";
 
 const DISABLE_TENANT = /* GraphQL */ `
@@ -16,43 +18,23 @@ const DISABLE_TENANT = /* GraphQL */ `
     }
 `;
 
-type DisableTenantResponse = {
+interface DisableTenantResponse {
     tenantManager: {
-        disableTenant:
-            | {
-                  data: boolean;
-                  error: null;
-              }
-            | {
-                  data: null;
-                  error: {
-                      code: string;
-                      message: string;
-                      data: Record<string, any>;
-                  };
-              };
+        disableTenant: GraphQLResponseEnvelope<boolean | null>;
     };
-};
+}
 
 class DisableTenantGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async disableTenant(tenantId: string): Promise<boolean> {
-        const response = await this.client.execute<DisableTenantResponse>({
-            query: DISABLE_TENANT,
-            variables: { tenantId }
+    async disableTenant(tenantId: string): GatewayAbstraction.Return {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DisableTenantResponse>({
+                query: DISABLE_TENANT,
+                variables: { tenantId }
+            });
+            return response.tenantManager.disableTenant;
         });
-
-        const envelope = response.tenantManager.disableTenant;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
-        if (!envelope.data) {
-            throw new Error("Unable to disable tenant");
-        }
-
-        return envelope.data;
     }
 }
 

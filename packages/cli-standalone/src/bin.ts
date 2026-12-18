@@ -16,8 +16,8 @@ import { traceAsync } from "@webiny/project/utils/trace/index.js";
 // the time spent loading the imports above is attributed.
 startTrace("Webiny CLI (standalone)");
 
-// Hosting-type marker — lets webiny.config.tsx branch on which CLI is running (e.g. SelfHostedAuth +
-// Admin.ApiUrl for server, Cognito for AWS). Read at build/watch time when the config is evaluated.
+// Hosting-type marker — lets webiny.config.tsx branch on which CLI is running (e.g. SelfHostedAuth
+// for server, Cognito for AWS). Read at build/watch time when the config is evaluated.
 process.env.WEBINY_HOSTING_TYPE = "standalone";
 
 // Ensure system requirements are met.

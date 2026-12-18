@@ -1,4 +1,3 @@
-import type { ApiKey } from "../../types.js";
 import {
     UpdateApiKeyUseCase as UseCaseAbstraction,
     UpdateApiKeyRepository,
@@ -8,7 +7,7 @@ import {
 class UpdateApiKeyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateApiKeyRepository.Interface) {}
 
-    async execute(id: string, data: IUpdateApiKeyData): Promise<ApiKey> {
+    async execute(id: string, data: IUpdateApiKeyData): UseCaseAbstraction.Return {
         return this.repository.execute(id, data);
     }
 }

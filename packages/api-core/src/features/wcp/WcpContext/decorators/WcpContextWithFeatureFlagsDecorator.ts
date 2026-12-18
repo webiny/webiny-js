@@ -120,6 +120,9 @@ class WcpContextWithFeatureFlagsDecoratorImpl implements WcpContext.Interface {
                             adminAssistant: flags.isEnabled("aiPowerups.adminAssistant")
                                 ? project.package.features.aiPowerups?.options?.adminAssistant
                                 : false,
+                            mcp: flags.isEnabled("aiPowerups.mcp")
+                                ? project.package.features.aiPowerups?.options?.mcp
+                                : false,
                             cms: {
                                 entryGeneration: flags.isEnabled("aiPowerups.cms.entryGeneration")
                                     ? project.package.features.aiPowerups?.options?.cms
@@ -266,6 +269,10 @@ class WcpContextWithFeatureFlagsDecoratorImpl implements WcpContext.Interface {
             this.decoratee.canUseAiAdminAssistant() &&
             this.featureFlags.get().isEnabled("aiPowerups.adminAssistant")
         );
+    }
+
+    canUseAiMcp() {
+        return this.decoratee.canUseAiMcp() && this.featureFlags.get().isEnabled("aiPowerups.mcp");
     }
 
     canUseAiEntryGeneration() {

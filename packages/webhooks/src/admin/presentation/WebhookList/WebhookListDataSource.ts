@@ -27,7 +27,10 @@ export class WebhookListDataSource extends SimpleDataSource<Webhook> {
             limit: params.limit,
             after: params.cursor
         });
-        return { data: result.items, meta: result.meta };
+        if (result.isFail()) {
+            throw result.error;
+        }
+        return { data: result.value.items, meta: result.value.meta };
     }
 
     override onQueryResult(data: Webhook[]): void {

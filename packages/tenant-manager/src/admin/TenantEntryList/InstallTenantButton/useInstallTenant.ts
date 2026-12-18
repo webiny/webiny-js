@@ -8,12 +8,11 @@ export const useInstallTenant = (tenant: TenantEntry) => {
     const hook = baseInstallTenant();
 
     const installTenant = useCallback(async () => {
-        try {
-            await hook.installTenant(tenant.entryId);
-        } catch (error) {
+        const result = await hook.installTenant(tenant.entryId);
+        if (result.isFail()) {
             toast.showWarningToast({
                 title: "Could not install tenant",
-                description: error.message,
+                description: result.error.message,
                 duration: Infinity
             });
             return;

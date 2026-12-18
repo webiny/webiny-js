@@ -96,6 +96,8 @@ export type { DeleteFileParams } from "./methods/fileManager/deleteFile.js";
 export type { ListTagsParams } from "./methods/fileManager/listTags.js";
 
 export type { GetPresignedPostPayloadParams } from "./methods/fileManager/getPresignedPostPayload.js";
+export type { UploadUserFileParams } from "./methods/fileManager/uploadUserFile.js";
+export type { UserUploadedFile } from "./methods/fileManager/uploadUserFile.js";
 
 export type { GetPresignedPostPayloadsParams } from "./methods/fileManager/getPresignedPostPayloads.js";
 

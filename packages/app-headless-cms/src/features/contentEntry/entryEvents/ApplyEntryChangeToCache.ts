@@ -34,8 +34,12 @@ class ApplyEntryChangeToCacheImpl implements RecordChangedEventHandler.Interface
             return;
         }
 
-        const model = await this.getModel.execute({ modelId });
-        await this.getEntry.execute({ model, id });
+        // A model or entry that can't be read back leaves the cache as it is.
+        const modelResult = await this.getModel.execute({ modelId });
+        if (modelResult.isFail()) {
+            return;
+        }
+        await this.getEntry.execute({ model: modelResult.value, id });
     }
 }
 

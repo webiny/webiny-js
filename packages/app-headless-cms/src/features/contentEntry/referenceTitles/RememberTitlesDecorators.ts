@@ -17,9 +17,11 @@ class RememberResolvedTitles implements GetContentEntriesUseCase.Interface {
         private decoratee: GetContentEntriesUseCase.Interface
     ) {}
 
-    async execute(params: IGetContentEntriesUseCaseParams) {
+    async execute(params: IGetContentEntriesUseCaseParams): GetContentEntriesUseCase.Return {
         const result = await this.decoratee.execute(params);
-        this.titles.remember(result.latest);
+        if (result.isOk()) {
+            this.titles.remember(result.value.latest);
+        }
         return result;
     }
 }
@@ -30,9 +32,11 @@ class RememberSearchedTitles implements SearchContentEntriesUseCase.Interface {
         private decoratee: SearchContentEntriesUseCase.Interface
     ) {}
 
-    async execute(params: ISearchContentEntriesUseCaseParams) {
+    async execute(params: ISearchContentEntriesUseCaseParams): SearchContentEntriesUseCase.Return {
         const result = await this.decoratee.execute(params);
-        this.titles.remember(result.data);
+        if (result.isOk()) {
+            this.titles.remember(result.value.data);
+        }
         return result;
     }
 }

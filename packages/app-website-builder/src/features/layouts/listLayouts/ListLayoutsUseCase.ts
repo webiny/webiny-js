@@ -4,7 +4,7 @@ import { ListLayoutsUseCase as UseCaseAbstraction } from "./abstractions.js";
 class ListLayoutsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: LayoutsRepository.Interface) {}
 
-    execute() {
+    execute(): UseCaseAbstraction.Return {
         return this.repository.list();
     }
 }

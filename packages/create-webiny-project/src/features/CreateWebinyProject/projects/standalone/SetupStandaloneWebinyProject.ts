@@ -25,9 +25,17 @@ export class SetupStandaloneWebinyProject {
         const getProjectRoot = new GetProjectRootPath();
         const projectRootFolderPath = getProjectRoot.execute(cliArgs);
 
-        // Copies the storage-specific template files into the project: `webiny.config.tsx` and a
-        // `.env.example` (all vars commented).
+        // Copies the storage-specific template files into the project: `webiny.config.tsx`, a
+        // `.env.example` (all vars commented) and, where the storage can run in Docker, `compose.yml`.
         fs.copySync(storageTemplatePath, projectRootFolderPath);
+
+        // The Dockerfile and its nginx config, which `compose.yml` builds. A storage template without
+        // a `compose.yml` gets neither.
+        const composeFilePath = path.join(storageTemplatePath, "compose.yml");
+        if (fs.existsSync(composeFilePath)) {
+            const dockerTemplatePath = path.join(templatesFolderPath, "standalone", "docker");
+            fs.copySync(dockerTemplatePath, projectRootFolderPath);
+        }
 
         // The secrets go into `.env` with random values, because webiny.config holds none.
         writeLocalSecrets(projectRootFolderPath);
@@ -44,15 +52,6 @@ export class SetupStandaloneWebinyProject {
             "@webiny/self-hosted-auth": "latest",
             "@webiny/self-hosted-auth-sql": "latest"
         });
-
-        // On Postgres, the CMS storage and the folder catalog are modules `webiny.config.tsx` adds
-        // (`<HeadlessCmsPg />`, `<AcoPg />`).
-        if (standaloneArgs.storageOps !== "sqlite") {
-            addProjectDependencies(projectRootFolderPath, {
-                "@webiny/api-aco-pg": "latest",
-                "@webiny/api-headless-cms-pg": "latest"
-            });
-        }
 
         // Standalone watches every default app in a single process, so `yarn dev` is all a developer
         // needs to get the whole project running locally. Standalone-only — on AWS the apps are watched

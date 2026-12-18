@@ -1,0 +1,82 @@
+import { ErrorLogFields } from "~/api/features/notifications/shared/ErrorLogFields.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import type { RoutingTargetReadScope } from "~/api/domain/routing/types.js";
+import { NotificationRecipientService } from "~/api/features/notifications/NotificationRecipientService/abstractions.js";
+import { ReviewTargetReadAccess } from "~/api/features/review/ReviewTargetReadAccess/abstractions.js";
+import { ReviewRecipientReadFilter as Abstraction } from "./abstractions.js";
+
+const NO_ADAPTER_TEXT = "No read access adapter answers for the namespace of a notification.";
+const LOOKUP_TEXT = "Could not look up the users to notify.";
+const READ_CHECK_TEXT = "Could not check which users to notify can read the content.";
+
+class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
+    public constructor(
+        private recipientService: NotificationRecipientService.Interface,
+        private readAccesses: ReviewTargetReadAccess.Interface[],
+        private logger: Logger.Interface
+    ) {}
+
+    public async filter(params: Abstraction.Params): Promise<Abstraction.User[]> {
+        const { review } = params;
+        const validIds = params.recipientIds.filter(
+            id => typeof id === "string" && id.trim() !== ""
+        );
+        const recipientIds = [...new Set(validIds)];
+        if (recipientIds.length === 0) {
+            return [];
+        }
+
+        const readAccess = this.readAccesses.findLast(item => item.canHandle(review.model));
+        if (!readAccess) {
+            this.logger.error({ reviewId: review.id, model: review.model }, NO_ADAPTER_TEXT);
+            return [];
+        }
+
+        let found: Awaited<NotificationRecipientService.UsersReturn>;
+        try {
+            found = await this.recipientService.listUsers(recipientIds);
+        } catch (error) {
+            const logFields = ErrorLogFields.from(error);
+            this.logger.error({ ...logFields, reviewId: review.id }, LOOKUP_TEXT);
+            return [];
+        }
+        if (found.isFail()) {
+            const logFields = ErrorLogFields.from(found.error);
+            this.logger.error({ ...logFields, reviewId: review.id }, LOOKUP_TEXT);
+            return [];
+        }
+        const users = found.value;
+        if (users.length === 0) {
+            return [];
+        }
+
+        const read: RoutingTargetReadScope = {
+            type: "target",
+            targetId: review.targetId,
+            targetRevisionId: review.targetRevisionId
+        };
+        let readableIds: string[];
+        try {
+            readableIds = await readAccess.filterReadableUsers({
+                model: review.model,
+                read,
+                users
+            });
+        } catch (error) {
+            const logFields = ErrorLogFields.from(error);
+            this.logger.error({ ...logFields, reviewId: review.id }, READ_CHECK_TEXT);
+            return [];
+        }
+        const readable = new Set(readableIds);
+        return users.filter(user => readable.has(user.id));
+    }
+}
+
+export const ReviewRecipientReadFilter = Abstraction.createImplementation({
+    implementation: ReviewRecipientReadFilterImpl,
+    dependencies: [
+        NotificationRecipientService,
+        [ReviewTargetReadAccess, { multiple: true }],
+        Logger
+    ]
+});

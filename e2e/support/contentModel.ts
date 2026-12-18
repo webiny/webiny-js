@@ -1,6 +1,7 @@
 import type { ApiSession } from "./apiSession.ts";
 import type { GraphqlResult } from "./callGraphql.ts";
 import { callGraphql, requireData } from "./callGraphql.ts";
+import { retryWhile } from "./retryWhile.ts";
 
 /**
  * A Headless CMS model in a group of its own, with a text field `title`, its title field, and, when
@@ -205,18 +206,16 @@ export const deleteTestModel = async (
     model: TestModel,
     timeoutMs = 15_000
 ): Promise<string | null> => {
-    const deadline = Date.now() + timeoutMs;
-    let modelError: string | null;
-    while (true) {
+    const deleteModel = async () => {
         const modelResult = await callGraphql<DeleteData>(session, "cms/manage", DELETE_MODEL, {
             modelId: model.modelId
         });
-        modelError = toErrorMessage(modelResult);
-        if (!modelError || !/existing entries/i.test(modelError) || Date.now() > deadline) {
-            break;
-        }
-        await new Promise(resolve => setTimeout(resolve, 1_000));
-    }
+        return toErrorMessage(modelResult);
+    };
+    const isIndexBehind = (error: string | null) => {
+        return error !== null && /existing entries/i.test(error);
+    };
+    const modelError = await retryWhile(deleteModel, isIndexBehind, timeoutMs);
     if (modelError) {
         return modelError;
     }

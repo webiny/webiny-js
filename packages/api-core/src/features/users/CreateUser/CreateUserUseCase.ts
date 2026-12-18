@@ -66,7 +66,7 @@ class CreateUserUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new EmailTakenError(data.email));
         }
 
-        if (existingUserResult.error.code !== "AdminUser/NotFound") {
+        if (existingUserResult.error.code !== "Security/AdminUser/NotFound") {
             return Result.fail(existingUserResult.error);
         }
 

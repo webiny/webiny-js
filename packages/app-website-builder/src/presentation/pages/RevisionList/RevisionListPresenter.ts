@@ -36,7 +36,15 @@ class RevisionListPresenterImpl implements PresenterAbstraction.Interface {
         }
 
         this.entryId = params.entryId;
-        void this.getPageRevisions.execute({ entryId: params.entryId });
+        void this.loadRevisions(params.entryId);
+    }
+
+    private async loadRevisions(entryId: string) {
+        const result = await this.getPageRevisions.execute({ entryId });
+        if (result.isFail()) {
+            // The revisions stay as they were (an empty list on first open): nothing to show for a failed load.
+            return;
+        }
     }
 
     public get vm(): PresenterAbstraction.ViewModel {

@@ -43,4 +43,12 @@ describe("setFloatingElemPosition", () => {
         vi.runAllTimers();
         expect(el.style.top).toBe("60px");
     });
+
+    it("doesn't place the element once cancelled", () => {
+        const el = element();
+        const cancel = setFloatingElemPosition(range(300), el);
+        cancel();
+        vi.runAllTimers();
+        expect(el.style.top).toBe("");
+    });
 });

@@ -72,6 +72,6 @@ describe("ListWebhooksUseCase", () => {
         const result = await listUseCase.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 });

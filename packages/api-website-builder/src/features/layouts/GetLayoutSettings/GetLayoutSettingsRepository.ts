@@ -14,7 +14,7 @@ class GetLayoutSettingsRepositoryImpl implements RepositoryAbstraction.Interface
         );
 
         if (result.isFail()) {
-            if (result.error.code === "KeyValueStore/KeyNotFound") {
+            if (result.error.code === "Core/KeyValueStore/KeyNotFound") {
                 return Result.ok({ defaultLayout: null });
             }
             return Result.fail(new LayoutPersistenceError(result.error));
