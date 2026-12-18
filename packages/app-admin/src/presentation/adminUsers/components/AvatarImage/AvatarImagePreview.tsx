@@ -13,6 +13,11 @@ const PREVIEW_WIDTH = "256";
 
 class AvatarPreviewUrl {
     static from(url: string): string {
+        // A picked file that is not saved yet. Its object URL loads only exactly as it was created.
+        if (url.startsWith("blob:")) {
+            const [objectUrl] = url.split("?");
+            return objectUrl;
+        }
         if (!url.includes("width=")) {
             return url;
         }

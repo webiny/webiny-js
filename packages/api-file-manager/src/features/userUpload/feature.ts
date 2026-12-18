@@ -4,6 +4,7 @@ import { GetUserUploadContentsUseCaseImplementation } from "./GetUserUploadConte
 import { DeleteTemporaryUploadsTaskDefinition } from "./DeleteTemporaryUploads/DeleteTemporaryUploadsTask.js";
 import { UserUploadDeliveryMetadataImplementation } from "./DeliveryMetadata/UserUploadDeliveryMetadata.js";
 import { DeletePermanentUserUploadUseCaseImplementation } from "./DeletePermanentUserUpload/DeletePermanentUserUploadUseCase.js";
+import { MakeUserUploadPermanentUseCaseImplementation } from "./MakeUserUploadPermanent/MakeUserUploadPermanentUseCase.js";
 import { UserUploadGraphQLSchema } from "~/graphql/UserUploadGraphQLSchema.js";
 
 /**
@@ -20,6 +21,7 @@ export const UserUploadFeature = createFeature({
         container.register(GetUserUploadContentsUseCaseImplementation);
         container.register(UserUploadGraphQLSchema);
         container.register(DeletePermanentUserUploadUseCaseImplementation);
+        container.register(MakeUserUploadPermanentUseCaseImplementation);
         container.register(DeleteTemporaryUploadsTaskDefinition);
     }
 });

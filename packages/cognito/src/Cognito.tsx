@@ -102,8 +102,11 @@ export const Cognito = defineExtension({
                                         callbackUrls: federation.callbackUrls,
                                         logoutUrls:
                                             federation.logoutUrls || federation.callbackUrls,
-                                        responseType: federation.responseType,
-                                        allowCredentialsLogin: federation.allowCredentialsLogin,
+                                        // An object written in JSX isn't parsed, so its defaults
+                                        // aren't applied: fall back to them here.
+                                        responseType: federation.responseType ?? "code",
+                                        allowCredentialsLogin:
+                                            federation.allowCredentialsLogin ?? true,
                                         providers: federation.identityProviders.map(idp => ({
                                             name: idp.name || idp.type,
                                             label: idp.label

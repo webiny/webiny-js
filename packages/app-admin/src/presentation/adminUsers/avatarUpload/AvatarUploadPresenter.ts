@@ -9,6 +9,8 @@ const AVATAR_UPLOAD_PURPOSE = "avatar";
 class AvatarUploadPresenterImpl implements Abstraction.Interface {
     private uploading = false;
     private error: string | null = null;
+    // Preview URLs of the picked files, released when the field unmounts.
+    private previews: string[] = [];
 
     constructor(private uploadUserFile: UploadUserFileUseCase.Interface) {
         makeAutoObservable<AvatarUploadPresenterImpl, "uploadUserFile">(
@@ -37,19 +39,23 @@ class AvatarUploadPresenterImpl implements Abstraction.Interface {
                 this.error = result.error.message;
                 return null;
             }
-            const { key, url } = result.value;
-            // The API gives every permanent upload a URL. Without one there is nothing to show.
-            if (!url) {
-                this.error = "The avatar was uploaded, but the API returned no URL for it.";
-                return null;
-            }
-            return { id: key, src: url };
+            /*
+             * The avatar is a temporary upload until the user is saved, and has no URL yet. The
+             * form shows the picked file, and the API replaces `src` with the file's URL on save.
+             */
+            const src = URL.createObjectURL(file);
+            this.previews.push(src);
+            return { id: result.value.key, src };
         });
     }
 
     dispose(): void {
         this.uploading = false;
         this.error = null;
+        for (const preview of this.previews) {
+            URL.revokeObjectURL(preview);
+        }
+        this.previews = [];
     }
 }
 
