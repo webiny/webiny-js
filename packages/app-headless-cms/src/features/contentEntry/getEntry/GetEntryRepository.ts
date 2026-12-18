@@ -5,6 +5,7 @@ import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import { GetEntryRepository as RepositoryAbstraction, GetEntryGateway } from "./abstractions.js";
 
+// GetRevisionRepository reads through the same gateway without caching; keep its error handling in step.
 class GetEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private cacheProvider: ContentEntriesCacheProvider.Interface,

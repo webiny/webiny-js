@@ -53,3 +53,20 @@ export const ContentEntryFormModelModifier = createAbstraction<IContentEntryForm
 export namespace ContentEntryFormModelModifier {
     export type Interface = IContentEntryFormModelModifier;
 }
+
+/**
+ * Builds the form of an entry of a model: the fields and layout of the model, changed by every
+ * `ContentEntryFormModelModifier`. Every form that shows an entry is built here, so two forms of
+ * the same model have the same fields and give their data in the same shape.
+ */
+export interface IContentEntryFormFactory {
+    /** With `values`, the form holds them and is not dirty. */
+    create(model: CmsModel, values?: Record<string, unknown>): FormModel.Interface;
+}
+
+export const ContentEntryFormFactory =
+    createAbstraction<IContentEntryFormFactory>("ContentEntryFormFactory");
+
+export namespace ContentEntryFormFactory {
+    export type Interface = IContentEntryFormFactory;
+}

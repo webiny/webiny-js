@@ -17,6 +17,7 @@ import { CmsFormModelBuilder } from "~/features/formModel/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { ContentEntryFormPresenter as Abstraction } from "./abstractions.js";
 import { ContentEntryFormPresenter } from "./ContentEntryFormPresenter.js";
+import { ContentEntryFormFactory } from "./ContentEntryFormFactory.js";
 
 const createFakeForm = (validation?: Promise<unknown>) => ({
     vm: {},
@@ -129,6 +130,7 @@ const setup = (options: SetupOptions = {}) => {
     ]) {
         container.registerInstance(abstraction as any, {});
     }
+    container.register(ContentEntryFormFactory);
     container.register(ContentEntryFormPresenter);
 
     return {

@@ -1,7 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useOpenState } from "~/features/formModel/FormOpenState.js";
 import { observer } from "mobx-react-lite";
-import { Accordion, Button, Tooltip, useToast } from "@webiny/admin-ui";
-import { useFeature, useContainer } from "@webiny/app";
+import { Accordion } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
+import { useFeature } from "@webiny/app";
+import { useContainer } from "@webiny/app";
 import { hasSubtreeFocusRequest } from "~/features/formModel/index.js";
 import { ReactComponent as CopyIcon } from "@webiny/icons/content_copy.svg";
 import { ReactComponent as PasteIcon } from "@webiny/icons/content_paste.svg";
@@ -10,18 +15,21 @@ import { ReactComponent as CloneIcon } from "@webiny/icons/library_add.svg";
 import { ReactComponent as ArrowUpIcon } from "@webiny/icons/expand_less.svg";
 import { ReactComponent as ArrowDownIcon } from "@webiny/icons/expand_more.svg";
 import { ReactComponent as HorizontalRuleIcon } from "@webiny/icons/horizontal_rule.svg";
-import type { IObjectFieldItemVM, IObjectFieldVM } from "~/features/formModel/index.js";
+import type { IObjectFieldItemVM } from "~/features/formModel/index.js";
+import type { IObjectFieldVM } from "~/features/formModel/index.js";
 import { TEMPLATE_DISCRIMINATOR } from "~/features/formModel/ObjectField.js";
 import { ClipboardFeature } from "~/features/clipboard/feature.js";
 import { useConfirmationDialog } from "~/hooks/useConfirmationDialog.js";
 import { NestedLayout } from "../ObjectFieldComponents.js";
 import { AddTemplateButton } from "../TemplatePicker/index.js";
-import {
-    MultiValueDynamicZonePresenter,
-    type IMultiValueDynamicZonePresenter
-} from "./abstractions.js";
+import { MultiValueDynamicZonePresenter } from "./abstractions.js";
+import { type IMultiValueDynamicZonePresenter } from "./abstractions.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
 import { Separator } from "@webiny/admin-ui";
+import { ListAfterItems } from "~/features/formModel/ListSlots.js";
+import { ListItemFrame } from "~/features/formModel/ListSlots.js";
+import { ListItemMeta } from "~/features/formModel/ListSlots.js";
+import { useListItemColorMark } from "~/features/formModel/ListSlots.js";
 
 interface MultiValueDynamicZoneProps {
     field: IObjectFieldVM;
@@ -48,7 +56,7 @@ export const MultiValueDynamicZone = observer(
         // Force the DZ list container open when a focus request lands anywhere
         // in its subtree, so "jump to field" can cascade through collapsed levels.
         const focusInside = hasSubtreeFocusRequest(field.items.flatMap(i => i.fields));
-        const [containerOpen, setContainerOpen] = useState(true);
+        const [containerOpen, setContainerOpen] = useOpenState({ field, part: "container" }, true);
         useEffect(() => {
             if (focusInside) {
                 setContainerOpen(true);
@@ -66,25 +74,30 @@ export const MultiValueDynamicZone = observer(
 
         const content = (
             <div className={"flex flex-col gap-lg"}>
-                {itemCount > 0 ? (
-                    <Accordion
-                        background={"base"}
-                        variant={"container"}
-                        className={"gap-md flex flex-col"}
-                    >
-                        {field.items.map((item, index) => (
-                            <TemplatedListItem
-                                key={item.key}
-                                item={item}
-                                index={index}
-                                total={itemCount}
-                                templates={field.availableTemplates}
-                                disabled={field.disabled}
-                                sortable={presenter.getItemProps(index)}
-                            />
-                        ))}
-                    </Accordion>
-                ) : null}
+                {/* What comes after the items is spaced like an item. Hidden when empty, so it adds no gap. */}
+                <div className={"flex flex-col gap-md empty:hidden"}>
+                    {itemCount > 0 ? (
+                        <Accordion
+                            background={"base"}
+                            variant={"container"}
+                            className={"gap-md flex flex-col"}
+                        >
+                            {field.items.map((item, index) => (
+                                <TemplatedListItem
+                                    key={item.key}
+                                    field={field}
+                                    item={item}
+                                    index={index}
+                                    total={itemCount}
+                                    templates={field.availableTemplates}
+                                    disabled={field.disabled}
+                                    sortable={presenter.getItemProps(index)}
+                                />
+                            ))}
+                        </Accordion>
+                    ) : null}
+                    <ListAfterItems field={field} />
+                </div>
                 {!field.disabled && (
                     <div className={"flex gap-sm items-center"}>
                         <AddTemplateButton
@@ -151,6 +164,7 @@ export const MultiValueDynamicZone = observer(
 );
 
 interface TemplatedListItemProps {
+    field: IObjectFieldVM;
     item: IObjectFieldItemVM;
     index: number;
     total: number;
@@ -160,7 +174,7 @@ interface TemplatedListItemProps {
 }
 
 const TemplatedListItem = observer(
-    ({ item, index, total, templates, disabled, sortable }: TemplatedListItemProps) => {
+    ({ field, item, index, total, templates, disabled, sortable }: TemplatedListItemProps) => {
         const toast = useToast();
         const { clipboard } = useFeature(ClipboardFeature);
         const { showConfirmation } = useConfirmationDialog({
@@ -175,7 +189,8 @@ const TemplatedListItem = observer(
 
         // Force this item open when a focus request lands anywhere in its subtree.
         const focusInside = hasSubtreeFocusRequest(item.fields);
-        const [open, setOpen] = useState(false);
+        const [open, setOpen] = useOpenState({ field, part: "item", index }, false);
+        const colorMark = useListItemColorMark({ field, index });
         useEffect(() => {
             if (focusInside) {
                 setOpen(true);
@@ -220,29 +235,37 @@ const TemplatedListItem = observer(
         );
 
         return (
-            <div
-                ref={sortable.ref}
-                data-sortable-item=""
-                className={"relative"}
-                style={{ opacity: sortable.isDragging ? 0.4 : 1 }}
-            >
-                {sortable.closestEdge === "top" && (
-                    <DropIndicator position={"top"} isFirst={index === 0} />
-                )}
-                <Accordion.Item
-                    title={title}
-                    actions={disabled ? null : actions}
-                    open={open}
-                    onOpenChange={setOpen}
-                    draggable={!disabled}
-                    dragHandleRef={sortable.handleRef}
+            <ListItemFrame field={field} index={index}>
+                <div
+                    ref={sortable.ref}
+                    data-sortable-item=""
+                    className={"relative"}
+                    style={{ opacity: sortable.isDragging ? 0.4 : 1 }}
                 >
-                    <NestedLayout layout={item.layout} />
-                </Accordion.Item>
-                {sortable.closestEdge === "bottom" && (
-                    <DropIndicator position={"bottom"} isLast={index === total - 1} />
-                )}
-            </div>
+                    {sortable.closestEdge === "top" && (
+                        <DropIndicator position={"top"} isFirst={index === 0} />
+                    )}
+                    <Accordion.Item
+                        title={
+                            <span className={"flex items-center gap-sm"}>
+                                {title}
+                                <ListItemMeta field={field} index={index} />
+                            </span>
+                        }
+                        actions={disabled ? null : actions}
+                        colorMark={colorMark}
+                        open={open}
+                        onOpenChange={setOpen}
+                        draggable={!disabled}
+                        dragHandleRef={sortable.handleRef}
+                    >
+                        <NestedLayout layout={item.layout} />
+                    </Accordion.Item>
+                    {sortable.closestEdge === "bottom" && (
+                        <DropIndicator position={"bottom"} isLast={index === total - 1} />
+                    )}
+                </div>
+            </ListItemFrame>
         );
     }
 );

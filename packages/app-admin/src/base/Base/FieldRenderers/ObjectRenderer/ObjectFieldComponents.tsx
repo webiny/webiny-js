@@ -1,16 +1,26 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
+import { useOpenState } from "~/features/formModel/FormOpenState.js";
 import { observer } from "mobx-react-lite";
-import { Accordion, Button, IconButton } from "@webiny/admin-ui";
+import { Accordion } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete_outline.svg";
 import { ReactComponent as ArrowUp } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as ArrowDown } from "@webiny/icons/arrow_downward.svg";
 import { useContainer } from "@webiny/app";
-import type { IObjectFieldItemVM, LayoutNodeVM } from "~/features/formModel/index.js";
-import { FieldValueFormatter, hasSubtreeFocusRequest } from "~/features/formModel/index.js";
+import type { IObjectFieldItemVM } from "~/features/formModel/index.js";
+import type { LayoutNodeVM } from "~/features/formModel/index.js";
+import { FieldValueFormatter } from "~/features/formModel/index.js";
+import { hasSubtreeFocusRequest } from "~/features/formModel/index.js";
 import { LayoutNodeRenderer } from "~/features/formModel/FormView.js";
-import { resolveItemTitle, resolveItemDescription } from "./resolveItemTitle.js";
+import { resolveItemTitle } from "./resolveItemTitle.js";
+import { resolveItemDescription } from "./resolveItemTitle.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
+import type { IObjectFieldVM } from "~/features/formModel/index.js";
+import { ListItemFrame } from "~/features/formModel/ListSlots.js";
+import { ListItemMeta } from "~/features/formModel/ListSlots.js";
+import { useListItemColorMark } from "~/features/formModel/ListSlots.js";
 
 export const NestedLayout = observer(({ layout }: { layout: LayoutNodeVM[] }) => {
     return (
@@ -28,6 +38,8 @@ export function useFieldValueFormatters(): FieldValueFormatter.Interface[] {
 }
 
 export interface ListItemRendererProps {
+    /** The list field the item is in. */
+    field?: IObjectFieldVM;
     item: IObjectFieldItemVM;
     index: number;
     total: number;
@@ -40,6 +52,7 @@ export interface ListItemRendererProps {
 
 export const ListItemRenderer = observer(
     ({
+        field,
         item,
         index,
         total,
@@ -49,8 +62,9 @@ export const ListItemRenderer = observer(
         disabled,
         sortable
     }: ListItemRendererProps) => {
-        const [open, setOpen] = useState(false);
+        const [open, setOpen] = useOpenState({ field, part: "item", index }, false);
         const formatters = useFieldValueFormatters();
+        const colorMark = useListItemColorMark({ field, index });
         const hasFocusRequest = hasSubtreeFocusRequest(item.fields);
 
         useEffect(() => {
@@ -98,13 +112,18 @@ export const ListItemRenderer = observer(
                 openClosedIndicatorPosition={"left"}
             >
                 <Accordion.Item
-                    title={resolveItemTitle(
-                        item.fields,
-                        index,
-                        `${label || "Item"} #${index + 1}`,
-                        itemTitle,
-                        formatters
-                    )}
+                    title={
+                        <span className={"flex items-center gap-sm"}>
+                            {resolveItemTitle(
+                                item.fields,
+                                index,
+                                `${label || "Item"} #${index + 1}`,
+                                itemTitle,
+                                formatters
+                            )}
+                            {field ? <ListItemMeta field={field} index={index} /> : null}
+                        </span>
+                    }
                     description={resolveItemDescription(
                         item.fields,
                         index,
@@ -112,6 +131,7 @@ export const ListItemRenderer = observer(
                         formatters
                     )}
                     actions={disabled ? null : actions}
+                    colorMark={colorMark}
                     open={open}
                     onOpenChange={setOpen}
                     draggable={!disabled && sortable !== undefined}
@@ -123,10 +143,16 @@ export const ListItemRenderer = observer(
         );
 
         if (!sortable) {
-            return accordion;
+            return field ? (
+                <ListItemFrame field={field} index={index}>
+                    {accordion}
+                </ListItemFrame>
+            ) : (
+                accordion
+            );
         }
 
-        return (
+        const sortableItem = (
             <div
                 ref={sortable.ref}
                 data-sortable-item=""
@@ -141,6 +167,13 @@ export const ListItemRenderer = observer(
                     <DropIndicator position={"bottom"} isLast={index === total - 1} />
                 )}
             </div>
+        );
+        return field ? (
+            <ListItemFrame field={field} index={index}>
+                {sortableItem}
+            </ListItemFrame>
+        ) : (
+            sortableItem
         );
     }
 );

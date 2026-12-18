@@ -6,6 +6,10 @@ export { useContentEntryFormPresenter } from "~/presentation/contentEntries/form
 export { ContentEntryFormModelModifier } from "~/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
+export { CompareModePresenter } from "~/presentation/contentEntries/compareMode/abstractions.js";
+export { CompareModeFeature } from "~/presentation/contentEntries/compareMode/feature.js";
+export { CompareModePanelActions } from "~/presentation/contentEntries/compareMode/CompareModePanelActions.js";
+export type { CompareModePanelActionsProps } from "~/presentation/contentEntries/compareMode/CompareModePanelActions.js";
 export { EntrySidebarPresenter } from "~/presentation/contentEntries/sidebar/abstractions.js";
 export { EntrySidebarFeature } from "~/presentation/contentEntries/sidebar/feature.js";
 export { useEntrySidebar } from "~/presentation/contentEntries/sidebar/useEntrySidebar.js";
