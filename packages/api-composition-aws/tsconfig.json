@@ -7,7 +7,6 @@
     { "path": "../api-core" },
     { "path": "../api-file-manager-s3" },
     { "path": "../api-graphql" },
-    { "path": "../api-headless-cms-bulk-actions-aws" },
     { "path": "../api-kernel-aws" },
     { "path": "../api-kernel-core" },
     { "path": "../api-scheduler" },
@@ -17,7 +16,8 @@
     { "path": "../background-tasks-aws" },
     { "path": "../feature" },
     { "path": "../handler" },
-    { "path": "../utils" }
+    { "path": "../utils" },
+    { "path": "../background-tasks" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -36,8 +36,6 @@
       "@webiny/api-file-manager-s3": ["../api-file-manager-s3/src"],
       "@webiny/api-graphql/*": ["../api-graphql/src/*"],
       "@webiny/api-graphql": ["../api-graphql/src"],
-      "@webiny/api-headless-cms-bulk-actions-aws/*": ["../api-headless-cms-bulk-actions-aws/src/*"],
-      "@webiny/api-headless-cms-bulk-actions-aws": ["../api-headless-cms-bulk-actions-aws/src"],
       "@webiny/api-kernel-aws/*": ["../api-kernel-aws/src/*"],
       "@webiny/api-kernel-aws": ["../api-kernel-aws/src"],
       "@webiny/api-kernel-core/*": ["../api-kernel-core/src/*"],
@@ -57,7 +55,9 @@
       "@webiny/handler/*": ["../handler/src/*"],
       "@webiny/handler": ["../handler/src"],
       "@webiny/utils/*": ["../utils/src/*"],
-      "@webiny/utils": ["../utils/src"]
+      "@webiny/utils": ["../utils/src"],
+      "@webiny/background-tasks/*": ["../background-tasks/src/*"],
+      "@webiny/background-tasks": ["../background-tasks/src"]
     }
   }
 }

@@ -116,6 +116,13 @@ export type ISelfCleanupEvent = "onSuccess" | "onError" | "onAbort";
 
 export type ISelfCleanup = "always" | "never" | ISelfCleanupEvent | ISelfCleanupEvent[];
 
+/**
+ * How often the host starts the task by itself, with no input, as the root tenant. On AWS a daily
+ * EventBridge rule starts it; on the standalone server a timer does, every 6 hours. A scheduled
+ * task must be safe to run more often than its schedule says.
+ */
+export type ITaskSchedule = "daily";
+
 export type ITaskLifecycleHook<
     I extends ITaskInput = ITaskInput,
     O extends ITaskOutput = ITaskOutput
@@ -139,6 +146,7 @@ export interface ITaskMetadata {
     databaseLogs?: boolean;
     isPrivate?: boolean;
     selfCleanup?: ISelfCleanup;
+    schedule?: ITaskSchedule;
 }
 
 /**
@@ -250,6 +258,8 @@ export namespace TaskDefinition {
     > = ITaskDefinition<I, O>;
 
     export type Metadata = ITaskMetadata;
+
+    export type Schedule = ITaskSchedule;
 
     export type Handler<
         I extends ITaskInput = ITaskInput,

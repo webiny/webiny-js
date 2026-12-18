@@ -104,18 +104,15 @@ export const ApiGraphql = createAppModule({
             });
         };
 
+        /*
+         * Starts every task whose definition has `schedule: "daily"`: emptying the trash bins and
+         * deleting expired temporary uploads, among others.
+         */
         addScheduledRule({
-            name: "empty-trash-bin",
-            description: "Enable us to empty the trash-bin ever day",
+            name: "daily-tasks",
+            description: "Starts the background tasks that run once a day",
             scheduleExpression: "cron(0 3 * * ? *)",
-            detailType: "WebinyEmptyTrashBin"
-        });
-
-        addScheduledRule({
-            name: "delete-temporary-uploads",
-            description: "Deletes the expired temporary files users uploaded",
-            scheduleExpression: "cron(30 3 * * ? *)",
-            detailType: "WebinyDeleteTemporaryUploads"
+            detailType: "WebinyDailyTasks"
         });
 
         /*

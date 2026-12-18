@@ -16,12 +16,16 @@ import { EventBridgeInputHandler } from "@webiny/api-kernel-aws/abstractions/han
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/abstractions.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { TriggerScheduledTasksUseCase } from "@webiny/background-tasks/api/features/TriggerScheduledTasks/index.js";
 import { registerInboundInputTypes } from "~/composition/registerInboundInputTypes.js";
 
 interface ChainParams {
     /** The task definitions the root tenant's scope has: the activity log's only when it's on. */
     definitions?: string[];
     trigger?: () => Promise<Result<unknown, any>>;
+    /** What starting the daily tasks reports. */
+    daily?: TriggerScheduledTasksUseCase.Result;
 }
 
 const ALL_DEFINITIONS = [
@@ -33,8 +37,16 @@ const ALL_DEFINITIONS = [
 const createChain = (params: ChainParams = {}) => {
     const definitions = params.definitions ?? ALL_DEFINITIONS;
     const trigger = vi.fn(params.trigger ?? (async () => Result.ok({})));
+    const daily = vi.fn(async () => params.daily ?? { triggered: [], failed: [] });
     const scope = {
         resolve: (abstraction: unknown) => {
+            // By name: the handler and this file can load the abstraction from different copies.
+            if (
+                String((abstraction as any).token) ===
+                String((TriggerScheduledTasksUseCase as any).token)
+            ) {
+                return { execute: daily };
+            }
             expect(abstraction).toBe(TaskService);
             return { trigger };
         },
@@ -52,6 +64,7 @@ const createChain = (params: ChainParams = {}) => {
             return cb(scope);
         }
     } as unknown as TenantScopes.Interface);
+    container.registerInstance(Logger, { error: vi.fn() } as unknown as Logger.Interface);
 
     const handlers = container.resolveAll(EventBridgeInputHandler);
     const end = vi.fn(async () => ({ success: false, message: "Nobody handled it." }));
@@ -71,26 +84,34 @@ const createChain = (params: ChainParams = {}) => {
         return run(0);
     };
 
-    return { handlers, trigger, end, dispatch };
+    return { handlers, trigger, daily, end, dispatch };
 };
 
 describe("Scheduled EventBridge rules", () => {
     it("every handler is in the chain", () => {
-        expect(createChain().handlers).toHaveLength(3);
+        expect(createChain().handlers).toHaveLength(2);
     });
 
-    it.each([
-        ["WebinyEmptyTrashBin", "hcmsEntriesEmptyTrashBins"],
-        ["WebinyDeleteTemporaryUploads", "fileManagerDeleteTemporaryUploads"],
-        ["WebinyActivityLogSweep", "activityLogSweepStaleValues"]
-    ])("%s starts the %s task", async (detailType, definition) => {
+    it("WebinyDailyTasks starts the daily tasks", async () => {
         const chain = createChain();
 
-        const result = await chain.dispatch(detailType);
+        const result = await chain.dispatch("WebinyDailyTasks");
 
         expect(result).toEqual({ success: true });
+        expect(chain.daily).toHaveBeenCalledTimes(1);
+        expect(chain.daily).toHaveBeenCalledWith("daily");
+        expect(chain.end).not.toHaveBeenCalled();
+    });
+
+    it("WebinyActivityLogSweep starts the activityLogSweepStaleValues task", async () => {
+        const chain = createChain();
+
+        const result = await chain.dispatch("WebinyActivityLogSweep");
+
+        expect(result).toEqual({ success: true });
+        expect(chain.daily).not.toHaveBeenCalled();
         expect(chain.trigger).toHaveBeenCalledTimes(1);
-        expect(chain.trigger).toHaveBeenCalledWith({ definition });
+        expect(chain.trigger).toHaveBeenCalledWith({ definition: "activityLogSweepStaleValues" });
     });
 
     it("an event no handler owns reaches the end of the chain", async () => {
@@ -99,14 +120,38 @@ describe("Scheduled EventBridge rules", () => {
         await chain.dispatch("SomethingElse");
 
         expect(chain.trigger).not.toHaveBeenCalled();
+        expect(chain.daily).not.toHaveBeenCalled();
         expect(chain.end).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("Daily tasks rule", () => {
+    it("reports the daily tasks that could not be started", async () => {
+        const chain = createChain({
+            daily: {
+                triggered: ["hcmsEntriesEmptyTrashBins"],
+                failed: [
+                    {
+                        definition: "fileManagerDeleteTemporaryUploads",
+                        error: new Error("Missing TaskService.") as any
+                    }
+                ]
+            }
+        });
+
+        const result = await chain.dispatch("WebinyDailyTasks");
+
+        expect(result).toEqual({
+            success: false,
+            message: "Could not start the daily tasks: fileManagerDeleteTemporaryUploads."
+        });
     });
 });
 
 describe("Activity log sweep rule", () => {
     it("succeeds without starting anything when the activity log is off", async () => {
         const chain = createChain({
-            definitions: ["hcmsEntriesEmptyTrashBins", "fileManagerDeleteTemporaryUploads"]
+            definitions: ["hcmsEntriesEmptyTrashBins"]
         });
 
         const result = await chain.dispatch("WebinyActivityLogSweep");

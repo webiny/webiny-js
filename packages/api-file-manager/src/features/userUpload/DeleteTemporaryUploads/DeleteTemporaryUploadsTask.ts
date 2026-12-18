@@ -75,8 +75,8 @@ const DeleteTemporaryUploadsTaskHandler = TaskHandler.createImplementation({
 
 /**
  * Deletes the files users uploaded as temporary (`tmp/<yyyy-mm-dd>/...`) once they
- * expire, in every tenant. Each host starts it once a day: an EventBridge rule on AWS, a timer on the
- * standalone server.
+ * expire, in every tenant. `schedule: "daily"` has each host start it: an EventBridge rule on AWS,
+ * a timer on the standalone server.
  */
 class DeleteTemporaryUploadsTask implements TaskDefinition.Interface {
     public readonly id = DELETE_TEMPORARY_UPLOADS_TASK_ID;
@@ -86,6 +86,7 @@ class DeleteTemporaryUploadsTask implements TaskDefinition.Interface {
     public readonly isPrivate = true;
     public readonly databaseLogs = false;
     public readonly selfCleanup = ["onSuccess" as const, "onAbort" as const];
+    public readonly schedule = "daily" as const;
 
     handler = DeleteTemporaryUploadsTaskHandler;
 }

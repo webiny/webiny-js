@@ -48,14 +48,11 @@ import { WebsocketsRedisFeature } from "@webiny/api-websockets-standalone-redis"
 import { ProcessOwner } from "@webiny/api-kernel-core";
 import { BackgroundTasksStandaloneFeature } from "@webiny/background-tasks-standalone";
 import { startTaskRecovery } from "@webiny/background-tasks-standalone";
+import { startDailyTasks } from "@webiny/background-tasks-standalone";
 import { stopBackgroundTasks } from "@webiny/background-tasks-standalone";
-import { DeleteTemporaryUploadsFeature } from "@webiny/api-file-manager-standalone";
 import { FileManagerStandaloneFeature } from "@webiny/api-file-manager-standalone";
 import { registerSchedulerServer, startSchedulerServer } from "~/scheduler/schedulerServer.js";
-import { startBulkActionsServer } from "~/bulkActions/bulkActionsServer.js";
-import { startFileManagerServer } from "~/fileManager/fileManagerServer.js";
 import { createWebsocketsAuthenticator } from "~/websockets/createWebsocketsAuthenticator.js";
-import { EmptyTrashBinsFeature } from "@webiny/api-headless-cms-bulk-actions-standalone";
 import { ConfigPublicUrlsFeature } from "~/publicUrls/feature.js";
 import { StandaloneConfig } from "~/config/abstractions.js";
 import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
@@ -92,6 +89,7 @@ const SHUTDOWN_WAIT_MS = 6000;
 
 export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
     let stopTaskRecovery: (() => void) | undefined;
+    let stopDailyTasks: (() => void) | undefined;
     let stopScheduler: ((timeoutMs: number) => Promise<void>) | undefined;
     let stopWebsockets: (() => Promise<void>) | undefined;
     let closeMessageBus: (() => Promise<void>) | undefined;
@@ -238,16 +236,6 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             // request container by the same handler AWS uses.
             registerSchedulerServer(rootContainer);
 
-            // ── Bulk actions (root) ───────────────────────────────────
-            // Registers the EmptyTrashBinsEvent handler that the periodic trigger
-            // (startBulkActionsServer, onServer below) dispatches.
-            EmptyTrashBinsFeature.register(rootContainer);
-
-            // ── File Manager (root) ───────────────────────────────────
-            // Registers the DeleteTemporaryUploadsEvent handler that the periodic trigger
-            // (startFileManagerServer, onServer below) dispatches.
-            DeleteTemporaryUploadsFeature.register(rootContainer);
-
             // ── CORS allowed headers (root) ────────────────────────────
             // The request headers extensions allow in the CORS preflight: read once, at start, for
             // the CORS step, which runs at request level, before any tenant scope (where extensions
@@ -309,11 +297,8 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
              */
             stopScheduler = await startSchedulerServer(rootContainer);
 
-            // Start the periodic empty-trash-bin trigger.
-            startBulkActionsServer(rootContainer);
-
-            // Start the periodic trigger that deletes old temporary uploads.
-            startFileManagerServer(rootContainer);
+            // Start the tasks with `schedule: "daily"` after boot, then every 6 hours.
+            stopDailyTasks = startDailyTasks(rootContainer);
 
             /*
              * Take over tasks a restart or another process left behind, at boot and then every
@@ -324,7 +309,8 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
 
         onShutdown: async (rootContainer, { requestsFinished }) => {
             /*
-             * Stop starting new work first: task recovery, and the scheduler's timers and recovery.
+             * Stop starting new work first: task recovery, the daily tasks, and the scheduler's
+             * timers and recovery.
              * Then wait for what is running: tasks hand themselves back, so another process picks
              * them up at its next sweep, and scheduled actions already running get to finish.
              * Websockets close at the same time, with 1012 so clients reconnect to a process that
@@ -333,6 +319,7 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
              * are done: what they still send to browsers on other processes goes through it.
              */
             stopTaskRecovery?.();
+            stopDailyTasks?.();
             const tasks = stopBackgroundTasks(rootContainer, SHUTDOWN_WAIT_MS);
             const scheduledActions = stopScheduler?.(SHUTDOWN_WAIT_MS);
             const websockets = stopWebsockets?.();
