@@ -113,13 +113,13 @@ class BackgroundTaskServiceImpl implements TaskService.Interface {
         } catch (ex) {
             this.logger.error({ error: ex }, "Could not trigger the step function.");
             // The task can't run, so don't leave it behind as pending.
-            await this.deleteTask.execute(task.id);
+            await this.deletePendingTask(task.id);
             const error = TaskTriggerError.from(ex, id);
             return Result.fail(error);
         }
         if (!response) {
             this.logger.error({ task }, "Could not trigger the step function.");
-            await this.deleteTask.execute(task.id);
+            await this.deletePendingTask(task.id);
             return Result.fail(
                 new TaskTriggerError({
                     message: "Could not trigger the step function!",
@@ -129,7 +129,9 @@ class BackgroundTaskServiceImpl implements TaskService.Interface {
         }
 
         const eventResponse = response as Record<string, any>;
-        const updated = await this.updateTask.execute<I, O>(task.id, { eventResponse });
+        const updated = await this.updateTask
+            .execute<I, O>(task.id, { eventResponse })
+            .catch((ex: unknown) => Result.fail(TaskTriggerError.from(ex, id)));
         if (updated.isFail()) {
             // The transport has the task and will run it, so this is not a failed trigger. Only the
             // stored event response is missing.
@@ -143,6 +145,15 @@ class BackgroundTaskServiceImpl implements TaskService.Interface {
         }
 
         return updated;
+    }
+
+    // A task event handler can throw. The trigger has failed already, so that is only logged.
+    private async deletePendingTask(id: string): Promise<void> {
+        try {
+            await this.deleteTask.execute(id);
+        } catch (ex) {
+            this.logger.error({ error: ex, id }, "Could not delete the task that did not start.");
+        }
     }
 
     async fetchServiceInfo(
