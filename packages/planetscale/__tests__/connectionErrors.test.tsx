@@ -3,13 +3,13 @@ import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
+import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
 import { createRegisterExtensionPlugin, registerExtensions } from "@webiny/handler";
 import { registerExtension } from "@webiny/project/utils/registerExtension.js";
 import { renderExtensions } from "@webiny/project/services/GetProjectConfigService/renderExtensions.js";
 import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import {
     attachSqlConnectionErrorHandlers,
-    resolveSqlConnectionErrorHandlers,
     type SqlConnectionErrorHandler,
     SqlConnectionErrorHandlers,
     SqlConnectionTypeBuildParam,
@@ -81,6 +81,7 @@ const apiAtStart = async (
     extensions: Parameters<typeof registerExtension>[1][] = []
 ) => {
     const root = new Container();
+    BuildParamsFeature.register(root);
     for (const [storage, type] of Object.entries(types)) {
         root.registerInstance(BuildParam, {
             key: SqlConnectionTypeBuildParam.forStorage(storage).key,
@@ -188,7 +189,7 @@ describe("a storage's connection error handlers", () => {
         const { request } = await apiAtStart({ default: "planetscale" });
 
         // Only Postgres's own rules decide for it, and they know no pooler's errors.
-        expect(resolveSqlConnectionErrorHandlers(request, "aurora-1")).toBe(
+        expect(SqlConnectionErrorHandlers.forStorage(request, "aurora-1")).toBe(
             SqlConnectionErrorHandlers.none()
         );
     });
@@ -257,6 +258,7 @@ describe("a storage's connection error handlers", () => {
 
     it("stop the API when a storage names planetscale but the type isn't registered", () => {
         const root = new Container();
+        BuildParamsFeature.register(root);
         root.registerInstance(BuildParam, {
             key: SqlConnectionTypeBuildParam.forStorage("ps-s1").key,
             value: "planetscale"

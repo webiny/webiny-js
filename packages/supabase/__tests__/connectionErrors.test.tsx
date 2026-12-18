@@ -3,6 +3,7 @@ import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
+import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
 import { createRegisterExtensionPlugin, registerExtensions } from "@webiny/handler";
 import { registerExtension } from "@webiny/project/utils/registerExtension.js";
 import { renderExtensions } from "@webiny/project/services/GetProjectConfigService/renderExtensions.js";
@@ -68,6 +69,7 @@ describe("a storage's connection error handlers", () => {
      */
     const attached = async (types: Record<string, string>) => {
         const root = new Container();
+        BuildParamsFeature.register(root);
         const got = new Map<string, SqlConnectionErrorHandlers>();
         for (const [storage, type] of Object.entries(types)) {
             if (type) {

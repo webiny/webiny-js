@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { createAbstraction } from "@webiny/feature/api";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
+import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import {
     attachSqlConnectionErrorHandlers,
-    resolveSqlConnectionErrorHandlers,
     SqlConnectionErrorHandlersBuildError,
     SqlStorageConnection,
     type SqlConnectionErrorHandler,
@@ -37,6 +37,7 @@ const rootWith = (
     types: Array<[string, typeof AlphaHandler]>
 ) => {
     const container = new Container();
+    BuildParamsFeature.register(container);
     for (const [key, value] of Object.entries(buildParams)) {
         container.registerInstance(BuildParam, { key, value });
     }
@@ -64,29 +65,33 @@ describe("the connection type build param", () => {
         expect(`${SqlConnectionTypeBuildParam.forStorage("s1")}`).toBe("SqlConnectionType/s1");
     });
 
+    const reader = (params: Record<string, unknown>) => ({
+        get: <T,>(key: string) => (key in params ? (params[key] as T) : null)
+    });
+
     it("reads the type name its storage's param holds, or null when there is none", () => {
         const param = SqlConnectionTypeBuildParam.forStorage("s1");
-        const params = [
-            { key: "SqlConnectionType/default", value: "alpha" },
-            { key: "SqlConnectionType/s1", value: "beta" }
-        ];
+        const params = reader({
+            "SqlConnectionType/default": "alpha",
+            "SqlConnectionType/s1": "beta"
+        });
 
         expect(param.readTypeName(params)).toBe("beta");
         expect(SqlConnectionTypeBuildParam.forStorage("s2").readTypeName(params)).toBeNull();
-        expect(param.readTypeName([])).toBeNull();
+        expect(param.readTypeName(reader({}))).toBeNull();
     });
 
     it("throws when its param holds anything but a name", () => {
         const param = SqlConnectionTypeBuildParam.forStorage("s1");
-        for (const value of ["", 1, null, { name: "beta" }]) {
-            expect(() => param.readTypeName([{ key: param.key, value }])).toThrow(
+        for (const value of ["", 1, { name: "beta" }]) {
+            expect(() => param.readTypeName(reader({ [param.key]: value }))).toThrow(
                 /Storage "s1": the build param "SqlConnectionType\/s1" must name a connection type/
             );
         }
     });
 });
 
-describe("resolveSqlConnectionErrorHandlers", () => {
+describe("SqlConnectionErrorHandlers.forStorage", () => {
     const alphaOne = handler(() => undefined);
     const alphaTwo = handler(() => undefined);
     const beta = handler(() => undefined);
@@ -109,19 +114,19 @@ describe("resolveSqlConnectionErrorHandlers", () => {
     };
 
     it("gives a storage's connection only the handlers of the abstraction its type returns", () => {
-        expect(resolveSqlConnectionErrorHandlers(root(), "default")).toEqual(
+        expect(SqlConnectionErrorHandlers.forStorage(root(), "default")).toEqual(
             SqlConnectionErrorHandlers.from([alphaOne, alphaTwo])
         );
-        expect(resolveSqlConnectionErrorHandlers(root(), "s1")).toEqual(
+        expect(SqlConnectionErrorHandlers.forStorage(root(), "s1")).toEqual(
             SqlConnectionErrorHandlers.from([beta])
         );
     });
 
     it("gives a storage with no type no handlers", () => {
-        expect(resolveSqlConnectionErrorHandlers(root(), "s2")).toBe(
+        expect(SqlConnectionErrorHandlers.forStorage(root(), "s2")).toBe(
             SqlConnectionErrorHandlers.none()
         );
-        expect(resolveSqlConnectionErrorHandlers(new Container(), "default")).toBe(
+        expect(SqlConnectionErrorHandlers.forStorage(rootWith({}, []), "default")).toBe(
             SqlConnectionErrorHandlers.none()
         );
     });
@@ -132,7 +137,7 @@ describe("resolveSqlConnectionErrorHandlers", () => {
             [["alpha", AlphaHandler]]
         );
 
-        expect(() => resolveSqlConnectionErrorHandlers(container, "s1")).toThrow(
+        expect(() => SqlConnectionErrorHandlers.forStorage(container, "s1")).toThrow(
             /Storage "s1" uses the SQL connection type "gamma".*no connection type of that name is registered/
         );
     });
@@ -143,7 +148,7 @@ describe("resolveSqlConnectionErrorHandlers", () => {
             ["alpha", BetaHandler]
         ]);
 
-        expect(() => resolveSqlConnectionErrorHandlers(container, "default")).toThrow(
+        expect(() => SqlConnectionErrorHandlers.forStorage(container, "default")).toThrow(
             /"alpha", which is registered 2 times/
         );
     });
@@ -154,7 +159,7 @@ describe("resolveSqlConnectionErrorHandlers", () => {
             [["alpha", AlphaHandler]]
         );
 
-        expect(() => resolveSqlConnectionErrorHandlers(container, "default")).toThrow(
+        expect(() => SqlConnectionErrorHandlers.forStorage(container, "default")).toThrow(
             /must name a connection type/
         );
     });
@@ -167,6 +172,7 @@ describe("attachSqlConnectionErrorHandlers", () => {
      */
     const atStart = (buildParams: Record<string, string>) => {
         const root = new Container();
+        BuildParamsFeature.register(root);
         for (const [key, value] of Object.entries(buildParams)) {
             root.registerInstance(BuildParam, { key, value });
         }

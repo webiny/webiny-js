@@ -1,6 +1,6 @@
 import type { Container } from "@webiny/feature/api";
 import { SqlStorageConnection } from "./abstractions.js";
-import { resolveSqlConnectionErrorHandlers } from "./resolveSqlConnectionErrorHandlers.js";
+import { SqlConnectionErrorHandlers } from "./SqlConnectionErrorHandlers.js";
 
 export interface AttachSqlConnectionErrorHandlersParams {
     /** The API's root container, where the storages registered their connections. */
@@ -22,7 +22,7 @@ const attached = new WeakSet<SqlStorageConnection.Interface>();
 
 /**
  * Gives every storage connection registered in the root (`SqlStorageConnection`) the error handlers
- * of its connection type (`resolveSqlConnectionErrorHandlers`). Call it once the storages have
+ * of its connection type (`SqlConnectionErrorHandlers.forStorage`). Call it once the storages have
  * registered, and before anything queries their databases (a schema setup at start). A storage
  * whose type isn't registered, or whose handlers can't be built, stops the start.
  */
@@ -36,7 +36,7 @@ export const attachSqlConnectionErrorHandlers = (
         }
         let handlers;
         try {
-            handlers = resolveSqlConnectionErrorHandlers(requestContainer, connection.storage);
+            handlers = SqlConnectionErrorHandlers.forStorage(requestContainer, connection.storage);
         } catch (error) {
             if (registrationError === undefined || !(error instanceof Error)) {
                 throw error;

@@ -80,7 +80,7 @@ const REQUIRED_MODULES = [
     {
         name: "cms",
         message:
-            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with <Infra.Postgres /> or <Infra.Pglite />, which bring it."
+            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with a component that brings it: <Infra.Postgres /> or <Infra.Pglite /> (standalone), <Infra.AuroraPostgres /> (AWS), <Infra.Supabase /> or <Infra.PlanetScale /> (either hosting)."
     }
 ];
 

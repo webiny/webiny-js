@@ -11,11 +11,9 @@ export type {
     SqlConnectionOperation
 } from "./abstractions.js";
 export { SqlConnectionErrorHandlers } from "./SqlConnectionErrorHandlers.js";
-export {
-    resolveSqlConnectionErrorHandlers,
-    SqlConnectionErrorHandlersBuildError
-} from "./resolveSqlConnectionErrorHandlers.js";
+export { SqlConnectionErrorHandlersBuildError } from "./SqlConnectionErrorHandlersBuildError.js";
+export { SqlConnectionTypes } from "./SqlConnectionTypes.js";
 export { attachSqlConnectionErrorHandlers } from "./attachSqlConnectionErrorHandlers.js";
 export type { AttachSqlConnectionErrorHandlersParams } from "./attachSqlConnectionErrorHandlers.js";
 export { SqlConnectionTypeBuildParam } from "./SqlConnectionTypeBuildParam.js";
-export type { ISqlConnectionTypeBuildParamEntry } from "./SqlConnectionTypeBuildParam.js";
+export type { ISqlConnectionTypeBuildParamsReader } from "./SqlConnectionTypeBuildParam.js";

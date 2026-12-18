@@ -4,6 +4,7 @@ import type { Knex } from "knex";
 import { Container } from "@webiny/di";
 import { createAbstraction } from "@webiny/feature/api";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
+import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
 import {
     attachSqlConnectionErrorHandlers,
     type SqlConnectionErrorHandler,
@@ -229,6 +230,7 @@ describe("a connection's error handlers", () => {
  */
 const rootWith = (params: { buildParams: Record<string, unknown>; types?: string[] }) => {
     const container = new Container();
+    BuildParamsFeature.register(container);
     for (const [key, value] of Object.entries(params.buildParams)) {
         container.registerInstance(BuildParam, { key, value });
     }

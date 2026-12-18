@@ -3,6 +3,7 @@ import knexLib, { type Knex } from "knex";
 import { Container } from "@webiny/di";
 import { createAbstraction } from "@webiny/feature/api";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
+import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
 import {
     type SqlConnectionErrorHandler,
     SqlConnectionErrorHandlers,
@@ -39,6 +40,7 @@ const TENANT = "beta-1";
  */
 const apiRoot = (types: { alpha?: boolean } = { alpha: true }) => {
     const container = new Container();
+    BuildParamsFeature.register(container);
     container.registerInstance(BuildParam, {
         key: SqlConnectionTypeBuildParam.forStorage().key,
         value: types.alpha ? "alpha" : "gamma"
