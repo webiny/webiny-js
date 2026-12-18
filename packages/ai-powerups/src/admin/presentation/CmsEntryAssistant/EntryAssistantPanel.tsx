@@ -30,7 +30,5 @@ export const EntryAssistantPanel = observer(() => {
 
     usePromptContextControl();
 
-    return (
-        <AiChatsPanelRenderer className={"h-full"} frame={SidebarChatFrame} />
-    );
+    return <AiChatsPanelRenderer className={"h-full"} frame={SidebarChatFrame} />;
 });

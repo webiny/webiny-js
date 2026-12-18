@@ -10988,13 +10988,13 @@ __metadata:
     "@webiny/api-core": "npm:0.0.0"
     "@webiny/api-file-manager-s3": "npm:0.0.0"
     "@webiny/api-graphql": "npm:0.0.0"
-    "@webiny/api-headless-cms-bulk-actions-aws": "npm:0.0.0"
     "@webiny/api-kernel-aws": "npm:0.0.0"
     "@webiny/api-kernel-core": "npm:0.0.0"
     "@webiny/api-scheduler": "npm:0.0.0"
     "@webiny/api-scheduler-aws": "npm:0.0.0"
     "@webiny/api-websockets-aws": "npm:0.0.0"
     "@webiny/aws-sdk": "npm:0.0.0"
+    "@webiny/background-tasks": "npm:0.0.0"
     "@webiny/background-tasks-aws": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/di": "npm:^2.0.0"
@@ -11098,7 +11098,6 @@ __metadata:
     "@webiny/api-core": "npm:0.0.0"
     "@webiny/api-file-manager-standalone": "npm:0.0.0"
     "@webiny/api-graphql": "npm:0.0.0"
-    "@webiny/api-headless-cms-bulk-actions-standalone": "npm:0.0.0"
     "@webiny/api-kernel-core": "npm:0.0.0"
     "@webiny/api-object-storage": "npm:0.0.0"
     "@webiny/api-scheduler": "npm:0.0.0"
@@ -11376,40 +11375,6 @@ __metadata:
     graphql: "npm:^16.15.0"
     typescript: "npm:^7.0.2"
     vitest: "npm:^5.1.2"
-  languageName: unknown
-  linkType: soft
-
-"@webiny/api-headless-cms-bulk-actions-aws@npm:0.0.0, @webiny/api-headless-cms-bulk-actions-aws@workspace:packages/api-headless-cms-bulk-actions-aws":
-  version: 0.0.0-use.local
-  resolution: "@webiny/api-headless-cms-bulk-actions-aws@workspace:packages/api-headless-cms-bulk-actions-aws"
-  dependencies:
-    "@webiny/api-core": "npm:0.0.0"
-    "@webiny/api-kernel-aws": "npm:0.0.0"
-    "@webiny/api-kernel-core": "npm:0.0.0"
-    "@webiny/aws-sdk": "npm:0.0.0"
-    "@webiny/build-tools": "npm:0.0.0"
-    "@webiny/di": "npm:^2.0.0"
-    "@webiny/feature": "npm:0.0.0"
-    typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.2"
-  peerDependencies:
-    "@webiny/di": ^2.0.0
-  languageName: unknown
-  linkType: soft
-
-"@webiny/api-headless-cms-bulk-actions-standalone@npm:0.0.0, @webiny/api-headless-cms-bulk-actions-standalone@workspace:packages/api-headless-cms-bulk-actions-standalone":
-  version: 0.0.0-use.local
-  resolution: "@webiny/api-headless-cms-bulk-actions-standalone@workspace:packages/api-headless-cms-bulk-actions-standalone"
-  dependencies:
-    "@webiny/api-core": "npm:0.0.0"
-    "@webiny/api-kernel-core": "npm:0.0.0"
-    "@webiny/build-tools": "npm:0.0.0"
-    "@webiny/di": "npm:^2.0.0"
-    "@webiny/feature": "npm:0.0.0"
-    typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.2"
-  peerDependencies:
-    "@webiny/di": ^2.0.0
   languageName: unknown
   linkType: soft
 

@@ -63,8 +63,8 @@ describe("turnsFromMessages", () => {
     });
 
     /*
-     * The assistant hands over its follow-up questions through a tool call. It is how the answer
-     * ends, not work the user asked for, so it is no tool chip, but its questions come back.
+     * The assistant hands over its follow-up questions through a tool call. It is not work the user
+     * asked for, so it is no tool chip, but its questions come back.
      */
     it("reads follow-ups from the call that suggested them, and does not list it as a tool", () => {
         const [turn] = turnsFromMessages([
@@ -98,6 +98,57 @@ describe("turnsFromMessages", () => {
         expect(turn.completed).toEqual([]);
         expect(turn.followUps).toEqual(["What fields does Product have?"]);
         expect(turn.answerStart).toBe(0);
+    });
+
+    // The assistant now suggests follow-ups before it writes the answer, so the answer comes last.
+    it("keeps the answer written after the follow-ups call", () => {
+        const [turn] = turnsFromMessages([
+            { role: "user", content: "What models are there?" },
+            {
+                role: "assistant",
+                content: [
+                    { type: "tool-call", toolCallId: "1", toolName: "listContentModels", input: {} }
+                ]
+            },
+            {
+                role: "tool",
+                content: [
+                    {
+                        type: "tool-result",
+                        toolCallId: "1",
+                        toolName: "listContentModels",
+                        output: { type: "json", value: [] }
+                    }
+                ]
+            },
+            {
+                role: "assistant",
+                content: [
+                    {
+                        type: "tool-call",
+                        toolCallId: "2",
+                        toolName: "suggestFollowUps",
+                        input: { questions: ["What fields does Product have?"] }
+                    }
+                ]
+            },
+            {
+                role: "tool",
+                content: [
+                    {
+                        type: "tool-result",
+                        toolCallId: "2",
+                        toolName: "suggestFollowUps",
+                        output: { type: "text", value: "Shown to the user." }
+                    }
+                ]
+            },
+            { role: "assistant", content: [{ type: "text", text: "6 content models." }] }
+        ]);
+
+        expect(turn.tools).toEqual(["listContentModels"]);
+        expect(turn.followUps).toEqual(["What fields does Product have?"]);
+        expect(turn.text.slice(turn.answerStart).trim()).toBe("6 content models.");
     });
 
     it("ignores messages before the first question", () => {

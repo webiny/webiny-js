@@ -23,7 +23,6 @@
     "@webiny/api-core": "0.0.0",
     "@webiny/api-file-manager-s3": "0.0.0",
     "@webiny/api-graphql": "0.0.0",
-    "@webiny/api-headless-cms-bulk-actions-aws": "0.0.0",
     "@webiny/api-kernel-aws": "0.0.0",
     "@webiny/api-kernel-core": "0.0.0",
     "@webiny/api-scheduler": "0.0.0",
@@ -41,6 +40,7 @@
     "@webiny/di": "^2.0.0"
   },
   "devDependencies": {
+    "@webiny/background-tasks": "0.0.0",
     "@webiny/build-tools": "0.0.0",
     "@webiny/di": "^2.0.0",
     "rimraf": "^6.1.4",

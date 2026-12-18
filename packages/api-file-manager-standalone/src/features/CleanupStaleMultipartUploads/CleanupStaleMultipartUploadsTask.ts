@@ -49,6 +49,7 @@ class CleanupStaleMultipartUploadsTaskImpl implements TaskDefinition.Interface {
     public readonly isPrivate = true;
     public readonly databaseLogs = false;
     public readonly selfCleanup = ["onSuccess" as const, "onAbort" as const];
+    public readonly schedule = "daily" as const;
 
     handler = CleanupStaleMultipartUploadsTaskHandler;
 }

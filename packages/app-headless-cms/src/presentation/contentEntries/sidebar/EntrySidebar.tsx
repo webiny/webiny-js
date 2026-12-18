@@ -48,16 +48,12 @@ const PanelSection = ({ config, state, shown, onCollapse, sectionRef }: PanelSec
                     icon={config.icon}
                     onCollapse={onCollapse}
                     collapseLabel={`Close ${config.label}`}
-                    actions={
-                        <span ref={setActionsSlot} className={"flex items-center gap-xs"} />
-                    }
+                    actions={<span ref={setActionsSlot} className={"flex items-center gap-xs"} />}
                     className={"px-sm"}
                 />
             </div>
             <div className={"relative min-h-0 flex-1"}>
-                <SidebarPanelContext.Provider
-                    value={{ name: config.name, actionsSlot }}
-                >
+                <SidebarPanelContext.Provider value={{ name: config.name, actionsSlot }}>
                     {config.element}
                 </SidebarPanelContext.Provider>
             </div>

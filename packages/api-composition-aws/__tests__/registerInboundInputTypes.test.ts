@@ -41,18 +41,10 @@ const EVENTS: Array<{ transport: string; event: Record<string, any> }> = [
             requestContext: { routeKey: "$connect", connectionId: "abc123", eventType: "CONNECT" }
         }
     },
-    // The constant inputs of the daily EventBridge rules in project-aws's `ApiGraphql`.
+    // The constant inputs of the scheduled EventBridge rules in project-aws's `ApiGraphql`.
     {
-        transport: "EventBridge rule (empty the trash bins)",
-        event: { source: "webiny.events", "detail-type": "WebinyEmptyTrashBin", detail: {} }
-    },
-    {
-        transport: "EventBridge rule (delete temporary uploads)",
-        event: {
-            source: "webiny.events",
-            "detail-type": "WebinyDeleteTemporaryUploads",
-            detail: {}
-        }
+        transport: "EventBridge rule (daily tasks)",
+        event: { source: "webiny.events", "detail-type": "WebinyDailyTasks", detail: {} }
     },
     {
         transport: "EventBridge rule (activity log sweep)",

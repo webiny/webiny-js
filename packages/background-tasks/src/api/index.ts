@@ -7,6 +7,7 @@ export { BackgroundTasksFeature } from "./BackgroundTasksFeature.js";
 export { BackgroundTasksGraphQLSchema } from "./graphql/BackgroundTasksGraphQLSchema.js";
 
 export { TriggerTaskUseCase } from "./features/TriggerTask/abstractions.js";
+export { TriggerScheduledTasksUseCase } from "./features/TriggerScheduledTasks/abstractions.js";
 export { AbortTaskUseCase } from "./features/AbortTask/abstractions.js";
 export { GetTaskUseCase } from "./features/GetTask/abstractions.js";
 export { ListTasksUseCase } from "./features/ListTasks/abstractions.js";
