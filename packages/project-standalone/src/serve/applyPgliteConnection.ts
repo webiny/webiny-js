@@ -1,23 +1,21 @@
-import { PGLITE_CONNECTION } from "../deploy/getStandaloneDbDriver.js";
+import { PGLITE_CONNECTION } from "@webiny/project-extensions-standalone/extensions/index.js";
 
-// Settings that would send the api to another database even with PGlite's host and port set.
-const CONNECTION_OVERRIDES = [
-    "WEBINY_PG_CONNECTION_STRING",
-    "WEBINY_PG_SSL",
-    "WEBINY_PG_SSL_REJECT_UNAUTHORIZED",
-    "WEBINY_PG_SSL_CA",
-    "WEBINY_PG_SSL_KEY",
-    "WEBINY_PG_SSL_CERT"
-];
+// `WEBINY_PGLITE_*` settings don't start with it, so they are kept.
+const PG_SETTING_PREFIX = "WEBINY_PG_";
 
 /*
- * Points the api at the default PGlite. It overwrites `WEBINY_PG_*` values that are already set:
- * `EnvVar` never overwrites, so a value from `.env`, e.g. a deployed server's host, would otherwise
- * win and send `webiny watch` to that server while PGlite runs unused.
+ * Points the api at the default PGlite. `EnvVar` never overwrites, so any `WEBINY_PG_*` value from
+ * `.env`, e.g. a deployed server's host or its schema setup connection, would otherwise send
+ * `webiny watch` to that server while PGlite runs unused. Every one of them is cleared first.
  */
 export const applyPgliteConnection = (port: number, env: NodeJS.ProcessEnv = process.env) => {
-    Object.assign(env, PGLITE_CONNECTION, { WEBINY_PG_PORT: String(port) });
-    for (const name of CONNECTION_OVERRIDES) {
-        delete env[name];
+    for (const name of Object.keys(env)) {
+        if (name.startsWith(PG_SETTING_PREFIX)) {
+            delete env[name];
+        }
     }
+
+    const portSetting = String(port);
+    Object.assign(env, PGLITE_CONNECTION);
+    env.WEBINY_PG_PORT = portSetting;
 };

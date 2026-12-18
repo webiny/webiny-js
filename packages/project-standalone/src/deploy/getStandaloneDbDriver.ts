@@ -10,6 +10,7 @@ import { resolvePglite } from "@webiny/project-extensions-standalone/extensions/
 import { type ResolvedPglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { PGLITE_CONNECTION } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { resolveTenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { toTenantStoragePostgresConnectionEnv } from "@webiny/project-extensions-standalone/extensions/index.js";
 
@@ -43,15 +44,6 @@ export interface StandaloneDatabase {
     /** The extra storages, in the order the config declares them. */
     tenantStorages: StandaloneTenantStorage[];
 }
-
-/** What every PGlite needs to be reached: it accepts any credentials, and one connection at a time. */
-export const PGLITE_CONNECTION: Record<string, string> = {
-    WEBINY_PG_HOST: "127.0.0.1",
-    WEBINY_PG_USER: "postgres",
-    WEBINY_PG_PASSWORD: "postgres",
-    WEBINY_PG_DATABASE: "postgres",
-    WEBINY_PG_POOL_MAX: "1"
-};
 
 /**
  * Resolve the standalone databases from the DB infra extensions declared in webiny.config.tsx: the
