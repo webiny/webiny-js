@@ -63,6 +63,10 @@ jobs:
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
   constants:
     needs: baseBranch
     name: Create constants
@@ -127,6 +131,10 @@ jobs:
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
   jestTestsNoStorage:
     needs:
       - constants
@@ -177,6 +185,10 @@ jobs:
       - name: Run tests
         run: yarn test ${{ matrix.package.cmd }}
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
   jestTestsDdb:
     needs:
       - constants
@@ -245,6 +257,10 @@ jobs:
       - name: Run tests
         run: yarn test ${{ matrix.package.cmd }}
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
   jestTestsDdbOs:
     needs:
       - constants
@@ -329,5 +345,6 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
     permissions:
       contents: read
+      actions: write
       pull-requests: read
       id-token: write
