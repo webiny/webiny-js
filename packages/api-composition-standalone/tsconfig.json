@@ -6,7 +6,6 @@
     { "path": "../api-core" },
     { "path": "../api-file-manager-standalone" },
     { "path": "../api-graphql" },
-    { "path": "../api-headless-cms-bulk-actions-standalone" },
     { "path": "../api-kernel-core" },
     { "path": "../api-object-storage" },
     { "path": "../api-scheduler" },
@@ -32,12 +31,6 @@
       "@webiny/api-file-manager-standalone": ["../api-file-manager-standalone/src"],
       "@webiny/api-graphql/*": ["../api-graphql/src/*"],
       "@webiny/api-graphql": ["../api-graphql/src"],
-      "@webiny/api-headless-cms-bulk-actions-standalone/*": [
-        "../api-headless-cms-bulk-actions-standalone/src/*"
-      ],
-      "@webiny/api-headless-cms-bulk-actions-standalone": [
-        "../api-headless-cms-bulk-actions-standalone/src"
-      ],
       "@webiny/api-kernel-core/*": ["../api-kernel-core/src/*"],
       "@webiny/api-kernel-core": ["../api-kernel-core/src"],
       "@webiny/api-object-storage/*": ["../api-object-storage/src/*"],
