@@ -8,6 +8,7 @@ import {
     SUPABASE_ROLES_SQL,
     supabaseNextSteps
 } from "~/features/CreateWebinyProject/projects/supabaseNextSteps.js";
+import { SECRET_ENV_VARS } from "~/features/CreateWebinyProject/projects/standalone/secretEnvVars.js";
 import type { CliParams } from "~/types.js";
 
 const createCliParams = (projectName: string, templateOptions: object): CliParams => ({
@@ -148,4 +149,18 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
         expect(projectFileExists("compose.yml")).toBe(true);
         expect(projectFileExists("Dockerfile")).toBe(true);
     });
+});
+
+describe("standalone .env.example templates", () => {
+    const templatesPath = path.join(import.meta.dirname, "../../_templates/standalone");
+
+    for (const storage of ["sqlite", "postgres", "supabase"]) {
+        it(`lists every required secret for ${storage}`, () => {
+            const envExamplePath = path.join(templatesPath, storage, ".env.example");
+            const envExample = fs.readFileSync(envExamplePath, "utf-8");
+            for (const name of SECRET_ENV_VARS) {
+                expect(envExample).toContain(`# ${name}=`);
+            }
+        });
+    }
 });
