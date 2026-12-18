@@ -40,6 +40,31 @@ export class WorkflowStateValidationError extends BaseError {
     }
 }
 
+/**
+ * The target of a review (an entry, a page, ...) is not valid, so a review can't be requested.
+ * `errors` holds the target's validation errors, as the app that owns the target reports them.
+ */
+export interface IWorkflowStateTargetValidationErrorData {
+    errors: unknown[];
+}
+
+export interface IWorkflowStateTargetValidationErrorParams extends IWorkflowStateTargetValidationErrorData {
+    message?: string;
+}
+
+export class WorkflowStateTargetValidationError extends BaseError<IWorkflowStateTargetValidationErrorData> {
+    override readonly code = "Workflows/State/TargetValidation" as const;
+
+    constructor(data: IWorkflowStateTargetValidationErrorParams) {
+        super({
+            message:
+                data.message ||
+                "The item has validation errors. Fix them before requesting a review.",
+            data: { errors: data.errors }
+        });
+    }
+}
+
 export class ActiveStateExistsError extends BaseError<{ app: string; targetRevisionId: string }> {
     override readonly code = "Workflows/State/ActiveExists" as const;
 

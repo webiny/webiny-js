@@ -29,7 +29,7 @@
     "@webiny/project-aws": "0.0.0",
     "@webiny/react-properties": "0.0.0",
     "@webiny/validation": "0.0.0",
-    "aws-amplify": "^6.22.2",
+    "aws-amplify": "^6.22.3",
     "graphql": "^16.15.0",
     "jsonwebtoken": "^9.0.3",
     "lodash": "^4.18.1",

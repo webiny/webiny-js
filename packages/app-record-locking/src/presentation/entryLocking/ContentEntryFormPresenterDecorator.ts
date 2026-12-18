@@ -61,6 +61,10 @@ class ContentEntryFormPresenterWithLocking implements IContentEntryFormPresenter
         return this.original.deleteEntry();
     }
 
+    validateForReview(): Promise<boolean> {
+        return this.original.validateForReview();
+    }
+
     loadRevision(id: string): Promise<void> {
         return this.original.loadRevision(id);
     }

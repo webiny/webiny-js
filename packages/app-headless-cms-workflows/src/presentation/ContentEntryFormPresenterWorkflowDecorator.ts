@@ -76,6 +76,22 @@ class ContentEntryFormPresenterWithWorkflow implements IContentEntryFormPresente
 
         const title = `${model.name}: ${this.original.vm.entry?.meta?.title || "unknown"}`;
         await this.workflowPresenter.init(`cms.${model.modelId}`, id, title);
+        // Requesting a review must not pass an invalid entry. dispose() in reset() clears this.
+        this.workflowPresenter.setRequestReviewCheck(() => this.checkBeforeReview());
+    }
+
+    /*
+     * Saving a changed published or unpublished revision creates a new revision. The loaded review
+     * belongs to the old one, so the review must not be requested; the new revision loads its own.
+     */
+    private async checkBeforeReview(): Promise<boolean> {
+        const revisionId = this.original.vm.entry?.id;
+        const valid = await this.original.validateForReview();
+        return valid && this.original.vm.entry?.id === revisionId;
+    }
+
+    validateForReview(): Promise<boolean> {
+        return this.original.validateForReview();
     }
 
     async saveRevision(options?: { skipValidation?: boolean }): Promise<boolean> {

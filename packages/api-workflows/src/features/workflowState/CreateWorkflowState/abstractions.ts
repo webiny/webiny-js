@@ -7,7 +7,8 @@ import {
     MultipleWorkflowsFoundError,
     type WorkflowStateNotFoundError,
     type WorkflowStatePersistenceError,
-    type WorkflowStateValidationError
+    type WorkflowStateValidationError,
+    type WorkflowStateTargetValidationError
 } from "~/domain/workflowState/errors.js";
 import type { WorkflowNotFoundError } from "~/domain/workflow/errors.js";
 import type { WorkflowState } from "~/domain/workflowState/WorkflowState.js";
@@ -36,6 +37,7 @@ export interface ICreateWorkflowStateUseCaseErrors {
     multipleWorkflows: MultipleWorkflowsFoundError;
     activeExists: ActiveStateExistsError;
     validation: WorkflowStateValidationError;
+    targetValidation: WorkflowStateTargetValidationError;
     persistence: WorkflowStatePersistenceError;
 }
 

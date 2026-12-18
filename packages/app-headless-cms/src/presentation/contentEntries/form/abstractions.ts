@@ -23,6 +23,7 @@ export interface IContentEntryFormPresenter {
     vm: IContentEntryFormViewModel;
     loadRevision(id: string): Promise<void>;
     saveRevision(options?: { skipValidation?: boolean }): Promise<boolean>;
+    validateForReview(): Promise<boolean>;
     publishRevision(): Promise<boolean>;
     unpublishRevision(): Promise<boolean>;
     deleteEntry(): Promise<boolean>;
