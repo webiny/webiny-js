@@ -98,6 +98,8 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
         npmReleaseAlpha: createJob({
             needs: ["prBranch", "build"],
             name: "NPM release (alpha)",
+            // npm trusted publishing: npm exchanges this OIDC token for a short-lived publish token.
+            permissions: { "id-token": "write" },
             env: {
                 NPM_TOKEN: "${{ secrets.NPM_TOKEN }}",
                 SLACK_RELEASE_CHANNEL_WEBHOOK: "${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}"

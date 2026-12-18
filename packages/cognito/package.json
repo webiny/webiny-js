@@ -2,6 +2,10 @@
   "name": "@webiny/cognito",
   "version": "0.0.0",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webiny/webiny-js.git"
+  },
   "license": "MIT",
   "sideEffects": false,
   "exports": {

@@ -2,6 +2,10 @@
   "name": "@webiny/aws-sdk",
   "version": "0.0.0",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webiny/webiny-js.git"
+  },
   "description": "Wrapper for AWS SDK",
   "exports": {
     "./*": "./*"
