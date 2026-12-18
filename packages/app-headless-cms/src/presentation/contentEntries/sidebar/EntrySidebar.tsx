@@ -41,24 +41,22 @@ const PanelSection = ({ config, state, shown, onCollapse, sectionRef }: PanelSec
             className={cn("flex min-h-0 flex-col overflow-hidden", !shown && "hidden")}
             style={{ flex: `${state?.weight ?? 1} 1 0px`, minHeight: MIN_PANEL_HEIGHT }}
         >
-            {config.header ? (
-                <div className={"shrink-0 p-sm pb-0"}>
-                    <CollapsibleSidePanelHeader
-                        label={config.label}
-                        side={"right"}
-                        icon={config.icon}
-                        onCollapse={onCollapse}
-                        collapseLabel={`Close ${config.label}`}
-                        actions={
-                            <span ref={setActionsSlot} className={"flex items-center gap-xs"} />
-                        }
-                        className={"px-sm"}
-                    />
-                </div>
-            ) : null}
+            <div className={"shrink-0 p-sm pb-0"}>
+                <CollapsibleSidePanelHeader
+                    label={config.label}
+                    side={"right"}
+                    icon={config.icon}
+                    onCollapse={onCollapse}
+                    collapseLabel={`Close ${config.label}`}
+                    actions={
+                        <span ref={setActionsSlot} className={"flex items-center gap-xs"} />
+                    }
+                    className={"px-sm"}
+                />
+            </div>
             <div className={"relative min-h-0 flex-1"}>
                 <SidebarPanelContext.Provider
-                    value={{ name: config.name, actionsSlot: config.header ? actionsSlot : null }}
+                    value={{ name: config.name, actionsSlot }}
                 >
                     {config.element}
                 </SidebarPanelContext.Provider>
