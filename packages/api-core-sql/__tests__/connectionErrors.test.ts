@@ -66,7 +66,7 @@ describe("the connection type build param", () => {
     });
 
     const reader = (params: Record<string, unknown>) => ({
-        get: <T,>(key: string) => (key in params ? (params[key] as T) : null)
+        get: <T>(key: string) => (key in params ? (params[key] as T) : null)
     });
 
     it("reads the type name its storage's param holds, or null when there is none", () => {
