@@ -57,7 +57,7 @@ const MARKER = "ml-auto flex h-[20px] shrink-0 items-center pl-xs";
 /**
  * The change mark at the end of a row. A field that changed has a dot, an added item a "+", a list
  * that lost an item a "-". A container shows how many changes are inside it, so a collapsed one
- * still says how much changed under it.
+ * still says how much changed under it. A list that lost an item and has other changes shows both.
  */
 const ChangeMarker = ({ item }: { item: LayoutTreePresenter.ItemViewModel }) => {
     if (!item.hasChanges) {
@@ -65,8 +65,20 @@ const ChangeMarker = ({ item }: { item: LayoutTreePresenter.ItemViewModel }) => 
     }
     if (item.change === "added" || item.change === "removed") {
         const added = item.change === "added";
+        const insideLabel =
+            item.changeCount === 1 ? "1 change inside" : `${item.changeCount} changes inside`;
         return (
-            <span className={MARKER}>
+            <span className={cn(MARKER, "gap-xs")}>
+                {item.changeCount > 0 ? (
+                    <span
+                        aria-label={insideLabel}
+                        title={insideLabel}
+                        data-change={"inside"}
+                        className={"text-xs text-neutral-strong"}
+                    >
+                        {item.changeCount}
+                    </span>
+                ) : null}
                 <span
                     role={"img"}
                     aria-label={CHANGE_LABELS[item.change]}
