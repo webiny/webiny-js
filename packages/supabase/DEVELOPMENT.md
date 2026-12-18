@@ -22,8 +22,22 @@ Supabase project can hold the default storage and tenant storages side by side.
 
 Everything that is specific to Supabase is in this package. The shared packages only know about a
 Postgres database "the project connects to but Webiny doesn't create" (`ExternalPostgres` and
-`ExternalTenantStorage` in `@webiny/project-extensions-aws` and `@webiny/project-aws`), with no
-Supabase in it.
+`ExternalTenantStorage` in `@webiny/project-extensions-aws` and `@webiny/project-aws`), and about
+a SQL connection whose errors its own handlers judge (`SqlConnectionType` in `@webiny/api-core-sql`),
+with no Supabase in either.
+
+Supavisor's client-limit error (`EMAXCONN`, below) is handled here. Each Supabase storage adds a
+build param, `SqlConnectionType/<storage id>` = `supabase` (`default` for the default storage), and
+both components add a plain API extension that registers the `supabase` connection type and its
+handler, `SupavisorConnectionErrorHandler`. At start, right after the storages register, the API reads
+them from a throwaway child of its root with a request's registration (the one the CORS allowed
+headers are read from) and hands them to each storage's connection. A Supabase storage's
+connections, the schema setup's included, ask only `SupabaseConnectionErrorHandler`'s handlers, the
+way an event asks only its own handler abstraction; then Postgres's own rules decide. A project adds
+its own handler by implementing `SupabaseConnectionErrorHandler` (`@webiny/supabase/api/index.js`)
+and registering it with `<Api.Extension src={...} />`. Handlers are built once, at start, with no
+tenant and no identity, so a handler may depend only on root services. The build param is written
+into the API's code, so it takes no space in the functions' env.
 
 ## What's where
 
@@ -34,6 +48,8 @@ Supabase in it.
 | `src/SupabaseHooks.tsx`                              | The deploy steps below, which both components render. Each step reads every Supabase database of the config; the project SDK registers a step several components name once.                                                                                                                                                                                                                |
 | `src/params.ts`                                      | Both components' params (the connection params they share, `schema` included), their defaults, and the pooler's ports.                                                                                                                                                                                                                                                                     |
 | `src/definitions.ts`                                 | Registers both components with the project SDK (`<ExtensionDefinitions>`). Reading a rendered type back without its definition fails, so the deploy steps can't run with no settings.                                                                                                                                                                                                      |
+| `src/SupabaseConnectionType.tsx`                     | What both components render so a storage's connections ask only Supabase's error handlers: the storage's `SqlConnectionType/<storage id>` build param and the API extension below.                                                                                                                                                                                                         |
+| `src/api/`                                           | The API's runtime code (imported from `@webiny/supabase/api/index.js`, not the package's index): the `SupabaseConnectionErrorHandler` abstraction, Webiny's `SupavisorConnectionErrorHandler` (`EMAXCONN`, retried and logged as the pooler's client limit), and `SupabaseConnectionErrors`, the API extension that registers the `supabase` connection type and that handler.             |
 | `src/infra/`                                         | Deploy-time code. Each file is loaded by path, by the deploy step it hooks into, so a project without Supabase loads none of it.                                                                                                                                                                                                                                                           |
 | `src/infra/SupabaseApiPulumi.ts`                     | `ApiPulumi`: the api app's Pulumi part. It creates two secrets per database, gives every API function the default's transaction-pooler env, adds each storage's entry to `WEBINY_TENANT_STORAGES` (`addTenantStorageEntries`), lets the API role read only the app roles' secrets, and gives the schema setup a role of its own that can read every secret, the Aurora clusters' included. |
 | `src/infra/SupabaseConfig.ts`                        | A database's params with their defaults filled in, its `WEBINY_PG_*` env for the functions (`toLambdaEnv`) and the schema setup (`toSchemaSetupEnv`), and a storage's `WEBINY_TENANT_STORAGES` entry (`SupabaseTenantStorage.toEntry`).                                                                                                                                                    |
@@ -44,12 +60,12 @@ Supabase in it.
 | `src/infra/UseLocalSupabaseCaInApiWatch.ts`          | `ApiBeforeWatch`: in `webiny watch api`, the deployed functions' CA path (`/var/task/supabase-ca.pem`) stands for this package's copy (`WatchLocalFilesService` in `@webiny/project-aws`).                                                                                                                                                                                                 |
 | `src/infra/supabase-ca.pem`, `supabaseCa.ts`         | Supabase Root 2021 CA, valid until April 2031, and where it goes.                                                                                                                                                                                                                                                                                                                          |
 | `src/infra/supabase-roles.sql`                       | The one-time setup of a schema and its role pair (below).                                                                                                                                                                                                                                                                                                                                  |
-| `src/hosting.ts`                                     | Which hosting the config is rendered for (`WEBINY_HOSTING_TYPE`): both components render one branch per hosting.                                                                                                                                                                                                                                                                           |
 | `src/standalone/SupabaseStandalone.tsx`              | `<Infra.Supabase />` in a standalone project: `<Infra.Postgres>` on the transaction pooler as the app role, with this package's CA, plus the schema, the pool size and the schema setup's own connection (`WEBINY_PG_SETUP_*`) as env vars. No deploy steps.                                                                                                                               |
 | `src/standalone/TenantStorageSupabaseStandalone.tsx` | `<Infra.TenantStorage.Supabase>` in a standalone project: `<Infra.TenantStorage.Postgres>` on the transaction pooler as the storage's app role, with this package's CA, its `schema`, and its schema setup's own connection (`setup`) through the session pooler as its migrator. No deploy steps.                                                                                         |
 | `src/standalone/SupabaseStandaloneHooks.tsx`         | The standalone steps both components render: `ValidateSupabaseBeforeApiWatch` and `ValidateSupabaseBeforeApiBuild`, the same refusal as the AWS deploy check before the server is watched or built.                                                                                                                                                                                        |
 | `__tests__/standalone.test.tsx`                      | What `<Infra.Supabase />` and `<Infra.TenantStorage.Supabase>` render in a standalone project, the connections the server opens with them, and the standalone checks.                                                                                                                                                                                                                      |
 | `__tests__/supabase.test.tsx`                        | What `<Infra.Supabase />` renders and deploys, without AWS.                                                                                                                                                                                                                                                                                                                                |
+| `__tests__/connectionErrors.test.tsx`                | `EMAXCONN` through Supabase's handler, the build param each storage adds, and the functions' env left as it was.                                                                                                                                                                                                                                                                           |
 | `__tests__/tenantStorages.test.tsx`                  | What `<Infra.TenantStorage.Supabase>` renders and deploys next to each kind of default, without AWS.                                                                                                                                                                                                                                                                                       |
 | `../api-composition-aws-pg/__tests__/supabase/`      | Opt-in tests that run the API's Lambda handler against a real Supabase project, and skip themselves unless their settings are given. They live in `@webiny/api-composition-aws-pg`, whose handler they drive: this package can't depend on that one, because it would make a cycle in the workspace graph.                                                                                 |
 
@@ -148,6 +164,10 @@ default storage's pool.
   password can't reach another storage's data.
 - **The deploy check refuses** two Supabase databases in the same project and schema, and one role
   pair used for two schemas: either would mix tenants' data.
+- **Tenant storages of other providers** (`<Infra.TenantStorage.PlanetScale>`,
+  `<Infra.TenantStorage.AuroraPostgres>`) may sit next to Supabase ones, with any one default
+  storage. On AWS the schema-setup function reads every provider's passwords through one IAM role,
+  which the providers share.
 - **Schema setup refuses to run** when the schema doesn't exist, or when the session would put tables
   in another schema, so tables never land in `public` by mistake.
 - The Tenant Manager offers storages only with the `perTenantStorage` feature flag. A tenant's own

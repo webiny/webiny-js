@@ -29,8 +29,10 @@ export const FeatureFlags = () => (
             },
             recordLocking: true,
             // The Tenant Manager's storage picker, with the local PGlite tenant storage
-            // (webiny.config.standalone.tsx).
-            perTenantStorage: process.env.WEBINY_PGLITE_STORAGE === "1"
+            // (webiny.config.standalone.tsx) or the PlanetScale one (webiny.config.aws.tsx).
+            perTenantStorage:
+                process.env.WEBINY_PGLITE_STORAGE === "1" ||
+                Boolean(process.env.PLANETSCALE_S1_APP_PASSWORD)
         }}
     />
 );

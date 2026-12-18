@@ -49,6 +49,26 @@ describe("the transaction-pooler rules", () => {
         it("LISTEN", () => {
             expect(rules(`client.query("LISTEN entry_changed");`)).toEqual(["listen"]);
         });
+
+        it("a temporary table that outlives its transaction", () => {
+            expect(rules(`trx.raw("CREATE TEMP TABLE ids (id text)");`)).toEqual([
+                "temporary-table"
+            ]);
+            expect(
+                rules("await trx.raw(`create temporary table ${name} as select * from entries`);")
+            ).toEqual(["temporary-table"]);
+            expect(rules(`trx.raw("create local temp table ids (id text)");`)).toEqual([
+                "temporary-table"
+            ]);
+            expect(rules(`trx.raw("SELECT id INTO TEMP TABLE ids FROM entries");`)).toEqual([
+                "temporary-table"
+            ]);
+            expect(
+                rules(
+                    `trx.raw("CREATE TEMP TABLE a (id text) ON COMMIT DROP; CREATE TEMP TABLE b (id text)");`
+                )
+            ).toEqual(["temporary-table"]);
+        });
     });
 
     describe("allow", () => {
@@ -59,6 +79,12 @@ describe("the transaction-pooler rules", () => {
             expect(rules(`trx.raw("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");`)).toEqual([]);
             expect(rules(`trx.raw("select set_config('work_mem', '64MB', true)");`)).toEqual([]);
             expect(rules(`trx.raw("select pg_advisory_xact_lock(?)", [key]);`)).toEqual([]);
+            expect(rules(`trx.raw("CREATE TEMP TABLE ids (id text) ON COMMIT DROP");`)).toEqual([]);
+            expect(
+                rules(
+                    `trx.raw("create temporary table ids on commit drop as select id from entries");`
+                )
+            ).toEqual([]);
         });
 
         it("what only looks like it", () => {
@@ -67,6 +93,10 @@ describe("the transaction-pooler rules", () => {
                 []
             );
             expect(rules(`client.query({ text: "select 1", values: [] });`)).toEqual([]);
+            expect(rules(`knex.raw("SELECT temp FROM readings INTO x");`)).toEqual([]);
+            expect(rules(`throw new Error("Could not create temporary table entries.");`)).toEqual(
+                []
+            );
             // Comments and regular expressions aren't SQL.
             expect(rules(`// SET statement_timeout = '5s'\nconst x = 1;`)).toEqual([]);
             expect(rules(`/* uses pg_advisory_lock( once */ const y = 2;`)).toEqual([]);

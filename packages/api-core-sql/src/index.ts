@@ -43,7 +43,7 @@ export type {
     SqlStorageIdentityParams
 } from "./storage/sqlTenantStorage.js";
 export { isPostgresScope, isSqlScope } from "./scopeStorage/index.js";
-export * from "./connectionRetry/index.js";
+export * from "./connectionErrors/index.js";
 export { SqlServiceManifestLoader, SqlServiceManifestWriter } from "./serviceDiscovery/index.js";
 
 export { KnexClient } from "./feature/KnexClient/index.js";

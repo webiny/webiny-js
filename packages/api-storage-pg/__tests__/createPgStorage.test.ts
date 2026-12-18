@@ -177,7 +177,7 @@ describe("createPgStorage", () => {
         await expect(
             root.resolve(SqlSchemaSetupRunner).run({ request: registerStorages })
         ).rejects.toThrow(
-            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with <Infra.Postgres /> or <Infra.Pglite />, which bring it."
+            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Postgres />, <Infra.Pglite /> or <Infra.AuroraPostgres />."
         );
         expect(await listTables(pglite.knex)).toEqual([]);
 

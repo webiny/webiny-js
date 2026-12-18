@@ -5,7 +5,7 @@
  *
  * A startup setting, not a `SET`: behind a transaction-mode pooler a session `SET` would reach other
  * clients' transactions, while a startup `search_path` is one the pooler keeps per connection
- * (Supavisor, for one, keeps it and drops every other startup setting).
+ * (some poolers keep it and drop every other startup setting).
  *
  * Free of `pg` and `knex`, so a project's config can validate a schema name with it
  * (`@webiny/api-storage-pg/PgSchema.js`).

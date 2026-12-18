@@ -155,12 +155,12 @@ describe("createPgStorage — schema setup", () => {
         expect(statements.filter(sql => /^drop\s/i.test(sql))).toEqual([]);
     });
 
-    it("refuses the folder catalog without the CMS module, naming <HeadlessCmsPg />, and creates nothing", async () => {
+    it("refuses the folder catalog without the CMS module, naming the database components that bring it, and creates nothing", async () => {
         pglite = await startPglite();
         const [, acoOnly] = postgresModules;
 
         await expect(pglite.runSchemaSetupEvent([acoOnly])).rejects.toThrow(
-            "add <HeadlessCmsPg /> (from @webiny/api-headless-cms-pg/project) to webiny.config.tsx."
+            "Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Postgres />, <Infra.Pglite /> or <Infra.AuroraPostgres />."
         );
         const tables = await pglite
             .createKnex()

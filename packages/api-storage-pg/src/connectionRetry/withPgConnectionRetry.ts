@@ -1,5 +1,6 @@
 import type { Knex } from "knex";
-import { isConnectionError } from "./isConnectionError.js";
+import type { SqlConnectionErrorHandler, SqlConnectionErrorHandlers } from "@webiny/api-core-sql";
+import { isPgConnectionError } from "./isPgConnectionError.js";
 
 /**
  * Makes a Postgres knex instance survive a lost connection (a database failover, a dropped proxy
@@ -18,6 +19,12 @@ import { isConnectionError } from "./isConnectionError.js";
  * Retries wait 100 ms, 250 ms, 500 ms, 1 s, then every 2 s, until `maxRetryMs` has passed since the
  * first failure; then the last error is thrown. Errors that aren't about the connection (a constraint
  * violation, a syntax error, a timeout of the statement itself) are never retried.
+ *
+ * Which errors are about the connection: first the error handlers of the connection's storage
+ * (`setPgConnectionErrorHandlers`: those of the storage's connection type, e.g. a pooler's own
+ * errors), then Postgres's own rules (`isPgConnectionError`). A handler's `fail` stops at once; its
+ * `retry` is retried as a lost connection is, with the same deadline and the same COMMIT check. The
+ * retry runs only here, whoever decided it, so no handler can make a write apply twice.
  *
  * A transaction's callback is run again on a retry, so it must only change the database: a call to
  * another service inside it would be repeated.
@@ -46,10 +53,19 @@ export interface IPgConnectionRetryEvent {
     error: unknown;
 }
 
+/** The error handlers a connection asks first, and the storage they are asked for. */
+export interface IPgConnectionErrorHandlers {
+    /** The storage's id, which each handler is told (`default` for the default storage). */
+    storage: string;
+    handlers: SqlConnectionErrorHandlers;
+}
+
 export interface IPgConnectionRetryOptions {
     /** How long to keep retrying after an operation's first connection error. Default: 15,000 ms. */
     maxRetryMs?: number;
     onEvent?: (event: IPgConnectionRetryEvent) => void;
+    /** The error handlers to ask first. They can also be set later (`setPgConnectionErrorHandlers`). */
+    errorHandlers?: IPgConnectionErrorHandlers;
 }
 
 const DELAYS_MS = [100, 250, 500, 1000, 2000];
@@ -57,6 +73,34 @@ const DELAYS_MS = [100, 250, 500, 1000, 2000];
 const IN_PROGRESS_CHECKS = 5;
 
 const RETRY_INSTALLED = Symbol.for("webiny.pgConnectionRetry");
+const ERROR_HANDLERS = Symbol.for("webiny.pgConnectionErrorHandlers");
+
+type RetryTarget = Knex & {
+    [RETRY_INSTALLED]?: boolean;
+    [ERROR_HANDLERS]?: IPgConnectionErrorHandlers;
+};
+
+/**
+ * Gives a connection the error handlers of its storage, which its retry asks before Postgres's own
+ * rules (see `withPgConnectionRetry`). The storage's connection gets them at start, from its
+ * connection type (`attachSqlConnectionErrorHandlers`), and its schema setup's connections get the
+ * same when they open. Until then it has none, and only Postgres's rules decide. Setting
+ * them again replaces them. A connection without the retry ignores them.
+ */
+export const setPgConnectionErrorHandlers = (
+    knex: Knex,
+    errorHandlers: IPgConnectionErrorHandlers
+): Knex => {
+    (knex as RetryTarget)[ERROR_HANDLERS] = errorHandlers;
+    return knex;
+};
+
+/** The error handlers a connection has, if any. */
+export const getPgConnectionErrorHandlers = (
+    knex: Knex
+): IPgConnectionErrorHandlers | undefined => {
+    return (knex as RetryTarget)[ERROR_HANDLERS];
+};
 
 /* Statements that can't change data, so a transaction made only of them has nothing to lose. */
 const READ_STATEMENT = /^\s*(select|show|explain|set|with)\b/i;
@@ -112,7 +156,10 @@ export const withPgConnectionRetry = (
     knex: Knex,
     options: IPgConnectionRetryOptions = {}
 ): Knex => {
-    const target = knex as Knex & { [RETRY_INSTALLED]?: boolean };
+    const target = knex as RetryTarget;
+    if (options.errorHandlers) {
+        setPgConnectionErrorHandlers(knex, options.errorHandlers);
+    }
     const clientName = String((knex.client as { config?: { client?: unknown } }).config?.client);
     if (target[RETRY_INSTALLED] || !["pg", "postgres", "postgresql"].includes(clientName)) {
         return knex;
@@ -128,6 +175,30 @@ export const withPgConnectionRetry = (
         }
     };
 
+    /*
+     * Whether an error is retried: the storage's handlers first (`fail` beats `retry`), then
+     * Postgres's own rules. Anything but a `retry` decision is thrown.
+     */
+    const decide = (
+        error: unknown,
+        operation: IPgConnectionRetryEvent["operation"],
+        attempt: number
+    ): SqlConnectionErrorHandler.Decision | undefined => {
+        const errorHandlers = target[ERROR_HANDLERS];
+        const decision = errorHandlers
+            ? errorHandlers.handlers.decide({
+                  error,
+                  operation,
+                  attempt,
+                  storage: errorHandlers.storage
+              })
+            : undefined;
+        if (decision) {
+            return decision;
+        }
+        return isPgConnectionError(error) ? { action: "retry" } : undefined;
+    };
+
     /* Runs `attempt` until it succeeds, throws a non-connection error, or time runs out. */
     const retrying = async <T>(
         operation: IPgConnectionRetryEvent["operation"],
@@ -141,14 +212,22 @@ export const withPgConnectionRetry = (
                 if (error instanceof StopRetrying) {
                     throw error.error;
                 }
-                if (!isConnectionError(error)) {
+                const decision = decide(error, operation, attemptNumber);
+                if (decision?.action !== "retry") {
                     throw error;
                 }
                 firstFailureAt ??= Date.now();
-                const delayMs = DELAYS_MS[Math.min(attemptNumber, DELAYS_MS.length - 1)];
+                const delayMs =
+                    decision.delayMs ?? DELAYS_MS[Math.min(attemptNumber, DELAYS_MS.length - 1)];
                 if (Date.now() - firstFailureAt + delayMs > maxRetryMs) {
+                    if (decision.log?.gaveUp) {
+                        console.error(decision.log.gaveUp);
+                    }
                     emit({ type: "gaveUp", operation, attempt: attemptNumber, error });
                     throw error;
+                }
+                if (decision.log?.retrying) {
+                    console.warn(`${decision.log.retrying} Retrying in ${delayMs} ms.`);
                 }
                 emit({ type: "retry", operation, attempt: attemptNumber, delayMs, error });
                 await sleep(delayMs);
@@ -242,9 +321,13 @@ export const withPgConnectionRetry = (
                 config
             );
         } catch (error) {
-            if (!state.committing || !isConnectionError(error)) {
+            if (
+                !state.committing ||
+                decide(error, "transaction", attemptNumber)?.action !== "retry"
+            ) {
                 // Before COMMIT, a connection error is retried by the caller: the server rolled the
-                // transaction back. Other errors are thrown.
+                // transaction back. Other errors are thrown. At COMMIT, every error that would be
+                // retried, whoever decided it, is checked first: the transaction may have committed.
                 throw error;
             }
             if (!state.xid) {

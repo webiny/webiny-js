@@ -1,11 +1,10 @@
 import knexFactory, { type Knex } from "knex";
-import { isPoolerClientLimitError, withPgConnectionRetry } from "@webiny/api-core-sql";
-import type { IPgConnectionRetryEvent } from "@webiny/api-core-sql";
 import {
     applyToPgConnectionString,
     DEFAULT_PG_RETRY_MS,
     pgConnectionStringPassword,
-    readPgConnectionEnv
+    readPgConnectionEnv,
+    withPgConnectionRetry
 } from "@webiny/api-storage-pg";
 import { forgetPgPassword, isPgPasswordStale, readPgPassword } from "./readPgPassword.js";
 import { checkIdleConnections } from "./checkIdleConnections.js";
@@ -27,8 +26,8 @@ const DEFAULT_CONNECTION_TIMEOUT_MS = 5_000;
 
 /*
  * The server version knex assumes, so a cold start doesn't spend a round trip on `select version()`
- * before its first query. Knex only uses it to pick column types (`json` from 9.2 on); Aurora
- * PostgreSQL and Supabase run 13 or later.
+ * before its first query. Knex only uses it to pick column types (`json` from 9.2 on); every
+ * Postgres the API runs on is 13 or later.
  */
 export const ASSUMED_PG_VERSION = "13.0";
 
@@ -72,12 +71,12 @@ const LOGIN_REFUSED_CODES = new Set(["28P01", "28000"]);
  * - `WEBINY_PG_SCHEMA`: the schema the tables live in, sent at connect as the session's
  *   `search_path` (see `readPgConnectionEnv`). Unset: the role's own `search_path`.
  * - `WEBINY_PG_RETRY_MS` (default 15,000; 0 = off): reads and transactions that lose their
- *   connection run again on a new one (see `withPgConnectionRetry`).
+ *   connection run again on a new one (see `withPgConnectionRetry`). What else counts as a lost
+ *   connection (a pooler's own errors) is up to the storage's connection type: the storage gives
+ *   the connection its type's error handlers when it registers (`createPgStorage`).
  * - `WEBINY_PG_APPLICATION_NAME` (default: the function's name), `WEBINY_PG_CONNECTION_TIMEOUT_MILLIS`
- *   (default 5,000), keep-alive on unless `WEBINY_PG_KEEP_ALIVE=false`. Connection poolers such as
- *   Supabase's Supavisor drop `application_name` at connect, so behind one it has no effect.
- * - A pooler that refuses a connection at its client limit (Supavisor's `EMAXCONN`) is retried like a
- *   lost connection, and logged as what it is.
+ *   (default 5,000), keep-alive on unless `WEBINY_PG_KEEP_ALIVE=false`. Some connection poolers
+ *   drop `application_name` at connect, so behind one it may have no effect.
  */
 export function createLambdaPgConnection(options: CreateLambdaPgConnectionOptions = {}): Knex {
     const settings = options.env ?? process.env;
@@ -149,31 +148,10 @@ export function createLambdaPgConnection(options: CreateLambdaPgConnectionOption
 
     const retryMs = env.retryMs ?? DEFAULT_PG_RETRY_MS;
     if (retryMs > 0) {
-        withPgConnectionRetry(knex, { maxRetryMs: retryMs, onEvent: logPoolerClientLimit });
+        withPgConnectionRetry(knex, { maxRetryMs: retryMs });
     }
     return knex;
 }
-
-/*
- * A pooler that refuses a connection because its client slots are all taken (Supavisor's
- * `EMAXCONN`) is retried like a lost connection. The log says so, so it isn't mistaken for a
- * database error: the fix is fewer clients (pool size, concurrency) or a bigger client limit.
- */
-const logPoolerClientLimit = (event: IPgConnectionRetryEvent): void => {
-    if (!isPoolerClientLimitError(event.error)) {
-        return;
-    }
-    if (event.type === "retry") {
-        console.warn(
-            `The Postgres connection pooler refused a connection: its client limit is reached (EMAXCONN). Retrying in ${event.delayMs} ms.`
-        );
-    } else if (event.type === "gaveUp") {
-        console.error(
-            "The Postgres connection pooler kept refusing connections: its client limit is reached (EMAXCONN). " +
-                "Every Lambda environment holds its own pooler clients; lower the pool size or the concurrency, or raise the pooler's client limit."
-        );
-    }
-};
 
 /*
  * A login the database refuses (the secret was rotated since its password was read) makes the next
