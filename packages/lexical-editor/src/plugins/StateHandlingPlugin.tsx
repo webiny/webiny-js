@@ -86,6 +86,9 @@ export const StateHandlingPlugin = (props: OnChangeProps) => {
             queueMicrotask(() => {
                 try {
                     editor.setEditorState(state, { tag: HISTORY_MERGE_TAG });
+                    // The loaded value is what the form has now, so an edit back to the value
+                    // emitted before it is a change again.
+                    lastEmittedRef.current = JSON.stringify(state.toJSON());
                 } catch (e) {
                     console.error(e);
                 }
