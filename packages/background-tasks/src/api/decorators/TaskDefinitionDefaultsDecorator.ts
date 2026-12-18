@@ -60,6 +60,10 @@ export class TaskDefinitionDefaultsDecoratorImpl implements TaskDefinition.Inter
         return this.decoratee.selfCleanup;
     }
 
+    get schedule() {
+        return this.decoratee.schedule;
+    }
+
     private validate(): void {
         if (camelCase(this.decoratee.id) !== this.decoratee.id) {
             throw new WebinyError(

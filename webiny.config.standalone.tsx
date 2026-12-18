@@ -2,8 +2,6 @@ import React from "react";
 import { Api, Infra } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
 import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
-import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
-import { AcoPg } from "@webiny/api-aco-pg/project";
 
 /**
  * Standalone-only extensions, rendered by webiny.config.tsx when WEBINY_HOSTING_TYPE === "standalone".
@@ -62,18 +60,6 @@ export const StandaloneExtensions = () => {
                     label="Local Postgres"
                     dataDir="./.webiny/pglite-tenants"
                 />
-            ) : null}
-
-            {/* On Postgres (and PGlite), content needs the Postgres CMS storage and the folder
-                catalog; SQLite has its own CMS built in. Tenants on a Postgres extra storage need
-                them too: they register only for tenants on a Postgres storage. */}
-            {process.env.WEBINY_DB === "pglite" ||
-            process.env.WEBINY_DB === "postgres" ||
-            process.env.WEBINY_PGLITE_STORAGE === "1" ? (
-                <>
-                    <HeadlessCmsPg />
-                    <AcoPg />
-                </>
             ) : null}
 
             {/* Local file storage for uploaded files. The path resolves like

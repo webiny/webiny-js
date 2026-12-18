@@ -2,6 +2,8 @@ import React from "react";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
+import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
+import { AcoPg } from "@webiny/api-aco-pg/project.js";
 
 const sslObjectSchema = z.object({
     rejectUnauthorized: z.boolean().optional().describe("Reject unverified SSL certificates."),
@@ -130,8 +132,6 @@ function optionalString(value: string | number | boolean | undefined): string | 
 export const Postgres = defineExtension({
     type: "Infra/Postgres",
     tags: { runtimeContext: "project", hosting: "standalone" },
-    // The connection only. The API runs the Postgres storage on it; the CMS on Postgres is a module
-    // the project adds (`<HeadlessCmsPg />` from @webiny/api-headless-cms-pg/project).
     description: "Configure the standalone hosting type's Postgres database connection.",
     paramsSchema: postgresParamsSchema,
     render: props => {
@@ -140,6 +140,8 @@ export const Postgres = defineExtension({
                 {Object.entries(toPostgresConnectionEnv(props)).map(([varName, value]) => (
                     <EnvVar key={varName} varName={varName} value={value} />
                 ))}
+                <HeadlessCmsPg />
+                <AcoPg />
             </>
         );
     }

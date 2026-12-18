@@ -253,7 +253,7 @@ export const createStorageProbe = () => {
                 }
             });
 
-            // As the standalone server's periodic trigger starts it (TriggerEmptyTrashBinsHandler).
+            // As the standalone server's periodic trigger starts it (TriggerDailyTasksHandler).
             builder.addResolver({
                 path: "Mutation.emptyTrashBins",
                 dependencies: [TaskService],
