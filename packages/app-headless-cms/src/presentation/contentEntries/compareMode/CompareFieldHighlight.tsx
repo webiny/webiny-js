@@ -9,7 +9,9 @@ import { cn } from "@webiny/admin-ui";
 import type { FormModel } from "@webiny/app-admin";
 import { FormFieldWrapper } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
-import { barKind, editedChange, markedText } from "./changes/fieldMarks.js";
+import { barKind } from "./changes/fieldMarks.js";
+import { editedChange } from "./changes/fieldMarks.js";
+import { markedText } from "./changes/fieldMarks.js";
 import type { IMarkedText } from "./changes/fieldMarks.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
@@ -157,13 +159,20 @@ const MarkedText = ({ label, required, text, side, onEdit }: MarkedTextProps) =>
 export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original => {
     return createReactiveComponent(function CompareFieldHighlightWrapper(props: WrapperProps) {
         const context = useCompareHighlight();
-        // An edited text field shows its marked text while focus is outside it. A click on the
-        // text puts the input back and focuses it; leaving the field shows the text again.
+        /*
+         * An edited text field shows its marked text while focus is outside it. A click on the
+         * text puts the input back and focuses it; leaving the field shows the text again.
+         */
         const [editing, setEditing] = useState(false);
         const ref = useRef<HTMLDivElement>(null);
         useEffect(() => {
-            if (editing) {
-                ref.current?.querySelector<HTMLElement>("input, textarea")?.focus();
+            const wrapper = ref.current;
+            /*
+             * Only a click on the marked text needs the input focused. Focus that is already
+             * inside, like a click on a field nested in this one, stays where it went.
+             */
+            if (editing && wrapper && !wrapper.contains(document.activeElement)) {
+                wrapper.querySelector<HTMLElement>("input, textarea")?.focus();
             }
         }, [editing]);
         const onFocus = () => setEditing(true);
@@ -185,8 +194,10 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
         const change = context.diff.changeAt(context.side, path);
         const marked = change && !editing ? markedText(context, path) : null;
 
-        // The same elements whether the field has changed or not, so the input is not mounted
-        // again, and does not lose focus, when typing makes it a change or undoes one.
+        /*
+         * The same elements whether the field has changed or not, so the input is not mounted
+         * again, and does not lose focus, when typing makes it a change or undoes one.
+         */
         return (
             <Anchor anchor={context.anchorKey(path)}>
                 <div

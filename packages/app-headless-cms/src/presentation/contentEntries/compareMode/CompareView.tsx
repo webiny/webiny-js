@@ -22,7 +22,9 @@ import { CompareModePanelActions } from "./CompareModePanelActions.js";
 import { CompareForms } from "./CompareForms.js";
 import type { CompareModePresenter } from "./abstractions.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
-import { baselineLabel, currentLabel, revisionLabel } from "./revisionLabel.js";
+import { baselineLabel } from "./revisionLabel.js";
+import { currentLabel } from "./revisionLabel.js";
+import { revisionLabel } from "./revisionLabel.js";
 
 /** How long scrolling stays unlinked after going to a change, so each form scrolls to its field. */
 const GO_TO_PAUSE = 1000;
@@ -52,7 +54,10 @@ const useKeepFocus = (presenter: CompareModePresenter.Interface) => {
                     }
                     release?.();
                     target.blur();
-                    toolbar.focus({ preventScroll: true });
+                    // Back to the button that went to the change, so Enter goes to the next one.
+                    const previous = event.relatedTarget as HTMLElement | null;
+                    const back = previous && toolbar.contains(previous) ? previous : toolbar;
+                    back.focus({ preventScroll: true });
                 };
                 document.addEventListener("focusin", onFocusIn);
                 const timer = setTimeout(() => release?.(), GO_TO_PAUSE);
@@ -80,10 +85,11 @@ const CompareToolbar = createReactiveComponent(() => {
 
     let navigation: React.ReactNode = null;
     if (total > 0) {
-        const position =
-            vm.activeIndex === -1
-                ? `${total} ${total === 1 ? "change" : "changes"}`
-                : `${vm.activeIndex + 1} of ${total}`;
+        const noun = total === 1 ? "change" : "changes";
+        let position = `${total} ${noun}`;
+        if (vm.activeIndex !== -1) {
+            position = `${vm.activeIndex + 1} of ${total}`;
+        }
         navigation = (
             <div className={"flex shrink-0 items-center gap-xs"}>
                 <Text size={"sm"} className={"whitespace-nowrap text-neutral-strong tabular-nums"}>
@@ -123,8 +129,10 @@ const CompareToolbar = createReactiveComponent(() => {
         <div
             ref={toolbarRef}
             tabIndex={-1}
-            // The pane header above keeps 8px under its rule; the row takes that space back, so its
-            // controls sit as far below the rule as above the row's own border.
+            /*
+             * The pane header above keeps 8px under its rule; the row takes that space back, so its
+             * controls sit as far below the rule as above the row's own border.
+             */
             className={
                 "-mt-sm flex h-[48px] shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-base px-md outline-none"
             }
@@ -258,9 +266,13 @@ const CompareBody = createReactiveComponent(({ baselineShown }: CompareBodyProps
     if (vm.error) {
         content = <Alert type={"danger"}>{vm.error}</Alert>;
     } else if (!vm.baselineRevisionId) {
+        const message =
+            vm.baselineOptions.length > 0
+                ? "Pick a revision to compare with."
+                : "This entry has no other revision to compare with.";
         content = (
             <Text size={"sm"} className={"text-neutral-muted"}>
-                This entry has no other revision to compare with.
+                {message}
             </Text>
         );
     } else if (vm.loading || !vm.baselineForm || !vm.diff || !currentForm) {

@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { anchorKey, pairAnchors, planSpacers, sideAnchorKey } from "./alignment.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { anchorKey } from "./alignment.js";
+import { pairAnchors } from "./alignment.js";
+import { planSpacers } from "./alignment.js";
+import { sideAnchorKey } from "./alignment.js";
 
 describe("anchorKey", () => {
     const values = {

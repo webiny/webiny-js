@@ -98,8 +98,10 @@ export const setRichTextHighlights = (
         return;
     }
 
-    // A text offset as a node and an offset in it. An end at the edge of two nodes stays in the
-    // first, so the range does not reach into the next one.
+    /*
+     * A text offset as a node and an offset in it. An end at the edge of two nodes stays in the
+     * first, so the range does not reach into the next one.
+     */
     const starts: number[] = [];
     let total = 0;
     nodes.forEach(node => {

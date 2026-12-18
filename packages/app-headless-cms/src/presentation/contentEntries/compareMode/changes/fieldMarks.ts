@@ -1,4 +1,5 @@
 import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
+import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
 import type { IOpenStateKey } from "@webiny/app-admin";
 import type { ICompareHighlightContext } from "../CompareHighlightContext.js";
 import { diffWords } from "./wordDiff.js";
@@ -38,14 +39,6 @@ export const editedChange = (context: IMarkContext, path: string) => {
     return change && !change.field.list ? change : null;
 };
 
-/** A cleared field can be stored as `null`, `undefined`, `""` or `[]`. */
-export const isEmpty = (value: unknown): boolean => {
-    if (value === null || value === undefined || value === "") {
-        return true;
-    }
-    return Array.isArray(value) && value.length === 0;
-};
-
 /**
  * The kind the bar shows. An edited field that had no value in the baseline was added, and one
  * that has no value in the open revision was removed.
@@ -56,7 +49,7 @@ export const barKind = (context: IMarkContext, path: string, kind: EntryDiffKind
         return kind;
     }
     const empty = (value: unknown) => {
-        return change.field.type === "rich-text" ? isEmptyRichText(value) : isEmpty(value);
+        return change.field.type === "rich-text" ? isEmptyRichText(value) : EntryDiff.isEmpty(value);
     };
     if (empty(change.baselineValue)) {
         return "added";
@@ -77,8 +70,10 @@ export const markedText = (context: IMarkContext, path: string): IMarkedText | n
     if (!change || !TEXT_TYPES.includes(change.field.type)) {
         return null;
     }
-    // A field with predefined values keeps its select box, radio buttons or checkboxes, so the
-    // option labels stay on screen.
+    /*
+     * A field with predefined values keeps its select box, radio buttons or checkboxes, so the
+     * option labels stay on screen.
+     */
     if (change.field.predefinedValues?.enabled) {
         return null;
     }

@@ -4,7 +4,9 @@ import { it } from "vitest";
 import type { IFieldVM } from "@webiny/app-admin";
 import type { CmsModelField } from "~/types.js";
 import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
-import { barKind, markedText, startsOpen } from "./fieldMarks.js";
+import { barKind } from "./fieldMarks.js";
+import { markedText } from "./fieldMarks.js";
+import { startsOpen } from "./fieldMarks.js";
 
 const field = (fieldId: string, type: string, extra: Partial<CmsModelField> = {}) =>
     ({

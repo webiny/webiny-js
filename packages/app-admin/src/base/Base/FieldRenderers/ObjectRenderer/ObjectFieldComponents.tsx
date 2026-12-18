@@ -1,23 +1,26 @@
 import React, { useEffect, useMemo } from "react";
 import { useOpenState } from "~/features/formModel/FormOpenState.js";
 import { observer } from "mobx-react-lite";
-import { Accordion, Button, IconButton } from "@webiny/admin-ui";
+import { Accordion } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete_outline.svg";
 import { ReactComponent as ArrowUp } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as ArrowDown } from "@webiny/icons/arrow_downward.svg";
 import { useContainer } from "@webiny/app";
-import type { IObjectFieldItemVM, LayoutNodeVM } from "~/features/formModel/index.js";
-import { FieldValueFormatter, hasSubtreeFocusRequest } from "~/features/formModel/index.js";
+import type { IObjectFieldItemVM } from "~/features/formModel/index.js";
+import type { LayoutNodeVM } from "~/features/formModel/index.js";
+import { FieldValueFormatter } from "~/features/formModel/index.js";
+import { hasSubtreeFocusRequest } from "~/features/formModel/index.js";
 import { LayoutNodeRenderer } from "~/features/formModel/FormView.js";
-import { resolveItemTitle, resolveItemDescription } from "./resolveItemTitle.js";
+import { resolveItemTitle } from "./resolveItemTitle.js";
+import { resolveItemDescription } from "./resolveItemTitle.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
 import type { IObjectFieldVM } from "~/features/formModel/index.js";
-import {
-    ListItemFrame,
-    ListItemMeta,
-    useListItemColorMark
-} from "~/features/formModel/ListSlots.js";
+import { ListItemFrame } from "~/features/formModel/ListSlots.js";
+import { ListItemMeta } from "~/features/formModel/ListSlots.js";
+import { useListItemColorMark } from "~/features/formModel/ListSlots.js";
 
 export const NestedLayout = observer(({ layout }: { layout: LayoutNodeVM[] }) => {
     return (

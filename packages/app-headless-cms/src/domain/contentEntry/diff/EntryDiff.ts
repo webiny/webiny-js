@@ -281,7 +281,8 @@ export class EntryDiff {
             const templates = field.settings?.templates ?? [];
             const compareItem: ItemComparer = (itemChanges, b, c, itemPaths, itemContext) => {
                 EntryDiff.compareTemplated(itemChanges, field, templates, b, c, itemPaths, {
-                    ...itemContext
+                    own: itemContext,
+                    inside: itemContext
                 });
             };
             if (field.list) {
@@ -301,7 +302,18 @@ export class EntryDiff {
             const trail = context.group ? [...context.trail, field.label] : context.trail;
             const baselineValues = EntryDiff.asValues(baseline);
             const currentValues = EntryDiff.asValues(current);
-            compareItem(changes, baselineValues, currentValues, paths, inner(trail));
+            // Another template is a change to the zone itself, where the zone is. The fields of
+            // the same template are inside the zone.
+            const contexts = { own: context, inside: inner(trail) };
+            EntryDiff.compareTemplated(
+                changes,
+                field,
+                templates,
+                baselineValues,
+                currentValues,
+                paths,
+                contexts
+            );
             return;
         }
 
@@ -327,7 +339,7 @@ export class EntryDiff {
         baseline: Values,
         current: Values,
         paths: IPaths,
-        context: IContext
+        contexts: { own: IContext; inside: IContext }
     ): void {
         const templateId = current[TEMPLATE_ID];
         const template = templates.find(t => t.id === templateId) ?? null;
@@ -337,7 +349,7 @@ export class EntryDiff {
                     changes,
                     field,
                     paths,
-                    { ...context, template },
+                    { ...contexts.own, template },
                     baseline,
                     current
                 );
@@ -345,7 +357,7 @@ export class EntryDiff {
             return;
         }
         const childPrefix = EntryDiff.childPrefix(paths);
-        const itemContext = { ...context, template };
+        const itemContext = { ...contexts.inside, template };
         EntryDiff.compareFields(
             changes,
             template.fields ?? [],
@@ -553,7 +565,7 @@ export class EntryDiff {
     }
 
     /** A cleared field can be stored as `null`, `undefined`, `""` or `[]`. They all mean "no value". */
-    private static isEmpty(value: unknown): boolean {
+    static isEmpty(value: unknown): boolean {
         if (value === null || value === undefined || value === "") {
             return true;
         }

@@ -50,8 +50,10 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             vm: computed
         });
 
-        // The baseline loads when compare mode is on and the baseline is known. The default
-        // baseline is only known once the revision list is in, which may be after `enable()`.
+        /*
+         * The baseline loads when compare mode is on and the baseline is known. The default
+         * baseline is only known once the revision list is in, which may be after `enable()`.
+         */
         reaction(
             () => (this.enabled ? this.baselineId : null),
             revisionId => {
@@ -169,9 +171,13 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             return;
         }
         const index = changes.findIndex(change => change.id === this.activeChangeId);
-        const nextIndex =
-            index === -1 ? (direction === 1 ? 0 : changes.length - 1) : index + direction;
-        this.goTo(changes[(nextIndex + changes.length) % changes.length].id);
+        let from = index;
+        if (index === -1) {
+            // With no change picked yet, the next one is the first and the previous one the last.
+            from = direction === 1 ? -1 : 0;
+        }
+        const nextIndex = (from + direction + changes.length) % changes.length;
+        this.goTo(changes[nextIndex].id);
     }
 
     /**
@@ -253,7 +259,13 @@ class CompareModePresenterImpl implements Abstraction.Interface {
     }
 
     private async loadBaseline(revisionId: string): Promise<void> {
-        if (this.baselineForms.has(revisionId) || this.loadingId === revisionId) {
+        if (this.baselineForms.has(revisionId)) {
+            // A revision loaded before needs no request, and an error from another one is stale.
+            this.loadingId = null;
+            this.error = null;
+            return;
+        }
+        if (this.loadingId === revisionId) {
             return;
         }
 

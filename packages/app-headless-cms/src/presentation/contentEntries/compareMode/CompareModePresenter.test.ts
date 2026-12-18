@@ -259,6 +259,26 @@ describe("CompareModePresenter", () => {
         expect(presenter.vm.diff).toBeNull();
     });
 
+    it("drops a load error when a revision loaded before is picked again", async () => {
+        const { presenter, loaded } = setup({
+            revisions: [revision(3, "draft"), revision(2, "draft"), revision(1, "published")],
+            openVersion: 3,
+            values,
+            failing: ["e1#0002"]
+        });
+
+        presenter.enable();
+        await loaded();
+        expect(presenter.vm.diff).not.toBeNull();
+
+        presenter.selectBaseline("e1#0002");
+        await when(() => presenter.vm.error !== null);
+
+        presenter.selectBaseline("e1#0001");
+        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.diff).not.toBeNull();
+    });
+
     it("forgets everything on dispose", async () => {
         const { presenter, getEntry, loaded } = setup({
             revisions: [revision(2, "draft"), revision(1, "published")],

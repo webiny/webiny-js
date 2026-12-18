@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { pairAnchors, planSpacers } from "./alignment.js";
+import { pairAnchors } from "./alignment.js";
+import { planSpacers } from "./alignment.js";
 import type { IAnchorMeasure } from "./alignment.js";
 
 /** Runs of measuring and moving, at most, for one change. Two are usually enough. */
@@ -53,14 +54,10 @@ const measure = (root: HTMLElement, anchors: IAnchor[]): IAnchorMeasure[] => {
 const fillPlaceholders = (left: IAnchor[], right: IAnchor[], pairs: [number, number][]) => {
     let changed = false;
     for (const [i, j] of pairs) {
-        const [placeholder, item] = left[i].fill
-            ? [left[i], right[j]]
-            : right[j].fill
-              ? [right[j], left[i]]
-              : [];
-        if (!placeholder || !item || item.fill) {
+        if (left[i].fill === right[j].fill) {
             continue;
         }
+        const [placeholder, item] = left[i].fill ? [left[i], right[j]] : [right[j], left[i]];
         const body = placeholder.spacer.nextElementSibling as HTMLElement | null;
         if (!body) {
             continue;

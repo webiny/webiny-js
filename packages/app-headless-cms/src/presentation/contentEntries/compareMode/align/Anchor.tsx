@@ -20,8 +20,10 @@ export const Anchor = ({ anchor, fill, className, children, ...attributes }: Anc
     return (
         <div
             {...attributes}
-            // A new block formatting context: a negative margin inside cannot collapse through an
-            // empty spacer and move the anchor, so a spacer of 0px and one of 1px are 1px apart.
+            /*
+             * A new block formatting context: a negative margin inside cannot collapse through an
+             * empty spacer and move the anchor, so a spacer of 0px and one of 1px are 1px apart.
+             */
             className={cn("flow-root", className)}
             data-compare-anchor={anchor}
             data-compare-fill={fill || undefined}

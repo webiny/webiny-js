@@ -248,6 +248,18 @@ describe("EntryDiff.compare", () => {
             });
         });
 
+        it("lists another template as a change of the zone, where the zone is", () => {
+            const diff = EntryDiff.compare(
+                fields,
+                { hero: { _templateId: "banner", heading: "H" } },
+                { hero: { _templateId: "video", url: "U" } }
+            );
+            const [change] = diff.changes;
+            expect(change.label).toBe("hero");
+            expect(change.trail).toEqual([]);
+            expect(change.group).toBeNull();
+        });
+
         it("marks a value that was set for the first time", () => {
             const diff = EntryDiff.compare(
                 fields,

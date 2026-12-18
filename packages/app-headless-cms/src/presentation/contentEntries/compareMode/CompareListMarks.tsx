@@ -2,23 +2,17 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Text } from "@webiny/admin-ui";
 import get from "lodash/get.js";
-import {
-    ListAfterItems,
-    ListItemFrame,
-    ListItemMeta,
-    useListItemColorMark
-} from "@webiny/app-admin/features/formModel/ListSlots.js";
-import type {
-    ListAfterItemsProps,
-    ListItemColorMarkParams,
-    ListItemFrameProps,
-    ListItemMetaProps
-} from "@webiny/app-admin/features/formModel/ListSlots.js";
-import type {
-    EntryDiffKind,
-    EntryDiffSide,
-    IEntryChange
-} from "~/domain/contentEntry/diff/index.js";
+import { ListAfterItems } from "@webiny/app-admin/features/formModel/ListSlots.js";
+import { ListItemFrame } from "@webiny/app-admin/features/formModel/ListSlots.js";
+import { ListItemMeta } from "@webiny/app-admin/features/formModel/ListSlots.js";
+import { useListItemColorMark } from "@webiny/app-admin/features/formModel/ListSlots.js";
+import type { ListAfterItemsProps } from "@webiny/app-admin/features/formModel/ListSlots.js";
+import type { ListItemColorMarkParams } from "@webiny/app-admin/features/formModel/ListSlots.js";
+import type { ListItemFrameProps } from "@webiny/app-admin/features/formModel/ListSlots.js";
+import type { ListItemMetaProps } from "@webiny/app-admin/features/formModel/ListSlots.js";
+import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
+import type { EntryDiffSide } from "~/domain/contentEntry/diff/index.js";
+import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import { anchorKey } from "./align/alignment.js";
 import { ChangeKindTag } from "./changes/ChangeKindTag.js";
@@ -40,8 +34,10 @@ export const CompareListItemMeta = ListItemMeta.createDecorator(Original => {
         const kind = context.diff[context.side].get(path);
         const inside = context.diff.allChangesInside(context.side, path);
         const edits = inside.length;
-        // "2 edits" when only fields changed, "4 changes" when items inside were added, removed
-        // or moved too.
+        /*
+         * "2 edits" when only fields changed, "4 changes" when items inside were added, removed
+         * or moved too.
+         */
         const noun = inside.every(change => change.kind === "changed") ? "edit" : "change";
 
         let tags: React.ReactNode = null;
