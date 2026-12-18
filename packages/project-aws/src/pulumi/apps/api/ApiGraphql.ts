@@ -105,17 +105,10 @@ export const ApiGraphql = createAppModule({
         };
 
         addScheduledRule({
-            name: "empty-trash-bin",
-            description: "Enable us to empty the trash-bin ever day",
+            name: "daily-tasks",
+            description: 'Starts every background task with schedule: "daily"',
             scheduleExpression: "cron(0 3 * * ? *)",
-            detailType: "WebinyEmptyTrashBin"
-        });
-
-        addScheduledRule({
-            name: "delete-temporary-uploads",
-            description: "Deletes the temporary files users uploaded before yesterday",
-            scheduleExpression: "cron(30 3 * * ? *)",
-            detailType: "WebinyDeleteTemporaryUploads"
+            detailType: "WebinyDailyTasks"
         });
 
         /*

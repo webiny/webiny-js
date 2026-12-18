@@ -13,12 +13,13 @@ export const deleteReleaseBranch = createWorkflow({
         deleteBranch: createJob({
             name: "Delete release branch",
             if: "${{ github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/') }}",
+            permissions: { contents: "write" },
             checkout: false,
             steps: [
                 {
                     name: "Delete branch",
                     env: {
-                        GH_TOKEN: "${{ secrets.GH_TOKEN }}",
+                        GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
                         REPO: "${{ github.repository }}",
                         HEAD_REF: "${{ github.event.pull_request.head.ref }}",
                         BASE_REF: "${{ github.event.pull_request.base.ref }}"

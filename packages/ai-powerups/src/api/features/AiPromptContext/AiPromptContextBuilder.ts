@@ -3,6 +3,7 @@ import { GetFileContentsByIdUseCase } from "@webiny/api-file-manager/features/fi
 import { GetFileUseCase } from "@webiny/api-file-manager/features/file/GetFile/index.js";
 import { TextExtractor } from "@webiny/api-core/features/ai/index.js";
 import { GetUserUploadContentsUseCase } from "@webiny/api-file-manager/features/userUpload/GetUserUploadContents/index.js";
+import { TEMPORARY_UPLOAD_DAYS } from "@webiny/api-file-manager/features/userUpload/UserUploadPurpose/index.js";
 import {
     AiPromptContextBuilder as Abstraction,
     ProjectFileAssembler,
@@ -99,7 +100,7 @@ interface FileBytes {
 
 // What `read_project_file` returns for an uploaded file that was deleted.
 const UPLOADED_FILE_GONE =
-    "This file is no longer available: files uploaded into the chat are deleted after a day. " +
+    `This file is no longer available: files uploaded into the chat are deleted after ${TEMPORARY_UPLOAD_DAYS} days. ` +
     "Tell the user, and ask them to upload it again if they still need it.";
 
 class AiPromptContextBuilderImpl implements Abstraction.Interface {
@@ -223,7 +224,7 @@ class AiPromptContextBuilderImpl implements Abstraction.Interface {
 
     /*
      * Uploaded files are read by key, as the signed-in user: the use case refuses a key outside
-     * their own folder. A temporary upload is deleted after a day, so a file that is gone stays in
+     * their own folder. A temporary upload is deleted after `TEMPORARY_UPLOAD_DAYS` days, so a file that is gone stays in
      * the list with a note, and the model can tell the user to upload it again.
      */
     private async fetchUploadedFiles(

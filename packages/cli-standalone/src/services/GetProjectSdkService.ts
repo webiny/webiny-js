@@ -5,6 +5,7 @@ import {
     GetArgvService,
     GetProjectSdkService
 } from "@webiny/cli-core/abstractions/index.js";
+import { isWatchRun } from "@webiny/cli-core/utils/isWatchRun.js";
 import { registerStandaloneProjectFeatures } from "@webiny/project-standalone";
 
 export class ServerGetProjectSdkService implements GetProjectSdkService.Interface {
@@ -21,6 +22,7 @@ export class ServerGetProjectSdkService implements GetProjectSdkService.Interfac
             {
                 ...argv,
                 cwd: cliParams.cwd,
+                watch: isWatchRun(argv),
                 logging: {
                     streamToStdout: argv.showLogs,
                     level: argv.logLevel

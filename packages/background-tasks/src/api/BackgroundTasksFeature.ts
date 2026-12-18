@@ -13,6 +13,7 @@ import { TaskExecutionContextFeature } from "./features/TaskExecutionContext/fea
 import { TaskHandlerResolverFeature } from "./features/TaskHandlerResolver/feature.js";
 import { GetRunnableTaskDefinitionFeature } from "./features/GetRunnableTaskDefinition/feature.js";
 import { ListTaskDefinitionsFeature } from "./features/ListTaskDefinitions/feature.js";
+import { TriggerScheduledTasksFeature } from "./features/TriggerScheduledTasks/feature.js";
 import { CleanupTaskSubtreeFeature } from "./features/CleanupTaskSubtree/index.js";
 import { CreateTaskFeature } from "./features/CreateTask/index.js";
 import { UpdateTaskFeature } from "./features/UpdateTask/index.js";
@@ -77,6 +78,7 @@ export const BackgroundTasksFeature = createFeature({
         BackgroundTaskServiceFeature.register(container);
         TriggerTaskFeature.register(container);
         AbortTaskFeature.register(container);
+        TriggerScheduledTasksFeature.register(container);
 
         // The GraphQL API's use cases: private definitions cannot be started or listed; their
         // runs are visible like any other.

@@ -1,6 +1,9 @@
+import React from "react";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { tenantStorageIdentitySchema } from "@webiny/project/tenantStorages/index.js";
+import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
+import { AcoPg } from "@webiny/api-aco-pg/project.js";
 import { postgresConnectionSchema, toPostgresConnectionEnv } from "./Postgres.js";
 
 /**
@@ -79,7 +82,7 @@ export const toTenantStoragePostgresConnectionEnv = (
     return env;
 };
 
-/**
+/*
  * An extra storage tenants can be placed on: a Postgres server the project runs, reached with the
  * same connection details as `<Infra.Postgres>`. Nothing is provisioned. Only tenants whose
  * `settings.storage` names its `id` run on it; root and every other tenant stay on the default
@@ -89,8 +92,8 @@ export const toTenantStoragePostgresConnectionEnv = (
  * at start, connects elsewhere (`setup`): another port or user, e.g. a pooler's session port as the
  * role that owns the schema.
  *
- * Tenants on it need the Postgres CMS and folder modules (`<HeadlessCmsPg />`, `<AcoPg />`), which
- * register only for tenants on a Postgres storage, so a SQLite default keeps its own CMS.
+ * Renders the Postgres CMS and folder modules tenants on it need. They register only for tenants on
+ * a Postgres storage, so a SQLite default keeps its own CMS.
  *
  * The API reads the declared storages from `WEBINY_TENANT_STORAGES`, which `webiny watch` and
  * `webiny-standalone serve` set from the config. Retire a storage (`retired`) before removing its
@@ -102,5 +105,13 @@ export const TenantStoragePostgres = defineExtension({
     description:
         "Declare an extra Postgres storage tenants can be placed on, by its connection details (standalone hosting type).",
     multiple: true,
-    paramsSchema
+    paramsSchema,
+    render: () => {
+        return (
+            <>
+                <HeadlessCmsPg />
+                <AcoPg />
+            </>
+        );
+    }
 });
