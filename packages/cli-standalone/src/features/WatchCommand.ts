@@ -15,7 +15,6 @@ import { WatchStartup } from "./WatchStartup.js";
 import { type Watch } from "@webiny/project/abstractions/index.js";
 import { pointAppsAtDevProxy } from "@webiny/project-standalone/serve/devProxy/index.js";
 import { reserveDevProxyPorts } from "@webiny/project-standalone/serve/devProxy/index.js";
-import { writeMissingLocalSecrets } from "@webiny/project-standalone/serve/localSecrets.js";
 import { warnIfAdminApiUrlNeedsProxy } from "./warnIfAdminApiUrlNeedsProxy.js";
 
 interface IStandaloneWatchCommandParams {
@@ -119,17 +118,6 @@ export class StandaloneWatchCommand implements CliCommandFactory.Interface<IStan
                 }
 
                 const projectSdk = await this.getProjectSdkService.execute();
-
-                // A cloned project has no `.env`, so the api would stop at startup without its
-                // secrets. Has to happen before the watchers are prepared below: that is where the
-                // api process snapshots the env.
-                if (apps.includes("api")) {
-                    const rootFolder = projectSdk.getProject().paths.rootFolder.toString();
-                    const written = writeMissingLocalSecrets(rootFolder);
-                    if (written.length > 0) {
-                        ui.info(`Wrote random values for %s into .env.`, written.join(", "));
-                    }
-                }
 
                 // Without the proxy, several apps in one process means a generic PORT injected by the
                 // environment can only belong to one of them, so drop it and let each app fall back to
