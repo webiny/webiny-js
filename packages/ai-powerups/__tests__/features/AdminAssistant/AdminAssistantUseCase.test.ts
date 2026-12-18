@@ -313,6 +313,23 @@ describe("AdminAssistantUseCase", () => {
         expect(requests[0].stopWhen).toBeDefined();
     });
 
+    /*
+     * The step cap ends the turn after step 12. A tool call there, a lookup or the follow-ups, left
+     * the turn with no answer.
+     */
+    it("allows no tool call on the last step, so that step writes the answer", async () => {
+        const { useCase, requests } = setup();
+
+        await run(useCase);
+
+        const prepareStep = requests[0].prepareStep as unknown as (options: {
+            stepNumber: number;
+        }) => { toolChoice: string } | undefined;
+        expect(prepareStep({ stepNumber: 0 })).toBeUndefined();
+        expect(prepareStep({ stepNumber: 10 })).toBeUndefined();
+        expect(prepareStep({ stepNumber: 11 })).toEqual({ toolChoice: "none" });
+    });
+
     it("names the model it runs on before anything else", async () => {
         const { useCase } = setup();
 
