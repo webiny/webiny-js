@@ -17,6 +17,7 @@ import { ContentEntryForm } from "~/presentation/contentEntries/views/layout/Con
 import { CompareHighlightProvider } from "./CompareHighlightProvider.js";
 import { anchorKey } from "./align/alignment.js";
 import { useAlignment } from "./align/useAlignment.js";
+import { startsOpen } from "./changes/fieldMarks.js";
 
 /** The baseline's inputs look read-only: grey, no border. */
 const READ_ONLY = [
@@ -71,15 +72,7 @@ export const CompareForms = createReactiveComponent((props: CompareFormsProps) =
                 return `${anchorKey(values(side), path)}:${part}`;
             };
             return {
-                get: openKey => {
-                    const isOpen = open.get(key(openKey));
-                    if (isOpen !== undefined || openKey.part === "item" || !openKey.field) {
-                        return isOpen;
-                    }
-                    // An object or a dynamic zone with a change inside starts open, so the change
-                    // is on screen. List items keep their tags and stay as they are.
-                    return diff.touches(side, openKey.field.scopedName) ? true : undefined;
-                },
+                get: openKey => open.get(key(openKey)) ?? startsOpen({ diff, side }, openKey),
                 set: (openKey, isOpen) => runInAction(() => open.set(key(openKey), isOpen))
             };
         };

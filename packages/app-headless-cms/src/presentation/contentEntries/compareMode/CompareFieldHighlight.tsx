@@ -9,11 +9,11 @@ import { cn } from "@webiny/admin-ui";
 import type { FormModel } from "@webiny/app-admin";
 import { FormFieldWrapper } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
+import { barKind, editedChange, markedText } from "./changes/fieldMarks.js";
+import type { IMarkedText } from "./changes/fieldMarks.js";
 import { useCompareHighlight } from "./CompareHighlightContext.js";
 import type { ICompareHighlightContext } from "./CompareHighlightContext.js";
-import { diffWords } from "./changes/wordDiff.js";
 import { Anchor } from "./align/Anchor.js";
-import type { IWordDiffPart } from "./changes/wordDiff.js";
 import { richTextMarks } from "./changes/richTextDiff.js";
 import { setRichTextHighlights } from "./changes/richTextHighlights.js";
 import { clearRichTextHighlights } from "./changes/richTextHighlights.js";
@@ -34,62 +34,6 @@ const BAR_CLASSES: Record<EntryDiffKind, string> = {
 /** A red line under a removed word, drawn inside it so it does not shift the text. */
 const REMOVED_UNDERLINE: React.CSSProperties = {
     boxShadow: "inset 0 -2px 0 var(--border-color-destructive-default)"
-};
-
-/** Field types whose old value the baseline shows as text, with the removed words marked. */
-const TEXT_TYPES = ["text", "long-text"];
-
-interface IMarkedText {
-    /**
-     * The text in parts. On the baseline: kept words and words the open revision no longer has.
-     * On the open revision: kept words and words it added.
-     */
-    parts: IWordDiffPart[];
-    empty: boolean;
-}
-
-/** The change of a field whose own value was edited, as one side has it. */
-const fieldChange = (context: ICompareHighlightContext, path: string) => {
-    const { side, diff } = context;
-    if (diff[side].get(path) !== "changed") {
-        return null;
-    }
-    const change = diff.changes.find(item => {
-        return (side === "baseline" ? item.baselinePath : item.currentPath) === path;
-    });
-    return change ?? null;
-};
-
-/** The change of a field that is not a list and was edited, as one side has it. */
-const editedChange = (context: ICompareHighlightContext, path: string) => {
-    const change = fieldChange(context, path);
-    return change && !change.field.list ? change : null;
-};
-
-/** A cleared field can be stored as `null`, `undefined`, `""` or `[]`. */
-const isEmpty = (value: unknown): boolean => {
-    if (value === null || value === undefined || value === "") {
-        return true;
-    }
-    return Array.isArray(value) && value.length === 0;
-};
-
-/**
- * The kind the bar shows. An edited field that had no value in the baseline was added, and one
- * that has no value in the open revision was removed.
- */
-const barKind = (context: ICompareHighlightContext, path: string, kind: EntryDiffKind) => {
-    const change = kind === "changed" ? fieldChange(context, path) : null;
-    if (!change) {
-        return kind;
-    }
-    if (isEmpty(change.baselineValue)) {
-        return "added";
-    }
-    if (isEmpty(change.currentValue)) {
-        return "removed";
-    }
-    return kind;
 };
 
 /**
@@ -129,28 +73,6 @@ const useRichTextMarks = (
             clearRichTextHighlights(owner);
         };
     }, [marks]);
-};
-
-/**
- * The value of an edited text field on one side, with the words only that side has marked.
- * `null` when the field is not an edited text field on that side.
- */
-const markedText = (context: ICompareHighlightContext, path: string): IMarkedText | null => {
-    const { side } = context;
-    const change = editedChange(context, path);
-    if (!change || !TEXT_TYPES.includes(change.field.type)) {
-        return null;
-    }
-    // A field with predefined values keeps its select box, radio buttons or checkboxes, so the
-    // option labels stay on screen.
-    if (change.field.predefinedValues?.enabled) {
-        return null;
-    }
-    const before = typeof change.baselineValue === "string" ? change.baselineValue : "";
-    const after = typeof change.currentValue === "string" ? change.currentValue : "";
-    const hidden = side === "baseline" ? "added" : "removed";
-    const parts = diffWords(before, after).filter(part => part.kind !== hidden);
-    return { parts, empty: (side === "baseline" ? before : after) === "" };
 };
 
 interface MarkedTextProps {
