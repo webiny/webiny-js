@@ -72,7 +72,8 @@ export interface IWorkflowStatePresenter {
     requestReview(): Promise<void>;
     hideDialog(): void;
     showCancelReviewDialog(): void;
-    showRequestReviewDialog(): void;
+    showRequestReviewDialog(): Promise<void>;
+    setRequestReviewCheck(check: (() => Promise<boolean>) | null): void;
     showStartDialog(): void;
     showApproveDialog(): void;
     showRejectDialog(): void;

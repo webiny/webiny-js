@@ -32,6 +32,7 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
     private _loading = false;
     private _executing = false;
     private _error: IWorkflowStateError | null = null;
+    private requestReviewCheck: (() => Promise<boolean>) | null = null;
 
     constructor(
         private listWorkflows: ListWorkflowsUseCase.Interface,
@@ -57,6 +58,7 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
             | "cancelWorkflowStateUseCase"
             | "identityContext"
             | "eventPublisher"
+            | "requestReviewCheck"
         >(this, {
             listWorkflows: false,
             getTargetWorkflowState: false,
@@ -67,7 +69,8 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
             takeOverStepUseCase: false,
             cancelWorkflowStateUseCase: false,
             identityContext: false,
-            eventPublisher: false
+            eventPublisher: false,
+            requestReviewCheck: false
         });
     }
 
@@ -187,6 +190,7 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
         this._loading = false;
         this._executing = false;
         this._error = null;
+        this.requestReviewCheck = null;
     }
 
     private setState(state: IWorkflowState | null) {
@@ -337,8 +341,31 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
         this._dialog = { type: "cancelReview" };
     };
 
-    showRequestReviewDialog = () => {
-        this._dialog = { type: "requestReview" };
+    setRequestReviewCheck = (check: (() => Promise<boolean>) | null) => {
+        this.requestReviewCheck = check;
+    };
+
+    showRequestReviewDialog = async (): Promise<void> => {
+        const check = this.requestReviewCheck;
+        if (check) {
+            // The host app can veto the review, e.g. when the entry being reviewed is invalid.
+            this._executing = true;
+            let allowed = false;
+            try {
+                allowed = await check();
+            } catch {
+                allowed = false;
+            }
+            runInAction(() => {
+                this._executing = false;
+            });
+            if (!allowed) {
+                return;
+            }
+        }
+        runInAction(() => {
+            this._dialog = { type: "requestReview" };
+        });
     };
 
     showStartDialog = () => {

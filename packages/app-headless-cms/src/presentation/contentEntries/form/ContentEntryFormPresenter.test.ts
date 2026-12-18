@@ -16,9 +16,9 @@ import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { ContentEntryFormPresenter as Abstraction } from "./abstractions.js";
 import { ContentEntryFormPresenter } from "./ContentEntryFormPresenter.js";
 
-const createFakeForm = (validation?: Promise<unknown>) => ({
+const createFakeForm = (validation?: Promise<unknown>, isDirty = false) => ({
     vm: {},
-    isDirty: false,
+    isDirty,
     submit: vi.fn(async () => (validation ? validation : { title: "Draft" })),
     setData: vi.fn(),
     reset: vi.fn(),
@@ -43,7 +43,7 @@ const createEntry = (entryId: string) => ({
     values: { title: entryId }
 });
 
-const setup = () => {
+const setup = ({ dirty = false }: { dirty?: boolean } = {}) => {
     const forms: ReturnType<typeof createFakeForm>[] = [];
     const create = deferred<any>();
     const update = deferred<any>();
@@ -58,7 +58,7 @@ const setup = () => {
     const container = new Container();
     container.registerInstance(FormModelFactory, {
         create: () => {
-            const form = createFakeForm(nextValidation);
+            const form = createFakeForm(nextValidation, dirty);
             nextValidation = undefined;
             forms.push(form);
             return form;
@@ -250,5 +250,44 @@ describe("ContentEntryFormPresenter.saveRevision", () => {
         loadB.resolve(createEntry("B"));
         await loading;
         expect(presenter.vm.loading).toBe(null);
+    });
+});
+
+describe("ContentEntryFormPresenter.validateForReview", () => {
+    it("returns false when there is no form", async () => {
+        const { presenter } = setup();
+
+        await expect(presenter.validateForReview()).resolves.toBe(false);
+    });
+
+    it("saves a dirty form with validation", async () => {
+        const { presenter, forms, update, updateExecute } = setup({ dirty: true });
+        await presenter.loadRevision("A");
+
+        const validating = presenter.validateForReview();
+        await vi.waitFor(() => expect(updateExecute).toHaveBeenCalled());
+        update.resolve(createEntry("A"));
+
+        await expect(validating).resolves.toBe(true);
+        expect(forms[0].submit).toHaveBeenCalledWith({ skipValidation: false });
+    });
+
+    it("returns false without saving when a clean form is invalid", async () => {
+        const { presenter, forms, updateExecute } = setup();
+        await presenter.loadRevision("A");
+        forms[0].submit.mockResolvedValueOnce(false as any);
+
+        await expect(presenter.validateForReview()).resolves.toBe(false);
+        expect(forms[0].submit).toHaveBeenCalledWith({ skipValidation: false });
+        expect(updateExecute).not.toHaveBeenCalled();
+    });
+
+    it("returns true without saving when a clean form is valid", async () => {
+        const { presenter, forms, updateExecute } = setup();
+        await presenter.loadRevision("A");
+
+        await expect(presenter.validateForReview()).resolves.toBe(true);
+        expect(forms[0].submit).toHaveBeenCalledWith({ skipValidation: false });
+        expect(updateExecute).not.toHaveBeenCalled();
     });
 });

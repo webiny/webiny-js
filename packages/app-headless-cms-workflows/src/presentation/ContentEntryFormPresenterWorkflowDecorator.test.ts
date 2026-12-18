@@ -19,6 +19,8 @@ const ENTRY_ID = "entry-1#0002";
 
 const setup = ({ status, hasState, stateRevisionId = ENTRY_ID }: SetupParams) => {
     const saveRevision = vi.fn(async () => true);
+    const validateForReview = vi.fn(async () => true);
+    const setRequestReviewCheck = vi.fn();
     const locked = status !== "draft";
 
     // Shaped like the base presenter's view model: a locked revision saves into a new one.
@@ -32,7 +34,9 @@ const setup = ({ status, hasState, stateRevisionId = ENTRY_ID }: SetupParams) =>
 
     const original = {
         vm,
-        saveRevision
+        saveRevision,
+        validateForReview,
+        loadRevision: vi.fn(async () => undefined)
     } as unknown as ContentEntryFormPresenter.Interface;
 
     const container = new Container();
@@ -41,11 +45,18 @@ const setup = ({ status, hasState, stateRevisionId = ENTRY_ID }: SetupParams) =>
         getModel: () => ({ modelId: "article", tags: [] })
     } as unknown as CmsModelContext.Interface);
     container.registerInstance(WorkflowStatePresenter, {
-        vm: { id: stateRevisionId, hasWorkflow: true, hasState, isApproved: hasState }
+        vm: { id: stateRevisionId, hasWorkflow: true, hasState, isApproved: hasState },
+        init: vi.fn(async () => undefined),
+        setRequestReviewCheck
     } as unknown as WorkflowStatePresenter.Interface);
     container.registerDecorator(ContentEntryFormPresenterWorkflowDecorator);
 
-    return { presenter: container.resolve(ContentEntryFormPresenter), saveRevision };
+    return {
+        presenter: container.resolve(ContentEntryFormPresenter),
+        saveRevision,
+        validateForReview,
+        setRequestReviewCheck
+    };
 };
 
 describe("ContentEntryFormPresenterWorkflowDecorator", () => {
@@ -92,5 +103,42 @@ describe("ContentEntryFormPresenterWorkflowDecorator", () => {
         const saved = await presenter.saveRevision();
         expect(saved).toBe(false);
         expect(saveRevision).not.toHaveBeenCalled();
+    });
+
+    it("registers a request-review check that validates the entry", async () => {
+        const { presenter, validateForReview, setRequestReviewCheck } = setup({
+            status: "draft",
+            hasState: false
+        });
+
+        await presenter.loadRevision(ENTRY_ID);
+
+        expect(setRequestReviewCheck).toHaveBeenCalledTimes(1);
+        const check = setRequestReviewCheck.mock.calls[0][0] as () => Promise<boolean>;
+        expect(validateForReview).not.toHaveBeenCalled();
+
+        await expect(check()).resolves.toBe(true);
+        expect(validateForReview).toHaveBeenCalledTimes(1);
+
+        validateForReview.mockResolvedValueOnce(false);
+        await expect(check()).resolves.toBe(false);
+    });
+
+    it("refuses the review when saving moved the form to a new revision", async () => {
+        const { presenter, validateForReview, setRequestReviewCheck } = setup({
+            status: "published",
+            hasState: false
+        });
+
+        await presenter.loadRevision(ENTRY_ID);
+        const check = setRequestReviewCheck.mock.calls[0][0] as () => Promise<boolean>;
+
+        // Saving a changed published revision creates a new one; the review was loaded for the old.
+        validateForReview.mockImplementationOnce(async () => {
+            presenter.vm.entry!.id = "entry-1#0003";
+            return true;
+        });
+
+        await expect(check()).resolves.toBe(false);
     });
 });
