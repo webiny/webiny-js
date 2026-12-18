@@ -18,7 +18,7 @@ export class DefaultGetProjectSdkService implements GetProjectSdkService.Interfa
         return ProjectSdk.init({
             ...argv,
             cwd: cliParams.cwd,
-            localDev: isWatchRun(argv),
+            watch: isWatchRun(argv),
             logging: {
                 streamToStdout: argv.showLogs,
                 level: argv.logLevel

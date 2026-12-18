@@ -8,7 +8,7 @@ import { type IProjectConfigDto } from "~/abstractions/models/index.js";
 import { type ProjectSdkParamsService } from "~/abstractions/index.js";
 import { ConfigRenderErrorBoundary } from "./ConfigRenderErrorBoundary.js";
 import { EnvProvider } from "./EnvContext.js";
-import { LocalDevProvider } from "./LocalDevContext.js";
+import { LocalDevProvider } from "./LocalDevProvider.js";
 import { FeatureFlagsProvider } from "./FeatureFlagsContext.js";
 import { nullRenderer } from "./nullRenderer.js";
 import { ProductionEnvironmentsCollector } from "./ProductionEnvironmentsContext.js";
@@ -104,7 +104,7 @@ export const renderExtensions = (params: RenderExtensionsParams): Promise<IProje
                             variant={sdkParams.variant}
                             region={sdkParams.region}
                         >
-                            <LocalDevProvider localDev={sdkParams.localDev}>
+                            <LocalDevProvider localDev={sdkParams.watch === true}>
                                 <ProductionEnvironmentsCollector>
                                     <AsyncProperties onChange={onChange}>
                                         <Extensions />

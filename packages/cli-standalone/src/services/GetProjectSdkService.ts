@@ -22,7 +22,7 @@ export class ServerGetProjectSdkService implements GetProjectSdkService.Interfac
             {
                 ...argv,
                 cwd: cliParams.cwd,
-                localDev: isWatchRun(argv),
+                watch: isWatchRun(argv),
                 logging: {
                     streamToStdout: argv.showLogs,
                     level: argv.logLevel

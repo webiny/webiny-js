@@ -4,8 +4,7 @@ import { it } from "vitest";
 import { DefaultArgvParserService } from "~/services/ArgvParserService/ArgvParserService.js";
 import { isWatchRun } from "~/utils/isWatchRun.js";
 
-// The parser with the one global option that takes a value, as cli-core registers it.
-const parser = new DefaultArgvParserService({
+const parserWithLogLevel = new DefaultArgvParserService({
     execute: () => [
         {
             execute: () => ({
@@ -17,7 +16,8 @@ const parser = new DefaultArgvParserService({
 } as never);
 
 const isWatchRunFor = (argv: string[]) => {
-    return isWatchRun(parser.parse<{ _: Array<string | number> }>(argv));
+    const parsed = parserWithLogLevel.parse<{ _: Array<string | number> }>(argv);
+    return isWatchRun(parsed);
 };
 
 describe("isWatchRun", () => {

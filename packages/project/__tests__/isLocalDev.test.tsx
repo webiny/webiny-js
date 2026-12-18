@@ -21,8 +21,7 @@ const asArray = (value: ExtensionDto | ExtensionDto[] | undefined): ExtensionDto
     return [];
 };
 
-// Renders a config with one env var in each branch, and returns the names that came out.
-const renderedVarNames = async (localDev?: boolean) => {
+const renderedVarNames = async (watch?: boolean) => {
     const Extensions = () => (
         <>
             <IsLocalDev>
@@ -33,7 +32,7 @@ const renderedVarNames = async (localDev?: boolean) => {
             </IsNotLocalDev>
         </>
     );
-    const sdkParams = { env: "dev", localDev } as unknown as ProjectSdkParamsService.Params;
+    const sdkParams = { env: "dev", watch } as unknown as ProjectSdkParamsService.Params;
     const config: IProjectConfigDto = await renderExtensions({ Extensions, sdkParams });
     return asArray(config["Project/EnvVar"]).map(ext => ext.varName);
 };

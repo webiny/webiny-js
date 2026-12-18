@@ -13,8 +13,7 @@ export interface IProjectSdkParams {
     env: string;
     variant?: string;
     region?: string;
-    // True for a `webiny watch` run. `<Infra.IsLocalDev>` reads it while the config renders.
-    localDev?: boolean;
+    watch?: boolean;
 }
 
 export interface IProjectSdkParamsService {

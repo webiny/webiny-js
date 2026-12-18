@@ -155,7 +155,6 @@ export const Infra = {
         Is: CiIs,
         IsNot: CiIsNot
     },
-    // Local development (`webiny watch`), against a build or `webiny serve`.
     IsLocalDev,
     IsNotLocalDev,
     Admin: {
