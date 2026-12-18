@@ -89,7 +89,7 @@ const CreateNewRevisionTopBarButton = observer(() => {
 
     return (
         <Button
-            variant={"secondary"}
+            variant={"primary"}
             text={"New Revision"}
             onClick={createNewRevision}
             // Each click creates a revision, so wait for the one in progress.
