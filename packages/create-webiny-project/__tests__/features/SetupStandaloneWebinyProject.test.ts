@@ -8,6 +8,7 @@ import {
     SUPABASE_ROLES_SQL,
     supabaseNextSteps
 } from "~/features/CreateWebinyProject/projects/supabaseNextSteps.js";
+import { SECRET_ENV_VARS } from "~/features/CreateWebinyProject/projects/standalone/secretEnvVars.js";
 import type { CliParams } from "~/types.js";
 
 const createCliParams = (projectName: string, templateOptions: object): CliParams => ({
@@ -79,6 +80,18 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
         expect(fs.existsSync(path.join(projectRoot, "Dockerfile"))).toBe(false);
     });
 
+    it("lists the SUPABASE_* variables in .env.example", async () => {
+        const setup = new SetupStandaloneWebinyProject();
+        const cliParams = createCliParams(projectRoot, { storageOps: "supabase" });
+        await setup.execute(cliParams);
+
+        const envExamplePath = path.join(projectRoot, ".env.example");
+        const envExample = fs.readFileSync(envExamplePath, "utf-8");
+        for (const [name] of SUPABASE_ENV_VARS) {
+            expect(envExample).toContain(`# ${name}=`);
+        }
+    });
+
     it("tells a standalone Supabase project to set up its database before it starts", () => {
         const steps = supabaseNextSteps("my-project", "standalone").join("\n");
 
@@ -136,4 +149,18 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
         expect(projectFileExists("compose.yml")).toBe(true);
         expect(projectFileExists("Dockerfile")).toBe(true);
     });
+});
+
+describe("standalone .env.example templates", () => {
+    const templatesPath = path.join(import.meta.dirname, "../../_templates/standalone");
+
+    for (const storage of ["sqlite", "postgres", "supabase"]) {
+        it(`lists every required secret for ${storage}`, () => {
+            const envExamplePath = path.join(templatesPath, storage, ".env.example");
+            const envExample = fs.readFileSync(envExamplePath, "utf-8");
+            for (const name of SECRET_ENV_VARS) {
+                expect(envExample).toContain(`# ${name}=`);
+            }
+        });
+    }
 });
