@@ -5,11 +5,6 @@ interface AvatarValue {
     id?: string;
 }
 
-interface AvatarHolder {
-    tenant: string;
-    avatar?: AvatarValue | null;
-}
-
 /**
  * A user's avatar that was uploaded from the computer, rather than picked from File Manager. Its
  * id is its storage key, `uploads/<owner>/avatar/<id>/<name>`.
@@ -46,13 +41,6 @@ export class UploadedAvatar {
         return identityIds.some(identityId => {
             const owner = UserUploadOwner.fromIdentityId(identityId);
             return UserUploadFolder.isOwnedBy(this.key, owner);
-        });
-    }
-
-    // Linking a user to another tenant copies the avatar into the new record.
-    isUsedOutside(tenant: string, records: AvatarHolder[]): boolean {
-        return records.some(record => {
-            return record.tenant !== tenant && record.avatar?.id === this.key;
         });
     }
 }

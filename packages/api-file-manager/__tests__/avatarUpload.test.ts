@@ -7,6 +7,8 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
+import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
+import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { UserAfterUpdateEvent } from "@webiny/api-core/features/users/UpdateUser/index.js";
 import { UserBeforeUpdateEvent } from "@webiny/api-core/features/users/UpdateUser/index.js";
 import { UserBeforeUpdateEventHandler } from "@webiny/api-core/features/users/UpdateUser/index.js";
@@ -15,8 +17,6 @@ import { UserBeforeCreateEventHandler } from "@webiny/api-core/features/users/Cr
 import { UserAfterUpdateEventHandler } from "@webiny/api-core/features/users/UpdateUser/index.js";
 import { UserAfterDeleteEvent } from "@webiny/api-core/features/users/DeleteUser/index.js";
 import { UserAfterDeleteEventHandler } from "@webiny/api-core/features/users/DeleteUser/index.js";
-import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
-import { UserStorageError } from "@webiny/api-core/features/users/shared/errors.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { FileAlreadyExistsError } from "~/domain/file/errors.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
@@ -28,6 +28,7 @@ import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index
 import { UserUploadDeliveryMetadataImplementation } from "~/features/userUpload/DeliveryMetadata/UserUploadDeliveryMetadata.js";
 import { DeletePermanentUserUploadUseCaseImplementation } from "~/features/userUpload/DeletePermanentUserUpload/DeletePermanentUserUploadUseCase.js";
 import { MakeUserUploadPermanentUseCaseImplementation } from "~/features/userUpload/MakeUserUploadPermanent/MakeUserUploadPermanentUseCase.js";
+import { CopyUserUploadFromTenantUseCaseImplementation } from "~/features/userUpload/CopyUserUploadFromTenant/CopyUserUploadFromTenantUseCase.js";
 import { AvatarUploadFeature } from "~/features/userUpload/Avatar/feature.js";
 
 const USER_ID = "user-1";
@@ -47,11 +48,11 @@ const TEMPORARY = `tmp/2026-12-17/${USER}/abc123/me.png`;
 const KEPT = `uploads/${USER}/avatar/abc123/me.png`;
 const URL_PREFIX = "https://api.example.test/files/";
 
-const userWith = (avatarId: string | null, tenant = "root"): AdminUser => {
+const userWith = (avatarId: string | null): AdminUser => {
     const avatar = avatarId
         ? { id: avatarId, src: `https://example.test/files/${avatarId}` }
         : null;
-    return { id: USER_ID, tenant, email: "user@example.test", avatar } as AdminUser;
+    return { id: USER_ID, email: "user@example.test", avatar } as AdminUser;
 };
 
 interface StoredMetadata {
@@ -69,10 +70,10 @@ const metadataFor = (id: string, key: string, tenant = "root"): StoredMetadata =
 interface SetupParams {
     deleteFails?: boolean;
     actingAs?: string;
-    otherRecords?: AdminUser[];
-    // Records from before the user-to-tenant index, found only by an exhaustive lookup.
-    unindexedRecords?: AdminUser[];
-    recordsLookupFails?: boolean;
+    // The tenant the request runs in.
+    tenant?: string;
+    // Reading another tenant's files fails.
+    otherTenantReadFails?: boolean;
     // Runs inside every storage read, for what another request does at that moment.
     duringRead?: () => void;
 }
@@ -81,7 +82,17 @@ const createSetup = (params: SetupParams = {}) => {
     const deleted: string[] = [];
     const errors: unknown[] = [];
     const metadata = new Map<string, StoredMetadata>();
-    const files = new Map<string, Buffer>();
+    const currentTenant = params.tenant ?? "root";
+    const filesByTenant = new Map<string, Map<string, Buffer>>();
+    const filesOf = (tenant: string) => {
+        let tenantFiles = filesByTenant.get(tenant);
+        if (!tenantFiles) {
+            tenantFiles = new Map<string, Buffer>();
+            filesByTenant.set(tenant, tenantFiles);
+        }
+        return tenantFiles;
+    };
+    const files = filesOf(currentTenant);
 
     const storage = {
         async read(key: string) {
@@ -125,24 +136,12 @@ const createSetup = (params: SetupParams = {}) => {
     };
     const tenantContext = {
         getTenant() {
-            return { id: "root" };
+            return { id: currentTenant };
         }
     };
     const identityContext = {
         getIdentity() {
             return { id: params.actingAs ?? USER_ID, isAnonymous: () => false };
-        }
-    };
-    const findUserRecords = {
-        async execute(_id: string, options?: FindUserRecordsUseCase.Options) {
-            if (params.recordsLookupFails) {
-                const cause = new Error("DynamoDB is down");
-                const error = new UserStorageError(cause);
-                return Result.fail(error);
-            }
-            const indexed = params.otherRecords ?? [];
-            const unindexed = options?.exhaustive ? (params.unindexedRecords ?? []) : [];
-            return Result.ok([...indexed, ...unindexed]);
         }
     };
     const logger = {
@@ -165,11 +164,35 @@ const createSetup = (params: SetupParams = {}) => {
         IdentityContext,
         identityContext as unknown as IdentityContext.Interface
     );
-    container.registerInstance(
-        FindUserRecordsUseCase,
-        findUserRecords as unknown as FindUserRecordsUseCase.Interface
-    );
     container.registerInstance(Logger, logger as unknown as Logger.Interface);
+    const getTenantById = {
+        async execute(id: string) {
+            return Result.ok({ id });
+        }
+    };
+    container.registerInstance(
+        GetTenantByIdUseCase,
+        getTenantById as unknown as GetTenantByIdUseCase.Interface
+    );
+    // Another tenant's scope sees only that tenant's files.
+    const tenantScopes = {
+        async withTenant<R>(tenant: { id: string }, cb: (scope: unknown) => Promise<R>) {
+            if (params.otherTenantReadFails && tenant.id !== currentTenant) {
+                throw new Error("Tenant scope could not be built");
+            }
+            const scope = {
+                resolve() {
+                    return {
+                        async read(key: string) {
+                            return Result.ok(filesOf(tenant.id).get(key) ?? null);
+                        }
+                    };
+                }
+            };
+            return cb(scope);
+        }
+    };
+    container.registerInstance(TenantScopes, tenantScopes as unknown as TenantScopes.Interface);
     const urlPrefix = {
         async getPrefix() {
             return URL_PREFIX;
@@ -182,6 +205,7 @@ const createSetup = (params: SetupParams = {}) => {
     container.register(UserUploadDeliveryMetadataImplementation);
     container.register(DeletePermanentUserUploadUseCaseImplementation);
     container.register(MakeUserUploadPermanentUseCaseImplementation);
+    container.register(CopyUserUploadFromTenantUseCaseImplementation);
     AvatarUploadFeature.register(container);
 
     const store = (id: string, key: string, tenant?: string) => {
@@ -227,6 +251,7 @@ const createSetup = (params: SetupParams = {}) => {
         deleted,
         errors,
         files,
+        filesOf,
         metadata,
         saveAvatar,
         createWithAvatar,
@@ -357,52 +382,6 @@ describe("Deleting a replaced avatar", () => {
         expect(hasMetadata("abc123")).toBe(true);
     });
 
-    // Linking the user to another tenant copied the avatar into that tenant's record.
-    it("keeps the avatar while the user's record in another tenant shows it", async () => {
-        const otherRecords = [userWith(UPLOADED, "tenant-b")];
-        const { deleted, errors, hasMetadata, store, update } = createSetup({ otherRecords });
-        store("abc123", UPLOADED);
-
-        await update(UPLOADED, UPLOADED_AGAIN);
-
-        expect(deleted).toEqual([]);
-        expect(hasMetadata("abc123")).toBe(true);
-        expect(errors).toEqual([]);
-    });
-
-    it("keeps the avatar while a record outside the user-to-tenant index shows it", async () => {
-        const unindexedRecords = [userWith(UPLOADED, "tenant-b")];
-        const { deleted, store, update } = createSetup({ unindexedRecords });
-        store("abc123", UPLOADED);
-
-        await update(UPLOADED, UPLOADED_AGAIN);
-
-        expect(deleted).toEqual([]);
-    });
-
-    it("deletes the avatar when the other tenant's record shows a different one", async () => {
-        const otherRecords = [userWith(UPLOADED_AGAIN, "tenant-b")];
-        const { deleted, store, update } = createSetup({ otherRecords });
-        store("abc123", UPLOADED);
-
-        await update(UPLOADED, null);
-
-        expect(deleted).toEqual([`uploads/${USER}/avatar/abc123/`]);
-    });
-
-    it("keeps the avatar when the user's other records can't be read", async () => {
-        const { deleted, errors, hasMetadata, store, update } = createSetup({
-            recordsLookupFails: true
-        });
-        store("abc123", UPLOADED);
-
-        await update(UPLOADED, UPLOADED_AGAIN);
-
-        expect(deleted).toEqual([]);
-        expect(hasMetadata("abc123")).toBe(true);
-        expect(errors).toHaveLength(1);
-    });
-
     it("logs a failed delete instead of failing the update", async () => {
         const { deleted, errors, hasMetadata, store, update } = createSetup({ deleteFails: true });
         store("abc123", UPLOADED);
@@ -425,33 +404,6 @@ describe("Deleting a deleted user's avatar", () => {
 
         expect(deleted).toEqual([`uploads/${USER}/avatar/abc123/`]);
         expect(hasMetadata("abc123")).toBe(false);
-    });
-
-    it("keeps the avatar while the user's record in another tenant shows it", async () => {
-        const otherRecords = [userWith(UPLOADED, "tenant-b")];
-        const { deleted, hasMetadata, store, deleteUser } = createSetup({
-            actingAs: ADMIN_ID,
-            otherRecords
-        });
-        store("abc123", UPLOADED);
-
-        await deleteUser(UPLOADED);
-
-        expect(deleted).toEqual([]);
-        expect(hasMetadata("abc123")).toBe(true);
-    });
-
-    it("keeps the avatar while a record outside the user-to-tenant index shows it", async () => {
-        const unindexedRecords = [userWith(UPLOADED, "tenant-b")];
-        const { deleted, store, deleteUser } = createSetup({
-            actingAs: ADMIN_ID,
-            unindexedRecords
-        });
-        store("abc123", UPLOADED);
-
-        await deleteUser(UPLOADED);
-
-        expect(deleted).toEqual([]);
     });
 
     it("leaves an avatar picked from File Manager alone", async () => {
@@ -568,5 +520,95 @@ describe("Keeping an uploaded avatar when the user is saved", () => {
         expect(pickedAfter).toEqual(picked);
         expect(noneAfter).toBeNull();
         expect(files.size).toBe(0);
+    });
+});
+
+// Linking a user to another tenant creates a record there with the avatar of their first one.
+describe("Copying an avatar another tenant stores", () => {
+    const linked = { id: UPLOADED, src: URL_PREFIX + UPLOADED };
+    const COPY = new RegExp(`^uploads/${USER}/avatar/(?!abc123/)[^/]+/me\\.png$`);
+
+    const createInTenantB = (params: SetupParams = {}) => {
+        const setup = createSetup({ tenant: "tenant-b", actingAs: ADMIN_ID, ...params });
+        setup.filesOf("root").set(UPLOADED, Buffer.from("image"));
+        setup.store("abc123", UPLOADED, "root");
+        return setup;
+    };
+
+    it("gives the new record its own copy, under a new id", async () => {
+        const { createWithAvatar, files, metadata } = createInTenantB();
+
+        const avatar = await createWithAvatar(linked);
+
+        const copyKey = avatar?.id as string;
+        expect(copyKey).toMatch(COPY);
+        expect(avatar?.src).toBe(URL_PREFIX + copyKey);
+        expect(files.get(copyKey)).toEqual(Buffer.from("image"));
+        const copyId = copyKey.split("/")[3];
+        expect(metadata.get(`FileManager/File/${copyId}/Metadata`)).toMatchObject({
+            tenant: "tenant-b",
+            bucketKey: `tenants/tenant-b/files/${copyKey}`
+        });
+    });
+
+    it("copies it when the avatar is saved on an existing record too", async () => {
+        const { saveAvatar } = createInTenantB();
+
+        const avatar = await saveAvatar(linked);
+
+        expect(avatar?.id).toMatch(COPY);
+    });
+
+    // The bug: replacing the avatar in one tenant deleted the file the other tenant showed.
+    it("leaves the first tenant's file alone when the copy is replaced", async () => {
+        const { createWithAvatar, deleted, hasMetadata, update } = createInTenantB({
+            actingAs: USER_ID
+        });
+
+        const avatar = await createWithAvatar(linked);
+        const copyKey = avatar?.id as string;
+        await update(copyKey, UPLOADED_AGAIN);
+
+        const copyId = copyKey.split("/")[3];
+        expect(deleted).toEqual([`uploads/${USER}/avatar/${copyId}/`]);
+        expect(hasMetadata("abc123")).toBe(true);
+    });
+
+    it("keeps an avatar the tenant already stores as it is", async () => {
+        const { createWithAvatar, files, store } = createSetup();
+        store("abc123", UPLOADED);
+
+        const avatar = await createWithAvatar(linked);
+
+        expect(avatar).toEqual(linked);
+        expect(files.size).toBe(0);
+    });
+
+    // The `avatar` field takes any value, so nobody's file is copied into a tenant through it.
+    it("leaves another user's avatar alone", async () => {
+        const key = `uploads/${ownerOf(OTHER_ID)}/avatar/abc123/them.png`;
+        const { createWithAvatar, files, filesOf, store } = createSetup({ tenant: "tenant-b" });
+        filesOf("root").set(key, Buffer.from("image"));
+        store("abc123", key, "root");
+
+        const avatar = await createWithAvatar({ id: key });
+
+        expect(avatar).toEqual({ id: key });
+        expect(files.size).toBe(0);
+    });
+
+    it("leaves a key no tenant stores alone", async () => {
+        const { createWithAvatar, files } = createSetup({ tenant: "tenant-b" });
+
+        const avatar = await createWithAvatar(linked);
+
+        expect(avatar).toEqual(linked);
+        expect(files.size).toBe(0);
+    });
+
+    it("stops the save when the other tenant's file can't be read", async () => {
+        const { createWithAvatar } = createInTenantB({ otherTenantReadFails: true });
+
+        await expect(createWithAvatar(linked)).rejects.toThrow();
     });
 });

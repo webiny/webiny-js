@@ -115,6 +115,24 @@ export class UserUploadFolder {
     }
 
     /**
+     * The key of a copy of a permanent upload under a new id. The owner, purpose and name stay.
+     * The id has to change: delivery metadata is keyed by file id, and one id is one tenant's.
+     */
+    static copyKeyFor(permanentKey: string, newId: string): PermanentUploadKey | null {
+        if (UserUploadFolder.permanentFileId(permanentKey) === null) {
+            return null;
+        }
+        const segments = permanentKey.split("/");
+        if (segments.some(segment => segment === "" || segment === "." || segment === "..")) {
+            return null;
+        }
+        const [root, owner, purposeName, , ...nameSegments] = segments;
+        const name = nameSegments.join("/");
+        const key = [root, owner, purposeName, newId, name].join("/");
+        return PermanentUploadKey.from({ key, id: newId, name });
+    }
+
+    /**
      * The folder of one permanent upload, `uploads/<owner>/<purpose>/<id>/`, or `null` for any other
      * key. It holds the file and the resized copies asset delivery writes beside it.
      */

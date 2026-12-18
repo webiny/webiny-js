@@ -3,7 +3,8 @@ import { createAbstraction } from "@webiny/feature/api";
 export type KeptAvatarValue = { id?: string; src?: string } | null | undefined;
 
 export interface IUploadedAvatarKeeper {
-    keep<TAvatar extends KeptAvatarValue>(avatar: TAvatar): Promise<TAvatar>;
+    // `userId` is the user whose avatar it is.
+    keep<TAvatar extends KeptAvatarValue>(avatar: TAvatar, userId: string): Promise<TAvatar>;
 }
 
 /*

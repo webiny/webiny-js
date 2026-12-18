@@ -1,11 +1,17 @@
 import { UserAfterDeleteEventHandler } from "@webiny/api-core/features/users/DeleteUser/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { UploadedAvatar } from "~/domain/userUpload/UploadedAvatar.js";
-import { DeleteUnusedAvatarUseCase } from "./DeleteUnusedAvatar/index.js";
+import { DeletePermanentUserUploadUseCase } from "~/features/userUpload/DeletePermanentUserUpload/index.js";
 
+/**
+ * When a user is deleted, deletes their uploaded avatar, by the same rule as a replaced one: only a
+ * file the user or the person deleting them uploaded.
+ */
 class DeleteDeletedUserAvatarHandlerImpl implements UserAfterDeleteEventHandler.Interface {
     constructor(
-        private deleteUnusedAvatar: DeleteUnusedAvatarUseCase.Interface,
+        private identityContext: IdentityContext.Interface,
+        private deleteUpload: DeletePermanentUserUploadUseCase.Interface,
         private logger: Logger.Interface
     ) {}
 
@@ -16,7 +22,13 @@ class DeleteDeletedUserAvatarHandlerImpl implements UserAfterDeleteEventHandler.
             return;
         }
 
-        const deleted = await this.deleteUnusedAvatar.execute({ user, avatar });
+        const identity = this.identityContext.getIdentity();
+        const uploaders = [user.id, identity.id];
+        if (!avatar.isUploadedByAnyOf(uploaders)) {
+            return;
+        }
+
+        const deleted = await this.deleteUpload.execute(avatar.key);
         if (deleted.isFail()) {
             this.logger.error(
                 { error: deleted.error },
@@ -28,5 +40,5 @@ class DeleteDeletedUserAvatarHandlerImpl implements UserAfterDeleteEventHandler.
 
 export const DeleteDeletedUserAvatarHandler = UserAfterDeleteEventHandler.createImplementation({
     implementation: DeleteDeletedUserAvatarHandlerImpl,
-    dependencies: [DeleteUnusedAvatarUseCase, Logger]
+    dependencies: [IdentityContext, DeletePermanentUserUploadUseCase, Logger]
 });

@@ -11,6 +11,8 @@ export interface IUserUploadDeliveryMetadata {
      * key carrying another file's id, or another tenant's, is not.
      */
     isStoredFor(key: string): Promise<Result<boolean, FilePersistenceError>>;
+    /** The tenant that stores the file under this key, in any tenant, or `null` when none does. */
+    findTenantOf(key: string): Promise<Result<string | null, FilePersistenceError>>;
     /** Stops asset delivery from finding the file. Call it when the file is deleted. */
     delete(fileId: string): Promise<Result<void, FilePersistenceError>>;
 }
