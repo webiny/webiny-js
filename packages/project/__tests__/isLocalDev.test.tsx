@@ -3,9 +3,10 @@ import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ProjectSdkParamsService } from "~/abstractions/index.js";
 import type { ExtensionDto } from "~/abstractions/models/index.js";
 import type { IProjectConfigDto } from "~/abstractions/models/index.js";
+import { ProjectSdkParamsService } from "~/abstractions/index.js";
+import { createProjectSdkContainer } from "~/createProjectSdkContainer.js";
 import { EnvVar } from "~/extensions/EnvVar.js";
 import { IsLocalDev } from "~/extensions/infra/IsLocalDev.js";
 import { IsNotLocalDev } from "~/extensions/infra/IsNotLocalDev.js";
@@ -56,6 +57,13 @@ describe("local development", () => {
     it("renders <Infra.IsLocalDev> under webiny watch", async () => {
         process.env.WEBINY_HOSTING_TYPE = "standalone";
         expect(await renderedVarNames(true)).toEqual(["UNDER_WATCH"]);
+    });
+
+    it("renders <Infra.IsLocalDev> for a watch run passed to the project SDK", async () => {
+        process.env.WEBINY_HOSTING_TYPE = "standalone";
+        const container = await createProjectSdkContainer({ cwd: process.cwd(), watch: true });
+        const params = container.resolve(ProjectSdkParamsService).get();
+        expect(await renderedVarNames(params.watch)).toEqual(["UNDER_WATCH"]);
     });
 
     it("refuses to render in an AWS project", async () => {
