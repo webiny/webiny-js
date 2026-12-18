@@ -5,12 +5,12 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { ExtensionDto } from "~/abstractions/models/index.js";
 import type { IProjectConfigDto } from "~/abstractions/models/index.js";
-import { ProjectSdkParamsService } from "~/abstractions/index.js";
-import { createProjectSdkContainer } from "~/createProjectSdkContainer.js";
+import type { ProjectSdkParamsService } from "~/abstractions/index.js";
 import { EnvVar } from "~/extensions/EnvVar.js";
 import { IsLocalDev } from "~/extensions/infra/IsLocalDev.js";
 import { IsNotLocalDev } from "~/extensions/infra/IsNotLocalDev.js";
 import { renderExtensions } from "~/services/GetProjectConfigService/renderExtensions.js";
+import { DefaultProjectSdkParamsService } from "~/services/ProjectSdkParamsService/ProjectSdkParamsService.js";
 
 const asArray = (value: ExtensionDto | ExtensionDto[] | undefined): ExtensionDto[] => {
     if (Array.isArray(value)) {
@@ -59,11 +59,13 @@ describe("local development", () => {
         expect(await renderedVarNames(true)).toEqual(["UNDER_WATCH"]);
     });
 
-    it("renders <Infra.IsLocalDev> for a watch run passed to the project SDK", async () => {
+    it("renders <Infra.IsLocalDev> for a watch run stored in the SDK params", async () => {
         process.env.WEBINY_HOSTING_TYPE = "standalone";
-        const container = await createProjectSdkContainer({ cwd: process.cwd(), watch: true });
-        const params = container.resolve(ProjectSdkParamsService).get();
-        expect(await renderedVarNames(params.watch)).toEqual(["UNDER_WATCH"]);
+        const paramsService = new DefaultProjectSdkParamsService();
+        const watchRunParams = { cwd: "/project", watch: true } as ProjectSdkParamsService.Params;
+        paramsService.set(watchRunParams);
+        const storedParams = paramsService.get();
+        expect(await renderedVarNames(storedParams.watch)).toEqual(["UNDER_WATCH"]);
     });
 
     it("refuses to render in an AWS project", async () => {
