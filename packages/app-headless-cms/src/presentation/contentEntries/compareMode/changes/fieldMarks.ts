@@ -2,6 +2,7 @@ import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
 import type { IOpenStateKey } from "@webiny/app-admin";
 import type { ICompareHighlightContext } from "../CompareHighlightContext.js";
 import { diffWords } from "./wordDiff.js";
+import { isEmptyRichText } from "./richTextDiff.js";
 import type { IWordDiffPart } from "./wordDiff.js";
 
 /** The diff and the side a field is marked on. */
@@ -54,10 +55,13 @@ export const barKind = (context: IMarkContext, path: string, kind: EntryDiffKind
     if (!change) {
         return kind;
     }
-    if (isEmpty(change.baselineValue)) {
+    const empty = (value: unknown) => {
+        return change.field.type === "rich-text" ? isEmptyRichText(value) : isEmpty(value);
+    };
+    if (empty(change.baselineValue)) {
         return "added";
     }
-    if (isEmpty(change.currentValue)) {
+    if (empty(change.currentValue)) {
         return "removed";
     }
     return kind;

@@ -44,6 +44,24 @@ const lexicalRoot = (value: unknown): ILexicalNode | null => {
 };
 
 /**
+ * True when a rich text value holds nothing: no Lexical state, or only empty paragraphs, which is
+ * what the editor keeps after all of its text is deleted. An image or another node without text
+ * is content.
+ */
+export const isEmptyRichText = (value: unknown): boolean => {
+    const root = lexicalRoot(value);
+    if (!root) {
+        return true;
+    }
+    const blocks = Array.isArray(root.children) ? (root.children as ILexicalNode[]) : [];
+    return blocks.every(block => {
+        const children = Array.isArray(block.children) ? block.children : [];
+        // Lexical's `paragraph`, or Webiny's own `wby-paragraph`.
+        return !!block.type?.endsWith("paragraph") && children.length === 0;
+    });
+};
+
+/**
  * The text of a rich text value, with a line break after every block and in place of every
  * `linebreak` node. `breaks[i]` is true where `text[i]` is such a break: the editor draws it with
  * elements, not text. `null` when the value is not a Lexical state.

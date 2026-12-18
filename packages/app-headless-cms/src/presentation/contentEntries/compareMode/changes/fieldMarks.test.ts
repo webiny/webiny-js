@@ -16,11 +16,14 @@ const field = (fieldId: string, type: string, extra: Partial<CmsModelField> = {}
         ...extra
     }) as CmsModelField;
 
+const lexical = (children: unknown[]) => ({ state: { root: { type: "root", children } } });
+
 const fields: CmsModelField[] = [
     field("title", "text"),
     field("size", "text", { predefinedValues: { enabled: true, values: [] } }),
     field("price", "number"),
     field("note", "text"),
+    field("body", "rich-text"),
     field("seo", "object", { settings: { fields: [field("metaTitle", "text")] } }),
     field("author", "object", { settings: { fields: [field("name", "text")] } }),
     field("items", "object", { list: true, settings: { fields: [field("sku", "text")] } })
@@ -31,6 +34,7 @@ const baseline = {
     size: "small",
     price: null,
     note: "A note",
+    body: lexical([{ type: "paragraph", children: [{ type: "text", text: "Hello" }] }]),
     seo: { metaTitle: "Old" },
     author: { name: "Ada" },
     items: [{ _id: "a", sku: "1" }]
@@ -40,6 +44,8 @@ const current = {
     size: "large",
     price: 42,
     note: "",
+    // What the editor keeps after all of its text is deleted.
+    body: lexical([{ type: "wby-paragraph", children: [] }]),
     seo: { metaTitle: "New" },
     author: { name: "Ada" },
     items: [{ _id: "a", sku: "2" }]
@@ -57,6 +63,10 @@ describe("barKind", () => {
     it("marks a field that lost its value as removed, on both sides", () => {
         expect(barKind(onCurrent, "note", "changed")).toBe("removed");
         expect(barKind(onBaseline, "note", "changed")).toBe("removed");
+    });
+
+    it("marks a rich text field emptied in the editor as removed", () => {
+        expect(barKind(onCurrent, "body", "changed")).toBe("removed");
     });
 
     it("keeps an edited value as changed", () => {
