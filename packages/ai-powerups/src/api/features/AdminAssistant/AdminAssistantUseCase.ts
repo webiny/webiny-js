@@ -399,6 +399,9 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
          * until a human has seen its exact arguments.
          */
         const activeTools = Object.keys(tools);
+        const turnEndingTools = activeTools.filter(name => {
+            return clientToolNames.has(name) || !readOnlyNames.has(name);
+        });
 
         const resolution = await this.resolveCapability.execute(ADMIN_ASSISTANT_CAPABILITY);
 
@@ -444,7 +447,7 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
              * follow-ups call; see `answeredWithFollowUps`.
              */
             stopWhen: [stepCountIs(this.config.maxSteps), answeredWithFollowUps],
-            prepareStep: answerOnLastStep(this.config.maxSteps)
+            prepareStep: answerOnLastStep(this.config.maxSteps, turnEndingTools)
         };
 
         return { request, history, clientToolNames };
