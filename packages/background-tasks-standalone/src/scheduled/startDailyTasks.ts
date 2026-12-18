@@ -10,12 +10,6 @@ const DAILY_TASKS_INTERVAL_MS = 6 * 60 * 60 * 1000;
 // Shortly after boot, so the first run doesn't compete with startup.
 const FIRST_RUN_DELAY_MS = 5000;
 
-/**
- * Starts the tasks with `schedule: "daily"` shortly after boot, then every 6 hours, by dispatching
- * a `DailyTasksEvent`. The standalone counterpart of the daily EventBridge rule on AWS.
- *
- * Returns a function that stops the timers, for when the process is shutting down.
- */
 export function startDailyTasks(rootContainer: Container): () => void {
     const dispatcher = rootContainer.resolve(InputDispatcher);
     const logger = rootContainer.resolve(Logger);

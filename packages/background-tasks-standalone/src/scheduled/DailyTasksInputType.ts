@@ -3,10 +3,6 @@ import { DailyTasksInputHandler } from "./DailyTasksInputHandler.js";
 
 export const DAILY_TASKS_EVENT_IDENTIFIER = "WebinyDailyTasks";
 
-/**
- * Asks for every task with `schedule: "daily"` to be started. The standalone server dispatches it on
- * a timer; AWS gets the same from an EventBridge rule (`WebinyDailyTasks`).
- */
 export interface IDailyTasksEvent {
     [DAILY_TASKS_EVENT_IDENTIFIER]: true;
 }

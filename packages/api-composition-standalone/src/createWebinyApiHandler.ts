@@ -297,7 +297,6 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
              */
             stopScheduler = await startSchedulerServer(rootContainer);
 
-            // Start the tasks with `schedule: "daily"` after boot, then every 6 hours.
             stopDailyTasks = startDailyTasks(rootContainer);
 
             /*

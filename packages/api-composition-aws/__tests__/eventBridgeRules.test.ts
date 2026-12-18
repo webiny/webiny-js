@@ -20,11 +20,21 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TriggerScheduledTasksUseCase } from "@webiny/background-tasks/api/features/TriggerScheduledTasks/index.js";
 import { registerInboundInputTypes } from "~/composition/registerInboundInputTypes.js";
 
+interface AbstractionToken {
+    token: symbol;
+}
+
+// By name: the handler and this file can load the abstraction from different copies of the module.
+const isSameAbstraction = (requested: unknown, expected: unknown): boolean => {
+    const requestedToken = requested as AbstractionToken;
+    const expectedToken = expected as AbstractionToken;
+    return String(requestedToken.token) === String(expectedToken.token);
+};
+
 interface ChainParams {
     /** The task definitions the root tenant's scope has: the activity log's only when it's on. */
     definitions?: string[];
     trigger?: () => Promise<Result<unknown, any>>;
-    /** What starting the daily tasks reports. */
     daily?: TriggerScheduledTasksUseCase.Result;
 }
 
@@ -40,11 +50,7 @@ const createChain = (params: ChainParams = {}) => {
     const daily = vi.fn(async () => params.daily ?? { triggered: [], failed: [] });
     const scope = {
         resolve: (abstraction: unknown) => {
-            // By name: the handler and this file can load the abstraction from different copies.
-            if (
-                String((abstraction as any).token) ===
-                String((TriggerScheduledTasksUseCase as any).token)
-            ) {
+            if (isSameAbstraction(abstraction, TriggerScheduledTasksUseCase)) {
                 return { execute: daily };
             }
             expect(abstraction).toBe(TaskService);

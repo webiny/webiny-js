@@ -10,6 +10,7 @@ import { RecoverTasksHandler } from "~/recovery/RecoverTasksHandler.js";
 import { ProcessShutdownSignal } from "~/shutdown/ProcessShutdownSignal.js";
 import { DailyTasksInputType } from "~/scheduled/DailyTasksInputType.js";
 import { TriggerDailyTasksHandler } from "~/scheduled/TriggerDailyTasksHandler.js";
+import { RootScheduledTasksTriggerFeature } from "@webiny/background-tasks/api/features/TriggerScheduledTasks/index.js";
 
 /**
  * Background tasks for the standalone server. Register at the root container: the loop is one
@@ -34,8 +35,8 @@ export const BackgroundTasksStandaloneFeature = createFeature({
         container.register(TaskRecoverInputType);
         container.register(RecoverTasksHandler);
 
-        // What `startDailyTasks` dispatches.
         container.register(DailyTasksInputType);
         container.register(TriggerDailyTasksHandler);
+        RootScheduledTasksTriggerFeature.register(container);
     }
 });

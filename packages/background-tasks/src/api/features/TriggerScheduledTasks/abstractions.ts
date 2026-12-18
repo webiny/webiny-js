@@ -1,16 +1,15 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { BaseError } from "@webiny/feature/api";
 import type { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import type { TriggerTaskUseCase } from "~/api/features/TriggerTask/abstractions.js";
 
 export interface ITriggerScheduledTasksFailure {
     definition: string;
-    error: BaseError;
+    error: TriggerTaskUseCase.Error;
 }
 
 export interface ITriggerScheduledTasksResult {
-    // Ids of the definitions whose task was started.
     triggered: string[];
-    // Definitions whose task could not be started. The others were still started.
+    // One definition that fails to start does not stop the others.
     failed: ITriggerScheduledTasksFailure[];
 }
 
@@ -18,10 +17,6 @@ export interface ITriggerScheduledTasksUseCase {
     execute(schedule: TaskDefinition.Schedule): Promise<ITriggerScheduledTasksResult>;
 }
 
-/**
- * Starts the task of every definition with the given `schedule`, with no input. The host calls it
- * in the root tenant's scope: an EventBridge rule on AWS, a timer on the standalone server.
- */
 export const TriggerScheduledTasksUseCase = createAbstraction<ITriggerScheduledTasksUseCase>(
     "Tasks/TriggerScheduledTasksUseCase"
 );
@@ -30,4 +25,20 @@ export namespace TriggerScheduledTasksUseCase {
     export type Interface = ITriggerScheduledTasksUseCase;
     export type Result = ITriggerScheduledTasksResult;
     export type Failure = ITriggerScheduledTasksFailure;
+}
+
+export interface IRootScheduledTasksTrigger {
+    execute(schedule: TaskDefinition.Schedule): Promise<ITriggerScheduledTasksResult>;
+}
+
+/*
+ * The entry point a host calls from its root container: the EventBridge rule on AWS, the timer on
+ * the standalone server. Scheduled tasks are started as the root tenant.
+ */
+export const RootScheduledTasksTrigger = createAbstraction<IRootScheduledTasksTrigger>(
+    "Tasks/RootScheduledTasksTrigger"
+);
+
+export namespace RootScheduledTasksTrigger {
+    export type Interface = IRootScheduledTasksTrigger;
 }
