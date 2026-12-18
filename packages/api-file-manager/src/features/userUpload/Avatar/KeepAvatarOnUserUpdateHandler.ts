@@ -5,11 +5,11 @@ class KeepAvatarOnUserUpdateHandlerImpl implements UserBeforeUpdateEventHandler.
     constructor(private keeper: UploadedAvatarKeeper.Interface) {}
 
     async handle(event: UserBeforeUpdateEventHandler.Event): Promise<void> {
-        const { updateData } = event.payload;
+        const { user, updateData } = event.payload;
         if (!("avatar" in updateData)) {
             return;
         }
-        updateData.avatar = await this.keeper.keep(updateData.avatar);
+        updateData.avatar = await this.keeper.keep(updateData.avatar, user.id);
     }
 }
 
