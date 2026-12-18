@@ -4,10 +4,7 @@ export {
     registerExtensions,
     RegisterBuildParamPlugin,
     createRegisterBuildParamPlugin,
-    registerBuildParams,
-    RegisterRootExtensionPlugin,
-    createRegisterRootExtensionPlugin,
-    registerRootExtensions
+    registerBuildParams
 } from "~/plugins/RegisterExtensionPlugin.js";
 export { stringifyError } from "./stringifyError.js";
 export { Request } from "./abstractions/Request.js";

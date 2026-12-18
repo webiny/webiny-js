@@ -10,19 +10,12 @@ import { hasDefaultExport } from "./hasDefaultExport.js";
 export const ApiExtension = defineExtension({
     type: "Api/Extension",
     tags: { runtimeContext: "app-build", appName: "api", hosting: "all" },
-    description:
-        "Add any API extension. With `root`, it registers once in the API's root container, when the API starts.",
+    description: "Add any API extension.",
     multiple: true,
     paramsSchema: ({ project }) => {
         return z.object({
             src: zodSrcPath({ project }),
-            exportName: z.string().optional(),
-            /*
-             * Register once, in the API's root container, when the API starts, instead of in every
-             * request's container: for what must exist before any request, such as what the
-             * database connections the root builds use. Everything a request resolves sees it.
-             */
-            root: z.boolean().optional()
+            exportName: z.string().optional()
         });
     },
     async build(params, ctx) {
@@ -45,11 +38,7 @@ export const ApiExtension = defineExtension({
 
         // Alias name is "ApiExtension_" + hash of the file path. This way we
         // avoid potential naming conflicts and keep the identifier constant.
-        // A root extension's alias differs from the same file's request-time one.
-        const hash = crypto
-            .createHash("sha256")
-            .update(params.root ? `root:${extensionFilePath}` : extensionFilePath)
-            .digest("hex");
+        const hash = crypto.createHash("sha256").update(extensionFilePath).digest("hex");
         const exportNameAlias = `ApiExtension_${hash.slice(-10)}`;
 
         // Calculate import path relative to `extensions.ts` file.
@@ -97,14 +86,8 @@ export const ApiExtension = defineExtension({
             Node.isArrayLiteralExpression(node)
         ) as ArrayLiteralExpression;
 
-        // Root extensions get their own plugin type: the API applies them once, to its root
-        // container, and its requests skip them (see `registerRootExtensions`).
-        const pluginFactory = params.root
-            ? "createRegisterRootExtensionPlugin"
-            : "createRegisterExtensionPlugin";
-
         pluginsArray.addElement(
-            `\n${pluginFactory}(ctx => {\n\tregisterExtension(ctx.container, ${exportNameAlias});\n})`
+            `\ncreateRegisterExtensionPlugin(ctx => {\n\tregisterExtension(ctx.container, ${exportNameAlias});\n})`
         );
 
         {
@@ -123,16 +106,18 @@ export const ApiExtension = defineExtension({
             );
             if (!existingRegisterExtensionPluginImport) {
                 source.insertImportDeclaration(index, {
-                    namedImports: [pluginFactory],
+                    namedImports: ["createRegisterExtensionPlugin"],
                     moduleSpecifier: registerExtensionPluginImportPath
                 });
             } else if (
                 !existingRegisterExtensionPluginImport
                     .getNamedImports()
-                    .some(i => i.getName() === pluginFactory)
+                    .some(i => i.getName() === "createRegisterExtensionPlugin")
             ) {
                 // BuildParam imports `createRegisterBuildParamPlugin` from the same path.
-                existingRegisterExtensionPluginImport.addNamedImport(pluginFactory);
+                existingRegisterExtensionPluginImport.addNamedImport(
+                    "createRegisterExtensionPlugin"
+                );
             }
         }
 

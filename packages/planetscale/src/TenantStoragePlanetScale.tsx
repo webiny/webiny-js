@@ -47,7 +47,7 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  *   connection, and the same refusal as the AWS deploy check before the server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, which register only for tenants on a Postgres storage.
  * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
- *   param names the `planetscale` connection type, and the API's root extension registers it with
+ *   param names the `planetscale` connection type, and an API extension registers it with
  *   Webiny's PgBouncer error handler, so its connections ask only PlanetScale's handlers.
  */
 export const TenantStoragePlanetScale = defineExtension({

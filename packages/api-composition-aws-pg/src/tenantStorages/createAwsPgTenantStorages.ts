@@ -16,6 +16,7 @@ import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv
 import { SchemaSetupUser, SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
 import { withStorageErrorHandlers } from "~/connection/withStorageErrorHandlers.js";
+import { attachStorageConnectionErrorHandlers } from "~/connection/attachStorageConnectionErrorHandlers.js";
 
 type Env = Record<string, string | undefined>;
 
@@ -61,7 +62,14 @@ const apiConnectionToWaitFor = (settings: Env, storageKnex: Knex): (() => Knex) 
     return withStorageErrorHandlers(storageKnex, () => createLambdaPgConnection({ env: settings }));
 };
 
-const registerStorages = (container: Container, options: CreateAwsPgTenantStoragesOptions) => {
+/*
+ * Synchronous up to the attach step, so a storage the config gets wrong throws as `register` is
+ * called; only the attach step is awaited.
+ */
+const registerStorages = (
+    container: Container,
+    options: CreateAwsPgTenantStoragesOptions
+): Promise<void> | void => {
     const env = options.env ?? process.env;
     const entries = readTenantStoragesEnv(env);
     if (!entries.length) {
@@ -111,6 +119,10 @@ const registerStorages = (container: Container, options: CreateAwsPgTenantStorag
     // Every deploy sets each storage's schema up with the schema-setup event, whatever the default
     // storage is: a DynamoDB default has none of its own.
     SqlSchemaSetupFeature.register(container);
+
+    // Their connections get their connection types' error handlers, from the extensions: here too,
+    // because a DynamoDB default doesn't attach them.
+    return attachStorageConnectionErrorHandlers(container);
 };
 
 /**

@@ -55,7 +55,7 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  *   server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.AuroraPostgres />` does.
  * - in both, `PlanetScaleConnectionType`: the storage's `SqlConnectionType/<storage id>` build
- *   param names the `planetscale` connection type, and the API's root extension registers it with
+ *   param names the `planetscale` connection type, and an API extension registers it with
  *   Webiny's PgBouncer error handler, so its connections ask only PlanetScale's handlers.
  */
 export const PlanetScale = defineExtension({

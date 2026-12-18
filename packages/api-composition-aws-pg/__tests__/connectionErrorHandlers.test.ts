@@ -10,6 +10,7 @@ import {
     SqlConnectionTypeBuildParam
 } from "@webiny/api-core-sql";
 import { getPgConnectionErrorHandlers, TENANT_STORAGES_ENV } from "@webiny/api-storage-pg";
+import { ApiRequestRegistration } from "@webiny/api-composition-core";
 import { createAwsPgTenantStorages, SqlSchemaSetupConnection } from "~/index.js";
 import { storageConfig } from "~/storageConfig.js";
 
@@ -18,6 +19,10 @@ import { storageConfig } from "~/storageConfig.js";
  * connection of the default storage and of each extra storage, and each one's schema-setup
  * connection (and the one the setup waits on), which belong to the same storage. Two made-up
  * connection types stand in for two providers' (their packages register theirs the same way).
+ *
+ * The types and handlers come from extensions, which register with a request's services, never in
+ * the root: the storages' connections get them after the storages register, from the root's
+ * throwaway container with a request's registration.
  */
 
 const AlphaHandler = createAbstraction<SqlConnectionErrorHandler.Interface>("Test/AlphaHandler");
@@ -28,28 +33,54 @@ const beta: SqlConnectionErrorHandler.Interface = { handle: () => undefined };
 
 const TENANT = "beta-1";
 
-/* The API's root after its build params and root extensions. */
-const apiRoot = () => {
+/*
+ * The API's root before its storage registers: its build params, and its request registration,
+ * which registers the extensions (here: the two types and their handlers) in the container it gets.
+ */
+const apiRoot = (types: { alpha?: boolean } = { alpha: true }) => {
     const container = new Container();
     container.registerInstance(BuildParam, {
         key: SqlConnectionTypeBuildParam.forStorage().key,
-        value: "alpha"
+        value: types.alpha ? "alpha" : "gamma"
     });
     container.registerInstance(BuildParam, {
         key: SqlConnectionTypeBuildParam.forStorage(TENANT).key,
         value: "beta"
     });
-    container.registerInstance(SqlConnectionType, {
-        name: "alpha",
-        getErrorHandlerAbstraction: () => AlphaHandler
+    const registeredIn: Container[] = [];
+    container.registerInstance(ApiRequestRegistration, {
+        async register(request) {
+            registeredIn.push(request);
+            request.registerInstance(SqlConnectionType, {
+                name: "alpha",
+                getErrorHandlerAbstraction: () => AlphaHandler
+            });
+            request.registerInstance(SqlConnectionType, {
+                name: "beta",
+                getErrorHandlerAbstraction: () => BetaHandler
+            });
+            request.registerInstance(AlphaHandler, alpha);
+            request.registerInstance(BetaHandler, beta);
+        }
     });
-    container.registerInstance(SqlConnectionType, {
-        name: "beta",
-        getErrorHandlerAbstraction: () => BetaHandler
+    return { container, registeredIn };
+};
+
+const tenantStorages = (tenantKnex: Knex) => {
+    return createAwsPgTenantStorages({
+        env: {
+            [TENANT_STORAGES_ENV]: JSON.stringify([
+                {
+                    id: TENANT,
+                    label: "Beta 1",
+                    type: "postgres",
+                    connection: { WEBINY_PG_HOST: "127.0.0.1" }
+                }
+            ])
+        },
+        connect: () => tenantKnex,
+        connectSetup: unusedKnex
     });
-    container.registerInstance(AlphaHandler, alpha);
-    container.registerInstance(BetaHandler, beta);
-    return container;
 };
 
 const knexes: Knex[] = [];
@@ -76,7 +107,7 @@ const handlersOf = (knex: Knex) => getPgConnectionErrorHandlers(knex);
 
 describe("connection error handlers on AWS", () => {
     it("give each storage's API and schema-setup connections only its own type's handlers", async () => {
-        const container = apiRoot();
+        const { container, registeredIn } = apiRoot();
         const apiKnex = unusedKnex();
         const tenantKnex = unusedKnex();
 
@@ -84,21 +115,14 @@ describe("connection error handlers on AWS", () => {
             extensions: () => [],
             knex: apiKnex,
             createSetupKnex: unusedKnex,
-            tenantStorages: createAwsPgTenantStorages({
-                env: {
-                    [TENANT_STORAGES_ENV]: JSON.stringify([
-                        {
-                            id: TENANT,
-                            label: "Beta 1",
-                            type: "postgres",
-                            connection: { WEBINY_PG_HOST: "127.0.0.1" }
-                        }
-                    ])
-                },
-                connect: () => tenantKnex,
-                connectSetup: unusedKnex
-            })
+            tenantStorages: tenantStorages(tenantKnex)
         }).registerRootStorage(container);
+
+        // The tenant storages and the default storage each run the step: a request's services
+        // were registered once, in one throwaway child of the root.
+        expect(registeredIn).toHaveLength(1);
+        expect(registeredIn[0]).not.toBe(container);
+        expect(container.resolveAll(SqlConnectionType)).toEqual([]);
 
         const ALPHA = { storage: "default", handlers: SqlConnectionErrorHandlers.from([alpha]) };
         const BETA = { storage: TENANT, handlers: SqlConnectionErrorHandlers.from([beta]) };
@@ -114,7 +138,7 @@ describe("connection error handlers on AWS", () => {
     });
 
     it("give the connection the setup waits on its storage's handlers too", async () => {
-        const container = apiRoot();
+        const { container } = apiRoot();
         const apiKnex = unusedKnex();
         const waitedOn = unusedKnex();
 
@@ -132,12 +156,21 @@ describe("connection error handlers on AWS", () => {
         });
     });
 
-    it("stop the API at start when a storage's type isn't registered", async () => {
-        const container = new Container();
-        container.registerInstance(BuildParam, {
-            key: SqlConnectionTypeBuildParam.forStorage().key,
-            value: "gamma"
+    it("give the tenant storages theirs next to a default storage that isn't Postgres", async () => {
+        // A DynamoDB default: only the tenant storages register a Postgres connection.
+        const { container } = apiRoot();
+        const tenantKnex = unusedKnex();
+
+        await tenantStorages(tenantKnex).register(container);
+
+        expect(handlersOf(tenantKnex)).toEqual({
+            storage: TENANT,
+            handlers: SqlConnectionErrorHandlers.from([beta])
         });
+    });
+
+    it("stop the API at start when a storage's type isn't registered", async () => {
+        const { container } = apiRoot({ alpha: false });
 
         await expect(
             storageConfig({
@@ -145,6 +178,8 @@ describe("connection error handlers on AWS", () => {
                 knex: unusedKnex(),
                 createSetupKnex: unusedKnex
             }).registerRootStorage(container)
-        ).rejects.toThrow(/Storage "default" uses the SQL connection type "gamma"/);
+        ).rejects.toThrow(
+            /^Storage "default" uses the SQL connection type "gamma" \(build param "SqlConnectionType\/default"\), but no connection type of that name is registered\. The API extension that adds the storage registers it: check that it is in webiny.config and the API was built with it\.$/
+        );
     });
 });

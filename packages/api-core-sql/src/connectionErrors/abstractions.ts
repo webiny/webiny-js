@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
+import type { SqlConnectionErrorHandlers } from "./SqlConnectionErrorHandlers.js";
 
 /** What a connection's retry was doing when the error came. */
 export type SqlConnectionOperation =
@@ -72,11 +73,36 @@ export interface ISqlConnectionType {
  * A kind of SQL connection, registered by the extension that brings it: "storages whose build
  * param names me are mine". It is the counterpart of `DomainEvent.getHandlerAbstraction()`: a
  * storage's connection asks only the handlers of the abstraction its type returns, never a list
- * every connection shares. Register it in the root (`<ApiExtension root>`), where the connections
- * are built.
+ * every connection shares. Registered with a plain API extension, like an event handler: the root
+ * reads it, at start, from a container with a request's registration
+ * (`attachSqlConnectionErrorHandlers`).
  */
 export const SqlConnectionType = createAbstraction<ISqlConnectionType>("Db/Sql/SqlConnectionType");
 
 export namespace SqlConnectionType {
     export type Interface = ISqlConnectionType;
+}
+
+export interface ISqlStorageConnection {
+    /** The id of the storage the connection belongs to (`default` for the default storage). */
+    readonly storage: string;
+    /**
+     * Receives the error handlers of the storage's connection type, once, at start. The storage
+     * gives them to its connection and to the connections its schema setup opens.
+     */
+    useErrorHandlers(handlers: SqlConnectionErrorHandlers): void;
+}
+
+/**
+ * A storage's connection, as the storage registers it in the root: what takes its connection type's
+ * error handlers. The storage registers it when it registers, and gets the handlers later, in one
+ * step at start (`attachSqlConnectionErrorHandlers`), because the handlers come from extensions,
+ * which the root doesn't have.
+ */
+export const SqlStorageConnection = createAbstraction<ISqlStorageConnection>(
+    "Db/Sql/SqlStorageConnection"
+);
+
+export namespace SqlStorageConnection {
+    export type Interface = ISqlStorageConnection;
 }

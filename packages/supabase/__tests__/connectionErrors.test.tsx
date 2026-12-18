@@ -3,14 +3,15 @@ import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
-import { createRegisterRootExtensionPlugin, registerRootExtensions } from "@webiny/handler";
+import { createRegisterExtensionPlugin, registerExtensions } from "@webiny/handler";
 import { registerExtension } from "@webiny/project/utils/registerExtension.js";
 import { renderExtensions } from "@webiny/project/services/GetProjectConfigService/renderExtensions.js";
 import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import {
-    resolveSqlConnectionErrorHandlers,
+    attachSqlConnectionErrorHandlers,
     SqlConnectionErrorHandlers,
-    SqlConnectionTypeBuildParam
+    SqlConnectionTypeBuildParam,
+    SqlStorageConnection
 } from "@webiny/api-core-sql";
 import { SupabaseConnectionErrors, SupavisorConnectionErrorHandler } from "~/api/index.js";
 import { Supabase } from "~/Supabase.js";
@@ -20,7 +21,7 @@ import { renderAwsConfig, useHostingType } from "./helpers/renderAwsConfig.js";
 /**
  * Supabase's connections ask Supabase's error handlers, and only theirs: each Supabase storage
  * names the `supabase` connection type in its `SqlConnectionType/<storage id>` build param, and the
- * API's root extension registers that type with Webiny's Supavisor handler. Supavisor's client limit
+ * plain API extension registers that type with Webiny's Supavisor handler. Supavisor's client limit
  * is retried and logged as before Phase 9, now only on Supabase's connections. That the retry asks a
  * storage's handlers, and logs their lines, is tested in `@webiny/api-storage-pg`.
  */
@@ -60,29 +61,42 @@ describe("Supabase's Supavisor handler", () => {
 });
 
 describe("a storage's connection error handlers", () => {
-    const apiRoot = async (types: Record<string, string>) => {
-        const container = new Container();
+    /*
+     * What each storage's connection gets at start: the API's root has the build params and the
+     * storages' connections, and the extensions register in a child of it with a request's
+     * registration, from which the handlers are read (`attachSqlConnectionErrorHandlers`).
+     */
+    const attached = async (types: Record<string, string>) => {
+        const root = new Container();
+        const got = new Map<string, SqlConnectionErrorHandlers>();
         for (const [storage, type] of Object.entries(types)) {
-            container.registerInstance(BuildParam, {
-                key: SqlConnectionTypeBuildParam.forStorage(storage).key,
-                value: type
+            if (type) {
+                root.registerInstance(BuildParam, {
+                    key: SqlConnectionTypeBuildParam.forStorage(storage).key,
+                    value: type
+                });
+            }
+            root.registerInstance(SqlStorageConnection, {
+                storage,
+                useErrorHandlers: handlers => got.set(storage, handlers)
             });
         }
-        await registerRootExtensions(container, [
-            createRegisterRootExtensionPlugin(ctx => {
+        const request = root.createChildContainer();
+        await registerExtensions(request, [
+            createRegisterExtensionPlugin(ctx => {
                 registerExtension(ctx.container, SupabaseConnectionErrors);
             })
         ]);
-        return container;
+        attachSqlConnectionErrorHandlers({ root, requestContainer: request });
+        return got;
     };
 
     it("on a supabase storage: EMAXCONN is retried, with its log lines", async () => {
-        const root = await apiRoot({ default: "supabase", "sb-s1": "supabase" });
+        const got = await attached({ default: "supabase", "sb-s1": "supabase" });
 
         for (const storage of ["default", "sb-s1"]) {
-            const handlers = resolveSqlConnectionErrorHandlers(root, storage);
             expect(
-                handlers.decide({
+                got.get(storage)!.decide({
                     error: EMAXCONN,
                     operation: "query",
                     attempt: 0,
@@ -93,12 +107,10 @@ describe("a storage's connection error handlers", () => {
     });
 
     it("on a storage with no type: no handler, so EMAXCONN isn't retried", async () => {
-        const root = await apiRoot({ default: "supabase" });
+        const got = await attached({ default: "supabase", "aurora-1": "" });
 
         // Only Postgres's own rules decide for it, and they know no pooler's errors.
-        expect(resolveSqlConnectionErrorHandlers(root, "aurora-1")).toBe(
-            SqlConnectionErrorHandlers.none()
-        );
+        expect(got.get("aurora-1")).toBe(SqlConnectionErrorHandlers.none());
     });
 });
 
@@ -143,7 +155,7 @@ describe("the rendered config", () => {
     };
 
     for (const hostingType of ["aws", "standalone"] as const) {
-        it(`names each storage's connection type in its own build param, with the root extension (${hostingType})`, async () => {
+        it(`names each storage's connection type in its own build param, with a plain API extension (${hostingType})`, async () => {
             const config = await render(hostingType);
 
             const params = asArray(config["Api/BuildParam"]).filter(
@@ -154,13 +166,16 @@ describe("the rendered config", () => {
                 { paramName: "SqlConnectionType/sb-s1", value: "supabase" }
             ]);
 
-            const roots = asArray(config["Api/Extension"]).filter(
-                (extension: { root?: boolean }) => extension.root
+            const extensions = asArray(config["Api/Extension"]).filter(
+                (extension: { src: string }) =>
+                    path.basename(extension.src) === "SupabaseConnectionErrors.js"
             );
-            expect(roots.length).toBeGreaterThan(0);
-            for (const extension of roots) {
-                expect(extension).toMatchObject({ exportName: "SupabaseConnectionErrors" });
-                expect(path.basename(extension.src)).toBe("SupabaseConnectionErrors.js");
+            expect(extensions.length).toBeGreaterThan(0);
+            for (const extension of extensions) {
+                expect(extension).toEqual({
+                    src: expect.any(String),
+                    exportName: "SupabaseConnectionErrors"
+                });
             }
         });
     }

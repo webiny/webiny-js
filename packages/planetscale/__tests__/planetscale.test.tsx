@@ -240,7 +240,7 @@ describe("<Infra.PlanetScale /> in an AWS project's config", () => {
         expect(fileNames(config, "Api/AfterBuild")).toEqual(["CopyPgModulesOnlyAfterApiBuild.js"]);
     });
 
-    it("adds its connection errors' root extension, the Postgres CMS storage and the ACO folder catalog to the api", async () => {
+    it("adds its connection errors' extension, the Postgres CMS storage and the ACO folder catalog to the api", async () => {
         const config = await renderAwsConfig(<PlanetScale {...PARAMS} />);
 
         expect(fileNames(config, "Api/Extension")).toEqual([

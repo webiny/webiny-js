@@ -5,6 +5,7 @@ import { Container } from "@webiny/di";
 import { createAbstraction } from "@webiny/feature/api";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
 import {
+    attachSqlConnectionErrorHandlers,
     type SqlConnectionErrorHandler,
     SqlConnectionType,
     SqlConnectionErrorHandlers,
@@ -220,27 +221,36 @@ describe("a connection's error handlers", () => {
     });
 });
 
-/* A root container as the API's is after its root extensions: build params and connection types. */
+/*
+ * The API at start: its root has the build params, and the connection types and their handlers are
+ * registered by extensions, in a child of it with a request's registration. `attach` hands each
+ * storage that registered in the root its handlers from there, as the compositions do after the
+ * storages register.
+ */
 const rootWith = (params: { buildParams: Record<string, unknown>; types?: string[] }) => {
     const container = new Container();
     for (const [key, value] of Object.entries(params.buildParams)) {
         container.registerInstance(BuildParam, { key, value });
     }
+    const request = container.createChildContainer();
     const abstractions: Record<string, typeof AcmeHandler> = {
         acme: AcmeHandler,
         other: OtherHandler
     };
     for (const name of params.types ?? []) {
-        container.registerInstance(SqlConnectionType, {
+        request.registerInstance(SqlConnectionType, {
             name,
             getErrorHandlerAbstraction: () => abstractions[name]
         });
     }
     const acmeHandler = handler(() => undefined);
     const otherHandler = handler(() => undefined);
-    container.registerInstance(AcmeHandler, acmeHandler);
-    container.registerInstance(OtherHandler, otherHandler);
-    return { container, acmeHandler, otherHandler };
+    request.registerInstance(AcmeHandler, acmeHandler);
+    request.registerInstance(OtherHandler, otherHandler);
+    const attach = () => {
+        attachSqlConnectionErrorHandlers({ root: container, requestContainer: request });
+    };
+    return { container, attach, acmeHandler, otherHandler };
 };
 
 const unusedKnex = (): Knex => {
@@ -252,14 +262,17 @@ const unusedKnex = (): Knex => {
 };
 
 describe("a Postgres storage's connection", () => {
-    it("asks only the handlers of the connection type its build param names", () => {
-        const { container, acmeHandler } = rootWith({
+    it("has no handlers when it registers, and gets only those of the connection type its build param names at start", () => {
+        const { container, attach, acmeHandler } = rootWith({
             buildParams: { [SqlConnectionTypeBuildParam.forStorage("acme-1").key]: "acme" },
             types: ["acme", "other"]
         });
         const knex = unusedKnex();
 
         createPgStorage({ id: "acme-1", label: "Acme", knex }).register(container);
+        // Until the attach step, only Postgres's own rules decide.
+        expect(getPgConnectionErrorHandlers(knex)).toBeUndefined();
+        attach();
 
         expect(getPgConnectionErrorHandlers(knex)).toEqual({
             storage: "acme-1",
@@ -268,13 +281,14 @@ describe("a Postgres storage's connection", () => {
     });
 
     it("of the default storage reads the `default` build param", () => {
-        const { container, otherHandler } = rootWith({
+        const { container, attach, otherHandler } = rootWith({
             buildParams: { [SqlConnectionTypeBuildParam.forStorage().key]: "other" },
             types: ["acme", "other"]
         });
         const knex = unusedKnex();
 
         createPgStorage({ knex }).register(container);
+        attach();
 
         expect(SqlConnectionTypeBuildParam.forStorage().key).toBe("SqlConnectionType/default");
         expect(getPgConnectionErrorHandlers(knex)).toEqual({
@@ -284,31 +298,32 @@ describe("a Postgres storage's connection", () => {
     });
 
     it("of a storage with no type has no handlers", () => {
-        const { container } = rootWith({ buildParams: {}, types: ["acme"] });
+        const { container, attach } = rootWith({ buildParams: {}, types: ["acme"] });
         const knex = unusedKnex();
 
         createPgStorage({ knex }).register(container);
+        attach();
 
         expect(getPgConnectionErrorHandlers(knex)?.handlers).toBe(
             SqlConnectionErrorHandlers.none()
         );
     });
 
-    it("stops the API when its type isn't registered, naming the storage and the type", () => {
-        const { container } = rootWith({
+    it("stops the API at start when its type isn't registered, naming the storage and the type", () => {
+        const { container, attach } = rootWith({
             buildParams: { [SqlConnectionTypeBuildParam.forStorage("ps-s1").key]: "acme" },
             types: ["other"]
         });
 
-        expect(() =>
-            createPgStorage({ id: "ps-s1", label: "S1", knex: unusedKnex() }).register(container)
-        ).toThrow(
+        createPgStorage({ id: "ps-s1", label: "S1", knex: unusedKnex() }).register(container);
+
+        expect(attach).toThrow(
             /Storage "ps-s1" uses the SQL connection type "acme".*no connection type of that name/
         );
     });
 
     it("of a default and an extra storage of two types: each, and each one's schema setup, asks only its own", async () => {
-        const { container, acmeHandler, otherHandler } = rootWith({
+        const { container, attach, acmeHandler, otherHandler } = rootWith({
             buildParams: {
                 [SqlConnectionTypeBuildParam.forStorage().key]: "acme",
                 [SqlConnectionTypeBuildParam.forStorage("other-1").key]: "other"
@@ -354,6 +369,7 @@ describe("a Postgres storage's connection", () => {
         });
         storage.register(container);
         extra.register(container);
+        attach();
 
         // Each setup opens its own connection, which nothing answers.
         for (const runner of container.resolveAll(SqlSchemaSetupRunner)) {

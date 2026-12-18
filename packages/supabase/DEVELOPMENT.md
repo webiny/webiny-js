@@ -28,13 +28,16 @@ with no Supabase in either.
 
 Supavisor's client-limit error (`EMAXCONN`, below) is handled here. Each Supabase storage adds a
 build param, `SqlConnectionType/<storage id>` = `supabase` (`default` for the default storage), and
-both components add a root API extension (`<ApiExtension root>`) that registers the `supabase`
-connection type and its handler, `SupavisorConnectionErrorHandler`. A Supabase storage's
+both components add a plain API extension that registers the `supabase` connection type and its
+handler, `SupavisorConnectionErrorHandler`. At start, right after the storages register, the API reads
+them from a throwaway child of its root with a request's registration (the one the CORS allowed
+headers are read from) and hands them to each storage's connection. A Supabase storage's
 connections, the schema setup's included, ask only `SupabaseConnectionErrorHandler`'s handlers, the
 way an event asks only its own handler abstraction; then Postgres's own rules decide. A project adds
 its own handler by implementing `SupabaseConnectionErrorHandler` (`@webiny/supabase/api/index.js`)
-and registering it with `<Api.Extension root src={...} />`. The build param is written into the
-API's code, so it takes no space in the functions' env.
+and registering it with `<Api.Extension src={...} />`. Handlers are built once, at start, with no
+tenant and no identity, so a handler may depend only on root services. The build param is written
+into the API's code, so it takes no space in the functions' env.
 
 ## What's where
 
@@ -45,8 +48,8 @@ API's code, so it takes no space in the functions' env.
 | `src/SupabaseHooks.tsx`                              | The deploy steps below, which both components render. Each step reads every Supabase database of the config; the project SDK registers a step several components name once.                                                                                                                                                                                                                |
 | `src/params.ts`                                      | Both components' params (the connection params they share, `schema` included), their defaults, and the pooler's ports.                                                                                                                                                                                                                                                                     |
 | `src/definitions.ts`                                 | Registers both components with the project SDK (`<ExtensionDefinitions>`). Reading a rendered type back without its definition fails, so the deploy steps can't run with no settings.                                                                                                                                                                                                      |
-| `src/SupabaseConnectionType.tsx`                     | What both components render so a storage's connections ask only Supabase's error handlers: the storage's `SqlConnectionType/<storage id>` build param and the root API extension below.                                                                                                                                                                                                    |
-| `src/api/`                                           | The API's runtime code (imported from `@webiny/supabase/api/index.js`, not the package's index): the `SupabaseConnectionErrorHandler` abstraction, Webiny's `SupavisorConnectionErrorHandler` (`EMAXCONN`, retried and logged as the pooler's client limit), and `SupabaseConnectionErrors`, the root extension that registers the `supabase` connection type and that handler.            |
+| `src/SupabaseConnectionType.tsx`                     | What both components render so a storage's connections ask only Supabase's error handlers: the storage's `SqlConnectionType/<storage id>` build param and the API extension below.                                                                                                                                                                                                         |
+| `src/api/`                                           | The API's runtime code (imported from `@webiny/supabase/api/index.js`, not the package's index): the `SupabaseConnectionErrorHandler` abstraction, Webiny's `SupavisorConnectionErrorHandler` (`EMAXCONN`, retried and logged as the pooler's client limit), and `SupabaseConnectionErrors`, the API extension that registers the `supabase` connection type and that handler.             |
 | `src/infra/`                                         | Deploy-time code. Each file is loaded by path, by the deploy step it hooks into, so a project without Supabase loads none of it.                                                                                                                                                                                                                                                           |
 | `src/infra/SupabaseApiPulumi.ts`                     | `ApiPulumi`: the api app's Pulumi part. It creates two secrets per database, gives every API function the default's transaction-pooler env, adds each storage's entry to `WEBINY_TENANT_STORAGES` (`addTenantStorageEntries`), lets the API role read only the app roles' secrets, and gives the schema setup a role of its own that can read every secret, the Aurora clusters' included. |
 | `src/infra/SupabaseConfig.ts`                        | A database's params with their defaults filled in, its `WEBINY_PG_*` env for the functions (`toLambdaEnv`) and the schema setup (`toSchemaSetupEnv`), and a storage's `WEBINY_TENANT_STORAGES` entry (`SupabaseTenantStorage.toEntry`).                                                                                                                                                    |

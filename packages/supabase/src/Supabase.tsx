@@ -52,7 +52,7 @@ import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
  *   server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.AuroraPostgres />` does.
  * - in both, `SupabaseConnectionType`: the storage's `SqlConnectionType/<storage id>` build param
- *   names the `supabase` connection type, and the API's root extension registers it with Webiny's
+ *   names the `supabase` connection type, and an API extension registers it with Webiny's
  *   Supavisor error handler, so its connections ask only Supabase's handlers.
  */
 export const Supabase = defineExtension({

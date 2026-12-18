@@ -11,8 +11,8 @@ const planetScaleConnectionType: SqlConnectionType.Interface = {
 };
 
 /**
- * The API's root extension `<Infra.PlanetScale />` and `<Infra.TenantStorage.PlanetScale>` add
- * (`<ApiExtension root>`), once however many PlanetScale storages a project has: the `planetscale`
+ * The API extension `<Infra.PlanetScale />` and `<Infra.TenantStorage.PlanetScale>` add, once
+ * however many PlanetScale storages a project has: the `planetscale`
  * connection type, and Webiny's handler of PgBouncer's errors. Each PlanetScale storage names the
  * type in its `SqlConnectionType/<storage id>` build param.
  */

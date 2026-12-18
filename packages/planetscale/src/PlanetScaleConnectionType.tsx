@@ -12,8 +12,9 @@ interface PlanetScaleConnectionTypeProps {
  * Makes a PlanetScale storage's connections ask only PlanetScale's error handlers:
  * - the storage's `SqlConnectionType/<storage id>` build param names the `planetscale` type. A
  *   build param is written into the API's code, so it takes no space in the functions' env.
- * - the API's root extension registers that type and Webiny's PgBouncer handler. Every PlanetScale
- *   storage renders it, and the API imports it once.
+ * - an API extension registers that type and Webiny's PgBouncer handler. Every PlanetScale storage
+ *   renders it, and the API imports it once. A plain extension, as any feature's: the API reads the
+ *   type and its handlers at start (`attachSqlConnectionErrorHandlers`).
  *
  * The same in AWS and standalone projects.
  */
@@ -21,7 +22,6 @@ export const PlanetScaleConnectionType = ({ storageId }: PlanetScaleConnectionTy
     return (
         <>
             <ApiExtension
-                root
                 src={import.meta.dirname + "/api/PlanetScaleConnectionErrors.js"}
                 exportName={"PlanetScaleConnectionErrors"}
             />

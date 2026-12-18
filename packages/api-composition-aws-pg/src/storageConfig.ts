@@ -13,6 +13,7 @@ import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv
 import { SchemaSetupUser, SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
 import { withStorageErrorHandlers } from "~/connection/withStorageErrorHandlers.js";
+import { attachStorageConnectionErrorHandlers } from "~/connection/attachStorageConnectionErrorHandlers.js";
 
 export interface CreateAwsPgApiHandlerConfig extends Pick<BaseConfig, "extensions"> {
     /**
@@ -114,6 +115,10 @@ export function storageConfig(
 
             // After the default storage: an extra storage's backend never replaces its parts.
             await config.tenantStorages?.register(container);
+
+            // Every storage's connections get their connection type's error handlers, from the
+            // extensions. Schema setup runs in its own invocation, after the root is complete.
+            await attachStorageConnectionErrorHandlers(container);
         }
     };
 }

@@ -4,7 +4,10 @@ import { createAbstraction } from "@webiny/feature/api";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import {
+    attachSqlConnectionErrorHandlers,
     resolveSqlConnectionErrorHandlers,
+    SqlConnectionErrorHandlersBuildError,
+    SqlStorageConnection,
     type SqlConnectionErrorHandler,
     SqlConnectionErrorHandlers,
     SqlConnectionType,
@@ -154,6 +157,154 @@ describe("resolveSqlConnectionErrorHandlers", () => {
         expect(() => resolveSqlConnectionErrorHandlers(container, "default")).toThrow(
             /must name a connection type/
         );
+    });
+});
+
+describe("attachSqlConnectionErrorHandlers", () => {
+    /*
+     * The API at start: the root has the build params and the storages' connections; the types and
+     * handlers are in a child of it with a request's registration, where extensions register.
+     */
+    const atStart = (buildParams: Record<string, string>) => {
+        const root = new Container();
+        for (const [key, value] of Object.entries(buildParams)) {
+            root.registerInstance(BuildParam, { key, value });
+        }
+        const got = new Map<string, SqlConnectionErrorHandlers[]>();
+        const connect = (storage: string) => {
+            const connection: SqlStorageConnection.Interface = {
+                storage,
+                useErrorHandlers: handlers => {
+                    got.set(storage, [...(got.get(storage) ?? []), handlers]);
+                }
+            };
+            root.registerInstance(SqlStorageConnection, connection);
+        };
+        const request = root.createChildContainer();
+        request.registerInstance(SqlConnectionType, {
+            name: "alpha",
+            getErrorHandlerAbstraction: () => AlphaHandler
+        });
+        request.registerInstance(SqlConnectionType, {
+            name: "beta",
+            getErrorHandlerAbstraction: () => BetaHandler
+        });
+        return { root, request, connect, got };
+    };
+
+    it("gives each storage's connection in the root the handlers its type has in the request container", () => {
+        const { root, request, connect, got } = atStart({
+            [SqlConnectionTypeBuildParam.forStorage().key]: "alpha",
+            [SqlConnectionTypeBuildParam.forStorage("s1").key]: "beta"
+        });
+        const alpha = handler(() => undefined);
+        const beta = handler(() => undefined);
+        request.registerInstance(AlphaHandler, alpha);
+        request.registerInstance(BetaHandler, beta);
+        connect("default");
+        connect("s1");
+        connect("s2");
+
+        attachSqlConnectionErrorHandlers({ root, requestContainer: request });
+
+        expect(got.get("default")).toEqual([SqlConnectionErrorHandlers.from([alpha])]);
+        expect(got.get("s1")).toEqual([SqlConnectionErrorHandlers.from([beta])]);
+        expect(got.get("s2")).toEqual([SqlConnectionErrorHandlers.none()]);
+        // The handlers stay in the request container: the root gets none.
+        expect(root.resolveAll(AlphaHandler)).toEqual([]);
+    });
+
+    it("skips connections that have theirs when it runs again, and attaches the ones registered since", () => {
+        const { root, request, connect, got } = atStart({
+            [SqlConnectionTypeBuildParam.forStorage().key]: "alpha"
+        });
+        request.registerInstance(
+            AlphaHandler,
+            handler(() => undefined)
+        );
+        connect("default");
+        attachSqlConnectionErrorHandlers({ root, requestContainer: request });
+        connect("s1");
+
+        attachSqlConnectionErrorHandlers({ root, requestContainer: request });
+
+        expect(got.get("default")).toHaveLength(1);
+        expect(got.get("s1")).toEqual([SqlConnectionErrorHandlers.none()]);
+    });
+
+    it("stops the start on a type no extension registered, naming the storage and the type", () => {
+        const { root, request, connect } = atStart({
+            [SqlConnectionTypeBuildParam.forStorage("s1").key]: "gamma"
+        });
+        connect("s1");
+
+        let error: Error | undefined;
+        try {
+            attachSqlConnectionErrorHandlers({ root, requestContainer: request });
+        } catch (thrown) {
+            error = thrown as Error;
+        }
+
+        expect(error?.message).toMatch(
+            /^Storage "s1" uses the SQL connection type "gamma" \(build param "SqlConnectionType\/s1"\), but no connection type of that name is registered\. The API extension that adds the storage registers it/
+        );
+        expect(error?.message).not.toMatch(/root/i);
+    });
+
+    it("says a request's registration failed first, when it did", () => {
+        const { root, request, connect } = atStart({
+            [SqlConnectionTypeBuildParam.forStorage("s1").key]: "gamma"
+        });
+        connect("s1");
+
+        expect(() =>
+            attachSqlConnectionErrorHandlers({
+                root,
+                requestContainer: request,
+                registrationError: new Error("a module failed to register")
+            })
+        ).toThrow(
+            /no connection type of that name is registered.*Registering a request's services failed before, at start, which may be why: a module failed to register/
+        );
+    });
+
+    it("stops the start when a handler can't be built without a tenant or an identity", () => {
+        const { root, request, connect } = atStart({
+            [SqlConnectionTypeBuildParam.forStorage().key]: "alpha"
+        });
+        // What only a tenant scope or an authenticated request has.
+        interface ICurrentIdentity {
+            id: string;
+        }
+        const CurrentIdentity = createAbstraction<ICurrentIdentity>("Test/CurrentIdentity");
+        class NeedsIdentity implements SqlConnectionErrorHandler.Interface {
+            public constructor(private readonly identity: ICurrentIdentity) {}
+            public handle(): SqlConnectionErrorHandler.Decision | undefined {
+                // Decides by who is signed in: only a request has that.
+                return this.identity.id === "admin" ? { action: "retry" } : undefined;
+            }
+        }
+        request.register(
+            AlphaHandler.createImplementation({
+                implementation: NeedsIdentity,
+                dependencies: [CurrentIdentity]
+            })
+        );
+        connect("default");
+
+        let error: Error | undefined;
+        try {
+            attachSqlConnectionErrorHandlers({ root, requestContainer: request });
+        } catch (thrown) {
+            error = thrown as Error;
+        }
+
+        expect(error).toBeInstanceOf(SqlConnectionErrorHandlersBuildError);
+        expect(error?.message).toContain(
+            `Could not build the error handlers of storage "default"'s SQL connection type "alpha".`
+        );
+        expect(error?.message).toContain("a handler may depend only on root services");
+        expect(error?.message).toContain("Test/CurrentIdentity");
     });
 });
 

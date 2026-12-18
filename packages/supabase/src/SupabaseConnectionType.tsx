@@ -12,8 +12,9 @@ interface SupabaseConnectionTypeProps {
  * Makes a Supabase storage's connections ask only Supabase's error handlers:
  * - the storage's `SqlConnectionType/<storage id>` build param names the `supabase` type. A build
  *   param is written into the API's code, so it takes no space in the functions' env.
- * - the API's root extension registers that type and Webiny's Supavisor handler. Every Supabase
- *   storage renders it, and the API imports it once.
+ * - an API extension registers that type and Webiny's Supavisor handler. Every Supabase storage
+ *   renders it, and the API imports it once. A plain extension, as any feature's: the API reads the
+ *   type and its handlers at start (`attachSqlConnectionErrorHandlers`).
  *
  * The same in AWS and standalone projects.
  */
@@ -21,7 +22,6 @@ export const SupabaseConnectionType = ({ storageId }: SupabaseConnectionTypeProp
     return (
         <>
             <ApiExtension
-                root
                 src={import.meta.dirname + "/api/SupabaseConnectionErrors.js"}
                 exportName={"SupabaseConnectionErrors"}
             />

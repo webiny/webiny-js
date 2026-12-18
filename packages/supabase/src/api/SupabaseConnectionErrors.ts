@@ -11,8 +11,8 @@ const supabaseConnectionType: SqlConnectionType.Interface = {
 };
 
 /**
- * The API's root extension `<Infra.Supabase />` and `<Infra.TenantStorage.Supabase>` add
- * (`<ApiExtension root>`), once however many Supabase storages a project has: the `supabase`
+ * The API extension `<Infra.Supabase />` and `<Infra.TenantStorage.Supabase>` add, once
+ * however many Supabase storages a project has: the `supabase`
  * connection type, and Webiny's handler of Supavisor's client limit. Each Supabase storage names
  * the type in its `SqlConnectionType/<storage id>` build param.
  */

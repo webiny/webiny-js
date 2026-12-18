@@ -225,7 +225,7 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         ]);
     });
 
-    it("adds its connection errors' root extension, the Postgres CMS storage and the ACO folder catalog to the api", async () => {
+    it("adds its connection errors' extension, the Postgres CMS storage and the ACO folder catalog to the api", async () => {
         const config = await renderAwsConfig(<Supabase {...PARAMS} />);
 
         expect(fileNames(config, "Api/Extension")).toEqual([

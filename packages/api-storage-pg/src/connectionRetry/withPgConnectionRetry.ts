@@ -82,8 +82,9 @@ type RetryTarget = Knex & {
 
 /**
  * Gives a connection the error handlers of its storage, which its retry asks before Postgres's own
- * rules (see `withPgConnectionRetry`). The storage sets them when it registers, from its connection
- * type (`resolveSqlConnectionErrorHandlers`), on its connection and on its schema setup's. Setting
+ * rules (see `withPgConnectionRetry`). The storage's connection gets them at start, from its
+ * connection type (`attachSqlConnectionErrorHandlers`), and its schema setup's connections get the
+ * same when they open. Until then it has none, and only Postgres's rules decide. Setting
  * them again replaces them. A connection without the retry ignores them.
  */
 export const setPgConnectionErrorHandlers = (

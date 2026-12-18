@@ -26,7 +26,7 @@ import {
 } from "@webiny/api-kernel-core/nodeHttp/index.js";
 import { registerHttpTransport } from "@webiny/api-composition-core";
 import { RandomProcessOwner } from "@webiny/api-kernel-core";
-import { registerExtensions, registerRootExtensions } from "@webiny/handler";
+import { registerExtensions } from "@webiny/handler";
 import {
     ApiRequestRegistration,
     registerApiRequestStack,
@@ -165,11 +165,6 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             const buildParams = await registerRootBuildParams(rootContainer, config.extensions());
             assertNoBakedSecrets(buildParams);
             assertFileStorage(buildParams);
-
-            // `<ApiExtension root>`: registered once, here, before the storage, so what the
-            // storage's connections use (their connection types and error handlers) is there when
-            // it registers.
-            await registerRootExtensions(rootContainer, config.extensions());
 
             rootContainer.registerInstance(StandaloneConfig, standaloneConfig);
             rootContainer.registerInstance(Logger, logger);
