@@ -26,6 +26,7 @@ import { FOLLOW_UPS_TOOL } from "./followUps.js";
 import { followUpsTool } from "./followUps.js";
 import { readFollowUps } from "./followUps.js";
 import { answeredWithFollowUps } from "./answeredWithFollowUps.js";
+import { answerOnLastStep } from "./answerOnLastStep.js";
 import { unansweredApprovals } from "./unansweredApprovals.js";
 import { decidesExactly } from "./decidesExactly.js";
 import { describePageContext } from "./describePageContext.js";
@@ -398,6 +399,9 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
          * until a human has seen its exact arguments.
          */
         const activeTools = Object.keys(tools);
+        const turnEndingTools = activeTools.filter(name => {
+            return clientToolNames.has(name) || !readOnlyNames.has(name);
+        });
 
         const resolution = await this.resolveCapability.execute(ADMIN_ASSISTANT_CAPABILITY);
 
@@ -442,7 +446,8 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
              * the answer text. A model that still answers first and suggests last stops on the
              * follow-ups call; see `answeredWithFollowUps`.
              */
-            stopWhen: [stepCountIs(this.config.maxSteps), answeredWithFollowUps]
+            stopWhen: [stepCountIs(this.config.maxSteps), answeredWithFollowUps],
+            prepareStep: answerOnLastStep(this.config.maxSteps, turnEndingTools)
         };
 
         return { request, history, clientToolNames };
