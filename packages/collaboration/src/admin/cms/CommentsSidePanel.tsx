@@ -1,7 +1,7 @@
 import React from "react";
 import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
+import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { useSidebarPanel } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { ContentEntryEditorConfig } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { useCommentsPresenter } from "~/admin/presentation/comments/useComments.js";
