@@ -9,7 +9,6 @@ export const TriggerScheduledTasksFeature = createFeature({
     }
 });
 
-// For the host's root container, next to whatever calls it on a schedule.
 export const RootScheduledTasksTriggerFeature = createFeature({
     name: "RootScheduledTasksTrigger",
     register(container) {

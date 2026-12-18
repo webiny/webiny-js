@@ -131,7 +131,10 @@ class BackgroundTaskServiceImpl implements TaskService.Interface {
         const eventResponse = response as Record<string, any>;
         const updated = await this.updateTask
             .execute<I, O>(task.id, { eventResponse })
-            .catch((ex: unknown) => Result.fail(TaskTriggerError.from(ex, id)));
+            .catch((ex: unknown) => {
+                const error = TaskTriggerError.from(ex, id);
+                return Result.fail(error);
+            });
         if (updated.isFail()) {
             // The transport has the task and will run it, so this is not a failed trigger. Only the
             // stored event response is missing.

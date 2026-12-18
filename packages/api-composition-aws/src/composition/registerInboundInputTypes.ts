@@ -4,6 +4,7 @@ import { ScheduledActionInputType } from "@webiny/api-kernel-core";
 import { EventBridgeInputType } from "@webiny/api-kernel-aws";
 import { WebSocketInputType } from "@webiny/api-kernel-aws";
 import { BackgroundTasksAwsFeature } from "@webiny/background-tasks-aws";
+import { ScheduledTasksAwsFeature } from "@webiny/background-tasks-aws";
 import { ScheduledActionLambdaHandler } from "@webiny/api-scheduler";
 import { WebSocketTenantSource } from "@webiny/api-websockets-aws";
 import { ActivityLogSweepEventBridgeFeature } from "~/activityLogSweep/feature.js";
@@ -24,14 +25,14 @@ import { ActivityLogSweepEventBridgeFeature } from "~/activityLogSweep/feature.j
  */
 export function registerInboundInputTypes(container: Container): void {
     // Background task invocations (Step Functions → Lambda directly). BackgroundTasksAwsFeature
-    // registers the Lambda handler, StepFunctionService (the AWS dispatch transport) and the
-    // handler of the daily EventBridge rule, which starts every task with `schedule: "daily"`.
+    // registers the Lambda handler + StepFunctionService (the AWS dispatch transport).
     container.register(BackgroundTaskInputType);
     BackgroundTasksAwsFeature.register(container);
 
-    // EventBridge invocations: the daily tasks rule (handled above) and the weekly activity log
-    // sweep. Each handler passes an event that isn't its own on to the next.
+    // EventBridge invocations: the daily tasks rule and the weekly activity log sweep. Each handler
+    // passes an event that isn't its own on to the next.
     container.register(EventBridgeInputType);
+    ScheduledTasksAwsFeature.register(container);
     ActivityLogSweepEventBridgeFeature.register(container);
 
     // EventBridge Scheduler invocations (a scheduled publish/unpublish firing). SchedulerAwsFeature

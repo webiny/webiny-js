@@ -116,10 +116,7 @@ export type ISelfCleanupEvent = "onSuccess" | "onError" | "onAbort";
 
 export type ISelfCleanup = "always" | "never" | ISelfCleanupEvent | ISelfCleanupEvent[];
 
-/*
- * The host starts a scheduled task by itself, with no input, as the root tenant: a daily EventBridge
- * rule on AWS, a timer every 6 hours on the standalone server. It must be safe to run more often.
- */
+// A scheduled task must be safe to run more often: the standalone server starts it every 6 hours.
 export type ITaskSchedule = "daily";
 
 export type ITaskLifecycleHook<

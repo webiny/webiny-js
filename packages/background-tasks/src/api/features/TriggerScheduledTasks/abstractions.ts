@@ -31,10 +31,6 @@ export interface IRootScheduledTasksTrigger {
     execute(schedule: TaskDefinition.Schedule): Promise<ITriggerScheduledTasksResult>;
 }
 
-/*
- * The entry point a host calls from its root container: the EventBridge rule on AWS, the timer on
- * the standalone server. Scheduled tasks are started as the root tenant.
- */
 export const RootScheduledTasksTrigger = createAbstraction<IRootScheduledTasksTrigger>(
     "Tasks/RootScheduledTasksTrigger"
 );
