@@ -73,11 +73,10 @@ describe("create revision from an entry that does not pass validation", () => {
         expect(result.value).toMatchObject({
             entryId: entry.entryId,
             version: 2,
-            status: "draft",
-            values: {
-                title: null
-            }
+            status: "draft"
         });
+        // Storages keep an empty value differently (DynamoDB as null, SQL as ""), so check it is empty.
+        expect(result.value!.values.title).toBeFalsy();
     });
 
     it("should validate when the caller asks for it", async () => {
