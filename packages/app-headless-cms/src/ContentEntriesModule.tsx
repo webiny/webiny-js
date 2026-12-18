@@ -60,9 +60,10 @@ import { ShowRevisionListMenuItem } from "~/presentation/contentEntries/views/ac
 import { UnpublishEntryMenuItem } from "~/presentation/contentEntries/views/actions/UnpublishEntryMenuItem.js";
 import { CreateNewRevisionButton } from "~/presentation/contentEntries/views/actions/CreateNewRevisionButton.js";
 import { PublishOnlyButton } from "~/presentation/contentEntries/views/actions/PublishOnlyButton.js";
+import { PreviewSidebarButton } from "~/presentation/contentEntries/preview/PreviewSidebarButton.js";
 
 const { Browser } = InternalContentEntryListConfig;
-const { Actions } = InternalContentEntryEditorConfig;
+const { Actions, Sidebar } = InternalContentEntryEditorConfig;
 
 export const ContentEntriesModule = () => {
     return (
@@ -166,6 +167,7 @@ export const ContentEntriesModule = () => {
                 />
             </InternalContentEntryListConfig>
             <InternalContentEntryEditorConfig>
+                <Sidebar.Button name={"preview"} element={<PreviewSidebarButton />} />
                 <IsModelPublishable>
                     <Actions.ButtonAction
                         name={"revisionSelector"}
