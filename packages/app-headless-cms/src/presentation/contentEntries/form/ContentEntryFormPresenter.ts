@@ -120,6 +120,22 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
         };
     }
 
+    /*
+     * Drafts are saved without validation, so a review must validate first. A dirty form is
+     * saved with validation so the reviewed revision matches the screen; a clean one is only
+     * validated on the client, which shows the field errors without saving.
+     */
+    async validateForReview(): Promise<boolean> {
+        if (!this.form) {
+            return false;
+        }
+        if (this.form.isDirty) {
+            return this.saveRevision({ skipValidation: false });
+        }
+        const data = await this.form.submit({ skipValidation: false });
+        return data !== false;
+    }
+
     async saveRevision(options?: { skipValidation?: boolean }): Promise<boolean> {
         if (!this.form) {
             return false;

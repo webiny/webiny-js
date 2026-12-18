@@ -18,7 +18,8 @@ import {
     ActiveStateExistsError,
     MultipleWorkflowsFoundError,
     WorkflowStatePersistenceError,
-    WorkflowStateNotAuthorizedError
+    WorkflowStateNotAuthorizedError,
+    WorkflowStateTargetValidationError
 } from "~/domain/workflowState/errors.js";
 import { WorkflowNotFoundError } from "~/domain/workflow/errors.js";
 import type { GenericRecord } from "@webiny/api/types.js";
@@ -53,7 +54,7 @@ class CreateWorkflowStateUseCaseImpl implements UseCase.Interface {
         }
 
         // The caller must be able to write the target; the provider throws when they can't, or
-        // when the target can't be read.
+        // when the target can't be read. It also throws when the target is not valid.
         let targetContext: GenericRecord;
         try {
             targetContext = await this.targetContextProvider.provide({
@@ -61,7 +62,10 @@ class CreateWorkflowStateUseCaseImpl implements UseCase.Interface {
                 targetRevisionId: input.targetRevisionId
             });
         } catch (ex) {
-            if (ex instanceof WorkflowStateNotAuthorizedError) {
+            if (
+                ex instanceof WorkflowStateNotAuthorizedError ||
+                ex instanceof WorkflowStateTargetValidationError
+            ) {
                 return Result.fail(ex);
             }
             return Result.fail(

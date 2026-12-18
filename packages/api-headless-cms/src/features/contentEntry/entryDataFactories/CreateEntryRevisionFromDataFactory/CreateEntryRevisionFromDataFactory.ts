@@ -82,12 +82,16 @@ class CreateEntryRevisionFromDataFactoryImpl implements ICreateEntryRevisionFrom
         const modelAst = this.modelToAstConverter.toAst(model);
         await ensureItemIds(modelAst, initialValues);
 
+        /*
+         * The source revision may be a draft saved without validation. A new revision is where
+         * its values get fixed, so it is created without validation unless the caller asks for it.
+         */
         const invalidFields = await validateModelEntryData({
             context: this.cmsContext,
             model,
             values: initialValues,
             entry: originalEntry,
-            skipValidation: options?.skipValidation
+            skipValidation: options?.skipValidation ?? true
         });
         if (invalidFields.length > 0) {
             return Result.fail(new EntryValidationError("Validation failed.", invalidFields));

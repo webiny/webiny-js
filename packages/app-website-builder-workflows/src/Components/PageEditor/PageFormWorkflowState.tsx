@@ -18,7 +18,8 @@ export const PageFormWorkflowState = observer(() => {
             <WorkflowStateBar />
             {presenter.vm.hasState ? (
                 <Alert type="danger" className={"mt-sm"}>
-                    Any changes you do on the page will not be stored!
+                    This revision has a content review and can&apos;t be changed. Create a new
+                    revision to make changes.
                 </Alert>
             ) : null}
         </div>
