@@ -20,8 +20,6 @@ export interface IGetRevisionErrors {
 
 type GetRevisionError = IGetRevisionErrors[keyof IGetRevisionErrors];
 
-// Repository
-
 export interface IGetRevisionRepository {
     execute(params: IGetRevisionParams): Promise<Result<CmsContentEntry, GetRevisionError>>;
 }
@@ -35,8 +33,6 @@ export namespace GetRevisionRepository {
     export type Error = GetRevisionError;
     export type Return = Promise<Result<CmsContentEntry, GetRevisionError>>;
 }
-
-// UseCase
 
 /**
  * Reads one revision of an entry to look at it, next to the one that is open. Unlike
