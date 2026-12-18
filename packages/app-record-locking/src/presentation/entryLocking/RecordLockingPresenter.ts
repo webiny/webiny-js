@@ -249,11 +249,15 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
         this._heartbeatTimer = setInterval(async () => {
             const result = await this.acquireLockUseCase.execute({ id: entryId, type });
             if (result.isFail()) {
-                // A request that did not get through (the API restarting, the network gone) leaves
-                // the lock ours, so the next beat tries again. Only the API saying that someone
-                // else holds the lock ends it.
-                const lost = LOST_LOCK_ERRORS.some(code => result.error.is(code));
-                if (!lost) {
+                /*
+                 * A request that did not get through (the API restarting, the network gone) leaves
+                 * the lock ours until it expires, so the next beat tries again. The API saying
+                 * that someone else holds the lock ends it, and so does the lock running out.
+                 */
+                const taken = LOST_LOCK_ERRORS.some(code => result.error.is(code));
+                const expiresOn = this._lockRecord ? Date.parse(this._lockRecord.expiresOn) : NaN;
+                const expired = Date.now() >= expiresOn;
+                if (!taken && !expired) {
                     return;
                 }
                 this.stopHeartbeat();

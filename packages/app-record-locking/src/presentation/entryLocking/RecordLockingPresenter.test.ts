@@ -210,6 +210,22 @@ describe("RecordLockingPresenter", () => {
             expect(presenter.vm.status).toBe("acquired");
         });
 
+        it("should stop and show the error status once the lock expired without a beat", async () => {
+            const expiresOn = new Date(Date.now() + 60_000).toISOString();
+            acquire.mockResolvedValueOnce(Result.ok({ ...LOCK_RECORD, expiresOn }));
+            await presenter.init("entry-1", "cms");
+            acquire.mockResolvedValue(
+                Result.fail(DomainError.from(new TypeError("Failed to fetch")))
+            );
+
+            await vi.advanceTimersByTimeAsync(40_000);
+            expect(presenter.vm.status).toBe("acquired");
+
+            await vi.advanceTimersByTimeAsync(20_000);
+            expect(presenter.vm.status).toBe("error");
+            expect(presenter.vm.canEdit).toBe(false);
+        });
+
         it("should stop and show the error status when someone else holds the lock", async () => {
             await presenter.init("entry-1", "cms");
             acquire.mockResolvedValueOnce(
