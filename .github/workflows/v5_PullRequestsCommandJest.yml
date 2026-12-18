@@ -55,7 +55,7 @@ jobs:
       - name: Get base branch
         id: base-branch
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           echo "base-branch=$(gh pr view ${{ github.event.issue.number }} --json
           baseRefName -q .baseRefName)" >> $GITHUB_OUTPUT
@@ -105,7 +105,7 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: gh pr checkout ${{ github.event.issue.number }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ${{ needs.baseBranch.outputs.base-branch }}/.yarn/cache
@@ -159,7 +159,7 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: gh pr checkout ${{ github.event.issue.number }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ${{ needs.baseBranch.outputs.base-branch }}/.yarn/cache
@@ -227,7 +227,7 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: gh pr checkout ${{ github.event.issue.number }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ${{ needs.baseBranch.outputs.base-branch }}/.yarn/cache
@@ -309,7 +309,7 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: gh pr checkout ${{ github.event.issue.number }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ${{ needs.baseBranch.outputs.base-branch }}/.yarn/cache
@@ -328,4 +328,6 @@ jobs:
         run: yarn test ${{ matrix.package.cmd }}
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
     permissions:
+      contents: read
+      pull-requests: read
       id-token: write

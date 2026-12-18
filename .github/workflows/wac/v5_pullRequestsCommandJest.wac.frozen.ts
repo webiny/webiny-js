@@ -29,7 +29,7 @@ const createCheckoutPrSteps = () =>
             name: "Checkout Pull Request",
             "working-directory": DIR_WEBINY_JS,
             run: "gh pr checkout ${{ github.event.issue.number }}",
-            env: { GITHUB_TOKEN: "${{ secrets.GH_TOKEN }}" }
+            env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         }
     ] as NonNullable<NormalJob["steps"]>;
 
@@ -64,6 +64,7 @@ const createJestTestsJob = (storage: string | null) => {
         "runs-on": "${{ matrix.os }}",
         env,
         awsAuth: storage === "ddb-os",
+        permissions: { "pull-requests": "read" },
         checkout: { path: DIR_WEBINY_JS },
         steps: [
             ...createCheckoutPrSteps(),
@@ -117,6 +118,7 @@ export const v5_PullRequestsCommandJest = createWorkflow({
         baseBranch: createJob({
             needs: "checkComment",
             name: "Get base branch",
+            permissions: { "pull-requests": "read" },
             outputs: {
                 "base-branch": "${{ steps.base-branch.outputs.base-branch }}"
             },
@@ -124,7 +126,7 @@ export const v5_PullRequestsCommandJest = createWorkflow({
                 {
                     name: "Get base branch",
                     id: "base-branch",
-                    env: { GITHUB_TOKEN: "${{ secrets.GH_TOKEN }}" },
+                    env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" },
                     run: 'echo "base-branch=$(gh pr view ${{ github.event.issue.number }} --json baseRefName -q .baseRefName)" >> $GITHUB_OUTPUT'
                 }
             ]
@@ -153,6 +155,7 @@ export const v5_PullRequestsCommandJest = createWorkflow({
         build: createJob({
             name: "Build",
             needs: ["baseBranch", "constants"],
+            permissions: { "pull-requests": "read" },
             checkout: { path: DIR_WEBINY_JS },
             "runs-on": DEFAULT_RUNNER,
             steps: [
