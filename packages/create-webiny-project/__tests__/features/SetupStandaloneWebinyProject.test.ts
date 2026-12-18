@@ -71,8 +71,9 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
 
         const dependencies = readDependencies();
         expect(dependencies["@webiny/project-standalone"]).toBe("latest");
-        expect(dependencies["@webiny/api-headless-cms-pg"]).toBe("latest");
-        expect(dependencies["@webiny/api-aco-pg"]).toBe("latest");
+        // The CMS storage and the folder catalog come with the database, through `webiny`.
+        expect(dependencies["@webiny/api-headless-cms-pg"]).toBeUndefined();
+        expect(dependencies["@webiny/api-aco-pg"]).toBeUndefined();
         // No Docker setup: the database isn't one compose can start.
         expect(fs.existsSync(path.join(projectRoot, "compose.yml"))).toBe(false);
         expect(fs.existsSync(path.join(projectRoot, "Dockerfile"))).toBe(false);
@@ -88,5 +89,51 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
         }
         expect(steps).toContain("cd my-project && yarn dev");
         expect(steps).not.toContain("deploy");
+    });
+});
+
+describe("SetupStandaloneWebinyProject with Postgres", () => {
+    let projectRoot: string;
+
+    const readConfig = () => {
+        const configPath = path.join(projectRoot, "webiny.config.tsx");
+        return fs.readFileSync(configPath, "utf-8");
+    };
+
+    const projectFileExists = (fileName: string) => {
+        const filePath = path.join(projectRoot, fileName);
+        return fs.existsSync(filePath);
+    };
+
+    beforeEach(() => {
+        const tmpPrefix = path.join(os.tmpdir(), "webiny-cwp-standalone-");
+        projectRoot = fs.mkdtempSync(tmpPrefix);
+        const packageJsonPath = path.join(projectRoot, "package.json");
+        fs.writeJsonSync(packageJsonPath, {
+            name: "my-project",
+            dependencies: { webiny: "latest" }
+        });
+    });
+
+    afterEach(() => {
+        fs.removeSync(projectRoot);
+    });
+
+    it("runs PGlite under webiny watch and a Postgres server everywhere else", async () => {
+        const setup = new SetupStandaloneWebinyProject();
+        const cliParams = createCliParams(projectRoot, { storageOps: "postgres" });
+        const args = await setup.execute(cliParams);
+
+        expect(args.storageOps).toBe("postgres");
+
+        const config = readConfig();
+        expect(config).toMatch(/<Infra\.IsLocalDev>\s*<Infra\.Pglite /);
+        expect(config).toMatch(/<Infra\.IsNotLocalDev>\s*<Infra\.Postgres/);
+        expect(config).not.toContain("@webiny/api-headless-cms-pg");
+        expect(config).not.toContain("@webiny/api-aco-pg");
+
+        // The deployed half is a Postgres server, so the project gets the Docker setup.
+        expect(projectFileExists("compose.yml")).toBe(true);
+        expect(projectFileExists("Dockerfile")).toBe(true);
     });
 });

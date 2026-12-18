@@ -3,8 +3,6 @@ import { Infra } from "webiny/extensions";
 import { Api } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
 import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
-import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
-import { AcoPg } from "@webiny/api-aco-pg/project";
 
 /**
  * Standalone hosting-type project extensions. No AWS, no Pulumi, no `deploy` — a single
@@ -13,20 +11,28 @@ import { AcoPg } from "@webiny/api-aco-pg/project";
 export const Extensions = () => {
     return (
         <>
-            {/* SQL database — connect to a Postgres server. Connection params come from the WEBINY_PG_*
-                env vars (see `.env`); set `ssl` when connecting to a managed Postgres that requires it. */}
-            <Infra.Postgres
-                host={process.env.WEBINY_PG_HOST || "localhost"}
-                port={Number(process.env.WEBINY_PG_PORT) || 5432}
-                user={process.env.WEBINY_PG_USER || "postgres"}
-                password={process.env.WEBINY_PG_PASSWORD || "postgres"}
-                database={process.env.WEBINY_PG_DATABASE || "webiny"}
-            />
+            {/* SQL database: Postgres. The database also brings the Postgres CMS storage and the
+                folder catalog.
+                Under `webiny watch`, PGlite (Postgres compiled to WebAssembly) runs next to the api,
+                so local development needs nothing installed. Its data is kept in `dataDir`. To use a
+                Postgres server locally too, remove the <Infra.IsLocalDev> block and the
+                <Infra.IsNotLocalDev> wrapper. */}
+            <Infra.IsLocalDev>
+                <Infra.Pglite dataDir="./.webiny/postgres" />
+            </Infra.IsLocalDev>
 
-            {/* Content on Postgres: the CMS storage (entries in a jsonb table with a typed search
-                table), and folder-level permissions in a folder catalog. */}
-            <HeadlessCmsPg />
-            <AcoPg />
+            {/* A build and `webiny serve` connect to a Postgres server. Connection params come from
+                the WEBINY_PG_* env vars (see `.env`); set `ssl` when connecting to a managed Postgres
+                that requires it. */}
+            <Infra.IsNotLocalDev>
+                <Infra.Postgres
+                    host={process.env.WEBINY_PG_HOST || "localhost"}
+                    port={Number(process.env.WEBINY_PG_PORT) || 5432}
+                    user={process.env.WEBINY_PG_USER || "postgres"}
+                    password={process.env.WEBINY_PG_PASSWORD || "postgres"}
+                    database={process.env.WEBINY_PG_DATABASE || "webiny"}
+                />
+            </Infra.IsNotLocalDev>
 
             {/* Local file storage for uploaded files. The path resolves against the project root,
                 so uploads persist across rebuilds. */}
