@@ -43,7 +43,11 @@ const createEntry = (entryId: string) => ({
     values: { title: entryId }
 });
 
-const setup = ({ dirty = false }: { dirty?: boolean } = {}) => {
+interface ISetupParams {
+    dirty?: boolean;
+}
+
+const setup = ({ dirty = false }: ISetupParams = {}) => {
     const forms: ReturnType<typeof createFakeForm>[] = [];
     const create = deferred<any>();
     const update = deferred<any>();

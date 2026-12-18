@@ -65,6 +65,13 @@ export interface IWorkflowStatePresenterViewModel {
     isInReview: boolean;
 }
 
+/**
+ * Runs before the request-review dialog opens. Returning false keeps the dialog closed.
+ */
+export interface IWorkflowStateRequestReviewCheck {
+    (): Promise<boolean>;
+}
+
 export interface IWorkflowStatePresenter {
     vm: IWorkflowStatePresenterViewModel;
     init(app: string, targetRevisionId: string, title: string): Promise<void>;
@@ -73,7 +80,7 @@ export interface IWorkflowStatePresenter {
     hideDialog(): void;
     showCancelReviewDialog(): void;
     showRequestReviewDialog(): Promise<void>;
-    setRequestReviewCheck(check: (() => Promise<boolean>) | null): void;
+    setRequestReviewCheck(check: IWorkflowStateRequestReviewCheck | null): void;
     showStartDialog(): void;
     showApproveDialog(): void;
     showRejectDialog(): void;

@@ -5,7 +5,10 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
-import { WorkflowStatePresenter } from "@webiny/app-workflows/presentation/workflowState/abstractions.js";
+import {
+    WorkflowStatePresenter,
+    type IWorkflowStateRequestReviewCheck
+} from "@webiny/app-workflows/presentation/workflowState/abstractions.js";
 import { ContentEntryFormPresenterWorkflowDecorator } from "./ContentEntryFormPresenterWorkflowDecorator.js";
 
 interface SetupParams {
@@ -114,7 +117,7 @@ describe("ContentEntryFormPresenterWorkflowDecorator", () => {
         await presenter.loadRevision(ENTRY_ID);
 
         expect(setRequestReviewCheck).toHaveBeenCalledTimes(1);
-        const check = setRequestReviewCheck.mock.calls[0][0] as () => Promise<boolean>;
+        const check = setRequestReviewCheck.mock.calls[0][0] as IWorkflowStateRequestReviewCheck;
         expect(validateForReview).not.toHaveBeenCalled();
 
         await expect(check()).resolves.toBe(true);
@@ -131,7 +134,7 @@ describe("ContentEntryFormPresenterWorkflowDecorator", () => {
         });
 
         await presenter.loadRevision(ENTRY_ID);
-        const check = setRequestReviewCheck.mock.calls[0][0] as () => Promise<boolean>;
+        const check = setRequestReviewCheck.mock.calls[0][0] as IWorkflowStateRequestReviewCheck;
 
         // Saving a changed published revision creates a new one; the review was loaded for the old.
         validateForReview.mockImplementationOnce(async () => {

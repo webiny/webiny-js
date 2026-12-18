@@ -19,7 +19,8 @@ import {
     type IWorkflowStatePresenter,
     type IWorkflowStatePresenterViewModel,
     type IWorkflowStatePresenterViewModelDialog,
-    type IWorkflowStateError
+    type IWorkflowStateError,
+    type IWorkflowStateRequestReviewCheck
 } from "./abstractions.js";
 
 class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
@@ -32,7 +33,7 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
     private _loading = false;
     private _executing = false;
     private _error: IWorkflowStateError | null = null;
-    private requestReviewCheck: (() => Promise<boolean>) | null = null;
+    private requestReviewCheck: IWorkflowStateRequestReviewCheck | null = null;
 
     constructor(
         private listWorkflows: ListWorkflowsUseCase.Interface,
@@ -341,7 +342,7 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
         this._dialog = { type: "cancelReview" };
     };
 
-    setRequestReviewCheck = (check: (() => Promise<boolean>) | null) => {
+    setRequestReviewCheck = (check: IWorkflowStateRequestReviewCheck | null) => {
         this.requestReviewCheck = check;
     };
 
