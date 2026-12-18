@@ -233,7 +233,7 @@ describe("api-composition-standalone-sql — full server on Postgres", () => {
 
     it("refuses to start without the CMS module, naming the database components that bring it", async () => {
         await expect(createPgServer({ extensions: [acoPg] })).rejects.toThrow(
-            "Configure the database in webiny.config.tsx with a component that brings it: <Infra.Postgres /> or <Infra.Pglite /> (standalone), <Infra.AuroraPostgres /> (AWS), <Infra.Supabase /> or <Infra.PlanetScale /> (either hosting)."
+            "Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Postgres />, <Infra.Pglite /> or <Infra.AuroraPostgres />."
         );
     });
 

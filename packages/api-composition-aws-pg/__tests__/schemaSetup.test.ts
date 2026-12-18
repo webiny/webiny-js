@@ -160,7 +160,7 @@ describe("createPgStorage — schema setup", () => {
         const [, acoOnly] = postgresModules;
 
         await expect(pglite.runSchemaSetupEvent([acoOnly])).rejects.toThrow(
-            "Configure the database in webiny.config.tsx with a component that brings it: <Infra.Postgres /> or <Infra.Pglite /> (standalone), <Infra.AuroraPostgres /> (AWS), <Infra.Supabase /> or <Infra.PlanetScale /> (either hosting)."
+            "Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Postgres />, <Infra.Pglite /> or <Infra.AuroraPostgres />."
         );
         const tables = await pglite
             .createKnex()
