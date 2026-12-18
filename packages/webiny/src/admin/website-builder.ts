@@ -6,3 +6,9 @@ export { EcommerceIntegration } from "@webiny/app-website-builder/ecommerce/inde
 export { pagePathFromTitle } from "@webiny/app-website-builder";
 export { usePermissions } from "@webiny/app-website-builder/presentation/security/usePermissions.js";
 export { PreviewUrlModifier } from "@webiny/app-website-builder/features/previewUrl/abstractions.js";
+export {
+    ElementFactory,
+    Messenger,
+    MessageOrigin,
+    functionConverter
+} from "@webiny/website-builder-sdk";
