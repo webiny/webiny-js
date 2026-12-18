@@ -10,7 +10,7 @@ import { ActivityPanel } from "~/admin/presentation/activityPanel/components/Act
 import { ActivityPanelFeature } from "~/admin/presentation/activityPanel/feature.js";
 
 const { Security } = AdminConfig;
-const { Panel } = InternalContentEntryEditorConfig;
+const { Sidebar } = InternalContentEntryEditorConfig;
 
 export const Extension = () => {
     const featureFlags = useFeatureFlags();
@@ -38,7 +38,12 @@ export const Extension = () => {
                 />
             </AdminConfig>
             <InternalContentEntryEditorConfig>
-                <Panel name={"activityLog"} element={<ActivityPanel />} />
+                <Sidebar.Panel
+                    name={"activityLog"}
+                    label={"Activity"}
+                    icon={<ActivityLogIcon />}
+                    element={<ActivityPanel />}
+                />
             </InternalContentEntryEditorConfig>
         </>
     );

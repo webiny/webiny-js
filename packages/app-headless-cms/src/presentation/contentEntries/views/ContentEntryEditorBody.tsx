@@ -17,6 +17,7 @@ import { OlderRevisionAlert } from "./OlderRevisionAlert.js";
 import { EntryFormHeaderLeft } from "./EntryFormHeaderLeft.js";
 import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
 import { LayoutPanel } from "./LayoutPanel.js";
+import { EntrySidebar } from "../sidebar/EntrySidebar.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -32,7 +33,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
     ({ entryId, modelName, onBack, fullScreen = true }: ContentEntryEditorBodyProps) => {
         const formPresenter = useContentEntryFormPresenter();
         const { presenter: revisionsPresenter } = useFeature(RevisionsListFeature);
-        const { newEntryWizard, width, panels } = useContentEntryEditorConfig();
+        const { newEntryWizard, width } = useContentEntryEditorConfig();
         const router = useRouter();
         const dialogs = useDialogs();
 
@@ -93,14 +94,6 @@ export const ContentEntryEditorBody = createReactiveComponent(
             );
         }
 
-        // The wizard takes the whole editor, so the panels beside the form wait for it.
-        let sidePanels: React.ReactNode = null;
-        if (!showWizard) {
-            sidePanels = panels.map(panel => (
-                <React.Fragment key={panel.name}>{panel.element}</React.Fragment>
-            ));
-        }
-
         return (
             <Container fullScreen={fullScreen}>
                 <Helmet title={vm.entry?.meta?.title || modelName} />
@@ -122,7 +115,8 @@ export const ContentEntryEditorBody = createReactiveComponent(
                         {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
                         {content}
                     </ScrollArea>
-                    {sidePanels}
+                    {/* The wizard takes the whole editor, so the sidebar waits for it. */}
+                    {showWizard ? null : <EntrySidebar />}
                 </div>
                 <RevisionDrawer />
             </Container>
