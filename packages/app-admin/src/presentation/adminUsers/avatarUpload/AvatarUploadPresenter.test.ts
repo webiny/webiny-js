@@ -1,3 +1,5 @@
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -9,10 +11,13 @@ import { UploadUserFileGateway } from "~/features/userUpload/abstractions.js";
 import type { UserUpload } from "~/features/userUpload/abstractions.js";
 import { AvatarUploadFeature } from "./feature.js";
 
-const KEY = "uploads/0123456789abcdef/avatar/abc/me.png";
+const KEY = "tmp/2026-12-17/0123456789abcdef/abc/me.png";
 
-const upload = (url: string | null): UserUpload => {
-    return { id: "abc", key: KEY, name: "me.png", type: "image/png", size: 5, url };
+const PREVIEW = "blob:http://admin.example.test/preview";
+
+// A temporary upload has no URL until the user is saved.
+const upload = (): UserUpload => {
+    return { id: "abc", key: KEY, name: "me.png", type: "image/png", size: 5, url: null };
 };
 
 const createPresenter = (execute: UploadUserFileGateway.Interface["execute"]) => {
@@ -26,17 +31,35 @@ const createPresenter = (execute: UploadUserFileGateway.Interface["execute"]) =>
 const image = () => new File(["image"], "me.png", { type: "image/png" });
 
 describe("AvatarUploadPresenter", () => {
-    it("uploads for the avatar purpose and returns the key and URL to save", async () => {
-        const url = `https://api.example.test/files/${KEY}`;
-        const execute = vi.fn(async () => upload(url));
+    beforeEach(() => {
+        URL.createObjectURL = vi.fn(() => PREVIEW);
+        URL.revokeObjectURL = vi.fn();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("uploads for the avatar purpose and returns the key with a preview of the file", async () => {
+        const execute = vi.fn(async () => upload());
         const presenter = createPresenter(execute);
         const file = image();
 
         const value = await presenter.upload(file);
 
         expect(execute).toHaveBeenCalledWith({ purpose: "avatar", file });
-        expect(value).toEqual({ id: KEY, src: url });
+        expect(URL.createObjectURL).toHaveBeenCalledWith(file);
+        expect(value).toEqual({ id: KEY, src: PREVIEW });
         expect(presenter.vm).toEqual({ uploading: false, error: null });
+    });
+
+    it("releases the previews when the field unmounts", async () => {
+        const presenter = createPresenter(async () => upload());
+
+        await presenter.upload(image());
+        presenter.dispose();
+
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith(PREVIEW);
     });
 
     it("shows it is uploading until the upload finishes", async () => {
@@ -50,7 +73,7 @@ describe("AvatarUploadPresenter", () => {
         const pending = presenter.upload(image());
         expect(presenter.vm.uploading).toBe(true);
 
-        finish(upload("https://api.example.test/files/x"));
+        finish(upload());
         await pending;
         expect(presenter.vm.uploading).toBe(false);
     });
@@ -69,22 +92,13 @@ describe("AvatarUploadPresenter", () => {
         expect(presenter.vm.error).toBe('A file of type "image/svg+xml" can\'t be uploaded here.');
     });
 
-    it("returns nothing when the API gives the upload no URL", async () => {
-        const presenter = createPresenter(async () => upload(null));
-
-        const value = await presenter.upload(image());
-
-        expect(value).toBeNull();
-        expect(presenter.vm.error).toMatch(/no URL/);
-    });
-
     it("clears the last error when the next upload starts", async () => {
         let fail = true;
         const presenter = createPresenter(async () => {
             if (fail) {
                 throw new GatewayError({ code: "X", message: "Too big." });
             }
-            return upload("https://api.example.test/files/x");
+            return upload();
         });
 
         await presenter.upload(image());

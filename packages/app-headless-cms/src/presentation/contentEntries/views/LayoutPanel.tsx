@@ -7,6 +7,7 @@ import { CollapsibleSidePanel } from "@webiny/admin-ui";
 import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import { Icon } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
+import { isLayoutPanelEnabled } from "@webiny/app-headless-cms-common";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as LayersIcon } from "@webiny/icons/layers.svg";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
@@ -14,14 +15,15 @@ import { usePanelOpen } from "./usePanelOpen.js";
 
 /**
  * The left column of the entry editor: the fields of the entry as a tree, with a search box that
- * filters it. Collapses to a rail, and remembers that choice across entries.
+ * filters it. Collapses to a rail, and remembers that choice across entries. Models tagged
+ * `$layoutPanel:false` get no panel.
  */
 export const LayoutPanel = createReactiveComponent(() => {
     const { vm } = useContentEntryFormPresenter();
     const { presenter: layoutTree } = useFeature(LayoutTreeFeature);
     const [open, setOpen] = usePanelOpen("cms-entry-editor/layout-panel");
 
-    if (!vm.form) {
+    if (!vm.form || !isLayoutPanelEnabled(vm.model)) {
         return null;
     }
 

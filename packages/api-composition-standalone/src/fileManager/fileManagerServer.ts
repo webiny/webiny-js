@@ -4,7 +4,7 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { DELETE_TEMPORARY_UPLOADS_EVENT_IDENTIFIER } from "@webiny/api-file-manager-standalone";
 import type { IDeleteTemporaryUploadsEvent } from "@webiny/api-file-manager-standalone";
 
-// Every 6 hours. The task only deletes days before yesterday, so running it more often is harmless.
+// Every 6 hours. The task only deletes days that have expired, so running it more often is harmless.
 const DELETE_TEMPORARY_UPLOADS_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 // Shortly after boot, so the first run doesn't compete with startup.
