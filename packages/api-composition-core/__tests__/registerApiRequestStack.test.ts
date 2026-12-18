@@ -8,7 +8,8 @@ import {
     TenancyStorageOperationsFactory
 } from "@webiny/api-core";
 import type { ApiCoreStorageOperations } from "@webiny/api-core/types/core.js";
-import type { Tenant, TenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
+import type { TenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
+import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import {
     TenantScopeRegistration,
@@ -17,7 +18,8 @@ import {
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
 import { BuildParam, BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
-import { AiSdkToolHandler, AiSdkToolHandlerResolver } from "@webiny/api-core/features/ai/index.js";
+import { AiSdkToolHandler } from "@webiny/api-core/features/ai/index.js";
+import { AiSdkToolHandlerResolver } from "@webiny/api-core/features/ai/index.js";
 import { createRegisterBuildParamPlugin } from "@webiny/handler";
 import {
     registerApiRequestStack,

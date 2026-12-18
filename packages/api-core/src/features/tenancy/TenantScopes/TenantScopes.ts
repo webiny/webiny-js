@@ -2,13 +2,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { performance } from "node:perf_hooks";
 import type { Container } from "@webiny/di";
 import { createImplementation } from "@webiny/feature/api";
-import { KernelExecution, RequestContainer } from "@webiny/api-kernel-core";
-import {
-    TenantScope,
-    TenantScopeRegistration,
-    TenantScopeUsage,
-    TenantScopes as Abstraction_
-} from "./abstractions.js";
+import { TenantScope } from "./abstractions.js";
+import { FramedTenantContainerFactory } from "./abstractions.js";
+import { TenantScopeRegistration } from "./abstractions.js";
+import { TenantScopeUsage } from "./abstractions.js";
+import { TenantScopes as Abstraction_ } from "./abstractions.js";
 import { TenantScopeImpl } from "./TenantScopeImpl.js";
 import { TenantScopeIdentity } from "./TenantScopeIdentity.js";
 import { MissingTenantScopeRegistrationError } from "./errors.js";
@@ -56,10 +54,9 @@ class TenantScopesImpl implements Abstraction_.Interface {
     private readonly storages: TenantStorages.Interface;
 
     constructor(
-        private readonly requestContainer: Container,
+        private readonly framedTenantContainerFactory: FramedTenantContainerFactory.Interface,
         storages: TenantStorages.Interface | undefined,
         private readonly registration: TenantScopeRegistration.Interface | undefined,
-        private readonly kernelExecution: KernelExecution.Interface | undefined,
         private readonly usage: TenantScopeUsage.Interface | undefined,
         private readonly logger: Logger.Interface | undefined,
         buildParams: BuildParams.Interface
@@ -253,17 +250,10 @@ class TenantScopesImpl implements Abstraction_.Interface {
         }
         const startedAt = performance.now();
 
-        const container = this.requestContainer.createChildContainer();
-        // Everything that resolves "the current container" (the HTTP router, GraphQL resolvers,
-        // task and websocket runners) resolves from the scope.
-        container.registerInstance(RequestContainer, container);
+        const framedContainer = this.framedTenantContainerFactory.create(tenantId);
+        const container = framedContainer.container;
 
-        const execution = this.kernelExecution?.createNested(`tenant:${tenantId}`);
-        if (execution) {
-            container.registerInstance(KernelExecution, execution);
-        }
-
-        const scope = new TenantScopeImpl(tenantId, storage.toString(), container, execution);
+        const scope = new TenantScopeImpl(tenantId, storage.toString(), framedContainer);
         container.registerInstance(TenantScope, scope);
         container.register(TenantScopeIdentity);
 
@@ -314,10 +304,9 @@ export const TenantScopes = createImplementation({
     abstraction: Abstraction_,
     implementation: TenantScopesImpl,
     dependencies: [
-        RequestContainer,
+        FramedTenantContainerFactory,
         [TenantStorages, { optional: true }],
         [TenantScopeRegistration, { optional: true }],
-        [KernelExecution, { optional: true }],
         [TenantScopeUsage, { optional: true }],
         [Logger, { optional: true }],
         BuildParams
