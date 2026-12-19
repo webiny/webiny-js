@@ -7,7 +7,8 @@
     { "path": "../api-core-sql/tsconfig.build.json" },
     { "path": "../api-websockets-sql/tsconfig.build.json" },
     { "path": "../api-audit-logs/tsconfig.build.json" },
-    { "path": "../api-websockets/tsconfig.build.json" }
+    { "path": "../api-websockets/tsconfig.build.json" },
+    { "path": "../feature/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -27,7 +28,9 @@
       "@webiny/api-audit-logs/*": ["../api-audit-logs/src/*"],
       "@webiny/api-audit-logs": ["../api-audit-logs/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
-      "@webiny/api-websockets": ["../api-websockets/src"]
+      "@webiny/api-websockets": ["../api-websockets/src"],
+      "@webiny/feature/*": ["../feature/src/*"],
+      "@webiny/feature": ["../feature/src"]
     }
   }
 }

@@ -21,3 +21,15 @@ export type {
     CreatePgTenantStoragesParams,
     TenantStorageEnvEntry
 } from "./createPgTenantStorages.js";
+export {
+    withPgConnectionRetry,
+    setPgConnectionErrorHandlers,
+    getPgConnectionErrorHandlers,
+    isPgConnectionError
+} from "./connectionRetry/index.js";
+export type {
+    IPgConnectionErrorHandlers,
+    IPgConnectionRetryEvent,
+    IPgConnectionRetryOptions,
+    PgConnectionRetryEventType
+} from "./connectionRetry/index.js";

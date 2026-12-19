@@ -7,6 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { createPgStorage } from "@webiny/api-storage-pg";
+import type { SqlStorage } from "@webiny/api-core-sql";
 import { HeadlessCmsPgExtension } from "@webiny/api-headless-cms-pg";
 import { AcoPgExtension } from "@webiny/api-aco-pg";
 import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
@@ -39,6 +40,11 @@ export interface CreatePgServerOptions {
      * heartbeat, the recoveries) with `vi.advanceTimersByTimeAsync`. The test restores real timers.
      */
     keepFakeTimers?: boolean;
+    /**
+     * Builds the server's storage on the database's connection, before the server starts. Default:
+     * `createPgStorage({ knex })`.
+     */
+    createStorage?: (knex: Knex) => SqlStorage;
 }
 
 /**
@@ -114,7 +120,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
     try {
         server = await createSqlApiHandler({
             extensions: () => [...diskFileStorage, ...selfHostedAuth, ...extensions],
-            storage: createPgStorage({ knex })
+            storage: options.createStorage ? options.createStorage(knex) : createPgStorage({ knex })
         });
     } catch (error) {
         await stopDatabase();
