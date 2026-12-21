@@ -19,7 +19,7 @@
   ],
   "dependencies": {
     "@graphql-tools/merge": "^10.0.10",
-    "@graphql-tools/resolvers-composition": "^8.0.11",
+    "@graphql-tools/resolvers-composition": "^8.0.12",
     "@graphql-tools/schema": "^11.0.10",
     "@graphql-tools/utils": "^13.2.3",
     "@webiny/api": "0.0.0",

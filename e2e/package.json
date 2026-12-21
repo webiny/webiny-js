@@ -8,8 +8,8 @@
   "devDependencies": {
     "@e2e-dev/web": "^0.17.2",
     "e2e": "^0.26.1",
-    "playwright": "^1.66.0",
-    "typescript": "^7.0.2"
+    "playwright": "^1.66.1",
+    "typescript": "7.0.2"
   },
   "scripts": {
     "test": "e2e run",

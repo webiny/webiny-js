@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@pulumi/aws": "^7.58.0",
-    "@pulumi/pulumi": "^3.280.0",
+    "@pulumi/pulumi": "^3.281.0",
     "@pulumi/random": "^4.21.6",
     "@webiny/api-headless-cms": "0.0.0",
     "@webiny/aws-layers": "0.0.0",
