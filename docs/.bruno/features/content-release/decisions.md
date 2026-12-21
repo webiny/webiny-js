@@ -1,0 +1,64 @@
+# Content Releases — agreed decisions (functional)
+
+Scope of discussion: functionality only. UI is left to the designer. One question at a time.
+
+- D1 (refined by D34/D35): The content user with publish rights picks the revision and marks it eligible; that revision is what the release publishes.
+- D2: Pinned revisions must be reviewed and approved (workflow) before the release can publish.
+- D3: A release can be scheduled only when every item passes all checks (including approval where it applies).
+- D4: The approval rule applies per item, only where a workflow is bound to that item's model/page. Without workflows, other checks still apply (revision exists, required fields valid).
+- D5 (replaced by D44): Revision swaps are a content-side action: re-marking another revision of the same entry.
+- D6 (revised by D43): Any eligible record can be added to a release. The release cannot be published or scheduled until every item passes all checks.
+- D7: One entry appears at most once per release. Marking another revision of the same entry replaces the revision on the existing link record (D44).
+- D8: If the pinned revision or the entry is deleted, the item stays in the release marked "missing" and the release fails its check. Fix: the content user marks another revision (D44), or the release manager removes the item (only option when the whole entry is deleted).
+- D9: Each item has its own action: publish or unpublish. One release can mix both (e.g. hide some pages while showing others).
+- D10: An unpublish item points to the entry only, not a revision. At run time, whichever revision is live goes offline.
+- D11: A publish item for an entry that is already published just publishes the pinned revision. The new revision replaces the live one; no unpublish step is needed first.
+- D12: Unpublish item whose entry is already offline: the check passes with a warning; at run time the item is skipped and counted as done.
+- D13: A publish item whose pinned revision is older than the live revision is allowed; publishing it rolls the entry back. No "superseded" check failure. Users are responsible for what they publish.
+- D14: Rollback case (D13) passes the check with a warning: "revision N is older than live revision M; publishing will roll back".
+- D15: Publish item whose pinned revision is already live: the check passes with a warning ("already published"); at run time the item is skipped and counted as done.
+- D16: No item limit per release.
+- D17: A release that has run can be undone as a whole. At run time the release stores, per item, what was live before and what it did (stored on the link records, see D40). Undo restores the previous state: a publish item reverts to the previously live revision, or goes offline if nothing was live before; an unpublish item gets its previously live revision published again.
+- D18: Undo restores the snapshot even for items changed after the release ran (e.g. a newer revision published outside the release). Before running, undo lists those changed items in a warning and asks for confirmation.
+- D19: Undo is available only for a limited window after the run. Default 6 hours. Configurable in code/settings only; no UI for it in v1.
+- D20: After undo, the release goes to a final, locked "Reverted" state. To try again, clone it into a new Draft.
+- D21: Release statuses: Draft, Scheduled, Running, Released, Reverted. Partial-failure handling (and any status for it) still open. Readiness check result (passed/failed/not checked) is a separate flag, not a status.
+- D22 (open, leaning): Partial failure — leaning towards continuing with remaining items (best-effort, per-item report, retry failed). Final decision in the implementation phase with the designer and other devs.
+- D23: Readiness check runs automatically after every change to the release, on demand via a "Check release" action, and always again right before publish and schedule.
+- D24: References never fail the check: neither unpublished referenced entries (publish side) nor entries left with broken references by an unpublish (inside or outside the release). Users are responsible. Whether to show a warning or nothing: see Q22. (Revised.)
+- D25: References are ignored entirely: no reference checks, no reference warnings, and no "add referenced content" prompt on add. Reason: finding faulty references means walking all entries in depth, which does not scale. (Brief topic "references prompt" dropped.)
+- D26: Stored check result resets to "not checked" automatically when something outside the release changes a pinned item (entry/page edits, workflow review changes, revision deletes). The system listens to the events and resets every release that contains the entry.
+- D27: Scheduled releases get an early check at T-N plus a final check at run time. On early failure, notify so the release can be fixed before T. The user configures N and who gets notified. Implementation: reuse the existing scheduler with a new type for releases (alongside the CMS entry and WB page types).
+- D28: Early-check lead time and recipients are set per release. Defaults: 30 minutes, recipient = the current user. The user can change the minutes and add/remove recipients.
+- D29: If the final check at run time fails, nothing goes out and there is no automatic retry. The release returns to Draft with the failure report, and recipients are notified. Someone fixes it and reschedules.
+- D30: Notifications go in-app (@webiny/notifications, new release types) and by email (reuse the workflows mail transport).
+- D31: Notifications are sent for failures plus eligibility withdrawal (D39) and revision replacement in a release (D44): early check failed, final check failed (nothing went out), release finished with failed items. No notification for success or revert.
+- D32: Overlapping releases (same entry in several open releases, any revision/action) are ignored: no block, no warning.
+- D33: Release permission levels: none, read only, management (full: create, edit, run, schedule, undo). No "own releases only" level: everyone with access sees all releases, so people know what is already scheduled. Release managers are expected to have access to all models/scopes.
+- D34: Content release management (CRM) permissions are completely separate from model/entry/page permissions. Flow:
+  - Content side: a button in the CMS entry editor, WB page editor and WB redirect editor marks the target as eligible for release. A dialog asks the user to confirm. The content can still be published on its own as usual.
+  - Eligible targets go into an internal list of "eligible for release" records.
+  - The release manager picks from that list what goes into which release. The release manager does not need access to the target content (but may have it).
+  - Each row in the eligible list has an "open content" menu action that navigates to the content; the target app then handles access. CRM does not know or check whether the user can access the content.
+  - Consequence: per-item publish-rights check is dropped from the readiness check (D4 updated).
+  - New target type: WB redirects (in addition to CMS entries and WB pages).
+- D35: Only users with publish rights on the target can mark it eligible for release. That user is recorded as the publishing user for the item: when the release runs, the item is published as/attributed to them.
+- D36: The release manager does not choose the action. It is derived from the state of the eligible revision when the manager adds it to a release: published (live) revision -> unpublish; draft/unpublished revision -> publish (a draft of an already published entry replaces the live revision, D11).
+- D37: The action is fixed when the item is added to the release. If the target is already in the target state at run time (already published / already unpublished), the item is skipped with a warning (consistent with D12, D15).
+- D38: Eligible records are their own CMS model entries, separate from the target. Each has a "source" link to the original target (type, entry/page/redirect id, revision). The record moves through statuses (e.g. eligible -> in release -> ...). Adding it to a release takes it out of the eligible list; removing it from the release puts it back. One eligible record is in at most one release.
+- D39: The content user (with publish rights) can withdraw eligibility at any time before the release runs. In the eligible list: the record is removed. In a release: the record is also removed from that release, the release check resets (D26), a Scheduled release returns to Draft (D21), and the release recipients are notified. Not possible while the release is Running or after it ran (locked).
+- D40: Data model is two records only: (1) content release — settings (name, schedule, lead time, recipients), status, run summary (time, counts); (2) release link — source target (type, id, revision), action, publishing user, status (eligible / in release / ran...), and run result per item (previously live revision, result, error). Link records are kept after the run. No JSON snapshot on the release; undo and history read the link records. Goal: keep the data model as simple as possible.
+- D41: Cloning a release copies its settings and its link records into a new Draft release, keeping each original publishing user. Safety: each item runs as its publishing user, so normal publish permissions still apply at run time; an item fails if that user lost rights.
+- D42: No bulk "mark eligible" in v1. Entry points: the button in the CMS entry, WB page and WB redirect editors, plus the same single action in the row menu of the CMS entry, WB page and WB redirect lists.
+- D43: Where a workflow is bound, only approved revisions can be marked eligible ("mark eligible" is available only for approved revisions). The approval check at run time stays as a safety net. Revises D6: "any revision can be added" now means any eligible record; eligibility itself requires approval where bound.
+- D44: Marking another revision of an entry that already has a link record (eligible or in a release) replaces the revision on that link record; it keeps its place. If in a release: release check resets, Scheduled returns to Draft, recipients are notified (as D39). Keeps one entry per release (D7). Not possible once the release is Running or ran.
+- D45: Content Releases is a licensed feature (like workflows). Without the license: editor buttons, list actions and admin section are hidden, and the API rejects release operations.
+- D46: Out of scope for v1 confirmed: release preview, calendar view (releases get a plain list like other items), pin-to-latest, delivery API changes, bulk mark eligible (D42), reference checks/prompt (D25), overlap warnings (D32), undo-window UI config (D19). Partial-failure handling decided in implementation phase (D22). Nothing gets built until the designer has designed it.
+- D47: Editing an eligible (draft) revision in place removes its eligibility: the link record is withdrawn as in D39 (removed from the list or release, release check resets, Scheduled -> Draft, recipients notified). The user must mark it again; with workflows on, the edit also needs approval again (D43).
+- D48: "Mark eligible" is allowed only when the revision passes validation (required fields etc.). With workflows bound, it must also be approved (D43). No validation pass, no eligibility. Run-time checks stay as safety net.
+- D49: CMS entry, WB page and WB redirect editors show a small release-status indicator for the target ("eligible for release", "in release X, scheduled for <time>", "in release X, draft"), linking to the release for users with release read access.
+- D50: Only Draft releases can be deleted; their link records return to the eligible list. Cancelling a schedule returns the release to Draft with its items (D21). Released/Reverted releases are history and cannot be deleted.
+- D51: No automatic expiry of eligible records. The eligible list shows "marked by X, N days ago"; stale records are removed by hand (release manager or content user).
+- D52: Fixed execution order per run: CMS entries, then WB pages, then WB redirects; within each type, publishes before unpublishes. Publishing a new revision replaces the live one, so no separate unpublish is ever needed for an item published in the same run (D11; D7 already prevents the same entry being both published and unpublished in one release).
+- D53: WB redirect items follow the same checks as other targets: validation at marking (valid from/to paths, D48), revision exists at run time. No workflow, no extra conflict check; a WB-side publish rejection shows as a failed item in the report.
+- D54: Before "Run now" or "Schedule", a confirmation dialog shows counts (publish/unpublish per type), check warnings (D12, D14, D15, D37) and the run time if scheduled. The manager confirms or cancels.
