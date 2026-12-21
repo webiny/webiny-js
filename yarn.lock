@@ -11968,6 +11968,7 @@ __metadata:
     "@webiny/app": "npm:0.0.0"
     "@webiny/app-admin": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^1.1.0"
     "@webiny/feature": "npm:0.0.0"
     "@webiny/form": "npm:0.0.0"
     "@webiny/icons": "npm:0.0.0"
@@ -11981,6 +11982,7 @@ __metadata:
     react-helmet: "npm:^6.1.0"
     rimraf: "npm:^6.1.5"
     typescript: "npm:7.0.2"
+    vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
 

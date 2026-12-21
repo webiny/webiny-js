@@ -148,7 +148,18 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
         this._loading = true;
 
         try {
-            const workflows = await this.listWorkflows.execute({ where: { app } });
+            /*
+             * The review state doesn't depend on the workflow, so both are requested at once
+             * instead of one after the other. Without a workflow the state is not used, so its
+             * result, or its failure, is ignored.
+             */
+            const [workflows, stateResult] = await Promise.all([
+                this.listWorkflows.execute({ where: { app } }),
+                this.getTargetWorkflowState.execute({ app, targetRevisionId }).then(
+                    value => ({ value, error: null }),
+                    (error: unknown) => ({ value: null, error })
+                )
+            ]);
 
             runInAction(() => {
                 if (workflows.length === 0) {
@@ -164,7 +175,10 @@ class WorkflowStatePresenterImpl implements IWorkflowStatePresenter {
                 return;
             }
 
-            const state = await this.getTargetWorkflowState.execute({ app, targetRevisionId });
+            if (stateResult.error) {
+                throw stateResult.error;
+            }
+            const state = stateResult.value;
 
             runInAction(() => {
                 this._state = state ? WorkflowStateModel.create(state) : null;
