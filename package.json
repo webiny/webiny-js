@@ -20,7 +20,7 @@
     "url": "https://github.com/webiny/webiny-js.git"
   },
   "devDependencies": {
-    "@babel/code-frame": "^8.1.5",
+    "@babel/code-frame": "^8.1.8",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@grpc/grpc-js": "^1.14.7",
@@ -59,9 +59,9 @@
     "lexical": "^0.54.0",
     "load-json-file": "^7.0.1",
     "lodash": "^4.18.1",
-    "minimatch": "^11.0.13",
+    "minimatch": "^11.0.18",
     "nanoid": "^6.0.2",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "react": "18.3.1",

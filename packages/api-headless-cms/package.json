@@ -22,7 +22,7 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@babel/code-frame": "^8.1.5",
+    "@babel/code-frame": "^8.1.8",
     "@graphql-tools/merge": "^10.0.10",
     "@graphql-tools/schema": "^11.0.10",
     "@webiny/api": "0.0.0",
