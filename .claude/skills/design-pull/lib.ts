@@ -1,5 +1,5 @@
 /**
- * Logic for the design-pull and design-ask skills. Node built-ins only.
+ * Logic for the design-pull skill. Node built-ins only.
  * The command-line entry is design.ts; run it with `yarn tsx .claude/skills/design-pull/design.ts`.
  */
 import { spawnSync } from "node:child_process";
@@ -1158,82 +1158,7 @@ const saveQuestions = (folder: string, questions: Question[]): void => {
     atomicWriteBytes(path.join(folder, "questions.md"), renderQuestions(questions));
 };
 
-const answerIds = (folder: string): string[] => {
-    const file = path.join(folder, ANSWERS_PATH);
-    return isRegularFile(file) ? [...parseAnswers(fs.readFileSync(file, "utf8")).keys()] : [];
-};
-
-/** The folder's question prefix; fails when the catalogue is missing or has none. */
-const questionPrefixOf = (folder: string): string => {
-    const prefix = loadCatalogue(folder).questionPrefix;
-    if (!prefix) {
-        throw new DesignError(`no question_prefix in ${folder}/catalogue.md; run set-prefix first`);
-    }
-    return prefix;
-};
-
 // ---------------------------------------------------------------- commands: questions
-
-interface AskItem {
-    file?: string;
-    text: string;
-}
-
-const readAskItems = (itemsFile: string): AskItem[] => {
-    let items: unknown;
-    try {
-        items = JSON.parse(fs.readFileSync(itemsFile, "utf8"));
-    } catch (error) {
-        throw new DesignError(`${itemsFile}: invalid JSON: ${(error as Error).message}`);
-    }
-    if (!Array.isArray(items) || items.some(item => typeof item?.text !== "string")) {
-        throw new DesignError(`${itemsFile}: expected [{"file": "...", "text": "..."}]`);
-    }
-    return items as AskItem[];
-};
-
-export const cmdAskAdd = (folder: string, itemsFile: string): void => {
-    const prefix = questionPrefixOf(folder);
-    const items = readAskItems(itemsFile);
-    const questions = loadQuestions(folder);
-    const openByText = new Map(questions.filter(q => q.status === "open").map(q => [q.text, q.id]));
-    const ownIds = [...questions.map(q => q.id), ...answerIds(folder)].filter(
-        id => idPrefix(id) === prefix
-    );
-    let next = Math.max(0, ...ownIds.map(idNumber));
-    const added: Array<{ id: string; file: string; text: string }> = [];
-    const duplicates: Array<{ id: string; text: string }> = [];
-    for (const item of items) {
-        const text = normalize(item.text);
-        if (!text) {
-            continue;
-        }
-        const existing = openByText.get(text);
-        if (existing !== undefined) {
-            duplicates.push({ id: existing, text });
-            continue;
-        }
-        next += 1;
-        const id = `${prefix}-${next}`;
-        const file = item.file ?? "";
-        questions.push({ id, status: "open", date: today(), file, text, answer: "" });
-        openByText.set(text, id);
-        added.push({ id, file, text });
-    }
-    if (added.length) {
-        saveQuestions(folder, questions);
-    }
-    printJson({ added, duplicates });
-};
-
-export const cmdAskOpen = (folder: string): void => {
-    loadCatalogue(folder);
-    printJson(
-        loadQuestions(folder)
-            .filter(q => q.status === "open")
-            .map(q => ({ id: q.id, file: q.file, text: q.text }))
-    );
-};
 
 export const cmdAnswers = (folder: string, planFile?: string): void => {
     const prefix = loadCatalogue(folder).questionPrefix;

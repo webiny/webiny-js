@@ -1,5 +1,5 @@
 /**
- * Command-line entry for the design-pull and design-ask skills.
+ * Command-line entry for the design-pull skill.
  * Run from the repository root: yarn tsx .claude/skills/design-pull/design.ts <command> ...
  * Exit codes: 0 success, 1 error, 64 unknown command; import-raw adds 2-5 (see lib.ts).
  */
@@ -117,21 +117,6 @@ const commands: Record<string, Command> = {
                 one(positionals, commands.report.usage),
                 required(values, "plan", commands.report.usage)
             )
-    },
-    "ask-add": {
-        usage: "ask-add <folder> <items.json>",
-        options: {},
-        run: positionals => {
-            if (positionals.length !== 2) {
-                throw new lib.DesignError(`usage: ${commands["ask-add"].usage}`);
-            }
-            lib.cmdAskAdd(positionals[0], positionals[1]);
-        }
-    },
-    "ask-open": {
-        usage: "ask-open <folder>",
-        options: {},
-        run: positionals => lib.cmdAskOpen(one(positionals, commands["ask-open"].usage))
     },
     answers: {
         usage: "answers <folder> [--plan <plan.json>]",

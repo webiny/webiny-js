@@ -51,57 +51,38 @@ describe("question model", () => {
 describe("question commands", () => {
     let top = "";
     let folder = "";
-    let items = "";
 
     beforeEach(() => {
         top = makeRepo();
         runCli(top, "init", "d", "--project", "P", "--project-id", "u", "--question-prefix", "BZ");
         folder = path.join(top, "d");
-        items = path.join(top, "items.json");
     });
     afterEach(() => {
         fs.rmSync(top, { recursive: true, force: true });
     });
 
-    const add = (list: Array<{ file: string; text: string }>) => {
-        fs.writeFileSync(items, JSON.stringify(list));
-        return runJson(top, "ask-add", folder, items);
+    const seed = (questions: d.Question[]) => {
+        fs.writeFileSync(path.join(folder, "questions.md"), d.renderQuestions(questions));
     };
 
-    it("allocates prefixed IDs, drops duplicates and lists open questions", () => {
-        let out = add([
-            { file: "A.html", text: "Bulk approve?" },
-            { file: "", text: "Empty state?" }
-        ]);
-        assert.deepEqual(
-            out.added.map((a: any) => a.id),
-            ["BZ-1", "BZ-2"]
-        );
-        out = add([
-            { file: "A.html", text: "  Bulk approve? " },
-            { file: "B.html", text: "Colors?" }
-        ]);
-        assert.deepEqual(out.duplicates, [{ id: "BZ-1", text: "Bulk approve?" }]);
-        assert.deepEqual(
-            out.added.map((a: any) => a.id),
-            ["BZ-3"]
-        );
-        fs.writeFileSync(
-            path.join(folder, "answers.md"),
-            "## QBZ-9\nmine elsewhere\n## QMK-40\ntheirs\n"
-        );
-        out = add([{ file: "", text: "Next?" }]);
-        assert.equal(out.added[0].id, "BZ-10");
-        assert.deepEqual(
-            runJson(top, "ask-open", folder).map((q: any) => q.id),
-            ["BZ-1", "BZ-2", "BZ-3", "BZ-10"]
-        );
-    });
-
     it("matches only its own answers, idempotently, and reports changes", () => {
-        add([
-            { file: "A.html", text: "Bulk approve?" },
-            { file: "", text: "Empty state?" }
+        seed([
+            {
+                id: "BZ-1",
+                status: "open",
+                date: "2026-10-07",
+                file: "A.html",
+                text: "Bulk approve?",
+                answer: ""
+            },
+            {
+                id: "BZ-2",
+                status: "open",
+                date: "2026-10-07",
+                file: "",
+                text: "Empty state?",
+                answer: ""
+            }
         ]);
         fs.writeFileSync(
             path.join(folder, "answers.md"),
@@ -139,27 +120,6 @@ describe("question commands", () => {
     });
 
     it("refuses folders without a catalogue", () => {
-        fs.writeFileSync(items, JSON.stringify([{ file: "", text: "Q?" }]));
-        assert.equal(runCli(top, "ask-add", path.join(top, "typo"), items).status, 1);
-        assert.equal(fs.existsSync(path.join(top, "typo")), false);
-        assert.equal(runCli(top, "ask-open", path.join(top, "typo")).status, 1);
         assert.equal(runCli(top, "answers", path.join(top, "typo")).status, 1);
-    });
-
-    it("reports invalid question JSON as an error", () => {
-        fs.writeFileSync(items, "[{'file': '', 'text': 'Q?'}]");
-        const result = runCli(top, "ask-add", folder, items);
-        assert.equal(result.status, 1);
-        assert.ok(result.stderr.startsWith("error:"), result.stderr);
-    });
-
-    it("refuses a catalogue without a question prefix", () => {
-        const cat = d.loadCatalogue(folder);
-        cat.questionPrefix = "";
-        d.saveCatalogue(folder, cat);
-        fs.writeFileSync(items, JSON.stringify([{ file: "", text: "Q?" }]));
-        const result = runCli(top, "ask-add", folder, items);
-        assert.equal(result.status, 1);
-        assert.ok(result.stderr.includes("set-prefix"), result.stderr);
     });
 });
