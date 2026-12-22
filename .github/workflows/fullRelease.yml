@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Set git email
         run: git config --global user.email "webiny-bot@webiny.com"
       - name: Set git username
@@ -82,7 +82,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Trigger generate-release-notes workflow
         run: >-
           gh workflow run create-release-branch.yml --repo

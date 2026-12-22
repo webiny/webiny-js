@@ -5,14 +5,15 @@ interface CreateJobParams extends Partial<NormalJob> {
     awsAuth?: boolean;
     checkout?: boolean | Record<string, any>;
     setupNode?: boolean | Record<string, any>;
+    nodeVersion?: number;
 }
 
 export const createJob = (params: CreateJobParams): NormalJob => {
-    const { awsAuth, checkout, setupNode, ...jobParams } = params;
+    const { awsAuth, checkout, setupNode, nodeVersion = NODE_VERSION, ...jobParams } = params;
 
     let setupNodeStep: Record<string, any> = {
         uses: "actions/setup-node@v5",
-        with: { "node-version": NODE_VERSION }
+        with: { "node-version": nodeVersion }
     };
 
     if (setupNode && typeof setupNode === "object") {

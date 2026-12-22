@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Check for open docs PR and trigger release notes regeneration
         run: >-
           VERSION=$(echo "${{ github.ref_name }}" | sed 's|release/||')

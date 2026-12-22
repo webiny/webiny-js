@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Check for Command
         id: command
         uses: xt0rted/slash-command-action@v2
@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
       - name: Get base branch
         id: base-branch
@@ -79,7 +79,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Create global cache key
         id: global-cache-key
         run: >-
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: ${{ needs.baseBranch.outputs.base-branch }}
@@ -155,7 +155,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.0.0
         with:
@@ -342,7 +342,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.0.0
         with:
