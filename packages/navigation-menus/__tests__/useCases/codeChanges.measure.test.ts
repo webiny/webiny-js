@@ -95,6 +95,8 @@ const seed = async (): Promise<SeedContext> => {
         }
         const menu = created.value!;
         await publishLatest(container, menu.menuId);
+        const nodes = resolvedTree(tree);
+        const resolvedNodes = FlatNodes.flatten<ResolvedNavigationNode>(nodes);
         const saved = await builds.save({
             slug: `menu-${String(index).padStart(4, "0")}`,
             menuId: menu.menuId,
@@ -105,7 +107,7 @@ const seed = async (): Promise<SeedContext> => {
                 settings: "settings",
                 contributions: { "testLink:models": "old" }
             },
-            resolvedTree: resolvedTree(tree),
+            resolvedNodes,
             nodeIssues: {},
             generatedWatchIds: [],
             targetTitles: "{}",

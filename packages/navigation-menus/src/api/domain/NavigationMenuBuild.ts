@@ -1,3 +1,4 @@
+import type { FlatNode } from "./FlatNodes.js";
 import type { NavigationBuildFingerprint } from "./resolvedMenu.js";
 import type { NavigationNodeIssues } from "./resolvedMenu.js";
 import type { ResolvedNavigationNode } from "./resolvedMenu.js";
@@ -11,7 +12,7 @@ export interface NavigationMenuBuild extends NavigationMenuBuildKey {
     menuId: string;
     groupId: string;
     fingerprint: NavigationBuildFingerprint;
-    resolvedTree: ResolvedNavigationNode[];
+    resolvedNodes: FlatNode<ResolvedNavigationNode>[];
     nodeIssues: NavigationNodeIssues;
     /** Watch ids of the nodes the build generated. */
     generatedWatchIds: string[];
@@ -26,7 +27,7 @@ export interface NavigationMenuBuildValues {
     slug: string;
     language?: string | null;
     fingerprint: string;
-    resolvedTree: string;
+    resolvedNodes?: string | null;
     nodeIssues: string;
     generatedWatchIds?: string[] | null;
     targetTitles?: string | null;

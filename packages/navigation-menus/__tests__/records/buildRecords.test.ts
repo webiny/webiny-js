@@ -34,28 +34,27 @@ const createBuild = (
         settings: "def",
         contributions: { "group:resolve": "x" }
     },
-    resolvedTree: [
+    resolvedNodes: [
         {
             id: "node-aaaaaa",
+            parentId: null,
             type: "group",
             title: "Group",
             url: null,
             path: null,
             generated: false,
-            extensions: { a: 1 },
-            children: [
-                {
-                    id: "node-bbbbbb",
-                    type: "external",
-                    title: "Child",
-                    url: "https://example.com",
-                    path: null,
-                    openIn: "blank",
-                    generated: false,
-                    extensions: {},
-                    children: []
-                }
-            ]
+            extensions: { a: 1 }
+        },
+        {
+            id: "node-bbbbbb",
+            parentId: "node-aaaaaa",
+            type: "external",
+            title: "Child",
+            url: "https://example.com",
+            path: null,
+            openIn: "blank",
+            generated: false,
+            extensions: {}
         }
     ],
     nodeIssues: {

@@ -205,7 +205,7 @@ describe("Navigation menu build GraphQL", () => {
                     settings: "old",
                     contributions: {}
                 },
-                resolvedTree: [],
+                resolvedNodes: [],
                 nodeIssues: {},
                 generatedWatchIds: [],
                 targetTitles: "{}",

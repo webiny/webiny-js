@@ -6,6 +6,8 @@ import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import type { ResolvedNavigationMenu } from "~/api/domain/resolvedMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import type { NodeFieldType } from "~/api/features/NodeFields/types.js";
@@ -54,9 +56,17 @@ class GetWebsiteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return { ...node, extensions, children: node.children.map(mapNode) };
         };
 
+        let tree: ResolvedNavigationNode[];
+        try {
+            tree = FlatNodes.toTree<ResolvedNavigationNode>(build.resolvedNodes);
+        } catch (error) {
+            const failure = NavigationMenuPersistenceError.from(error);
+            return Result.fail(failure);
+        }
+
         const menu: ResolvedNavigationMenu = {
             slug: build.slug,
-            nodes: build.resolvedTree.map(mapNode)
+            nodes: tree.map(mapNode)
         };
         if (build.language) {
             menu.language = build.language;

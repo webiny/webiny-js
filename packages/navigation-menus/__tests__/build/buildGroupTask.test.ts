@@ -4,6 +4,8 @@ import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { z } from "zod";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
@@ -399,7 +401,8 @@ describe("BuildGroupTask", () => {
             ].sort()
         );
         const rootBuild = (await ctx.builds.get({ slug: "main" })).value!;
-        expect(rootBuild.resolvedTree.map(n => n.id)).toEqual(["link-root"]);
+        const rootTree = FlatNodes.toTree<ResolvedNavigationNode>(rootBuild.resolvedNodes);
+        expect(rootTree.map(n => n.id)).toEqual(["link-root"]);
 
         const owner = await ownerOf(ctx, groupId);
         expect(owner.everBuilt).toBe(true);
@@ -600,7 +603,8 @@ describe("BuildGroupTask", () => {
         expect(Object.keys(owner.buildErrors)).toEqual([copy.menuId]);
         expect(owner.buildErrors[copy.menuId].message).toBe("Watch ids failed.");
         const copyBuild = (await ctx.builds.get({ slug: "main", language: "de" })).value!;
-        expect(copyBuild.resolvedTree.map(n => n.id)).toEqual(["link-de"]);
+        const copyTree = FlatNodes.toTree<ResolvedNavigationNode>(copyBuild.resolvedNodes);
+        expect(copyTree.map(n => n.id)).toEqual(["link-de"]);
     });
 
     it("removes the sync state and build of a deleted menu and records the deletion", async () => {
@@ -707,7 +711,7 @@ describe("BuildGroupTask", () => {
             groupId: "group-foreign",
             slug: "main",
             fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
-            resolvedTree: [],
+            resolvedNodes: [],
             nodeIssues: {},
             generatedWatchIds: [],
             targetTitles: "{}",
@@ -741,7 +745,8 @@ describe("BuildGroupTask", () => {
         const builds = (await ctx.builds.listByGroup(groupId)).value!;
         const german = builds.filter(b => b.language === "de");
         expect(german.map(b => b.menuId)).toEqual([copy.menuId]);
-        expect(german[0].resolvedTree.map(n => n.id)).toEqual(["link-de"]);
+        const germanTree = FlatNodes.toTree<ResolvedNavigationNode>(german[0].resolvedNodes);
+        expect(germanTree.map(n => n.id)).toEqual(["link-de"]);
 
         const owner = await ownerOf(ctx, groupId);
         expect(owner.buildErrors[rival.menuId]).toMatchObject({
@@ -968,7 +973,7 @@ describe("BuildGroupTask", () => {
             groupId: "group-foreign",
             slug: "main",
             fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
-            resolvedTree: [],
+            resolvedNodes: [],
             nodeIssues: {},
             generatedWatchIds: [],
             targetTitles: "{}",

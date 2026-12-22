@@ -162,6 +162,8 @@ const seed = async (): Promise<SeedContext> => {
             });
             expect(state.isOk()).toBe(true);
         }
+        const nodes = resolvedTree(menu.tree);
+        const resolvedNodes = FlatNodes.flatten<ResolvedNavigationNode>(nodes);
         const saved = await builds.save({
             slug: slugs.get(groupId)!,
             language: menu.language,
@@ -173,7 +175,7 @@ const seed = async (): Promise<SeedContext> => {
                 settings: "settings",
                 contributions: {}
             },
-            resolvedTree: resolvedTree(menu.tree),
+            resolvedNodes,
             nodeIssues: { [nodeId(0)]: [{ code: "urlNotBuilt" }] },
             generatedWatchIds: [],
             targetTitles: "{}",
