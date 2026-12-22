@@ -55,7 +55,8 @@ export class MenuSourceChanges {
         MenuTree.walk(sourceTree, sourceNode => {
             sourceIds.add(sourceNode.id);
             const copyNode = linked.get(sourceNode.id);
-            const base = { sourceNodeId: sourceNode.id, title: sourceNode.title };
+            const sourceTitle = sourceNode.title?.trim() || sourceNode.targetTitle;
+            const base = { sourceNodeId: sourceNode.id, title: sourceTitle };
             if (!copyNode) {
                 if (!excluded.has(sourceNode.id)) {
                     changes.push({ kind: "added", ...base });
@@ -88,11 +89,12 @@ export class MenuSourceChanges {
                 copyNode.sourceNodeId !== undefined &&
                 !sourceIds.has(copyNode.sourceNodeId)
             ) {
+                const title = copyNode.title?.trim() || copyNode.targetTitle;
                 changes.push({
                     kind: "removed",
                     sourceNodeId: copyNode.sourceNodeId,
                     nodeId: copyNode.id,
-                    title: copyNode.title
+                    title
                 });
             }
         });

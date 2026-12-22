@@ -92,6 +92,10 @@ export interface INavigationNodeType {
     titleRequired(node: NavigationMenuNode): boolean;
     allowsChildren(node: NavigationMenuNode): boolean;
     watchIds(node: NavigationMenuNode): string[];
+    /**
+     * Also receives hidden nodes, for their title only. Bad node data must give `live: false`
+     * instead of a throw, which fails the whole menu's build. Storage failures still throw.
+     */
     resolve(
         nodes: NavigationMenuNode[],
         context: NavigationNodeTypeContext

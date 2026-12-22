@@ -1,6 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
@@ -16,10 +15,6 @@ type IDeleteMenuRevisionRepositoryError =
     | NavigationMenuPersistenceError;
 
 export interface IDeleteMenuRevisionRepository {
-    /** All revisions of the menu, one read. */
-    listRevisions(
-        menuId: string
-    ): Promise<Result<StoredNavigationMenu[], IDeleteMenuRevisionRepositoryError>>;
     delete(
         input: DeleteMenuRevisionRepositoryInput
     ): Promise<Result<void, IDeleteMenuRevisionRepositoryError>>;
