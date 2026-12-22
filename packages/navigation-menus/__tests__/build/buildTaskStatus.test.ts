@@ -4,35 +4,20 @@ import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { GetTaskUseCase } from "@webiny/background-tasks/api";
-import { ListTasksUseCase } from "@webiny/background-tasks/api";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { BuildTaskStatus as BuildTaskStatusImplementation } from "~/api/features/BuildTaskStatus/BuildTaskStatus.js";
 
-interface TaskListWhere {
-    id_in?: string[];
-}
-
-interface TaskListCall {
-    where?: TaskListWhere;
-}
-
-const createStatus = (getResult: Result<any, any>, listResult: Result<any, any>) => {
-    const listCalls: TaskListCall[] = [];
+const createStatus = (getTask: (taskId: string) => Result<any, any>) => {
     const container = new Container();
-    container.registerInstance(GetTaskUseCase, { execute: async () => getResult });
-    container.registerInstance(ListTasksUseCase, {
-        execute: async (params: TaskListCall) => {
-            listCalls.push(params);
-            return listResult;
-        }
+    container.registerInstance(GetTaskUseCase, {
+        execute: async (taskId: string) => getTask(taskId)
     });
     container.register(BuildTaskStatusImplementation);
-    const status = container.resolve(BuildTaskStatus);
-    return { status, listCalls };
+    return container.resolve(BuildTaskStatus);
 };
 
 const statusOf = async (result: Result<any, any>) =>
-    createStatus(result, Result.ok({ items: [] })).status.isActive("task-1");
+    createStatus(() => result).isActive("task-1");
 
 const task = (taskStatus: string) => Result.ok({ id: "task-1", taskStatus });
 
@@ -62,29 +47,31 @@ describe("BuildTaskStatus", () => {
         expect(await statusOf(task("aborted"))).toBe(false);
     });
 
-    it("lists the active tasks of several ids in one read", async () => {
-        const { status, listCalls } = createStatus(
-            task("pending"),
-            Result.ok({
-                items: [
-                    { id: "task-1", taskStatus: "running" },
-                    { id: "task-2", taskStatus: "failed" },
-                    { id: "task-3", taskStatus: "pending" }
-                ]
-            })
-        );
-        const active = await status.listActive(["task-1", "task-2", "task-3"]);
-        expect([...active.value!].sort()).toEqual(["task-1", "task-3"]);
-        expect(listCalls).toHaveLength(1);
-        expect(listCalls[0].where).toEqual({ id_in: ["task-1", "task-2", "task-3"] });
+    it("returns pending and running tasks", async () => {
+        const results = new Map<string, Result<any, any>>([
+            ["a", task("pending")],
+            ["b", task("running")],
+            ["c", task("success")]
+        ]);
+        const missing = Object.assign(new Error("Task not found."), {
+            code: "BackgroundTasks/Task/NotFoundError"
+        });
+        const status = createStatus(taskId => results.get(taskId) ?? Result.fail(missing));
+
+        const active = await status.listActive(["a", "b", "c", "gone"]);
+
+        expect(active.value).toEqual(new Set(["a", "b"]));
     });
 
-    it("reads no tasks for an empty list and fails on a read error", async () => {
-        const failing = createStatus(task("pending"), Result.fail(new Error("boom")));
-        expect((await failing.status.listActive([])).value!.size).toBe(0);
-        expect(failing.listCalls).toHaveLength(0);
-        const failed = await failing.status.listActive(["task-1"]);
-        expect(failed.isFail()).toBe(true);
-        expect(failed.error!.message).toBe("boom");
+    it("fails when a task cannot be read", async () => {
+        const error = Object.assign(new Error("boom"), {
+            code: "BackgroundTasks/Task/PersistenceError"
+        });
+        const status = createStatus(() => Result.fail(error));
+
+        const active = await status.listActive(["task-1"]);
+
+        expect(active.isFail()).toBe(true);
+        expect(active.error!.message).toBe("boom");
     });
 });

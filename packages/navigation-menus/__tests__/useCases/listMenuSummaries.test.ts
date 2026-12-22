@@ -7,6 +7,7 @@ import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { GetLatestEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
+import { GetPublishedEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import type { CmsEntryListParams } from "@webiny/api-headless-cms/types/index.js";
 import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
@@ -109,6 +110,23 @@ const RecordingGetLatestEntriesByIdsDecorator = GetLatestEntriesByIdsRepository.
     dependencies: []
 });
 
+class RecordingGetPublishedEntriesByIds implements GetPublishedEntriesByIdsRepository.Interface {
+    constructor(private readonly decoratee: GetPublishedEntriesByIdsRepository.Interface) {}
+
+    execute<T extends CmsEntryValues>(model: CmsModel, ids: string[]) {
+        if (storageCalls.recording) {
+            storageCalls.calls.push(`get:${model.modelId}`);
+        }
+        return this.decoratee.execute<T>(model, ids);
+    }
+}
+
+const RecordingGetPublishedEntriesByIdsDecorator =
+    GetPublishedEntriesByIdsRepository.createDecorator({
+        decorator: RecordingGetPublishedEntriesByIds,
+        dependencies: []
+    });
+
 const link = (id: string, title: string, url: string): NavigationMenuNode => ({
     id,
     type: "testLink",
@@ -142,6 +160,7 @@ const setup = async (tree: NavigationMenuNode[] = rootTree) => {
             c.registerDecorator(ControlledListMenusDecorator);
             c.registerDecorator(RecordingListEntriesDecorator);
             c.registerDecorator(RecordingGetLatestEntriesByIdsDecorator);
+            c.registerDecorator(RecordingGetPublishedEntriesByIdsDecorator);
         }
     }).handle();
     const root = (
@@ -479,12 +498,12 @@ describe("ListMenuSummariesUseCase", () => {
         const create = ctx.container.resolve(CreateMenuUseCase);
         await create.execute({ title: "Footer", slug: "footer" });
         const expected = [
+            "get:navMenu",
             "get:navMenuBuild",
             "get:navMenuGroup",
             "get:navMenuGroupOwner",
             "get:navMenuSettings",
             "get:navMenuSyncState",
-            "list:navMenu",
             "list:navMenu"
         ];
 

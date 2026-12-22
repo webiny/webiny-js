@@ -1,15 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import { GetTaskUseCase } from "@webiny/background-tasks/api";
-import { ListTasksUseCase } from "@webiny/background-tasks/api";
+import { forEachWithConcurrency } from "@webiny/utils";
 import { BuildTaskStatus as BuildTaskStatusAbstraction } from "./abstractions.js";
 
 const TASK_NOT_FOUND_CODE = "BackgroundTasks/Task/NotFoundError";
+const CONCURRENCY = 5;
 
 class BuildTaskStatusImpl implements BuildTaskStatusAbstraction.Interface {
-    public constructor(
-        private readonly getTask: GetTaskUseCase.Interface,
-        private readonly listTasks: ListTasksUseCase.Interface
-    ) {}
+    public constructor(private readonly getTask: GetTaskUseCase.Interface) {}
 
     public async isActive(taskId: string): Promise<boolean> {
         const result = await this.getTask.execute(taskId);
@@ -25,19 +23,23 @@ class BuildTaskStatusImpl implements BuildTaskStatusAbstraction.Interface {
         if (taskIds.length === 0) {
             return Result.ok(new Set<string>());
         }
-        const result = await this.listTasks.execute({
-            where: { id_in: taskIds },
-            limit: taskIds.length
-        });
-        if (result.isFail()) {
-            return Result.fail(result.error);
-        }
         const active = new Set<string>();
-        for (const task of result.value.items) {
-            const status = String(task.taskStatus);
-            if (status === "pending" || status === "running") {
-                active.add(task.id);
+        let failure: Error | null = null;
+        await forEachWithConcurrency(taskIds, CONCURRENCY, async taskId => {
+            const result = await this.getTask.execute(taskId);
+            if (result.isFail()) {
+                if (result.error.code !== TASK_NOT_FOUND_CODE) {
+                    failure = result.error;
+                }
+                return;
             }
+            const status = String(result.value.taskStatus);
+            if (status === "pending" || status === "running") {
+                active.add(taskId);
+            }
+        });
+        if (failure) {
+            return Result.fail(failure);
         }
         return Result.ok(active);
     }
@@ -45,5 +47,5 @@ class BuildTaskStatusImpl implements BuildTaskStatusAbstraction.Interface {
 
 export const BuildTaskStatus = BuildTaskStatusAbstraction.createImplementation({
     implementation: BuildTaskStatusImpl,
-    dependencies: [GetTaskUseCase, ListTasksUseCase]
+    dependencies: [GetTaskUseCase]
 });
