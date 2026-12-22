@@ -75,6 +75,8 @@ describe("NavigationMenuTransformer", () => {
             id: "node-aaa1",
             type: "group",
             title: "Parent",
+            data: {},
+            extensions: {},
             children: [
                 {
                     id: "node-bbb2",
@@ -108,7 +110,7 @@ describe("NavigationMenuTransformer", () => {
                 }
             ]
         },
-        { id: "node-ddd4", type: "group", title: "Last", children: [] }
+        { id: "node-ddd4", type: "group", title: "Last", data: {}, extensions: {}, children: [] }
     ];
 
     it("round trips a menu with a 2-level tree", () => {
