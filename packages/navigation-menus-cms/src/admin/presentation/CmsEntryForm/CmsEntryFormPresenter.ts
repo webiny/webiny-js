@@ -12,6 +12,7 @@ import type { CmsEntryAutoCompleteOption } from "./abstractions.js";
 import type { CmsEntryFormInput } from "./abstractions.js";
 import type { CmsEntryFormVm } from "./abstractions.js";
 import type { CmsEntryPickedState } from "./abstractions.js";
+import type { CmsEntrySelection } from "./abstractions.js";
 
 const DEBOUNCE_MS = 300;
 
@@ -145,15 +146,18 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
         return { modelId: this.modelId ?? "", entryId: option.entryId };
     }
 
-    select(value: string): Partial<CmsEntryData> | null {
+    select(value: string): CmsEntrySelection | null {
         if (value === this.entryId) {
             return null;
         }
         const entry = this.fieldOptions().find(option => option.value === value)?.item;
         if (!entry) {
-            return this.modelId ? { modelId: this.modelId } : {};
+            const data = this.modelId ? { modelId: this.modelId } : {};
+            return { data, title: null };
         }
-        return this.pick(entry);
+        const data = this.pick(entry);
+        const title = CmsEntryTargetTitle.from(entry).toTitle();
+        return { data, title };
     }
 
     setModel(modelId: string): CmsEntryData {

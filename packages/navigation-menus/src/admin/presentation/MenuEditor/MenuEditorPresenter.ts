@@ -1487,7 +1487,9 @@ class MenuEditorPresenterImpl
      * (the quiet reload and the leave guard).
      */
     private isDirty(): boolean {
-        const treeChanged = JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree);
+        const working = EditorTree.withoutTargetTitles(this.tree);
+        const loaded = EditorTree.withoutTargetTitles(this.loadedTree);
+        const treeChanged = JSON.stringify(working) !== JSON.stringify(loaded);
         return (
             treeChanged ||
             this.draft.dirty ||
@@ -1906,6 +1908,7 @@ class MenuEditorPresenterImpl
         this.updateNode(id, {
             type: nodeType.type,
             data: nodeType.config?.defaultData?.() ?? {},
+            targetTitle: undefined,
             overrides: undefined,
             expandPlacement: undefined
         });

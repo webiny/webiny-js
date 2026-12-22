@@ -93,7 +93,8 @@ export interface INodeFormPresenter {
     /** Through `host.changeNodeType`; a refusal lands in `typeChangeRefusal`. */
     setType(type: string): void;
     setTitle(title: string): void;
-    setData(data: Record<string, unknown>): void;
+    /** `data` and the target's title in one change; without a title the stored one goes. */
+    setData(data: Record<string, unknown>, targetTitle?: string | null): void;
     /** `"children"` is stored as absent; only for an expanding type. */
     setExpandPlacement(value: NodePlacement): void;
     /** The data form's picked target title (not stored); kept per node, dropped on a type change. */

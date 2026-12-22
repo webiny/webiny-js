@@ -187,7 +187,7 @@ describe("WbPageForm", () => {
         fireEvent.click(reset);
 
         expect(onChange).toHaveBeenCalledTimes(1);
-        expect(onChange).toHaveBeenCalledWith({});
+        expect(onChange).toHaveBeenCalledWith({}, null);
     });
 
     it("reports no title when no page is stored", async () => {
@@ -249,7 +249,10 @@ describe("WbPageForm", () => {
 
         fireEvent.click(screen.getByText("Contact"));
 
-        expect(onChange).toHaveBeenCalledWith({ entryId: "contact", rootEntryId: "root-contact" });
+        expect(onChange).toHaveBeenCalledWith(
+            { entryId: "contact", rootEntryId: "root-contact" },
+            "Contact"
+        );
         expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
         expect(search).toHaveBeenCalledTimes(1);
     });

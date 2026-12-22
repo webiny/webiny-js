@@ -5,6 +5,8 @@ export interface EditorNode {
     hidden?: boolean;
     openIn?: "self" | "blank";
     data: Record<string, unknown>;
+    /** The target's title as picked; display only, never an unsaved change on its own. */
+    targetTitle?: string;
     overrides?: Record<string, unknown>;
     extensions: Record<string, unknown>;
     expandPlacement?: "children" | "inline";

@@ -9,7 +9,8 @@ import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/
 export interface ModelSelectProps {
     /** The stored model id; empty when none is picked. */
     value: string;
-    onChange(modelId: string): void;
+    /** `name` is the picked model's, `null` when it is not listed. */
+    onChange(modelId: string, name: string | null): void;
     /**
      * The picked model's name, `null` when none is picked or it is not listed. Not called while
      * the models could not be read: nothing is known about the stored model then.
@@ -45,6 +46,11 @@ export const ModelSelect = createReactiveComponent((props: ModelSelectProps) => 
 
     const message = error ?? vm.error;
 
+    const onPick = (modelId: string) => {
+        const model = vm.models.find(item => item.modelId === modelId);
+        onChange(modelId, model?.name ?? null);
+    };
+
     return (
         <div data-node-field={"modelId"}>
             <Select
@@ -55,7 +61,7 @@ export const ModelSelect = createReactiveComponent((props: ModelSelectProps) => 
                 value={value || undefined}
                 validation={message ? { isValid: false, message } : undefined}
                 disabled={readOnly}
-                onChange={(modelId: string) => onChange(modelId)}
+                onChange={onPick}
             />
         </div>
     );

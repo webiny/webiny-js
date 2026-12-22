@@ -137,6 +137,16 @@ export class EditorTree {
         return kinds.isKnown(node.type) && !kinds.expands(node.type);
     }
 
+    /** For comparing trees: a target title alone is not a change. */
+    static withoutTargetTitles(tree: EditorNode[]): EditorNode[] {
+        return tree.map(node => {
+            const children = EditorTree.withoutTargetTitles(node.children);
+            const next: EditorNode = { ...node, children };
+            delete next.targetTitle;
+            return next;
+        });
+    }
+
     /** Removes excluded nodes with their subtrees at any depth; tombstones come in walk order. */
     static splitTombstones(tree: EditorNode[]): SplitTree {
         const tombstones: EditorNode[] = [];

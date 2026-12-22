@@ -48,6 +48,12 @@ export interface WbPageFormInput {
     onTargetTitle(title: string | null): void;
 }
 
+export interface WbPageSelection {
+    data: Partial<WbPageData>;
+    /** The picked page's title; `null` without a picked page. */
+    title: string | null;
+}
+
 export interface IWbPageFormPresenter {
     vm: WbPageFormVm;
     /** Follows the stored page; called on mount and whenever the stored id or language changes. */
@@ -58,9 +64,9 @@ export interface IWbPageFormPresenter {
     pick(option: WbPageOption): WbPageData;
     /**
      * Takes the field's chosen value: picks its page, or stores no page when no option holds one.
-     * Returns the data to store; `null` when the value is the stored id.
+     * Returns what to store; `null` when the value is the stored id.
      */
-    select(value: string): Partial<WbPageData> | null;
+    select(value: string): WbPageSelection | null;
     dispose(): void;
 }
 

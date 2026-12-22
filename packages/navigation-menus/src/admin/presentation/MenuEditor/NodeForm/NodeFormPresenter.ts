@@ -241,7 +241,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         this.patch(id => this.host?.updateNode(id, { title }));
     }
 
-    setData(data: Record<string, unknown>): void {
+    setData(data: Record<string, unknown>, targetTitle?: string | null): void {
         if (this.vm.kind !== "editable") {
             return;
         }
@@ -249,7 +249,9 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         if (compareStructural(this.selectedNode()?.data, data)) {
             return;
         }
-        this.patch(id => this.host?.updateNode(id, { data }));
+        this.patch(id =>
+            this.host?.updateNode(id, { data, targetTitle: targetTitle || undefined })
+        );
     }
 
     setExpandPlacement(value: NodePlacement): void {

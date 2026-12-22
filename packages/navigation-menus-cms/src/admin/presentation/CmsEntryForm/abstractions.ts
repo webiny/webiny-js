@@ -50,6 +50,12 @@ export interface CmsEntryFormInput {
     onTargetTitle(title: string | null): void;
 }
 
+export interface CmsEntrySelection {
+    data: Partial<CmsEntryData>;
+    /** The picked entry's title; `null` without a picked entry. */
+    title: string | null;
+}
+
 export interface ICmsEntryFormPresenter {
     vm: CmsEntryFormVm;
     /** Follows the stored model and entry; called on mount and whenever either changes. */
@@ -60,9 +66,9 @@ export interface ICmsEntryFormPresenter {
     pick(option: CmsEntryOption): CmsEntryData;
     /**
      * Takes the field's chosen value: picks its entry, or keeps only the model when no option
-     * holds one. Returns the data to store; `null` when the value is the stored id.
+     * holds one. Returns what to store; `null` when the value is the stored id.
      */
-    select(value: string): Partial<CmsEntryData> | null;
+    select(value: string): CmsEntrySelection | null;
     /** Takes another model: the entry and the search are cleared; returns the data to store. */
     setModel(modelId: string): CmsEntryData;
     /** Takes the form's finding on whether the stored model is gone. */
