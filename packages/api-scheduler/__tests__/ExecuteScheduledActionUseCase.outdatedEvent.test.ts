@@ -24,6 +24,7 @@ const setup = (scheduledFor: Date) => {
         handle: vi.fn(async () => undefined)
     };
     const deleteEntry = { execute: vi.fn(async () => Result.ok()) };
+    const logger = { info: vi.fn() };
 
     const executeScheduledAction = new ExecuteScheduledActionUseCase(
         { execute: async () => Result.ok(scheduledAction) } as any,
@@ -34,7 +35,8 @@ const setup = (scheduledFor: Date) => {
         {
             withoutAuthorization: (cb: () => Promise<unknown>) => cb(),
             setIdentity: vi.fn()
-        } as any
+        } as any,
+        logger as any
     );
 
     const execute = (scheduleFor?: string) => {
@@ -46,17 +48,20 @@ const setup = (scheduledFor: Date) => {
         });
     };
 
-    return { execute, actionHandler, deleteEntry };
+    return { execute, actionHandler, deleteEntry, logger };
 };
 
 describe("ExecuteScheduledActionUseCase outdated event", () => {
     it("should ignore the 09:00 event and execute once on the 10:00 event", async () => {
-        const { execute, actionHandler, deleteEntry } = setup(new Date("2030-01-01T10:00:00.000Z"));
+        const { execute, actionHandler, deleteEntry, logger } = setup(
+            new Date("2030-01-01T10:00:00.000Z")
+        );
 
         const outdated = await execute("2030-01-01T09:00:00.000Z");
         expect(outdated.isOk()).toBe(true);
         expect(actionHandler.handle).not.toHaveBeenCalled();
         expect(deleteEntry.execute).not.toHaveBeenCalled();
+        expect(logger.info).toHaveBeenCalledTimes(1);
 
         const current = await execute("2030-01-01T10:00:00.000Z");
         expect(current.isOk()).toBe(true);

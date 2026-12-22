@@ -100,6 +100,8 @@ Chaining example:
 reply.code(201).header("X-Custom", "value").send({ created: true });
 ```
 
+Every path through `execute()` must call `reply.send()`, also for an empty response (`reply.code(204).send()`). A request whose `execute()` returns without calling `send()` never completes.
+
 ## How It Works
 
 The `<Api.Route>` extension does two things at build/deploy time:

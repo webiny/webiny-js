@@ -19,6 +19,7 @@ import {
     AuthenticatedIdentity,
     IdentityContext
 } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
 
 /**
  * Executes a scheduled action
@@ -37,7 +38,8 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
         private deleteEntryUseCase: DeleteEntryUseCase.Interface,
         private updateEntryUseCase: UpdateEntryUseCase.Interface,
         private model: ScheduledActionModel.Interface,
-        private identityContext: IdentityContext.Interface
+        private identityContext: IdentityContext.Interface,
+        private logger: Logger.Interface
     ) {}
 
     public async execute<T extends GenericRecord>(
@@ -67,13 +69,15 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
         const scheduledAction = getResult.value;
 
         /**
-         * EventBridge can deliver an event (for example, a retry) after the action was rescheduled.
-         * That event carries the old time. Running it would execute the action early and delete
-         * the record, so the event for the new time would find nothing.
+         * A scheduler can deliver a request (for example, a retry) after the action was rescheduled.
+         * That request carries the old time. Running it would execute the action early and delete
+         * the record, so the request for the new time would find nothing.
          */
         if (params.scheduleFor !== undefined) {
-            const eventTime = toSeconds(Date.parse(params.scheduleFor));
-            const scheduledTime = toSeconds(scheduledAction.scheduledFor.getTime());
+            const requestedTimestamp = Date.parse(params.scheduleFor);
+            const scheduledTimestamp = scheduledAction.scheduledFor.getTime();
+            const eventTime = this.toSeconds(requestedTimestamp);
+            const scheduledTime = this.toSeconds(scheduledTimestamp);
             if (eventTime === null || scheduledTime === null) {
                 return Result.fail(
                     new ExecutionFailedError(
@@ -82,6 +86,14 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
                 );
             }
             if (eventTime !== scheduledTime) {
+                this.logger.info(
+                    {
+                        id,
+                        requestedFor: params.scheduleFor,
+                        scheduledFor: scheduledAction.scheduledFor.toISOString()
+                    },
+                    "Skipped an outdated scheduled action request."
+                );
                 return Result.ok();
             }
         }
@@ -174,14 +186,12 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
             return Result.fail(executionError);
         }
     }
-}
 
-/**
- * EventBridge schedule expressions have whole-second precision, so compare at that precision.
- */
-const toSeconds = (time: number): number | null => {
-    return Number.isFinite(time) ? Math.floor(time / 1000) : null;
-};
+    // Compare whole seconds, so a stored time that lost its milliseconds still matches.
+    private toSeconds(time: number): number | null {
+        return Number.isFinite(time) ? Math.floor(time / 1000) : null;
+    }
+}
 
 export const ExecuteScheduledActionUseCase = UseCaseAbstraction.createImplementation({
     implementation: ExecuteScheduledActionUseCaseImpl,
@@ -191,6 +201,7 @@ export const ExecuteScheduledActionUseCase = UseCaseAbstraction.createImplementa
         DeleteEntryUseCase,
         UpdateEntryUseCase,
         ScheduledActionModel,
-        IdentityContext
+        IdentityContext,
+        Logger
     ]
 });
