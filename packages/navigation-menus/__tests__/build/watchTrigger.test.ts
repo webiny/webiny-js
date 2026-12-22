@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/api";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { GetLatestEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
@@ -16,6 +17,7 @@ import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { WatchRecordRepository } from "~/api/features/WatchRecords/abstractions.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 const link = (ref: string): NavigationMenuNode => ({
     id: `link-${ref}`,
@@ -91,7 +93,9 @@ describe("NavigationMenuWatchTrigger", () => {
     it("never rejects when storage fails", async () => {
         const { container, trigger, tasks } = await setup();
         const watchRecords = container.resolve(WatchRecordRepository);
-        vi.spyOn(watchRecords, "listGroupKeys").mockRejectedValue(new Error("boom"));
+        const error = NavigationMenuPersistenceError.from(new Error("boom"));
+        const failure = Result.fail(error);
+        vi.spyOn(watchRecords, "listGroupKeys").mockResolvedValue(failure);
 
         await expect(trigger.execute(["testLink:1"])).resolves.toBeUndefined();
         expect(watchRecords.listGroupKeys).toHaveBeenCalledTimes(1);
