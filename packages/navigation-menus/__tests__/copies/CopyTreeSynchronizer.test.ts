@@ -495,17 +495,20 @@ describe("CopyTreeSynchronizer", () => {
     });
 
     it("keeps source data with missingTranslation on a null mapping, clears it on a match", () => {
-        const source = [node({ id: "node-p1", data: { pageId: "en-1" } })];
-        const copy = clone(source);
+        const source = [node({ id: "node-p1", data: { pageId: "en-1" }, targetTitle: "About us" })];
+        const [copied] = clone(source);
+        const copy = [{ ...copied, targetTitle: "About" }];
 
         const missing = sync(source, copy, { mapped: new Map([["node-p1", null]]) });
         expect(get(missing.tree, "node-p1").data).toEqual({ pageId: "en-1" });
+        expect(get(missing.tree, "node-p1").targetTitle).toBe("About us");
         expect(get(missing.tree, "node-p1").missingTranslation).toBe(true);
 
         const found = sync(source, missing.tree, {
             mapped: new Map([["node-p1", { data: { pageId: "de-1" } }]])
         });
         expect(get(found.tree, "node-p1").data).toEqual({ pageId: "de-1" });
+        expect(get(found.tree, "node-p1").targetTitle).toBeUndefined();
         expect(get(found.tree, "node-p1").missingTranslation).toBeUndefined();
     });
 
