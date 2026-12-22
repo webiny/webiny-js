@@ -97,8 +97,10 @@ export interface INodeFormPresenter {
     setData(data: Record<string, unknown>, targetTitle?: string | null): void;
     /** `"children"` is stored as absent; only for an expanding type. */
     setExpandPlacement(value: NodePlacement): void;
-    /** The data form's picked target title (not stored); kept per node, dropped on a type change. */
+    /** The data form's target title (not stored), kept per node for the node's current type and data. */
     setTargetTitle(nodeId: string, title: string | null): void;
+    /** The title a form reported for the node's current type and data; "" without one. */
+    loadedTitle(node: EditorNode): string;
     /** On: `openIn: "blank"`; off: `openIn` removed. */
     setOpenInNewTab(on: boolean): void;
     /** Off: `hidden: true`; on: `hidden` removed. */

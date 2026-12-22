@@ -302,6 +302,7 @@ describe("EditorTreeRows.from", () => {
         EditorTreeRows.from({
             tree: fixture(),
             kinds,
+            nodeLabel: item => item.title ?? item.type,
             selectedId: "b1",
             generated: {},
             expandedIds: new Set(),

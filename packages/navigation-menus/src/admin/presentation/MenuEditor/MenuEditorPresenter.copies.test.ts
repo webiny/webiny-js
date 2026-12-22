@@ -191,7 +191,8 @@ const createBuild = (rootInBuild: boolean, building = false): MenuBuildStatus =>
         stopReason: null,
         slugConflict: false,
         languages: rootInBuild ? [root, copy] : [copy],
-        nodeIssues: {}
+        nodeIssues: {},
+        targetTitles: {}
     };
 };
 

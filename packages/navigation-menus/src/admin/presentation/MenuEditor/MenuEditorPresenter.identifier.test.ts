@@ -95,7 +95,8 @@ const BUILT: MenuBuildStatus = {
     stopReason: null,
     slugConflict: false,
     languages: [{ menuId: "main", language: "en-US", builtAt: null, error: null }],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const createToken = (overrides: Partial<MenuEditToken> = {}): MenuEditToken => ({

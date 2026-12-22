@@ -17,14 +17,14 @@ const node = (id: string, title: string, extra: Partial<EditorNode> = {}): Edito
 const tombstones = (): CopyTombstones =>
     CopyTombstones.from(
         [node("t1", "Old"), node("t2", "", { restorePending: true })],
-        type => `Type ${type}`
+        item => item.title || `Type ${item.type}`
     );
 
 describe("CopyTombstones", () => {
     it("lists the titles, with the type label for an empty title, and the restore pending flag", () => {
         expect(tombstones().toVms()).toEqual([
-            { id: "t1", title: "Old", titleIsTypeLabel: false, restorePending: false },
-            { id: "t2", title: "Type link", titleIsTypeLabel: true, restorePending: true }
+            { id: "t1", title: "Old", titleInherited: false, restorePending: false },
+            { id: "t2", title: "Type link", titleInherited: true, restorePending: true }
         ]);
     });
 

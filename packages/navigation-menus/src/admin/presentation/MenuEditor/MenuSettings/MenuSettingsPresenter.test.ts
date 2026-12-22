@@ -171,7 +171,8 @@ const BUILT: MenuBuildStatus = {
     languages: [
         { menuId: "main", language: "en-US", builtAt: "2026-12-05T10:00:00.000Z", error: null }
     ],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const createToken = (overrides: Partial<MenuEditToken> = {}): MenuEditToken => ({

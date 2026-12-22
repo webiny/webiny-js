@@ -23,6 +23,7 @@ const describeTrees = (
     const input: UnsavedEditsInput = {
         loaded,
         working,
+        nodeLabel: node => node.title || `Label ${node.type}`,
         typeLabel: type => `Label ${type}`,
         fieldLabel: fieldId => `Field ${fieldId}`
     };

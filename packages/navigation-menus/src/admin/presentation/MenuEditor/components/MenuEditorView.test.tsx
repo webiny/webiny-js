@@ -236,7 +236,8 @@ const BUILD: MenuBuildStatus = {
         { menuId: "main", language: "en-US", builtAt: BUILT_AT, error: null },
         { menuId: "main-de", language: "de-DE", builtAt: BUILT_AT, error: null }
     ],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const COPIES: MenuCopiesData = {

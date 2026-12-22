@@ -228,7 +228,8 @@ const BUILD: MenuBuildStatus = {
     stopReason: null,
     slugConflict: false,
     languages: [{ menuId: "main", language: "en-US", builtAt: null, error: null }],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const COPY_ITEM: MenuCopyItem = {

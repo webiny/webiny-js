@@ -1,5 +1,6 @@
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import type { MenuEditorVm } from "./abstractions.js";
@@ -38,6 +39,8 @@ export interface EditorHost {
     overrideChanged(nodeId: string, overrideKey: string): void;
     /** The language name when known, else the code; "Any language" without one. */
     languageLabel(language: string | null): string;
+    /** The node's title, else its target's title, else its type's label. */
+    nodeLabel(node: EditorNode): string;
     /** Clears the node's validation issues; the sync flags stay (the server owns them). */
     updateNode(id: string, patch: EditorNodePatch): void;
     /** Null when applied or waiting for the change type dialog; else why it is refused. */

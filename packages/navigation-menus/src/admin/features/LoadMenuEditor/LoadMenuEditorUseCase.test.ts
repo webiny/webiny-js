@@ -28,7 +28,8 @@ const BUILD = {
     outdated: false,
     slugConflict: false,
     languages: [],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const withFields = (fields: Record<string, unknown>): Container => {

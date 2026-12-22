@@ -35,8 +35,8 @@ export interface CopySyncModeVm {
 export interface TombstoneVm {
     id: string;
     title: string;
-    /** The title is the node type's label, because the node has no title. */
-    titleIsTypeLabel: boolean;
+    /** The node has no title of its own: this is its target's title or its type's label. */
+    titleInherited: boolean;
     /** Restored; the next sync brings the node back, so it offers no Restore. */
     restorePending: boolean;
 }

@@ -181,7 +181,8 @@ const BUILD: MenuBuildStatus = {
         { menuId: "main", language: "en-US", builtAt: null, error: null },
         { menuId: "main-de", language: "de-DE", builtAt: null, error: null }
     ],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const createToken = (menuId: string, overrides: Partial<MenuEditToken> = {}): MenuEditToken => ({
@@ -1086,6 +1087,7 @@ describe("MenuEditorPresenter save and publish", () => {
             const edits = UnsavedEdits.describe({
                 loaded,
                 working,
+                nodeLabel: item => item.title || item.type,
                 typeLabel: type => type,
                 fieldLabel: fieldId => fieldId
             });

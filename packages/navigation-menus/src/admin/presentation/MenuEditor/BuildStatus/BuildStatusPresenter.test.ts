@@ -76,6 +76,7 @@ const createStatus = (overrides: Partial<MenuBuildStatus> = {}): MenuBuildStatus
     slugConflict: false,
     languages: [language("main", "en-US", { builtAt: BUILT_AT })],
     nodeIssues: {},
+    targetTitles: {},
     ...overrides
 });
 

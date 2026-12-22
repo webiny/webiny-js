@@ -205,7 +205,8 @@ const BUILD: MenuBuildStatus = {
         { menuId: "main", language: "en-US", builtAt: null, error: null },
         { menuId: "main-de", language: "de-DE", builtAt: null, error: null }
     ],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const staleError = (data: Record<string, unknown>): DomainError =>

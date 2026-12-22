@@ -120,7 +120,8 @@ const BUILT: MenuBuildStatus = {
     stopReason: null,
     slugConflict: false,
     languages: [],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const CONTEXT: MenuSettingsContext = {

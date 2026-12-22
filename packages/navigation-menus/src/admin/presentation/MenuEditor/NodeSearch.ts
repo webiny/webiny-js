@@ -1,15 +1,16 @@
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 
-/** The tree search: nodes whose title, type label or `data.url` holds the text. */
+/** The tree search: nodes whose label, type label or `data.url` holds the text. */
 export class NodeSearch {
     /**
-     * Ids of the nodes whose title, type label or `data.url` contains the text
+     * Ids of the nodes whose label, type label or `data.url` contains the text
      * (case-insensitive), plus their ancestors, in display order. null for empty text.
      * With `only`, a node matches only when its id is in it as well.
      */
     public static ids(
         tree: EditorNode[],
         text: string,
+        label: (node: EditorNode) => string,
         typeLabel: (type: string) => string,
         only: ReadonlySet<string> | null
     ): string[] | null {
@@ -25,7 +26,7 @@ export class NodeSearch {
                 result.push(node.id);
                 const childFound = walk(node.children);
                 const allowed = only === null || only.has(node.id);
-                if (childFound || (allowed && NodeSearch.matches(node, needle, typeLabel))) {
+                if (childFound || (allowed && NodeSearch.matches(node, needle, label, typeLabel))) {
                     found = true;
                     continue;
                 }
@@ -40,10 +41,11 @@ export class NodeSearch {
     private static matches(
         node: EditorNode,
         text: string,
+        label: (node: EditorNode) => string,
         typeLabel: (type: string) => string
     ): boolean {
         const url = node.data.url;
-        const values = [node.title ?? "", typeLabel(node.type), typeof url === "string" ? url : ""];
+        const values = [label(node), typeLabel(node.type), typeof url === "string" ? url : ""];
         return values.some(value => value.toLowerCase().includes(text));
     }
 }

@@ -279,6 +279,10 @@ class FakeEditorHost implements EditorHost {
     // The list preview changes no override.
     overrideChanged(): void {}
 
+    nodeLabel(node: EditorNode): string {
+        return node.title || node.type;
+    }
+
     languageLabel(language: string | null): string {
         return language ?? "Any language";
     }

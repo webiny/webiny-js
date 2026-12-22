@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuTargetTitle } from "~/admin/domain/MenuBuildStatus.js";
 import type { TextWithTime } from "~/admin/domain/TextWithTime.js";
 import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
 
@@ -42,6 +43,8 @@ export interface BuildStatusVm {
     detailsOpen: boolean;
     /** Empty in a revision view. */
     nodeIssues: Record<string, MenuNodeIssue[]>;
+    /** By node id; set in a revision view too. */
+    targetTitles: Record<string, MenuTargetTitle>;
     canRebuild: boolean;
     canStop: boolean;
     rebuildDisabledReason: string | null;

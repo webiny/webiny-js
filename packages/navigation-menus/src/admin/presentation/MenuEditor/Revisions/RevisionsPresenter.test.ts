@@ -95,6 +95,7 @@ describe("RevisionsPresenter", () => {
             removeMenuSetting: vi.fn(),
             overrideChanged: vi.fn(),
             languageLabel: vi.fn(() => "Any language"),
+            nodeLabel: vi.fn(() => ""),
             identifierChanged: vi.fn(),
             identifierLocked: vi.fn(),
             openDuplicate: vi.fn(),

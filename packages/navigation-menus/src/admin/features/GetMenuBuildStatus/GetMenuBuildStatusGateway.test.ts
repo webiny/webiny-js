@@ -43,7 +43,8 @@ const status: MenuBuildStatus = {
             { code: "missingTarget", reason: "gone" },
             { code: "emptyList", count: 0 }
         ]
-    }
+    },
+    targetTitles: {}
 };
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<GatewayError> => {

@@ -100,6 +100,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
                 totalCount: 0,
                 detailsOpen: this.detailsOpen,
                 nodeIssues: {},
+                targetTitles: {},
                 ...permission
             };
         }
@@ -150,6 +151,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
             totalCount,
             detailsOpen: this.detailsOpen,
             nodeIssues: input.latest ? status.nodeIssues : {},
+            targetTitles: status.targetTitles,
             ...permission
         };
     }

@@ -183,7 +183,7 @@ describe("CopyEditorPresenter", () => {
             nodeBuildIssues: (id: string) => state.issues[id] ?? [],
             kinds: () => ({ isKnown: () => true, expands: () => false }),
             languageLabel: (language: string | null) => language ?? "Any",
-            typeLabel: (type: string) => `Type ${type}`,
+            nodeLabel: (item: EditorNode) => item.title || `Type ${item.type}`,
             shownIds: () => {
                 const result = presenter.filter();
                 const own = result ? new Set(result.ids) : null;
@@ -307,15 +307,15 @@ describe("CopyEditorPresenter", () => {
         it("lists the tombstones with the type label for a node without a title", () => {
             host.state.tombstones = [node("t1", { title: "Old" }), node("t2", { title: "" })];
             expect(presenter.vm.tombstones).toEqual([
-                { id: "t1", title: "Old", titleIsTypeLabel: false, restorePending: false },
-                { id: "t2", title: "Type link", titleIsTypeLabel: true, restorePending: false }
+                { id: "t1", title: "Old", titleInherited: false, restorePending: false },
+                { id: "t2", title: "Type link", titleInherited: true, restorePending: false }
             ]);
         });
 
         it("lists a restore-pending tombstone from the tree, as after a reload", () => {
             host.state.tombstones = [node("t1", { title: "", restorePending: true })];
             expect(presenter.vm.tombstones).toEqual([
-                { id: "t1", title: "Type link", titleIsTypeLabel: true, restorePending: true }
+                { id: "t1", title: "Type link", titleInherited: true, restorePending: true }
             ]);
         });
 
