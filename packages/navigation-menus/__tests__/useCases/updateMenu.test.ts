@@ -72,6 +72,13 @@ describe("UpdateMenuUseCase", () => {
         expect(updated.savedOn).not.toBe(menu.savedOn);
         expect(updated.title).toBe("Main");
         expect(updated.systemStamp).toBeNull();
+
+        const emptied = await container
+            .resolve(UpdateMenuUseCase)
+            .execute({ menuId: menu.menuId, token: result.value!.token, tree: [] });
+        expect(emptied.isOk()).toBe(true);
+        const readBack = await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId });
+        expect(readBack.value!.menu.tree).toEqual([]);
     });
 
     it("events carry the tree", async () => {

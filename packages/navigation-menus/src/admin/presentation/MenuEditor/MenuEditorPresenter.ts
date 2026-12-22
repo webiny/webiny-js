@@ -1924,9 +1924,10 @@ class MenuEditorPresenterImpl
 
     /**
      * Sets the type with the new type's default data; `targetTitle`, `overrides` and
-     * `expandPlacement` go (the server rejects leftover overrides or placement); title, visibility, open-in, extensions and children stay (for a
-     * list type `confirmTypeChange` lifts the children first). The old query's preview goes; an
-     * expanded node reads again under a list type or collapses otherwise.
+     * `expandPlacement` go (the server rejects leftover overrides or placement); title,
+     * visibility, open-in, extensions and children stay (for a list type `confirmTypeChange`
+     * lifts the children first). The old query's preview goes; an expanded node reads again under
+     * a list type or collapses otherwise.
      */
     private applyTypeChange(id: string, nodeType: EditorNodeType): void {
         this.updateNode(id, {
