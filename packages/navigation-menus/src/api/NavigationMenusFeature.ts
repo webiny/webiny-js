@@ -21,6 +21,7 @@ import { MenuRevisionTreesFeature } from "./features/MenuRevisionTrees/feature.j
 import { SyncCopyInBuildFeature } from "./features/SyncCopyInBuild/feature.js";
 import { GroupOwnersFeature } from "./features/GroupOwners/feature.js";
 import { SyncStatesFeature } from "./features/SyncStates/feature.js";
+import { WatchRecordsFeature } from "./features/WatchRecords/feature.js";
 import { TriggerGroupBuildFeature } from "./features/TriggerGroupBuild/feature.js";
 import { ListPublishedMenusFeature } from "./features/ListPublishedMenus/feature.js";
 import { BuildGroupTaskFeature } from "./features/BuildGroupTask/feature.js";
@@ -86,6 +87,7 @@ import { NavigationMenuGroupRequestModel } from "./models/NavigationMenuGroupReq
 import { NavigationMenuGroupOwnerModel } from "./models/NavigationMenuGroupOwnerModel.js";
 import { NavigationMenuSyncStateModel } from "./models/NavigationMenuSyncStateModel.js";
 import { NavigationMenuSettingsModel } from "./models/NavigationMenuSettingsModel.js";
+import { NavigationMenuWatchModel } from "./models/NavigationMenuWatchModel.js";
 import { NavigationMenuTransformersFeature } from "./features/Transformers/feature.js";
 import { NavigationMenuSchema } from "./graphql/NavigationMenuSchema.js";
 import { NavigationSettingsSchema } from "./graphql/NavigationSettingsSchema.js";
@@ -108,6 +110,7 @@ export const NavigationMenusFeature = createFeature({
         container.register(NavigationMenuGroupRequestModel);
         container.register(NavigationMenuGroupOwnerModel);
         container.register(NavigationMenuSyncStateModel);
+        container.register(NavigationMenuWatchModel);
         container.register(NavigationSettingsModel);
         NavigationMenuTransformersFeature.register(container);
         container.register(GroupNodeType);
@@ -136,6 +139,7 @@ export const NavigationMenusFeature = createFeature({
         SyncCopyInBuildFeature.register(container);
         GroupOwnersFeature.register(container);
         SyncStatesFeature.register(container);
+        WatchRecordsFeature.register(container);
         TriggerGroupBuildFeature.register(container);
         ListPublishedMenusFeature.register(container);
         BuildGroupTaskFeature.register(container);
