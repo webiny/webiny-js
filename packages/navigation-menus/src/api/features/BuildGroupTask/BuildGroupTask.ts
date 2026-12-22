@@ -189,6 +189,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 controller
             });
             if (pass.status === "failed") {
+                this.logger.error(
+                    { error: pass.error, groupKey },
+                    "The navigation menu group build pass failed."
+                );
                 // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
