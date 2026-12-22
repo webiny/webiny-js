@@ -16,8 +16,11 @@ import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
+import { DefaultRuntimeConfig } from "@webiny/app/features/runtimeConfig/index.js";
+import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/index.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeDataFormProps } from "~/admin/config/NodeDataFormProps.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
@@ -611,15 +614,21 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
 
 const renderPanels = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     const result = await createPresenter(options);
+    // The custom fields form reads the admin's runtime config from the app container.
+    const appContainer = new Container();
+    const runtimeConfig = new DefaultRuntimeConfig({});
+    RuntimeConfigFeature.register(appContainer, runtimeConfig);
     render(
-        <AdminUiProvider>
-            <div data-testid={"tree"}>
-                <NodeTreePanel presenter={result.presenter} />
-            </div>
-            <div data-testid={"form"}>
-                <NodeFormPanel presenter={result.presenter} />
-            </div>
-        </AdminUiProvider>
+        <DiContainerProvider container={appContainer}>
+            <AdminUiProvider>
+                <div data-testid={"tree"}>
+                    <NodeTreePanel presenter={result.presenter} />
+                </div>
+                <div data-testid={"form"}>
+                    <NodeFormPanel presenter={result.presenter} />
+                </div>
+            </AdminUiProvider>
+        </DiContainerProvider>
     );
     return result;
 };
