@@ -111,6 +111,7 @@ const seedBuild = async (container: Container, seed: Seed): Promise<SeededBuild>
         fingerprint: stored,
         resolvedTree: [],
         nodeIssues: {},
+        generatedWatchIds: [],
         builtAt: new Date().toISOString()
     });
     expect(saved.isOk()).toBe(true);

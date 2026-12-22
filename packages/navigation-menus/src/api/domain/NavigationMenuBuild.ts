@@ -13,6 +13,8 @@ export interface NavigationMenuBuild extends NavigationMenuBuildKey {
     fingerprint: NavigationBuildFingerprint;
     resolvedTree: ResolvedNavigationNode[];
     nodeIssues: NavigationNodeIssues;
+    /** Watch ids of the nodes the build generated. */
+    generatedWatchIds: string[];
     builtAt: string;
 }
 
@@ -24,5 +26,6 @@ export interface NavigationMenuBuildValues {
     fingerprint: string;
     resolvedTree: string;
     nodeIssues: string;
+    generatedWatchIds?: string[] | null;
     builtAt: string;
 }

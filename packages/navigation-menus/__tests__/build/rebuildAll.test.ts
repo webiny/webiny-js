@@ -124,6 +124,7 @@ const buildOf = (
     fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
     resolvedTree: [],
     nodeIssues: {},
+    generatedWatchIds: [],
     builtAt: new Date().toISOString()
 });
 

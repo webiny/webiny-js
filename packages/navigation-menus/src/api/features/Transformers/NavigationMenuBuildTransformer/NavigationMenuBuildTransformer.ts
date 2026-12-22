@@ -13,6 +13,7 @@ class NavigationMenuBuildTransformerImpl implements TransformerAbstraction.Inter
             fingerprint: JSON.parse(entry.values.fingerprint),
             resolvedTree: JSON.parse(entry.values.resolvedTree),
             nodeIssues: JSON.parse(entry.values.nodeIssues),
+            generatedWatchIds: entry.values.generatedWatchIds ?? [],
             builtAt: entry.values.builtAt
         };
     }
@@ -26,6 +27,7 @@ class NavigationMenuBuildTransformerImpl implements TransformerAbstraction.Inter
             fingerprint: JSON.stringify(record.fingerprint),
             resolvedTree: JSON.stringify(record.resolvedTree),
             nodeIssues: JSON.stringify(record.nodeIssues),
+            generatedWatchIds: record.generatedWatchIds,
             builtAt: record.builtAt
         };
     }

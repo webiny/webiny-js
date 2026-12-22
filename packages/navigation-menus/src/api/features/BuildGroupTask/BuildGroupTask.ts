@@ -16,11 +16,13 @@ import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSet
 import { MenuBuilder } from "~/api/features/MenuBuilder/abstractions.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
+import { GroupWatches } from "~/api/features/GroupWatches/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
 import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
+import { MenuTreesWatchIds } from "~/api/domain/MenuTreesWatchIds.js";
 import { PendingDeletions } from "~/api/domain/PendingDeletions.js";
 import { BuildErrorMessage } from "~/api/domain/BuildErrorMessage.js";
 import { StaleOwnerErrors } from "~/api/domain/StaleOwnerErrors.js";
@@ -91,6 +93,17 @@ interface ICleanUpParams extends IPassParams {
     statesById: Map<string, NavigationMenuSyncState>;
 }
 
+interface ISettleWatchesParams extends IPassParams {
+    /** Keys of the menus the pass builds. */
+    keys: NavigationMenuBuildKey[];
+    /** The menus the pass builds. */
+    published: NavigationMenu[];
+    /** What the group's trees watch; all of it was added in this pass. */
+    treeWatchIds: MenuTreesWatchIds;
+    /** Every tree's ids are known, so an id outside the set is no longer watched. */
+    treesComplete: boolean;
+}
+
 interface IRemoveGroupParams extends IPassParams {
     groupBuilds: NavigationMenuBuild[];
 }
@@ -116,6 +129,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
         private readonly syncGroupCopies: SyncGroupCopies.Interface,
+        private readonly groupWatches: GroupWatches.Interface,
         private readonly notifyRecordChange: NotifyRecordChangeUseCase.Interface,
         private readonly logger: Logger.Interface
     ) {}
@@ -374,13 +388,20 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             BuildRecordId.from({ slug: group.slug, language: menu.language }).toString()
         );
         const publishedKeyIds = new Set(publishedKeyRecordIds);
-        const unpublishedMenuIds = menuIds.filter(menuId => !publishedIds.has(menuId));
-        const latestResult = await this.latestMenus.execute(unpublishedMenuIds);
+        const copyRecords = records.filter(record => !!record.source);
+        const copyMenuIds = copyRecords.map(record => record.menuId);
+        const copyIds = new Set(copyMenuIds);
+        // A language copy watches its latest tree too, so it is read even when it is published.
+        const latestMenuIds = menuIds.filter(
+            menuId => !publishedIds.has(menuId) || copyIds.has(menuId)
+        );
+        const latestResult = await this.latestMenus.execute(latestMenuIds);
         if (latestResult.isFail()) {
             return { status: "failed", error: latestResult.error };
         }
         const candidateKeysById = new Map<string, NavigationMenuBuildKey>();
-        for (const menu of latestResult.value) {
+        const unpublishedMenus = latestResult.value.filter(menu => !publishedIds.has(menu.menuId));
+        for (const menu of unpublishedMenus) {
             const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
             const id = BuildRecordId.from(key).toString();
             if (!publishedKeyIds.has(id)) {
@@ -406,6 +427,27 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const statesResult = await this.syncStates.getMany(stateMenuIds);
         if (statesResult.isFail()) {
             return { status: "failed", error: statesResult.error };
+        }
+
+        /*
+         * The group is watched before anything is resolved: a target that changes while the pass
+         * runs then finds the group and requests another pass.
+         */
+        const copyLatest = latestResult.value.filter(menu => copyIds.has(menu.menuId));
+        const watchedBefore = this.collectWatchIds(groupKey, [
+            ...publishedResult.value,
+            ...copyLatest
+        ]);
+        const watchedResult = await this.groupWatches.add({
+            groupKey,
+            ownerToken: params.ownerToken,
+            watchIds: watchedBefore.watchIds
+        });
+        if (watchedResult.isFail()) {
+            return { status: "failed", error: watchedResult.error };
+        }
+        if (watchedResult.value === "released") {
+            return { status: "released" };
         }
 
         // Language copies follow their sources before the group is built.
@@ -438,6 +480,25 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (sync.status === "continue") {
             return { status: "continue" };
         }
+
+        // The same for the trees the sync step wrote.
+        const treeWatchIds = this.collectWatchIds(groupKey, [...sync.published, ...sync.latest]);
+        const syncedWatchIds = treeWatchIds.without(watchedBefore);
+        if (syncedWatchIds.length > 0) {
+            const syncedResult = await this.groupWatches.add({
+                groupKey,
+                ownerToken: params.ownerToken,
+                watchIds: syncedWatchIds
+            });
+            if (syncedResult.isFail()) {
+                return { status: "failed", error: syncedResult.error };
+            }
+            if (syncedResult.value === "released") {
+                return { status: "released" };
+            }
+        }
+        const treesComplete =
+            watchedBefore.failures.length === 0 && treeWatchIds.failures.length === 0;
 
         const { winners: published, losers } = BuildKeyWinners.select(sync.published, group);
         const statesById = new Map<string, NavigationMenuSyncState>();
@@ -473,6 +534,19 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
         if (conflict) {
+            // Nothing is built, so the builds that stay live keep their watch ids.
+            const settledResult = await this.groupWatches.settle({
+                groupKey,
+                ownerToken: params.ownerToken,
+                watchIds: treeWatchIds.watchIds,
+                remove: false
+            });
+            if (settledResult.isFail()) {
+                return { status: "failed", error: settledResult.error };
+            }
+            if (settledResult.value === "released") {
+                return { status: "released" };
+            }
             // Deleted menus must not stay live while the conflict lasts.
             return this.removeDeletedMenus({ ...params, groupBuilds });
         }
@@ -515,7 +589,81 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return built;
         }
 
-        return this.cleanUp({ ...params, keys, groupBuilds, menuIds, published, statesById });
+        const cleaned = await this.cleanUp({
+            ...params,
+            keys,
+            groupBuilds,
+            menuIds,
+            published,
+            statesById
+        });
+        if (cleaned.status !== "finished") {
+            return cleaned;
+        }
+
+        return this.settleWatches({ ...params, keys, published, treeWatchIds, treesComplete });
+    }
+
+    private collectWatchIds(groupKey: string, menus: NavigationMenu[]): MenuTreesWatchIds {
+        const collected = MenuTreesWatchIds.collect(menus, type => this.nodeTypes.get(type));
+        for (const { menuId, error } of collected.failures) {
+            this.logger.error(
+                { error, groupKey, menuId },
+                "The watch ids of a navigation menu could not be collected."
+            );
+        }
+        return collected;
+    }
+
+    /** Watches the targets of generated nodes and stops watching what no menu uses any more. */
+    private async settleWatches(params: ISettleWatchesParams): Promise<IPassOutcome> {
+        const { groupKey, ownerToken, treeWatchIds, treesComplete } = params;
+
+        // Read from the builds: a continued run did not build every menu itself.
+        const buildsResult = await this.builds.getMany(params.keys);
+        if (buildsResult.isFail()) {
+            return { status: "failed", error: buildsResult.error };
+        }
+        const watchIds = treeWatchIds.withGenerated(buildsResult.value);
+
+        const addedResult = await this.groupWatches.add({ groupKey, ownerToken, watchIds });
+        if (addedResult.isFail()) {
+            return { status: "failed", error: addedResult.error };
+        }
+        if (addedResult.value === "released") {
+            return { status: "released" };
+        }
+
+        /*
+         * A menu whose build failed keeps its old build, which still needs its watch ids. The
+         * read stays right before `settle`, which checks the owner token on the same cached read.
+         */
+        const ownerResult = await this.owners.get(groupKey);
+        if (ownerResult.isFail()) {
+            return { status: "failed", error: ownerResult.error };
+        }
+        const owner = ownerResult.value;
+        if (owner?.ownerToken !== ownerToken) {
+            return { status: "released" };
+        }
+        const hasFailedMenu = params.published.some(menu =>
+            Object.hasOwn(owner.buildErrors, menu.menuId)
+        );
+
+        const settledResult = await this.groupWatches.settle({
+            groupKey,
+            ownerToken,
+            watchIds,
+            remove: treesComplete && !hasFailedMenu
+        });
+        if (settledResult.isFail()) {
+            return { status: "failed", error: settledResult.error };
+        }
+        if (settledResult.value === "released") {
+            return { status: "released" };
+        }
+
+        return { status: "finished" };
     }
 
     private async buildMenus(params: IBuildMenusParams): Promise<IPassOutcome> {
@@ -547,6 +695,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     fingerprint,
                     resolvedTree: output.nodes,
                     nodeIssues: output.nodeIssues,
+                    generatedWatchIds: output.generatedWatchIds,
                     builtAt: new Date().toISOString()
                 });
                 if (savedResult.isFail()) {
@@ -771,6 +920,19 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
 
+        const settledResult = await this.groupWatches.settle({
+            groupKey,
+            ownerToken,
+            watchIds: [],
+            remove: true
+        });
+        if (settledResult.isFail()) {
+            return { status: "failed", error: settledResult.error };
+        }
+        if (settledResult.value === "released") {
+            return { status: "released" };
+        }
+
         return { status: "finished" };
     }
 }
@@ -792,6 +954,7 @@ const BuildGroupTaskHandler = TaskHandler.createImplementation({
         NodeTypeRegistry,
         TriggerGroupBuild,
         SyncGroupCopies,
+        GroupWatches,
         NotifyRecordChangeUseCase,
         Logger
     ]

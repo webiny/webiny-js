@@ -13,6 +13,7 @@ import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/N
 import { NavigationMenuGroupRequestTransformer } from "~/api/features/Transformers/NavigationMenuGroupRequestTransformer/abstractions.js";
 import { NavigationMenuGroupOwnerTransformer } from "~/api/features/Transformers/NavigationMenuGroupOwnerTransformer/abstractions.js";
 import { NavigationMenuSyncStateTransformer } from "~/api/features/Transformers/NavigationMenuSyncStateTransformer/abstractions.js";
+import { NavigationMenuBuildTransformer } from "~/api/features/Transformers/NavigationMenuBuildTransformer/abstractions.js";
 import { GroupRecordId } from "~/api/domain/GroupRecordId.js";
 import { SettingsRecordId } from "~/api/domain/SettingsRecordId.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
@@ -25,6 +26,7 @@ import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup
 import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuBuildValues } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import { Container } from "@webiny/di";
 
@@ -58,6 +60,7 @@ const settings = container.resolve(NavigationMenuSettingsTransformer);
 const syncStates = container.resolve(NavigationMenuSyncStateTransformer);
 const requests = container.resolve(NavigationMenuGroupRequestTransformer);
 const owners = container.resolve(NavigationMenuGroupOwnerTransformer);
+const builds = container.resolve(NavigationMenuBuildTransformer);
 
 describe("record ids", () => {
     it("derives group and settings record ids", () => {
@@ -307,6 +310,22 @@ describe("NavigationMenuGroupOwnerTransformer", () => {
         );
         expect(empty.syncHandledAt).toEqual({});
         expect(empty.syncErrors).toEqual({});
+    });
+});
+
+describe("NavigationMenuBuildTransformer", () => {
+    it("reads a build stored without generatedWatchIds as generating none", () => {
+        const values: NavigationMenuBuildValues = {
+            menuId: "menu-1",
+            groupId: "group-1",
+            slug: "main",
+            fingerprint: "{}",
+            resolvedTree: "[]",
+            nodeIssues: "{}",
+            builtAt: "2026-01-01T00:00:00.000Z"
+        };
+        const entry = createEntry(values);
+        expect(builds.fromStorage(entry).generatedWatchIds).toEqual([]);
     });
 });
 
