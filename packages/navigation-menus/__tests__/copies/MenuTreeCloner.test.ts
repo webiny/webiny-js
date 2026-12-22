@@ -44,13 +44,42 @@ describe("MenuTreeCloner", () => {
     });
 
     it("uses mapped data for a titleless language-aware node, no flag", () => {
-        const mapped: MappedNodeData = new Map([["a", { pageId: "de-1" }]]);
+        const mapped: MappedNodeData = new Map([["a", { data: { pageId: "de-1" } }]]);
         const [clone] = MenuTreeCloner.cloneTree(
             input([node({ id: "a", type: "testPage", data: { pageId: "en-1" } })], mapped)
         );
         expect(clone.data).toEqual({ pageId: "de-1" });
         expect(clone.needsTranslation).toBeUndefined();
         expect(clone.missingTranslation).toBeUndefined();
+    });
+
+    it.each([
+        {
+            name: "other data with a title",
+            mappedNode: { data: { entryId: "de" }, title: "Über uns" },
+            title: "Über uns"
+        },
+        { name: "other data without a title", mappedNode: { data: { entryId: "de" } } },
+        {
+            name: "equal data",
+            mappedNode: { data: { entryId: "en" }, title: "Über uns" },
+            title: "About us"
+        },
+        { name: "no equivalent", mappedNode: null, title: "About us", missingTranslation: true }
+    ])("takes the target title for $name", ({ mappedNode, title, missingTranslation }) => {
+        const source = node({
+            id: "a",
+            type: "testPage",
+            data: { entryId: "en" },
+            targetTitle: "About us"
+        });
+        const mapped: MappedNodeData = new Map([["a", mappedNode]]);
+
+        const [clone] = MenuTreeCloner.cloneTree(input([source], mapped));
+
+        expect(clone.targetTitle).toBe(title);
+        expect(Object.hasOwn(clone, "targetTitle")).toBe(title !== undefined);
+        expect(clone.missingTranslation).toBe(missingTranslation);
     });
 
     it("keeps source data and flags missingTranslation on a null mapping", () => {

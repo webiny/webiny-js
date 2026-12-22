@@ -121,6 +121,7 @@ describe("CopyTreeSynchronizer", () => {
                 id: "node-p1",
                 title: "Home",
                 data: { pageId: "en-1" },
+                targetTitle: "Home page",
                 extensions: { icon: "a" }
             })
         ];
@@ -129,13 +130,14 @@ describe("CopyTreeSynchronizer", () => {
 
         const newSource = [{ ...source[0], data: { pageId: "en-2" }, extensions: { icon: "b" } }];
         const result = sync(newSource, copy, {
-            mapped: new Map([["node-p1", { pageId: "de-2" }]])
+            mapped: new Map([["node-p1", { data: { pageId: "de-2" }, title: "Startseite neu" }]])
         });
 
         const synced = get(result.tree, "node-p1");
         expect(result.changed).toBe(true);
         expect(synced.title).toBe("Startseite");
         expect(synced.data).toEqual({ pageId: "de-2" });
+        expect(synced.targetTitle).toBe("Startseite neu");
         expect(synced.extensions).toEqual({ icon: "b" });
         expect(synced.changedBySync).toBe(true);
         expect(synced.needsTranslation).toBeUndefined();
@@ -252,7 +254,7 @@ describe("CopyTreeSynchronizer", () => {
         const added = node({ id: "node-b1", data: { pageId: "en-1" } });
 
         const result = sync([...source, added], copy, {
-            mapped: new Map([["node-b1", { pageId: "de-1" }]])
+            mapped: new Map([["node-b1", { data: { pageId: "de-1" } }]])
         });
 
         const synced = get(result.tree, "node-b1");
@@ -379,7 +381,7 @@ describe("CopyTreeSynchronizer", () => {
             }
         ];
         const result = sync(newSource, copy, {
-            mapped: new Map([["node-a1", { pageId: "de-a2" }]])
+            mapped: new Map([["node-a1", { data: { pageId: "de-a2" } }]])
         });
 
         expect(ids(result.tree)).toEqual(["node-a1", "node-b1", "node-g1"]);
@@ -501,7 +503,7 @@ describe("CopyTreeSynchronizer", () => {
         expect(get(missing.tree, "node-p1").missingTranslation).toBe(true);
 
         const found = sync(source, missing.tree, {
-            mapped: new Map([["node-p1", { pageId: "de-1" }]])
+            mapped: new Map([["node-p1", { data: { pageId: "de-1" } }]])
         });
         expect(get(found.tree, "node-p1").data).toEqual({ pageId: "de-1" });
         expect(get(found.tree, "node-p1").missingTranslation).toBeUndefined();
@@ -672,7 +674,7 @@ describe("CopyTreeSynchronizer", () => {
             { ...source[3], title: "T2" }
         ];
         const mapped: MappedNodeData = new Map([
-            ["node-c1", { pageId: "de-c" }],
+            ["node-c1", { data: { pageId: "de-c" } }],
             ["node-x1", null]
         ]);
 
@@ -690,6 +692,7 @@ describe("CopyTreeSynchronizer", () => {
 
         const result = sync([{ ...source[0], targetTitle: "New" }], copy);
 
+        expect(get(result.tree, "node-p1").targetTitle).toBe("New");
         expect(result.changed).toBe(false);
         expect(get(result.tree, "node-p1").changedBySync).toBeUndefined();
     });

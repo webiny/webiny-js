@@ -1,5 +1,7 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { MappedNode } from "./MappedNodeData.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
+import { CopyTargetTitle } from "./CopyTargetTitle.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 import { MenuValue } from "./MenuValue.js";
 import { NodeTextHash } from "./NodeTextHash.js";
@@ -29,7 +31,11 @@ export class LinkedCopyNodeSynchronizer {
         input: LinkedCopyNodeSynchronizerInput
     ): NavigationMenuNode {
         const { getType, mapped, translatableFieldIds } = input;
-        const { data, missingTranslation } = LinkedCopyNodeSynchronizer.mapData(sourceNode, mapped);
+        const mappedNode = mapped.get(sourceNode.id);
+        const { data, missingTranslation } = LinkedCopyNodeSynchronizer.mapData(
+            sourceNode,
+            mappedNode
+        );
         const node: NavigationMenuNode = {
             ...copyNode,
             type: sourceNode.type,
@@ -37,6 +43,7 @@ export class LinkedCopyNodeSynchronizer {
             openIn: sourceNode.openIn,
             expandPlacement: sourceNode.expandPlacement,
             data,
+            targetTitle: CopyTargetTitle.of(sourceNode, mappedNode),
             overrides: LinkedCopyNodeSynchronizer.syncOverrides(copyNode, sourceNode, getType),
             extensions: LinkedCopyNodeSynchronizer.syncExtensions(
                 copyNode,
@@ -87,12 +94,14 @@ export class LinkedCopyNodeSynchronizer {
     }
 
     /** An absent mapping keeps the source data; `null` keeps it and flags `missingTranslation`. */
-    private static mapData(sourceNode: NavigationMenuNode, mapped: MappedNodeData): MappedData {
-        const data = mapped.get(sourceNode.id);
-        if (data === null) {
+    private static mapData(
+        sourceNode: NavigationMenuNode,
+        mappedNode: MappedNode | null | undefined
+    ): MappedData {
+        if (mappedNode === null) {
             return { data: sourceNode.data, missingTranslation: true };
         }
-        return { data: data ?? sourceNode.data, missingTranslation: false };
+        return { data: mappedNode?.data ?? sourceNode.data, missingTranslation: false };
     }
 
     /** Non-translatable fields from the source, translatable fields from the copy. */

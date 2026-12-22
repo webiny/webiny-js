@@ -52,8 +52,8 @@ describe("MenuLanguageMapper", () => {
         expect(buildNodeTypeCalls.mapToLanguage["testPage"]).toEqual([["n1", "n2", "n3"]]);
         expect(result.value).toEqual(
             new Map([
-                ["n1", { pageId: "page-1-de" }],
-                ["n2", { pageId: "page-2-de" }],
+                ["n1", { data: { pageId: "page-1-de" } }],
+                ["n2", { data: { pageId: "page-2-de" } }],
                 ["n3", null]
             ])
         );
@@ -73,9 +73,9 @@ describe("MenuLanguageMapper", () => {
         expect(buildNodeTypeCalls.mapToLanguage).toEqual({});
         expect(result.value).toEqual(
             new Map([
-                ["g1", {}],
-                ["l1", { url: "/a" }],
-                ["u1", { x: 1 }]
+                ["g1", { data: {} }],
+                ["l1", { data: { url: "/a" } }],
+                ["u1", { data: { x: 1 } }]
             ])
         );
     });
