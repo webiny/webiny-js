@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 import type { MenuWriteBase } from "~/api/domain/MenuWriteBase.js";
 import type { NavigationMenuChangedError } from "~/api/domain/errors.js";
@@ -27,7 +27,7 @@ export interface IUpdateMenuRepository {
     /** Updates an unlocked draft in place, otherwise creates a new revision from the latest one. */
     execute(
         input: UpdateMenuRepositoryInput
-    ): Promise<Result<NavigationMenu, IUpdateMenuRepositoryError>>;
+    ): Promise<Result<StoredNavigationMenu, IUpdateMenuRepositoryError>>;
 }
 
 export const UpdateMenuRepository = createAbstraction<IUpdateMenuRepository>(

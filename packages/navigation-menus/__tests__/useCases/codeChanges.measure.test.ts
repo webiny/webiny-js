@@ -12,7 +12,6 @@ import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { GetCodeChangesUseCase } from "~/api/features/GetCodeChanges/abstractions.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MAX_CODE_CHANGE_SCAN } from "~/api/domain/constants.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 
 const MENUS = MAX_CODE_CHANGE_SCAN;
@@ -94,7 +93,7 @@ const seed = async (): Promise<SeedContext> => {
         if (created.isFail()) {
             throw new Error(created.error.message);
         }
-        const menu: NavigationMenu = created.value!;
+        const menu = created.value!;
         await publishLatest(container, menu.menuId);
         const saved = await builds.save({
             slug: `menu-${String(index).padStart(4, "0")}`,

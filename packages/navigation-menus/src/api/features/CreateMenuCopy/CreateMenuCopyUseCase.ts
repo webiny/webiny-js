@@ -17,6 +17,7 @@ import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 
@@ -70,7 +71,15 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         const rootMenuId = group.rootMenuId;
 
         const nodes = FlatNodes.flatten(tree);
-        const menuResult = await this.repository.execute({ title: source.title, language, nodes });
+        const storedResult = await this.repository.execute({
+            title: source.title,
+            language,
+            nodes
+        });
+        if (storedResult.isFail()) {
+            return Result.fail(storedResult.error);
+        }
+        const menuResult = StoredMenuReader.toMenu(storedResult.value);
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
         }

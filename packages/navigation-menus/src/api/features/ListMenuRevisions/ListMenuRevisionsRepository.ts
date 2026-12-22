@@ -37,7 +37,7 @@ class ListMenuRevisionsRepositoryImpl implements RepositoryAbstraction.Interface
             }
 
             const items = revisionsResult.value
-                .map(entry => this.transformer.fromStorage(entry))
+                .map(entry => this.transformer.toStoredMenu(entry))
                 .map((menu): MenuRevisionRecord => ({
                     id: menu.id,
                     version: menu.version,

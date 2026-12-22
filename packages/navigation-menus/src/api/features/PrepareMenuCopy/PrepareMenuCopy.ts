@@ -12,6 +12,7 @@ import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.j
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 
 /** Reads the group's source menu and builds the clone tree for a language. Writes nothing, checks no permission. */
 class PrepareMenuCopyImpl implements Abstraction.Interface {
@@ -57,7 +58,11 @@ class PrepareMenuCopyImpl implements Abstraction.Interface {
         if (sourceResult.isFail()) {
             return Result.fail(sourceResult.error);
         }
-        const source = sourceResult.value.menu;
+        const menuResult = StoredMenuReader.toMenu(sourceResult.value.menu);
+        if (menuResult.isFail()) {
+            return Result.fail(menuResult.error);
+        }
+        const source = menuResult.value;
 
         const membersResult = await this.groupMembers.execute(groupId);
         if (membersResult.isFail()) {

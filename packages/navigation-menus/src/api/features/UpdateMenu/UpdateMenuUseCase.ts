@@ -19,6 +19,7 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
@@ -65,11 +66,17 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(currentResult.error);
         }
         const {
-            menu: original,
+            menu: storedOriginal,
             token: current,
             publishedRevisionId,
             latestSavedBy
         } = currentResult.value;
+
+        const originalResult = StoredMenuReader.toMenu(storedOriginal);
+        if (originalResult.isFail()) {
+            return Result.fail(originalResult.error);
+        }
+        const original = originalResult.value;
 
         const guardResult = this.guard.check(current, token, {
             savedBy: latestSavedBy.displayName,
@@ -138,7 +145,11 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         if (tree) {
             nodes = FlatNodes.flatten(tree);
         }
-        const menuResult = await this.repository.execute({ menuId, title, nodes, settings });
+        const storedResult = await this.repository.execute({ menuId, title, nodes, settings });
+        if (storedResult.isFail()) {
+            return Result.fail(storedResult.error);
+        }
+        const menuResult = StoredMenuReader.toMenu(storedResult.value);
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
         }

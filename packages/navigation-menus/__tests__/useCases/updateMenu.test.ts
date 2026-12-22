@@ -24,6 +24,9 @@ import { publishLatest } from "~tests/helpers/menus.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
+import { NavigationMenuAfterPublishEventHandler } from "~/api/features/PublishMenu/abstractions/index.js";
+import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions/index.js";
+import { NavigationMenuAfterUpdateEventHandler } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
 import type { UpdateMenuInput } from "~/api/features/UpdateMenu/abstractions/index.js";
 import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
@@ -69,6 +72,61 @@ describe("UpdateMenuUseCase", () => {
         expect(updated.savedOn).not.toBe(menu.savedOn);
         expect(updated.title).toBe("Main");
         expect(updated.systemStamp).toBeNull();
+    });
+
+    it("events carry the tree", async () => {
+        const updates: NavigationMenuAfterUpdateEventHandler.Event["payload"][] = [];
+        const publishes: NavigationMenuAfterPublishEventHandler.Event["payload"][] = [];
+
+        class AfterUpdate implements NavigationMenuAfterUpdateEventHandler.Interface {
+            async handle(event: NavigationMenuAfterUpdateEventHandler.Event) {
+                updates.push(event.payload);
+            }
+        }
+        class AfterPublish implements NavigationMenuAfterPublishEventHandler.Interface {
+            async handle(event: NavigationMenuAfterPublishEventHandler.Event) {
+                publishes.push(event.payload);
+            }
+        }
+        const { container, menu } = await setup(c => {
+            const afterUpdate = NavigationMenuAfterUpdateEventHandler.createImplementation({
+                implementation: AfterUpdate,
+                dependencies: []
+            });
+            const afterPublish = NavigationMenuAfterPublishEventHandler.createImplementation({
+                implementation: AfterPublish,
+                dependencies: []
+            });
+            c.register(afterUpdate);
+            c.register(afterPublish);
+        });
+        const update = container.resolve(UpdateMenuUseCase);
+        const firstTree = [groupNode("node-aaaaaa", [groupNode("node-bbbbbb")])];
+        const secondTree = [groupNode("node-cccccc", [groupNode("node-dddddd")])];
+
+        const first = await update.execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId),
+            tree: firstTree
+        });
+        const second = await update.execute({
+            menuId: menu.menuId,
+            token: first.value!.token,
+            tree: secondTree
+        });
+        const published = await container
+            .resolve(PublishMenuUseCase)
+            .execute({ revisionId: menu.id, token: second.value!.token });
+        expect(published.isOk()).toBe(true);
+
+        expect(updates).toHaveLength(2);
+        expect(updates[1].original.tree).toEqual(firstTree);
+        expect(updates[1].original).not.toHaveProperty("nodes");
+        expect(updates[1].menu.tree).toEqual(secondTree);
+        expect(updates[1].menu).not.toHaveProperty("nodes");
+        expect(publishes).toHaveLength(1);
+        expect(publishes[0].menu.tree).toEqual(secondTree);
+        expect(publishes[0].menu).not.toHaveProperty("nodes");
     });
 
     it("saves twice in a row with the token returned by the first save", async () => {

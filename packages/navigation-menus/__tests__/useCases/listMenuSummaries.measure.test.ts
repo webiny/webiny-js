@@ -15,6 +15,7 @@ import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { ListMenuSummariesUseCase } from "~/api/features/ListMenuSummaries/abstractions.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 
@@ -107,8 +108,9 @@ const seed = async (): Promise<SeedContext> => {
         if (created.isFail()) {
             throw new Error(created.error.message);
         }
-        menus[index] = created.value!;
-        await publishLatest(container, created.value!.menuId);
+        const menu = StoredMenuReader.toMenu(created.value!).value!;
+        menus[index] = menu;
+        await publishLatest(container, menu.menuId);
     });
 
     const groups: SeededGroup[] = [];

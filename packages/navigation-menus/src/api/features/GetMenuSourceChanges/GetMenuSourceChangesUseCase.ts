@@ -12,6 +12,7 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { MenuSourceChanges } from "~/api/domain/MenuSourceChanges.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 
 class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -61,17 +62,25 @@ class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
             }
             return Result.fail(sourceResult.error);
         }
+        const sourceMenuResult = StoredMenuReader.toMenu(sourceResult.value.menu);
+        if (sourceMenuResult.isFail()) {
+            return Result.fail(sourceMenuResult.error);
+        }
 
         const copyResult = await this.getMenu.execute({ menuId });
         if (copyResult.isFail()) {
             return Result.fail(copyResult.error);
         }
-        const copy = copyResult.value.menu;
+        const copyMenuResult = StoredMenuReader.toMenu(copyResult.value.menu);
+        if (copyMenuResult.isFail()) {
+            return Result.fail(copyMenuResult.error);
+        }
+        const copy = copyMenuResult.value;
         if (!copy.language) {
             return Result.fail(new NavigationMenuNotACopyError(menuId));
         }
 
-        const sourceTree = MenuTree.toSourceTree(sourceResult.value.menu.tree);
+        const sourceTree = MenuTree.toSourceTree(sourceMenuResult.value.tree);
         const sourceNodes = MenuTree.flatten(sourceTree);
         const mappedResult = await this.mapper.execute(sourceNodes, copy.language);
         if (mappedResult.isFail()) {

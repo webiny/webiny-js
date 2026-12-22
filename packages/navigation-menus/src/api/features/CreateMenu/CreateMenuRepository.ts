@@ -6,8 +6,8 @@ import { NavigationMenuTransformer } from "~/api/features/Transformers/Navigatio
 import { CreateMenuRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 
 class CreateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -19,7 +19,7 @@ class CreateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
 
     async execute(
         input: RepositoryAbstraction.Input
-    ): Promise<Result<NavigationMenu, NavigationMenuPersistenceError>> {
+    ): Promise<Result<StoredNavigationMenu, NavigationMenuPersistenceError>> {
         try {
             const modelResult = await this.getModelRepository.execute(NAVIGATION_MENU_MODEL_ID);
             if (modelResult.isFail()) {
@@ -43,7 +43,7 @@ class CreateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(createResult.error));
             }
 
-            return Result.ok(this.transformer.fromStorage(entry));
+            return Result.ok(this.transformer.toStoredMenu(entry));
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }

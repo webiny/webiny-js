@@ -87,10 +87,10 @@ class GetMenuRepositoryImpl implements RepositoryAbstraction.Interface {
 
             const publishedRevisionId = published ? published.id : null;
 
-            const latestMenu = this.transformer.fromStorage(latest);
+            const latestMenu = this.transformer.toStoredMenu(latest);
 
             return Result.ok({
-                menu: this.transformer.fromStorage(entry),
+                menu: this.transformer.toStoredMenu(entry),
                 publishedRevisionId,
                 token: MenuEditTokenFactory.create(latestMenu, publishedRevisionId),
                 latestSavedBy: latestMenu.savedBy

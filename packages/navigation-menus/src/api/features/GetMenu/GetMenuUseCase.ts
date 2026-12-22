@@ -6,6 +6,7 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 
 class GetMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -22,11 +23,17 @@ class GetMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuNotAuthorizedError());
         }
 
-        const menuResult = await this.repository.execute(input);
+        const storedResult = await this.repository.execute(input);
+        if (storedResult.isFail()) {
+            return Result.fail(storedResult.error);
+        }
+        const { menu: stored, publishedRevisionId, token } = storedResult.value;
+
+        const menuResult = StoredMenuReader.toMenu(stored);
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
         }
-        const { menu, publishedRevisionId, token } = menuResult.value;
+        const menu = menuResult.value;
 
         const recordResult = await this.settingsRecords.get(menu.menuId);
         if (recordResult.isFail()) {
