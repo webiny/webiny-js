@@ -25,7 +25,6 @@ export interface MenuBuildStatus {
     languages: MenuBuildLanguageStatus[];
     /** Of the requested menu's build; empty when it has none. */
     nodeIssues: NavigationNodeIssues;
-    // Of the requested menu's build; empty when it has none.
     targetTitles: NavigationTargetTitles;
     /** Code changes since the requested menu's build; empty without a build. */
     codeChanges: FingerprintChange[];
