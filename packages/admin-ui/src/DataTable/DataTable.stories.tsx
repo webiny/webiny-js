@@ -305,12 +305,12 @@ export const Documentation: Story<Entry> = {
         bordered: {
             description: "Show or hide borders.",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         stickyHeader: {
             description: "Enable sticky header.",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         columns: {
             description: "Columns definition. Please refer to the code example for details.",

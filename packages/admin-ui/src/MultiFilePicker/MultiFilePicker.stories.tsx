@@ -29,7 +29,7 @@ const meta: Meta<typeof MultiFilePicker> = {
         onRemoveItem: { action: "onRemoveItem" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {
@@ -337,23 +337,23 @@ export const Documentation: Story = {
         label: {
             description: "Label text for the file picker",
             control: "text",
-            defaultValue: "Upload Images"
+            table: { defaultValue: { summary: "Upload Images" } }
         },
         type: {
             description: "The type of file picker to display",
             control: "select",
             options: ["area", "compact"],
-            defaultValue: "area"
+            table: { defaultValue: { summary: "area" } }
         },
         required: {
             description: "Makes the field required when set to true",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         disabled: {
             description: "Disables the field when set to true",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         description: {
             description: "Additional description text below the field",

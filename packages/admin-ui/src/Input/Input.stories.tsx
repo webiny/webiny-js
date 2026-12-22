@@ -33,11 +33,11 @@ const meta: Meta<typeof Input> = {
                 "reset",
                 "image"
             ],
-            defaultValue: "text"
+            table: { defaultValue: { summary: "text" } }
         },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {
@@ -206,19 +206,19 @@ export const Documentation: Story = {
                 "color",
                 "file"
             ],
-            defaultValue: "text"
+            table: { defaultValue: { summary: "text" } }
         },
         size: {
             description: "Input field size",
             control: "select",
             options: ["md", "lg", "xl"],
-            defaultValue: "lg"
+            table: { defaultValue: { summary: "lg" } }
         },
         variant: {
             description: "Input field style variant",
             control: "select",
             options: ["primary", "secondary", "ghost", "ghost-negative"],
-            defaultValue: "primary"
+            table: { defaultValue: { summary: "primary" } }
         },
         label: {
             description: "Label text displayed above the input",
@@ -239,12 +239,12 @@ export const Documentation: Story = {
         required: {
             description: "Makes the input field required",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         disabled: {
             description: "Disables the input field",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         startIcon: {
             description: "Icon displayed at the start of the input"
@@ -255,7 +255,7 @@ export const Documentation: Story = {
         minLength: {
             description: "Minimum number of characters required",
             control: "number",
-            defaultValue: 3
+            table: { defaultValue: { summary: "3" } }
         },
         maxLength: {
             description:

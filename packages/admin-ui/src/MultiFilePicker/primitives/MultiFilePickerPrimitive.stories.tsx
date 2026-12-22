@@ -30,7 +30,7 @@ const meta: Meta<typeof MultiFilePickerPrimitive> = {
         onRemoveItem: { action: "onRemoveItem" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {

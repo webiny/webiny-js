@@ -24,11 +24,11 @@ const meta: Meta<typeof DatePicker> = {
                 "multipleMonths",
                 "multipleYears"
             ],
-            defaultValue: "date"
+            table: { defaultValue: { summary: "date" } }
         },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {
@@ -383,7 +383,7 @@ export const Documentation: Story = {
                 "multipleMonths",
                 "multipleYears"
             ],
-            defaultValue: "date"
+            table: { defaultValue: { summary: "date" } }
         },
         label: {
             description: "Label text displayed above the picker",
@@ -392,12 +392,12 @@ export const Documentation: Story = {
         required: {
             description: "Makes the field required",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         disabled: {
             description: "Disables the date picker",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         description: {
             description: "Helper text displayed below the label",

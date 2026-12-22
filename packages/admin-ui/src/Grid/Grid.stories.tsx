@@ -154,7 +154,7 @@ export const Documentation: Story = {
             description: "Spacing between grid columns",
             control: "select",
             options: ["none", "micro", "small", "compact", "comfortable", "spacious"],
-            defaultValue: "comfortable"
+            table: { defaultValue: { summary: "comfortable" } }
         },
         className: {
             description:

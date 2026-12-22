@@ -12,22 +12,22 @@ const meta: Meta<typeof Button> = {
             description: "Type",
             control: "select",
             options: ["primary", "secondary", "tertiary", "ghost", "ghost-negative"],
-            defaultValue: "primary"
+            table: { defaultValue: { summary: "primary" } }
         },
         size: {
             description: "Size",
             control: "select",
             options: ["sm", "md", "lg", "xl"],
-            defaultValue: "md"
+            table: { defaultValue: { summary: "md" } }
         },
         text: {
             description: "Label",
             control: "text",
-            defaultValue: "Button"
+            table: { defaultValue: { summary: "Button" } }
         },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         icon: {
             description: "Please refer to the 'With Icon' button example below for details."
@@ -35,7 +35,7 @@ const meta: Meta<typeof Button> = {
         iconPosition: {
             description: "Please refer to the 'With Icon' button example below for details.",
             control: "select",
-            defaultValue: "start",
+            table: { defaultValue: { summary: "start" } },
             options: ["start", "end"]
         },
         asChild: {

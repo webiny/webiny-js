@@ -10,12 +10,12 @@ const meta: Meta<typeof Avatar> = {
         size: {
             control: "select",
             options: ["sm", "md", "lg", "xl"],
-            defaultValue: "md"
+            table: { defaultValue: { summary: "md" } }
         },
         variant: {
             control: "select",
             options: ["strong", "subtle", "light", "quiet", "outlined"],
-            defaultValue: "strong"
+            table: { defaultValue: { summary: "strong" } }
         }
     }
 };
@@ -101,13 +101,13 @@ export const Documentation: Story = {
             description: "Controls the size of the avatar",
             control: "select",
             options: ["sm", "md", "lg", "xl"],
-            defaultValue: "md"
+            table: { defaultValue: { summary: "md" } }
         },
         variant: {
             description: "Controls the visual style of the avatar",
             control: "select",
             options: ["strong", "subtle", "light", "quiet", "outlined"],
-            defaultValue: "strong"
+            table: { defaultValue: { summary: "strong" } }
         },
         image: {
             description:

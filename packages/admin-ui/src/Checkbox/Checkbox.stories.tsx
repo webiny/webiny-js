@@ -8,7 +8,7 @@ const meta: Meta<typeof Checkbox> = {
     argTypes: {
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {
@@ -124,22 +124,22 @@ export const Documentation: Story = {
         label: {
             description: "Label text for the checkbox",
             control: "text",
-            defaultValue: "Any field label"
+            table: { defaultValue: { summary: "Any field label" } }
         },
         checked: {
             description: "Determines if the checkbox is checked",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         disabled: {
             description: "Disables the checkbox when set to true",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         required: {
             description: "Makes the checkbox required when set to true",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         description: {
             description: "Additional description text below the checkbox",
