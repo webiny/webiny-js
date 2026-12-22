@@ -3,7 +3,9 @@ import { WriteMenuBySystemUseCase as UseCaseAbstraction } from "./abstractions.j
 import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 
 class WriteMenuBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -14,6 +16,7 @@ class WriteMenuBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
     async execute(
         input: UseCaseAbstraction.Input
     ): Promise<Result<NavigationMenu, UseCaseAbstraction.Error>> {
+        let nodes: StoredNavigationMenuNode[] | undefined;
         if (input.content) {
             const issues = await this.validator.execute({
                 tree: input.content.tree,
@@ -22,12 +25,13 @@ class WriteMenuBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
             if (issues.length > 0) {
                 return Result.fail(new NavigationMenuValidationError(issues));
             }
+            nodes = FlatNodes.flatten(input.content.tree);
         }
 
         // The repository checks `base` against the latest revision it reads for the write.
         return this.repository.execute({
             menuId: input.menuId,
-            tree: input.content?.tree,
+            nodes,
             systemStamp: input.systemStamp,
             base: input.content?.base
         });

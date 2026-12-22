@@ -24,6 +24,7 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MAX_TOTAL_NODES } from "~/api/domain/constants.js";
 import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
@@ -111,7 +112,7 @@ describe("Sync now and restore from source", () => {
         const missing = before.tree.filter(node => node.id !== "node-bbbbbb");
         const written = await ctx.container
             .resolve(UpdateMenuRepository)
-            .execute({ menuId: ctx.copy.menuId, tree: missing });
+            .execute({ menuId: ctx.copy.menuId, nodes: FlatNodes.flatten(missing) });
         expect(written.isOk()).toBe(true);
         const lacking = written.value!;
 

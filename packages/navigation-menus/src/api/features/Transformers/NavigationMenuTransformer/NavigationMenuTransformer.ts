@@ -1,7 +1,9 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { NavigationMenuTransformer as TransformerAbstraction } from "./abstractions.js";
 import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
+import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStorageInput } from "~/api/domain/NavigationMenu.js";
@@ -11,9 +13,13 @@ import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 const STATUSES: NavigationMenuStatus[] = ["draft", "published", "unpublished"];
 
 class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface {
-    public fromStorage(entry: CmsEntry<NavigationMenuValues>): NavigationMenu {
+    public toStoredMenu(entry: CmsEntry<NavigationMenuValues>): StoredNavigationMenu {
         const status = STATUSES.find(item => item === entry.status) ?? "draft";
-        const tree = MenuStoredJson.parse<NavigationMenuNode[]>(entry.values.tree, "tree", []);
+        const nodes = MenuStoredJson.parse<StoredNavigationMenuNode[]>(
+            entry.values.nodes,
+            "nodes",
+            []
+        );
         const settings = MenuStoredJson.parse<Record<string, unknown>>(
             entry.values.settings,
             "settings",
@@ -28,7 +34,7 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
             locked: entry.locked,
             title: entry.values.title,
             language: entry.values.language || undefined,
-            tree,
+            nodes,
             settings,
             systemStamp: entry.values.systemStamp || null,
             savedOn: entry.savedOn,
@@ -46,6 +52,15 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
         };
     }
 
+    public fromStorage(entry: CmsEntry<NavigationMenuValues>): NavigationMenu {
+        const stored = this.toStoredMenu(entry);
+        const result = StoredMenuReader.toMenu(stored);
+        if (result.isFail()) {
+            throw result.error;
+        }
+        return result.value;
+    }
+
     /** undefined = not updated, null = clear. */
     public toStorage(menu: NavigationMenuStorageInput): Partial<NavigationMenuValues> {
         const values: Partial<NavigationMenuValues> = {};
@@ -56,8 +71,8 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
         if (menu.language !== undefined) {
             values.language = menu.language;
         }
-        if (menu.tree !== undefined) {
-            values.tree = JSON.stringify(menu.tree);
+        if (menu.nodes !== undefined) {
+            values.nodes = JSON.stringify(menu.nodes);
         }
         if (menu.settings !== undefined) {
             values.settings = menu.settings === null ? null : JSON.stringify(menu.settings);

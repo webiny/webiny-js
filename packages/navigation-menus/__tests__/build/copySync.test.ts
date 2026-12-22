@@ -38,6 +38,7 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.
 import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions/index.js";
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
 import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
@@ -454,7 +455,7 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
             );
             const written = await ctx.container
                 .resolve(UpdateMenuRepository)
-                .execute({ menuId: copy.menuId, tree: flagged });
+                .execute({ menuId: copy.menuId, nodes: FlatNodes.flatten(flagged) });
             expect(written.isOk()).toBe(true);
         };
         await runLastTask(ctx);
@@ -1207,7 +1208,7 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
         };
         const written = await ctx.container
             .resolve(UpdateMenuRepository)
-            .execute({ menuId: copy.menuId, tree: [...current.tree, broken] });
+            .execute({ menuId: copy.menuId, nodes: FlatNodes.flatten([...current.tree, broken]) });
         expect(written.isOk()).toBe(true);
         const before = await latestOf(ctx, copy.menuId);
         const record = (await ctx.records.get(copy.menuId)).value!;

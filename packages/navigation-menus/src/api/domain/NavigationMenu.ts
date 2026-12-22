@@ -1,4 +1,5 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { StoredNavigationMenuNode } from "./StoredNavigationMenu.js";
 
 export interface NavigationMenuIdentity {
     id: string;
@@ -28,7 +29,7 @@ export interface NavigationMenu {
 export interface NavigationMenuValues {
     title: string;
     language?: string | null;
-    tree?: string | null;
+    nodes?: string | null;
     settings?: string | null;
     systemStamp?: string | null;
 }
@@ -36,7 +37,7 @@ export interface NavigationMenuValues {
 export interface NavigationMenuStorageInput {
     title?: string;
     language?: string | null;
-    tree?: NavigationMenuNode[];
+    nodes?: StoredNavigationMenuNode[];
     settings?: Record<string, unknown> | null;
     systemStamp?: string | null;
 }

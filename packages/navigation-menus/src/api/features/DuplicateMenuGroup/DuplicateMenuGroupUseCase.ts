@@ -15,6 +15,7 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 
@@ -87,11 +88,12 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
          * before it leaves a half-written root that holds no slug (listed without a group and
          * deletable like a half-created menu); a failure after it is healed by Retry.
          */
+        const nodes = FlatNodes.flatten(oldRoot.tree);
         const menuResult = await this.repository.execute({
             id: groupId,
             title,
             language: oldRoot.language,
-            tree: oldRoot.tree,
+            nodes,
             settings: oldRoot.settings
         });
         if (menuResult.isFail()) {

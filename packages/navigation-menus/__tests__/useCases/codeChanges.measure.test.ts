@@ -10,6 +10,7 @@ import { publishLatest } from "~tests/helpers/menus.js";
 import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { GetCodeChangesUseCase } from "~/api/features/GetCodeChanges/abstractions.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MAX_CODE_CHANGE_SCAN } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
@@ -88,7 +89,7 @@ const seed = async (): Promise<SeedContext> => {
         const tree = menuTree();
         const created = await createMenu.execute({
             title: `Menu ${String(index).padStart(4, "0")}`,
-            tree
+            nodes: FlatNodes.flatten(tree)
         });
         if (created.isFail()) {
             throw new Error(created.error.message);

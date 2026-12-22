@@ -14,6 +14,7 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 
 const NODE_ID = "node-aaaaaa";
@@ -183,10 +184,11 @@ describe("menu settings and node overrides on editor saves", () => {
 
     it("keeps unchanged stale values and validates changed ones", async () => {
         const { container, menuId, update } = await setup();
+        const stale = overrideNode({ template: 5 });
         const written = await container.resolve(UpdateMenuRepository).execute({
             menuId,
             settings: { ghost: 1 },
-            tree: [overrideNode({ template: 5 })]
+            nodes: FlatNodes.flatten([stale])
         });
         expect(written.isOk()).toBe(true);
 
@@ -216,9 +218,10 @@ describe("menu settings and node overrides on editor saves", () => {
 
     it("re-checks all overrides of a node whose data changed", async () => {
         const { container, menuId, update } = await setup();
+        const stale = overrideNode({ template: 5 });
         const written = await container.resolve(UpdateMenuRepository).execute({
             menuId,
-            tree: [overrideNode({ template: 5 })]
+            nodes: FlatNodes.flatten([stale])
         });
         expect(written.isOk()).toBe(true);
 

@@ -29,7 +29,7 @@ class CreateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             const values = this.transformer.toCreateValues({
                 title: input.title,
                 language: input.language,
-                tree: input.tree,
+                nodes: input.nodes,
                 settings: input.settings
             });
 

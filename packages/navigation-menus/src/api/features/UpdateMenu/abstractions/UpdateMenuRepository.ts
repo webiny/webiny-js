@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 import type { MenuWriteBase } from "~/api/domain/MenuWriteBase.js";
 import type { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
@@ -10,7 +10,7 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 export interface UpdateMenuRepositoryInput {
     menuId: string;
     title?: string;
-    tree?: NavigationMenuNode[];
+    nodes?: StoredNavigationMenuNode[];
     settings?: Record<string, unknown> | null;
     /** Written when given; an editor save leaves the stored stamp untouched. */
     systemStamp?: string;

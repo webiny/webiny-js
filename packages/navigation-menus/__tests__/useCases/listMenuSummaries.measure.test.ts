@@ -14,6 +14,7 @@ import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { ListMenuSummariesUseCase } from "~/api/features/ListMenuSummaries/abstractions.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 
@@ -97,10 +98,11 @@ const seed = async (): Promise<SeedContext> => {
     await inBatches(menuSpecs, async index => {
         const group = Math.floor(index / LANGUAGES.length);
         const language = LANGUAGES[index % LANGUAGES.length];
+        const tree = menuTree(language !== LANGUAGES[0]);
         const created = await createMenu.execute({
             title: `Menu ${String(group).padStart(4, "0")} ${language}`,
             language,
-            tree: menuTree(language !== LANGUAGES[0])
+            nodes: FlatNodes.flatten(tree)
         });
         if (created.isFail()) {
             throw new Error(created.error.message);

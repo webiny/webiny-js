@@ -11,6 +11,7 @@ import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/ind
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
 import { DuplicateMenuId } from "~/api/domain/DuplicateMenuId.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -136,11 +137,12 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
                 async copy => {
                     if (copy.createMenu) {
                         // The tree as it is: tombstones and sync fields stay; unpublished.
+                        const nodes = FlatNodes.flatten(copy.oldMenu.tree);
                         const menuResult = await this.createMenu.execute({
                             id: copy.menuId,
                             title: copy.oldMenu.title,
                             language: copy.oldMenu.language,
-                            tree: copy.oldMenu.tree,
+                            nodes,
                             settings: copy.oldMenu.settings
                         });
                         if (menuResult.isFail()) {

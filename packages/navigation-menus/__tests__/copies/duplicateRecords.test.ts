@@ -40,7 +40,7 @@ describe("CreateMenuRepository with an id and settings", () => {
         const result = await container.resolve(CreateMenuRepository).execute({
             id,
             title: "Copy",
-            tree: [],
+            nodes: [],
             settings: { colour: "red" }
         });
 
@@ -53,7 +53,7 @@ describe("CreateMenuRepository with an id and settings", () => {
         const { container } = await setup();
         const result = await container
             .resolve(CreateMenuRepository)
-            .execute({ title: "Other", tree: [] });
+            .execute({ title: "Other", nodes: [] });
         expect(result.isOk()).toBe(true);
         expect(result.value!.menuId).toMatch(/^[0-9a-z]+$/);
         expect(result.value!.settings).toEqual({});
