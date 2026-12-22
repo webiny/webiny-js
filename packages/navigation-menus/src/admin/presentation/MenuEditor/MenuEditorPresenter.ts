@@ -1923,8 +1923,8 @@ class MenuEditorPresenterImpl
     }
 
     /**
-     * Sets the type with the new type's default data; `overrides` and `expandPlacement` go (the
-     * server rejects a leftover); title, visibility, open-in, extensions and children stay (for a
+     * Sets the type with the new type's default data; `targetTitle`, `overrides` and
+     * `expandPlacement` go (the server rejects leftover overrides or placement); title, visibility, open-in, extensions and children stay (for a
      * list type `confirmTypeChange` lifts the children first). The old query's preview goes; an
      * expanded node reads again under a list type or collapses otherwise.
      */

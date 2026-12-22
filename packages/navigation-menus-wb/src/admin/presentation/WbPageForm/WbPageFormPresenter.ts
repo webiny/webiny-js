@@ -131,13 +131,15 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
         }, DEBOUNCE_MS);
     }
 
-    pick(option: WbPageOption): WbPageData {
+    pick(option: WbPageOption): WbPageSelection {
         this.readSequence += 1;
         this.entryId = option.entryId;
         this.picked = option;
         this.pickedState = "found";
-        this.onTargetTitle(option.title || null);
-        return { entryId: option.entryId, rootEntryId: option.rootEntryId };
+        const title = option.title || null;
+        this.onTargetTitle(title);
+        const data: WbPageData = { entryId: option.entryId, rootEntryId: option.rootEntryId };
+        return { data, title };
     }
 
     select(value: string): WbPageSelection | null {
@@ -148,8 +150,7 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
         if (!page) {
             return { data: {}, title: null };
         }
-        const data = this.pick(page);
-        return { data, title: page.title || null };
+        return this.pick(page);
     }
 
     dispose(): void {

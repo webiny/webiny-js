@@ -62,8 +62,8 @@ export interface ICmsEntryFormPresenter {
     init(input: CmsEntryFormInput): void;
     /** Searches the model's entries 300 ms after the last call. */
     setSearch(text: string): void;
-    /** Takes a searched entry; returns the data to store. */
-    pick(option: CmsEntryOption): CmsEntryData;
+    /** Takes a searched entry; returns what to store. */
+    pick(option: CmsEntryOption): CmsEntrySelection;
     /**
      * Takes the field's chosen value: picks its entry, or keeps only the model when no option
      * holds one. Returns what to store; `null` when the value is the stored id.

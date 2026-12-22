@@ -22,9 +22,9 @@ export interface NodeDataFormProps {
      */
     language: string | null;
     /**
-     * The picked target's title, for the inherited title placeholder (not stored). Call it on
-     * mount and on every pick, with `null` when nothing is picked or the read fails. Stable for
-     * one node.
+     * The picked target's title, for the inherited title placeholder; it also labels the node in
+     * this session. Not stored: a pick must pass the title to `onChange` too. Call it on mount and
+     * on every pick, with `null` when nothing is picked or the read fails. Stable for one node.
      */
     onTargetTitle: (title: string | null) => void;
     /**

@@ -12,6 +12,7 @@ import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import { NodeTarget } from "~/admin/domain/menuTree/NodeTarget.js";
+import type { NodeTargetInput } from "~/admin/domain/menuTree/NodeTarget.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
@@ -272,17 +273,18 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         );
     }
 
-    setTargetTitle(nodeId: string, title: string | null): void {
+    setTargetTitle(nodeId: string, title: string | null, readFor?: NodeTargetInput): void {
         const node = this.host ? EditorTree.findNode(this.host.vm.tree, nodeId) : null;
         if (!node) {
             return;
         }
+        const target = readFor ?? node;
         const stored = this.targetTitles.get(nodeId);
         // A form may report on every render; an unchanged title must not render it again.
-        if (stored && stored.title === title && NodeTarget.equals(stored, node)) {
+        if (stored && stored.title === title && NodeTarget.equals(stored, target)) {
             return;
         }
-        this.targetTitles.set(nodeId, { type: node.type, data: node.data, title });
+        this.targetTitles.set(nodeId, { type: target.type, data: target.data, title });
     }
 
     loadedTitle(node: EditorNode): string {

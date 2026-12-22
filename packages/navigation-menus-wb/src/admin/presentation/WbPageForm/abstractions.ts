@@ -60,8 +60,8 @@ export interface IWbPageFormPresenter {
     init(input: WbPageFormInput): void;
     /** Searches 300 ms after the last call. */
     setSearch(text: string): void;
-    /** Takes a searched page; returns the data to store. */
-    pick(option: WbPageOption): WbPageData;
+    /** Takes a searched page; returns what to store. */
+    pick(option: WbPageOption): WbPageSelection;
     /**
      * Takes the field's chosen value: picks its page, or stores no page when no option holds one.
      * Returns what to store; `null` when the value is the stored id.

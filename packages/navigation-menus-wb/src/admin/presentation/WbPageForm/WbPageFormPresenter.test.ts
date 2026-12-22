@@ -356,11 +356,11 @@ describe("WbPageFormPresenter", () => {
             const { presenter, read, onTargetTitle } = setup();
             presenter.init({ entryId: null, language: "en", onTargetTitle });
 
-            const data = presenter.pick(CONTACT);
+            const selection = presenter.pick(CONTACT);
             presenter.init({ entryId: "contact", language: "en", onTargetTitle });
             await flush();
 
-            expect(data).toEqual({ entryId: "contact", rootEntryId: "root-contact" });
+            expect(selection.data).toEqual({ entryId: "contact", rootEntryId: "root-contact" });
             expect(presenter.vm.picked).toEqual(CONTACT);
             expect(presenter.vm.pickedState).toBe("found");
             expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
