@@ -37,26 +37,24 @@ interface IWatchRecordRepository {
 
 The model is private with tags `["$publishing:false", "$hidden:true"]` like `NavigationMenuGroupRequestModel`. Fields: `key` text required, `values` text list. A watch-id record holds group keys; a group record holds watch ids.
 
-- [ ] **Step 1: Write the failing tests** (`watchRecords.test.ts`):
+- [ ] **Step 1: Write the failing tests** (`watchRecords.test.ts`, a new file; Task 4 adds to it):
 
 ```ts
-it("finds the groups of any of the ids, each once", async () => {
+it("adds and removes groups by id, without a list query", async () => {
+    // spy on ListEntriesRepository.execute
     await records.addGroup("group-a", ["wbPage:1", "wbPages:any"]);
     await records.addGroup("group-b", ["wbPages:any"]);
-    expect((await records.listGroupKeys(["wbPage:1", "wbPages:any", "wbPage:none"])).value!.sort()).toEqual(["group-a", "group-b"]);
-});
-it("removes one group and keeps the others", async () => {
-    // both groups added to "wbPage:1"
-    await records.removeGroup("group-a", ["wbPage:1"]);
-    expect((await records.listGroupKeys(["wbPage:1"])).value).toEqual(["group-b"]);
+    expect((await records.listGroupKeys(["wbPage:1", "wbPages:any", "none"])).value!.sort()).toEqual(["group-a", "group-b"]);
+    await records.removeGroup("group-a", ["wbPages:any"]);
+    expect((await records.listGroupKeys(["wbPages:any"])).value).toEqual(["group-b"]);
+    expect((await records.listGroupKeys([])).value).toEqual([]);
+    expect(listEntries).not.toHaveBeenCalled();
 });
 it("keeps a group's watched ids apart from a watch id of the same text", async () => {
     await records.saveWatchedIds("same", ["wbPage:1"]);
     expect((await records.listGroupKeys(["same"])).value).toEqual([]);
     expect((await records.getWatchedIds("same")).value).toEqual(["wbPage:1"]);
 });
-it("reads by id and never lists", async () => { /* spy on ListEntriesRepository.execute: 0 calls over every method */ });
-it("makes no storage call for an empty list", async () => { /* listGroupKeys([]), addGroup("g", []) */ });
 ```
 
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/records/watchRecords.test.ts`. Expected: FAIL, module not found.
@@ -69,7 +67,7 @@ it("makes no storage call for an empty list", async () => { /* listGroupKeys([])
 **Files:**
 - Create: `src/api/features/GroupWatches/{abstractions,GroupWatches,feature}.ts`
 - Modify: `src/api/NavigationMenusFeature.ts`
-- Test: `__tests__/build/groupWatches.test.ts`
+- Test: `__tests__/records/watchRecords.test.ts` (extend)
 
 **Interfaces:**
 - Consumes: `WatchRecordRepository` (Task 3), `GroupOwnerRepository.update(groupKey, patch, ownerToken)`, which returns no value when the token is not the owner's.
@@ -95,14 +93,12 @@ Write order (the reason nothing can leak):
 The heartbeat (`owners.update(groupKey, { heartbeatAt }, ownerToken)`) checks ownership. On DynamoDB it also clears the per-request cache that batched and single by-id reads share; without it `addGroup` would re-read the values `listNaming` just cached.
 
 - [ ] **Step 1: Write the failing tests**. Use the real repositories; decorate `WatchRecordRepository` to interfere.
-  - `"adds ids once and records them first"`: calls in order `saveWatchedIds`, `addGroup`; a second identical `add` writes no watch record.
-  - `"stops watching ids that left the set"`: watched `["a","b"]`, `settle(["b"], remove: true)` → `listGroupKeys(["a"])` is `[]`, `getWatchedIds` is `["b"]`.
-  - `"keeps another group on a shared id"`: groups 1 and 2 on `"a"`; group 1 settles with `[]` → `listGroupKeys(["a"])` is `["group-2"]`.
-  - `"only repairs without remove"`: watched `["a","b"]`, `"b"` lost from its record, `settle(["b"], remove: false)` → `"a"` and `"b"` both named, `getWatchedIds` still `["a","b"]`.
+  - `"stops watching ids that left the set and keeps other groups on them"`: groups 1 and 2 watch `"a"`, group 1 also `"b"`; group 1 settles with `["b"]`, `remove: true` → `listGroupKeys(["a"])` is `["group-2"]`, `getWatchedIds("group-1")` is `["b"]`.
+  - `"repairs a lost add and removes nothing without remove"`: group watches `["a","b"]`, `"b"` lost from its record; `settle(["b"], remove: false)` → both named, `getWatchedIds` still `["a","b"]`.
   - `"remembers an id whose removal was lost"`: `removeGroup` does nothing once → `getWatchedIds` still lists the id; the next `settle` removes it.
-  - `"keeps a group another task added after the batch read"`: after `listNaming`, write a second group into the record → after `add` both groups are named.
-  - `"writes nothing with a wrong owner token"`: `add` and `settle` return `"released"`, no watch record written. The same when the token is taken away between `addGroup` and the final `saveWatchedIds`.
-- [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/groupWatches.test.ts`. Expected: FAIL.
+  - `"keeps a group another task added after the batch read"`: write a second group right after `listNaming` → both are named.
+  - `"writes nothing with a wrong owner token"`: `add` and `settle` return `"released"`.
+- [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/records/watchRecords.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement** in the order above.
 - [ ] **Step 4: Run** on `ddb`, `os`, `sql`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(navigation-menus): keep watch records of a menu group`
@@ -132,17 +128,11 @@ A node type of an extension can throw in `watchIds`. Points 1, 2 and 4 collect t
 Test setup: `createCopy` writes a settings record without `source`. For a language copy also call `settingsRecords.update(copy.menuId, { source: root.menuId, syncMode: "manual" })`; `manual` keeps copy sync from rewriting its tree. Register `TestListNodeType` for generated ids.
 
 - [ ] **Step 1: Write the failing tests** in `buildGroupTask.test.ts`; `groupsOf(id)` reads `WatchRecordRepository.listGroupKeys([id])`:
-  - `"watches the targets of published trees, copies' latest trees and generated nodes"`
-  - `"does not watch a node that exists only in a root's draft"`
-  - `"stops watching a target after a build without it"`
-  - `"keeps watching the live menu's targets when its new build fails"`: build tree A (`testLink:1`), publish tree B whose node type throws, run → `groupsOf("testLink:1")` still names the group; after a good build it does not.
-  - `"an old error of an unpublished menu does not keep old targets watched"`
-  - `"watches before it resolves"`: in `hooks.onResolve`, `groupsOf("testHook:<id>")` already names the group.
-  - `"a target that changes during the build gets a second pass"`: in `hooks.onResolve` once, `NavigationMenuWatchTrigger.execute(["testHook:<id>"])` → `testHook` resolves twice in one run. (Until Task 6 switches the trigger, use `TriggerGroupBuild.execute({ groupKeys })` here; Task 6 changes it.)
-  - `"a run continued after a timeout keeps the generated ids of menus built before"`
-  - `"a node type whose watchIds throws fails only its menu and removes nothing"`: two menus in the group, the other one is built.
-  - `"a slug conflict adds and never removes"`
-  - `"a deleted group watches nothing"`: `groupsOf` is `[]`, `getWatchedIds` is `[]`.
+  - `"watches published, copy and generated targets, not a root's draft"`, over a run continued after a timeout (this also proves the stored generated ids)
+  - `"stops watching a target only after a good build without it"`: tree A (`testLink:1`) live, tree B's build fails → still watched; good build → not watched
+  - `"a target that changes during the build gets a second pass"`: in `hooks.onResolve` once, `NavigationMenuWatchTrigger.execute(["testHook:<id>"])` → `testHook` resolves twice in one run; it also proves the group is watched before it resolves. (Until Task 6 switches the trigger, use `TriggerGroupBuild.execute({ groupKeys })`; Task 6 changes it.)
+  - `"a node type whose watchIds throws fails only its menu and removes nothing"`
+  - Extend the existing slug-conflict test (watched ids stay) and the existing deleted-group test (`groupsOf` and `getWatchedIds` are `[]`).
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/buildGroupTask.test.ts`. Expected: the new tests FAIL.
 - [ ] **Step 3: Implement** the six points. Leave `systemWatchIds` writes in place; Task 6 removes them.
 - [ ] **Step 4: Run** the changed files, `copySync.test.ts`, `rebuildAll.test.ts` and `languageCopies.test.ts` (all in `packages/navigation-menus/__tests__/build/`) on `ddb`, `os`, `sql`. Expected: PASS.
@@ -160,15 +150,13 @@ Test setup: `createCopy` writes a settings record without `source`. For a langua
 - Consumes: `WatchRecordRepository.listGroupKeys` (Task 3).
 - Produces: `NavigationMenuWatchTrigger.execute(watchIds: string[]): Promise<void>`, unchanged; never rejects.
 
-- [ ] **Step 1: Rewrite the tests** in `watchTrigger.test.ts`. Menus are published and built with `runBuildTask` instead of only created:
-  - `"triggers each group that watches one of the ids, once"`
-  - `"triggers nothing for an id no menu watches"`, and asserts one `GetLatestEntriesByIdsRepository.execute` call and no other storage call
-  - `"triggers nothing for a menu that was never published"`
-  - `"makes no storage call for an empty list"`
-  - `"never rejects when storage fails"`, with `listGroupKeys` rejecting and with it returning a failed `Result`
+- [ ] **Step 1: Rewrite the tests** in `watchTrigger.test.ts` (five today, three after). Menus are published and built with `runBuildTask`:
+  - `"triggers each group that watches one of the ids, once"`, also with an id no menu watches
+  - `"reads by key only"`: one `GetLatestEntriesByIdsRepository.execute` call for an unwatched id, none for an empty list
+  - `"never rejects when storage fails"`
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/watchTrigger.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Switch the trigger** to `listGroupKeys` → `TriggerGroupBuild.execute({ groupKeys })`. Dependencies: `WatchRecordRepository`, `TriggerGroupBuild`, `Logger`. Change Task 5's second-pass test to the trigger.
-- [ ] **Step 4: Remove the old fields** and both `listByWatchIds` methods, `cleanUp`'s "nothing to watch" block, and `SyncStateRepository.updateMany` (its only caller). In tests delete assertions on the fields; where one proved behaviour ("stores the published tree's watch ids…", "deletes the build of an unpublished menu…"), assert the watch record instead. A build then creates no sync state for a root any more; only copies with a `source` get one. Tests of state removal seed theirs with `syncStates.update`; do not add a write to the task for them.
+- [ ] **Step 4: Remove the old fields** and both `listByWatchIds` methods, `cleanUp`'s "nothing to watch" block, and `SyncStateRepository.updateMany` (its only caller). In tests delete assertions on the fields, and delete tests that only proved them ("stores the published tree's watch ids…", "continues without clearing the watch ids…"): Task 5's tests cover the behaviour. A build then creates no sync state for a root any more; only copies with a `source` get one. Tests of state removal seed theirs with `syncStates.update`; do not add a write to the task for them.
 - [ ] **Step 5: Check** `rg "editorWatchIds|systemWatchIds|listByWatchIds|updateMany" packages/navigation-menus packages/navigation-menus-cms packages/navigation-menus-wb --glob '!**/dist/**'`. Expected: no result.
 - [ ] **Step 6: Run** every test file `git diff --name-only` lists on `ddb`, `os`, `sql`, and the three build tests of the cms and wb packages. Expected: PASS.
 - [ ] **Step 7: Commit** `perf(navigation-menus): events find their menus by key`

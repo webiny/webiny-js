@@ -37,7 +37,7 @@ expect(FlatNodes.flatten(tree).every(n => !("children" in n))).toBe(true);
 expect(FlatNodes.toTree(FlatNodes.flatten(tree))).toEqual(tree);
 ```
 
-  Also: a child listed before its parent still lands under it; an empty list; every optional node field survives; no `parentId` key in the tree; `toMenu` returns a failed `Result` with `NavigationMenuPersistenceError` for an unknown parent, two nodes that are each other's parent, and a duplicate id.
+  One more: `StoredMenuReader.toMenu` returns a failed `Result` with `NavigationMenuPersistenceError` for an unknown parent, a circle and a duplicate id (`it.each`). Round trips of real menus are covered by the existing use-case tests.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/domain/flatNodes.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement**, linear in the number of nodes: index by id, attach to parents, then count the nodes reachable from the top; fewer than stored means a circle.
 - [ ] **Step 4: Run.** Expected: PASS.
@@ -56,7 +56,7 @@ expect(FlatNodes.toTree(FlatNodes.flatten(tree))).toEqual(tree);
 - Consumes: Task 12.
 - Produces: `NavigationMenuTransformer.toStoredMenu(entry): StoredNavigationMenu`. `fromStorage(entry): NavigationMenu` stays until Task 15 and builds its tree from `toStoredMenu`; it throws `NavigationMenuPersistenceError` on corrupt nodes. Write use cases pass `nodes: FlatNodes.flatten(tree)`.
 
-- [ ] **Step 1: Write the failing tests:** the stored entry's `values.nodes` parses to a list with `parentId` and without `children`; the entry has no `tree` value; `toStoredMenu` returns `nodes` as stored; a menu read back has the same tree.
+- [ ] **Step 1: Write the failing test** in `transformers.test.ts`: extend the menu round trip: `values.nodes` parses to a list with `parentId` and without `children`; the values have no `tree`; the menu read back has the same tree.
 - [ ] **Step 2: Run** the files. Expected: FAIL.
 - [ ] **Step 3: Implement.** In `publishMenu.test.ts`, `"rejects a structurally invalid tree for the editor origin"` stores two nodes with one id, which can no longer be read as a tree. Store one node with a malformed id (`"bad id"`, code `invalidId`) instead and keep expecting `ValidationError`. Real menus never hold duplicate ids: `MenuTreeValidator` rejects them in every mode.
 - [ ] **Step 4: Run** all files listed above, `__tests__/copies/systemWrites.test.ts` and `__tests__/graphql/menus.test.ts` on `ddb`, `os`, `sql`. Expected: PASS.
@@ -84,13 +84,13 @@ expect(FlatNodes.toTree(FlatNodes.flatten(tree))).toEqual(tree);
 - Modify: `ListMenusRepository`, `ListLatestMenusRepository`, `ListPublishedMenusRepository`, `MenuRevisionTreesRepository` with their abstractions, and their callers (build task, `SyncGroupCopies`, `SyncCopyInBuild`, copies, duplicate, detach, summaries, code changes, build status)
 - Create: `src/api/domain/RevisionTreeSearch.ts`
 - Modify: `NavigationMenuTransformer` (remove `fromStorage`)
-- Test: the existing tests of those features; `__tests__/copies/revisionTreeSearch.test.ts` (new); `__tests__/models/transformers.test.ts` (calls `fromStorage`); `__tests__/build/copySync.test.ts:197` (its `MenuRevisionTreesRepository` decorator implements `listRevisions`); `packages/navigation-menus-wb/__tests__/build/languageCopies.test.ts:105` (reads `.tree` from `ListLatestMenusRepository`)
+- Test: the existing tests of those features; `__tests__/domain/copyDomain.test.ts`; `__tests__/models/transformers.test.ts` (calls `fromStorage`); `__tests__/build/copySync.test.ts:197` (its `MenuRevisionTreesRepository` decorator implements `listRevisions`); `packages/navigation-menus-wb/__tests__/build/languageCopies.test.ts:105` (reads `.tree` from `ListLatestMenusRepository`)
 
 **Interfaces:**
 - Consumes: Task 14.
 - Produces: `MenuRevisionTreesRepository.listRevisions(menuId: string): Promise<Result<StoredNavigationMenu[], NavigationMenuPersistenceError>>`, newest first, replacing `findByTreeHashes`; `RevisionTreeSearch.byHashes(revisions: NavigationMenu[], hashes: string[]): Map<string, NavigationMenuNode[]>` with today's rule (source tree, newest revision wins).
 
-- [ ] **Step 1: Write the failing test** for `RevisionTreeSearch.byHashes`: two revisions with the same hash → the newest one's tree; an unknown hash is absent; no hashes → an empty map.
+- [ ] **Step 1: Write the failing test** in `__tests__/domain/copyDomain.test.ts` for `RevisionTreeSearch.byHashes`: two revisions with the same hash → the newest one's tree; an unknown hash is absent.
 - [ ] **Step 2: Run** it. Expected: FAIL.
 - [ ] **Step 3: Change the return types**, use the type errors as the list of callers, and convert once per caller with `StoredMenuReader.toMenus`. `SyncGroupCopies` still reads the revisions only when a hash is wanted.
 - [ ] **Step 4: Remove `fromStorage`** and run the type check, then `rg "resolve\(NavigationMenuTransformer\)" -A4 packages/navigation-menus*/__tests__` for test users.
@@ -108,7 +108,7 @@ expect(FlatNodes.toTree(FlatNodes.flatten(tree))).toEqual(tree);
 - Consumes: `FlatNodes` (Task 12).
 - Produces: `NavigationMenuBuild.resolvedNodes: FlatNode<ResolvedNavigationNode>[]`, replacing `resolvedTree`.
 
-- [ ] **Step 1: Write the failing tests:** the stored build's nodes are a flat list with `parentId`; `getWebsiteMenu` returns the same nested nodes as before, list nodes' generated children included; corrupt stored nodes give the use case's persistence error; the transformer reads a record without the field as `[]` (a bare parse would fail every build and make "Rebuild all" useless).
+- [ ] **Step 1: Write the failing tests** in `transformers.test.ts`: extend the build round trip with the flat list; a record without the field reads as `[]` (a bare parse would fail every build and make "Rebuild all" useless). `websiteMenu.test.ts` stays as it is and proves the nested output.
 - [ ] **Step 2: Run** the files. Expected: FAIL.
 - [ ] **Step 3: Implement**, reading with `MenuStoredJson.parse(entry.values.resolvedNodes, "resolvedNodes", [])`. In tests that read `build.resolvedTree`, compare `FlatNodes.toTree(build.resolvedNodes)` with the same expected tree.
 - [ ] **Step 4: Run** all files listed above on `ddb`, `os`, `sql`, and the build tests of the cms and wb packages on `ddb`. Expected: PASS.

@@ -8,7 +8,7 @@ Read `2026-12-22-navigation-menus-18-overview.md` first: its Global Constraints 
 - Modify: `config/NodeDataFormProps.ts`, `domain/menuTree/EditorNode.ts`, `presentation/MenuEditor/components/DataForm.tsx`, `presentation/MenuEditor/NodeForm/{abstractions,NodeFormPresenter}.ts`, `presentation/MenuEditor/MenuEditorPresenter.ts` (`applyTypeChange`, `isDirty`)
 - Modify: `packages/navigation-menus-cms/src/admin/ModelSelect.tsx`, `…/admin/nodeTypes/{CmsModelForm,CmsEntryForm}.tsx`, `…/admin/presentation/CmsEntryForm/*`, and other `ModelSelect` users (`CmsEntryListLeadForm.tsx`)
 - Modify: `packages/navigation-menus-wb/src/admin/nodeTypes/WbPageForm.tsx`, `…/admin/presentation/WbPageForm/*`
-- Test: `NodeFormPresenter.test.ts`, `MenuEditorPresenter.typeChange.test.ts`, `MenuEditorPresenter.save.test.ts`, the tests next to the three forms and their presenters
+- Test: `NodeFormPresenter.test.ts`, `MenuEditorPresenter.save.test.ts`, the tests next to the three forms; fix the presenters' `select` tests
 
 **Interfaces:**
 - Consumes: the API accepts `targetTitle` on nodes (Task 7).
@@ -23,13 +23,10 @@ CmsEntryFormPresenter.select(value): { data: Partial<CmsEntryData>; title: strin
 ```
 
 - [ ] **Step 1: Write the failing tests**
-  - presenter: `setData({ entryId: "b" }, "Pricing")` → node has the data and `targetTitle: "Pricing"` in one `updateNode` call; `setData({ entryId: "c" })` → `targetTitle` gone; equal data without a title → nothing changes, `targetTitle` stays.
-  - presenter: `setTargetTitle(id, "Other")` changes no node and leaves `isDirty` false.
-  - `isDirty` ignores `targetTitle`: on a node stored without one, picking B and then the stored target again leaves no unsaved change.
-  - type change drops `targetTitle`.
-  - save: the tree sent to `updateMenu` holds `targetTitle`.
-  - `CmsModelForm`: picking "Product" calls `onChange({ modelId: "product" }, "Product")`.
-  - `CmsEntryForm`: picking an entry passes its title; changing only the model passes none. `WbPageForm`: picking a page passes its title; clearing passes none.
+  - `NodeFormPresenter.test.ts`: `"stores the title with the picked data and drops it with other data"`: one `updateNode` call with both; data without a title drops it; equal data keeps it.
+  - `NodeFormPresenter.test.ts`: `"a title loaded on open changes no node"`.
+  - `MenuEditorPresenter.save.test.ts`: `isDirty` ignores `targetTitle`, and a save sends it (extend an existing save case).
+  - The three form tests: extend the existing "picks a target" case with the second `onChange` argument; for `CmsEntryForm` also the model-only change without one.
 - [ ] **Step 2: Run** each file with `yarn test:ddb <path>`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Document on `NodeDataFormProps.onChange` that a form of a link type passes the picked target's title, and that data without one clears the stored title. `onTargetTitle` keeps its job (the placeholder) and its doc comment.
 - [ ] **Step 4: Run** the files and type check all three packages. Expected: PASS.
@@ -41,7 +38,7 @@ CmsEntryFormPresenter.select(value): { data: Partial<CmsEntryData>; title: strin
 - Create: `domain/menuTree/NodeLabels.ts`, `domain/menuTree/NodeLabels.test.ts`
 - Modify: `domain/MenuBuildStatus.ts`, `features/GetMenuBuildStatus/getMenuBuildStatusSelection.ts`, `presentation/MenuEditor/BuildStatus/{abstractions,BuildStatusPresenter}.ts`
 - Modify: `presentation/MenuEditor/{EditorHost,CopyEditorHost,MenuEditorPresenter,NodeSearch}.ts`, `NodeForm/{abstractions,NodeFormPresenter}.ts` (breadcrumb, loaded titles), `NodeTree/NodeTreePresenter.ts:299` (its own search), `abstractions.ts` (`MenuEditorPresenter.Interface`, which the row components and `NodeTreePresenter` use), `CopyEditor/CopyTombstones.ts`, `MenuSettings/MenuSettingsPresenter.ts:653`, `components/{NodeFormPanel,HandMadeRow}.tsx`, the tree row that renders the title, `domain/menuTree/UnsavedEdits.ts`
-- Test: `NodeLabels.test.ts`, `MenuEditorPresenter.tree.test.ts`, `BuildStatusPresenter.test.ts`, the tests of the places above
+- Test: `NodeLabels.test.ts`, `MenuEditorPresenter.tree.test.ts`, `NodeTreePresenter`'s test
 
 **Interfaces:**
 - Consumes: `targetTitles` in the build status (Task 9), `EditorNode.targetTitle` (Task 10).
@@ -67,12 +64,11 @@ Comparing `data`: drop `undefined` keys first (`compareStructural` counts them).
 Loaded titles: `NodeFormPresenter` keeps `{ type, data, title }` per node instead of `{ type, title }`, and ignores an entry whose `data` is not the node's. `pick()` reports the title before `onChange`, so `setData(data, targetTitle)` stores the entry again with the new data.
 
 - [ ] **Step 1: Write the failing tests**
-  - `NodeLabels`: one test per step of the order; `"ignores a built title of another target"` (same node id, other `data`); `"ignores a built title of another type"`; key order and `undefined` keys in `data` do not matter.
-  - editor: a build that ends with a new title changes the row's label without a menu reload and without unsaved changes.
-  - editor: a node retargeted and saved, not built, shows the new target's title.
-  - editor: open copy node X's form, select another node, let a quiet reload bring X with a new target → X shows its `targetTitle`, not the title loaded before.
-  - search: typing a target's title finds the node and shows the tree, not "No nodes match"; typing the type name still does.
-  - breadcrumb, panel heading, checkbox label, unsaved edits, removed copy nodes and the settings override list show the same label.
+  - `NodeLabels.test.ts`, one table test: each step of the order wins over the later ones; a built title of another `type` or `data` is ignored; key order and `undefined` keys do not matter.
+  - `MenuEditorPresenter.tree.test.ts`: `"a finished build changes the label without unsaved changes"`.
+  - `MenuEditorPresenter.tree.test.ts`: `"a retargeted node never shows its old target's title"`: once saved but not built, once through a quiet reload after its form was open.
+  - `NodeTreePresenter` test: searching a target's title shows the tree.
+  - No test per place that calls `nodeLabel`; Step 4 finds the ones that do not.
 - [ ] **Step 2: Run** each file. Expected: FAIL.
 - [ ] **Step 3: Implement.** Every listed place calls `nodeLabel`. A row whose own title is empty keeps its muted style. `NodeSearch.ids` takes `label: (node: EditorNode) => string` next to `typeLabel`.
 - [ ] **Step 4: Check** `rg "title \|\| .*[tT]ypeLabel|title \? node\.title : " packages/navigation-menus/src/admin`. Expected: no result outside `NodeLabels.ts`.
