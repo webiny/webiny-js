@@ -9,14 +9,12 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/index.js";
-import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import type { DuplicateGroupTaskInput } from "~/api/features/DuplicateGroupTask/types.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 
@@ -28,7 +26,6 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly slugOwner: MenuSlugOwnerRepository.Interface,
         private readonly listLatestMenus: ListLatestMenusRepository.Interface,
         private readonly repository: CreateMenuRepository.Interface,
-        private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly taskService: TaskService.Interface
     ) {}
 
@@ -103,8 +100,7 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const settingsResult = await this.settingsRecords.create({
             menuId: groupId,
-            groupId,
-            editorWatchIds: MenuWatchIds.collect(oldRoot.tree, type => this.nodeTypes.get(type))
+            groupId
         });
         if (settingsResult.isFail()) {
             return Result.fail(settingsResult.error);
@@ -148,7 +144,6 @@ export const DuplicateMenuGroupUseCase = UseCaseAbstraction.createImplementation
         MenuSlugOwnerRepository,
         ListLatestMenusRepository,
         CreateMenuRepository,
-        NodeTypeRegistry,
         TaskService
     ]
 });

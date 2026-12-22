@@ -9,7 +9,6 @@ import { NavigationMenuAfterUpdateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { MenuSettingsValidator } from "~/api/features/MenuSettingsValidator/abstractions.js";
-import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
@@ -20,7 +19,6 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
 import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
-import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
@@ -31,7 +29,6 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly guard: StaleMenuGuard.Interface,
         private readonly validator: MenuTreeValidator.Interface,
         private readonly settingsValidator: MenuSettingsValidator.Interface,
-        private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: UpdateMenuRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface,
@@ -141,14 +138,6 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const menu = menuResult.value;
 
-        if (tree) {
-            const editorWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
-            const settingsResult = await this.settingsRecords.update(menuId, { editorWatchIds });
-            if (settingsResult.isFail()) {
-                return Result.fail(settingsResult.error);
-            }
-        }
-
         await this.eventPublisher.publish(new NavigationMenuAfterUpdateEvent({ menu, original }));
 
         const flagsBefore = TranslationFlags.count(original.tree);
@@ -188,7 +177,6 @@ export const UpdateMenuUseCase = UseCaseAbstraction.createImplementation({
         StaleMenuGuard,
         MenuTreeValidator,
         MenuSettingsValidator,
-        NodeTypeRegistry,
         MenuSettingsRecordRepository,
         UpdateMenuRepository,
         EventPublisher,

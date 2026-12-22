@@ -87,9 +87,6 @@ class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interfa
         }
         return Result.ok(result.value.filter(item => !listLag.hidden.includes(item.menuId)));
     }
-    listByWatchIds(watchIds: string[]) {
-        return this.decoratee.listByWatchIds(watchIds);
-    }
     create(record: NavigationMenuSettingsRecord) {
         return this.decoratee.create(record);
     }
@@ -191,7 +188,6 @@ describe("CreateMenuCopyUseCase", () => {
             MenuTreeHash.from(MenuTree.toSourceTree(tree)).toString()
         );
         expect(record.adoptRequestedAt).toBeTruthy();
-        expect(record.editorWatchIds).toEqual(["testPage:page-1-de", "testLink:r1"]);
 
         expect(created.map(menu => menu.menuId)).toContain(copy.menuId);
         expect(tasks.triggered).toHaveLength(1);

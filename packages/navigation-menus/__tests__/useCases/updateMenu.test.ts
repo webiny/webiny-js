@@ -2,11 +2,9 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
-import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
-import { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
@@ -28,33 +26,7 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
 import type { UpdateMenuInput } from "~/api/features/UpdateMenu/abstractions/index.js";
-import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
-
-class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
-    public readonly type = "watched";
-    public readonly label = "Watched";
-    public readonly languageAware = false;
-    public readonly expands = false;
-    public readonly dataSchema = z.object({ ids: z.array(z.string()) }).strict();
-    public titleRequired() {
-        return false;
-    }
-    public allowsChildren() {
-        return true;
-    }
-    public watchIds(node: NavigationMenuNode) {
-        const ids = node.data.ids as string[];
-        return ids;
-    }
-    public async resolve(nodes: NavigationMenuNode[]) {
-        return nodes.map(node => ({ nodeId: node.id, live: true }));
-    }
-}
-const WatchedNodeType = NavigationNodeType.createImplementation({
-    implementation: WatchedNodeTypeImpl,
-    dependencies: []
-});
 
 const setup = async (register?: (container: Container) => void) => {
     const { container } = await useHandler({ register }).handle();
@@ -353,37 +325,6 @@ describe("UpdateMenuUseCase", () => {
 
         const blank = await update.execute({ menuId: menu.menuId, token, title: "   " });
         expect(blank.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-    });
-
-    it("stores the union of watch ids on the settings record when a tree is given", async () => {
-        const { container, menu } = await setup(c => c.register(WatchedNodeType));
-        const update = container.resolve(UpdateMenuUseCase);
-        const watched = (id: string, ids: string[]): NavigationMenuNode => ({
-            id,
-            type: "watched",
-            title: id,
-            data: { ids },
-            extensions: {},
-            children: []
-        });
-
-        const first = await update.execute({
-            menuId: menu.menuId,
-            token: await tokenOf(container, menu.menuId),
-            tree: [watched("node-aaaaaa", ["a", "b"]), watched("node-bbbbbb", ["b", "c"])]
-        });
-        expect(first.isOk()).toBe(true);
-
-        const settings = container.resolve(MenuSettingsRecordRepository);
-        expect((await settings.get(menu.menuId)).value!.editorWatchIds).toEqual(["a", "b", "c"]);
-
-        const titleOnly = await update.execute({
-            menuId: menu.menuId,
-            token: await tokenOf(container, menu.menuId),
-            title: "Renamed"
-        });
-        expect(titleOnly.isOk()).toBe(true);
-        expect((await settings.get(menu.menuId)).value!.editorWatchIds).toEqual(["a", "b", "c"]);
     });
 
     it("fails without edit permission", async () => {

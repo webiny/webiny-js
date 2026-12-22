@@ -9,20 +9,11 @@ export interface ISyncStateRepository {
     getMany(
         menuIds: string[]
     ): Promise<Result<NavigationMenuSyncState[], NavigationMenuPersistenceError>>;
-    /** States whose `systemWatchIds` contain one of the given ids exactly. */
-    listByWatchIds(
-        watchIds: string[]
-    ): Promise<Result<NavigationMenuSyncState[], NavigationMenuPersistenceError>>;
     /** Re-reads the stored state, applies the patch and writes it; creates it when missing. */
     update(
         menuId: string,
         patch: NavigationMenuSyncStatePatch
     ): Promise<Result<NavigationMenuSyncState, NavigationMenuPersistenceError>>;
-    /** `update` for many menus with one batched read; the first failed write is returned. */
-    updateMany(
-        menuIds: string[],
-        patch: NavigationMenuSyncStatePatch
-    ): Promise<Result<void, NavigationMenuPersistenceError>>;
     deleteMany(menuIds: string[]): Promise<Result<void, NavigationMenuPersistenceError>>;
 }
 

@@ -149,13 +149,11 @@ const seed = async (): Promise<SeedContext> => {
             menuId: menu.menuId,
             groupId,
             source: copy ? groupId : undefined,
-            syncMode: copy ? "draft" : undefined,
-            editorWatchIds: []
+            syncMode: copy ? "draft" : undefined
         });
         expect(record.isOk()).toBe(true);
         if (copy) {
             const state = await syncStates.update(menu.menuId, {
-                systemWatchIds: [],
                 systemSavedOn: menu.savedOn
             });
             expect(state.isOk()).toBe(true);

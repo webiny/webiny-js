@@ -14,6 +14,7 @@ export interface SyncGroupCopiesInput {
     /** Menus of the pass, read by id. */
     records: NavigationMenuSettingsRecord[];
     published: NavigationMenu[];
+    /** The sync states of the copies. */
     states: NavigationMenuSyncState[];
     /** The group's builds (node issues for re-map). */
     builds: NavigationMenuBuild[];
@@ -30,7 +31,6 @@ export interface SyncGroupCopiesOutput {
     publishedMenuIds: string[];
     /** The copies' latest revisions, after the step's writes. */
     latest: NavigationMenu[];
-    states: NavigationMenuSyncState[];
 }
 
 export interface ISyncGroupCopies {

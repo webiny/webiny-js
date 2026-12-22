@@ -21,7 +21,6 @@ import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
 import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
-import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { MenuTreesWatchIds } from "~/api/domain/MenuTreesWatchIds.js";
 import { PendingDeletions } from "~/api/domain/PendingDeletions.js";
 import { BuildErrorMessage } from "~/api/domain/BuildErrorMessage.js";
@@ -36,7 +35,6 @@ import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuG
 import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
-import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
 import type { BuildGroupTaskInput } from "./types.js";
 import type { BuildGroupTaskOutput } from "./types.js";
@@ -80,17 +78,14 @@ interface IBuildMenusParams extends IPassParams {
     group: NavigationMenuGroup;
     settings: NavigationSettings;
     published: NavigationMenu[];
-    statesById: Map<string, NavigationMenuSyncState>;
-    /** The copies' latest revisions after the sync step. */
-    copyLatestById: Map<string, NavigationMenu>;
+    /** What the group's trees watch; a menu whose tree failed gets a build error. */
+    treeWatchIds: MenuTreesWatchIds;
 }
 
 interface ICleanUpParams extends IPassParams {
     keys: NavigationMenuBuildKey[];
     groupBuilds: NavigationMenuBuild[];
     menuIds: string[];
-    published: NavigationMenu[];
-    statesById: Map<string, NavigationMenuSyncState>;
 }
 
 interface ISettleWatchesParams extends IPassParams {
@@ -422,9 +417,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
         const groupBuilds = [...groupBuildsById.values()];
 
-        const groupBuildMenuIds = groupBuilds.map(build => build.menuId);
-        const stateMenuIds = [...new Set([...menuIds, ...groupBuildMenuIds])];
-        const statesResult = await this.syncStates.getMany(stateMenuIds);
+        const statesResult = await this.syncStates.getMany([...copyIds]);
         if (statesResult.isFail()) {
             return { status: "failed", error: statesResult.error };
         }
@@ -501,10 +494,6 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             watchedBefore.failures.length === 0 && treeWatchIds.failures.length === 0;
 
         const { winners: published, losers } = BuildKeyWinners.select(sync.published, group);
-        const statesById = new Map<string, NavigationMenuSyncState>();
-        for (const state of sync.states) {
-            statesById.set(state.menuId, state);
-        }
 
         // A build is never saved over a build of another group.
         const keysById = new Map<string, NavigationMenuBuildKey>();
@@ -573,17 +562,12 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
 
         // Build every published menu not built in this pass yet.
-        const copyLatestEntries = sync.latest.map((menu): [string, NavigationMenu] => [
-            menu.menuId,
-            menu
-        ]);
         const built = await this.buildMenus({
             ...params,
             group,
             settings: settingsResult.value,
             published,
-            statesById,
-            copyLatestById: new Map(copyLatestEntries)
+            treeWatchIds
         });
         if (built.status !== "finished") {
             return built;
@@ -593,9 +577,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             ...params,
             keys,
             groupBuilds,
-            menuIds,
-            published,
-            statesById
+            menuIds
         });
         if (cleaned.status !== "finished") {
             return cleaned;
@@ -667,7 +649,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
     }
 
     private async buildMenus(params: IBuildMenusParams): Promise<IPassOutcome> {
-        const { groupKey, ownerToken, group, settings, doneMenuIds, controller } = params;
+        const { groupKey, ownerToken, group, settings, doneMenuIds, treeWatchIds, controller } =
+            params;
 
         for (const menu of params.published) {
             if (doneMenuIds.includes(menu.menuId)) {
@@ -701,27 +684,9 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 if (savedResult.isFail()) {
                     failure = savedResult.error.message;
                 } else {
-                    /*
-                     * A copy also watches its latest tree, so a system-written draft that is
-                     * not published yet (flags of `publishWhenTranslated`) keeps its watch ids.
-                     */
-                    const copyLatest = params.copyLatestById.get(menu.menuId);
-                    const watchIds = [
-                        ...MenuWatchIds.collect(menu.tree, type => this.nodeTypes.get(type)),
-                        ...output.generatedWatchIds
-                    ];
-                    if (copyLatest) {
-                        const copyWatchIds = MenuWatchIds.collect(copyLatest.tree, type =>
-                            this.nodeTypes.get(type)
-                        );
-                        watchIds.push(...copyWatchIds);
-                    }
-                    const systemWatchIds = [...new Set(watchIds)];
-                    const stateResult = await this.syncStates.update(menu.menuId, {
-                        systemWatchIds
-                    });
-                    if (stateResult.isFail()) {
-                        failure = stateResult.error.message;
+                    const watchFailure = treeWatchIds.failureOf(menu.menuId);
+                    if (watchFailure) {
+                        failure = BuildErrorMessage.from(watchFailure.error);
                     }
                 }
             } catch (error) {
@@ -760,7 +725,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
     }
 
     private async cleanUp(params: ICleanUpParams): Promise<IPassOutcome> {
-        const { groupKey, ownerToken, request, owner, statesById } = params;
+        const { groupKey, ownerToken, request, owner } = params;
 
         const passKeyIds = params.keys.map(key => BuildRecordId.from(key).toString());
         const passKeys = new Set(passKeyIds);
@@ -782,33 +747,6 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         );
         if (deletedBuildsResult.isFail()) {
             return { status: "failed", error: deletedBuildsResult.error };
-        }
-
-        /*
-         * A menu that still exists but has no build any more keeps its sync state, with nothing
-         * to watch.
-         */
-        const deleted = request?.deletedMenuIds ?? {};
-        const publishedMenuIds = params.published.map(menu => menu.menuId);
-        const publishedIds = new Set(publishedMenuIds);
-        const existingIds = new Set(params.menuIds);
-        const staleBuildMenuIds = staleBuilds.map(build => build.menuId);
-        const staleMenuIds = [...new Set(staleBuildMenuIds)];
-        const unbuiltIds = staleMenuIds.filter(
-            menuId =>
-                existingIds.has(menuId) &&
-                !publishedIds.has(menuId) &&
-                !Object.hasOwn(deleted, menuId)
-        );
-        const watchingIds = unbuiltIds.filter(menuId => {
-            const state = statesById.get(menuId);
-            return !!state && state.systemWatchIds.length > 0;
-        });
-        const clearedResult = await this.syncStates.updateMany(watchingIds, {
-            systemWatchIds: []
-        });
-        if (clearedResult.isFail()) {
-            return { status: "failed", error: clearedResult.error };
         }
 
         /*

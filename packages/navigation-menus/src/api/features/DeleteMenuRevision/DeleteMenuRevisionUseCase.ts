@@ -5,9 +5,6 @@ import { DeleteMenuRevisionRepository } from "./abstractions/index.js";
 import { DeleteMenuRevisionUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { NavigationMenuRevisionAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
-import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPublishedRevisionDeleteError } from "~/api/domain/errors.js";
@@ -16,8 +13,6 @@ import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
-        private readonly nodeTypes: NodeTypeRegistry.Interface,
-        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: DeleteMenuRevisionRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
     ) {}
@@ -75,18 +70,6 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(deleteResult.error);
         }
 
-        // The settings record describes the latest revision, so it follows the one taking over.
-        const newLatest = revisions.find(item => item.id === latestRevisionId);
-        if (newLatest) {
-            const editorWatchIds = MenuWatchIds.collect(newLatest.tree, type =>
-                this.nodeTypes.get(type)
-            );
-            const settingsResult = await this.settingsRecords.update(menuId, { editorWatchIds });
-            if (settingsResult.isFail()) {
-                return Result.fail(settingsResult.error);
-            }
-        }
-
         await this.eventPublisher.publish(
             new NavigationMenuRevisionAfterDeleteEvent({ menuId, revisionId })
         );
@@ -97,11 +80,5 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const DeleteMenuRevisionUseCase = UseCaseAbstraction.createImplementation({
     implementation: DeleteMenuRevisionUseCaseImpl,
-    dependencies: [
-        NavigationMenuPermissions,
-        NodeTypeRegistry,
-        MenuSettingsRecordRepository,
-        DeleteMenuRevisionRepository,
-        EventPublisher
-    ]
+    dependencies: [NavigationMenuPermissions, DeleteMenuRevisionRepository, EventPublisher]
 });

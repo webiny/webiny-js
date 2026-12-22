@@ -223,18 +223,11 @@ describe("build records", () => {
         );
     });
 
-    it("saves sync states, lists them by exact watch id and deletes by menu id", async () => {
+    it("reads and deletes sync states by menu id", async () => {
         const { syncStates } = await setup();
-        await syncStates.update("menu-aaaaaa", { systemWatchIds: ["wbPage:1", "wbPage:2"] });
-        await syncStates.update("menu-bbbbbb", { systemWatchIds: ["wbPage:10"] });
-        await syncStates.update("menu-cccccc", { systemWatchIds: [] });
-        await syncStates.update("menu-aaaaaa", { systemWatchIds: ["wbPage:1", "wbPage:3"] });
-
-        const found = await syncStates.listByWatchIds(["wbPage:1"]);
-        expect(found.value).toEqual([
-            { menuId: "menu-aaaaaa", systemWatchIds: ["wbPage:1", "wbPage:3"], systemWrites: {} }
-        ]);
-        expect((await syncStates.listByWatchIds([])).value).toEqual([]);
+        await syncStates.update("menu-aaaaaa", { pendingStamp: "stamp-1" });
+        await syncStates.update("menu-bbbbbb", { pendingStamp: "stamp-2" });
+        await syncStates.update("menu-cccccc", { pendingStamp: "stamp-3" });
 
         const many = await syncStates.getMany(["menu-aaaaaa", "menu-bbbbbb", "menu-missing"]);
         expect(many.value!.map(s => s.menuId).sort()).toEqual(["menu-aaaaaa", "menu-bbbbbb"]);

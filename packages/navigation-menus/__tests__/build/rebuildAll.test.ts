@@ -199,7 +199,7 @@ describe("rebuild all menus", () => {
             (await ctx.builds.save(buildOf("ghost-copy", "ghost-group", "ghost", "de"))).isOk()
         ).toBe(true);
         for (const menuId of [groupId, "ghost-menu", "ghost-copy"]) {
-            expect((await ctx.syncStates.update(menuId, { systemWatchIds: ["x"] })).isOk()).toBe(
+            expect((await ctx.syncStates.update(menuId, { lastSyncedSourceHash: "x" })).isOk()).toBe(
                 true
             );
         }
@@ -223,7 +223,7 @@ describe("rebuild all menus", () => {
         expect((await ctx.builds.save(buildOf("ghost-menu", "ghost-group", "ghost"))).isOk()).toBe(
             true
         );
-        expect((await ctx.syncStates.update(newGroupId, { systemWatchIds: ["x"] })).isOk()).toBe(
+        expect((await ctx.syncStates.update(newGroupId, { lastSyncedSourceHash: "x" })).isOk()).toBe(
             true
         );
         const input = await startRebuildAll(ctx);
@@ -256,7 +256,7 @@ describe("rebuild all menus", () => {
             true
         );
         for (const menuId of ["ghost-menu", newGroupId]) {
-            expect((await ctx.syncStates.update(menuId, { systemWatchIds: ["x"] })).isOk()).toBe(
+            expect((await ctx.syncStates.update(menuId, { lastSyncedSourceHash: "x" })).isOk()).toBe(
                 true
             );
         }

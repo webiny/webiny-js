@@ -3,21 +3,25 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import { GetLatestEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
+import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { NavigationMenuWatchTrigger } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { publishLatest } from "~tests/helpers/menus.js";
 import { NoopTaskService } from "~/testing/index.js";
+import { runBuildTask } from "~/testing/index.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
-import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
-import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import { WatchRecordRepository } from "~/api/features/WatchRecords/abstractions.js";
 
-const link = (id: string, ref: string): NavigationMenuNode => ({
-    id,
+const link = (ref: string): NavigationMenuNode => ({
+    id: `link-${ref}`,
     type: "testLink",
-    title: id,
-    data: { url: `/${id}`, ref },
+    title: ref,
+    data: { url: `/${ref}`, ref },
     extensions: {},
     children: []
 });
@@ -28,18 +32,27 @@ const setup = async () => {
             c.register(TestLinkNodeType);
         }
     }).handle();
-    const create = async (slug: string, tree: NavigationMenuNode[]) => {
+    const tasks = container.resolve(TaskService) as unknown as NoopTaskService;
+    /** Creates, publishes and builds a menu; returns its group key. */
+    const createBuilt = async (slug: string, tree: NavigationMenuNode[]) => {
         const created = await container
             .resolve(CreateMenuUseCase)
             .execute({ title: slug, slug, tree });
-        expect(created.isOk()).toBe(true);
-        return created.value!.menu;
+        const { menuId } = created.value!.menu;
+        await publishLatest(container, menuId);
+        const triggered = await container
+            .resolve(TriggerGroupBuild)
+            .execute({ groupKeys: [menuId] });
+        expect(triggered.isOk()).toBe(true);
+        const { input } = tasks.triggered.pop()!;
+        await runBuildTask(container, { input: input as BuildGroupTaskInput });
+        return menuId;
     };
     return {
         container,
-        create,
+        createBuilt,
         trigger: container.resolve(NavigationMenuWatchTrigger),
-        tasks: container.resolve(TaskService) as unknown as NoopTaskService
+        tasks
     };
 };
 
@@ -50,67 +63,38 @@ const groupsOf = (tasks: NoopTaskService): string[] =>
         .sort();
 
 describe("NavigationMenuWatchTrigger", () => {
-    it("triggers the groups of menus watching an id, by tree or by sync state", async () => {
-        const { container, create, trigger, tasks } = await setup();
-        const first = await create("first", [link("link-one", "1")]);
-        const second = await create("second", []);
-        await create("third", [link("link-three", "3")]);
-        const saved = await container
-            .resolve(SyncStateRepository)
-            .update(second.menuId, { systemWatchIds: ["testItem:9"] });
-        expect(saved.isOk()).toBe(true);
+    it("triggers each group that watches one of the ids, once", async () => {
+        const { createBuilt, trigger, tasks } = await setup();
+        const first = await createBuilt("first", [link("1"), link("2")]);
+        const second = await createBuilt("second", [link("2")]);
+        await createBuilt("third", [link("3")]);
 
-        await trigger.execute(["testLink:1", "testItem:9"]);
+        await trigger.execute(["testLink:1", "testLink:2", "testLink:unwatched"]);
 
-        expect(groupsOf(tasks)).toEqual([first.menuId, second.menuId].sort());
+        expect(groupsOf(tasks)).toEqual([first, second].sort());
     });
 
-    it("triggers a group once when a menu matches through both sources", async () => {
-        const { container, create, trigger, tasks } = await setup();
-        const menu = await create("both", [link("link-one", "1")]);
-        await container
-            .resolve(SyncStateRepository)
-            .update(menu.menuId, { systemWatchIds: ["testItem:9"] });
-
-        await trigger.execute(["testLink:1", "testItem:9"]);
-
-        expect(groupsOf(tasks)).toEqual([menu.menuId]);
-    });
-
-    it("triggers nothing for an id no menu watches", async () => {
-        const { create, trigger, tasks } = await setup();
-        await create("first", [link("link-one", "1")]);
-
-        await trigger.execute(["testLink:10"]);
-
-        expect(tasks.triggered).toHaveLength(0);
-    });
-
-    it("makes no storage call for an empty list", async () => {
+    it("reads by key only", async () => {
         const { container, trigger, tasks } = await setup();
-        const records = container.resolve(MenuSettingsRecordRepository);
-        const syncStates = container.resolve(SyncStateRepository);
-        const spies = [
-            vi.spyOn(records, "listByWatchIds"),
-            vi.spyOn(records, "getMany"),
-            vi.spyOn(syncStates, "listByWatchIds")
-        ];
+        const getByIds = vi.spyOn(container.resolve(GetLatestEntriesByIdsRepository), "execute");
+        const list = vi.spyOn(container.resolve(ListEntriesRepository), "execute");
 
         await trigger.execute([]);
+        expect(getByIds).not.toHaveBeenCalled();
 
-        for (const spy of spies) {
-            expect(spy).not.toHaveBeenCalled();
-        }
-        expect(tasks.triggered).toHaveLength(0);
+        await trigger.execute(["testLink:unwatched"]);
+        expect(getByIds).toHaveBeenCalledTimes(1);
+        expect(list).not.toHaveBeenCalled();
+        expect(tasks.triggered).toEqual([]);
     });
 
     it("never rejects when storage fails", async () => {
         const { container, trigger, tasks } = await setup();
-        vi.spyOn(container.resolve(SyncStateRepository), "listByWatchIds").mockRejectedValue(
-            new Error("boom")
-        );
+        const watchRecords = container.resolve(WatchRecordRepository);
+        vi.spyOn(watchRecords, "listGroupKeys").mockRejectedValue(new Error("boom"));
 
         await expect(trigger.execute(["testLink:1"])).resolves.toBeUndefined();
-        expect(tasks.triggered).toHaveLength(0);
+        expect(watchRecords.listGroupKeys).toHaveBeenCalledTimes(1);
+        expect(tasks.triggered).toEqual([]);
     });
 });

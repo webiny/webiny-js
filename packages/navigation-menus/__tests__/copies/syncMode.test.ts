@@ -60,10 +60,6 @@ class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interfa
         return Result.ok([...result.value.filter(item => !staleIds.has(item.menuId)), ...stale]);
     }
 
-    listByWatchIds(watchIds: string[]) {
-        return this.decoratee.listByWatchIds(watchIds);
-    }
-
     create(record: NavigationMenuSettingsRecord) {
         return this.decoratee.create(record);
     }

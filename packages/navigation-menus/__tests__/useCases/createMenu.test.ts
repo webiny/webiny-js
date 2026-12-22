@@ -85,7 +85,6 @@ describe("CreateMenuUseCase", () => {
         const record = await settings.get(menu.menuId);
         expect(record.isOk()).toBe(true);
         expect(record.value).toMatchObject({ menuId: menu.menuId, groupId: menu.menuId });
-        expect(record.value!.editorWatchIds).toEqual([]);
 
         // The three records must not overwrite each other.
         const model = (
@@ -130,17 +129,17 @@ describe("CreateMenuUseCase", () => {
 
         const withSource = await settings.update(menu.menuId, {
             source: "some-source",
-            editorWatchIds: ["a", "b"]
+            syncMode: "draft"
         });
         expect(withSource.isOk()).toBe(true);
         const afterSource = (await settings.get(menu.menuId)).value!;
         expect(afterSource.source).toBe("some-source");
-        expect(afterSource.editorWatchIds).toEqual(["a", "b"]);
+        expect(afterSource.syncMode).toBe("draft");
 
         await settings.update(menu.menuId, { source: null });
         const cleared = (await settings.get(menu.menuId)).value!;
         expect(cleared.source).toBeUndefined();
-        expect(cleared.editorWatchIds).toEqual(["a", "b"]);
+        expect(cleared.syncMode).toBe("draft");
 
         expect((await settings.delete(menu.menuId)).isOk()).toBe(true);
         expect((await settings.get(menu.menuId)).value).toBeNull();

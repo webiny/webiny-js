@@ -69,8 +69,7 @@ export const createCopy = async (
     const menu = created.value!;
     const record = await records.create({
         menuId: menu.menuId,
-        groupId: rootRecord.groupId,
-        editorWatchIds: []
+        groupId: rootRecord.groupId
     });
     expect(record.isOk()).toBe(true);
     return menu;

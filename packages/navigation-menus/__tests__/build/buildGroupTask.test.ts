@@ -9,6 +9,7 @@ import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { NotifyRecordChangeUseCase } from "@webiny/api-core/features/websockets/index.js";
 import { NavigationNodeType } from "~/api/contracts/index.js";
+import { NavigationMenuWatchTrigger } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
@@ -42,7 +43,6 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -216,10 +216,6 @@ class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interfa
         return Result.ok([...result.value.filter(item => !staleIds.has(item.menuId)), ...stale]);
     }
 
-    listByWatchIds(watchIds: string[]) {
-        return this.decoratee.listByWatchIds(watchIds);
-    }
-
     create(record: NavigationMenuSettingsRecord) {
         return this.decoratee.create(record);
     }
@@ -235,45 +231,6 @@ class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interfa
 
 const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createDecorator({
     decorator: LaggingMenuSettingsRecords,
-    dependencies: []
-});
-
-interface SyncStateFailures {
-    /** Every `updateMany` with menu ids fails without writing. */
-    updateMany: boolean;
-}
-
-const syncStateFailures: SyncStateFailures = { updateMany: false };
-
-class FailingSyncStates implements SyncStateRepository.Interface {
-    constructor(private readonly decoratee: SyncStateRepository.Interface) {}
-
-    getMany(menuIds: string[]) {
-        return this.decoratee.getMany(menuIds);
-    }
-
-    listByWatchIds(watchIds: string[]) {
-        return this.decoratee.listByWatchIds(watchIds);
-    }
-
-    update(menuId: string, patch: NavigationMenuSyncStatePatch) {
-        return this.decoratee.update(menuId, patch);
-    }
-
-    async updateMany(menuIds: string[], patch: NavigationMenuSyncStatePatch) {
-        if (syncStateFailures.updateMany && menuIds.length > 0) {
-            return Result.fail(NavigationMenuPersistenceError.from(new Error("State failed.")));
-        }
-        return this.decoratee.updateMany(menuIds, patch);
-    }
-
-    deleteMany(menuIds: string[]) {
-        return this.decoratee.deleteMany(menuIds);
-    }
-}
-
-const FailingSyncStatesDecorator = SyncStateRepository.createDecorator({
-    decorator: FailingSyncStates,
     dependencies: []
 });
 
@@ -331,7 +288,6 @@ const setup = async () => {
             c.registerDecorator(FailingMenuBuildRepository);
             c.registerDecorator(HookedGroupOwnerRepository);
             c.registerDecorator(LaggingMenuSettingsRecordRepository);
-            c.registerDecorator(FailingSyncStatesDecorator);
         }
     }).handle();
     return {
@@ -425,7 +381,6 @@ describe("BuildGroupTask", () => {
         failures.listByGroupLags = false;
         releaseHooks.afterRelease = null;
         listLag.stale = [];
-        syncStateFailures.updateMany = false;
         resetBuildNodeTypeCalls();
     });
 
@@ -459,21 +414,19 @@ describe("BuildGroupTask", () => {
         const ctx = await setup();
         const root = await createRoot(ctx.container, [link("link-root")]);
         await publishLatest(ctx.container, root.menuId);
-        const draft = await createCopy(ctx.container, root.menuId, "de", [link("link-de")]);
+        await createCopy(ctx.container, root.menuId, "de", [link("link-de")]);
 
         await build(ctx, { groupKeys: [root.menuId] });
 
         const builds = (await ctx.builds.listByGroup(root.menuId)).value!;
         expect(builds.map(b => b.menuId)).toEqual([root.menuId]);
-        expect((await ctx.syncStates.getMany([draft.menuId])).value).toEqual([]);
     });
 
-    it("deletes the build of an unpublished menu and keeps its sync state with no watch ids", async () => {
+    it("deletes the build of an unpublished menu and stops watching its targets", async () => {
         const ctx = await setup();
         const { copy, groupId } = await createGroup(ctx);
         await build(ctx, { groupKeys: [groupId] });
-        const before = (await ctx.syncStates.getMany([copy.menuId])).value!;
-        expect(before[0].systemWatchIds).toEqual(["testLink:link-de"]);
+        expect(await groupsOf(ctx, "testLink:link-de")).toEqual([groupId]);
 
         const unpublished = await ctx.container.resolve(UnpublishMenuUseCase).execute({
             menuId: copy.menuId,
@@ -484,38 +437,7 @@ describe("BuildGroupTask", () => {
 
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
         expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
-        const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
-        expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [], systemWrites: {} }]);
-    });
-
-    it("continues without clearing the watch ids of an unpublished menu when the sync state write fails", async () => {
-        const ctx = await setup();
-        const { copy, groupId } = await createGroup(ctx);
-        await build(ctx, { groupKeys: [groupId] });
-
-        const unpublished = await ctx.container.resolve(UnpublishMenuUseCase).execute({
-            menuId: copy.menuId,
-            token: await tokenOf(ctx.container, copy.menuId)
-        });
-        expect(unpublished.isOk()).toBe(true);
-        const input = await startBuild(ctx, { groupKeys: [groupId] });
-
-        syncStateFailures.updateMany = true;
-        const responses = await runBuildTask(ctx.container, { input });
-
-        const first = responses[0];
-        if (first.status !== TaskResultStatus.CONTINUE) {
-            throw new Error("Expected a continue response.");
-        }
-        expect(first.input).toEqual({
-            groupKey: groupId,
-            ownerToken: input.ownerToken,
-            requestId: await requestIdOf(ctx, groupId),
-            doneMenuIds: [groupId],
-            released: false
-        });
-        const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
-        expect(after[0].systemWatchIds).toEqual(["testLink:link-de"]);
+        expect(await groupsOf(ctx, "testLink:link-de")).toEqual([]);
     });
 
     it("deletes the build of an unpublished menu when the group's build list lags", async () => {
@@ -534,28 +456,6 @@ describe("BuildGroupTask", () => {
 
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
         expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
-        const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
-        expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [], systemWrites: {} }]);
-    });
-
-    it("stores the published tree's watch ids even after a newer draft removed the node", async () => {
-        const ctx = await setup();
-        const root = await createRoot(ctx.container, [link("link-aaaa"), link("link-bbbb")]);
-        await publishLatest(ctx.container, root.menuId);
-        const updated = await ctx.container.resolve(UpdateMenuUseCase).execute({
-            menuId: root.menuId,
-            token: await tokenOf(ctx.container, root.menuId),
-            tree: [link("link-bbbb")]
-        });
-        expect(updated.isOk()).toBe(true);
-
-        await build(ctx, { groupKeys: [root.menuId] });
-
-        const states = (await ctx.syncStates.getMany([root.menuId])).value!;
-        expect(states[0].systemWatchIds.sort()).toEqual([
-            "testLink:link-aaaa",
-            "testLink:link-bbbb"
-        ]);
     });
 
     it("keeps the previous build of a menu whose node type throws and records the error", async () => {
@@ -691,11 +591,9 @@ describe("BuildGroupTask", () => {
         expect(naming.sort()).toEqual(watched);
 
         // The copy is published without the node, which stays in its newer draft.
-        hooks.failWatchIds = false;
         await saveDraft(ctx, copy.menuId, [link("link-de")]);
         await publishLatest(ctx.container, copy.menuId);
         await saveDraft(ctx, copy.menuId, [hookNode("hook-de")]);
-        hooks.failWatchIds = true;
         await build(ctx, { groupKeys: [groupId] });
 
         const owner = await ownerOf(ctx, groupId);
@@ -709,7 +607,8 @@ describe("BuildGroupTask", () => {
         const ctx = await setup();
         const { copy, groupId } = await createGroup(ctx);
         await build(ctx, { groupKeys: [groupId] });
-        expect((await ctx.syncStates.getMany([copy.menuId])).value).toHaveLength(1);
+        const seeded = await ctx.syncStates.update(copy.menuId, { pendingStamp: "stamp-1" });
+        expect(seeded.isOk()).toBe(true);
 
         const deleted = await ctx.container.resolve(DeleteMenuUseCase).execute(copy.menuId);
         expect(deleted.isOk()).toBe(true);
@@ -776,6 +675,8 @@ describe("BuildGroupTask", () => {
         const root = await createRoot(ctx.container, [link("link-root")]);
         await publishLatest(ctx.container, root.menuId);
         await build(ctx, { groupKeys: [root.menuId] });
+        const seeded = await ctx.syncStates.update(root.menuId, { pendingStamp: "stamp-1" });
+        expect(seeded.isOk()).toBe(true);
         expect((await ctx.builds.listByGroup(root.menuId)).value).toHaveLength(1);
         expect(await groupsOf(ctx, "testLink:link-root")).toEqual([root.menuId]);
 
@@ -823,7 +724,6 @@ describe("BuildGroupTask", () => {
         expect(owner.everBuilt).toBe(false);
         expect((await ctx.builds.listByGroup(root.menuId)).value).toEqual([]);
         expect((await ctx.builds.get({ slug: "main" })).value!.groupId).toBe("group-foreign");
-        expect((await ctx.syncStates.getMany([root.menuId])).value).toEqual([]);
     });
 
     it("builds one menu per language and records an error on the other", async () => {
@@ -872,7 +772,6 @@ describe("BuildGroupTask", () => {
         expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
         expect(await ownerOf(ctx, root.menuId)).toEqual(before);
         expect((await ctx.builds.listByGroup(root.menuId)).value).toEqual([]);
-        expect((await ctx.syncStates.getMany([root.menuId])).value).toEqual([]);
         expect(resolvedTestLinks()).toEqual([]);
     });
 
@@ -945,8 +844,9 @@ describe("BuildGroupTask", () => {
                 return;
             }
             changed = true;
-            const groupKeys = await groupsOf(ctx, "testHook:hook-root");
-            expect((await ctx.trigger.execute({ groupKeys })).isOk()).toBe(true);
+            await ctx.container
+                .resolve(NavigationMenuWatchTrigger)
+                .execute(["testHook:hook-root"]);
         };
 
         const input = await startBuild(ctx, { groupKeys: [root.menuId] });
@@ -1059,6 +959,8 @@ describe("BuildGroupTask", () => {
         const ctx = await setup();
         const { copy, groupId } = await createGroup(ctx);
         await build(ctx, { groupKeys: [groupId] });
+        const seeded = await ctx.syncStates.update(copy.menuId, { pendingStamp: "stamp-1" });
+        expect(seeded.isOk()).toBe(true);
 
         const foreign: NavigationMenuBuild = {
             menuId: "menu-foreign",

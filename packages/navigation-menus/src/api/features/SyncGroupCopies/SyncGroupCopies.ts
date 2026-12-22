@@ -172,7 +172,6 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 }
                 plan = { source: item.source, previousSourceTree, forcedAt: item.forcedAt };
             }
-            const hasBuild = input.builds.some(build => build.menuId === menuId);
             const turnResult = await this.syncCopy.execute({
                 groupKey,
                 ownerToken,
@@ -183,8 +182,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 owner,
                 plan,
                 remap: remapById.get(menuId) ?? null,
-                wroteBefore: progress.wrote,
-                hasBuild
+                wroteBefore: progress.wrote
             });
             if (turnResult.isFail()) {
                 return Result.fail(turnResult.error);
@@ -232,13 +230,11 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
     private static output(status: IStatus, progress: IProgress): SyncGroupCopiesAbstraction.Output {
         const published = Array.from(progress.publishedById.values());
         const latest = Array.from(progress.latestById.values());
-        const states = Array.from(progress.statesById.values());
         return {
             status,
             published,
             publishedMenuIds: progress.publishedMenuIds,
-            latest,
-            states
+            latest
         };
     }
 }

@@ -21,7 +21,6 @@ class NavigationMenuSettingsTransformerImpl implements TransformerAbstraction.In
             groupId: entry.values.groupId,
             source: entry.values.source || undefined,
             syncMode: SYNC_MODES.find(mode => mode === entry.values.syncMode),
-            editorWatchIds: entry.values.editorWatchIds || [],
             clonedSourceHash: entry.values.clonedSourceHash || undefined,
             adoptRequestedAt: entry.values.adoptRequestedAt || undefined
         };
@@ -44,9 +43,6 @@ class NavigationMenuSettingsTransformerImpl implements TransformerAbstraction.In
         }
         if (record.syncMode !== undefined) {
             values.syncMode = record.syncMode;
-        }
-        if (record.editorWatchIds !== undefined) {
-            values.editorWatchIds = record.editorWatchIds;
         }
         if (record.clonedSourceHash !== undefined) {
             values.clonedSourceHash = record.clonedSourceHash;

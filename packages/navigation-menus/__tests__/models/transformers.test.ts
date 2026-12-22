@@ -170,7 +170,7 @@ describe("NavigationMenuGroupTransformer", () => {
 });
 
 describe("NavigationMenuSettingsTransformer", () => {
-    it("round trips a settings record with editorWatchIds defaulting to []", () => {
+    it("round trips a settings record", () => {
         const values = settings.toStorage({ menuId: "abc123", groupId: "g1", syncMode: "draft" });
         const stored = values as NavigationMenuSettingsValues;
         const entry = createEntry(stored);
@@ -180,7 +180,6 @@ describe("NavigationMenuSettingsTransformer", () => {
             groupId: "g1",
             source: undefined,
             syncMode: "draft",
-            editorWatchIds: [],
             clonedSourceHash: undefined,
             adoptRequestedAt: undefined
         });
@@ -210,7 +209,6 @@ describe("NavigationMenuSyncStateTransformer", () => {
     it("round trips every field", () => {
         const state = {
             menuId: "abc123",
-            systemWatchIds: ["wbPage:1"],
             lastSyncedSourceHash: "hash",
             pendingStamp: "p1",
             nextStamp: "n1",
@@ -233,7 +231,6 @@ describe("NavigationMenuSyncStateTransformer", () => {
         );
         expect(record).toEqual({
             menuId: "a",
-            systemWatchIds: [],
             lastSyncedSourceHash: undefined,
             pendingStamp: undefined,
             nextStamp: undefined,
