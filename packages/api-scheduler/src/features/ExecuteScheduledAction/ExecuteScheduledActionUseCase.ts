@@ -67,6 +67,26 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
         const scheduledAction = getResult.value;
 
         /**
+         * EventBridge can deliver an event (for example, a retry) after the action was rescheduled.
+         * That event carries the old time. Running it would execute the action early and delete
+         * the record, so the event for the new time would find nothing.
+         */
+        if (params.scheduleFor !== undefined) {
+            const eventTime = toSeconds(Date.parse(params.scheduleFor));
+            const scheduledTime = toSeconds(scheduledAction.scheduledFor.getTime());
+            if (eventTime === null || scheduledTime === null) {
+                return Result.fail(
+                    new ExecutionFailedError(
+                        `Invalid scheduled action timestamp (event: "${params.scheduleFor}", stored: "${scheduledAction.scheduledFor}").`
+                    )
+                );
+            }
+            if (eventTime !== scheduledTime) {
+                return Result.ok();
+            }
+        }
+
+        /**
          * When executing the scheduled action, we need a user which has access to perform the action.
          * We will set a user which created the scheduled action as the execution user.
          */
@@ -155,6 +175,13 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
         }
     }
 }
+
+/**
+ * EventBridge schedule expressions have whole-second precision, so compare at that precision.
+ */
+const toSeconds = (time: number): number | null => {
+    return Number.isFinite(time) ? Math.floor(time / 1000) : null;
+};
 
 export const ExecuteScheduledActionUseCase = UseCaseAbstraction.createImplementation({
     implementation: ExecuteScheduledActionUseCaseImpl,

@@ -35,6 +35,12 @@ export interface IExecuteScheduledActionUseCaseParams {
     namespace: string;
     tenant: string;
     id: string;
+    /**
+     * Time the EventBridge event was scheduled for (ISO string).
+     * If it does not match the stored time, the event is outdated and is ignored.
+     * Omit it to execute the action regardless of the stored time.
+     */
+    scheduleFor?: string;
 }
 
 export interface IExecuteScheduledActionUseCase {
