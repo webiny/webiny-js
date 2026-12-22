@@ -59,10 +59,6 @@ class HookedMenuSettingsRecords implements MenuSettingsRecordRepository.Interfac
         return Result.ok([...result.value.filter(item => !staleIds.has(item.menuId)), ...stale]);
     }
 
-    listByMenuIds(menuIds: string[]) {
-        return this.decoratee.listByMenuIds(menuIds);
-    }
-
     listByWatchIds(watchIds: string[]) {
         return this.decoratee.listByWatchIds(watchIds);
     }
@@ -130,10 +126,6 @@ class CountingMenuGroups implements MenuGroupRepository.Interface {
 
     findBySlug(slug: string) {
         return this.decoratee.findBySlug(slug);
-    }
-
-    listByGroupIds(groupIds: string[]) {
-        return this.decoratee.listByGroupIds(groupIds);
     }
 
     getMany(groupIds: string[]) {

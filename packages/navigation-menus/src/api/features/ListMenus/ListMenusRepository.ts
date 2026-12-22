@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import { GetPublishedEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
@@ -17,6 +18,7 @@ class ListMenusRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private readonly getModelRepository: GetModelRepository.Interface,
         private readonly listEntriesRepository: ListEntriesRepository.Interface,
+        private readonly getPublishedEntriesByIdsRepository: GetPublishedEntriesByIdsRepository.Interface,
         private readonly whereMapper: CmsWhereMapper.Interface,
         private readonly sortMapper: CmsSortMapper.Interface,
         private readonly transformer: NavigationMenuTransformer.Interface
@@ -58,23 +60,19 @@ class ListMenusRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             const { entries, meta } = latestResult.value;
 
+            const entryIds = entries.map(entry => entry.entryId);
+            const publishedResult =
+                await this.getPublishedEntriesByIdsRepository.execute<NavigationMenuValues>(
+                    model,
+                    entryIds
+                );
+            if (publishedResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(publishedResult.error));
+            }
+
             const publishedIds = new Map<string, string>();
-            if (entries.length > 0) {
-                const publishedResult =
-                    await this.listEntriesRepository.execute<NavigationMenuValues>(model, {
-                        where: {
-                            ...this.whereMapper.map({
-                                fields: model.fields,
-                                input: { entryId_in: entries.map(entry => entry.entryId) }
-                            }),
-                            published: true
-                        },
-                        limit: entries.length
-                    });
-                if (publishedResult.isFail()) {
-                    return Result.fail(NavigationMenuPersistenceError.from(publishedResult.error));
-                }
-                for (const entry of publishedResult.value.entries) {
+            for (const entry of publishedResult.value) {
+                if (!entry.wbyDeleted) {
                     publishedIds.set(entry.entryId, entry.id);
                 }
             }
@@ -101,6 +99,7 @@ export const ListMenusRepository = RepositoryAbstraction.createImplementation({
     dependencies: [
         GetModelRepository,
         ListEntriesRepository,
+        GetPublishedEntriesByIdsRepository,
         CmsWhereMapper,
         CmsSortMapper,
         NavigationMenuTransformer

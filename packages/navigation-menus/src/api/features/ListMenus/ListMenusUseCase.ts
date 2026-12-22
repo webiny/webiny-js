@@ -47,9 +47,8 @@ class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.ok({ items: [], meta });
         }
 
-        const recordsResult = await this.settingsRecords.listByMenuIds(
-            items.map(item => item.menu.menuId)
-        );
+        const menuIds = items.map(item => item.menu.menuId);
+        const recordsResult = await this.settingsRecords.getMany(menuIds);
         if (recordsResult.isFail()) {
             return Result.fail(recordsResult.error);
         }
@@ -60,7 +59,7 @@ class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const recordGroupIds = recordsResult.value.map(record => record.groupId);
         const groupIds = [...new Set(recordGroupIds)];
-        const groupsResult = await this.groups.listByGroupIds(groupIds);
+        const groupsResult = await this.groups.getMany(groupIds);
         if (groupsResult.isFail()) {
             return Result.fail(groupsResult.error);
         }

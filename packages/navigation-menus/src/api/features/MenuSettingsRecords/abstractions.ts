@@ -20,9 +20,6 @@ export interface IMenuSettingsRecordRepository {
     listByGroup(
         groupId: string
     ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;
-    listByMenuIds(
-        menuIds: string[]
-    ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;
     /** Latest records whose `editorWatchIds` contain one of the given ids exactly. */
     listByWatchIds(
         watchIds: string[]
