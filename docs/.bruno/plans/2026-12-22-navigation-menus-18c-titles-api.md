@@ -7,18 +7,16 @@ Read `2026-12-22-navigation-menus-18-overview.md` first: its Global Constraints 
 **Files:**
 - Modify: `src/api/contracts/NodeType/types.ts` (`NavigationMenuNode`), `src/api/features/MenuTreeValidator/MenuTreeValidator.ts` (`nodeShapeSchema`)
 - Modify: `src/api/domain/{MenuTree,MenuTreeHash,EditorSyncFieldsMerger,LinkedCopyNodeSynchronizer,CopyTreeSynchronizer,CopyTreeRemapper}.ts`
-- Test: `__tests__/domain/{MenuTree,copyDomain}.test.ts`, `__tests__/copies/{EditorSyncFieldsMerger,CopyTreeSynchronizer,CopyTreeRemapper}.test.ts`, `__tests__/tree/validator.test.ts`, `__tests__/useCases/updateMenu.test.ts`
+- Test: `__tests__/domain/MenuTree.test.ts`, `__tests__/copies/{EditorSyncFieldsMerger,CopyTreeSynchronizer}.test.ts`, `__tests__/useCases/updateMenu.test.ts`
 
 **Interfaces:**
 - Produces: `NavigationMenuNode.targetTitle?: string` (`/** The target's title when it was picked. Display only. */`); `MenuTree.withoutTargetTitles(tree: NavigationMenuNode[]): NavigationMenuNode[]`, a copy without the key at any depth.
 
 - [ ] **Step 1: Write the failing tests**
-  - validator accepts a string `targetTitle`, rejects a number.
-  - `updateMenu`: a tree saved with `targetTitle: "About us"` comes back with it from `GetMenuUseCase`.
-  - `MenuTreeHash.from(tree)` is equal for two trees that differ only in `targetTitle`, also on a nested node.
-  - `MenuTree.toSourceTree` keeps `targetTitle`.
-  - `EditorSyncFieldsMerger.merge`: a save where only `targetTitle` differs keeps `changedBySync` and `movedBySync`.
-  - `CopyTreeSynchronizer.sync` and `CopyTreeRemapper.remap`: a tree that differs only in `targetTitle` gives `changed: false` and sets no `changedBySync`.
+  - `MenuTree.test.ts`: `withoutTargetTitles` drops the key at every depth, `toSourceTree` keeps it, and `MenuTreeHash` is equal for trees that differ only in it.
+  - `EditorSyncFieldsMerger.test.ts`: a save where only `targetTitle` differs keeps `changedBySync` and `movedBySync`.
+  - `CopyTreeSynchronizer.test.ts`: a tree that differs only in `targetTitle` gives `changed: false` and no `changedBySync`.
+  - Existing save round-trip test in `updateMenu.test.ts`: give one node a `targetTitle` (proves the validator and storage).
 - [ ] **Step 2: Run** each file with `yarn test:ddb`. Expected: the new tests FAIL.
 - [ ] **Step 3: Implement.** The hash and both `changed` comparisons go through `MenuTree.withoutTargetTitles`; the two per-node comparisons (`contentWithoutSync`, `contentOf`) leave the key out.
 - [ ] **Step 4: Run** the files on `ddb`, `os`, `sql`. Expected: PASS.
@@ -47,12 +45,10 @@ class CopyTargetTitle { /** The copy node's `targetTitle`; undefined = none. */ 
 
 Rule in `CopyTargetTitle.of`: `mapped` null or absent, or `mapped.data` equal to the source's data (`MenuValue.equals`) → the source's `targetTitle`; otherwise `mapped.title`.
 
-- [ ] **Step 1: Write the failing tests.** For clone, linked sync and re-map, source `{ data: { entryId: "en" }, targetTitle: "About us" }`:
-  - mapped to other data with title `"Über uns"` → copy has `"Über uns"`
-  - mapped to other data without a title → copy has no `targetTitle` key
-  - mapped to equal data → `"About us"`
-  - mapped to `null` → `"About us"` and `missingTranslation: true` (the re-map leaves such a node as it is)
-  - `WbPageNodeType.mapToLanguage` returns the translated page's `title`; `CmsEntryNodeType` and `CmsModelNodeType` stay unchanged.
+- [ ] **Step 1: Write the failing tests**
+  - `MenuTreeCloner.test.ts`, one table test of the rule with source `{ data: { entryId: "en" }, targetTitle: "About us" }`: mapped to other data with `"Über uns"` → `"Über uns"`; other data without a title → no key; equal data → `"About us"`; `null` → `"About us"` and `missingTranslation: true`.
+  - `CopyTreeSynchronizer.test.ts` and `CopyTreeRemapper.test.ts`: extend one existing mapped-data case each with a title. Do not repeat the table.
+  - `wbPageNodeType.test.ts`: extend the existing `mapToLanguage` case with the page's `title`.
 - [ ] **Step 2: Run** each file. Expected: FAIL.
 - [ ] **Step 3: Implement.** A node type without `mapToLanguage` maps to `{ data: node.data }`.
 - [ ] **Step 4: Run** the files plus `__tests__/copies/createMenuCopy.test.ts`, `__tests__/build/copySync.test.ts` and `packages/navigation-menus-wb/__tests__/build/languageCopies.test.ts` on `ddb`, `os`, `sql`. Expected: PASS.
@@ -64,7 +60,7 @@ Rule in `CopyTargetTitle.of`: `mapped` null or absent, or `mapped.data` equal to
 - Modify: `src/api/domain/{resolvedMenu,NodeTypeGroups,NavigationMenuBuild,MenuBuildStatus}.ts`
 - Modify: `src/api/features/MenuBuilder/{abstractions,MenuBuilder}.ts`, `src/api/features/BuildGroupTask/BuildGroupTask.ts` (`builds.save`)
 - Modify: `src/api/models/NavigationMenuBuildModel.ts`, `NavigationMenuBuildTransformer.ts`, `src/api/features/GetMenuBuildStatusBySystem/GetMenuBuildStatusBySystemUseCase.ts`, `src/api/graphql/NavigationBuildSchema.ts`
-- Test: `__tests__/build/menuBuilder.test.ts`, `__tests__/records/buildRecords.test.ts` (its fixture gets `targetTitles`), `__tests__/useCases/buildStatus.test.ts`, `__tests__/graphql/{build,websiteMenu}.test.ts`
+- Test: `__tests__/build/menuBuilder.test.ts`, `__tests__/records/buildRecords.test.ts` (its fixture gets `targetTitles`), `__tests__/useCases/buildStatus.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -82,10 +78,10 @@ NodeTypeGroups.addForTitle(nodeType, node): void     // resolved with the others
 GraphQL: `NavigationMenuBuildStatus.targetTitles: JSON!`.
 
 - [ ] **Step 1: Write the failing tests**
-  - `menuBuilder`: `"keeps the target's title of a node with its own title"`, `"keeps the title of a live node without a URL"` (still absent from `nodes`), `"has no title for a target that is not live"`.
-  - `menuBuilder`: `"resolves hidden nodes for their title only"`: a hidden page node with a visible child, and a hidden list node → both page titles in `targetTitles`; no hidden node in `nodes`, `nodeIssues` or `generatedWatchIds`; `resolve` called once per type; `expand` not called for the hidden list.
-  - `buildStatus`: returns `targetTitles` of the requested menu's build, `{}` without one, and makes no more repository calls than before; corrupt stored titles give a failed `Result`, not a throw.
-  - `websiteMenu`: the response has no target titles.
+  - `menuBuilder.test.ts`: `"keeps target titles of nodes with their own title or without a URL, not of dead targets"`, one menu with all three.
+  - `menuBuilder.test.ts`: `"resolves hidden nodes for their title only"`: a hidden page node with a visible child, and a hidden list node → both page titles in `targetTitles`; no hidden node in `nodes`, `nodeIssues` or `generatedWatchIds`; one `resolve` call per type; no `expand` for the hidden list.
+  - `buildStatus.test.ts`: extend an existing built and an existing unbuilt case (`targetTitles` / `{}`); corrupt stored titles give a failed `Result`.
+  - `buildRecords.test.ts`: `targetTitles` in the fixture.
 - [ ] **Step 2: Run** each file. Expected: FAIL.
 - [ ] **Step 3: Implement.** `MenuBuilder` walks hidden subtrees with `addForTitle`, skipping `excludedFromSync` and unknown types without issues. `targetTitles` gets one entry per resolution with a non-empty `title`. The build status parses with `MenuStoredJson.parse(stored, "targetTitles", {})`, which throws on invalid JSON: catch it and return the failed `Result`.
 - [ ] **Step 4: Run** the files plus `buildGroupTask.test.ts` on `ddb`, `os`, `sql`. Expected: PASS.

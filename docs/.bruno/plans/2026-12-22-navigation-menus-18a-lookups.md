@@ -39,7 +39,7 @@ it("reads settings, groups and published revisions by id", async () => {
 - Produces: `BuildTaskStatus.listActive(taskIds: string[]): Promise<Result<Set<string>, Error>>`, unchanged signature.
 
 - [ ] **Step 1: Write the failing tests** for `listActive`, replacing the two existing ones built on `ListTasksUseCase`:
-  - `"returns pending and running tasks, reading each by id"`: ids `["a","b","c","gone"]` with statuses pending, running, success, not found → `new Set(["a","b"])`; `GetTaskUseCase.execute` called 4 times.
+  - `"returns pending and running tasks"`: ids `["a","b","c","gone"]` with statuses pending, running, success, not found → `new Set(["a","b"])`.
   - `"fails when a task cannot be read"`: any error other than `BackgroundTasks/Task/NotFoundError` → `isFail()`.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/buildTaskStatus.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement** with `GetTaskUseCase` under `forEachWithConcurrency` (concurrency 5). Remove `ListTasksUseCase` from the dependencies.
