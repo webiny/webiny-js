@@ -22,6 +22,7 @@ import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
 import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import { MenuTreesWatchIds } from "~/api/domain/MenuTreesWatchIds.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { PendingDeletions } from "~/api/domain/PendingDeletions.js";
 import { BuildErrorMessage } from "~/api/domain/BuildErrorMessage.js";
 import { StaleOwnerErrors } from "~/api/domain/StaleOwnerErrors.js";
@@ -372,14 +373,20 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (publishedResult.isFail()) {
             return { status: "failed", error: publishedResult.error };
         }
+        // A menu that cannot be read fails the pass: skipped, it would lose its live build.
+        const publishedMenusResult = StoredMenuReader.toMenus(publishedResult.value);
+        if (publishedMenusResult.isFail()) {
+            return { status: "failed", error: publishedMenusResult.error };
+        }
+        const publishedMenus = publishedMenusResult.value;
 
         /*
          * The build list can lag (OpenSearch): the keys of the group's menus that are not
          * published are read directly, so a stale build is found without the list.
          */
-        const publishedIdsList = publishedResult.value.map(menu => menu.menuId);
+        const publishedIdsList = publishedMenus.map(menu => menu.menuId);
         const publishedIds = new Set(publishedIdsList);
-        const publishedKeyRecordIds = publishedResult.value.map(menu =>
+        const publishedKeyRecordIds = publishedMenus.map(menu =>
             BuildRecordId.from({ slug: group.slug, language: menu.language }).toString()
         );
         const publishedKeyIds = new Set(publishedKeyRecordIds);
@@ -394,8 +401,13 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (latestResult.isFail()) {
             return { status: "failed", error: latestResult.error };
         }
+        const latestMenusResult = StoredMenuReader.toMenus(latestResult.value);
+        if (latestMenusResult.isFail()) {
+            return { status: "failed", error: latestMenusResult.error };
+        }
+        const latestMenus = latestMenusResult.value;
         const candidateKeysById = new Map<string, NavigationMenuBuildKey>();
-        const unpublishedMenus = latestResult.value.filter(menu => !publishedIds.has(menu.menuId));
+        const unpublishedMenus = latestMenus.filter(menu => !publishedIds.has(menu.menuId));
         for (const menu of unpublishedMenus) {
             const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
             const id = BuildRecordId.from(key).toString();
@@ -426,11 +438,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
          * The group is watched before anything is resolved: a target that changes while the pass
          * runs then finds the group and requests another pass.
          */
-        const copyLatest = latestResult.value.filter(menu => copyIds.has(menu.menuId));
-        const watchedBefore = this.collectWatchIds(groupKey, [
-            ...publishedResult.value,
-            ...copyLatest
-        ]);
+        const copyLatest = latestMenus.filter(menu => copyIds.has(menu.menuId));
+        const watchedBefore = this.collectWatchIds(groupKey, [...publishedMenus, ...copyLatest]);
         const watchedResult = await this.groupWatches.add({
             groupKey,
             ownerToken: params.ownerToken,
@@ -448,7 +457,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             groupKey,
             ownerToken: params.ownerToken,
             records,
-            published: publishedResult.value,
+            published: publishedMenus,
             states: statesResult.value,
             builds: groupBuilds,
             request,

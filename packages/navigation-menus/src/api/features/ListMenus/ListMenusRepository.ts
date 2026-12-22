@@ -79,7 +79,7 @@ class ListMenusRepositoryImpl implements RepositoryAbstraction.Interface {
 
             return Result.ok({
                 items: entries.map(entry => ({
-                    menu: this.transformer.fromStorage(entry),
+                    menu: this.transformer.toStoredMenu(entry),
                     publishedRevisionId: publishedIds.get(entry.entryId) ?? null
                 })),
                 meta: {

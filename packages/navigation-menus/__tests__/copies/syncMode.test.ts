@@ -26,6 +26,7 @@ import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions/inde
 import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -158,11 +159,15 @@ const build = async (ctx: Context) => {
     return runBuildTask(ctx.container, { input });
 };
 
-const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu> =>
-    (await ctx.latestMenus.execute([menuId])).value![0];
+const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu> => {
+    const stored = await ctx.latestMenus.execute([menuId]);
+    return StoredMenuReader.toMenus(stored.value!).value![0];
+};
 
-const publishedOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> =>
-    (await ctx.publishedMenus.execute([menuId])).value![0] ?? null;
+const publishedOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> => {
+    const stored = await ctx.publishedMenus.execute([menuId]);
+    return StoredMenuReader.toMenus(stored.value!).value![0] ?? null;
+};
 
 const changeMode = (ctx: Context, menuId: string, syncMode: string) => {
     const mode = syncMode as NavigationMenuSyncMode;

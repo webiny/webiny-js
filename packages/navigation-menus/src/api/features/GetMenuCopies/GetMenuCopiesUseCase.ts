@@ -14,12 +14,14 @@ import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 
 class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -96,22 +98,28 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         const request = requestResult.value;
         const owner = ownerResult.value;
 
-        const latestByIdEntries = latestResult.value.map((item): [string, NavigationMenu] => [
+        // The copies' trees are counted; of the root's latest revision no tree is needed.
+        const copyIds = new Set(copyMenuIds);
+        const storedCopies = latestResult.value.filter(item => copyIds.has(item.menuId));
+        const latestCopiesResult = StoredMenuReader.toMenus(storedCopies);
+        if (latestCopiesResult.isFail()) {
+            return Result.fail(latestCopiesResult.error);
+        }
+        const latestByIdEntries = latestCopiesResult.value.map((item): [string, NavigationMenu] => [
             item.menuId,
             item
         ]);
         const latestById = new Map(latestByIdEntries);
-        const publishedByIdEntries = publishedResult.value.map((item): [string, NavigationMenu] => [
-            item.menuId,
-            item
-        ]);
+        const publishedByIdEntries = publishedResult.value.map(
+            (item): [string, StoredNavigationMenu] => [item.menuId, item]
+        );
         const publishedById = new Map(publishedByIdEntries);
         const statesByIdEntries = statesResult.value.map(
             (item): [string, NavigationMenuSyncState] => [item.menuId, item]
         );
         const statesById = new Map(statesByIdEntries);
 
-        const rootLatest = latestById.get(group.rootMenuId);
+        const rootLatest = latestResult.value.find(item => item.menuId === group.rootMenuId);
         if (!rootLatest) {
             return Result.fail(
                 NavigationMenuPersistenceError.from(
@@ -133,7 +141,11 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         const rootPublished = publishedById.get(group.rootMenuId);
         let rootSourceHash: string | null = null;
         if (rootPublished) {
-            const rootSourceTree = MenuTree.toSourceTree(rootPublished.tree);
+            const rootMenuResult = StoredMenuReader.toMenu(rootPublished);
+            if (rootMenuResult.isFail()) {
+                return Result.fail(rootMenuResult.error);
+            }
+            const rootSourceTree = MenuTree.toSourceTree(rootMenuResult.value.tree);
             rootSourceHash = MenuTreeHash.from(rootSourceTree).toString();
         }
 

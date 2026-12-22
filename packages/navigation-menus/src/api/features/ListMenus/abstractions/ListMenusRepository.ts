@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { ListMenusMeta } from "./ListMenusUseCase.js";
 
@@ -12,7 +12,7 @@ export interface ListMenusRepositoryInput {
 }
 
 export interface ListedNavigationMenu {
-    menu: NavigationMenu;
+    menu: StoredNavigationMenu;
     publishedRevisionId: string | null;
 }
 

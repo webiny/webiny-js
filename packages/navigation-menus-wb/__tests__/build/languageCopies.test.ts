@@ -16,6 +16,7 @@ import { GetWebsiteMenuUseCase } from "@webiny/navigation-menus/api/features/Get
 import { ListLatestMenusRepository } from "@webiny/navigation-menus/api/features/ListLatestMenus/abstractions.js";
 import { TriggerGroupBuild } from "@webiny/navigation-menus/api/features/TriggerGroupBuild/abstractions.js";
 import type { BuildGroupTaskInput } from "@webiny/navigation-menus/api/features/BuildGroupTask/types.js";
+import { StoredMenuReader } from "@webiny/navigation-menus/api/domain/StoredMenuReader.js";
 import type { NavigationMenu } from "@webiny/navigation-menus/api/domain/NavigationMenu.js";
 import { runBuildTask } from "@webiny/navigation-menus/testing/index.js";
 import type { NoopTaskService } from "@webiny/navigation-menus/testing/index.js";
@@ -103,9 +104,10 @@ describe("website builder nodes in language copies", () => {
     };
 
     const latestOf = async (menuId: string): Promise<NavigationMenu> => {
-        return unwrap(
+        const stored = unwrap(
             await context.container.resolve(ListLatestMenusRepository).execute([menuId])
-        )[0];
+        );
+        return unwrap(StoredMenuReader.toMenus(stored))[0];
     };
 
     const nodeOf = (menu: NavigationMenu, id: string): NavigationMenuNode => {

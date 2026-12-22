@@ -30,6 +30,7 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
@@ -132,11 +133,15 @@ const build = async (ctx: Context, groupKey: string) => {
     return runBuildTask(ctx.container, { input });
 };
 
-const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> =>
-    (await ctx.latestMenus.execute([menuId])).value![0] ?? null;
+const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> => {
+    const stored = await ctx.latestMenus.execute([menuId]);
+    return StoredMenuReader.toMenus(stored.value!).value![0] ?? null;
+};
 
-const publishedOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> =>
-    (await ctx.publishedMenus.execute([menuId])).value![0] ?? null;
+const publishedOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> => {
+    const stored = await ctx.publishedMenus.execute([menuId]);
+    return StoredMenuReader.toMenus(stored.value!).value![0] ?? null;
+};
 
 /** The copy's editor removes "Home", which leaves a tombstone. */
 const removeHome = async (ctx: Context, menuId: string) => {

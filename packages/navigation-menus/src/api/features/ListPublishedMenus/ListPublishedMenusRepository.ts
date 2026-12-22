@@ -5,7 +5,7 @@ import { NavigationMenuTransformer } from "~/api/features/Transformers/Navigatio
 import { ListPublishedMenusRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class ListPublishedMenusRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -17,7 +17,7 @@ class ListPublishedMenusRepositoryImpl implements RepositoryAbstraction.Interfac
 
     async execute(
         menuIds: string[]
-    ): Promise<Result<NavigationMenu[], NavigationMenuPersistenceError>> {
+    ): Promise<Result<StoredNavigationMenu[], NavigationMenuPersistenceError>> {
         try {
             if (menuIds.length === 0) {
                 return Result.ok([]);
@@ -40,7 +40,7 @@ class ListPublishedMenusRepositoryImpl implements RepositoryAbstraction.Interfac
             return Result.ok(
                 entriesResult.value
                     .filter(entry => !entry.wbyDeleted)
-                    .map(entry => this.transformer.fromStorage(entry))
+                    .map(entry => this.transformer.toStoredMenu(entry))
             );
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));

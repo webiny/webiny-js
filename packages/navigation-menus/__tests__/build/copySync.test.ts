@@ -38,6 +38,7 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.
 import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions/index.js";
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
@@ -191,9 +192,9 @@ const revisionReads: RevisionReads = { count: 0 };
 class CountingMenuRevisionTrees implements MenuRevisionTreesRepository.Interface {
     constructor(private readonly decoratee: MenuRevisionTreesRepository.Interface) {}
 
-    findByTreeHashes(menuId: string, hashes: string[]) {
+    listRevisions(menuId: string) {
         revisionReads.count++;
-        return this.decoratee.findByTreeHashes(menuId, hashes);
+        return this.decoratee.listRevisions(menuId);
     }
 }
 
@@ -356,11 +357,15 @@ const build = async (ctx: Context, options: Omit<RunBuildTaskOptions, "input"> =
     return runLastTask(ctx, options);
 };
 
-const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu> =>
-    (await ctx.latestMenus.execute([menuId])).value![0];
+const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu> => {
+    const stored = await ctx.latestMenus.execute([menuId]);
+    return StoredMenuReader.toMenus(stored.value!).value![0];
+};
 
-const publishedOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> =>
-    (await ctx.publishedMenus.execute([menuId])).value![0] ?? null;
+const publishedOf = async (ctx: Context, menuId: string): Promise<NavigationMenu | null> => {
+    const stored = await ctx.publishedMenus.execute([menuId]);
+    return StoredMenuReader.toMenus(stored.value!).value![0] ?? null;
+};
 
 const copyBuildOf = async (ctx: Context) =>
     (await ctx.builds.get({ slug: "main", language: "de" })).value;

@@ -12,6 +12,7 @@ import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js"
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { MAX_MENU_SUMMARIES } from "~/api/domain/constants.js";
 import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import { GroupOwnerLiveness } from "~/api/domain/GroupOwnerLiveness.js";
@@ -19,6 +20,7 @@ import { NodeIssueCounts } from "~/api/domain/NodeIssueCounts.js";
 import { MenuAttention } from "~/api/domain/MenuAttention.js";
 import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { MenuGroupRoot } from "~/api/domain/MenuGroupRoot.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
@@ -73,6 +75,19 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
             (state): [string, NavigationMenuSyncState] => [state.menuId, state]
         );
         const statesByMenuId = new Map(statesByMenuIdEntries);
+
+        // Only language copies have translation flags to count.
+        const listedMenus = items.map(item => item.menu);
+        const storedCopies = listedMenus.filter(menu => !!recordsByMenuId.get(menu.menuId)?.source);
+        const copiesResult = StoredMenuReader.toMenus(storedCopies);
+        if (copiesResult.isFail()) {
+            return Result.fail(copiesResult.error);
+        }
+        const copyEntries = copiesResult.value.map((copy): [string, NavigationMenu] => [
+            copy.menuId,
+            copy
+        ]);
+        const copiesById = new Map(copyEntries);
 
         const recordGroupIds = recordsResult.value.map(record => record.groupId);
         const groupIds = [...new Set(recordGroupIds)];
@@ -185,7 +200,8 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
             }
 
             const issues = NodeIssueCounts.count(ownBuild ? ownBuild.nodeIssues : {});
-            const translation = record?.source ? TranslationFlags.count(menu.tree) : undefined;
+            const copy = copiesById.get(menu.menuId);
+            const translation = copy ? TranslationFlags.count(copy.tree) : undefined;
             const slugConflict = owner?.slugConflict ?? false;
             const systemSavedOn = statesByMenuId.get(menu.menuId)?.systemSavedOn;
 

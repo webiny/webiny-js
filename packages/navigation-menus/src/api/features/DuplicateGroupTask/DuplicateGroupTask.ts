@@ -11,9 +11,9 @@ import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions/ind
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
 import { DuplicateMenuId } from "~/api/domain/DuplicateMenuId.js";
-import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { DuplicateGroupTaskInput } from "./types.js";
 import type { DuplicateGroupTaskOutput } from "./types.js";
@@ -28,7 +28,7 @@ interface IPendingCopy {
     /** The copy's id in the new group. */
     menuId: string;
     oldRecord: NavigationMenuSettingsRecord;
-    oldMenu: NavigationMenu;
+    oldMenu: StoredNavigationMenu;
     createMenu: boolean;
     createRecord: boolean;
 }
@@ -76,11 +76,16 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
         );
 
         // One read of the old copies and their derived copies, one read of the derived records.
-        let menus: NavigationMenu[] = [];
+        let menus: StoredNavigationMenu[] = [];
         if (oldCopies.length > 0) {
             const oldCopyIds = oldCopies.map(record => record.menuId);
             const menusResult = await this.listLatestMenus.execute([...oldCopyIds, ...newIds]);
             if (menusResult.isFail()) {
+                return controller.response.continue({ groupId });
+            }
+            // The nodes are copied as stored: broken ones stop the run before anything is written.
+            const readable = StoredMenuReader.toMenus(menusResult.value);
+            if (readable.isFail()) {
                 return controller.response.continue({ groupId });
             }
             menus = menusResult.value;
@@ -94,7 +99,7 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
             records = recordsResult.value;
         }
 
-        const menusById = new Map<string, NavigationMenu>();
+        const menusById = new Map<string, StoredNavigationMenu>();
         for (const menu of menus) {
             menusById.set(menu.menuId, menu);
         }
@@ -137,12 +142,11 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
                 async copy => {
                     if (copy.createMenu) {
                         // The tree as it is: tombstones and sync fields stay; unpublished.
-                        const nodes = FlatNodes.flatten(copy.oldMenu.tree);
                         const menuResult = await this.createMenu.execute({
                             id: copy.menuId,
                             title: copy.oldMenu.title,
                             language: copy.oldMenu.language,
-                            nodes,
+                            nodes: copy.oldMenu.nodes,
                             settings: copy.oldMenu.settings
                         });
                         if (menuResult.isFail()) {

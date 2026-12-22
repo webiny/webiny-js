@@ -9,6 +9,7 @@ import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import { MenuNodeId } from "~/shared/MenuNodeId.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
+import { RevisionTreeSearch } from "~/api/domain/RevisionTreeSearch.js";
 import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { SyncErrorMessage } from "~/api/domain/SyncErrorMessage.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
@@ -142,6 +143,23 @@ describe("copy domain helpers", () => {
             node("t", [node("t1")], { excludedFromSync: true })
         ];
         expect(MenuTree.toSourceTree(tree)).toEqual([node("a", [node("a1")])]);
+    });
+
+    it("RevisionTreeSearch.byHashes returns the newest revision's source tree", () => {
+        // The hash ignores target titles, so both revisions have the same one.
+        const treeWith = (targetTitle: string) => [
+            node("a", [], { targetTitle }),
+            node("t", [], { excludedFromSync: true })
+        ];
+        const revisions = [
+            { ...menu(null), id: "m#2", version: 2, tree: treeWith("New") },
+            { ...menu(null), id: "m#1", version: 1, tree: treeWith("Old") }
+        ];
+        const hash = MenuTreeHash.from([node("a")]).toString();
+
+        const found = RevisionTreeSearch.byHashes(revisions, [hash, "unknown"]);
+
+        expect([...found]).toEqual([[hash, [node("a", [], { targetTitle: "New" })]]]);
     });
 
     it("MenuWatchIds.collect skips tombstones", () => {

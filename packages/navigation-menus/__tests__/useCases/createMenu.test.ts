@@ -14,6 +14,7 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
@@ -93,9 +94,8 @@ describe("CreateMenuUseCase", () => {
         const entry = await container
             .resolve(GetLatestRevisionByEntryIdRepository)
             .execute<NavigationMenuValues>(model, { id: menu.menuId });
-        const reread: NavigationMenu = container
-            .resolve(NavigationMenuTransformer)
-            .fromStorage(entry.value!);
+        const stored = container.resolve(NavigationMenuTransformer).toStoredMenu(entry.value!);
+        const reread: NavigationMenu = StoredMenuReader.toMenu(stored).value!;
         expect(reread.title).toBe("Main header");
         expect(reread.tree).toEqual(tree);
     });
