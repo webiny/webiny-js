@@ -18,6 +18,8 @@ export * from "./CoreStackOutputValue.js";
 export * from "./DynamoDbPitr.js";
 export * from "./hooks/index.js";
 export * from "./Encryption.js";
+export * from "./ExternalPostgres.js";
+export * from "./ExternalTenantStorage.js";
 export * from "./Hashing.js";
 export * from "./minimumProtocolVersions.js";
 export * from "./OpenSearch.js";

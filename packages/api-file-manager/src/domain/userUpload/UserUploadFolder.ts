@@ -1,11 +1,15 @@
 import type { UserUploadOwner } from "./UserUploadOwner.js";
 import { FolderPrefix } from "~/domain/file/FolderPrefix.js";
+import { PermanentUploadKey } from "./PermanentUploadKey.js";
 
 const PERMANENT_ROOT = "uploads";
 const TEMPORARY_ROOT = "tmp";
 
-// Today and yesterday (UTC) are kept, so a temporary file lives for at least 24 hours.
-const KEPT_DAYS = 2;
+// How many days a temporary file is kept, at least. Messages that tell users about it use this too.
+export const TEMPORARY_UPLOAD_DAYS = 7;
+
+// Today and the `TEMPORARY_UPLOAD_DAYS` before it (UTC) are kept.
+const KEPT_DAYS = TEMPORARY_UPLOAD_DAYS + 1;
 
 /*
  * How many days before the kept ones count as expired. A cleanup that is missed is made up by the
@@ -47,7 +51,7 @@ export class UserUploadFolder {
     }
 
     /**
-     * The folders of the days whose temporary files have expired: from 2 to 31 days before `now`.
+     * The folders of the days whose temporary files have expired: from 8 to 37 days before `now`.
      * Each folder holds every temporary file uploaded on that day (UTC), of every user.
      */
     static expiredTemporaryDays(now: Date): FolderPrefix[] {
@@ -67,6 +71,61 @@ export class UserUploadFolder {
     static isTemporaryKey(key: string): boolean {
         const trimmed = key.replace(/^[/.]+/, "");
         return trimmed.startsWith(`${TEMPORARY_ROOT}/`);
+    }
+
+    /**
+     * Whether the key is a permanent upload for the purpose, by any owner:
+     * `uploads/<owner>/<purpose>/<id>/<name>`. A File Manager file's key never matches.
+     */
+    static isPermanentKeyFor(key: string, purposeName: string): boolean {
+        const segments = key.split("/");
+        if (segments.some(segment => segment === "" || segment === "." || segment === "..")) {
+            return false;
+        }
+        return (
+            segments.length >= 5 && segments[0] === PERMANENT_ROOT && segments[2] === purposeName
+        );
+    }
+
+    /**
+     * The file id in a permanent upload's key, `uploads/<owner>/<purpose>/<id>/<name>`, or `null`
+     * for any other key. Asset delivery finds a file's metadata by this id.
+     */
+    static permanentFileId(key: string): string | null {
+        const segments = key.split("/");
+        if (segments[0] !== PERMANENT_ROOT || segments.length < 5 || !segments[3]) {
+            return null;
+        }
+        return segments[3];
+    }
+
+    // The owner, id and name stay, so keeping the same temporary upload twice lands on one key.
+    static permanentKeyFor(temporaryKey: string, purposeName: string): PermanentUploadKey | null {
+        const segments = temporaryKey.split("/");
+        if (segments.some(segment => segment === "" || segment === "." || segment === "..")) {
+            return null;
+        }
+        if (segments[0] !== TEMPORARY_ROOT || segments.length < 5) {
+            return null;
+        }
+        const [, , owner, id, ...nameSegments] = segments;
+        const name = nameSegments.join("/");
+        const key = [PERMANENT_ROOT, owner, purposeName, id, name].join("/");
+        return PermanentUploadKey.from({ key, id, name });
+    }
+
+    /**
+     * The folder of one permanent upload, `uploads/<owner>/<purpose>/<id>/`, or `null` for any other
+     * key. It holds the file and the resized copies asset delivery writes beside it.
+     */
+    static permanentFileFolder(key: string): FolderPrefix | null {
+        const id = UserUploadFolder.permanentFileId(key);
+        if (!id) {
+            return null;
+        }
+        const segments = key.split("/").slice(0, 4);
+        const folder = `${segments.join("/")}/`;
+        return FolderPrefix.from(folder);
     }
 
     /** Whether the key is a file this owner uploaded, permanent or temporary. */

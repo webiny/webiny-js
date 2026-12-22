@@ -12,6 +12,7 @@ import { runPulumiCommand } from "~/features/RunPulumiCommand/RunPulumiCommand.j
 
 // Services
 import { watchedLambdaFunctionsService } from "~/services/WatchedLambdaFunctionsService/WatchedLambdaFunctionsService.js";
+import { watchLocalFilesService } from "~/services/WatchLocalFilesService/WatchLocalFilesService.js";
 import { isRemotePulumiBackendService } from "~/services/IsRemotePulumiBackendService/IsRemotePulumiBackendService.js";
 import { listAppLambdaFunctionsService } from "~/services/ListAppLambdaFunctionsService/ListAppLambdaFunctionsService.js";
 import { listDeployedEnvironmentsService } from "~/services/ListDeployedEnvironmentsService/ListDeployedEnvironmentsService.js";
@@ -59,6 +60,7 @@ export const registerAwsPulumiServices = (container: Container): void => {
     container.register(listAppLambdaFunctionsService).inSingletonScope();
     container.register(listDeployedEnvironmentsService).inSingletonScope();
     container.register(watchedLambdaFunctionsService).inSingletonScope();
+    container.register(watchLocalFilesService).inSingletonScope();
     container.register(pulumiGetConfigPassphraseService).inSingletonScope();
     container.register(pulumiGetSecretsProviderService).inSingletonScope();
     container.register(pulumiExportService).inSingletonScope();

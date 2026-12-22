@@ -2,6 +2,7 @@ import fs from "node:fs";
 import type { Knex } from "knex";
 import type { ConnectionOptions } from "node:tls";
 import { toBoolean } from "@webiny/stdlib";
+import { PgSchema } from "./PgSchema.js";
 
 type Env = Record<string, string | undefined>;
 
@@ -18,6 +19,12 @@ const TLS_VARS = [
     "WEBINY_PG_SSL_CERT",
     "WEBINY_PG_SSL_REJECT_UNAUTHORIZED"
 ];
+
+/*
+ * The connection string's own startup options. node-postgres lets them replace the `options` this
+ * builds, `WEBINY_PG_SCHEMA`'s `search_path` included.
+ */
+const CONNECTION_STRING_OPTIONS = /[?&]options=/i;
 
 /** How long a read or transaction that lost its connection is retried by default, in milliseconds. */
 export const DEFAULT_PG_RETRY_MS = 15_000;
@@ -44,7 +51,9 @@ export interface PgConnectionEnv {
  *
  * TLS is set either in `WEBINY_PG_CONNECTION_STRING` (`sslmode`, `sslrootcert`, …) or with the
  * `WEBINY_PG_SSL*` variables, not both: node-postgres lets the connection string's TLS settings
- * replace the others, so a private CA in `WEBINY_PG_SSL_CA` would be dropped without a word.
+ * replace the others, so a private CA in `WEBINY_PG_SSL_CA` would be dropped without a word. The
+ * same goes for startup options: in the connection string's `options=`, or in `WEBINY_PG_OPTIONS`
+ * and `WEBINY_PG_SCHEMA`, not both.
  */
 export function readPgConnectionEnv(env: Env = process.env): PgConnectionEnv {
     const envBool = (name: string): boolean | undefined => {
@@ -99,6 +108,13 @@ export function readPgConnectionEnv(env: Env = process.env): PgConnectionEnv {
                     "The connection string's TLS settings would replace the others, so set TLS in one place."
             );
         }
+        const optionVars = ["WEBINY_PG_OPTIONS", "WEBINY_PG_SCHEMA"].filter(name => !!env[name]);
+        if (CONNECTION_STRING_OPTIONS.test(connectionString) && optionVars.length > 0) {
+            throw new Error(
+                `Startup options are set twice: in WEBINY_PG_CONNECTION_STRING (options=) and in ${optionVars.join(", ")}. ` +
+                    "The connection string's options would replace the others (and with them the schema's search_path), so set them in one place."
+            );
+        }
     }
 
     const sslCa = env.WEBINY_PG_SSL_CA;
@@ -128,6 +144,7 @@ export function readPgConnectionEnv(env: Env = process.env): PgConnectionEnv {
         }
     }
 
+    // Some connection poolers drop it at connect, so behind one it may have no effect.
     const applicationName = env.WEBINY_PG_APPLICATION_NAME;
     if (applicationName) {
         connection.application_name = applicationName;
@@ -158,7 +175,14 @@ export function readPgConnectionEnv(env: Env = process.env): PgConnectionEnv {
         connection.parseInputDatesAsUTC = parseInputDatesAsUTC;
     }
 
-    const pgOptions = env.WEBINY_PG_OPTIONS;
+    // `WEBINY_PG_SCHEMA`: the schema the tables live in, sent as the session's `search_path`. Unset:
+    // the server's or the role's own `search_path`, as before.
+    const pgOptions = [
+        env.WEBINY_PG_OPTIONS,
+        PgSchema.parse(env.WEBINY_PG_SCHEMA)?.toSearchPathOption()
+    ]
+        .filter(Boolean)
+        .join(" ");
     if (pgOptions) {
         connection.options = pgOptions;
     }

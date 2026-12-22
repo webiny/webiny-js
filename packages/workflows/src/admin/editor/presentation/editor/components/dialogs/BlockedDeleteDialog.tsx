@@ -1,0 +1,41 @@
+import React from "react";
+import { Icon } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { ReactComponent as OpenInNewIcon } from "@webiny/icons/open_in_new.svg";
+import { EditorConfirmDialog } from "./EditorConfirmDialog.js";
+import type { EditorDialogProps } from "./EditorConfirmDialog.js";
+
+export const BlockedDeleteDialog = (props: EditorDialogProps) => {
+    const { dialog } = props;
+
+    let reviews: React.ReactNode = null;
+    if (dialog.reviews.length > 0) {
+        reviews = (
+            <List data-testid="blocked-reviews">
+                {dialog.reviews.map(review => (
+                    <a
+                        key={review.reviewId}
+                        href={review.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <List.Item
+                            title={review.title}
+                            description={review.position}
+                            actions={
+                                <Icon
+                                    icon={<OpenInNewIcon />}
+                                    label=""
+                                    size="sm"
+                                    data-icon="open_in_new"
+                                />
+                            }
+                        />
+                    </a>
+                ))}
+            </List>
+        );
+    }
+
+    return <EditorConfirmDialog {...props}>{reviews}</EditorConfirmDialog>;
+};

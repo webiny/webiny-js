@@ -33,11 +33,12 @@ const startPglite = async () => {
     const db = await PGlite.create();
     const server = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1" });
     await server.start();
+    const port = (server as unknown as { port: number }).port;
     const knex = knexLib({
         client: "pg",
         connection: {
             host: "127.0.0.1",
-            port: (server as unknown as { port: number }).port,
+            port,
             user: "postgres",
             password: "postgres",
             database: "postgres"
@@ -51,7 +52,7 @@ const startPglite = async () => {
         await db.close();
     };
 
-    return { knex, stop };
+    return { knex, port, stop };
 };
 
 /*
@@ -176,7 +177,7 @@ describe("createPgStorage", () => {
         await expect(
             root.resolve(SqlSchemaSetupRunner).run({ request: registerStorages })
         ).rejects.toThrow(
-            "The Postgres storage has no CMS storage: add <HeadlessCmsPg /> (from @webiny/api-headless-cms-pg/project) to webiny.config.tsx."
+            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Postgres />, <Infra.Pglite /> or <Infra.AuroraPostgres />."
         );
         expect(await listTables(pglite.knex)).toEqual([]);
 
@@ -271,6 +272,111 @@ describe("createPgStorage", () => {
         } finally {
             await extra.stop();
         }
+    });
+
+    /*
+     * A database behind a transaction-mode pooler: the server takes requests on one connection, as
+     * the app's role, and sets the schema up on another (the session port, as the schema's owner).
+     */
+    describe("the schema setup's own connection", () => {
+        /* A request that registers the storage's parts and the CMS step, recording each connection. */
+        const recordingRequest = (seen: Knex[]): ISqlSchemaSetupRequest => ({
+            async register(container, options) {
+                seen.push(container.resolve(KnexClient).client);
+                await registerStorages.register(container, options);
+                container.register(CmsStep);
+            }
+        });
+
+        it("runs on the connection `setupKnex` opens, destroys it afterwards, and sends nothing on the storage's", async () => {
+            pglite = await startPglite();
+            const setup = await startPglite();
+            try {
+                const destroy = vi.spyOn(setup.knex, "destroy");
+                const storageQueries: string[] = [];
+                pglite.knex.on("query", (query: { sql: string }) => storageQueries.push(query.sql));
+                const root = new Container();
+                createPgStorage({ knex: pglite.knex, setupKnex: () => setup.knex }).register(root);
+
+                const seen: Knex[] = [];
+                await runSqlSchemaSetups({ root, request: recordingRequest(seen) });
+
+                expect(storageQueries).toEqual([]);
+                expect(destroy).toHaveBeenCalledTimes(1);
+                expect(root.resolve(SqlSchemaConfig).isManaged()).toBe(true);
+                // Requests keep the storage's connection.
+                expect(root.resolve(KnexClient).client).toBe(pglite.knex);
+            } finally {
+                await setup.stop();
+            }
+        });
+
+        it("runs on the connection the caller hands it, even with `setupKnex`", async () => {
+            pglite = await startPglite();
+            const root = new Container();
+            const setupKnex = vi.fn(() => pglite!.knex);
+            createPgStorage({ knex: pglite.knex, setupKnex }).register(root);
+
+            const seen: Knex[] = [];
+            await root
+                .resolve(SqlSchemaSetupRunner)
+                .run({ request: recordingRequest(seen), knex: pglite.knex });
+
+            expect(setupKnex).not.toHaveBeenCalled();
+            expect(await listTables(pglite.knex)).toContain("webiny_core_tenants");
+        });
+
+        it("by default, connects with the WEBINY_PG_SETUP_* settings in place of the storage's", async () => {
+            pglite = await startPglite();
+            const setup = await startPglite();
+            const env = {
+                WEBINY_PG_HOST: "127.0.0.1",
+                WEBINY_PG_PORT: String(pglite.port),
+                WEBINY_PG_USER: "webiny_app",
+                WEBINY_PG_PASSWORD: "app",
+                WEBINY_PG_DATABASE: "postgres",
+                WEBINY_PG_SETUP_PORT: String(setup.port),
+                WEBINY_PG_SETUP_USER: "webiny_migrator",
+                WEBINY_PG_SETUP_PASSWORD: "migrator",
+                // PGlite takes one connection at a time.
+                WEBINY_PG_POOL_MAX: "1",
+                WEBINY_PG_RETRY_MS: "0"
+            };
+            for (const [name, value] of Object.entries(env)) {
+                vi.stubEnv(name, value);
+            }
+            try {
+                const root = new Container();
+                createPgStorage({ knex: pglite.knex }).register(root);
+
+                const seen: Knex[] = [];
+                await runSqlSchemaSetups({ root, request: recordingRequest(seen) });
+
+                // The tables went to the database on the setup's port, and none to the storage's.
+                expect(await listTables(setup.knex)).toContain("webiny_core_tenants");
+                expect(await listTables(pglite.knex)).toEqual([]);
+                expect(seen[0]).not.toBe(pglite.knex);
+            } finally {
+                vi.unstubAllEnvs();
+                await setup.stop();
+            }
+        });
+
+        it("leaves an extra storage's setup on its own connection, whatever WEBINY_PG_SETUP_* says", async () => {
+            pglite = await startPglite();
+            vi.stubEnv("WEBINY_PG_SETUP_PORT", "1");
+            try {
+                const root = new Container();
+                createPgStorage({ knex: pglite.knex, id: "pg-2" }).register(root);
+
+                const seen: Knex[] = [];
+                await runSqlSchemaSetups({ root, request: recordingRequest(seen) });
+
+                expect(await listTables(pglite.knex)).toContain("webiny_core_tenants");
+            } finally {
+                vi.unstubAllEnvs();
+            }
+        });
     });
 
     it("tells a Postgres scope from one with no SQL connection", () => {

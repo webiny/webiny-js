@@ -17,6 +17,8 @@ import {
 import { useIdentity } from "~/presentation/security/hooks/useIdentity.js";
 import { CenteredView } from "~/base/ui/CenteredView.js";
 import { PasswordPolicyFeature } from "~/features/adminUsers/passwordPolicy/index.js";
+import { AvatarUploadFeature } from "~/presentation/adminUsers/avatarUpload/feature.js";
+import { createReactiveComponent } from "~/presentation/createReactiveComponent.js";
 import { Alert, Button, Grid, Input, OverlayLoader, useToast } from "@webiny/admin-ui";
 
 const t = i18n.ns("app-security-admin-users/account-form");
@@ -33,7 +35,7 @@ interface UserAccountFormData {
     };
 }
 
-export const UserAccountForm = () => {
+export const UserAccountForm = createReactiveComponent(() => {
     const [isSaving, setSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [user, setUser] = useState<Record<string, any>>({});
@@ -42,6 +44,7 @@ export const UserAccountForm = () => {
     const { passwordPolicy } = useFeature(PasswordPolicyFeature);
     const { useCase: getCurrentUser } = useFeature(GetCurrentUserFeature);
     const { useCase: updateCurrentUser } = useFeature(UpdateCurrentUserFeature);
+    const { presenter: avatarUpload } = useFeature(AvatarUploadFeature);
 
     useEffect(() => {
         void getCurrentUser.execute().then(result => {
@@ -72,13 +75,16 @@ export const UserAccountForm = () => {
             return;
         }
 
+        // The API makes an uploaded avatar permanent on save, so the saved user has its real URL.
+        const savedUser = result.value;
+        setUser(savedUser);
         identity.update({
-            displayName: `${formData.firstName} ${formData.lastName}`,
+            displayName: `${savedUser.firstName} ${savedUser.lastName}`,
             profile: {
                 ...(identity.profile || {}),
-                firstName: formData.firstName,
-                lastName: formData.lastName,
-                avatar: formData.avatar
+                firstName: savedUser.firstName,
+                lastName: savedUser.lastName,
+                avatar: savedUser.avatar
             }
         });
 
@@ -170,7 +176,7 @@ export const UserAccountForm = () => {
                         </SimpleFormContent>
                         <SimpleFormFooter data-testid={"form-footer"}>
                             <Button
-                                disabled={isExternal}
+                                disabled={isExternal || avatarUpload.vm.uploading}
                                 data-testid="account.updatebutton"
                                 onClick={form.submit}
                             >{t`Update account`}</Button>
@@ -180,4 +186,4 @@ export const UserAccountForm = () => {
             </Form>
         </CenteredView>
     );
-};
+});

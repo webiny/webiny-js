@@ -3,6 +3,7 @@ import type { Container } from "@webiny/di";
 import type { AwsTenantStorages } from "@webiny/api-composition-aws";
 import {
     createPgStorage,
+    PgSchema,
     readTenantStoragesEnv,
     TENANT_STORAGES_ENV,
     type TenantStorageEnvEntry
@@ -11,8 +12,11 @@ import {
     createLambdaPgConnection,
     getLambdaPgKnex
 } from "~/connection/createLambdaPgConnection.js";
-import { SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
+import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
+import { SchemaSetupUser, SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
+import { withStorageErrorHandlers } from "~/connection/withStorageErrorHandlers.js";
+import { attachStorageConnectionErrorHandlers } from "~/connection/attachStorageConnectionErrorHandlers.js";
 
 type Env = Record<string, string | undefined>;
 
@@ -49,16 +53,23 @@ const settingsOf = (storage: TenantStorageEnvEntry, env: Env): Env => {
 };
 
 /* The API's requests connect elsewhere than the setup (an RDS Proxy): the setup waits for it. */
-const apiConnectionToWaitFor = (settings: Env): (() => Knex) | undefined => {
+const apiConnectionToWaitFor = (settings: Env, storageKnex: Knex): (() => Knex) | undefined => {
     const apiHost = settings.WEBINY_PG_HOST;
     const writerHost = settings.WEBINY_PG_WRITER_HOST;
     if (!apiHost || !writerHost || apiHost === writerHost) {
         return undefined;
     }
-    return () => createLambdaPgConnection({ env: settings });
+    return withStorageErrorHandlers(storageKnex, () => createLambdaPgConnection({ env: settings }));
 };
 
-const registerStorages = (container: Container, options: CreateAwsPgTenantStoragesOptions) => {
+/*
+ * Synchronous up to the attach step, so a storage the config gets wrong throws as `register` is
+ * called; only the attach step is awaited.
+ */
+const registerStorages = (
+    container: Container,
+    options: CreateAwsPgTenantStoragesOptions
+): Promise<void> | void => {
     const env = options.env ?? process.env;
     const entries = readTenantStoragesEnv(env);
     if (!entries.length) {
@@ -88,33 +99,45 @@ const registerStorages = (container: Container, options: CreateAwsPgTenantStorag
 
         container.registerInstance(SqlSchemaSetupConnection, {
             storage: storage.id,
-            open: options.connectSetup
-                ? () => options.connectSetup!(entry)
-                : () => {
-                      return createLambdaPgConnection({
-                          env: settings,
-                          host: settings.WEBINY_PG_WRITER_HOST || settings.WEBINY_PG_HOST
-                      });
-                  },
-            openApi: options.connectSetup ? undefined : apiConnectionToWaitFor(settings)
+            schema: PgSchema.parse(settings.WEBINY_PG_SCHEMA),
+            // A storage's setup logs in with the storage's own settings, as its API does, unless
+            // its entry names another user (`WEBINY_PG_SETUP_USER`).
+            user: options.connectSetup
+                ? SchemaSetupUser.apiUser()
+                : SchemaSetupUser.fromEnv(settings),
+            // The storage's connection type's error handlers, as its API connection has them.
+            open: withStorageErrorHandlers(
+                knex,
+                options.connectSetup
+                    ? () => options.connectSetup!(entry)
+                    : () => createLambdaPgConnection(getSchemaSetupPgConnectionOptions(settings))
+            ),
+            openApi: options.connectSetup ? undefined : apiConnectionToWaitFor(settings, knex)
         });
     }
 
     // Every deploy sets each storage's schema up with the schema-setup event, whatever the default
     // storage is: a DynamoDB default has none of its own.
     SqlSchemaSetupFeature.register(container);
+
+    // Their connections get their connection types' error handlers, from the extensions: here too,
+    // because a DynamoDB default doesn't attach them.
+    return attachStorageConnectionErrorHandlers(container);
 };
 
 /**
- * The extra Postgres storages of the API on AWS, each an Aurora cluster the deploy provisions
- * (`<Infra.TenantStorage.AuroraPostgres>`), for the `tenantStorages` of the DynamoDB, DynamoDB +
- * OpenSearch and Postgres handlers. Their connections are read from `WEBINY_TENANT_STORAGES`, which
- * the deploy sets on every API function: a JSON list of `{ id, label, retired, type, connection }`,
- * where `connection` holds the storage's `WEBINY_PG_*` settings (its proxy or writer host, its writer
- * host, its secret's ARN). Unset or empty: no extra storage.
+ * The extra Postgres storages of the API on AWS, for the `tenantStorages` of the DynamoDB, DynamoDB +
+ * OpenSearch and Postgres handlers: each an Aurora cluster the deploy provisions
+ * (`<Infra.TenantStorage.AuroraPostgres>`), or a database the project connects to that a provider's
+ * extension adds. Their connections are read from `WEBINY_TENANT_STORAGES`, which the deploy sets on
+ * every API function: a JSON list of `{ id, label, retired, type, connection }`, where `connection`
+ * holds the storage's `WEBINY_PG_*` settings (its proxy or writer host, its writer host, its secret's
+ * ARN, its `WEBINY_PG_SCHEMA`). Unset or empty: no extra storage.
  *
  * Each storage gets its own connection pool per execution environment (`getLambdaPgKnex`) and its own
- * schema-setup connection to its writer, so the schema-setup event sets every storage up. Only the
+ * schema-setup connection, so the schema-setup event sets every storage up. The setup connects as
+ * the storage's API does, on its writer host, with the entry's `WEBINY_PG_SETUP_*` replacing those
+ * settings, as they do for the default storage (`getSchemaSetupPgConnectionOptions`). Only the
  * tenants whose `settings.storage` names one run on it; root, the tenant registry and the global
  * key-value store stay on the default storage.
  */

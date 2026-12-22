@@ -304,6 +304,7 @@ export default CognitoIdpConfig.createImplementation({
 ```tsx
 // extensions/cognito/admin.tsx
 import { CognitoSignInConfig } from "@webiny/cognito/admin";
+import { RuntimeConfig } from "webiny/admin/runtime-config";
 
 const ALLOWED_IPS = ["1.2.3.4", "5.6.7.8"];
 
@@ -314,10 +315,14 @@ async function fetchUserIP(): Promise<string> {
 }
 
 class MyFederationConfig implements CognitoSignInConfig.Interface {
+  constructor(private runtimeConfig: RuntimeConfig.Interface) {}
+
   async getConfig() {
     let allowCredentials = false;
 
-    if (process.env.REACT_APP_STAGE !== "prod") {
+    // `RuntimeConfig` reads `config.json` when the page loads. `process.env.REACT_APP_STAGE` also
+    // works, but has the value of the build, so changing it needs a rebuild.
+    if (this.runtimeConfig.get("REACT_APP_STAGE") !== "prod") {
       const ip = await fetchUserIP();
       allowCredentials = ALLOWED_IPS.includes(ip);
     }
@@ -338,7 +343,7 @@ class MyFederationConfig implements CognitoSignInConfig.Interface {
 
 export default CognitoSignInConfig.createImplementation({
   implementation: MyFederationConfig,
-  dependencies: []
+  dependencies: [RuntimeConfig]
 });
 ```
 

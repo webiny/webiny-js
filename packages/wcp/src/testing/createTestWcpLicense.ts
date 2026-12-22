@@ -5,6 +5,10 @@ interface LicenseOptions {
     recordLocking?: boolean;
     folderLevelPermissions?: boolean;
     hcmsFieldPermissions?: boolean;
+    /** Grants collaboration. Its options below only take effect with it. */
+    collaboration?: boolean;
+    comments?: boolean;
+    activityLog?: boolean;
 }
 
 export const createTestWcpLicense = (options?: LicenseOptions): DecryptedWcpProjectLicense => {
@@ -59,8 +63,11 @@ export const createTestWcpLicense = (options?: LicenseOptions): DecryptedWcpProj
                     enabled: false
                 },
                 [PROJECT_PACKAGE_FEATURE_NAME.COLLABORATION]: {
-                    enabled: false,
-                    options: {}
+                    enabled: options?.collaboration ?? false,
+                    options: {
+                        comments: options?.comments ?? false,
+                        activityLog: options?.activityLog ?? false
+                    }
                 }
             }
         }

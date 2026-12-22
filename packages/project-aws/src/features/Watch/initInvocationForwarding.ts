@@ -31,13 +31,16 @@ export interface IInitInvocationForwardingParams {
     iotEndpointTopic: string;
     sessionId: number;
     functionsList: ListAppLambdaFunctionsService.Result;
+    /** The deployed function's env as the local invocation gets it (see `WatchLocalFilesService`). */
+    toLocalEnv?: (env: Record<string, string>) => Record<string, string>;
 }
 
 export const initInvocationForwarding = async ({
     iotEndpoint,
     iotEndpointTopic,
     sessionId,
-    functionsList
+    functionsList,
+    toLocalEnv = env => env
 }: IInitInvocationForwardingParams) => {
     const client = await mqtt.connectAsync(iotEndpoint);
 
@@ -77,7 +80,7 @@ export const initInvocationForwarding = async ({
         try {
             const result = await new Promise<Record<string, any>>(async (resolve, reject) => {
                 const worker = new Worker(WATCH_WORKER_PATH, {
-                    env: { ...payload.data.env, WEBINY_WATCH_LOCAL_INVOCATION: "1" },
+                    env: { ...toLocalEnv(payload.data.env), WEBINY_WATCH_LOCAL_INVOCATION: "1" },
                     workerData: {
                         handler: {
                             path: invokedLambdaFunction.path,

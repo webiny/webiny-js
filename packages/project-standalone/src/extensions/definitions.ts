@@ -14,7 +14,7 @@ import { Hashing } from "@webiny/project-extensions-standalone/extensions/index.
 /**
  * Built-in extension definitions the standalone hosting type registers with the SDK (via
  * `<ExtensionDefinitions>` in the server `webiny.config.base.tsx`). Without this, `hydrateConfig`
- * can't resolve built-in extension types (e.g. `Project/EnvVar`, `Admin/ApiUrl`) and silently drops
+ * can't resolve built-in extension types (e.g. `Project/EnvVar`, `Admin/BuildParam`) and silently drops
  * them — which is how the admin API URL (baked as `WEBINY_ADMIN_API_URL`) went missing.
  *
  * Mirrors project-aws's `ProjectAws/definitions.ts`, minus the AWS/Pulumi-only definitions (there is

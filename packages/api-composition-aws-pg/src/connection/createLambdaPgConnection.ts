@@ -1,10 +1,10 @@
 import knexFactory, { type Knex } from "knex";
-import { withPgConnectionRetry } from "@webiny/api-core-sql";
 import {
     applyToPgConnectionString,
     DEFAULT_PG_RETRY_MS,
     pgConnectionStringPassword,
-    readPgConnectionEnv
+    readPgConnectionEnv,
+    withPgConnectionRetry
 } from "@webiny/api-storage-pg";
 import { forgetPgPassword, isPgPasswordStale, readPgPassword } from "./readPgPassword.js";
 import { checkIdleConnections } from "./checkIdleConnections.js";
@@ -23,6 +23,13 @@ export interface CreateLambdaPgConnectionOptions {
 
 /** Fail a connect quickly (e.g. to a server that's failing over), so a retry can try again. */
 const DEFAULT_CONNECTION_TIMEOUT_MS = 5_000;
+
+/*
+ * The server version knex assumes, so a cold start doesn't spend a round trip on `select version()`
+ * before its first query. Knex only uses it to pick column types (`json` from 9.2 on); every
+ * Postgres the API runs on is 13 or later.
+ */
+export const ASSUMED_PG_VERSION = "13.0";
 
 /** The pool closes a connection idle this long. */
 const POOL_IDLE_TIMEOUT_MS = 60_000;
@@ -61,10 +68,15 @@ const LOGIN_REFUSED_CODES = new Set(["28P01", "28000"]);
  *   A connection that sat idle is checked before it's handed out, since the environment may have
  *   been frozen while the server ended it (see `checkIdleConnections`). A connection the pool drops
  *   is closed within a second, even when nothing answers its goodbye.
+ * - `WEBINY_PG_SCHEMA`: the schema the tables live in, sent at connect as the session's
+ *   `search_path` (see `readPgConnectionEnv`). Unset: the role's own `search_path`.
  * - `WEBINY_PG_RETRY_MS` (default 15,000; 0 = off): reads and transactions that lose their
- *   connection run again on a new one (see `withPgConnectionRetry`).
+ *   connection run again on a new one (see `withPgConnectionRetry`). What else counts as a lost
+ *   connection (a pooler's own errors) is up to the storage's connection type: the storage gives
+ *   the connection its type's error handlers when it registers (`createPgStorage`).
  * - `WEBINY_PG_APPLICATION_NAME` (default: the function's name), `WEBINY_PG_CONNECTION_TIMEOUT_MILLIS`
- *   (default 5,000), keep-alive on unless `WEBINY_PG_KEEP_ALIVE=false`.
+ *   (default 5,000), keep-alive on unless `WEBINY_PG_KEEP_ALIVE=false`. Some connection poolers
+ *   drop `application_name` at connect, so behind one it may have no effect.
  */
 export function createLambdaPgConnection(options: CreateLambdaPgConnectionOptions = {}): Knex {
     const settings = options.env ?? process.env;
@@ -89,6 +101,7 @@ export function createLambdaPgConnection(options: CreateLambdaPgConnectionOption
 
     const knex = knexFactory({
         client: "pg",
+        version: ASSUMED_PG_VERSION,
         // A function: knex calls it when it opens a connection, so the password is read on the
         // first connection. Until the password goes stale (see readPgPassword), knex keeps the
         // result for the connections after it.

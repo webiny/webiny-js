@@ -53,6 +53,8 @@ interface SetupOptions {
     saveThrows?: Error;
     /** Files the user may not read, by id. */
     deniedFiles?: string[];
+    /** The project's tools. None of them is declared read-only, so each one needs approval. */
+    toolSet?: Record<string, unknown>;
 }
 
 /** What the fake prompt context builder puts in the instructions. */
@@ -76,7 +78,9 @@ const setup = (
         }
     } as unknown as Ai.Interface);
 
-    container.registerInstance(AiSdkTools, { getToolSet: () => ({}) } as AiSdkTools.Interface);
+    container.registerInstance(AiSdkTools, {
+        getToolSet: () => options.toolSet ?? {}
+    } as AiSdkTools.Interface);
 
     container.registerInstance(IdentityContext, {
         getIdentity: () => ({ isAnonymous: () => false })
@@ -313,6 +317,42 @@ describe("AdminAssistantUseCase", () => {
         expect(requests[0].stopWhen).toBeDefined();
     });
 
+    /*
+     * The step cap ends the turn after step 12. A tool call there, a lookup or the follow-ups, left
+     * the turn with no answer.
+     */
+    it("allows no lookup on the last step, so that step writes the answer", async () => {
+        const { useCase, requests } = setup();
+
+        await run(useCase);
+
+        const prepareStep = requests[0].prepareStep as unknown as (options: {
+            stepNumber: number;
+        }) => unknown;
+        expect(prepareStep({ stepNumber: 0 })).toBeUndefined();
+        expect(prepareStep({ stepNumber: 10 })).toBeUndefined();
+        expect(prepareStep({ stepNumber: 11 })).toEqual({ toolChoice: "none" });
+    });
+
+    /*
+     * A proposed change and a screen action end the turn on their own, with something the user sees,
+     * so the last step may still make one.
+     */
+    it("keeps the tools that end the turn on the last step", async () => {
+        const toolSet = { updateEntry: { description: "Updates an entry." } };
+        const { useCase, requests } = setup(undefined, [], { toolSet });
+        const clientTools = [{ name: "addPageElements", description: "Adds elements." }];
+
+        await run(useCase, { ...QUESTION, clientTools } as AdminAssistantParams);
+
+        const prepareStep = requests[0].prepareStep as unknown as (options: {
+            stepNumber: number;
+        }) => unknown;
+        expect(prepareStep({ stepNumber: 11 })).toEqual({
+            activeTools: ["updateEntry", "addPageElements"]
+        });
+    });
+
     it("names the model it runs on before anything else", async () => {
         const { useCase } = setup();
 
@@ -494,7 +534,8 @@ describe("AdminAssistantUseCase prompt context", () => {
                 projectId: "velo",
                 readerPersonaId: null,
                 writerPersonaId: "friendly",
-                additionalFileIds: ["schedule"]
+                additionalFileIds: ["schedule"],
+                uploadedFiles: []
             }
         ]);
         const system = requests[0].system as string;

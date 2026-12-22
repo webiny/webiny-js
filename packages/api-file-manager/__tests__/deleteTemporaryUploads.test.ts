@@ -32,6 +32,7 @@ const createSetup = (tenantIds: string[]) => {
         put: async () => Result.ok(),
         delete: async () => Result.ok(),
         stat: async () => Result.ok(null),
+        read: async () => Result.ok(null),
         async deletePrefix(prefix: FolderPrefix) {
             const folder = prefix.toString();
             if (failingPrefixes.has(folder)) {
@@ -113,12 +114,12 @@ describe("Delete temporary uploads task", () => {
         vi.useRealTimers();
     });
 
-    it("deletes the temporary files of days before yesterday, in every tenant", async () => {
+    it("keeps the temporary files of the last 7 days and deletes older ones, in every tenant", async () => {
         const setup = createSetup(["root", "acme"]);
         for (const tenant of ["root", "acme"]) {
             setup.keys.add(`${tenant}:tmp/2026-12-10/owner/id1/today.txt`);
-            setup.keys.add(`${tenant}:tmp/2026-12-09/owner/id2/yesterday.txt`);
-            setup.keys.add(`${tenant}:tmp/2026-12-08/owner/id3/two-days-ago.txt`);
+            setup.keys.add(`${tenant}:tmp/2026-12-03/owner/id2/seven-days-ago.txt`);
+            setup.keys.add(`${tenant}:tmp/2026-12-02/owner/id3/eight-days-ago.txt`);
             setup.keys.add(`${tenant}:tmp/2026-11-12/owner/id4/four-weeks-ago.txt`);
             setup.keys.add(`${tenant}:uploads/owner/avatar/id5/me.png`);
             setup.keys.add(`${tenant}:abc123/report.pdf`);
@@ -130,11 +131,11 @@ describe("Delete temporary uploads task", () => {
         expect(errors).toEqual([]);
         expect([...setup.keys].sort()).toEqual([
             "acme:abc123/report.pdf",
-            "acme:tmp/2026-12-09/owner/id2/yesterday.txt",
+            "acme:tmp/2026-12-03/owner/id2/seven-days-ago.txt",
             "acme:tmp/2026-12-10/owner/id1/today.txt",
             "acme:uploads/owner/avatar/id5/me.png",
             "root:abc123/report.pdf",
-            "root:tmp/2026-12-09/owner/id2/yesterday.txt",
+            "root:tmp/2026-12-03/owner/id2/seven-days-ago.txt",
             "root:tmp/2026-12-10/owner/id1/today.txt",
             "root:uploads/owner/avatar/id5/me.png"
         ]);
@@ -159,15 +160,15 @@ describe("Delete temporary uploads task", () => {
 
     it("logs a folder it could not delete and goes on with the others", async () => {
         const setup = createSetup(["root"]);
-        setup.failingPrefixes.add("tmp/2026-12-05/");
-        setup.keys.add("root:tmp/2026-12-05/owner/id1/stuck.txt");
-        setup.keys.add("root:tmp/2026-12-04/owner/id2/old.txt");
+        setup.failingPrefixes.add("tmp/2026-12-01/");
+        setup.keys.add("root:tmp/2026-12-01/owner/id1/stuck.txt");
+        setup.keys.add("root:tmp/2026-11-30/owner/id2/old.txt");
 
         const { result, errors } = await setup.run();
 
         expect(result.status).toBe(TaskResultStatus.DONE);
-        expect(errors).toEqual([`Could not delete "tmp/2026-12-05/" of tenant "root".`]);
-        expect([...setup.keys]).toEqual(["root:tmp/2026-12-05/owner/id1/stuck.txt"]);
+        expect(errors).toEqual([`Could not delete "tmp/2026-12-01/" of tenant "root".`]);
+        expect([...setup.keys]).toEqual(["root:tmp/2026-12-01/owner/id1/stuck.txt"]);
     });
 });
 

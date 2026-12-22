@@ -8,24 +8,23 @@ import {
 import { GracefulError } from "@webiny/project";
 import {
     assertTenantStorageIds,
-    formatStoragesLine
+    formatStoragesLine,
+    type TenantStorageDeclaration
 } from "@webiny/project/tenantStorages/index.js";
-import {
-    getDefaultStorageFamily,
-    getTenantStoragesFromExtension,
-    type AuroraPostgresTenantStorage
-} from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getDeclaredTenantStorages } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import type { TenantStorage } from "~/pulumi/apps/extensions/TenantStorage.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 import { assertPostgresNetwork } from "~/extensions/Postgres/assertPostgresNetwork.js";
 
 /**
  * The longest storage id on AWS. The id goes into the names of the storage's resources
  * (`storage-<id>-pg-db-reader-15`, `storage-<id>-pg-proxy`), and AWS names a cluster, an instance and a
  * proxy with at most 63 characters, Pulumi's random suffix and the project's resource name prefix
- * included.
+ * included. External storages keep to it too: their providers name resources by the id as well.
  */
 export const MAX_AWS_TENANT_STORAGE_ID_LENGTH = 20;
 
-const assertIdLengths = (storages: AuroraPostgresTenantStorage[]): void => {
+const assertIdLengths = (storages: TenantStorageDeclaration[]): void => {
     for (const storage of storages) {
         if (storage.id.length > MAX_AWS_TENANT_STORAGE_ID_LENGTH) {
             throw new GracefulError(
@@ -43,42 +42,18 @@ const assertIdLengths = (storages: AuroraPostgresTenantStorage[]): void => {
  */
 export const TENANT_STORAGES_ENV_BUDGET = 2560;
 
-/** An AWS-generated part of a name, as long as AWS makes it. */
-const generated = (length: number) => "x".repeat(length);
-
 /**
- * The size `WEBINY_TENANT_STORAGES` will have, before the clusters exist: each storage's entry with
- * its own id and label, and hosts and a secret ARN as long as AWS names them for that id
- * (`getTenantStoragesLambdaEnv` builds the real one from the core's outputs).
+ * The size `WEBINY_TENANT_STORAGES` will have, before the storages' databases exist: each storage's
+ * entry as it estimates it (`TenantStorage.estimateEnvSize`), in a JSON list.
  */
-export const estimateTenantStoragesEnvSize = (
-    storages: Array<Pick<AuroraPostgresTenantStorage, "id" | "label">>
-): number => {
-    const region = "xx-xxxxxxxxx-1";
-    const value = JSON.stringify(
-        storages.map(({ id, label }) => {
-            const name = `${generated(8)}-storage-${id}-pg`;
-            return {
-                id,
-                label,
-                retired: false,
-                type: "postgres",
-                connection: {
-                    WEBINY_PG_HOST: `${name}-proxy-${generated(7)}.proxy-${generated(12)}.${region}.rds.amazonaws.com`,
-                    WEBINY_PG_WRITER_HOST: `${name}-db-${generated(7)}.cluster-${generated(12)}.${region}.rds.amazonaws.com`,
-                    WEBINY_PG_PORT: "5432",
-                    WEBINY_PG_DATABASE: generated(8),
-                    WEBINY_PG_USER: generated(8),
-                    WEBINY_PG_SECRET_ARN: `arn:aws:secretsmanager:${region}:${generated(12)}:secret:${name}-db-${generated(7)}-${generated(6)}`,
-                    WEBINY_PG_SSL: "true"
-                }
-            };
-        })
-    );
-    return Buffer.byteLength("WEBINY_TENANT_STORAGES" + value, "utf8");
+export const estimateTenantStoragesEnvSize = (storages: TenantStorage[]): number => {
+    const entries = storages.reduce((sum, storage) => sum + storage.estimateEnvSize(), 0);
+    // The brackets, and the comma between two entries.
+    const list = 2 + entries + Math.max(storages.length - 1, 0);
+    return Buffer.byteLength("WEBINY_TENANT_STORAGES", "utf8") + list;
 };
 
-const assertEnvSize = (storages: AuroraPostgresTenantStorage[]): void => {
+const assertEnvSize = (storages: TenantStorage[]): void => {
     const size = estimateTenantStoragesEnvSize(storages);
     if (size <= TENANT_STORAGES_ENV_BUDGET) {
         return;
@@ -91,11 +66,12 @@ const assertEnvSize = (storages: AuroraPostgresTenantStorage[]): void => {
 /**
  * Before `deploy core`: prints the deploy's storages, so the config's storages can be read at a
  * glance (`Storages: default = DynamoDB + OpenSearch (root); pg-eu = Aurora Postgres "Postgres EU"`),
- * and stops the deploy when a `<Infra.TenantStorage.AuroraPostgres>` can't be deployed:
+ * and stops the deploy when an extra storage can't be deployed:
  *
- * - an id that isn't a lowercase slug, is `default`, is another storage's, or is too long for its
- *   AWS resources' names;
- * - no network for its cluster: no VPC, or an existing VPC without `postgresVpcConfig`;
+ * - an id that isn't a lowercase slug, is `default`, is another storage's (of any kind, Aurora or
+ *   external), or is too long for its AWS resources' names;
+ * - for a `<Infra.TenantStorage.AuroraPostgres>`, no network for its cluster: no VPC, or an
+ *   existing VPC without `postgresVpcConfig`;
  * - more storages than the API functions' environment can carry (Lambda's 4 KB): AWS would refuse
  *   the API deploy later, after the clusters were created, with a message that doesn't say why.
  *
@@ -112,11 +88,11 @@ export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDep
 
     async execute() {
         const projectConfig = await this.getProjectConfigService.execute();
-        const storages = getTenantStoragesFromExtension(projectConfig);
+        const storages = getDeclaredTenantStorages(projectConfig);
 
         this.ui.info(
             formatStoragesLine({
-                defaultFamily: getDefaultStorageFamily(projectConfig),
+                defaultFamily: DefaultStorage.fromProjectConfig(projectConfig).family,
                 storages
             })
         );
@@ -129,12 +105,17 @@ export class ValidateTenantStoragesBeforeCoreDeployImpl implements CoreBeforeDep
         assertIdLengths(storages);
         assertEnvSize(storages);
 
+        // A network for the clusters the core creates; an external storage's database has its own.
+        const clusters = storages.filter(storage => storage.ownsCluster());
+        if (!clusters.length) {
+            return;
+        }
         const { env } = this.projectSdkParamsService.get();
         const productionEnvironments = await this.getProductionEnvironments.execute();
         assertPostgresNetwork({
             projectConfig,
             isProduction: productionEnvironments.includes(env),
-            component: storages[0].component
+            component: clusters[0].component
         });
     }
 }

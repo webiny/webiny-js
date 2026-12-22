@@ -81,6 +81,17 @@ class ObjectFileContentsStorageImpl implements FileContentsStorage.Interface {
         }
     }
 
+    async read(key: string): Promise<Result<Buffer | null, FileContentsStorage.ReadError>> {
+        try {
+            const objectKey = this.toObjectKey(key);
+            const contents = await this.objectStorage.get(objectKey);
+            return Result.ok(contents);
+        } catch (error) {
+            const persistenceError = toPersistenceError(error);
+            return Result.fail(persistenceError);
+        }
+    }
+
     /* The key must stay inside the current tenant's files: anything else is refused. */
     private toObjectKey(key: string): string {
         const tenant = this.tenantContext.getTenant();

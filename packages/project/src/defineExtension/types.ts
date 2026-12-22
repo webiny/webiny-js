@@ -21,23 +21,32 @@ export type ExtensionDefinitionTags = ExtensionTags & {
     hosting: ExtensionHosting;
 };
 
+/*
+ * The props of an extension's React component, which `render` receives as written. Typed with the
+ * schema's input, so a `.default()` param is optional in JSX, and `undefined` in `render` when it's
+ * left out: defaults are only applied when the params are validated, before `build` and `validate`.
+ */
+export type ExtensionReactComponentProps<TParamsSchema extends z.ZodTypeAny> =
+    z.input<TParamsSchema> & {
+        remove?: boolean;
+        before?: string;
+        after?: string;
+        name?: string;
+    };
+
 export interface DefineExtensionParams<TParamsSchema extends z.ZodTypeAny> {
     type: string;
     tags: ExtensionDefinitionTags;
     description?: string;
     multiple?: boolean;
     paramsSchema?: TParamsSchema | ((ctx: ExtensionInstanceModelContext) => TParamsSchema);
+    /** Receives the parsed params: defaults and transforms applied. */
     build?: (
-        params: z.infer<TParamsSchema>,
+        params: z.output<TParamsSchema>,
         ctx: ExtensionInstanceModelContext
     ) => Promise<void> | void;
-    validate?: (params: z.infer<TParamsSchema>) => Promise<void> | void;
-    render?: (
-        props: z.infer<TParamsSchema> & {
-            remove?: boolean;
-            before?: string;
-            after?: string;
-            name?: string;
-        }
-    ) => React.ReactNode;
+    /** Receives the parsed params: defaults and transforms applied. */
+    validate?: (params: z.output<TParamsSchema>) => Promise<void> | void;
+    /** Receives the props as written: a defaulted param that was left out is `undefined`. */
+    render?: (props: ExtensionReactComponentProps<TParamsSchema>) => React.ReactNode;
 }

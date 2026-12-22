@@ -384,6 +384,28 @@ export class Grant {
 
 The same holds for every kind of helper: generation (`createX()` → `X.generate()`), parsing and validation (`parseX(raw)` / `resolveX(raw)` → `X.parse(raw)` returning `Result`), conversion and formatting (`formatX(x)` / `toX(y)` → `x.toDisplay()` / `X.from(y)`), and predicates (`isX(value)` → `value.isX()`). Logic that does I/O or reads the request is not domain at all: it belongs to a class behind an abstraction in `features/`.
 
+#### Helpers anywhere in the package
+
+Moving the helpers out of `domain/` doesn't fix them. A `utils.ts`, a `helpers.ts`, or a file named after a verb (`isX.ts`, `toX.ts`, `createX.ts`, `parseX.ts`, `resolveX.ts`) that exports logic about a domain concept is the same smell: give the concept a class instead.
+
+| Helper                                      | Instead                                                        |
+| ------------------------------------------- | -------------------------------------------------------------- |
+| `createGrant(params)`, `createRecordId()`   | `Grant.create(params)`, `RecordId.generate()`                  |
+| `isGrantUsable(grant, now)`, `isExpired(…)` | `grant.isUsable(now)`, `expiry.hasPassed(now)`                 |
+| `resolveScope(raw)`, `parseFormBody(body)`  | `Scope.parse(raw)`, `FormBody.parse(body)`, returning `Result` |
+| `verifyS256(verifier, challenge)`           | `PkceChallenge.from(challenge).verify(verifier)`               |
+| `identityEmail(profileEmail)`               | `IdentityEmail.fromProfile(profileEmail)`                      |
+| `buildRedirectUrl(uri, params)`             | `RedirectUri.from(uri).withResponse(params)`                   |
+
+Logic that does I/O or reads the request (`issuerFromRequest(headers)`, `inRootTenant(scopes, cb)`, `saveGrant(root, grant)`) isn't domain at all: it belongs to a class behind an abstraction in `features/`, or to the repository that already owns the records.
+
+#### What stays allowed
+
+- An unexported function in the same file as its only user, for a purely technical step that names no domain concept, such as turning an unknown error into a message.
+- Composition steps, registration functions and entry points.
+
+If the function's name contains a domain noun (grant, scope, token, code, key, email, redirect), or something outside its file calls it, it is a method on that noun's class.
+
 ### ❌ Not filtering event handlers by model/entity type
 
 ```ts

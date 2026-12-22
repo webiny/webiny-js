@@ -1,4 +1,4 @@
-import { ReviewRecipientReadFilter } from "@webiny/api-workflows/features/notifications/ReviewRecipientReadFilter/index.js";
+import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifications/ReviewRecipientReadFilter/index.js";
 import { SECRET } from "./secret.js";
 
 /** Lets the users in `readable` read the content; throws when `mode` is "throw". */
