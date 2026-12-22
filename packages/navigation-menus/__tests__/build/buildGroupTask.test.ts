@@ -13,6 +13,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestListNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { createCopy } from "~tests/helpers/menus.js";
@@ -28,6 +29,7 @@ import { GroupRequestRepository } from "~/api/features/GroupRequests/abstraction
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
+import { WatchRecordRepository } from "~/api/features/WatchRecords/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
@@ -46,11 +48,13 @@ import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSe
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface TestHooks {
+    /** Called by every `testHook` resolve; throwing from it rejects the build. */
     onResolve: (() => Promise<void>) | null;
+    /** While set, `testHook` throws in `watchIds`. */
+    failWatchIds: boolean;
 }
 
-/** Called by every `testHook` resolve; throwing from it rejects the build. */
-const hooks: TestHooks = { onResolve: null };
+const hooks: TestHooks = { onResolve: null, failWatchIds: false };
 
 class TestHookNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testHook";
@@ -68,6 +72,9 @@ class TestHookNodeTypeImpl implements NavigationNodeType.Interface {
     }
 
     public watchIds(node: NavigationMenuNode) {
+        if (hooks.failWatchIds) {
+            throw new Error("Watch ids failed.");
+        }
         return [`testHook:${node.id}`];
     }
 
@@ -303,6 +310,15 @@ const hookNode = (id: string): NavigationMenuNode => ({
     children: []
 });
 
+const listNode = (id: string, watchId: string): NavigationMenuNode => ({
+    id,
+    type: "testList",
+    title: id,
+    data: { items: [{ key: id, title: id, url: `/${id}`, watchIds: [watchId] }] },
+    extensions: {},
+    children: []
+});
+
 const setup = async () => {
     const notify = new FakeNotifyRecordChange();
     const { container } = await useHandler({
@@ -311,6 +327,7 @@ const setup = async () => {
             c.register(TestTemplateSettingsField);
             c.register(TestLinkNodeType);
             c.register(TestHookNodeType);
+            c.register(TestListNodeType);
             c.registerDecorator(FailingMenuBuildRepository);
             c.registerDecorator(HookedGroupOwnerRepository);
             c.registerDecorator(LaggingMenuSettingsRecordRepository);
@@ -324,6 +341,7 @@ const setup = async () => {
         owners: container.resolve(GroupOwnerRepository),
         builds: container.resolve(MenuBuildRepository),
         syncStates: container.resolve(SyncStateRepository),
+        watchRecords: container.resolve(WatchRecordRepository),
         groups: container.resolve(MenuGroupRepository),
         settingsRecords: container.resolve(MenuSettingsRecordRepository),
         tasks: container.resolve(TaskService) as unknown as NoopTaskService,
@@ -355,6 +373,13 @@ const createGroup = async (ctx: Context) => {
     return { root, copy, groupId: root.menuId };
 };
 
+/** Saves the tree as a draft of the menu. */
+const saveDraft = async (ctx: Context, menuId: string, tree: NavigationMenuNode[]) => {
+    const token = await tokenOf(ctx.container, menuId);
+    const updated = await ctx.container.resolve(UpdateMenuUseCase).execute({ menuId, token, tree });
+    expect(updated.isOk()).toBe(true);
+};
+
 const startBuild = async (
     ctx: Context,
     input: TriggerGroupBuild.Input
@@ -374,6 +399,10 @@ const build = async (
 
 const ownerOf = async (ctx: Context, groupKey: string) => (await ctx.owners.get(groupKey)).value!;
 
+/** Keys of the groups that watch the id. */
+const groupsOf = async (ctx: Context, watchId: string) =>
+    (await ctx.watchRecords.listGroupKeys([watchId])).value!;
+
 const requestIdOf = async (ctx: Context, groupKey: string) =>
     (await ctx.requests.get(groupKey)).value!.requestId;
 
@@ -391,6 +420,7 @@ const closeOnFirstCheck = () => {
 describe("BuildGroupTask", () => {
     beforeEach(() => {
         hooks.onResolve = null;
+        hooks.failWatchIds = false;
         failures.listByGroup = false;
         failures.listByGroupLags = false;
         releaseHooks.afterRelease = null;
@@ -559,6 +589,104 @@ describe("BuildGroupTask", () => {
         expect((await ctx.builds.get({ slug: "main" })).value!.builtAt).not.toBe(previous.builtAt);
     });
 
+    it("watches published, copy and generated targets, not a root's draft", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [
+            link("link-root"),
+            listNode("list-root", "generated:root")
+        ]);
+        const groupId = root.menuId;
+        await publishLatest(ctx.container, root.menuId);
+        await saveDraft(ctx, root.menuId, [link("link-root-draft")]);
+        const copy = await createCopy(ctx.container, root.menuId, "de", [
+            link("link-de"),
+            listNode("list-de", "generated:de")
+        ]);
+        await publishLatest(ctx.container, copy.menuId);
+        await saveDraft(ctx, copy.menuId, [link("link-de-draft")]);
+        const marked = await ctx.settingsRecords.update(copy.menuId, {
+            source: root.menuId,
+            syncMode: "manual"
+        });
+        expect(marked.isOk()).toBe(true);
+
+        // The first check follows the copy's sync, the second one the first built menu.
+        let checks = 0;
+        const responses = await build(
+            ctx,
+            { groupKeys: [groupId] },
+            {
+                isCloseToTimeout: () => {
+                    checks++;
+                    return checks === 2;
+                },
+                beforeIteration: async () => {
+                    expect((await ctx.builds.listByGroup(groupId)).value).toHaveLength(1);
+                }
+            }
+        );
+
+        expect(responses).toHaveLength(2);
+        const watched = (await ctx.watchRecords.getWatchedIds(groupId)).value!;
+        expect(watched.sort()).toEqual([
+            "generated:de",
+            "generated:root",
+            "testLink:link-de",
+            "testLink:link-de-draft",
+            "testLink:link-root"
+        ]);
+        const naming = (await ctx.watchRecords.listNaming(groupId, watched)).value!;
+        expect(naming.sort()).toEqual(watched);
+        expect(await groupsOf(ctx, "testLink:link-root-draft")).toEqual([]);
+    });
+
+    it("stops watching a target only after a good build without it", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [link("link-root")]);
+        await publishLatest(ctx.container, root.menuId);
+        await build(ctx, { groupKeys: [root.menuId] });
+        await saveDraft(ctx, root.menuId, [hookNode("hook-root")]);
+        await publishLatest(ctx.container, root.menuId);
+
+        hooks.onResolve = async () => {
+            throw new Error("Node type failed.");
+        };
+        await build(ctx, { groupKeys: [root.menuId] });
+        expect(await groupsOf(ctx, "testLink:link-root")).toEqual([root.menuId]);
+
+        hooks.onResolve = null;
+        await build(ctx, { groupKeys: [root.menuId] });
+        expect(await groupsOf(ctx, "testLink:link-root")).toEqual([]);
+        expect(await groupsOf(ctx, "testHook:hook-root")).toEqual([root.menuId]);
+    });
+
+    it("a node type whose watchIds throws fails only its menu and removes nothing", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [hookNode("hook-root")]);
+        const groupId = root.menuId;
+        await publishLatest(ctx.container, root.menuId);
+        const copy = await createCopy(ctx.container, root.menuId, "de", [link("link-de")]);
+        await publishLatest(ctx.container, copy.menuId);
+        await build(ctx, { groupKeys: [groupId] });
+        await saveDraft(ctx, copy.menuId, [link("link-new")]);
+        await publishLatest(ctx.container, copy.menuId);
+
+        hooks.failWatchIds = true;
+        const responses = await build(ctx, { groupKeys: [groupId] });
+
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+        const owner = await ownerOf(ctx, groupId);
+        expect(Object.keys(owner.buildErrors)).toEqual([root.menuId]);
+        const watched = (await ctx.watchRecords.getWatchedIds(groupId)).value!;
+        expect(watched.sort()).toEqual([
+            "testHook:hook-root",
+            "testLink:link-de",
+            "testLink:link-new"
+        ]);
+        const naming = (await ctx.watchRecords.listNaming(groupId, watched)).value!;
+        expect(naming.sort()).toEqual(watched);
+    });
+
     it("removes the sync state and build of a deleted menu and records the deletion", async () => {
         const ctx = await setup();
         const { copy, groupId } = await createGroup(ctx);
@@ -631,6 +759,7 @@ describe("BuildGroupTask", () => {
         await publishLatest(ctx.container, root.menuId);
         await build(ctx, { groupKeys: [root.menuId] });
         expect((await ctx.builds.listByGroup(root.menuId)).value).toHaveLength(1);
+        expect(await groupsOf(ctx, "testLink:link-root")).toEqual([root.menuId]);
 
         const deleted = await ctx.container.resolve(DeleteMenuUseCase).execute(root.menuId);
         expect(deleted.isOk()).toBe(true);
@@ -645,6 +774,8 @@ describe("BuildGroupTask", () => {
         expect((await ctx.builds.get({ slug: "main" })).value).toBeNull();
         expect((await ctx.syncStates.getMany([root.menuId])).value).toEqual([]);
         expect(resolvedTestLinks()).toEqual([]);
+        expect(await groupsOf(ctx, "testLink:link-root")).toEqual([]);
+        expect((await ctx.watchRecords.getWatchedIds(root.menuId)).value).toEqual([]);
         const owner = await ownerOf(ctx, root.menuId);
         expect(Object.keys(owner.deletionsHandledAt)).toEqual([root.menuId]);
         expect(owner.ownerToken).toBeUndefined();
@@ -659,6 +790,7 @@ describe("BuildGroupTask", () => {
             fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
             resolvedTree: [],
             nodeIssues: {},
+            generatedWatchIds: [],
             builtAt: "2026-01-01T00:00:00.000Z"
         };
         // Created first: the create refuses a slug that a build already holds.
@@ -777,7 +909,7 @@ describe("BuildGroupTask", () => {
         expect(owner.ownerToken).toBeUndefined();
     });
 
-    it("runs a second pass when the request changed during the run", async () => {
+    it("a target that changes during the build gets a second pass", async () => {
         const ctx = await setup();
         const root = await createRoot(ctx.container, [hookNode("hook-root")]);
         await publishLatest(ctx.container, root.menuId);
@@ -788,7 +920,8 @@ describe("BuildGroupTask", () => {
                 return;
             }
             changed = true;
-            expect((await ctx.trigger.execute({ groupKeys: [root.menuId] })).isOk()).toBe(true);
+            const groupKeys = await groupsOf(ctx, "testHook:hook-root");
+            expect((await ctx.trigger.execute({ groupKeys })).isOk()).toBe(true);
         };
 
         const input = await startBuild(ctx, { groupKeys: [root.menuId] });
@@ -909,6 +1042,7 @@ describe("BuildGroupTask", () => {
             fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
             resolvedTree: [],
             nodeIssues: {},
+            generatedWatchIds: [],
             builtAt: "2026-01-01T00:00:00.000Z"
         };
         expect((await ctx.builds.save(foreign)).isOk()).toBe(true);
@@ -926,6 +1060,8 @@ describe("BuildGroupTask", () => {
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
         expect((await ctx.syncStates.getMany([copy.menuId])).value).toEqual([]);
         expect((await ctx.builds.get({ slug: "main" })).value!.groupId).toBe("group-foreign");
+        expect(await groupsOf(ctx, "testLink:link-root")).toEqual([groupId]);
+        expect(await groupsOf(ctx, "testLink:link-de")).toEqual([groupId]);
     });
 
     it("repeats only the post-release check when the retrigger fails after the release", async () => {
