@@ -3,6 +3,7 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
+import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 
 const node = (id: string, children: NavigationMenuNode[] = [], data = {}): NavigationMenuNode => ({
     id,
@@ -46,5 +47,19 @@ describe("MenuTree", () => {
         const before = [node("a", [node("b", [], { x: 1, y: { p: 1, q: 2 } })])];
         const after = [{ ...node("b", [], { y: { q: 2, p: 1 }, x: 1 }), title: "New" }, node("a")];
         expect(MenuTree.changedNodeIds(before, after)).toEqual([]);
+    });
+
+    it("target titles are dropped for comparisons and kept for language copies", () => {
+        const plain = [node("a", [node("b", [node("c")])])];
+        const titled: NavigationMenuNode[] = [
+            {
+                ...node("a", [{ ...node("b", [{ ...node("c"), targetTitle: "C" }]) }]),
+                targetTitle: "A"
+            }
+        ];
+
+        expect(MenuTree.withoutTargetTitles(titled)).toStrictEqual(plain);
+        expect(MenuTree.toSourceTree(titled)).toEqual(titled);
+        expect(MenuTreeHash.from(titled).toString()).toBe(MenuTreeHash.from(plain).toString());
     });
 });

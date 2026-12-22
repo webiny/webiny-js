@@ -160,6 +160,16 @@ describe("EditorSyncFieldsMerger", () => {
         expect(result.sourceNodeId).toBe("a");
     });
 
+    it("a targetTitle change alone keeps changedBySync and movedBySync", () => {
+        const previous = [
+            linked({ id: "a", targetTitle: "Old", changedBySync: true, movedBySync: true })
+        ];
+        const [result] = merge([node({ id: "a", targetTitle: "New" })], previous);
+        expect(result.targetTitle).toBe("New");
+        expect(result.changedBySync).toBe(true);
+        expect(result.movedBySync).toBe(true);
+    });
+
     it("a move to another parent clears movedBySync and changedBySync", () => {
         const previous = [
             linked({ id: "p" }),

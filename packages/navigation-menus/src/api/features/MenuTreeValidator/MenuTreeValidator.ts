@@ -23,6 +23,7 @@ const nodeShapeSchema = z
         id: z.string(),
         type: z.string(),
         title: z.string().optional(),
+        targetTitle: z.string().optional(),
         hidden: z.boolean().optional(),
         openIn: z.enum(["self", "blank"]).optional(),
         data: recordSchema,

@@ -140,6 +140,7 @@ export class LinkedCopyNodeSynchronizer {
         return {
             ...node,
             changedBySync: undefined,
+            targetTitle: undefined,
             children: []
         };
     }
