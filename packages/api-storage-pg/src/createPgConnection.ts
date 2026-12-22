@@ -1,5 +1,5 @@
 import knex, { type Knex } from "knex";
-import { withPgConnectionRetry } from "@webiny/api-core-sql";
+import { withPgConnectionRetry } from "./connectionRetry/index.js";
 import { DEFAULT_PG_RETRY_MS, readPgConnectionEnv } from "./readPgConnectionEnv.js";
 import { applyToPgConnectionString } from "./applyToPgConnectionString.js";
 
@@ -118,7 +118,8 @@ export function createPgConnection(options: CreatePgConnectionOptions = {}): Kne
     });
 
     // Reads and transactions that lose their connection run again on a new one (see
-    // withPgConnectionRetry); writes outside a transaction are not retried.
+    // withPgConnectionRetry); writes outside a transaction are not retried. The storage gives the
+    // connection its connection type's error handlers when it registers (`createPgStorage`).
     const retryMs = options.retryMs ?? env.retryMs ?? DEFAULT_PG_RETRY_MS;
     if (retryMs > 0) {
         withPgConnectionRetry(client, { maxRetryMs: retryMs });

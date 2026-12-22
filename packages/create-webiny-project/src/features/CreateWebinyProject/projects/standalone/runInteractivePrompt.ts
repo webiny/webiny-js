@@ -7,17 +7,17 @@ const STORAGE_OPTIONS: Record<StorageOps, { value: StorageOps; name: string }> =
         value: "sqlite",
         name: "SQLite (single-file local database)"
     },
-    pglite: {
-        value: "pglite",
-        name: "PGlite (Postgres in WebAssembly, runs with `webiny watch`, nothing to install)"
-    },
     postgres: {
         value: "postgres",
-        name: "PostgreSQL (connect to a Postgres server)"
+        name: "PostgreSQL (PGlite under `webiny watch`, nothing to install; a Postgres server when deployed)"
     },
     supabase: {
         value: "supabase",
         name: "Postgres (Supabase), in a Supabase project of your own"
+    },
+    planetscale: {
+        value: "planetscale",
+        name: "Postgres (PlanetScale), in a PlanetScale database of your own"
     }
 };
 

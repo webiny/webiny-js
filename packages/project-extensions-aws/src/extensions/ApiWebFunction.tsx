@@ -20,7 +20,8 @@ export const ApiWebFunction = defineExtension({
         enabled: z.boolean().describe("Whether to use a Lambda web function.").default(true)
     }),
     render(props) {
-        const value = String(props.enabled);
+        // `render` gets the props as written, so the schema's default isn't applied here.
+        const value = String(props.enabled ?? true);
         return <EnvVar varName="WEBINY_API_WEB_FUNCTION" value={value} />;
     }
 });

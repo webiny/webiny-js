@@ -217,4 +217,23 @@ describe("LayoutTree.fromForm", () => {
 
         expect(names).toEqual(["Title"]);
     });
+
+    it("lists the children of a passthrough object in its place", () => {
+        const form = createForm({
+            fields: fields => ({
+                title: fields.text().label("Title"),
+                extensions: fields
+                    .object()
+                    .renderer("passthrough")
+                    .fields(f => ({
+                        storage: f.text().label("Storage")
+                    }))
+            })
+        });
+
+        const [, storage] = LayoutTree.fromForm(form.vm).nodes;
+
+        expect(labels([storage])).toEqual(["Storage"]);
+        expect(storage).toMatchObject({ kind: "field", focusPath: "extensions.storage" });
+    });
 });

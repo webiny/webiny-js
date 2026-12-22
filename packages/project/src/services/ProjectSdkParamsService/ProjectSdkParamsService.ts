@@ -32,7 +32,8 @@ export class DefaultProjectSdkParamsService implements ProjectSdkParamsService.I
             },
             env: params.env || "dev",
             variant: params.variant,
-            region: params.region
+            region: params.region,
+            watch: params.watch === true
         };
     }
 }

@@ -6,6 +6,9 @@ export interface IUserUploadPurpose {
     /**
      * A temporary file goes under `tmp/`: it is never delivered by URL, and it is deleted after
      * a while. A permanent file goes under `uploads/` and is delivered like any other file.
+     *
+     * A file that is kept only once something saves it, such as an avatar, is temporary too. The
+     * code that saves it calls `MakeUserUploadPermanentUseCase`, so a file nobody saves is deleted.
      */
     readonly temporary: boolean;
     /** The largest file accepted, in bytes. File Manager's own upload limit still applies. */

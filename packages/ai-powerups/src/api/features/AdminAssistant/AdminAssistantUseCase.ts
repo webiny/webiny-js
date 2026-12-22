@@ -1,4 +1,3 @@
-import { hasToolCall } from "ai";
 import { stepCountIs } from "ai";
 import type { ModelMessage } from "ai";
 import type { ToolSet } from "ai";
@@ -26,6 +25,8 @@ import type { AdminAssistantEvent } from "./events.js";
 import { FOLLOW_UPS_TOOL } from "./followUps.js";
 import { followUpsTool } from "./followUps.js";
 import { readFollowUps } from "./followUps.js";
+import { answeredWithFollowUps } from "./answeredWithFollowUps.js";
+import { answerOnLastStep } from "./answerOnLastStep.js";
 import { unansweredApprovals } from "./unansweredApprovals.js";
 import { decidesExactly } from "./decidesExactly.js";
 import { describePageContext } from "./describePageContext.js";
@@ -398,6 +399,9 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
          * until a human has seen its exact arguments.
          */
         const activeTools = Object.keys(tools);
+        const turnEndingTools = activeTools.filter(name => {
+            return clientToolNames.has(name) || !readOnlyNames.has(name);
+        });
 
         const resolution = await this.resolveCapability.execute(ADMIN_ASSISTANT_CAPABILITY);
 
@@ -438,10 +442,12 @@ class AdminAssistantUseCaseImpl implements Abstraction.Interface {
                 return readOnlyNames.has(toolCall.toolName) ? "not-applicable" : "user-approval";
             },
             /*
-             * The follow-ups call comes last, after the answer. Stopping on it saves the step the
-             * SDK would otherwise spend letting the model react to its own suggestions.
+             * The prompt asks for the follow-ups call before the answer, so a turn normally ends on
+             * the answer text. A model that still answers first and suggests last stops on the
+             * follow-ups call; see `answeredWithFollowUps`.
              */
-            stopWhen: [stepCountIs(this.config.maxSteps), hasToolCall(FOLLOW_UPS_TOOL)]
+            stopWhen: [stepCountIs(this.config.maxSteps), answeredWithFollowUps],
+            prepareStep: answerOnLastStep(this.config.maxSteps, turnEndingTools)
         };
 
         return { request, history, clientToolNames };

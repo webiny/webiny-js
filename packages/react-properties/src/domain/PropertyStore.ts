@@ -5,14 +5,42 @@ interface AddPropertyOptions {
     after?: string;
     before?: string;
     priority?: number;
+    /**
+     * A slot reserved with `reserveSlot`. Without `before` / `after`, the property is inserted just
+     * before that slot instead of at the end of the order.
+     */
+    slot?: string;
+}
+
+interface ReserveSlotOptions {
+    priority?: number;
+    /** A slot that encloses this one: the new slot is reserved just before it. */
+    slot?: string;
 }
 
 type Operation =
     | { type: "add"; property: Property; options: AddPropertyOptions }
     | { type: "remove"; id: string }
-    | { type: "replace"; oldId: string; newProperty: Property };
+    | { type: "replace"; oldId: string; newProperty: Property }
+    | { type: "reserveSlot"; id: string; options: ReserveSlotOptions }
+    | { type: "releaseSlot"; id: string; priority: number };
 
 type Listener = (properties: Property[]) => void;
+
+/**
+ * Adds and slot reservations are processed in priority order. A slot's release carries the priority
+ * the slot was reserved with, so it never sorts ahead of its own reservation. Every other operation
+ * counts as 0.
+ */
+const getOperationPriority = (op: Operation): number => {
+    if (op.type === "add" || op.type === "reserveSlot") {
+        return op.options.priority ?? 0;
+    }
+    if (op.type === "releaseSlot") {
+        return op.priority;
+    }
+    return 0;
+};
 
 export class PropertyStore {
     private map = new Map<string, Property>();
@@ -22,6 +50,11 @@ export class PropertyStore {
     private priorities = new Map<string, number>();
     /** Properties that were explicitly positioned via before/after. */
     private positioned = new Set<string>();
+    /**
+     * before/after placements whose target wasn't in the order when they were applied, keyed by
+     * the waiting property. They're applied again once the target is added.
+     */
+    private pendingPlacements = new Map<string, { target: string; position: "before" | "after" }>();
 
     /**
      * Synchronous lookup map — written immediately on addProperty (before debounce),
@@ -35,6 +68,9 @@ export class PropertyStore {
      * components), and the property must stay until the last of them unmounts.
      */
     private registrations = new Map<string, number>();
+
+    /** The priority each slot was reserved with, until it is released. */
+    private slotPriorities = new Map<string, number>();
 
     private scheduleFlush = debounce(() => {
         this.processQueue();
@@ -122,6 +158,27 @@ export class PropertyStore {
         this.scheduleFlush();
     }
 
+    /**
+     * Reserve a place in the order for properties that will be added later, e.g. by an `<Await>`
+     * once its promise settles. The slot is queued like any other operation, so it lands where the
+     * component that reserved it is written among its siblings. Properties added with
+     * `{ slot: id }` are inserted just before it, which keeps them in the order they're added.
+     *
+     * The slot has no property, so it never shows up in `allProperties`.
+     */
+    reserveSlot(id: string, options: ReserveSlotOptions = {}): void {
+        this.slotPriorities.set(id, options.priority ?? 0);
+        this.queue.push({ type: "reserveSlot", id, options });
+        this.scheduleFlush();
+    }
+
+    releaseSlot(id: string): void {
+        const priority = this.slotPriorities.get(id) ?? 0;
+        this.slotPriorities.delete(id);
+        this.queue.push({ type: "releaseSlot", id, priority });
+        this.scheduleFlush();
+    }
+
     replaceProperty(oldId: string, newProperty: Property): void {
         if (oldId !== newProperty.id) {
             this.registrations.delete(oldId);
@@ -142,11 +199,7 @@ export class PropertyStore {
         // Stable-sort operations so that "add" ops with lower priority numbers
         // are processed first. Non-add operations and adds with default priority (0)
         // keep their original order.
-        ops.sort((a, b) => {
-            const pa = a.type === "add" ? (a.options.priority ?? 0) : 0;
-            const pb = b.type === "add" ? (b.options.priority ?? 0) : 0;
-            return pa - pb;
-        });
+        ops.sort((a, b) => getOperationPriority(a) - getOperationPriority(b));
 
         for (const op of ops) {
             switch (op.type) {
@@ -158,6 +211,12 @@ export class PropertyStore {
                     break;
                 case "replace":
                     this.executeReplace(op.oldId, op.newProperty);
+                    break;
+                case "reserveSlot":
+                    this.executeReserveSlot(op.id, op.options);
+                    break;
+                case "releaseSlot":
+                    this.executeReleaseSlot(op.id);
                     break;
             }
         }
@@ -209,8 +268,48 @@ export class PropertyStore {
         } else if (options.before) {
             this.insertBefore(property.id, options.before);
         } else {
-            this.order.push(property.id);
+            this.insertAtSlot(property.id, options.slot);
         }
+
+        this.applyPendingPlacements(property.id);
+    }
+
+    /**
+     * Place the properties that named `targetId` in their before/after while it wasn't in the
+     * order yet.
+     */
+    private applyPendingPlacements(targetId: string): void {
+        for (const [id, placement] of Array.from(this.pendingPlacements)) {
+            if (placement.target === targetId) {
+                this.reposition(id, placement.target, placement.position);
+            }
+        }
+    }
+
+    private executeReserveSlot(id: string, options: ReserveSlotOptions): void {
+        if (this.order.includes(id)) {
+            return;
+        }
+        this.priorities.set(id, options.priority ?? 0);
+        this.insertAtSlot(id, options.slot);
+    }
+
+    private executeReleaseSlot(id: string): void {
+        this.priorities.delete(id);
+        this.order = this.order.filter(oid => oid !== id);
+    }
+
+    /**
+     * Insert just before the given slot, or at the end when there's no slot or it isn't in the
+     * order (it was never reserved in this store, or it was already released).
+     */
+    private insertAtSlot(id: string, slot: string | undefined): void {
+        const slotIdx = slot ? this.order.indexOf(slot) : -1;
+        if (slotIdx === -1) {
+            this.order.push(id);
+            return;
+        }
+        this.order.splice(slotIdx, 0, id);
     }
 
     private executeRemove(id: string): void {
@@ -220,6 +319,7 @@ export class PropertyStore {
         this.map.delete(id);
         this.priorities.delete(id);
         this.positioned.delete(id);
+        this.pendingPlacements.delete(id);
         this.order = this.order.filter(oid => oid !== id);
         // Note: we intentionally do NOT call removeDescendants here.
         // React's component lifecycle ensures that when a parent Property
@@ -241,6 +341,7 @@ export class PropertyStore {
         this.map.set(newProperty.id, newProperty);
         this.order[idx] = newProperty.id;
         this.removeDescendants(oldId);
+        this.applyPendingPlacements(newProperty.id);
     }
 
     private insertBefore(id: string, before: string): void {
@@ -251,6 +352,7 @@ export class PropertyStore {
         const targetIdx = this.order.indexOf(before);
         if (targetIdx === -1) {
             this.order.push(id);
+            this.pendingPlacements.set(id, { target: before, position: "before" });
             return;
         }
         this.order.splice(targetIdx, 0, id);
@@ -264,12 +366,14 @@ export class PropertyStore {
         const targetIdx = this.order.indexOf(after);
         if (targetIdx === -1) {
             this.order.push(id);
+            this.pendingPlacements.set(id, { target: after, position: "after" });
             return;
         }
         this.order.splice(targetIdx + 1, 0, id);
     }
 
     private reposition(id: string, targetId: string, position: "before" | "after"): void {
+        this.pendingPlacements.delete(id);
         this.order = this.order.filter(oid => oid !== id);
 
         if (position === "before") {
