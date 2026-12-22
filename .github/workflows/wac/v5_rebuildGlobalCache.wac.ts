@@ -1,4 +1,5 @@
 import { createJob } from "./jobs/index.js";
+import { V5_NODE_VERSION } from "./utils/index.js";
 import {
     createGlobalBuildCacheSteps,
     createInstallBuildSteps,
@@ -13,6 +14,7 @@ const createRebuildGlobalCacheWorkflow = (branchName: string) => ({
     },
     jobs: {
         constants: createJob({
+            nodeVersion: V5_NODE_VERSION,
             name: "Create constants",
             outputs: {
                 "global-cache-key": "${{ steps.global-cache-key.outputs.global-cache-key }}"
@@ -27,6 +29,7 @@ const createRebuildGlobalCacheWorkflow = (branchName: string) => ({
             ]
         }),
         cacheDependenciesPackages: createJob({
+            nodeVersion: V5_NODE_VERSION,
             name: `Cache dependencies and packages`,
             needs: "constants",
             checkout: { path: branchName, ref: branchName },

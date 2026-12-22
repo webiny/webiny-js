@@ -11,7 +11,7 @@ import {
     BUILD_PACKAGES_RUNNER,
     listPackagesWithJestTests,
     NODE_OPTIONS,
-    NODE_VERSION
+    V5_NODE_VERSION
 } from "./utils";
 import { createJob } from "./jobs";
 
@@ -51,13 +51,14 @@ const createJestTestsJob = (storage: string | null) => {
     const packages = listPackagesWithJestTests({ storage });
 
     return createJob({
+        nodeVersion: V5_NODE_VERSION,
         needs: ["constants", "build"],
         name: "${{ matrix.package.cmd }}",
         strategy: {
             "fail-fast": false,
             matrix: {
                 os: ["ubuntu-latest"],
-                node: [NODE_VERSION],
+                node: [V5_NODE_VERSION],
                 package: "${{ fromJson('" + JSON.stringify(packages) + "') }}"
             }
         },
@@ -87,6 +88,7 @@ export const v5_PullRequestsCommandJest = createWorkflow({
     },
     jobs: {
         checkComment: createJob({
+            nodeVersion: V5_NODE_VERSION,
             name: `Check comment for /v5_jest`,
             if: "${{ github.event.issue.pull_request }}",
             checkout: false,
@@ -115,6 +117,7 @@ export const v5_PullRequestsCommandJest = createWorkflow({
             ]
         }),
         baseBranch: createJob({
+            nodeVersion: V5_NODE_VERSION,
             needs: "checkComment",
             name: "Get base branch",
             outputs: {
@@ -130,6 +133,7 @@ export const v5_PullRequestsCommandJest = createWorkflow({
             ]
         }),
         constants: createJob({
+            nodeVersion: V5_NODE_VERSION,
             needs: "baseBranch",
             name: "Create constants",
             outputs: {
@@ -151,6 +155,7 @@ export const v5_PullRequestsCommandJest = createWorkflow({
             ]
         }),
         build: createJob({
+            nodeVersion: V5_NODE_VERSION,
             name: "Build",
             needs: ["baseBranch", "constants"],
             checkout: { path: DIR_WEBINY_JS },

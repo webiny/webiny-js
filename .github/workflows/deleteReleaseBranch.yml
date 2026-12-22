@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Delete branch
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}

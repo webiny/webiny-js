@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
       - name: Create global cache key
         id: global-cache-key
@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -75,7 +75,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -117,7 +117,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -148,7 +148,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -174,7 +174,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -200,7 +200,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: ${{ fromJSON(needs.vitest-constants.outputs.vitest-test-commands) }}
     runs-on: ${{ matrix.os }}
     env:
@@ -210,7 +210,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -240,7 +240,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -266,7 +266,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{ fromJSON(needs.vitest-ddb-constants.outputs.vitest-test-commands)
           }}
@@ -279,7 +279,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.0.0
         with:
@@ -316,7 +316,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -342,7 +342,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{
           fromJSON(needs.vitest-ddb-os-constants.outputs.vitest-test-commands)
@@ -366,7 +366,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.0.0
         with:
@@ -422,7 +422,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/checkout@v5
         with:
           path: v6
@@ -448,7 +448,7 @@ jobs:
         os:
           - ubuntu-latest
         node:
-          - 24
+          - 26
         testCommand: >-
           ${{ fromJSON(needs.vitest-sql-constants.outputs.vitest-test-commands)
           }}
@@ -461,7 +461,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.0.0
         with:
@@ -502,7 +502,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.0.0
         with:
@@ -668,7 +668,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.0.0
         with:
