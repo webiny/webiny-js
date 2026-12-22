@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-21T02:17:11.589Z",
+  "createdAt": "2026-12-22T02:12:35.449Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant \"E2E tenant 1797819410376\" was saved. The URL now has an entry id (6b288c14e404033b2065bd2c#0001), the heading shows the name, and the Save button is disabled.",
+    "summary": "The tenant \"E2E tenant 1797905535454\" saved. The page URL now has an entry id (6b29dc8004fc1938a12a9c69#0001) and the heading shows the tenant name. The form shows the saved name and description. I didn't check the entry list.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b288c14e404033b2065bd2c%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b29dc8004fc1938a12a9c69%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -71,11 +71,6 @@
       },
       {
         "text": "Info"
-      },
-      {
-        "role": "button",
-        "name": "Save",
-        "testId": "cms-content-save-content-button"
       },
       {
         "text": "Name"
@@ -93,12 +88,12 @@
       },
       {
         "text": "Logo"
+      },
+      {
+        "text": "Shown next to the tenant's name in the admin navigation. Without a logo, the tenant's initials are shown."
       }
     ],
     "goneAnchors": [
-      {
-        "text": "Expand / Collapse"
-      },
       {
         "role": "heading",
         "name": "Tenant"
@@ -124,9 +119,13 @@
       {
         "role": "button",
         "name": "New Folder"
+      },
+      {
+        "role": "button",
+        "name": "New Entry"
       }
     ],
-    "endWaitMs": 10126,
+    "endWaitMs": 10125,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

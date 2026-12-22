@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-21T02:15:12.173Z",
+  "createdAt": "2026-12-22T02:10:39.527Z",
   "payload": {
     "actions": [
       {
@@ -35,7 +35,7 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The file details drawer for e2e-enrichment-1797819291302.jpeg is open. It shows the AI-generated description and the tags couple, smiling, outdoor, portrait and autumn.",
+    "summary": "The file details drawer for e2e-enrichment-1797905419149.jpeg is open. It shows the name, the description \"A smiling man in a tan cap and a woman with curly blonde hair pose closely together outdoors in warm sunlight.\", and the tags couple, smiling, outdoors, portrait and autumn.",
     "startPath": "/file-manager",
     "endPath": "/file-manager",
     "endAnchors": [
@@ -51,9 +51,9 @@
       {
         "role": "textbox",
         "name": "Description",
-        "text": "A smiling man in a beige cap and a woman with curly blonde hair pose cheek to cheek outdoors in warm, sunlit surroundings.",
+        "text": "A smiling man in a tan cap and a woman with curly blonde hair pose closely together outdoors in warm sunlight.",
         "placeholder": "Enter description",
-        "value": "A smiling man in a beige cap and a woman with curly blonde hair pose cheek to cheek outdoors in warm, sunlit surroundings."
+        "value": "A smiling man in a tan cap and a woman with curly blonde hair pose closely together outdoors in warm sunlight."
       },
       {
         "text": "Tags"
@@ -96,7 +96,7 @@
         "text": "Audit Logs"
       }
     ],
-    "endWaitMs": 10118,
+    "endWaitMs": 10106,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
