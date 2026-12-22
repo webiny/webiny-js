@@ -20,6 +20,13 @@ export interface MenuNodeIssue {
     count?: number;
 }
 
+/** A built target title and the node type and data it was read for. */
+export interface MenuTargetTitle {
+    type: string;
+    data: Record<string, unknown>;
+    title: string;
+}
+
 /** Why an outdated build stopped: a user stopped it, or it did not finish. */
 export type MenuBuildStopReason = "stopped" | "interrupted";
 
@@ -31,4 +38,6 @@ export interface MenuBuildStatus {
     slugConflict: boolean;
     languages: MenuBuildLanguage[];
     nodeIssues: Record<string, MenuNodeIssue[]>;
+    /** By node id. */
+    targetTitles: Record<string, MenuTargetTitle>;
 }

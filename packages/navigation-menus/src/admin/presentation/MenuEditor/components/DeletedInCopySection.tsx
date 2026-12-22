@@ -79,7 +79,7 @@ export const DeletedInCopySection = createReactiveComponent(
                             <List.Item
                                 key={item.id}
                                 title={
-                                    <Text className={item.titleIsTypeLabel ? MUTED : undefined}>
+                                    <Text className={item.titleInherited ? MUTED : undefined}>
                                         {item.title}
                                     </Text>
                                 }

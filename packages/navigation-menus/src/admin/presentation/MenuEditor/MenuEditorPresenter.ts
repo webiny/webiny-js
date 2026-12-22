@@ -31,6 +31,7 @@ import { EditorTreeMoves } from "~/admin/domain/menuTree/EditorTreeMoves.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
+import { NodeLabels } from "~/admin/domain/menuTree/NodeLabels.js";
 import type { UnsavedEdit } from "~/admin/domain/menuTree/UnsavedEdits.js";
 import { UnsavedEdits } from "~/admin/domain/menuTree/UnsavedEdits.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
@@ -638,7 +639,7 @@ class MenuEditorPresenterImpl
             return;
         }
         const path = [...EditorTree.nodePath(this.tree, parentId), parent].map(item =>
-            this.nodeTitle(item)
+            this.nodeLabel(item)
         );
         this.addNodeDialog.reset();
         this.dialog = {
@@ -700,7 +701,7 @@ class MenuEditorPresenterImpl
             this.dialog = {
                 kind: "deleteNode",
                 nodeId: id,
-                title: this.nodeTitle(node),
+                title: this.nodeLabel(node),
                 descendants: EditorTree.countDescendants(node)
             };
             return;
@@ -806,7 +807,7 @@ class MenuEditorPresenterImpl
                 kind: "moveInCopy",
                 nodeId: id,
                 to,
-                title: this.nodeTitle(node),
+                title: this.nodeLabel(node),
                 sourceLanguageLabel: this.languageLabel(this.rootLanguage())
             };
             return false;
@@ -857,7 +858,14 @@ class MenuEditorPresenterImpl
 
     setSearch(text: string): void {
         this.search = text;
-        const filterIds = NodeSearch.ids(this.tree, text, type => this.typeLabel(type), null);
+        const labels = this.labels;
+        const filterIds = NodeSearch.ids(
+            this.tree,
+            text,
+            node => labels.of(node),
+            type => this.typeLabel(type),
+            null
+        );
         if (!filterIds) {
             return;
         }
@@ -1764,16 +1772,18 @@ class MenuEditorPresenterImpl
      */
     private unsavedEdits(): UnsavedEdit[] {
         const fields = this.nodeFields.fields;
+        const labels = this.labels;
         const draftEdits = this.draft.edits(key => this.menuSettings.fieldFor(key)?.label ?? key);
         const treeEdits = UnsavedEdits.describe({
             loaded: this.loadedTree,
             working: this.tree,
+            nodeLabel: node => labels.of(node),
             typeLabel: type => this.typeLabel(type),
             fieldLabel: fieldId => fields.find(field => field.fieldId === fieldId)?.label ?? fieldId
         });
         const incompleteEdits = this.incompleteNodes().map((node): UnsavedEdit => ({
             nodeId: node.id,
-            title: this.nodeTitle(node),
+            title: this.nodeLabel(node),
             description: CONDITION_WITHOUT_VALUE_TEXT
         }));
         return [...draftEdits, ...treeEdits, ...incompleteEdits];
@@ -1787,7 +1797,14 @@ class MenuEditorPresenterImpl
     private filterIds(): string[] | null {
         const filtered = this.copyEditor.filter();
         const only = filtered === null ? null : new Set(filtered.matchIds);
-        const searched = NodeSearch.ids(this.tree, this.search, type => this.typeLabel(type), only);
+        const labels = this.labels;
+        const searched = NodeSearch.ids(
+            this.tree,
+            this.search,
+            node => labels.of(node),
+            type => this.typeLabel(type),
+            only
+        );
         return searched ?? filtered?.ids ?? null;
     }
 
@@ -1803,13 +1820,20 @@ class MenuEditorPresenterImpl
         return EditorNodeKindResolver.of(nodeTypes);
     }
 
-    typeLabel(type: string): string {
+    private typeLabel(type: string): string {
         return this.serverNodeTypes.find(item => item.type === type)?.label ?? type;
     }
 
-    /** The title, or the type label when it is empty. */
-    private nodeTitle(node: EditorNode): string {
-        return node.title || this.typeLabel(node.type);
+    nodeLabel(node: EditorNode): string {
+        return this.labels.of(node);
+    }
+
+    private get labels(): NodeLabels {
+        return NodeLabels.create({
+            typeLabel: type => this.typeLabel(type),
+            built: this.build.vm.targetTitles,
+            loadedTitle: node => this.nodeForm.loadedTitle(node)
+        });
     }
 
     private movePosition(id: string, direction: MoveDirection): NodePosition | null {

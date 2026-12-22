@@ -12,6 +12,7 @@ export interface UnsavedEditsInput {
     /** Both trees are without tombstones. */
     loaded: EditorNode[];
     working: EditorNode[];
+    nodeLabel: (node: EditorNode) => string;
     typeLabel: (type: string) => string;
     fieldLabel: (fieldId: string) => string;
 }
@@ -31,12 +32,10 @@ export class UnsavedEdits {
     private static readonly MARKED_REVIEWED_TEXT = "Marked as reviewed";
 
     static describe(input: UnsavedEditsInput): UnsavedEdit[] {
-        const { loaded, working, typeLabel, fieldLabel } = input;
+        const { loaded, working, nodeLabel, typeLabel, fieldLabel } = input;
         const loadedIndex = UnsavedEdits.indexTree(loaded);
         const workingIndex = UnsavedEdits.indexTree(working);
         const moved = MovedNodeIds.between(working, loaded);
-
-        const titleOf = (node: EditorNode): string => node.title || typeLabel(node.type);
 
         const describeChanges = (current: IndexedNode, before: IndexedNode): string[] => {
             const parts: string[] = [];
@@ -50,11 +49,11 @@ export class UnsavedEdits {
                 if (current.index === 0) {
                     let movedText = "Moved to the top of the menu";
                     if (current.parent) {
-                        movedText = `Moved to the top of ${titleOf(current.parent)}`;
+                        movedText = `Moved to the top of ${nodeLabel(current.parent)}`;
                     }
                     parts.push(movedText);
                 } else {
-                    parts.push(`Moved after ${titleOf(current.siblings[current.index - 1])}`);
+                    parts.push(`Moved after ${nodeLabel(current.siblings[current.index - 1])}`);
                 }
             }
             if (!UnsavedEdits.isEqual(node.data, previous.data)) {
@@ -101,14 +100,14 @@ export class UnsavedEdits {
         for (const [id, current] of workingIndex) {
             const before = loadedIndex.get(id);
             if (!before) {
-                edits.push({ nodeId: id, title: titleOf(current.node), description: "Added" });
+                edits.push({ nodeId: id, title: nodeLabel(current.node), description: "Added" });
                 continue;
             }
             const parts = describeChanges(current, before);
             if (parts.length > 0) {
                 edits.push({
                     nodeId: id,
-                    title: titleOf(current.node),
+                    title: nodeLabel(current.node),
                     description: parts.join("; ")
                 });
             }
@@ -122,7 +121,7 @@ export class UnsavedEdits {
             if (before.parent && !workingIndex.has(before.parent.id)) {
                 continue;
             }
-            edits.push({ nodeId: id, title: titleOf(before.node), description: "Removed" });
+            edits.push({ nodeId: id, title: nodeLabel(before.node), description: "Removed" });
         }
 
         return edits;

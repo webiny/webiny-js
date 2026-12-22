@@ -30,7 +30,8 @@ describe("GetMenuBuildStatusUseCase", () => {
                         outdated: true,
                         slugConflict: false,
                         languages: [],
-                        nodeIssues: {}
+                        nodeIssues: {},
+                        targetTitles: {}
                     },
                     error: null
                 }
@@ -45,7 +46,8 @@ describe("GetMenuBuildStatusUseCase", () => {
             outdated: true,
             slugConflict: false,
             languages: [],
-            nodeIssues: {}
+            nodeIssues: {},
+            targetTitles: {}
         });
     });
 

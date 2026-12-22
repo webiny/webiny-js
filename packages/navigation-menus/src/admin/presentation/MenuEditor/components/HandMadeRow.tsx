@@ -25,6 +25,7 @@ export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMad
     const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
     const rowVm = nodeTree.row(node);
     const typeLabel = nodeType?.label ?? node.type;
+    const label = presenter.nodeLabel(node);
     const selected = vm.selectedId === node.id && !vm.readOnly;
     const titleRef = useRef<HTMLSpanElement>(null);
     // Not `selected`: that is false in a read-only editor, which "Next flagged" still walks.
@@ -39,7 +40,7 @@ export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMad
     const checkable = copyEditor.vm.checkableIds.includes(node.id);
     // A row that cannot be checked keeps the checkbox's place, so the icons line up.
     const showSpacer = !checkable && copyEditor.vm.active && !vm.readOnly;
-    const muted = copyEditor.vm.mutedIds.includes(node.id);
+    const muted = !node.title?.trim() || copyEditor.vm.mutedIds.includes(node.id);
 
     const dismissTag = (event: React.SyntheticEvent<HTMLSpanElement>): void => {
         // The row's own click selects the node; dismissing keeps it.
@@ -53,7 +54,7 @@ export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMad
                 // The row's own click selects the node; checking keeps the selection.
                 <span onClick={event => event.stopPropagation()}>
                     <Checkbox
-                        aria-label={`Select ${node.title || typeLabel}`}
+                        aria-label={`Select ${label}`}
                         checked={copyEditor.vm.selectedIds.includes(node.id)}
                         onChange={() => copyEditor.toggleSelected(node.id)}
                     />
@@ -65,11 +66,7 @@ export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMad
                 element={nodeType ? (nodeType.icon ?? <CategoryIcon />) : <ErrorIcon />}
             />
             <span ref={titleRef}>
-                {node.title ? (
-                    <Text className={muted ? MUTED : undefined}>{node.title}</Text>
-                ) : (
-                    <Text className={MUTED}>{typeLabel}</Text>
-                )}
+                <Text className={muted ? MUTED : undefined}>{label}</Text>
             </span>
             {rowVm.tags.map(tag => (
                 <Tag

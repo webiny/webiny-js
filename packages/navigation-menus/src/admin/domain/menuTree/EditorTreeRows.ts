@@ -32,6 +32,7 @@ export interface ListPreviewState {
 export interface EditorTreeRowsInput {
     tree: EditorNode[];
     kinds: NodeKindResolver;
+    nodeLabel: (node: EditorNode) => string;
     selectedId: string | null;
     /** List node id to the rows to show. */
     generated: Record<string, GeneratedRows>;
@@ -56,7 +57,7 @@ export class EditorTreeRows {
     static from(input: EditorTreeRowsInput): NodeDto<EditorTreeRowData>[] {
         const { tree, kinds, selectedId, generated, expandedIds, previewStates, previewsEnabled } =
             input;
-        const { filterIds } = input;
+        const { filterIds, nodeLabel } = input;
         const result: NodeDto<EditorTreeRowData>[] = [];
 
         const pushPreview = (node: EditorNode, state: ListPreviewState): void => {
@@ -117,7 +118,7 @@ export class EditorTreeRows {
                 const canHaveChildren = EditorTree.canHaveChildren(node, kinds);
                 result.push({
                     id: node.id,
-                    label: node.title ?? node.type,
+                    label: nodeLabel(node),
                     parentId,
                     droppable: canHaveChildren || node.children.length > 0 || isList,
                     active: node.id === selectedId,

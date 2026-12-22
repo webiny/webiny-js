@@ -357,6 +357,10 @@ class FakeEditorHost implements EditorHost {
         );
     }
 
+    nodeLabel(node: EditorNode): string {
+        return node.title || node.type;
+    }
+
     languageLabel(language: string | null): string {
         return language ?? "Any language";
     }

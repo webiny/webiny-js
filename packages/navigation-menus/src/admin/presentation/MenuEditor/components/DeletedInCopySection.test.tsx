@@ -54,15 +54,10 @@ const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     ...overrides
 });
 
-const tombstone = (
-    id: string,
-    title: string,
-    titleIsTypeLabel = false,
-    restorePending = false
-) => ({
+const tombstone = (id: string, title: string, titleInherited = false, restorePending = false) => ({
     id,
     title,
-    titleIsTypeLabel,
+    titleInherited,
     restorePending
 });
 

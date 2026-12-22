@@ -617,7 +617,7 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         if (!host || !this.context) {
             return {};
         }
-        const overriding = this.overridingNodes(host.vm.tree);
+        const overriding = this.overridingNodes(host);
         const rowKeys = this.sections.flatMap(section => [
             ...section.rows.map(row => row.key),
             ...section.segmentGroups.flatMap(group =>
@@ -638,8 +638,8 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
     }
 
     /** Every node with an override, in tree order, with the keys its overrides check. */
-    private overridingNodes(tree: EditorNode[]): OverridingNode[] {
-        const nodeTypes = this.host?.vm.nodeTypes ?? [];
+    private overridingNodes(host: EditorHost): OverridingNode[] {
+        const { nodeTypes, tree } = host.vm;
         const result: OverridingNode[] = [];
         const walk = (nodes: EditorNode[]): void => {
             for (const node of nodes) {
@@ -650,7 +650,7 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
                 );
                 const keys = settings.flatMap(item => this.nodeCascadeKeys(node, item.settingKey));
                 if (keys.length > 0) {
-                    const title = node.title || nodeType?.label || node.type;
+                    const title = host.nodeLabel(node);
                     result.push({ title, keys });
                 }
                 walk(node.children);

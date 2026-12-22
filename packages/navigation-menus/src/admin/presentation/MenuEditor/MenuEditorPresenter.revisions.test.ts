@@ -168,7 +168,8 @@ const BUILD: MenuBuildStatus = {
         { menuId: "main", language: "en-US", builtAt: null, error: null },
         { menuId: "main-de", language: "de-DE", builtAt: null, error: null }
     ],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const menuIdOf = (options: ISetupOptions): string => (options.copy ? "main-de" : "main");
@@ -428,6 +429,7 @@ describe("MenuEditorPresenter revisions", () => {
         UnsavedEdits.describe({
             loaded: loadedTree(),
             working: presenter.vm.tree,
+            nodeLabel: item => item.title || item.type,
             typeLabel: type => type,
             fieldLabel: fieldId => fieldId
         }).map(edit => edit.nodeId);

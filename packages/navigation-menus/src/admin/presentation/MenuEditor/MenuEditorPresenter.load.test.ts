@@ -199,7 +199,8 @@ const EMPTY_BUILD: MenuBuildStatus = {
     stopReason: null,
     slugConflict: false,
     languages: [],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 describe("MenuEditorPresenter load", () => {

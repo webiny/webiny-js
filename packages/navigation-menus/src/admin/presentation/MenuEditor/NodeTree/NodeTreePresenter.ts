@@ -228,6 +228,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
         return EditorTreeRows.from({
             tree: vm.tree,
             kinds: this.kinds,
+            nodeLabel: node => this.editor.nodeLabel(node),
             selectedId: vm.selectedId,
             generated: generated.vm.rows,
             expandedIds,
@@ -298,6 +299,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
         const searchMatches = NodeSearch.ids(
             vm.tree,
             vm.search,
+            node => this.editor.nodeLabel(node),
             type => vm.nodeTypes.find(item => item.type === type)?.label ?? type,
             null
         );

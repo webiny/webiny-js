@@ -109,10 +109,12 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
     }
 
     get vm(): ListPreviewVm {
+        const host = this.host;
         const target = this.target();
-        if (!target) {
+        if (!host || !target) {
             return HIDDEN_VM;
         }
+        const title = host.nodeLabel(target.node);
         const answer = this.answer?.node.id === target.node.id ? this.answer : null;
         const signal = answer ? ListPreviewPresenterImpl.signalOf(answer) : null;
         if (!answer || this.failed) {
@@ -121,7 +123,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
                 visible: true,
                 requested: this.requested,
                 loading: this.loading,
-                title: target.node.title ?? "",
+                title,
                 dialogOpen: this.dialogOpen,
                 failed: this.failed,
                 signal
@@ -141,7 +143,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
             visible: true,
             requested: this.requested,
             loading: this.loading,
-            title: target.node.title ?? "",
+            title,
             rows: rows.slice(0, PREVIEW_ROWS),
             allRows: rows,
             dialogOpen: this.dialogOpen,

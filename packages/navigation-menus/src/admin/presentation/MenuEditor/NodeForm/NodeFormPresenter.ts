@@ -2,6 +2,7 @@ import { makeAutoObservable } from "mobx";
 import { compareStructural } from "mobx";
 import { computed } from "mobx";
 import { observableRef } from "mobx";
+import { observableShallow } from "mobx";
 import { reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
 import type React from "react";
@@ -10,6 +11,7 @@ import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
+import { NodeTarget } from "~/admin/domain/menuTree/NodeTarget.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
@@ -70,9 +72,10 @@ interface IssuesKey {
     extensions: Record<string, string>;
 }
 
-/** A data form's target title, for the node type it was read for. */
+/** A data form's target title, for the node type and data it was read for. */
 interface TargetTitle {
     type: string;
+    data: Record<string, unknown>;
     title: string | null;
 }
 
@@ -111,7 +114,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             typeChangeRefusal: true,
             lastWritten: false,
             errorsShown: false,
-            targetTitles: true,
+            targetTitles: observableShallow,
             disposers: false,
             formModelFactory: false
         });
@@ -187,7 +190,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             previewAvailable: host.listPreview.vm.visible
         });
         const breadcrumb = EditorTree.nodePath(host.vm.tree, node.id)
-            .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
+            .map(ancestor => host.nodeLabel(ancestor))
             .join(PATH_SEPARATOR);
         return {
             node,
@@ -209,7 +212,7 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             customFieldsCount: host.vm.nodeFields.fields.length,
             placement: NodeFormPresenterImpl.placement(node, nodeType),
             titleTag: config?.titleFallbackTag && !node.title ? config.titleFallbackTag : null,
-            titlePlaceholder: config?.titleFallbackTag ? this.targetTitle(node) : "",
+            titlePlaceholder: config?.titleFallbackTag ? this.loadedTitle(node) : "",
             titleDescription: copy?.wasText ?? config?.titleDescription?.(node),
             copyNote,
             copy,
@@ -249,9 +252,13 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         if (compareStructural(this.selectedNode()?.data, data)) {
             return;
         }
-        this.patch(id =>
-            this.host?.updateNode(id, { data, targetTitle: targetTitle || undefined })
-        );
+        this.patch(id => {
+            this.host?.updateNode(id, { data, targetTitle: targetTitle || undefined });
+            // A form reports a picked target's title before its data.
+            if (targetTitle) {
+                this.setTargetTitle(id, targetTitle);
+            }
+        });
     }
 
     setExpandPlacement(value: NodePlacement): void {
@@ -272,10 +279,18 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         }
         const stored = this.targetTitles.get(nodeId);
         // A form may report on every render; an unchanged title must not render it again.
-        if (stored && stored.type === node.type && stored.title === title) {
+        if (stored && stored.title === title && NodeTarget.equals(stored, node)) {
             return;
         }
-        this.targetTitles.set(nodeId, { type: node.type, title });
+        this.targetTitles.set(nodeId, { type: node.type, data: node.data, title });
+    }
+
+    loadedTitle(node: EditorNode): string {
+        const entry = this.targetTitles.get(node.id);
+        if (!entry || !NodeTarget.equals(entry, node)) {
+            return "";
+        }
+        return entry.title ?? "";
     }
 
     setOpenInNewTab(on: boolean): void {
@@ -620,12 +635,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
             label: nodeType.config?.placementLabel ?? PLACEMENT_LABEL,
             value: node.expandPlacement === "inline" ? "inline" : "children"
         };
-    }
-
-    /** The last target title read for the node's current type; "" without one. */
-    private targetTitle(node: EditorNode): string {
-        const entry = this.targetTitles.get(node.id);
-        return entry && entry.type === node.type ? (entry.title ?? "") : "";
     }
 
     private selectedTypeKey(): SelectedTypeKey {

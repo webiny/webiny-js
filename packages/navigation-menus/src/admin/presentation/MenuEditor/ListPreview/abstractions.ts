@@ -25,7 +25,7 @@ export interface ListPreviewVm {
     /** The user asked for the selected node's preview (or the tree loaded it); false: idle. */
     requested: boolean;
     loading: boolean;
-    /** The selected node's title, for the dialog's heading. */
+    /** The selected node's label, for the dialog's heading. */
     title: string;
     /** The first rows. */
     rows: ListPreviewRow[];

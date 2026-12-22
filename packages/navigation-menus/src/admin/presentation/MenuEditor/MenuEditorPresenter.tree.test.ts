@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
+import { autorun } from "mobx";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
@@ -65,6 +66,7 @@ interface ISetupOptions {
     copy?: boolean;
     canEdit?: boolean;
     previewListNodes?: Mock;
+    buildStatus?: MenuBuildStatus;
 }
 
 interface ISavingState {
@@ -203,20 +205,25 @@ const BUILD: MenuBuildStatus = {
         { menuId: "main", language: "en-US", builtAt: null, error: null },
         { menuId: "main-de", language: "de-DE", builtAt: null, error: null }
     ],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 describe("MenuEditorPresenter tree commands", () => {
     let presenter: Abstraction.Interface;
     let storage: Map<string, unknown>;
+    let getMenu: Mock;
+    let getMenuBuildStatus: Mock;
+    let updateMenu: Mock;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
         const copy = options.copy ?? false;
         const details = createDetails(options.tree ?? createTree(), copy);
 
+        getMenu = vi.fn(async () => Result.ok(details));
         container.registerInstance(GetMenuUseCase, {
-            execute: vi.fn(async () => Result.ok(details))
+            execute: getMenu
         } as unknown as GetMenuUseCase.Interface);
         container.registerInstance(ListNodeTypesUseCase, {
             execute: vi.fn(async () => Result.ok(NODE_TYPES))
@@ -227,8 +234,9 @@ describe("MenuEditorPresenter tree commands", () => {
         container.registerInstance(GetMenuCopiesUseCase, {
             execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
         } as unknown as GetMenuCopiesUseCase.Interface);
+        getMenuBuildStatus = vi.fn(async () => Result.ok(options.buildStatus ?? BUILD));
         container.registerInstance(GetMenuBuildStatusUseCase, {
-            execute: vi.fn(async () => Result.ok(BUILD))
+            execute: getMenuBuildStatus
         } as unknown as GetMenuBuildStatusUseCase.Interface);
         container.registerInstance(LoadMenuEditorUseCase, createLoadMenuEditorFake(container));
         container.registerInstance(ListLanguagesUseCase, {
@@ -236,8 +244,9 @@ describe("MenuEditorPresenter tree commands", () => {
         } as unknown as ListLanguagesUseCase.Interface);
 
         const canEdit = options.canEdit ?? true;
+        updateMenu = vi.fn();
         container.registerInstance(UpdateMenuUseCase, {
-            execute: vi.fn()
+            execute: updateMenu
         } as unknown as UpdateMenuUseCase.Interface);
         container.registerInstance(PublishMenuUseCase, {
             execute: vi.fn()
@@ -629,6 +638,55 @@ describe("MenuEditorPresenter tree commands", () => {
         });
     });
 
+    describe("labels", () => {
+        const page = (id: string, extra: Partial<EditorNode> = {}): EditorNode =>
+            node("page", [], { type: "external", title: "", data: { id }, ...extra });
+        const builtWith = (id: string, title: string): MenuBuildStatus => ({
+            ...BUILD,
+            targetTitles: { page: { type: "external", data: { id }, title } }
+        });
+        const rowLabel = (): string | undefined =>
+            presenter.nodeTree.vm.rows.find(row => row.id === "page")?.label;
+
+        it("a finished build changes the label without unsaved changes", async () => {
+            const tree = [page("1")];
+            await setup({ tree, buildStatus: { ...BUILD, building: true } });
+            const labels: Array<string | undefined> = [];
+            const stop = autorun(() => labels.push(rowLabel()));
+
+            getMenuBuildStatus.mockResolvedValue(Result.ok(builtWith("1", "About us")));
+            await presenter.build.refresh();
+            stop();
+
+            expect(labels[0]).toBe("External link");
+            expect(labels[labels.length - 1]).toBe("About us");
+            expect(presenter.vm.dirty).toBe(false);
+        });
+
+        it("a retargeted node never shows its old target's title", async () => {
+            await setup({ tree: [page("1")], buildStatus: builtWith("1", "About us") });
+            expect(rowLabel()).toBe("About us");
+            const saved = createDetails([page("2")], false);
+            updateMenu.mockResolvedValue(Result.ok({ ...saved, warnings: [] }));
+            presenter.updateNode("page", { data: { id: "2" } });
+            expect(rowLabel()).toBe("External link");
+            await presenter.save();
+            expect(presenter.vm.dirty).toBe(false);
+            expect(rowLabel()).toBe("External link");
+
+            await setup({ tree: [page("1")], buildStatus: { ...BUILD, building: true } });
+            presenter.nodeForm.setTargetTitle("page", "About us");
+            expect(rowLabel()).toBe("About us");
+            getMenu.mockResolvedValue(
+                Result.ok(createDetails([page("2", { targetTitle: "Contact" })], false))
+            );
+            getMenuBuildStatus.mockResolvedValue(Result.ok(BUILD));
+            await presenter.build.refresh();
+            await vi.waitFor(() => expect(presenter.vm.tree[0].data).toEqual({ id: "2" }));
+            expect(rowLabel()).toBe("Contact");
+        });
+    });
+
     describe("search", () => {
         it("filters to the matches and their ancestors and turns moves off", async () => {
             await setup();
@@ -653,18 +711,23 @@ describe("MenuEditorPresenter tree commands", () => {
 
         it("matches the title, the type label and the URL, case-insensitive", () => {
             const tree = createTree();
+            const label = (item: EditorNode): string => item.title ?? "";
             const typeLabel = (type: string): string =>
                 NODE_TYPES.find(item => item.type === type)?.label ?? type;
 
-            expect(NodeSearch.ids(tree, "", typeLabel, null)).toBeNull();
-            expect(NodeSearch.ids(tree, "PARTNERS.EXAMPLE", typeLabel, null)).toEqual([
+            expect(NodeSearch.ids(tree, "", label, typeLabel, null)).toBeNull();
+            expect(NodeSearch.ids(tree, "PARTNERS.EXAMPLE", label, typeLabel, null)).toEqual([
                 "a",
                 "b",
                 "c"
             ]);
-            expect(NodeSearch.ids(tree, "external link", typeLabel, null)).toEqual(["a", "b", "c"]);
-            expect(NodeSearch.ids(tree, "e", typeLabel, null)).toEqual(["a", "b", "c", "e"]);
-            expect(NodeSearch.ids(tree, "zzz", typeLabel, null)).toEqual([]);
+            expect(NodeSearch.ids(tree, "external link", label, typeLabel, null)).toEqual([
+                "a",
+                "b",
+                "c"
+            ]);
+            expect(NodeSearch.ids(tree, "e", label, typeLabel, null)).toEqual(["a", "b", "c", "e"]);
+            expect(NodeSearch.ids(tree, "zzz", label, typeLabel, null)).toEqual([]);
         });
     });
 

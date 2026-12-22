@@ -15,6 +15,7 @@ export const GET_MENU_BUILD_STATUS_SELECTION = /* GraphQL */ `
             }
         }
         nodeIssues
+        targetTitles
     }
     error {
         code

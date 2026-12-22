@@ -33,7 +33,7 @@ export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPan
     if (!node) {
         return <EmptyState size={"sm"} title={EMPTY_TEXT} />;
     }
-    const title = node.title || vm.typeLabel;
+    const title = presenter.nodeLabel(node);
     const formProps: NodeFormProps = { presenter, node, vm };
 
     const card = (

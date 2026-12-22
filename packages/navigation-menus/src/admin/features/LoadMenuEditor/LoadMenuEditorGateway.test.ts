@@ -53,7 +53,8 @@ const buildStatus: MenuBuildStatus = {
     stopReason: null,
     slugConflict: false,
     languages: [],
-    nodeIssues: {}
+    nodeIssues: {},
+    targetTitles: {}
 };
 
 const ok = <T>(data: T) => ({ data, error: null });

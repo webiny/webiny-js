@@ -9,19 +9,19 @@ const UNTITLED_NODE = "The node";
 export class CopyTombstones {
     private constructor(
         private readonly tombstones: EditorNode[],
-        private readonly typeLabel: (type: string) => string
+        private readonly nodeLabel: (node: EditorNode) => string
     ) {}
 
-    static from(tombstones: EditorNode[], typeLabel: (type: string) => string): CopyTombstones {
-        return new CopyTombstones(tombstones, typeLabel);
+    static from(tombstones: EditorNode[], nodeLabel: (node: EditorNode) => string): CopyTombstones {
+        return new CopyTombstones(tombstones, nodeLabel);
     }
 
     toVms(): TombstoneVm[] {
         return this.tombstones.map(node => {
-            const titleIsTypeLabel = !node.title;
-            const title = node.title ? node.title : this.typeLabel(node.type);
+            const titleInherited = !node.title?.trim();
+            const title = this.nodeLabel(node);
             const restorePending = node.restorePending === true;
-            return { id: node.id, title, titleIsTypeLabel, restorePending };
+            return { id: node.id, title, titleInherited, restorePending };
         });
     }
 

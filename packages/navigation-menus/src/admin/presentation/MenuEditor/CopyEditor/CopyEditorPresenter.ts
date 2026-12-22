@@ -436,9 +436,9 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
     private get tombstones(): CopyTombstones {
         const host = this.host;
         if (!host) {
-            return CopyTombstones.from([], type => type);
+            return CopyTombstones.from([], node => node.type);
         }
-        return CopyTombstones.from(host.tombstones, type => host.typeLabel(type));
+        return CopyTombstones.from(host.tombstones, node => host.nodeLabel(node));
     }
 
     private walkOver(candidates: string[]): FlaggedWalk {

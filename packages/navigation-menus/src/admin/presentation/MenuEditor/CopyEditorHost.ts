@@ -29,7 +29,7 @@ export interface CopyEditorHost {
     nodeBuildIssues(nodeId: string): MenuNodeIssue[];
     kinds(): NodeKindResolver;
     languageLabel(language: string | null): string;
-    typeLabel(type: string): string;
+    nodeLabel(node: EditorNode): string;
     /** The ids the search and the filter show; null when neither is on. */
     shownIds(): ReadonlySet<string> | null;
     /** Selects the node and opens its ancestors; null clears the selection. */

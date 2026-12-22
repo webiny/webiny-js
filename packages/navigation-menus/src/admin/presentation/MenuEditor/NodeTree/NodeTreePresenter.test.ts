@@ -189,6 +189,7 @@ const createEditor = (overrides: Partial<IEditorState> = {}): IEditorFake => {
         },
         hasFixErrors: () => false,
         isIncomplete: () => false,
+        nodeLabel: (item: EditorNode) => item.title || item.targetTitle || item.type,
         select,
         setExpandedIds,
         moveSelected,
@@ -615,6 +616,13 @@ describe("NodeTreePresenter", () => {
                 "notFound|No nodes changed by sync.",
                 "tree|null"
             ]);
+        });
+
+        it("shows the tree for a search of a target's title", () => {
+            const page = node("page", "", [], { type: "external", targetTitle: "Pricing" });
+            const { presenter } = setup({ tree: [page], search: "pricing", filterIds: ["page"] });
+
+            expect(presenter.vm.body).toBe("tree");
         });
 
         it("names the focus target after the menu title", () => {
