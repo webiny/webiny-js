@@ -82,7 +82,9 @@ export class CopyTreeSynchronizer {
             node => node.sourceNodeId !== undefined && this.source.nodes.has(node.sourceNodeId)
         );
         const result = [...tree, ...tombstones];
-        return { tree: result, changed: !MenuValue.equals(result, this.input.copyTree) };
+        const after = MenuTree.withoutTargetTitles(result);
+        const before = MenuTree.withoutTargetTitles(this.input.copyTree);
+        return { tree: result, changed: !MenuValue.equals(after, before) };
     }
 
     /** A new source node, cloned; it takes the source id unless a copy node uses it. */

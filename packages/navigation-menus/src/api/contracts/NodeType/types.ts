@@ -6,6 +6,8 @@ export interface NavigationMenuNode {
     id: string;
     type: string;
     title?: string;
+    /** The target's title when it was picked. Display only. */
+    targetTitle?: string;
     hidden?: boolean;
     openIn?: "self" | "blank";
     data: Record<string, unknown>;

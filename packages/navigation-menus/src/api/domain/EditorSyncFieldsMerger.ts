@@ -97,6 +97,7 @@ export class EditorSyncFieldsMerger {
     private static contentWithoutSync(node: NavigationMenuNode): NavigationMenuNode {
         return {
             ...MenuNodeSyncFields.strip(node),
+            targetTitle: undefined,
             children: []
         };
     }

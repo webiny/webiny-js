@@ -41,6 +41,14 @@ export class MenuTree {
         return changed;
     }
 
+    /** The tree without `targetTitle` at any depth, for comparing and hashing trees. */
+    static withoutTargetTitles(tree: NavigationMenuNode[]): NavigationMenuNode[] {
+        return tree.map(node => {
+            const { targetTitle: _targetTitle, ...kept } = node;
+            return { ...kept, children: MenuTree.withoutTargetTitles(node.children) };
+        });
+    }
+
     /** The tree as a source for language copies: tombstones dropped, sync fields stripped. */
     static toSourceTree(tree: NavigationMenuNode[]): NavigationMenuNode[] {
         const result: NavigationMenuNode[] = [];

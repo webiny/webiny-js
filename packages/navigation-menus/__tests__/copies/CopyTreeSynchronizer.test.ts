@@ -683,4 +683,14 @@ describe("CopyTreeSynchronizer", () => {
         expect(second.changed).toBe(false);
         expect(second.tree).toEqual(first.tree);
     });
+
+    it("a source targetTitle change alone is not a change", () => {
+        const source = [node({ id: "node-p1", targetTitle: "Old" })];
+        const copy = clone(source);
+
+        const result = sync([{ ...source[0], targetTitle: "New" }], copy);
+
+        expect(result.changed).toBe(false);
+        expect(get(result.tree, "node-p1").changedBySync).toBeUndefined();
+    });
 });

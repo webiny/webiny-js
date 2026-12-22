@@ -56,7 +56,9 @@ export class CopyTreeRemapper {
             });
 
         const tree = remap(input.copyTree);
-        return { tree, changed: !MenuValue.equals(tree, input.copyTree) };
+        const after = MenuTree.withoutTargetTitles(tree);
+        const before = MenuTree.withoutTargetTitles(input.copyTree);
+        return { tree, changed: !MenuValue.equals(after, before) };
     }
 
     /** A non-tombstoned copy node linked to a live source node, with a missing translation or a dead target. */

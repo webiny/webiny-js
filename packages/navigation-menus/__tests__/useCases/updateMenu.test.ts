@@ -257,6 +257,7 @@ describe("UpdateMenuUseCase", () => {
             id: "ghost-aaaaaa",
             type: "ghost",
             title: "Ghost",
+            targetTitle: "About us",
             data: { anything: [1, 2, { deep: true }] },
             overrides: { label: "Boo" },
             extensions: { colour: "white" },
