@@ -47,8 +47,9 @@ const addDependsOn = (
  *
  * The setup runs with one IAM role for every provider of the project, so a project may mix them:
  * one default storage, and tenant storages of any provider next to it. The first provider to call
- * this creates the role (`<name>-schema-setup-role`: the GraphQL function's policy, and the secrets
- * of the Aurora clusters the api app set up, if any) and gives it to the function. Every provider,
+ * this creates the role (`<name>-schema-setup-role`: the GraphQL function's policy, and the api app's
+ * own secrets, if any: the Aurora clusters' and the tenant storages' connections) and gives it to the
+ * function. Every provider,
  * the first included, adds a policy of its own to it for its secrets. A project on one provider
  * keeps the resources and names it had before providers could share the role.
  *
@@ -76,8 +77,9 @@ export const addSchemaSetupSecrets = (
         roles.set(setup, shared);
         setup.config.role(role.output.arn);
 
-        // The Aurora clusters' secrets the API role may read (`<Infra.AuroraPostgres />`, each
-        // `<Infra.TenantStorage.AuroraPostgres>`): the setup sets those databases up too.
+        // What the API role may read of the api app's own: the Aurora clusters' secrets
+        // (`<Infra.AuroraPostgres />`, each `<Infra.TenantStorage.AuroraPostgres>`), whose databases
+        // the setup sets up too, and the tenant storages' one, which has every storage's connection.
         if (schemaSetup.secretPolicy) {
             const clusterSecretPolicy = app.addResource(aws.iam.RolePolicy, {
                 name: `${params.name}-schema-setup-cluster-secrets`,

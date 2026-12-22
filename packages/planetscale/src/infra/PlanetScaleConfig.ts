@@ -154,21 +154,10 @@ export class PlanetScaleTenantStorage {
     }
 
     /**
-     * The most bytes the storage's entry (`toEntry`) takes in `WEBINY_TENANT_STORAGES`, with the two
-     * secrets' ARNs as long as AWS makes them: the deploy budgets the API functions' 4 KB of env with
-     * it before it creates anything.
-     */
-    estimateEntrySize(): number {
-        const arn = (role: string) =>
-            `arn:aws:secretsmanager:xx-xxxxxxxxx-1:xxxxxxxxxxxx:secret:xxxxxxxx-storage-${this.id}-planetscale-${role}-pg-xxxxxx`;
-        return Buffer.byteLength(JSON.stringify(this.toEntry(arn("app"), arn("migrator"))), "utf8");
-    }
-
-    /**
-     * The storage's entry in the API functions' `WEBINY_TENANT_STORAGES`: the API's connection, as
-     * the default storage's (`toLambdaEnv`), and the schema setup's (`toSchemaSetupEnv`), which only
-     * the schema setup's role can read the password of. No pool size: every function gives each
-     * storage its own (the web function the default storage's, the plain functions 1).
+     * The storage's entry in the API's tenant storages' secret: the API's connection, as the default
+     * storage's (`toLambdaEnv`), and the schema setup's (`toSchemaSetupEnv`), which only the schema
+     * setup's role can read the password of. No pool size: every function gives each storage its own
+     * (the web function the default storage's, the plain functions 1).
      */
     toEntry(
         appSecretArn: pulumi.Input<string>,

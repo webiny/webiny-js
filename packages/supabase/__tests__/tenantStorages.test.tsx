@@ -19,19 +19,10 @@ import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/Pulu
 import { sealEnvVariables } from "@webiny/project-aws/pulumi/utils/lambdaEnvVariables.js";
 import { ExternalPostgresConfig } from "@webiny/project-aws/pulumi/apps/extensions/ExternalPostgresConfig.js";
 import { AuroraPostgresConfig } from "@webiny/project-aws/pulumi/apps/extensions/AuroraPostgresConfig.js";
-import {
-    getPostgresLambdaEnv,
-    getTenantStoragesLambdaEnv,
-    TENANT_STORAGES_ENV
-} from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetup.js";
+import { getPostgresLambdaEnv } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetup.js";
 import { addTenantStorageClusters } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
-import {
-    estimateTenantStoragesEnvSize,
-    MAX_AWS_TENANT_STORAGE_ID_LENGTH,
-    ValidateTenantStoragesBeforeCoreDeployImpl
-} from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
+import { ValidateTenantStoragesBeforeCoreDeployImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
 import { EnsureStoragesNotRemovedImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
-import { TenantStorage } from "@webiny/project-aws/pulumi/apps/extensions/TenantStorage.js";
 import { hasTenantStorages } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 import type { CorePulumiApp } from "@webiny/project-aws/pulumi/apps/core/createCorePulumiApp.js";
 import { Supabase } from "~/Supabase.js";
@@ -81,7 +72,7 @@ const S1_PARAMS = {
 
 const S1 = SupabaseTenantStorage.fromParams(S1_PARAMS);
 
-/* `WEBINY_TENANT_STORAGES`'s entry for S1, with the secrets the stand-in app names. */
+/* S1's entry in the tenant storages' secret, with the secrets the stand-in app names. */
 const S1_ENTRY = {
     id: "s1",
     label: "Supabase S1",
@@ -131,10 +122,11 @@ const AURORA_STORAGE_OUTPUT = {
     pgSecretArn: "pg-eu-cluster-secret"
 };
 
-/* The `graphql` env the api app gives with extra storages: the core's clusters' entries. */
-const storagesEnv = (clusters: Array<typeof AURORA_STORAGE_OUTPUT>) => ({
-    [TENANT_STORAGES_ENV]: getTenantStoragesLambdaEnv(clusters)
-});
+/* What every API function gets of the extra storages, however many there are. */
+const SECRET_ENV = {
+    WEBINY_TENANT_STORAGES_SECRET_ARN: "tenant-storages.arn",
+    WEBINY_TENANT_STORAGES_SECRET_VERSION: "tenant-storages.versionId"
+};
 
 const SUPABASE_POSTGRES = new ExternalPostgresConfig({
     storageFamily: "Supabase Postgres",
@@ -185,9 +177,7 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 id: "s1",
                 label: "Supabase S1",
                 family: "Supabase Postgres",
-                component: COMPONENT,
-                // Its own entry's size, for the deploy's env budget.
-                envSize: S1.estimateEntrySize()
+                component: COMPONENT
             });
             expect(hasTenantStorages(config)).toBe(true);
             expect(SupabaseTenantStorage.allFromProjectConfig(config)).toEqual([S1]);
@@ -289,10 +279,8 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                       ? SUPABASE_POSTGRES
                       : undefined,
                 {
-                    graphqlEnv: {
-                        ...(aurora ? getPostgresLambdaEnv(AURORA_OUTPUTS) : {}),
-                        ...storagesEnv(auroraStorages)
-                    },
+                    graphqlEnv: aurora ? { ...getPostgresLambdaEnv(AURORA_OUTPUTS) } : {},
+                    coreStorages: auroraStorages,
                     schemaSetup: {
                         postgres: aurora ? pulumi.output(AURORA_OUTPUTS) : undefined,
                         tenantStorages: auroraStorages.length
@@ -309,25 +297,42 @@ describe("<Infra.TenantStorage.Supabase>", () => {
             return api;
         };
 
-        const entriesOf = (env: Record<string, string>) =>
-            JSON.parse(env[TENANT_STORAGES_ENV]) as Array<{ id: string }>;
-
         const policyOf = async (api: ReturnType<typeof deploy>, name: string) => {
             return policyResources(await resolve(api.one(aws.iam.RolePolicy, name).raw.policy));
         };
 
-        it("adds the storage's entry to every function that connects, with both of its connections", async () => {
-            const envs = await deploy({ default: "dynamodb" }).functionEnvs();
+        it("keeps the storage's entry, with both of its connections, in the secret every function that connects reads", async () => {
+            const api = deploy({ default: "dynamodb" });
+            const envs = await api.functionEnvs();
+            expect(await api.storageEntries()).toEqual([S1_ENTRY]);
             for (const name of CONNECTING_FUNCTIONS) {
-                expect(entriesOf(envs[name]), name).toEqual([S1_ENTRY]);
+                expect(envs[name], name).toMatchObject(SECRET_ENV);
+                expect(envs[name], name).not.toHaveProperty("WEBINY_TENANT_STORAGES");
                 // The default storage stays DynamoDB: no Postgres connection of its own.
                 expect(envs[name].WEBINY_PG_HOST, name).toBeUndefined();
             }
         });
 
-        it("keeps every password out of the env", async () => {
-            const envs = await deploy({ default: "supabase" }).functionEnvs();
-            const all = JSON.stringify(envs);
+        it("gives the functions the same env with 1 storage and with 5", async () => {
+            const storages = Array.from({ length: 5 }, (_, index) =>
+                SupabaseTenantStorage.fromParams({ ...S1_PARAMS, id: `s${index}` })
+            );
+            const five = deploy({ default: "dynamodb", storages });
+            const envs = await five.functionEnvs();
+            expect(envs).toEqual(await deploy({ default: "dynamodb" }).functionEnvs());
+            expect((await five.storageEntries()).map(entry => entry.id)).toEqual([
+                "s0",
+                "s1",
+                "s2",
+                "s3",
+                "s4"
+            ]);
+        });
+
+        it("keeps every password out of the env and the storages' list", async () => {
+            const api = deploy({ default: "supabase" });
+            const envs = await api.functionEnvs();
+            const all = JSON.stringify([envs, await api.storageEntries()]);
             for (const password of [
                 S1_PARAMS.appPassword,
                 S1_PARAMS.migratorPassword,
@@ -341,7 +346,9 @@ describe("<Infra.TenantStorage.Supabase>", () => {
         it("stores the storage's passwords in two secrets of its own, as its roles' pooler users", async () => {
             const api = deploy({ default: "dynamodb" });
             api.create();
-            const secrets = api.resources.filter(r => r.type === aws.secretsmanager.Secret);
+            const secrets = api.resources.filter(
+                r => r.type === aws.secretsmanager.Secret && r.name !== "tenant-storages"
+            );
             expect(secrets.map(secret => secret.name)).toEqual([
                 "storage-s1-supabase-app-pg",
                 "storage-s1-supabase-migrator-pg"
@@ -367,6 +374,11 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 "supabase-app-pg.arn",
                 "storage-s1-supabase-app-pg.arn"
             ]);
+            // The storages' connections, which both read.
+            expect(await policyOf(api, "api-lambda-pg-secret")).toEqual(["tenant-storages.arn"]);
+            expect(await policyOf(api, "supabase-schema-setup-cluster-secrets")).toEqual([
+                "tenant-storages.arn"
+            ]);
             expect(await policyOf(api, "supabase-schema-setup-pg-secret")).toEqual([
                 "supabase-app-pg.arn",
                 "storage-s1-supabase-app-pg.arn",
@@ -384,6 +396,8 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 .map(resource => resource.name);
             expect(names).toEqual(
                 expect.arrayContaining([
+                    "api-lambda-pg-secret",
+                    "tenant-storages",
                     "supabase-schema-setup-pg-secret",
                     "storage-s1-supabase-app-pg",
                     "storage-s1-supabase-migrator-pg"
@@ -392,13 +406,14 @@ describe("<Infra.TenantStorage.Supabase>", () => {
         });
 
         it("works next to a Supabase default in the same project, each in its own schema", async () => {
-            const envs = await deploy({ default: "supabase" }).functionEnvs();
+            const api = deploy({ default: "supabase" });
+            const envs = await api.functionEnvs();
+            expect(await api.storageEntries()).toEqual([S1_ENTRY]);
             for (const name of CONNECTING_FUNCTIONS) {
                 expect(envs[name], name).toMatchObject({
                     WEBINY_PG_USER: `webiny_app.${REF}`,
                     WEBINY_PG_SCHEMA: "webiny"
                 });
-                expect(entriesOf(envs[name]), name).toEqual([S1_ENTRY]);
             }
             // Only the schema setup gets the default's migrator; a storage's is in its entry.
             expect(envs["schema-setup"].WEBINY_PG_SETUP_USER).toBe(`webiny_migrator.${REF}`);
@@ -409,10 +424,11 @@ describe("<Infra.TenantStorage.Supabase>", () => {
             const api = deploy({ default: "aurora" });
             const envs = await api.functionEnvs();
             expect(envs.graphql.WEBINY_PG_HOST).toBe("default.writer");
-            expect(entriesOf(envs.graphql)).toEqual([S1_ENTRY]);
+            expect(await api.storageEntries()).toEqual([S1_ENTRY]);
 
             expect(await policyOf(api, "supabase-schema-setup-cluster-secrets")).toEqual([
-                "default-cluster-secret"
+                "default-cluster-secret",
+                "tenant-storages.arn"
             ]);
         });
 
@@ -423,20 +439,24 @@ describe("<Infra.TenantStorage.Supabase>", () => {
                 auroraStorages: [AURORA_STORAGE_OUTPUT]
             });
             const envs = await api.functionEnvs();
-            expect(entriesOf(envs.graphql).map(entry => entry.id)).toEqual(["pg-eu"]);
+            const entries = await api.storageEntries();
+            expect(entries.map(entry => entry.id)).toEqual(["pg-eu"]);
             expect(envs.graphql.WEBINY_PG_USER).toBe(`webiny_app.${REF}`);
             // The schema setup, on its own role, still sets the Aurora storage's cluster up.
             expect(await policyOf(api, "supabase-schema-setup-cluster-secrets")).toEqual([
-                "pg-eu-cluster-secret"
+                "pg-eu-cluster-secret",
+                "tenant-storages.arn"
             ]);
         });
 
         it("adds Supabase storages after the core's Aurora ones", async () => {
-            const envs = await deploy({
+            const api = deploy({
                 default: "dynamodb",
                 auroraStorages: [AURORA_STORAGE_OUTPUT]
-            }).functionEnvs();
-            expect(entriesOf(envs.graphql).map(entry => entry.id)).toEqual(["pg-eu", "s1"]);
+            });
+            api.create();
+            const entries = await api.storageEntries();
+            expect(entries.map(entry => entry.id)).toEqual(["pg-eu", "s1"]);
         });
 
         it("creates nothing without a Supabase database", () => {
@@ -609,35 +629,6 @@ describe("<Infra.TenantStorage.Supabase>", () => {
             expect(result.reason).toBe("Storage `s1` was removed but not retired.");
             expect(result.message).toContain(`put its ${COMPONENT} back`);
             await guard(<TenantStorageSupabase {...S1_PARAMS} />);
-        });
-
-        it("fits a storage's entry in the size the deploy budgets for each storage", () => {
-            const id = "s".repeat(MAX_AWS_TENANT_STORAGE_ID_LENGTH);
-            const label = "A Supabase tenant storage";
-            const storage = SupabaseTenantStorage.fromParams({
-                ...S1_PARAMS,
-                id,
-                label,
-                appRole: "webiny_tenant_storage_app",
-                migratorRole: "webiny_tenant_storage_migrator",
-                schema: "webiny_tenant_storage"
-            });
-            // As AWS names the secrets, with the project's resource name prefix.
-            const arn = (role: string) =>
-                `arn:aws:secretsmanager:eu-west-1:123456789012:secret:wby-storage-${id}-supabase-${role}-pg-AbCdEf`;
-            const entry = storage.toEntry(arn("app"), arn("migrator"));
-            const actual = Buffer.byteLength(TENANT_STORAGES_ENV + JSON.stringify([entry, entry]));
-
-            const declared = TenantStorage.fromExternal({
-                id,
-                label,
-                family: SUPABASE_STORAGE_FAMILY,
-                component: COMPONENT,
-                envSize: storage.estimateEntrySize()
-            });
-            expect(estimateTenantStoragesEnvSize([declared, declared])).toBeGreaterThanOrEqual(
-                actual
-            );
         });
     });
 });

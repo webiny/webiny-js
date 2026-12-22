@@ -200,7 +200,7 @@ All are `multiple`: declare as many as you need.
 - The cluster gets the same production protections as `<Infra.AuroraPostgres />`: Pulumi `protect`, `deletionProtection`, retained backups with a final snapshot, and the secret's recovery window.
 - The API bundle carries both families: the default composition plus the Postgres storages. A deploy with no declared storage builds exactly as before.
 - Every deploy runs the SQL schema setup on every declared cluster.
-- The storages' connections travel in the `WEBINY_TENANT_STORAGES` env var, which must fit in Lambda's 4 KB environment; a deploy with too many storages is refused before Pulumi runs.
+- The storages' connections are kept in a Secrets Manager secret, which every API function reads at cold start (`WEBINY_TENANT_STORAGES_SECRET_ARN` and `WEBINY_TENANT_STORAGES_SECRET_VERSION`). It holds no passwords. A deploy with more storages than the secret (64 KB) or the schema setup role's inline policies (10,240 characters) can hold is refused before Pulumi runs.
 - With `<Infra.TenantStorage.AuroraPostgres>`, the component also renders `<HeadlessCmsPg />` and `<AcoPg />`. They register only for tenants on a Postgres storage, so a DynamoDB default keeps its own CMS.
 
 **Standalone specifics.**
