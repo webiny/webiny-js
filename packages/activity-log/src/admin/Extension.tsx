@@ -42,6 +42,7 @@ export const Extension = () => {
                     name={"activityLog"}
                     label={"Activity"}
                     icon={<ActivityLogIcon />}
+                    group={"bottom"}
                     element={<ActivityPanel />}
                 />
             </InternalContentEntryEditorConfig>
