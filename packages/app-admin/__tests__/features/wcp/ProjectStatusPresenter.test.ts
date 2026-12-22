@@ -42,7 +42,8 @@ const licenseWithStatus = (status: unknown) => {
 
 const setup = (license: ILicense = new NullLicense()) => {
     const container = new Container();
-    container.registerInstance(WcpService, new StaticWcpService(license));
+    const wcpService = new StaticWcpService(license);
+    container.registerInstance(WcpService, wcpService);
     ProjectStatusFeature.register(container);
     ProjectStatusPresenterFeature.register(container);
 
@@ -70,12 +71,11 @@ describe("ProjectStatusPresenter", () => {
     it("shows the shut down screen with the WCP message", () => {
         const { repository, presenter } = setup();
 
-        repository.saveRefusal(
-            refusal(ProjectStatus.SHUT_DOWN_CODE, {
-                state: "shutDown",
-                message: { type: "red", text: "Your plan has ended." }
-            })
-        );
+        const status = refusal(ProjectStatus.SHUT_DOWN_CODE, {
+            state: "shutDown",
+            message: { type: "red", text: "Your plan has ended." }
+        });
+        repository.saveRefusal(status);
 
         expect(presenter.vm.screen).toEqual({
             state: "shutDown",
@@ -87,7 +87,8 @@ describe("ProjectStatusPresenter", () => {
     it("shows the shut down screen with the default text when WCP sent no message", () => {
         const { repository, presenter } = setup();
 
-        repository.saveRefusal(refusal(ProjectStatus.SHUT_DOWN_CODE, undefined));
+        const status = refusal(ProjectStatus.SHUT_DOWN_CODE, undefined);
+        repository.saveRefusal(status);
 
         expect(presenter.vm.screen?.message).toBe(
             "This project is not available. Contact the project owner for more information."
@@ -97,9 +98,11 @@ describe("ProjectStatusPresenter", () => {
     it("shows the login blocked screen", () => {
         const { repository, presenter } = setup();
 
-        repository.saveRefusal(
-            refusal(ProjectStatus.LOGIN_BLOCKED_CODE, { state: "loginBlocked", message: null })
-        );
+        const status = refusal(ProjectStatus.LOGIN_BLOCKED_CODE, {
+            state: "loginBlocked",
+            message: null
+        });
+        repository.saveRefusal(status);
 
         expect(presenter.vm.screen).toEqual({
             state: "loginBlocked",

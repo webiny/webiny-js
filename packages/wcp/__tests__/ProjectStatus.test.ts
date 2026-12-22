@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { License } from "~/License.js";
 import { NullLicense } from "~/NullLicense.js";
 import { ProjectStatus } from "~/ProjectStatus.js";
@@ -11,13 +13,13 @@ const licenseWithStatus = (status: unknown) =>
         package: { features: { status } }
     } as unknown as DecryptedWcpProjectLicense);
 
-describe("ProjectStatus.fromLicense", () => {
+describe("License.getProjectStatus", () => {
     it.each([
         ["no license", new NullLicense()],
         ["a license without the status feature", licenseWithStatus(undefined)],
         ["an enabled project", licenseWithStatus({ enabled: true, options: { message: null } })]
     ])("is active with %s", (_name, license) => {
-        expect(ProjectStatus.fromLicense(license).state).toBe("active");
+        expect(license.getProjectStatus().state).toBe("active");
     });
 
     it("is loginBlocked when loginBlocked is true", () => {
@@ -26,7 +28,7 @@ describe("ProjectStatus.fromLicense", () => {
             options: { message: null, loginBlocked: true }
         });
 
-        expect(ProjectStatus.fromLicense(license).state).toBe("loginBlocked");
+        expect(license.getProjectStatus().state).toBe("loginBlocked");
     });
 
     it("is shutDown when the project is disabled, even with loginBlocked set", () => {
@@ -35,14 +37,14 @@ describe("ProjectStatus.fromLicense", () => {
             options: { message: null, loginBlocked: true }
         });
 
-        expect(ProjectStatus.fromLicense(license).state).toBe("shutDown");
+        expect(license.getProjectStatus().state).toBe("shutDown");
     });
 
     it("reads the message in any state", () => {
         const message = { type: "yellow", text: "Your license expired." };
         const license = licenseWithStatus({ enabled: true, options: { message } });
 
-        expect(ProjectStatus.fromLicense(license).toDto()).toEqual({ state: "active", message });
+        expect(license.getProjectStatus().toDto()).toEqual({ state: "active", message });
     });
 
     it.each([
@@ -52,7 +54,7 @@ describe("ProjectStatus.fromLicense", () => {
     ])("ignores a message with %s", (_name, message) => {
         const license = licenseWithStatus({ enabled: true, options: { message } });
 
-        expect(ProjectStatus.fromLicense(license).message).toBeNull();
+        expect(license.getProjectStatus().message).toBeNull();
     });
 });
 

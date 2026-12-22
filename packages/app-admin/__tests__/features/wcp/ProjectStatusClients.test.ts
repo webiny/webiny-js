@@ -6,6 +6,8 @@ import { GraphQLClient } from "@webiny/app/features/graphqlClient/index.js";
 import { ApiStreamClient } from "@webiny/app/features/apiStreamClient/index.js";
 import { ApiStreamRequestError } from "@webiny/app/features/apiStreamClient/index.js";
 import { ProjectStatusFeature } from "~/features/wcp/projectStatus/feature.js";
+import { FailingGraphQLClient } from "./helpers/FailingGraphQLClient.js";
+import { FailingApiStreamClient } from "./helpers/FailingApiStreamClient.js";
 
 const shutDownBody = {
     message: "This project has been shut down.",
@@ -13,26 +15,12 @@ const shutDownBody = {
     data: { state: "shutDown", message: { type: "red", text: "Your plan has ended." } }
 };
 
-class FailingGraphQLClient implements GraphQLClient.Interface {
-    constructor(private error: unknown) {}
-
-    async execute<TResult>(): Promise<TResult> {
-        throw this.error;
-    }
-}
-
-class FailingApiStreamClient implements ApiStreamClient.Interface {
-    constructor(private error: unknown) {}
-
-    async execute(): Promise<ApiStreamClient.Response> {
-        throw this.error;
-    }
-}
-
 const setup = (error: unknown) => {
     const container = new Container();
-    container.registerInstance(GraphQLClient, new FailingGraphQLClient(error));
-    container.registerInstance(ApiStreamClient, new FailingApiStreamClient(error));
+    const client = new FailingGraphQLClient(error);
+    const streamClient = new FailingApiStreamClient(error);
+    container.registerInstance(GraphQLClient, client);
+    container.registerInstance(ApiStreamClient, streamClient);
     ProjectStatusFeature.register(container);
 
     return {

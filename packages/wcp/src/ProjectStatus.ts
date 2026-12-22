@@ -1,4 +1,6 @@
-import type { ILicense, ProjectPackageFeatures, ProjectStatusMessage } from "./types.js";
+import type { ProjectPackageFeatures } from "./types.js";
+import type { ProjectStatusMessage } from "./types.js";
+import type { ProjectStatusMessageType } from "./types.js";
 
 export type ProjectStatusState = "active" | "loginBlocked" | "shutDown";
 
@@ -11,15 +13,9 @@ type StatusFeature = ProjectPackageFeatures["status"];
 
 const MESSAGE_TYPES: string[] = ["red", "yellow", "green"];
 
-/**
- * The state WCP puts the whole project in, read from the license's `status` feature:
- *
- * - `shutDown`: `enabled` is `false`. The API answers every request with a 503.
- * - `loginBlocked`: `options.loginBlocked` is `true`. Admin users get a 403; API keys and anonymous
- *   requests keep working, so the website stays up.
- * - `active`: anything else, including a license with no `status` feature or no license at all.
- *
- * The message is independent of the state: WCP can show one in any of the three.
+/*
+ * `enabled: false` shuts the project down, `options.loginBlocked` blocks admin logins, anything else
+ * (no `status` feature, no license) is active. The message is independent of the state.
  */
 export class ProjectStatus {
     static readonly SHUT_DOWN_CODE = "Wcp/ProjectStatus/ShutDown";
@@ -27,43 +23,38 @@ export class ProjectStatus {
 
     private constructor(private readonly dto: ProjectStatusDto) {}
 
-    static fromLicense(license: ILicense): ProjectStatus {
-        return ProjectStatus.fromFeature(license.getRawLicense()?.package?.features?.status);
-    }
-
     static fromFeature(feature: StatusFeature | undefined): ProjectStatus {
-        return new ProjectStatus({
-            state: ProjectStatus.toState(feature),
-            message: ProjectStatus.toMessage(feature?.options?.message)
-        });
+        const state = ProjectStatus.toState(feature);
+        const message = ProjectStatus.toMessage(feature?.options?.message);
+        return new ProjectStatus({ state, message });
     }
 
-    /** `null` when the value isn't a status DTO, for example the body of an unrelated error. */
+    // `null` when the value isn't a status DTO, for example the body of an unrelated error.
     static fromDto(value: unknown): ProjectStatus | null {
-        if (typeof value !== "object" || value === null) {
+        const record = ProjectStatus.toRecord(value);
+        if (!record) {
             return null;
         }
-        const { state, message } = value as Record<string, unknown>;
+        const { state } = record;
         if (state !== "active" && state !== "loginBlocked" && state !== "shutDown") {
             return null;
         }
-        return new ProjectStatus({ state, message: ProjectStatus.toMessage(message) });
+        const message = ProjectStatus.toMessage(record.message);
+        return new ProjectStatus({ state, message });
     }
 
     // The status the API refused a request with, read from its error body; `null` for any other error.
     static fromError(error: unknown): ProjectStatus | null {
-        if (typeof error !== "object" || error === null) {
+        const record = ProjectStatus.toRecord(error);
+        if (!record) {
             return null;
         }
-        const { code, data } = error as Record<string, unknown>;
-        const state = ProjectStatus.toRefusalState(code);
+        const state = ProjectStatus.toRefusalState(record.code);
         if (!state) {
             return null;
         }
-        let message: ProjectStatusMessage | null = null;
-        if (typeof data === "object" && data !== null) {
-            message = ProjectStatus.toMessage((data as Record<string, unknown>).message);
-        }
+        const data = ProjectStatus.toRecord(record.data);
+        const message = ProjectStatus.toMessage(data?.message);
         return new ProjectStatus({ state, message });
     }
 
@@ -111,16 +102,29 @@ export class ProjectStatus {
     }
 
     private static toMessage(value: unknown): ProjectStatusMessage | null {
-        if (typeof value !== "object" || value === null) {
+        const record = ProjectStatus.toRecord(value);
+        if (!record) {
             return null;
         }
-        const { type, text } = value as Record<string, unknown>;
-        if (typeof type !== "string" || !MESSAGE_TYPES.includes(type)) {
+        const { type, text } = record;
+        if (!ProjectStatus.isMessageType(type)) {
             return null;
         }
         if (typeof text !== "string" || text.trim() === "") {
             return null;
         }
-        return { type: type as ProjectStatusMessage["type"], text };
+        return { type, text };
+    }
+
+    private static isMessageType(value: unknown): value is ProjectStatusMessageType {
+        return typeof value === "string" && MESSAGE_TYPES.includes(value);
+    }
+
+    private static toRecord(value: unknown): Record<string, unknown> | null {
+        if (typeof value !== "object" || value === null) {
+            return null;
+        }
+        const record: Record<string, unknown> = { ...value };
+        return record;
     }
 }

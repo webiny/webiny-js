@@ -23,10 +23,10 @@
     { "path": "../background-tasks/tsconfig.build.json" },
     { "path": "../feature/tsconfig.build.json" },
     { "path": "../handler/tsconfig.build.json" },
-    { "path": "../wcp/tsconfig.build.json" },
     { "path": "../workflows/tsconfig.build.json" },
     { "path": "../workflows-cms/tsconfig.build.json" },
-    { "path": "../workflows-wb/tsconfig.build.json" }
+    { "path": "../workflows-wb/tsconfig.build.json" },
+    { "path": "../wcp/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -77,14 +77,14 @@
       "@webiny/feature": ["../feature/src"],
       "@webiny/handler/*": ["../handler/src/*"],
       "@webiny/handler": ["../handler/src"],
-      "@webiny/wcp/*": ["../wcp/src/*"],
-      "@webiny/wcp": ["../wcp/src"],
       "@webiny/workflows/*": ["../workflows/src/*"],
       "@webiny/workflows": ["../workflows/src"],
       "@webiny/workflows-cms/*": ["../workflows-cms/src/*"],
       "@webiny/workflows-cms": ["../workflows-cms/src"],
       "@webiny/workflows-wb/*": ["../workflows-wb/src/*"],
-      "@webiny/workflows-wb": ["../workflows-wb/src"]
+      "@webiny/workflows-wb": ["../workflows-wb/src"],
+      "@webiny/wcp/*": ["../wcp/src/*"],
+      "@webiny/wcp": ["../wcp/src"]
     }
   }
 }

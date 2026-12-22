@@ -13,7 +13,8 @@ class StubClient implements MainGraphQLClient.Interface {
     constructor(private response: unknown) {}
 
     async execute<TResult>(params: MainGraphQLClient.Request): Promise<TResult> {
-        this.queries.push(String(params.query));
+        const query = String(params.query);
+        this.queries.push(query);
         return this.response as TResult;
     }
 }

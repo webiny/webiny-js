@@ -10,11 +10,11 @@ export interface ProjectStatusScreenProps {
 export const ProjectStatusScreen = ({ screen }: ProjectStatusScreenProps) => {
     return (
         <div
-            className={"fixed inset-0 flex items-center justify-center bg-neutral-light p-lg"}
+            className={"fixed inset-0 flex overflow-y-auto bg-neutral-light p-lg"}
             data-testid={"project-status-screen"}
             data-project-status={screen.state}
         >
-            <div className={"w-full max-w-[560px]"}>
+            <div className={"m-auto w-full max-w-[560px]"}>
                 <Card
                     title={screen.title}
                     padding={"lg"}

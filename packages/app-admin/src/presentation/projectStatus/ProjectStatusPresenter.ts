@@ -1,5 +1,4 @@
 import { makeAutoObservable } from "mobx";
-import { ProjectStatus } from "@webiny/wcp";
 import type { ProjectStatusMessageType } from "@webiny/wcp/types.js";
 import { WcpService } from "~/features/wcp/abstractions.js";
 import { ProjectStatusRepository } from "~/features/wcp/projectStatus/abstractions.js";
@@ -57,7 +56,7 @@ class ProjectStatusPresenterImpl implements Abstraction.Interface {
 
     private get banner(): Abstraction.Banner | null {
         const license = this.wcpService.getProject();
-        const { message } = ProjectStatus.fromLicense(license);
+        const { message } = license.getProjectStatus();
         if (!message) {
             return null;
         }

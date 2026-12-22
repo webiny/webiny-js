@@ -13,9 +13,7 @@ export interface IProjectStatusBannerViewModel {
 }
 
 export interface IProjectStatusViewModel {
-    // Replaces the whole app, or `null` while the API refuses no request.
     screen: IProjectStatusScreenViewModel | null;
-    // The license's status message, or `null` when it has none.
     banner: IProjectStatusBannerViewModel | null;
 }
 

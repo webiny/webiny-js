@@ -21,15 +21,17 @@ describe("Project status wiring", () => {
     });
 
     it("shows the shut down screen once the admin's GraphQL client gets a 503", async () => {
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => CONFIG }));
+        const fetchConfig = vi.fn().mockResolvedValue({ ok: true, json: async () => CONFIG });
+        vi.stubGlobal("fetch", fetchConfig);
         const startup = new AdminStartupPresenter(undefined);
         await startup.start();
         const container = startup.vm.container!;
 
-        vi.stubGlobal(
-            "fetch",
-            vi.fn().mockResolvedValue({ status: 503, json: async () => SHUT_DOWN_BODY })
-        );
+        const fetchShutDown = vi.fn().mockResolvedValue({
+            status: 503,
+            json: async () => SHUT_DOWN_BODY
+        });
+        vi.stubGlobal("fetch", fetchShutDown);
         const client = container.resolve(MainGraphQLClient);
         const { presenter } = ProjectStatusPresenterFeature.resolve(container);
 

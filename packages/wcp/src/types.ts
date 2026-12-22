@@ -1,4 +1,5 @@
 import type { WCP_FEATURE_LABEL } from "./index.js";
+import type { ProjectStatus } from "./ProjectStatus.js";
 
 export interface WcpProject {
     orgId: string;
@@ -38,6 +39,7 @@ export interface ILicense {
     canUseComments: () => boolean;
     canUseActivityLog: () => boolean;
     canUseLanguages: () => boolean;
+    getProjectStatus(): ProjectStatus;
 }
 
 export declare type WcpProjectEnvironment = {
@@ -150,10 +152,7 @@ export interface ProjectPackageFeatures {
             activityLog?: boolean;
         };
     };
-    /**
-     * Optional: licenses issued before WCP had it, and the ones tests build, carry none. Read it
-     * through `ProjectStatus`, never directly.
-     */
+    // Optional: licenses issued before WCP had it carry none. Read it through `getProjectStatus()`.
     [PROJECT_PACKAGE_FEATURE_NAME.STATUS]?: {
         // `false` shuts the project down.
         enabled: boolean;
