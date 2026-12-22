@@ -662,29 +662,47 @@ describe("BuildGroupTask", () => {
 
     it("a node type whose watchIds throws fails only its menu and removes nothing", async () => {
         const ctx = await setup();
-        const root = await createRoot(ctx.container, [hookNode("hook-root")]);
+        const root = await createRoot(ctx.container, [link("link-root")]);
         const groupId = root.menuId;
         await publishLatest(ctx.container, root.menuId);
-        const copy = await createCopy(ctx.container, root.menuId, "de", [link("link-de")]);
-        await publishLatest(ctx.container, copy.menuId);
+        const copy = await createCopy(ctx.container, root.menuId, "de", [hookNode("hook-de")]);
+        const marked = await ctx.settingsRecords.update(copy.menuId, {
+            source: root.menuId,
+            syncMode: "manual"
+        });
+        expect(marked.isOk()).toBe(true);
         await build(ctx, { groupKeys: [groupId] });
-        await saveDraft(ctx, copy.menuId, [link("link-new")]);
-        await publishLatest(ctx.container, copy.menuId);
+        await saveDraft(ctx, root.menuId, [link("link-new")]);
+        await publishLatest(ctx.container, root.menuId);
 
+        // Only the unpublished draft of the copy throws, so no menu gets a build error.
         hooks.failWatchIds = true;
         const responses = await build(ctx, { groupKeys: [groupId] });
 
         expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
-        const owner = await ownerOf(ctx, groupId);
-        expect(Object.keys(owner.buildErrors)).toEqual([root.menuId]);
+        expect((await ownerOf(ctx, groupId)).buildErrors).toEqual({});
         const watched = (await ctx.watchRecords.getWatchedIds(groupId)).value!;
         expect(watched.sort()).toEqual([
-            "testHook:hook-root",
-            "testLink:link-de",
-            "testLink:link-new"
+            "testHook:hook-de",
+            "testLink:link-new",
+            "testLink:link-root"
         ]);
         const naming = (await ctx.watchRecords.listNaming(groupId, watched)).value!;
         expect(naming.sort()).toEqual(watched);
+
+        // The copy is published without the node, which stays in its newer draft.
+        hooks.failWatchIds = false;
+        await saveDraft(ctx, copy.menuId, [link("link-de")]);
+        await publishLatest(ctx.container, copy.menuId);
+        await saveDraft(ctx, copy.menuId, [hookNode("hook-de")]);
+        hooks.failWatchIds = true;
+        await build(ctx, { groupKeys: [groupId] });
+
+        const owner = await ownerOf(ctx, groupId);
+        expect(Object.keys(owner.buildErrors)).toEqual([copy.menuId]);
+        expect(owner.buildErrors[copy.menuId].message).toBe("Watch ids failed.");
+        const copyBuild = (await ctx.builds.get({ slug: "main", language: "de" })).value!;
+        expect(copyBuild.resolvedTree.map(n => n.id)).toEqual(["link-de"]);
     });
 
     it("removes the sync state and build of a deleted menu and records the deletion", async () => {
@@ -831,6 +849,13 @@ describe("BuildGroupTask", () => {
         expect(owner.buildErrors[rival.menuId].at).toBeTruthy();
         expect(owner.buildErrors[copy.menuId]).toBeUndefined();
         expect(owner.buildErrors[root.menuId]).toBeUndefined();
+
+        await saveDraft(ctx, copy.menuId, [link("link-new")]);
+        await publishLatest(ctx.container, copy.menuId);
+        await build(ctx, { groupKeys: [groupId] });
+        expect(Object.keys((await ownerOf(ctx, groupId)).buildErrors)).toEqual([rival.menuId]);
+        expect(await groupsOf(ctx, "testLink:link-new")).toEqual([groupId]);
+        expect(await groupsOf(ctx, "testLink:link-de")).toEqual([]);
     });
 
     it("writes nothing with a wrong owner token", async () => {
