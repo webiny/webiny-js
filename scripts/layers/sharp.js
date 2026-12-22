@@ -33,6 +33,7 @@ try {
                     "--compatible-runtimes",
                     "nodejs22.x",
                     "nodejs24.x",
+                    "nodejs26.x",
                     "--region",
                     region,
                     "--cli-read-timeout",

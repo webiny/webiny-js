@@ -25,7 +25,7 @@
     "fast-glob": "^3.3.3",
     "find-up": "^8.0.0",
     "humanize-duration": "3.36.1",
-    "inquirer": "^15.0.0",
+    "inquirer": "^16.0.1",
     "load-json-file": "^7.0.1",
     "open": "^11.0.4",
     "ora": "10.0.0",
