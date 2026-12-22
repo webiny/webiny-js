@@ -16,7 +16,7 @@ const port = Number(process.env.WEBINY_PG_PORT);
 
 if (!dataDir || !port) {
   console.error(
-    "WEBINY_PGLITE_DATA_DIR and WEBINY_PG_PORT must be set (by <Infra.Pglite> or <Infra.TenantStorage.Pglite>)."
+    "WEBINY_PGLITE_DATA_DIR and WEBINY_PG_PORT must be set. `webiny watch` / `serve` pass them when they start the database (spawnPglite)."
   );
   process.exit(1);
 }

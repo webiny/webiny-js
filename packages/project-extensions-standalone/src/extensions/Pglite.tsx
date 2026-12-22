@@ -52,8 +52,8 @@ export const resolvePglite = (params: PgliteParams): ResolvedPglite => {
  * serves one connection at a time, so the api's pool is limited to one. For production, use
  * `<Infra.Postgres>`. Like it, this brings the Postgres CMS storage and the folder catalog.
  *
- * It emits no `WEBINY_PG_*` settings. `watch` / `serve` set the whole connection when the database
- * starts (`applyPgliteConnection`), because only then is the port known.
+ * It emits no `WEBINY_PG_*` settings. `watch` / `serve` set the whole connection when they start
+ * the database, because only then is the port known.
  */
 export const Pglite = defineExtension({
     type: "Infra/Pglite",

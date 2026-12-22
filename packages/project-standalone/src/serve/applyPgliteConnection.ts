@@ -1,4 +1,4 @@
-import { PGLITE_CONNECTION } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { PGLITE_CONNECTION } from "./pgliteConnection.js";
 
 // `WEBINY_PGLITE_*` settings don't start with it, so they are kept.
 const PG_SETTING_PREFIX = "WEBINY_PG_";
