@@ -13,7 +13,7 @@ class NavigationMenuWatchModelFactory implements ModelFactory.Interface {
 
         model.fields(fields => ({
             key: fields.text().label("Key").required(),
-            values: fields.text().list().label("Values").defaultValue([])
+            valuesJson: fields.text().label("Values").compress()
         }));
 
         return [model];

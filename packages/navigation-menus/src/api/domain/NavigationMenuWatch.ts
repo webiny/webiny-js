@@ -6,5 +6,5 @@ export interface NavigationMenuWatch {
 
 export interface NavigationMenuWatchValues {
     key: string;
-    values?: string[] | null;
+    valuesJson?: string | null;
 }
