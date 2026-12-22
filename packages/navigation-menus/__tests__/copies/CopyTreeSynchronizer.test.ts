@@ -453,7 +453,7 @@ describe("CopyTreeSynchronizer", () => {
             node({ id: "node-g1", type: "group", title: "G", children: [node({ id: "node-c1" })] })
         ];
         const [a, g] = clone(source);
-        const copy = [a, { ...tombstoneOf(g), restorePending: true }];
+        const copy: NavigationMenuNode[] = [a, { ...tombstoneOf(g), restorePending: true }];
 
         const result = sync(source, copy);
 
@@ -470,7 +470,7 @@ describe("CopyTreeSynchronizer", () => {
     it("drops a restore-pending tombstone whose source node is gone", () => {
         const source = [node({ id: "node-a1" }), node({ id: "node-b1" })];
         const [a, b] = clone(source);
-        const copy = [a, { ...tombstoneOf(b), restorePending: true }];
+        const copy: NavigationMenuNode[] = [a, { ...tombstoneOf(b), restorePending: true }];
 
         const result = sync([source[0]], copy);
 
