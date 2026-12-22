@@ -8,9 +8,8 @@ import type { TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import { TenantStorage } from "~/pulumi/apps/extensions/TenantStorage.js";
 import { getPostgresLambdaEnv } from "./ApiSchemaSetup.js";
 import type { TenantStorageEntry } from "./ApiTenantStorages.js";
-
-export const TENANT_STORAGES_SECRET_ARN_ENV = "WEBINY_TENANT_STORAGES_SECRET_ARN";
-export const TENANT_STORAGES_SECRET_VERSION_ENV = "WEBINY_TENANT_STORAGES_SECRET_VERSION";
+import { TENANT_STORAGES_SECRET_ARN_ENV } from "./tenantStoragesEnv.js";
+import { TENANT_STORAGES_SECRET_VERSION_ENV } from "./tenantStoragesEnv.js";
 
 export type ApiTenantStoragesSecret = PulumiAppModule<typeof ApiTenantStoragesSecret>;
 

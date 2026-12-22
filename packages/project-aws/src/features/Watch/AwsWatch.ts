@@ -127,12 +127,14 @@ export class AwsWatch implements Watch.Interface {
         const deploymentId = coreStackOutput?.deploymentId;
         const iotEndpointTopic = `webiny-watch-${deploymentId}`;
         // Loaded here rather than at the top of the file. This decorator is registered for every
-        // command, and these pull in the AWS IoT and Lambda clients and mqtt, which only a watch
-        // session needs.
+        // command, and these pull in the AWS IoT, Lambda and Secrets Manager clients and mqtt, which
+        // only a watch session needs.
         const { getIotEndpoint } = await import("./getIotEndpoint.js");
         const { replaceLambdaFunctions } = await import("./replaceLambdaFunctions.js");
         const { initInvocationForwarding } =
             await import("~/features/Watch/initInvocationForwarding.js");
+        const { LocalInvocationEnv } = await import("./LocalInvocationEnv.js");
+        const { TenantStoragesSecretReader } = await import("./TenantStoragesSecretReader.js");
 
         const iotEndpoint = await getIotEndpoint(coreStackOutput);
 
@@ -169,13 +171,17 @@ export class AwsWatch implements Watch.Interface {
             });
         }
 
+        const localInvocationEnv = new LocalInvocationEnv(
+            this.watchLocalFilesService,
+            new TenantStoragesSecretReader()
+        );
+
         initInvocationForwarding({
             iotEndpoint,
             iotEndpointTopic,
             functionsList,
             sessionId,
-            // The deployed env's paths into the function's code, as the watch hooks map them.
-            toLocalEnv: env => this.watchLocalFilesService.toLocalEnv(env)
+            toLocalEnv: env => localInvocationEnv.fromDeployed(env)
         });
 
         return result;
