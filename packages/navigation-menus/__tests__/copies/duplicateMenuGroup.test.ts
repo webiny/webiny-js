@@ -87,9 +87,6 @@ class FailingMenuSettingsRecordRepository implements MenuSettingsRecordRepositor
     listByGroup(groupId: string) {
         return this.decoratee.listByGroup(groupId);
     }
-    listByWatchIds(watchIds: string[]) {
-        return this.decoratee.listByWatchIds(watchIds);
-    }
     async create(record: NavigationMenuSettingsRecord) {
         if (createFailures.recordOnce) {
             createFailures.recordOnce = false;
@@ -193,7 +190,6 @@ describe("DuplicateMenuGroupUseCase", () => {
         const record = (await ctx.records.get(group.groupId)).value!;
         expect(record.groupId).toBe(group.groupId);
         expect(record.source).toBeUndefined();
-        expect(record.editorWatchIds).toEqual(["testPage:page-1"]);
 
         const listed = (await ctx.list.execute()).value!.items;
         const item = listed.find(entry => entry.menuId === group.groupId);

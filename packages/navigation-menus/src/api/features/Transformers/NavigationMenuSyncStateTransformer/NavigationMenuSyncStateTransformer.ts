@@ -8,7 +8,6 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
     public fromStorage(entry: CmsEntry<NavigationMenuSyncStateValues>): NavigationMenuSyncState {
         return {
             menuId: entry.values.menuId,
-            systemWatchIds: entry.values.systemWatchIds || [],
             lastSyncedSourceHash: entry.values.lastSyncedSourceHash || undefined,
             pendingStamp: entry.values.pendingStamp || undefined,
             nextStamp: entry.values.nextStamp || undefined,
@@ -22,9 +21,6 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
     public toStorage(record: NavigationMenuSyncStateStorageInput): NavigationMenuSyncStateValues {
         const values: NavigationMenuSyncStateValues = { menuId: record.menuId };
 
-        if (record.systemWatchIds !== undefined) {
-            values.systemWatchIds = record.systemWatchIds;
-        }
         if (record.lastSyncedSourceHash !== undefined) {
             values.lastSyncedSourceHash = record.lastSyncedSourceHash;
         }

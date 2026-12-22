@@ -26,7 +26,6 @@ import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import { MAX_TOTAL_NODES } from "~/api/domain/constants.js";
 import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 
 const rootTree: NavigationMenuNode[] = [
     {
@@ -306,7 +305,7 @@ describe("Sync now and restore from source", () => {
         }
     });
 
-    it("stores the watch ids of the restored tree and succeeds despite a trigger failure", async () => {
+    it("restores a node despite a trigger failure", async () => {
         const ctx = await setup();
         await removeHome(ctx);
         ctx.tasks.nextFailure = new Error("No task.");
@@ -318,10 +317,6 @@ describe("Sync now and restore from source", () => {
         });
 
         expect(restored.isOk()).toBe(true);
-        const record = (
-            await ctx.container.resolve(MenuSettingsRecordRepository).get(ctx.copy.menuId)
-        ).value!;
-        expect(record.editorWatchIds).toEqual(["testPage:page-1-de"]);
     });
 
     it("refuses to restore a node that is not a tombstone", async () => {

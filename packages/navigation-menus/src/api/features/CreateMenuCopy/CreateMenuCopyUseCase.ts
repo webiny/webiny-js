@@ -8,7 +8,6 @@ import { NavigationMenuAfterCreateEvent } from "~/api/features/CreateMenu/events
 import { PrepareMenuCopy } from "~/api/features/PrepareMenuCopy/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NavigationMenuDuplicatingError } from "~/api/domain/errors.js";
 import { NavigationMenuLanguageTakenError } from "~/api/domain/errors.js";
@@ -16,7 +15,6 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
-import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
@@ -26,7 +24,6 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly prepareMenuCopy: PrepareMenuCopy.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
-        private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly repository: CreateMenuRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface,
         private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
@@ -86,7 +83,6 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             groupId,
             source: rootMenuId,
             syncMode,
-            editorWatchIds: MenuWatchIds.collect(tree, type => this.nodeTypes.get(type)),
             clonedSourceHash: MenuTreeHash.from(sourceTree).toString(),
             adoptRequestedAt
         });
@@ -117,7 +113,6 @@ export const CreateMenuCopyUseCase = UseCaseAbstraction.createImplementation({
         NavigationMenuPermissions,
         PrepareMenuCopy,
         MenuSettingsRecordRepository,
-        NodeTypeRegistry,
         CreateMenuRepository,
         EventPublisher,
         TriggerGroupBuild,

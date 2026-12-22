@@ -16,7 +16,6 @@ class NavigationMenuSettingsModelFactory implements ModelFactory.Interface {
             groupId: fields.text().label("Group ID").required(),
             source: fields.text().label("Source"),
             syncMode: fields.text().label("Sync Mode"),
-            editorWatchIds: fields.text().list().label("Editor Watch IDs").defaultValue([]),
             clonedSourceHash: fields.text().label("Cloned Source Hash"),
             adoptRequestedAt: fields.datetime().label("Adopt Requested At")
         }));

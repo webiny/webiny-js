@@ -26,6 +26,7 @@ import { GroupRequestRepository } from "~/api/features/GroupRequests/abstraction
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
+import { WatchRecordRepository } from "~/api/features/WatchRecords/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
@@ -162,10 +163,6 @@ class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interfa
         return Result.ok([...result.value.filter(item => !staleIds.has(item.menuId)), ...stale]);
     }
 
-    listByWatchIds(watchIds: string[]) {
-        return this.decoratee.listByWatchIds(watchIds);
-    }
-
     create(record: NavigationMenuSettingsRecord) {
         return this.decoratee.create(record);
     }
@@ -218,20 +215,12 @@ class FailingSyncStates implements SyncStateRepository.Interface {
         return this.decoratee.getMany(menuIds);
     }
 
-    listByWatchIds(watchIds: string[]) {
-        return this.decoratee.listByWatchIds(watchIds);
-    }
-
     async update(menuId: string, patch: NavigationMenuSyncStatePatch) {
         if (syncStateFailures.pendingOnce && patch.pendingStamp) {
             syncStateFailures.pendingOnce = false;
             return Result.fail(NavigationMenuPersistenceError.from(new Error("State failed.")));
         }
         return this.decoratee.update(menuId, patch);
-    }
-
-    updateMany(menuIds: string[], patch: NavigationMenuSyncStatePatch) {
-        return this.decoratee.updateMany(menuIds, patch);
     }
 
     deleteMany(menuIds: string[]) {
@@ -331,6 +320,7 @@ const setup = async () => {
         owners: container.resolve(GroupOwnerRepository),
         builds: container.resolve(MenuBuildRepository),
         syncStates: container.resolve(SyncStateRepository),
+        watchRecords: container.resolve(WatchRecordRepository),
         records: container.resolve(MenuSettingsRecordRepository),
         latestMenus: container.resolve(ListLatestMenusRepository),
         publishedMenus: container.resolve(ListPublishedMenusRepository),
@@ -905,45 +895,6 @@ describe("SyncGroupCopies: sync and forced sync", () => {
         expect(published.tree).toHaveLength(2);
     });
 
-    it("keeps watching a live copy's unpublished synced draft after the build in the same pass", async () => {
-        const ctx = await setup();
-        const copy = await createClone(ctx, "publishWhenTranslated");
-        await build(ctx);
-        await saveTree(ctx, copy.menuId, withoutFlags((await latestOf(ctx, copy.menuId)).tree));
-        await runLastTask(ctx);
-        expect(await publishedOf(ctx, copy.menuId)).not.toBeNull();
-
-        await publishRootChange(ctx);
-        await build(ctx);
-
-        // The draft with "Contact" is flagged and not published; the build keeps its ids.
-        expect((await publishedOf(ctx, copy.menuId))!.tree).toHaveLength(2);
-        const state = await stateOf(ctx, copy.menuId);
-        expect(state.systemWatchIds).toEqual(
-            expect.arrayContaining(["testPage:page-1-de", "testLink:home", "testLink:contact"])
-        );
-    });
-
-    it("replaces the watch ids of a copy without a build with the tree the sync wrote", async () => {
-        const ctx = await setup();
-        const copy = await createClone(ctx, "draft");
-        await build(ctx);
-        await publishRootChange(ctx);
-        await build(ctx);
-        expect((await stateOf(ctx, copy.menuId)).systemWatchIds).toContain("testLink:contact");
-
-        // "Contact" removed from the root again.
-        await saveTree(ctx, ctx.root.menuId, rootTree);
-        await publishLatest(ctx.container, ctx.root.menuId);
-        await build(ctx);
-
-        expect((await latestOf(ctx, copy.menuId)).tree).toHaveLength(2);
-        expect(await copyBuildOf(ctx)).toBeNull();
-        const state = await stateOf(ctx, copy.menuId);
-        expect(state.systemWatchIds).not.toContain("testLink:contact");
-        expect(state.systemWatchIds).toContain("testLink:home");
-    });
-
     it("leaves a `manual` copy alone until a sync is requested, then syncs it into its draft", async () => {
         const ctx = await setup();
         const copy = await createClone(ctx, "manual");
@@ -982,7 +933,6 @@ describe("SyncGroupCopies: sync and forced sync", () => {
         const state = await stateOf(ctx, copy.menuId);
         expect(state.lastSyncedSourceHash).toBe(await rootSourceHash(ctx));
         expect(state.pendingStamp).toBeUndefined();
-        expect(state.systemWatchIds).toContain("testLink:contact");
         const owner = (await ctx.owners.get(ctx.groupId)).value!;
         expect(owner.syncHandledAt[copy.menuId]).toBe(requestedAt);
     });
@@ -1171,7 +1121,8 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
         expect(latest.tree[0].missingTranslation).toBeUndefined();
         expect(latest.tree[1]).toEqual(before.tree[1]);
         expect(await publishedOf(ctx, copy.menuId)).toBeNull();
-        expect((await stateOf(ctx, copy.menuId)).systemWatchIds).toContain("testPage:page-1-de");
+        const watching = await ctx.watchRecords.listGroupKeys(["testPage:page-1-de"]);
+        expect(watching.value).toEqual([ctx.groupId]);
         expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
     });
 

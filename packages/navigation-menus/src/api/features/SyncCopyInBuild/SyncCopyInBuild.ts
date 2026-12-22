@@ -21,7 +21,6 @@ import { CopyTreeUpdater } from "~/api/domain/CopyTreeUpdater.js";
 import type { CopyTreeRemap } from "~/api/domain/CopyTreeUpdater.js";
 import type { CopyTreeSync } from "~/api/domain/CopyTreeUpdater.js";
 import { SyncErrorMessage } from "~/api/domain/SyncErrorMessage.js";
-import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
@@ -38,7 +37,6 @@ interface ISystemWriteInput {
     sourceHash?: string;
     /** Null: only the stamp is written (adopt). */
     tree: NavigationMenuNode[] | null;
-    systemWatchIds: string[];
 }
 
 interface ISystemWrite {
@@ -153,25 +151,13 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
          * the stamp pending, the adopt and the sync handled.
          */
         if (turn.state && failure === null && (adoptPending || tree)) {
-            /*
-             * A built copy keeps watching its built tree until the next build; without a
-             * build the written tree is all there is to watch.
-             */
-            let systemWatchIds: string[] = [];
-            if (tree) {
-                const builtWatchIds = input.hasBuild ? turn.state.systemWatchIds : [];
-                const treeWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
-                const watchIds = [...builtWatchIds, ...treeWatchIds];
-                systemWatchIds = [...new Set(watchIds)];
-            }
             const { write, done } = SyncCopyInBuildImpl.systemWrite({
                 latest,
                 stamp: randomUUID(),
                 publishing,
                 adoptRequestedAt: adoptPending ? adoptRequestedAt : undefined,
                 sourceHash: plan?.source.hash,
-                tree,
-                systemWatchIds
+                tree
             });
 
             // The next stamp.
@@ -394,7 +380,6 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         }
         if (tree) {
             write.content = { tree, base: { revisionId: latest.id, savedOn: latest.savedOn } };
-            done.systemWatchIds = input.systemWatchIds;
         }
         return { write, done };
     }

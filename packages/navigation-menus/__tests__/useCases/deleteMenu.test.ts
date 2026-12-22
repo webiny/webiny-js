@@ -1,11 +1,8 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { z } from "zod";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
-import { NavigationNodeType } from "~/api/contracts/index.js";
-import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
@@ -26,40 +23,6 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
-
-class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
-    public readonly type = "watched";
-    public readonly label = "Watched";
-    public readonly languageAware = false;
-    public readonly expands = false;
-    public readonly dataSchema = z.object({ ids: z.array(z.string()) }).strict();
-    public titleRequired() {
-        return false;
-    }
-    public allowsChildren() {
-        return true;
-    }
-    public watchIds(node: NavigationMenuNode) {
-        const ids = node.data.ids as string[];
-        return ids;
-    }
-    public async resolve(nodes: NavigationMenuNode[]) {
-        return nodes.map(node => ({ nodeId: node.id, live: true }));
-    }
-}
-const WatchedNodeType = NavigationNodeType.createImplementation({
-    implementation: WatchedNodeTypeImpl,
-    dependencies: []
-});
-
-const watchedNode = (id: string, ids: string[]): NavigationMenuNode => ({
-    id,
-    type: "watched",
-    title: id,
-    data: { ids },
-    extensions: {},
-    children: []
-});
 
 /** Simulated index lag: the group list hides these menu ids and adds these stale records. */
 interface ListLag {
@@ -84,9 +47,6 @@ class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interfa
         }
         const kept = result.value.filter(item => !listLag.hidden.includes(item.menuId));
         return Result.ok([...kept, ...listLag.stale.filter(item => item.groupId === groupId)]);
-    }
-    listByWatchIds(watchIds: string[]) {
-        return this.decoratee.listByWatchIds(watchIds);
     }
     create(record: NavigationMenuSettingsRecord) {
         return this.decoratee.create(record);
@@ -227,7 +187,7 @@ describe("DeleteMenuUseCase", () => {
         const menu = await createMenu(container);
         await container
             .resolve(MenuSettingsRecordRepository)
-            .create({ menuId: "copy-1-abc", groupId: menu.menuId, editorWatchIds: [] });
+            .create({ menuId: "copy-1-abc", groupId: menu.menuId });
 
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
         expect(result.isFail()).toBe(true);
@@ -254,8 +214,7 @@ describe("DeleteMenuUseCase", () => {
         await settingsRecords.create({
             menuId: "copy-lag-abc",
             groupId: menu.menuId,
-            source: menu.menuId,
-            editorWatchIds: []
+            source: menu.menuId
         });
         await container
             .resolve(GroupRequestRepository)
@@ -276,10 +235,9 @@ describe("DeleteMenuUseCase", () => {
         const settingsRecords = container.resolve(MenuSettingsRecordRepository);
         await settingsRecords.create({
             menuId: "copy-detached-abc",
-            groupId: "copy-detached-abc",
-            editorWatchIds: []
+            groupId: "copy-detached-abc"
         });
-        listLag.stale = [{ menuId: "copy-detached-abc", groupId: menu.menuId, editorWatchIds: [] }];
+        listLag.stale = [{ menuId: "copy-detached-abc", groupId: menu.menuId }];
         await container.resolve(GroupRequestRepository).update(menu.menuId, {
             touchedMenuIds: { "copy-detached-abc": new Date().toISOString() }
         });
@@ -424,34 +382,6 @@ describe("DeleteMenuRevisionUseCase", () => {
         const menu = await createMenu(container);
         const result = await container.resolve(DeleteMenuRevisionUseCase).execute(menu.id);
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-    });
-
-    it("recomputes the editor watch ids when the latest revision is deleted", async () => {
-        const { container } = await useHandler({
-            register: c => c.register(WatchedNodeType)
-        }).handle();
-        const menu = (
-            await container.resolve(CreateMenuUseCase).execute({
-                title: "Main",
-                slug: "main",
-                tree: [watchedNode("node-aaaaaa", ["a"])]
-            })
-        ).value!.menu;
-        await publish(container, menu.menuId, menu.id);
-        const update = await container.resolve(UpdateMenuUseCase).execute({
-            menuId: menu.menuId,
-            token: await tokenOf(container, menu.menuId),
-            tree: [watchedNode("node-bbbbbb", ["b"])]
-        });
-        expect(update.isOk()).toBe(true);
-        const settings = container.resolve(MenuSettingsRecordRepository);
-        expect((await settings.get(menu.menuId)).value!.editorWatchIds).toEqual(["b"]);
-
-        const result = await container
-            .resolve(DeleteMenuRevisionUseCase)
-            .execute(update.value!.menu.id);
-        expect(result.isOk()).toBe(true);
-        expect((await settings.get(menu.menuId)).value!.editorWatchIds).toEqual(["a"]);
     });
 
     it("rejects a malformed revision id and an unknown revision", async () => {

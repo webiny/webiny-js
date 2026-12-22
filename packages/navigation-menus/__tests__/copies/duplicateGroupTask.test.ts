@@ -182,7 +182,6 @@ describe("DuplicateGroupTask", () => {
         expect(await publishedOf(ctx, copy.menuId)).not.toBeNull();
         await removeHome(ctx, copy.menuId);
         const oldCopy = (await latestOf(ctx, copy.menuId))!;
-        const oldRecord = (await ctx.records.get(copy.menuId)).value!;
         expect(oldCopy.tree.find(node => node.id === "node-bbbbbb")?.excludedFromSync).toBe(true);
 
         const groupId = await duplicate(ctx);
@@ -203,8 +202,7 @@ describe("DuplicateGroupTask", () => {
             menuId: newCopyId,
             groupId,
             source: groupId,
-            syncMode: "publish",
-            editorWatchIds: oldRecord.editorWatchIds
+            syncMode: "publish"
         });
 
         const group = (await ctx.groups.get(groupId)).value!;

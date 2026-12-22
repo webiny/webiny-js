@@ -29,7 +29,6 @@ export class SyncStatePatchMerger {
 
         const merged: NavigationMenuSyncStateStorageInput = {
             menuId,
-            systemWatchIds: patch.systemWatchIds ?? stored?.systemWatchIds ?? [],
             lastSyncedSourceHash: stored?.lastSyncedSourceHash,
             pendingStamp: stored?.pendingStamp,
             nextStamp: stored?.nextStamp,

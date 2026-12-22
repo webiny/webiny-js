@@ -44,8 +44,6 @@ export interface SyncCopyInBuildInput {
     remap: CopyRemapPlan | null;
     /** The step already wrote in this call: from here on the turn never fails. */
     wroteBefore: boolean;
-    /** The copy has a build: its sync state watches the built tree's ids. */
-    hasBuild: boolean;
 }
 
 export interface SyncCopyInBuildOutput {

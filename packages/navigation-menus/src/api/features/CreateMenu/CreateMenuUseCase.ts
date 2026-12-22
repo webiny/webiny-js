@@ -8,7 +8,6 @@ import { NavigationMenuAfterCreateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { MenuSettingsValidator } from "~/api/features/MenuSettingsValidator/abstractions.js";
-import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
@@ -17,7 +16,6 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
-import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
@@ -26,7 +24,6 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly validator: MenuTreeValidator.Interface,
         private readonly settingsValidator: MenuSettingsValidator.Interface,
-        private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly groups: MenuGroupRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly slugOwner: MenuSlugOwnerRepository.Interface,
@@ -103,12 +100,9 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(groupResult.error);
         }
 
-        const editorWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
-
         const settingsResult = await this.settingsRecords.create({
             menuId: menu.menuId,
-            groupId: menu.menuId,
-            editorWatchIds
+            groupId: menu.menuId
         });
         if (settingsResult.isFail()) {
             return Result.fail(settingsResult.error);
@@ -132,7 +126,6 @@ export const CreateMenuUseCase = UseCaseAbstraction.createImplementation({
         NavigationMenuPermissions,
         MenuTreeValidator,
         MenuSettingsValidator,
-        NodeTypeRegistry,
         MenuGroupRepository,
         MenuSettingsRecordRepository,
         MenuSlugOwnerRepository,

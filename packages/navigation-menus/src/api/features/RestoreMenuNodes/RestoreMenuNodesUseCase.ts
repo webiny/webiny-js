@@ -7,7 +7,6 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
-import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
@@ -16,7 +15,6 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
-import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
@@ -26,7 +24,6 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly getMenu: GetMenuRepository.Interface,
         private readonly guard: StaleMenuGuard.Interface,
         private readonly validator: MenuTreeValidator.Interface,
-        private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: UpdateMenuRepository.Interface,
         private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
@@ -126,12 +123,6 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const menu = menuResult.value;
 
-        const editorWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
-        const updated = await this.settingsRecords.update(menuId, { editorWatchIds });
-        if (updated.isFail()) {
-            return Result.fail(updated.error);
-        }
-
         const triggered = await this.triggerGroupBuild.execute({
             groupKeys: [record.groupId],
             touchedMenuIds: [menuId],
@@ -159,7 +150,6 @@ export const RestoreMenuNodesUseCase = UseCaseAbstraction.createImplementation({
         GetMenuRepository,
         StaleMenuGuard,
         MenuTreeValidator,
-        NodeTypeRegistry,
         MenuSettingsRecordRepository,
         UpdateMenuRepository,
         TriggerGroupBuild,

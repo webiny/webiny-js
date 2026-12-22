@@ -157,8 +157,7 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
                             menuId: copy.menuId,
                             groupId,
                             source: groupId,
-                            syncMode: copy.oldRecord.syncMode,
-                            editorWatchIds: copy.oldRecord.editorWatchIds
+                            syncMode: copy.oldRecord.syncMode
                         });
                         if (recordResult.isFail()) {
                             this.logger.error(

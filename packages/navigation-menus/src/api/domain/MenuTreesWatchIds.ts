@@ -31,6 +31,11 @@ export class MenuTreesWatchIds {
         return new MenuTreesWatchIds([...watchIds], failures);
     }
 
+    /** The error of the menu's first tree that failed. */
+    failureOf(menuId: string): MenuWatchIdsFailure | undefined {
+        return this.failures.find(failure => failure.menuId === menuId);
+    }
+
     /** The ids the other trees do not watch. */
     without(other: MenuTreesWatchIds): string[] {
         const known = new Set(other.watchIds);
