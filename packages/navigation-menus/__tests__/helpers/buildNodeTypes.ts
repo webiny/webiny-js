@@ -35,6 +35,9 @@ export const buildFingerprintFailure: BuildFingerprintFailure = { enabled: false
 /** Page id → language → page id; read by the `testPage` language mapping. Reset with `resetBuildNodeTypeCalls()`. */
 export const testPageTranslations: Record<string, Record<string, string>> = {};
 
+/** Target page id → its title, given by the `testPage` language mapping. Reset with `resetBuildNodeTypeCalls()`. */
+export const testPageTitles: Record<string, string> = {};
+
 /** Page ids the `testPage` resolve reports as not live. Reset with `resetBuildNodeTypeCalls()`. */
 export const testDeadPageIds = new Set<string>();
 
@@ -51,6 +54,9 @@ export const resetBuildNodeTypeCalls = (): void => {
     testDeadPageIds.clear();
     for (const key of Object.keys(testPageTranslations)) {
         delete testPageTranslations[key];
+    }
+    for (const key of Object.keys(testPageTitles)) {
+        delete testPageTitles[key];
     }
     buildNodeTypeCalls.mapToLanguage = {};
     buildNodeTypeCalls.resolve = {};
@@ -259,7 +265,10 @@ class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
         }
         return nodes.flatMap(node => {
             const pageId = testPageTranslations[String(node.data.pageId)]?.[language];
-            return pageId === undefined ? [] : [{ nodeId: node.id, data: { pageId } }];
+            if (pageId === undefined) {
+                return [];
+            }
+            return [{ nodeId: node.id, data: { pageId }, title: testPageTitles[pageId] }];
         });
     }
 }
