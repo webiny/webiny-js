@@ -50,7 +50,7 @@ describe("CheckMenuSlugUseCase", () => {
             groupId: menu.menuId,
             slug: "leftover",
             fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
-            resolvedTree: [],
+            resolvedNodes: [],
             nodeIssues: {},
             generatedWatchIds: [],
             targetTitles: "{}",

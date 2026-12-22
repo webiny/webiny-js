@@ -109,7 +109,7 @@ const seedBuild = async (container: Container, seed: Seed): Promise<SeededBuild>
         menuId: menu.menuId,
         groupId: menu.menuId,
         fingerprint: stored,
-        resolvedTree: [],
+        resolvedNodes: [],
         nodeIssues: {},
         generatedWatchIds: [],
         targetTitles: "{}",

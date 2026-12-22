@@ -3,6 +3,7 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
+import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
@@ -486,9 +487,9 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
         const copyBuild = await copyBuildOf(ctx);
         expect(copyBuild?.menuId).toBe(copy.menuId);
         const rootBuild = (await ctx.builds.get({ slug: "main", language: "en" })).value!;
-        expect(copyBuild!.resolvedTree.map(node => node.title)).toEqual(
-            rootBuild.resolvedTree.map(node => node.title)
-        );
+        const copyTree = FlatNodes.toTree<ResolvedNavigationNode>(copyBuild!.resolvedNodes);
+        const rootTree = FlatNodes.toTree<ResolvedNavigationNode>(rootBuild.resolvedNodes);
+        expect(copyTree.map(node => node.title)).toEqual(rootTree.map(node => node.title));
 
         const [state] = (await ctx.syncStates.getMany([copy.menuId])).value!;
         expect(state.lastSyncedSourceHash).toBe(record.clonedSourceHash);

@@ -39,6 +39,8 @@ import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
 import type { BuildGroupTaskInput } from "./types.js";
 import type { BuildGroupTaskOutput } from "./types.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 
 type IRunParams = TaskHandler.RunParams<BuildGroupTaskInput, BuildGroupTaskOutput>;
 type IController = IRunParams["controller"];
@@ -680,13 +682,14 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 }
 
                 const targetTitles = JSON.stringify(output.targetTitles);
+                const resolvedNodes = FlatNodes.flatten<ResolvedNavigationNode>(output.nodes);
                 const savedResult = await this.builds.save({
                     slug: group.slug,
                     language: menu.language,
                     menuId: menu.menuId,
                     groupId: groupKey,
                     fingerprint,
-                    resolvedTree: output.nodes,
+                    resolvedNodes,
                     nodeIssues: output.nodeIssues,
                     generatedWatchIds: output.generatedWatchIds,
                     targetTitles,

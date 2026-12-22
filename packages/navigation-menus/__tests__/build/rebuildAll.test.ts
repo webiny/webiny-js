@@ -122,7 +122,7 @@ const buildOf = (
     slug,
     language,
     fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
-    resolvedTree: [],
+    resolvedNodes: [],
     nodeIssues: {},
     generatedWatchIds: [],
     targetTitles: "{}",

@@ -131,7 +131,7 @@ describe("menu lifecycle build triggers", () => {
             groupId: "group-foreign",
             slug: "leftover",
             fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
-            resolvedTree: [],
+            resolvedNodes: [],
             nodeIssues: {},
             generatedWatchIds: [],
             targetTitles: "{}",
