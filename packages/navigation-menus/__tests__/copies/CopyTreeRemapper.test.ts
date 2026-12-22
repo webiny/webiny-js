@@ -31,7 +31,11 @@ const buildInput = (
 describe("CopyTreeRemapper", () => {
     it("re-targets and clears a missingTranslation node", () => {
         const copyTree = [
-            node("c1", { page: "en-1" }, { sourceNodeId: "s1", missingTranslation: true })
+            node(
+                "c1",
+                { page: "en-1" },
+                { sourceNodeId: "s1", missingTranslation: true, targetTitle: "About us" }
+            )
         ];
         const input = buildInput(copyTree);
         expect(CopyTreeRemapper.candidates(input).map(n => n.id)).toEqual(["s1"]);
@@ -41,11 +45,12 @@ describe("CopyTreeRemapper", () => {
         const result = MenuTree.find(tree, "c1")!;
         expect(changed).toBe(true);
         expect(result.data).toEqual({ page: "de-1" });
+        expect(result.targetTitle).toBeUndefined();
         expect(result.missingTranslation).toBeUndefined();
         expect(result.changedBySync).toBe(true);
     });
 
-    it("leaves a dead node whose mapping equals its data unchanged", () => {
+    it("a dead node whose mapping equals its data takes the title without counting as changed", () => {
         const copyTree = [node("c1", { page: "de-1" }, { sourceNodeId: "s1", targetTitle: "Alt" })];
         const input = buildInput(copyTree, ["c1"]);
         expect(CopyTreeRemapper.candidates(input).map(n => n.id)).toEqual(["s1"]);
