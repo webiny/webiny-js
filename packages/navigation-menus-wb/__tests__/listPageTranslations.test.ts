@@ -261,7 +261,11 @@ describe("ListPageTranslationsUseCase", () => {
             const mapped = await getNodeType()([node("n1", de.entryId, root.entryId)], "en");
 
             expect(mapped).toEqual([
-                { nodeId: "n1", data: { entryId: root.entryId, rootEntryId: root.entryId } }
+                {
+                    nodeId: "n1",
+                    data: { entryId: root.entryId, rootEntryId: root.entryId },
+                    title: "Page"
+                }
             ]);
         });
 
@@ -274,7 +278,11 @@ describe("ListPageTranslationsUseCase", () => {
             const mapped = await getNodeType()([node("n1", root.entryId, root.entryId)], "de");
 
             expect(mapped).toEqual([
-                { nodeId: "n1", data: { entryId: de.entryId, rootEntryId: root.entryId } }
+                {
+                    nodeId: "n1",
+                    data: { entryId: de.entryId, rootEntryId: root.entryId },
+                    title: "Page"
+                }
             ]);
         });
 

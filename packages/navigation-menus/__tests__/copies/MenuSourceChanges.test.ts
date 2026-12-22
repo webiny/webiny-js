@@ -102,7 +102,11 @@ describe("MenuSourceChanges", () => {
             node({ id: "node-n", title: "New", data: { pageId: "p-n" } })
         ];
 
-        const changes = diff(newSource, clone(source), new Map([["node-d", { pageId: "p-d-de" }]]));
+        const changes = diff(
+            newSource,
+            clone(source),
+            new Map([["node-d", { data: { pageId: "p-d-de" } }]])
+        );
 
         expect(changes).toEqual([
             { kind: "renamed", sourceNodeId: "node-a", nodeId: "node-a", title: "About us" },
@@ -134,7 +138,7 @@ describe("MenuSourceChanges", () => {
         const copy = clone(source).map(copyNode =>
             copyNode.id === "node-a" ? { ...copyNode, missingTranslation: true } : copyNode
         );
-        const changes = diff(source, copy, new Map([["node-a", { pageId: "p-a-de" }]]));
+        const changes = diff(source, copy, new Map([["node-a", { data: { pageId: "p-a-de" } }]]));
         expect(changes).toEqual([]);
     });
 

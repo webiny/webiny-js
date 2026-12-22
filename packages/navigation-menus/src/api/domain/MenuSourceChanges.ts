@@ -20,7 +20,7 @@ export interface MenuSourceChangesInput {
     /** Through `MenuTree.toSourceTree`. */
     sourceTree: NavigationMenuNode[];
     copyTree: NavigationMenuNode[];
-    /** Source node id → data in the copy's language. */
+    /** Source node id → the node in the copy's language. */
     mapped: MappedNodeData;
     translatableFieldIds: string[];
 }
@@ -136,6 +136,6 @@ export class MenuSourceChanges {
         if (!mapped.has(sourceNode.id)) {
             return undefined;
         }
-        return mapped.get(sourceNode.id) ?? sourceNode.data;
+        return mapped.get(sourceNode.id)?.data ?? sourceNode.data;
     }
 }

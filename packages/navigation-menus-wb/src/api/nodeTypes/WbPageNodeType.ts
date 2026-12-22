@@ -105,7 +105,11 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
             if (!page) {
                 return { nodeId: node.id, data: null };
             }
-            return { nodeId: node.id, data: { entryId: page.entryId, rootEntryId } };
+            return {
+                nodeId: node.id,
+                data: { entryId: page.entryId, rootEntryId },
+                title: page.title
+            };
         });
     }
 }

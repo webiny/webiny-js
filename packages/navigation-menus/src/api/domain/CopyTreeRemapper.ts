@@ -1,6 +1,7 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { CopyTreeChange } from "./CopyTreeChange.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
+import { CopyTargetTitle } from "./CopyTargetTitle.js";
 import { MenuTree } from "./MenuTree.js";
 import { MenuValue } from "./MenuValue.js";
 
@@ -29,12 +30,16 @@ export class CopyTreeRemapper {
         return sourceNodes.filter(node => linked.has(node.id));
     }
 
-    /** Re-targets candidate copy nodes from `mapped` (source node id → data); `null` or absent keeps a node. */
+    /** Re-targets candidate copy nodes from `mapped` (source node id → node); `null` or absent keeps a node. */
     static remap(input: CopyTreeRemapperInput, mapped: MappedNodeData): CopyTreeChange {
         const dead = new Set(input.deadNodeIds);
         const sourceNodes = CopyTreeRemapper.liveSourceNodes(input);
-        const liveList = sourceNodes.map(node => node.id);
-        const live = new Set(liveList);
+        const sourceEntries = sourceNodes.map((node): [string, NavigationMenuNode] => [
+            node.id,
+            node
+        ]);
+        const sources = new Map(sourceEntries);
+        const live = new Set(sources.keys());
         const remap = (nodes: NavigationMenuNode[]): NavigationMenuNode[] =>
             nodes.map(node => {
                 const children = remap(node.children);
@@ -44,15 +49,26 @@ export class CopyTreeRemapper {
                 ) {
                     return { ...node, children };
                 }
-                const data = mapped.get(node.sourceNodeId);
-                if (!data) {
+                const sourceNode = sources.get(node.sourceNodeId);
+                const mappedNode = mapped.get(node.sourceNodeId);
+                if (!sourceNode || !mappedNode) {
                     return { ...node, children };
                 }
-                const { missingTranslation: _missingTranslation, ...rest } = node;
-                if (MenuValue.equals(data, node.data)) {
-                    return { ...rest, children };
+                const {
+                    missingTranslation: _missingTranslation,
+                    targetTitle: _targetTitle,
+                    ...rest
+                } = node;
+                const remapped: NavigationMenuNode = { ...rest, children };
+                const targetTitle = CopyTargetTitle.of(sourceNode, mappedNode);
+                if (targetTitle !== undefined) {
+                    remapped.targetTitle = targetTitle;
                 }
-                return { ...rest, data, children, changedBySync: true };
+                if (!MenuValue.equals(mappedNode.data, node.data)) {
+                    remapped.data = mappedNode.data;
+                    remapped.changedBySync = true;
+                }
+                return remapped;
             });
 
         const tree = remap(input.copyTree);

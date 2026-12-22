@@ -74,6 +74,8 @@ export interface NavigationNodeDataIssue {
 export interface NavigationNodeLanguageMapping {
     nodeId: string;
     data: Record<string, unknown> | null;
+    /** The mapped target's title. */
+    title?: string;
 }
 
 export interface INavigationNodeType {

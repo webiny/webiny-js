@@ -1,5 +1,6 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
+import { CopyTargetTitle } from "./CopyTargetTitle.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 import { MenuNodeSyncFields } from "./MenuNodeSyncFields.js";
 import { MenuTree } from "./MenuTree.js";
@@ -27,13 +28,17 @@ export class MenuTreeCloner {
             sourceTextHash: NodeTextHash.from(node, input.translatableFieldIds).toString()
         };
 
-        if (input.mapped.has(node.id)) {
-            const data = input.mapped.get(node.id);
-            if (data === null) {
-                clone.missingTranslation = true;
-            } else if (data) {
-                clone.data = data;
-            }
+        const mapped = input.mapped.get(node.id);
+        if (mapped === null) {
+            clone.missingTranslation = true;
+        } else if (mapped) {
+            clone.data = mapped.data;
+        }
+        const targetTitle = CopyTargetTitle.of(node, mapped);
+        if (targetTitle === undefined) {
+            delete clone.targetTitle;
+        } else {
+            clone.targetTitle = targetTitle;
         }
         if (MenuTreeCloner.needsTranslation(node, input)) {
             clone.needsTranslation = true;

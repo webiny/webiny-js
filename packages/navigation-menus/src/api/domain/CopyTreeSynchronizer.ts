@@ -15,7 +15,7 @@ export interface CopyTreeSynchronizerInput {
     sourceTree: NavigationMenuNode[];
     previousSourceTree?: NavigationMenuNode[];
     copyTree: NavigationMenuNode[];
-    /** Source node id → data in the copy's language. */
+    /** Source node id → the node in the copy's language. */
     mapped: MappedNodeData;
     getType: NodeTypeLookup;
     translatableFieldIds: string[];

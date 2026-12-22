@@ -4,6 +4,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuLanguageMapper as MenuLanguageMapperAbstraction } from "./abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { MappedNode } from "~/api/domain/MappedNodeData.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 
 const CONCURRENCY = 5;
@@ -32,7 +33,7 @@ class MenuLanguageMapperImpl implements MenuLanguageMapperAbstraction.Interface 
                 mappable.push([type, typeNodes]);
             } else {
                 for (const node of typeNodes) {
-                    mapped.set(node.id, node.data);
+                    mapped.set(node.id, { data: node.data });
                 }
             }
         }
@@ -44,12 +45,12 @@ class MenuLanguageMapperImpl implements MenuLanguageMapperAbstraction.Interface 
                     typeNodes,
                     language
                 );
-                const byIdEntries = mappings.map(
-                    (mapping): [string, Record<string, unknown> | null] => [
-                        mapping.nodeId,
-                        mapping.data
-                    ]
-                );
+                const byIdEntries = mappings.map((mapping): [string, MappedNode | null] => {
+                    if (mapping.data === null) {
+                        return [mapping.nodeId, null];
+                    }
+                    return [mapping.nodeId, { data: mapping.data, title: mapping.title }];
+                });
                 const byId = new Map(byIdEntries);
                 for (const node of typeNodes) {
                     mapped.set(node.id, byId.get(node.id) ?? null);
