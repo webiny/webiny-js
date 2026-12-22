@@ -7,6 +7,7 @@ import { NavigationMenuBuildTransformer } from "./NavigationMenuBuildTransformer
 import { NavigationMenuGroupRequestTransformer } from "./NavigationMenuGroupRequestTransformer/NavigationMenuGroupRequestTransformer.js";
 import { NavigationMenuGroupOwnerTransformer } from "./NavigationMenuGroupOwnerTransformer/NavigationMenuGroupOwnerTransformer.js";
 import { NavigationMenuSyncStateTransformer } from "./NavigationMenuSyncStateTransformer/NavigationMenuSyncStateTransformer.js";
+import { NavigationMenuWatchTransformer } from "./NavigationMenuWatchTransformer/NavigationMenuWatchTransformer.js";
 
 export const NavigationMenuTransformersFeature = createFeature({
     name: "NavigationMenus/Transformers",
@@ -19,5 +20,6 @@ export const NavigationMenuTransformersFeature = createFeature({
         container.register(NavigationMenuGroupRequestTransformer).inSingletonScope();
         container.register(NavigationMenuGroupOwnerTransformer).inSingletonScope();
         container.register(NavigationMenuSyncStateTransformer).inSingletonScope();
+        container.register(NavigationMenuWatchTransformer).inSingletonScope();
     }
 });
