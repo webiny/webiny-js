@@ -39,7 +39,7 @@
     "@lexical/utils": "^0.54.0",
     "@octokit/rest": "^22.0.1",
     "@types/fs-extra": "^11.0.4",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@types/react": "18.3.33",
     "@types/react-dom": "18.3.7",
     "@vitest/coverage-v8": "^5.1.2",
