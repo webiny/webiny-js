@@ -35,7 +35,6 @@ export const buildFingerprintFailure: BuildFingerprintFailure = { enabled: false
 /** Page id → language → page id; read by the `testPage` language mapping. Reset with `resetBuildNodeTypeCalls()`. */
 export const testPageTranslations: Record<string, Record<string, string>> = {};
 
-/** Page id → its title, given by the `testPage` resolve and language mapping. Reset with `resetBuildNodeTypeCalls()`. */
 export const testPageTitles: Record<string, string> = {};
 
 /** Page ids the `testPage` resolve reports as not live. Reset with `resetBuildNodeTypeCalls()`. */

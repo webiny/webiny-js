@@ -56,7 +56,6 @@ export class NodeTypeGroups {
         return new Map(entries);
     }
 
-    // The titles the grouped nodes' targets have, from the result of `resolve`.
     targetTitles(resolutions: Map<string, NavigationNodeResolution>): NavigationTargetTitles {
         const entries: [string, NavigationTargetTitle][] = [];
         for (const node of this.nodes()) {
