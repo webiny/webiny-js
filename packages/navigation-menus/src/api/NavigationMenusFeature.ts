@@ -22,6 +22,7 @@ import { SyncCopyInBuildFeature } from "./features/SyncCopyInBuild/feature.js";
 import { GroupOwnersFeature } from "./features/GroupOwners/feature.js";
 import { SyncStatesFeature } from "./features/SyncStates/feature.js";
 import { WatchRecordsFeature } from "./features/WatchRecords/feature.js";
+import { GroupWatchesFeature } from "./features/GroupWatches/feature.js";
 import { TriggerGroupBuildFeature } from "./features/TriggerGroupBuild/feature.js";
 import { ListPublishedMenusFeature } from "./features/ListPublishedMenus/feature.js";
 import { BuildGroupTaskFeature } from "./features/BuildGroupTask/feature.js";
@@ -140,6 +141,7 @@ export const NavigationMenusFeature = createFeature({
         GroupOwnersFeature.register(container);
         SyncStatesFeature.register(container);
         WatchRecordsFeature.register(container);
+        GroupWatchesFeature.register(container);
         TriggerGroupBuildFeature.register(container);
         ListPublishedMenusFeature.register(container);
         BuildGroupTaskFeature.register(container);
