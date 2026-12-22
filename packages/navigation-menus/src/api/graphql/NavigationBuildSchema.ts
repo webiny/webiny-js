@@ -43,6 +43,7 @@ class NavigationBuildSchema_ implements GraphQLSchemaFactory.Interface {
                 slugConflict: Boolean!
                 languages: [NavigationMenuBuildLanguageStatus!]!
                 nodeIssues: JSON!
+                targetTitles: JSON!
                 codeChanges: [NavigationMenuCodeChange!]!
             }
 

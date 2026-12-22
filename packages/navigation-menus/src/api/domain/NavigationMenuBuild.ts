@@ -15,6 +15,8 @@ export interface NavigationMenuBuild extends NavigationMenuBuildKey {
     nodeIssues: NavigationNodeIssues;
     /** Watch ids of the nodes the build generated. */
     generatedWatchIds: string[];
+    // Stored JSON of `NavigationTargetTitles`; only the build status parses it.
+    targetTitles: string;
     builtAt: string;
 }
 
@@ -27,5 +29,6 @@ export interface NavigationMenuBuildValues {
     resolvedTree: string;
     nodeIssues: string;
     generatedWatchIds?: string[] | null;
+    targetTitles?: string | null;
     builtAt: string;
 }

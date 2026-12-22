@@ -20,6 +20,7 @@ class NavigationMenuBuildModelFactory implements ModelFactory.Interface {
             resolvedTree: fields.text().label("Resolved Tree").compress(),
             nodeIssues: fields.text().label("Node Issues").compress(),
             generatedWatchIds: fields.text().list().label("Generated Watch IDs").defaultValue([]),
+            targetTitles: fields.text().label("Target Titles").compress(),
             builtAt: fields.datetime().label("Built At")
         }));
 

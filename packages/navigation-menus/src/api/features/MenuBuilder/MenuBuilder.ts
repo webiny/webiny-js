@@ -41,10 +41,28 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         const nodeIssues = new Map<string, NavigationNodeIssue[]>();
 
         const groups = NodeTypeGroups.create();
+        // Hidden subtrees give no output; the editor still shows their targets' titles.
+        const collectForTitle = (nodes: NavigationMenuNode[]): void => {
+            for (const node of nodes) {
+                if (node.excludedFromSync) {
+                    continue;
+                }
+                const nodeType = this.nodeTypes.get(node.type);
+                if (!nodeType) {
+                    continue;
+                }
+                groups.addForTitle(nodeType, node);
+                collectForTitle(node.children);
+            }
+        };
         const collect = (nodes: NavigationMenuNode[]): CollectedNode[] => {
             const kept: CollectedNode[] = [];
             for (const node of nodes) {
-                if (node.hidden || node.excludedFromSync) {
+                if (node.excludedFromSync) {
+                    continue;
+                }
+                if (node.hidden) {
+                    collectForTitle([node]);
                     continue;
                 }
                 const nodeType = this.nodeTypes.get(node.type);
@@ -81,7 +99,10 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             generatedWatchIds: new Set()
         };
 
+        const targetTitles = groups.targetTitles(resolutions);
+
         return {
+            targetTitles,
             nodes: this.buildNodes(tree, state),
             nodeIssues: Object.fromEntries(nodeIssues),
             generatedWatchIds: Array.from(state.generatedWatchIds)

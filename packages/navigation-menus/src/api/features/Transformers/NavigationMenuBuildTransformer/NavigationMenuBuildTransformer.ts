@@ -14,6 +14,7 @@ class NavigationMenuBuildTransformerImpl implements TransformerAbstraction.Inter
             resolvedTree: JSON.parse(entry.values.resolvedTree),
             nodeIssues: JSON.parse(entry.values.nodeIssues),
             generatedWatchIds: entry.values.generatedWatchIds ?? [],
+            targetTitles: entry.values.targetTitles || "{}",
             builtAt: entry.values.builtAt
         };
     }
@@ -28,6 +29,7 @@ class NavigationMenuBuildTransformerImpl implements TransformerAbstraction.Inter
             resolvedTree: JSON.stringify(record.resolvedTree),
             nodeIssues: JSON.stringify(record.nodeIssues),
             generatedWatchIds: record.generatedWatchIds,
+            targetTitles: record.targetTitles,
             builtAt: record.builtAt
         };
     }

@@ -172,6 +172,7 @@ const seed = async (): Promise<SeedContext> => {
             resolvedTree: resolvedTree(menu.tree),
             nodeIssues: { [nodeId(0)]: [{ code: "urlNotBuilt" }] },
             generatedWatchIds: [],
+            targetTitles: "{}",
             builtAt
         });
         expect(saved.isOk()).toBe(true);

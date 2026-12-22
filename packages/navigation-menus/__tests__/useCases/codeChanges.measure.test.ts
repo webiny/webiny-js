@@ -108,6 +108,7 @@ const seed = async (): Promise<SeedContext> => {
             resolvedTree: resolvedTree(tree),
             nodeIssues: {},
             generatedWatchIds: [],
+            targetTitles: "{}",
             builtAt
         });
         expect(saved.isOk()).toBe(true);

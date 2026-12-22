@@ -17,6 +17,7 @@ import { NoopTaskService } from "~/testing/index.js";
 import { FakeBuildTaskStatus } from "~/testing/index.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { RebuildMenuUseCase } from "~/api/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/api/features/StopMenuBuild/abstractions.js";
@@ -89,6 +90,7 @@ describe("menu build status", () => {
         expect(before.outdated).toBe(false);
         expect(before.slugConflict).toBe(false);
         expect(before.nodeIssues).toEqual({});
+        expect(before.targetTitles).toEqual({});
         expect(before.codeChanges).toEqual([]);
         const byMenu = Object.fromEntries(before.languages.map(item => [item.menuId, item]));
         expect(Object.keys(byMenu).sort()).toEqual([root.menuId, copy.menuId].sort());
@@ -164,6 +166,14 @@ describe("menu build status", () => {
                     data: { ref: "x", live: false },
                     extensions: {},
                     children: []
+                },
+                {
+                    id: "node-good-1",
+                    type: "testLink",
+                    title: "Good",
+                    data: { ref: "y", url: "/y", title: "Target" },
+                    extensions: {},
+                    children: []
                 }
             ]
         });
@@ -173,6 +183,19 @@ describe("menu build status", () => {
         await runLastTask(ctx);
         const status = (await ctx.getStatus.execute({ menuId })).value!;
         expect(status.nodeIssues["node-bad-1"]).toEqual([{ code: "notLive" }]);
+        expect(status.targetTitles).toEqual({
+            "node-good-1": {
+                type: "testLink",
+                data: { ref: "y", url: "/y", title: "Target" },
+                title: "Target"
+            }
+        });
+
+        const builds = ctx.container.resolve(MenuBuildRepository);
+        const build = (await builds.get({ slug: "issues" })).value!;
+        await builds.save({ ...build, targetTitles: "{" });
+        const corrupt = await ctx.getStatus.execute({ menuId });
+        expect(corrupt.error).toBeInstanceOf(NavigationMenuPersistenceError);
     });
 
     it("names a used node type that is no longer registered in codeChanges", async () => {

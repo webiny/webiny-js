@@ -36,6 +36,15 @@ export interface NavigationNodeIssue {
 
 export type NavigationNodeIssues = Record<string, NavigationNodeIssue[]>;
 
+export interface NavigationTargetTitle {
+    type: string;
+    data: Record<string, unknown>;
+    title: string;
+}
+
+// Node id to the title of the target the node had when it was built.
+export type NavigationTargetTitles = Record<string, NavigationTargetTitle>;
+
 export interface NavigationBuildFingerprint {
     nodeTypes: Record<string, string>;
     nodeFields: string;

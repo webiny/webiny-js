@@ -208,6 +208,7 @@ describe("Navigation menu build GraphQL", () => {
                 resolvedTree: [],
                 nodeIssues: {},
                 generatedWatchIds: [],
+                targetTitles: "{}",
                 builtAt: new Date().toISOString()
             }
         ];

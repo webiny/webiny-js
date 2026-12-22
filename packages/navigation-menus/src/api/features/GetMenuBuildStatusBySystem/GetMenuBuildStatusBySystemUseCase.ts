@@ -14,6 +14,8 @@ import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import { GroupOwnerLiveness } from "~/api/domain/GroupOwnerLiveness.js";
 import type { FingerprintChange } from "~/api/domain/FingerprintChange.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationTargetTitles } from "~/api/domain/resolvedMenu.js";
+import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
 
 class GetMenuBuildStatusBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -119,6 +121,19 @@ class GetMenuBuildStatusBySystemUseCaseImpl implements UseCaseAbstraction.Interf
             }
         }
 
+        let targetTitles: NavigationTargetTitles = {};
+        if (ownBuild) {
+            try {
+                targetTitles = MenuStoredJson.parse<NavigationTargetTitles>(
+                    ownBuild.targetTitles,
+                    "targetTitles",
+                    {}
+                );
+            } catch (error) {
+                return Result.fail(NavigationMenuPersistenceError.from(error));
+            }
+        }
+
         return Result.ok({
             building,
             outdated,
@@ -126,6 +141,7 @@ class GetMenuBuildStatusBySystemUseCaseImpl implements UseCaseAbstraction.Interf
             slugConflict: owner?.slugConflict ?? false,
             languages,
             nodeIssues: ownBuild ? ownBuild.nodeIssues : {},
+            targetTitles,
             codeChanges
         });
     }

@@ -62,6 +62,7 @@ const createBuild = (
         "node-bbbbbb": [{ code: "urlNotBuilt" }, { code: "generatedUrlNotBuilt", count: 2 }]
     },
     generatedWatchIds: ["testLink:one", "testLink:two"],
+    targetTitles: '{"node-bbbbbb":{"type":"external","data":{},"title":"Child"}}',
     builtAt: "2026-12-03T10:00:00.000Z"
 });
 
