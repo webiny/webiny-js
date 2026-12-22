@@ -86,9 +86,8 @@ A connection's errors are judged the way an event's handlers are found: each con
 own handler abstraction, and asks only that one.
 
 - Each PlanetScale storage adds a build param, `SqlConnectionType/<storage id>` = `planetscale`
-  (`default` for the default storage). A build param is written into the API's code, so it takes no
-  space in the functions' env. The schema setup's connection belongs to the same storage, so it
-  reads the same param.
+  (`default` for the default storage), which is written into the API's code. The schema setup's
+  connection belongs to the same storage, so it reads the same param.
 - Both components also add an API extension (`src/api/PlanetScaleConnectionErrors.ts`), a plain one,
   as any feature's. It registers the `planetscale` connection type, whose handler abstraction is
   `PlanetScaleConnectionErrorHandler`, and Webiny's handler of it, `PgBouncerConnectionErrorHandler`.

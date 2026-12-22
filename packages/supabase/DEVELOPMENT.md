@@ -36,8 +36,7 @@ connections, the schema setup's included, ask only `SupabaseConnectionErrorHandl
 way an event asks only its own handler abstraction; then Postgres's own rules decide. A project adds
 its own handler by implementing `SupabaseConnectionErrorHandler` (`@webiny/supabase/api/index.js`)
 and registering it with `<Api.Extension src={...} />`. Handlers are built once, at start, with no
-tenant and no identity, so a handler may depend only on root services. The build param is written
-into the API's code, so it takes no space in the functions' env.
+tenant and no identity, so a handler may depend only on root services.
 
 ## What's where
 
