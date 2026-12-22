@@ -18,6 +18,7 @@ import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -87,7 +88,11 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const nodes = FlatNodes.flatten(tree);
-        const menuResult = await this.repository.execute({ title, language, nodes });
+        const storedResult = await this.repository.execute({ title, language, nodes });
+        if (storedResult.isFail()) {
+            return Result.fail(storedResult.error);
+        }
+        const menuResult = StoredMenuReader.toMenu(storedResult.value);
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
         }

@@ -12,6 +12,7 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -48,11 +49,17 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(currentResult.error);
         }
         const {
-            menu: revision,
+            menu: storedRevision,
             token: current,
             publishedRevisionId,
             latestSavedBy
         } = currentResult.value;
+
+        const revisionResult = StoredMenuReader.toMenu(storedRevision);
+        if (revisionResult.isFail()) {
+            return Result.fail(revisionResult.error);
+        }
+        const revision = revisionResult.value;
 
         if (origin === "editor") {
             const guardResult = this.guard.check(current, token!, {
@@ -94,7 +101,11 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             }
         }
 
-        const menuResult = await this.repository.execute({ revisionId });
+        const storedResult = await this.repository.execute({ revisionId });
+        if (storedResult.isFail()) {
+            return Result.fail(storedResult.error);
+        }
+        const menuResult = StoredMenuReader.toMenu(storedResult.value);
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
         }

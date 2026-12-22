@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
@@ -13,7 +13,7 @@ type IUnpublishMenuRepositoryError = NavigationMenuNotFoundError | NavigationMen
 export interface IUnpublishMenuRepository {
     execute(
         input: UnpublishMenuRepositoryInput
-    ): Promise<Result<NavigationMenu, IUnpublishMenuRepositoryError>>;
+    ): Promise<Result<StoredNavigationMenu, IUnpublishMenuRepositoryError>>;
 }
 
 export const UnpublishMenuRepository = createAbstraction<IUnpublishMenuRepository>(

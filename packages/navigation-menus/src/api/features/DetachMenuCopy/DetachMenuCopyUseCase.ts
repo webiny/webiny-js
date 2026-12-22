@@ -19,6 +19,7 @@ import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MenuValue } from "~/api/domain/MenuValue.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 
 class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -116,13 +117,14 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
          * strips, since the menu is no longer a copy.
          */
         const latest = await this.getMenu.execute({ menuId });
-        if (latest.isFail()) {
+        const menuResult = latest.flatMap(({ menu }) => StoredMenuReader.toMenu(menu));
+        if (menuResult.isFail()) {
             this.logger.error(
-                { error: latest.error, menuId },
+                { error: menuResult.error, menuId },
                 "Could not read a detached menu copy to clear its copy flags."
             );
         } else {
-            const { menu } = latest.value;
+            const menu = menuResult.value;
             const tree = EditorSyncFieldsMerger.merge({
                 tree: menu.tree,
                 previousTree: menu.tree,

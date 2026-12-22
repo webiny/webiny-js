@@ -9,8 +9,8 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 
 class UnpublishMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -23,7 +23,7 @@ class UnpublishMenuRepositoryImpl implements RepositoryAbstraction.Interface {
 
     async execute(
         input: RepositoryAbstraction.Input
-    ): Promise<Result<NavigationMenu, RepositoryAbstraction.Error>> {
+    ): Promise<Result<StoredNavigationMenu, RepositoryAbstraction.Error>> {
         try {
             const modelResult = await this.getModelRepository.execute(NAVIGATION_MENU_MODEL_ID);
             if (modelResult.isFail()) {
@@ -55,7 +55,7 @@ class UnpublishMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             if (unpublishResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(unpublishResult.error));
             }
-            return Result.ok(this.transformer.fromStorage(entry));
+            return Result.ok(this.transformer.toStoredMenu(entry));
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }

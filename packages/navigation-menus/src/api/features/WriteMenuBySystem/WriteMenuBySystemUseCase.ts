@@ -4,6 +4,7 @@ import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/ind
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 
@@ -29,12 +30,16 @@ class WriteMenuBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         // The repository checks `base` against the latest revision it reads for the write.
-        return this.repository.execute({
+        const storedResult = await this.repository.execute({
             menuId: input.menuId,
             nodes,
             systemStamp: input.systemStamp,
             base: input.content?.base
         });
+        if (storedResult.isFail()) {
+            return Result.fail(storedResult.error);
+        }
+        return StoredMenuReader.toMenu(storedResult.value);
     }
 }
 
