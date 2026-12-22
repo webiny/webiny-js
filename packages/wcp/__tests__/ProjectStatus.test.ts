@@ -67,3 +67,46 @@ describe("ProjectStatus.fromDto", () => {
         expect(ProjectStatus.fromDto(value)).toBeNull();
     });
 });
+
+describe("ProjectStatus.fromError", () => {
+    it("reads a shut down error body", () => {
+        const message = { type: "red", text: "Shut down." };
+        const error = {
+            message: "This project has been shut down.",
+            code: ProjectStatus.SHUT_DOWN_CODE,
+            data: { state: "shutDown", message }
+        };
+
+        expect(ProjectStatus.fromError(error)?.toDto()).toEqual({ state: "shutDown", message });
+    });
+
+    it("reads a login blocked error body", () => {
+        const error = {
+            code: ProjectStatus.LOGIN_BLOCKED_CODE,
+            data: { state: "loginBlocked", message: null }
+        };
+
+        expect(ProjectStatus.fromError(error)?.toDto()).toEqual({
+            state: "loginBlocked",
+            message: null
+        });
+    });
+
+    it("takes the state from the code when the data is missing", () => {
+        const error = { code: ProjectStatus.SHUT_DOWN_CODE };
+
+        expect(ProjectStatus.fromError(error)?.toDto()).toEqual({
+            state: "shutDown",
+            message: null
+        });
+    });
+
+    it.each([
+        null,
+        "Wcp/ProjectStatus/ShutDown",
+        new Error("Network error"),
+        { code: "Security/Authentication/InvalidToken", data: { state: "shutDown" } }
+    ])("is null for %j", value => {
+        expect(ProjectStatus.fromError(value)).toBeNull();
+    });
+});

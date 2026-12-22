@@ -521,6 +521,44 @@ describe("GraphQLClient Feature", () => {
         });
     });
 
+    describe("BatchingGraphQLClient error bodies", () => {
+        beforeEach(() => {
+            container.register(FetchGraphQLClient).inSingletonScope();
+            container.registerDecorator(BatchingGraphQLClient);
+        });
+
+        it("rejects every batched request with a coded error body's code and data", async () => {
+            const body = {
+                message: "Logging in to this project has been blocked.",
+                code: "Wcp/ProjectStatus/LoginBlocked",
+                data: { state: "loginBlocked", message: null }
+            };
+
+            global.fetch = vi.fn().mockResolvedValue({
+                status: 403,
+                json: async () => body
+            });
+
+            const client = container.resolve(GraphQLClient);
+
+            const results = await Promise.allSettled([
+                client.execute({
+                    endpoint: "https://api.example.com/graphql",
+                    query: "query GetUser { user { id } }"
+                }),
+                client.execute({
+                    endpoint: "https://api.example.com/graphql",
+                    query: "query GetPost { post { id } }"
+                })
+            ]);
+
+            expect(results).toEqual([
+                { status: "rejected", reason: body },
+                { status: "rejected", reason: body }
+            ]);
+        });
+    });
+
     describe("RetryGraphQLClient", () => {
         beforeEach(() => {
             container.register(FetchGraphQLClient).inSingletonScope();
@@ -568,6 +606,30 @@ describe("GraphQLClient Feature", () => {
                     query: "query { user { id } }"
                 })
             ).rejects.toThrow("GraphQL errors");
+
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+        });
+
+        it("should not retry when WCP refused the request", async () => {
+            const body = {
+                message: "This project has been shut down.",
+                code: "Wcp/ProjectStatus/ShutDown",
+                data: { state: "shutDown", message: null }
+            };
+
+            global.fetch = vi.fn().mockResolvedValue({
+                status: 503,
+                json: async () => body
+            });
+
+            const client = container.resolve(GraphQLClient);
+
+            await expect(
+                client.execute({
+                    endpoint: "https://api.example.com/graphql",
+                    query: "query { user { id } }"
+                })
+            ).rejects.toEqual(body);
 
             expect(global.fetch).toHaveBeenCalledTimes(1);
         });

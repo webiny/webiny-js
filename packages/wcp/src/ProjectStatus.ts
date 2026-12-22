@@ -50,6 +50,23 @@ export class ProjectStatus {
         return new ProjectStatus({ state, message: ProjectStatus.toMessage(message) });
     }
 
+    // The status the API refused a request with, read from its error body; `null` for any other error.
+    static fromError(error: unknown): ProjectStatus | null {
+        if (typeof error !== "object" || error === null) {
+            return null;
+        }
+        const { code, data } = error as Record<string, unknown>;
+        const state = ProjectStatus.toRefusalState(code);
+        if (!state) {
+            return null;
+        }
+        let message: ProjectStatusMessage | null = null;
+        if (typeof data === "object" && data !== null) {
+            message = ProjectStatus.toMessage((data as Record<string, unknown>).message);
+        }
+        return new ProjectStatus({ state, message });
+    }
+
     get state(): ProjectStatusState {
         return this.dto.state;
     }
@@ -81,6 +98,16 @@ export class ProjectStatus {
             return "loginBlocked";
         }
         return "active";
+    }
+
+    private static toRefusalState(code: unknown): ProjectStatusState | null {
+        if (code === ProjectStatus.SHUT_DOWN_CODE) {
+            return "shutDown";
+        }
+        if (code === ProjectStatus.LOGIN_BLOCKED_CODE) {
+            return "loginBlocked";
+        }
+        return null;
     }
 
     private static toMessage(value: unknown): ProjectStatusMessage | null {

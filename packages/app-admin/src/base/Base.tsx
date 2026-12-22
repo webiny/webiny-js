@@ -9,6 +9,7 @@ import { DefaultLayoutRenderers } from "./Base/DefaultLayoutRenderers.js";
 import { DefaultLexicalEditorConfig } from "~/components/LexicalEditor/DefaultLexicalEditorConfig.js";
 import { AccessManagementExtension } from "~/modules/AccessManagementExtension.js";
 import { DebuggerExtension } from "~/modules/DebuggerExtension.js";
+import { ProjectStatusBanner } from "~/presentation/projectStatus/components/ProjectStatusBanner.js";
 
 const BaseExtension = () => {
     return (
@@ -23,6 +24,7 @@ const BaseExtension = () => {
             <DefaultLexicalEditorConfig />
             <AccessManagementExtension />
             <DebuggerExtension />
+            <ProjectStatusBanner />
         </>
     );
 };
