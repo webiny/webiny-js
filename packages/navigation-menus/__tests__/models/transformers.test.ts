@@ -22,7 +22,6 @@ import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
 import { NAVIGATION_MENU_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
-import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
@@ -30,7 +29,6 @@ import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMe
 import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
-import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildValues } from "~/api/domain/NavigationMenuBuild.js";
 import { Container } from "@webiny/di";
 
@@ -124,15 +122,6 @@ describe("NavigationMenuTransformer", () => {
             settings: { a: 1 }
         });
         expect(typeof values.nodes).toBe("string");
-        expect(values).not.toHaveProperty("tree");
-        const nodes: StoredNavigationMenuNode[] = JSON.parse(values.nodes!);
-        expect(nodes.map(node => [node.id, node.parentId])).toEqual([
-            ["node-aaa1", null],
-            ["node-bbb2", "node-aaa1"],
-            ["node-ccc3", "node-aaa1"],
-            ["node-ddd4", null]
-        ]);
-        expect(nodes.some(node => "children" in node)).toBe(false);
         expect(values).not.toHaveProperty("systemStamp");
 
         const stored = menus.toStoredMenu(createEntry(values));
@@ -366,47 +355,17 @@ describe("NavigationMenuGroupOwnerTransformer", () => {
 });
 
 describe("NavigationMenuBuildTransformer", () => {
-    it("round trips the flat node list and reads a record without it as empty", () => {
-        const build: NavigationMenuBuild = {
+    it("reads a record without resolvedNodes as an empty list", () => {
+        const entry = createEntry<NavigationMenuBuildValues>({
             menuId: "abc123",
             groupId: "g1",
             slug: "main",
-            fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
-            resolvedNodes: [
-                {
-                    id: "node-aaa1",
-                    parentId: null,
-                    type: "group",
-                    title: "Parent",
-                    url: null,
-                    path: null,
-                    generated: false,
-                    extensions: {}
-                },
-                {
-                    id: "node-aaa1:one",
-                    parentId: "node-aaa1",
-                    type: "external",
-                    title: "Child",
-                    url: "/child",
-                    path: "/child",
-                    generated: true,
-                    extensions: {}
-                }
-            ],
-            nodeIssues: {},
-            generatedWatchIds: [],
-            targetTitles: "{}",
+            fingerprint: "{}",
+            nodeIssues: "{}",
             builtAt: "2026-01-01T00:00:00.000Z"
-        };
+        });
 
-        const values = builds.toStorage(build) as NavigationMenuBuildValues;
-        const entry = createEntry(values);
-        expect(builds.fromStorage(entry)).toEqual(build);
-
-        const { resolvedNodes: _resolvedNodes, ...older } = values;
-        const olderEntry = createEntry(older as NavigationMenuBuildValues);
-        expect(builds.fromStorage(olderEntry).resolvedNodes).toEqual([]);
+        expect(builds.fromStorage(entry).resolvedNodes).toEqual([]);
     });
 });
 

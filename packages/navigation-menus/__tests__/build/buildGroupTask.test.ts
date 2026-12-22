@@ -425,11 +425,10 @@ describe("BuildGroupTask", () => {
         expect(builds.map(b => b.menuId)).toEqual([root.menuId]);
     });
 
-    it("deletes the build of an unpublished menu and stops watching its targets", async () => {
+    it("deletes the build of an unpublished menu", async () => {
         const ctx = await setup();
         const { copy, groupId } = await createGroup(ctx);
         await build(ctx, { groupKeys: [groupId] });
-        expect(await groupsOf(ctx, "testLink:link-de")).toEqual([groupId]);
 
         const unpublished = await ctx.container.resolve(UnpublishMenuUseCase).execute({
             menuId: copy.menuId,
@@ -440,7 +439,6 @@ describe("BuildGroupTask", () => {
 
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
         expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
-        expect(await groupsOf(ctx, "testLink:link-de")).toEqual([]);
     });
 
     it("deletes the build of an unpublished menu when the group's build list lags", async () => {

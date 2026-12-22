@@ -139,13 +139,14 @@ describe("MenuBuilder", () => {
         });
 
         const result = await build([
+            link("link-1", "/a"),
             node("page-hidden", "testPage", { pageId: "page-1" }, [child, tombstone, unknown], {
                 hidden: true
             }),
             list
         ]);
 
-        expect(result.nodes).toEqual([]);
+        expect(result.nodes.map(n => n.id)).toEqual(["link-1"]);
         expect(result.nodeIssues).toEqual({});
         expect(result.generatedWatchIds).toEqual([]);
         expect(result.targetTitles).toEqual({
@@ -155,16 +156,6 @@ describe("MenuBuilder", () => {
         expect(buildNodeTypeCalls.resolve.testPage).toEqual([["page-hidden", "page-child"]]);
         expect(buildNodeTypeCalls.resolve.testList).toEqual([["list-1"]]);
         expect(buildNodeTypeCalls.expand.testList).toBeUndefined();
-    });
-
-    it("removes a hidden node with its children", async () => {
-        const result = await build([
-            link("link-1", "/a"),
-            node("link-2", "testLink", { url: "/b" }, [link("link-3", "/c")], { hidden: true })
-        ]);
-        expect(result.nodes.map(n => n.id)).toEqual(["link-1"]);
-        expect(result.nodeIssues).toEqual({});
-        expect(buildNodeTypeCalls.resolve.testLink).toEqual([["link-1", "link-2", "link-3"]]);
     });
 
     it("removes an excludedFromSync node with its children", async () => {
