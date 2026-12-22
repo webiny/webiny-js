@@ -47,9 +47,6 @@ class FailingMenuGroupRepository implements MenuGroupRepository.Interface {
     findBySlug(slug: string) {
         return this.decoratee.findBySlug(slug);
     }
-    listByGroupIds(groupIds: string[]) {
-        return this.decoratee.listByGroupIds(groupIds);
-    }
     getMany(groupIds: string[]) {
         return this.decoratee.getMany(groupIds);
     }
@@ -89,9 +86,6 @@ class FailingMenuSettingsRecordRepository implements MenuSettingsRecordRepositor
     }
     listByGroup(groupId: string) {
         return this.decoratee.listByGroup(groupId);
-    }
-    listByMenuIds(menuIds: string[]) {
-        return this.decoratee.listByMenuIds(menuIds);
     }
     listByWatchIds(watchIds: string[]) {
         return this.decoratee.listByWatchIds(watchIds);

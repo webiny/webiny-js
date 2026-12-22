@@ -1,8 +1,10 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
+import { vi } from "vitest";
 import type { Container } from "@webiny/di";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { CreateEntryRevisionFromRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { CreateEntryRevisionFromDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
@@ -194,22 +196,38 @@ describe("ListMenusUseCase", () => {
 });
 
 describe("batched record lookups", () => {
-    it("lists settings records and groups by ids in one query each", async () => {
+    it("gets settings records and groups by ids", async () => {
         const { container, main, footer } = await setup();
 
         const records = await container
             .resolve(MenuSettingsRecordRepository)
-            .listByMenuIds([main.menuId, footer.menuId]);
+            .getMany([main.menuId, footer.menuId]);
         expect(records.value!.map(r => r.menuId).sort()).toEqual(
             [main.menuId, footer.menuId].sort()
         );
 
         const groups = await container
             .resolve(MenuGroupRepository)
-            .listByGroupIds([main.menuId, footer.menuId]);
+            .getMany([main.menuId, footer.menuId]);
         expect(groups.value!.map(g => g.slug).sort()).toEqual(["footer", "main-header"]);
 
-        expect((await container.resolve(MenuGroupRepository).listByGroupIds([])).value).toEqual([]);
+        expect((await container.resolve(MenuGroupRepository).getMany([])).value).toEqual([]);
+    });
+
+    it("reads settings, groups and published revisions by id", async () => {
+        const { container } = await useHandler().handle();
+        const create = container.resolve(CreateMenuUseCase);
+        const main = (await create.execute({ title: "Main header", slug: "main-header" })).value!
+            .menu;
+        await create.execute({ title: "Footer", slug: "footer" });
+        await publishLatest(container, main.menuId);
+        const listEntries = vi.spyOn(container.resolve(ListEntriesRepository), "execute");
+
+        const listed = await container.resolve(ListMenusUseCase).execute({ limit: 10 });
+
+        const published = listed.value!.items.map(item => item.publishedRevisionId !== null);
+        expect(published.sort()).toEqual([false, true]);
+        expect(listEntries).toHaveBeenCalledTimes(1);
     });
 });
 

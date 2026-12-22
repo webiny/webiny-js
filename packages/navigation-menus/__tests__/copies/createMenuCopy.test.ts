@@ -87,9 +87,6 @@ class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interfa
         }
         return Result.ok(result.value.filter(item => !listLag.hidden.includes(item.menuId)));
     }
-    listByMenuIds(menuIds: string[]) {
-        return this.decoratee.listByMenuIds(menuIds);
-    }
     listByWatchIds(watchIds: string[]) {
         return this.decoratee.listByWatchIds(watchIds);
     }

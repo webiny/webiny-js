@@ -45,10 +45,6 @@ class HookedMenuGroupRepositoryImpl implements MenuGroupRepository.Interface {
         return this.decoratee.findBySlug(slug);
     }
 
-    listByGroupIds(groupIds: string[]) {
-        return this.decoratee.listByGroupIds(groupIds);
-    }
-
     getMany(groupIds: string[]) {
         return this.decoratee.getMany(groupIds);
     }
