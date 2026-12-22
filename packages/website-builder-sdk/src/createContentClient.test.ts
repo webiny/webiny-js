@@ -184,4 +184,22 @@ describe("createContentClient", () => {
         expect(live.isPreviewing()).toBe(false);
         expect(preview.isPreviewing()).toBe(true);
     });
+    it("reads components and manifests from its own registry", () => {
+        const client = createContentClient({
+            apiHost: "https://a.example.com",
+            apiKey: "key-a",
+            apiTenant: "tenant-a"
+        });
+        const name = "TenantA/Header";
+        client.registerComponent({
+            component: () => null,
+            manifest: { name, label: "Header", global: true, inputs: [] }
+        } as any);
+
+        // A layout's placement of a global is told apart by its manifest's `global`: read from the
+        // shared registry, the manifest was missing and the header rendered with no inputs.
+        expect(client.getComponent(name)?.manifest.name).toBe(name);
+        expect(client.getComponentManifests()[name]?.global).toBe(true);
+        expect(contentSdk.getComponentManifests()[name]).toBeUndefined();
+    });
 });

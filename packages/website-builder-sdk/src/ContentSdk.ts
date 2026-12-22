@@ -320,12 +320,15 @@ export class ContentSdk implements IContentSdk, IRedirects {
         this.componentRegistry.register(blueprint);
     }
 
+    // This client's own registry: a request-scoped client (`createContentClient`) registers its
+    // components there, so reading the shared one would not find them (a layout's global placements
+    // then rendered as plain elements, with no inputs).
     getComponent(name: string): Component | undefined {
-        return componentRegistry.get(name);
+        return this.componentRegistry.get(name);
     }
 
     getComponentManifests() {
-        return componentRegistry.getManifests();
+        return this.componentRegistry.getManifests();
     }
 
     resolveElement(params: ResolveElementParams): ResolvedComponent[] | null {
