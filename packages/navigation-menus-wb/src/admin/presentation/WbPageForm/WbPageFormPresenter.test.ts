@@ -469,7 +469,10 @@ describe("WbPageFormPresenter", () => {
             presenter.init({ entryId: "contact", language: "en", onTargetTitle });
             await flush();
 
-            expect(data).toEqual({ entryId: "contact", rootEntryId: "root-contact" });
+            expect(data).toEqual({
+                data: { entryId: "contact", rootEntryId: "root-contact" },
+                title: "Contact"
+            });
             expect(presenter.vm.found).toEqual(CONTACT);
             expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
             expect(search).toHaveBeenCalledTimes(1);
@@ -481,7 +484,7 @@ describe("WbPageFormPresenter", () => {
             presenter.init({ entryId: "about", language: "en", onTargetTitle });
             await flush();
 
-            expect(presenter.select("")).toEqual({});
+            expect(presenter.select("")).toEqual({ data: {}, title: null });
             expect(presenter.vm.found).toEqual(ABOUT);
         });
     });

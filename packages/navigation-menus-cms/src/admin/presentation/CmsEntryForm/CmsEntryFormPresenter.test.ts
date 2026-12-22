@@ -516,7 +516,10 @@ describe("CmsEntryFormPresenter", () => {
             presenter.init({ modelId: "article", entryId: "contact", onTargetTitle });
             await flush();
 
-            expect(data).toEqual({ modelId: "article", entryId: "contact" });
+            expect(data).toEqual({
+                data: { modelId: "article", entryId: "contact" },
+                title: "Contact"
+            });
             expect(presenter.vm.found).toEqual(CONTACT);
             expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
             expect(search).toHaveBeenCalledTimes(1);
@@ -528,7 +531,7 @@ describe("CmsEntryFormPresenter", () => {
             presenter.init({ modelId: "article", entryId: "about", onTargetTitle });
             await flush();
 
-            expect(presenter.select("")).toEqual({ modelId: "article" });
+            expect(presenter.select("")).toEqual({ data: { modelId: "article" }, title: null });
             expect(presenter.vm.found).toEqual(ABOUT);
         });
 
@@ -536,7 +539,7 @@ describe("CmsEntryFormPresenter", () => {
             const { presenter, onTargetTitle } = setup();
             presenter.init({ modelId: null, entryId: null, onTargetTitle });
 
-            expect(presenter.select("x")).toEqual({});
+            expect(presenter.select("x")).toEqual({ data: {}, title: null });
         });
     });
 });

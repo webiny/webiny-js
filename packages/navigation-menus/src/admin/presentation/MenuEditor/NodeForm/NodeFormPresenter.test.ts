@@ -540,6 +540,21 @@ describe("NodeFormPresenter", () => {
         expect(host.tree).toBe(tree);
     });
 
+    it("stores the title with the picked data and drops it with other data", () => {
+        host.select("ext");
+
+        presenter.setData({ url: "https://y.test" }, "Partners");
+        expect(host.updates).toEqual([
+            { data: { url: "https://y.test" }, targetTitle: "Partners" }
+        ]);
+
+        presenter.setData({ url: "https://y.test" });
+        expect(selected()?.targetTitle).toBe("Partners");
+
+        presenter.setData({ url: "https://z.test" });
+        expect(selected()).not.toHaveProperty("targetTitle");
+    });
+
     it("writes nothing on an unknown node or in a read-only editor", () => {
         host.select("mystery");
         presenter.setTitle("Changed");
@@ -800,6 +815,16 @@ describe("NodeFormPresenter", () => {
             expect(presenter.vm.titlePlaceholder).toBe("");
             host.select("link");
             expect(presenter.vm.titlePlaceholder).toBe("About us");
+        });
+
+        it("a title loaded on open changes no node", () => {
+            host.select("link");
+            const tree = host.tree;
+
+            presenter.setTargetTitle("link", "Pricing");
+
+            expect(host.tree).toBe(tree);
+            expect(host.updates).toEqual([]);
         });
 
         it("keeps the stored entry when the target title did not change", () => {

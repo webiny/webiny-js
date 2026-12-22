@@ -9,7 +9,7 @@ export const CmsModelForm = (props: NodeDataFormProps) => {
     return (
         <ModelSelect
             value={modelId}
-            onChange={next => onChange({ ...data, modelId: next })}
+            onChange={(next, name) => onChange({ ...data, modelId: next }, name)}
             onNameChange={onTargetTitle}
             error={errors.modelId}
             readOnly={readOnly}

@@ -11,6 +11,7 @@ import type { WbPageAutoCompleteOption } from "./abstractions.js";
 import type { WbPageFormInput } from "./abstractions.js";
 import type { WbPageFormVm } from "./abstractions.js";
 import type { WbPagePickedState } from "./abstractions.js";
+import type { WbPageSelection } from "./abstractions.js";
 
 const DEBOUNCE_MS = 300;
 
@@ -139,15 +140,16 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
         return { entryId: option.entryId, rootEntryId: option.rootEntryId };
     }
 
-    select(value: string): Partial<WbPageData> | null {
+    select(value: string): WbPageSelection | null {
         if (value === this.entryId) {
             return null;
         }
         const page = this.fieldOptions().find(option => option.value === value)?.item;
         if (!page) {
-            return {};
+            return { data: {}, title: null };
         }
-        return this.pick(page);
+        const data = this.pick(page);
+        return { data, title: page.title || null };
     }
 
     dispose(): void {

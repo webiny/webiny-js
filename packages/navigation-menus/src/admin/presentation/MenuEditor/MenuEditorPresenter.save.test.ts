@@ -479,6 +479,8 @@ describe("MenuEditorPresenter save and publish", () => {
                 )
             );
 
+            presenter.updateNode("a", { targetTitle: "Home" });
+            expect(presenter.vm.dirty).toBe(false);
             presenter.updateNode("a", { title: "Start" });
             const saved = await presenter.save();
 
@@ -487,7 +489,7 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(updateMenu).toHaveBeenCalledWith({
                 menuId: "main-de",
                 token,
-                tree: [node("a", [], { title: "Start" }), node("e")]
+                tree: [node("a", [], { title: "Start", targetTitle: "Home" }), node("e")]
             });
             expect(presenter.vm.tree.map(item => item.id)).toEqual(["a", "e"]);
             expect(tombstones()).toEqual([tombstone]);

@@ -21,7 +21,8 @@ export const DataForm = createReactiveComponent(({ presenter, node, vm, slot }: 
      * selected node; `onTargetTitle` is bound to this node.
      */
     const onChange = useCallback(
-        (data: Record<string, unknown>) => presenter.nodeForm.setData(data),
+        (data: Record<string, unknown>, targetTitle?: string | null) =>
+            presenter.nodeForm.setData(data, targetTitle),
         [presenter]
     );
     const onTargetTitle = useCallback(

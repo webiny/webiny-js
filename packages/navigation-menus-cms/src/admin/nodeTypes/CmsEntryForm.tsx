@@ -59,7 +59,7 @@ export const CmsEntryForm = createReactiveComponent((props: NodeDataFormProps) =
         (value: string) => {
             const next = presenter.select(value);
             if (next) {
-                onChange(next);
+                onChange(next.data, next.title);
             }
         },
         [presenter, onChange]

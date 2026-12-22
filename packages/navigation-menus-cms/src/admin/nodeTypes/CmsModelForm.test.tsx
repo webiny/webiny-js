@@ -55,7 +55,7 @@ interface IHarnessProps {
     initial: Record<string, unknown>;
     errors: Record<string, string>;
     readOnly: boolean;
-    onChange: (data: Record<string, unknown>) => void;
+    onChange: NodeDataFormProps["onChange"];
     onTargetTitle: (title: string | null) => void;
 }
 
@@ -84,9 +84,9 @@ const Harness = (props: IHarnessProps) => {
     const [data, setData] = useState(props.initial);
     const { onChange: report } = props;
     const onChange = useCallback(
-        (next: Record<string, unknown>) => {
-            setData(next);
-            report(next);
+        (...args: Parameters<NodeDataFormProps["onChange"]>) => {
+            setData(args[0]);
+            report(...args);
         },
         [report]
     );
@@ -165,7 +165,7 @@ describe("CmsModelForm", () => {
 
         await pickModel("Product");
 
-        expect(onChange).toHaveBeenLastCalledWith({ modelId: "product" });
+        expect(onChange).toHaveBeenLastCalledWith({ modelId: "product" }, "Product");
         await waitFor(() => expect(onTargetTitle).toHaveBeenLastCalledWith("Product"));
     });
 

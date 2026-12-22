@@ -6,9 +6,11 @@ export interface NodeDataFormProps {
     data: Record<string, unknown>;
     /**
      * Stable: the same function on every render, so effects may list it. It writes to the selected
-     * node; it is not bound to the node it was first handed for.
+     * node; it is not bound to the node it was first handed for. A form of a link type passes the
+     * picked target's title as `targetTitle`, which is stored with the data; new data without one
+     * clears the stored title.
      */
-    onChange: (data: Record<string, unknown>) => void;
+    onChange: (data: Record<string, unknown>, targetTitle?: string | null) => void;
     /**
      * Data path (for example "url") to message, from server issues.
      */

@@ -67,7 +67,7 @@ interface IHarnessProps {
     initial: Record<string, unknown>;
     errors: Record<string, string>;
     readOnly: boolean;
-    onChange: (data: Record<string, unknown>) => void;
+    onChange: NodeDataFormProps["onChange"];
     onTargetTitle: (title: string | null) => void;
 }
 
@@ -113,9 +113,9 @@ const Harness = (props: IHarnessProps) => {
     const [data, setData] = useState(props.initial);
     const { onChange: report } = props;
     const onChange = useCallback(
-        (next: Record<string, unknown>) => {
-            setData(next);
-            report(next);
+        (...args: Parameters<NodeDataFormProps["onChange"]>) => {
+            setData(args[0]);
+            report(...args);
         },
         [report]
     );
@@ -236,7 +236,7 @@ describe("CmsEntryForm", () => {
         fireEvent.click(reset);
 
         expect(onChange).toHaveBeenCalledTimes(1);
-        expect(onChange).toHaveBeenCalledWith({ modelId: "article" });
+        expect(onChange).toHaveBeenCalledWith({ modelId: "article" }, null);
     });
 
     it("reports no title when no entry is stored", async () => {
@@ -312,7 +312,10 @@ describe("CmsEntryForm", () => {
 
         fireEvent.click(screen.getByText("Contact"));
 
-        expect(onChange).toHaveBeenLastCalledWith({ modelId: "article", entryId: "contact" });
+        expect(onChange).toHaveBeenLastCalledWith(
+            { modelId: "article", entryId: "contact" },
+            "Contact"
+        );
         expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
         expect(search).toHaveBeenCalledTimes(1);
     });
