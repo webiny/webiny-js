@@ -18,7 +18,7 @@ class NavigationMenuModelFactory implements ModelFactory.Interface {
                 .required()
                 .maxLength(200, "Title must be at most 200 characters long."),
             language: fields.text().label("Language"),
-            tree: fields.text().label("Tree").compress(),
+            nodes: fields.text().label("Nodes").compress(),
             settings: fields.text().label("Settings").compress(),
             systemStamp: fields.text().label("System Stamp")
         }));

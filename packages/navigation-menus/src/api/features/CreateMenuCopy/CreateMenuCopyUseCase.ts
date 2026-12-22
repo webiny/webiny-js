@@ -14,6 +14,7 @@ import { NavigationMenuLanguageTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
@@ -68,7 +69,8 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         const groupId = group.groupId;
         const rootMenuId = group.rootMenuId;
 
-        const menuResult = await this.repository.execute({ title: source.title, language, tree });
+        const nodes = FlatNodes.flatten(tree);
+        const menuResult = await this.repository.execute({ title: source.title, language, nodes });
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
         }

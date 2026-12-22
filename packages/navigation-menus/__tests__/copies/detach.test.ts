@@ -23,6 +23,7 @@ import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/ind
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenuGroupCreateInput } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenuGroupPatch } from "~/api/domain/NavigationMenuGroup.js";
@@ -435,7 +436,7 @@ describe("DetachMenuCopyUseCase", () => {
             };
             const written = await ctx.container.resolve(UpdateMenuRepository).execute({
                 menuId: ctx.copy.menuId,
-                tree: [...menu.tree, tombstone]
+                nodes: FlatNodes.flatten([...menu.tree, tombstone])
             });
             expect(written.isOk()).toBe(true);
             return token;
@@ -479,7 +480,7 @@ describe("DetachMenuCopyUseCase", () => {
             const { menu } = await latestOf(ctx);
             const clean = await ctx.container.resolve(UpdateMenuRepository).execute({
                 menuId: ctx.copy.menuId,
-                tree: rootTree
+                nodes: FlatNodes.flatten(rootTree)
             });
             expect(clean.isOk()).toBe(true);
             const before = (await latestOf(ctx)).menu;

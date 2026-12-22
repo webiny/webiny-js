@@ -18,9 +18,11 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
+import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 
 class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -132,7 +134,11 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const { settings, tree } = checked;
 
-        const menuResult = await this.repository.execute({ menuId, title, tree, settings });
+        let nodes: StoredNavigationMenuNode[] | undefined;
+        if (tree) {
+            nodes = FlatNodes.flatten(tree);
+        }
+        const menuResult = await this.repository.execute({ menuId, title, nodes, settings });
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
         }

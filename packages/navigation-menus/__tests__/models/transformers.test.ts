@@ -19,6 +19,8 @@ import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
 import { NAVIGATION_MENU_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
@@ -72,13 +74,58 @@ describe("NavigationMenuTransformer", () => {
             id: "node-aaa1",
             type: "group",
             title: "Parent",
-            children: [{ id: "node-bbb2", type: "external", title: "Child", children: [] }]
-        }
+            children: [
+                {
+                    id: "node-bbb2",
+                    type: "external",
+                    title: "Child",
+                    targetTitle: "Target",
+                    hidden: true,
+                    openIn: "blank",
+                    data: { url: "/child" },
+                    overrides: { template: "/x" },
+                    extensions: { icon: "star" },
+                    expandPlacement: "inline",
+                    sourceNodeId: "node-src2",
+                    movedBySync: true,
+                    needsTranslation: true,
+                    missingTranslation: true,
+                    changedBySync: true,
+                    sourceTitleBefore: "Before",
+                    sourceTextHash: "hash",
+                    children: []
+                },
+                {
+                    id: "node-ccc3",
+                    type: "external",
+                    data: {},
+                    extensions: {},
+                    sourceNodeId: "node-src3",
+                    excludedFromSync: true,
+                    restorePending: true,
+                    children: []
+                }
+            ]
+        },
+        { id: "node-ddd4", type: "group", title: "Last", children: [] }
     ];
 
     it("round trips a menu with a 2-level tree", () => {
-        const values = menus.toCreateValues({ title: "Main", tree, settings: { a: 1 } });
-        expect(typeof values.tree).toBe("string");
+        const values = menus.toCreateValues({
+            title: "Main",
+            nodes: FlatNodes.flatten(tree),
+            settings: { a: 1 }
+        });
+        expect(typeof values.nodes).toBe("string");
+        expect(values).not.toHaveProperty("tree");
+        const nodes: StoredNavigationMenuNode[] = JSON.parse(values.nodes!);
+        expect(nodes.map(node => [node.id, node.parentId])).toEqual([
+            ["node-aaa1", null],
+            ["node-bbb2", "node-aaa1"],
+            ["node-ccc3", "node-aaa1"],
+            ["node-ddd4", null]
+        ]);
+        expect(nodes.some(node => "children" in node)).toBe(false);
         expect(values).not.toHaveProperty("systemStamp");
 
         const menu = menus.fromStorage(createEntry(values));
@@ -116,7 +163,7 @@ describe("NavigationMenuTransformer", () => {
 
     it("throws on corrupt tree JSON", () => {
         const read = () =>
-            menus.fromStorage(createEntry<NavigationMenuValues>({ title: "Main", tree: "{oops" }));
+            menus.fromStorage(createEntry<NavigationMenuValues>({ title: "Main", nodes: "{oops" }));
         expect(read).toThrow(NavigationMenuPersistenceError);
         try {
             read();

@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface CreateMenuRepositoryInput {
@@ -9,7 +9,7 @@ export interface CreateMenuRepositoryInput {
     id?: string;
     title: string;
     language?: string;
-    tree: NavigationMenuNode[];
+    nodes: StoredNavigationMenuNode[];
     settings?: Record<string, unknown>;
 }
 

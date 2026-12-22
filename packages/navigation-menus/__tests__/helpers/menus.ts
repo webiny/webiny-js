@@ -5,6 +5,7 @@ import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/f
 import { PublishEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { CreatePublishEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
@@ -62,9 +63,10 @@ export const createCopy = async (
 ): Promise<NavigationMenu> => {
     const records = container.resolve(MenuSettingsRecordRepository);
     const rootRecord = (await records.get(rootMenuId)).value!;
+    const nodes = FlatNodes.flatten(tree);
     const created = await container
         .resolve(CreateMenuRepository)
-        .execute({ title: `Copy ${language}`, language, tree });
+        .execute({ title: `Copy ${language}`, language, nodes });
     expect(created.isOk()).toBe(true);
     const menu = created.value!;
     const record = await records.create({

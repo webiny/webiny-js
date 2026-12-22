@@ -7,6 +7,7 @@ import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/f
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -82,7 +83,7 @@ const writeTree = async (
     ).value!;
     const values = container
         .resolve(NavigationMenuTransformer)
-        .toUpdateValues({ tree }, latest.values);
+        .toUpdateValues({ nodes: FlatNodes.flatten(tree) }, latest.values);
     const { entry } = (
         await container
             .resolve(UpdateEntryDataFactory)
@@ -308,10 +309,7 @@ describe("PublishMenuUseCase", () => {
 
     it("rejects a structurally invalid tree for the editor origin", async () => {
         const { container, menu } = await setup();
-        await writeTree(container, menu.menuId, [
-            groupNode("node-aaaaaa"),
-            groupNode("node-aaaaaa")
-        ]);
+        await writeTree(container, menu.menuId, [groupNode("bad id")]);
 
         const result = await container.resolve(PublishMenuUseCase).execute({
             revisionId: menu.id,

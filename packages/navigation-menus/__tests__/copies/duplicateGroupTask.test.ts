@@ -30,6 +30,7 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 import { DuplicateMenuId } from "~/api/domain/DuplicateMenuId.js";
@@ -250,7 +251,7 @@ describe("DuplicateGroupTask", () => {
             id: newCopyId,
             title: oldCopy.title,
             language: oldCopy.language,
-            tree: oldCopy.tree
+            nodes: FlatNodes.flatten(oldCopy.tree)
         });
         expect(created.isOk()).toBe(true);
         createCalls.ids = [];

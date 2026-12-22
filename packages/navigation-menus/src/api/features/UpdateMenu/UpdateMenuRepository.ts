@@ -59,7 +59,7 @@ class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             // Editor saves carry no systemStamp: the stored one survives untouched through the merge.
             const storageInput: NavigationMenuStorageInput = {
                 title: input.title,
-                tree: input.tree,
+                nodes: input.nodes,
                 settings: input.settings,
                 systemStamp: input.systemStamp
             };
