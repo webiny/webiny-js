@@ -2,7 +2,7 @@
 
 Status: **waiting for approval**. No code is written before this spec and the implementation plan are approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D78) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D82) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -89,6 +89,7 @@ When validation or approval is missing, the action is disabled without a reason 
 | Run time | Optional on a Draft, where it is only a planned time. Must be in the future to schedule. |
 | Early check | 15 minutes, 30 minutes (default), 1 hour or 4 hours before the run time. |
 | Notify | Users to notify. Default: the current user. |
+| If items fail | "Keep what succeeded" (default) or "Revert everything". See section 6. |
 
 ### Items
 
@@ -144,18 +145,27 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 - Order: CMS entries, then WB pages, then WB redirects. Within each type, publishes run before unpublishes.
 - Each item runs as its publishing user.
 - Items already in their target state are skipped.
-- A failed item does not stop the run. Each item gets its own result.
+- Each item gets its own result. What happens when an item fails depends on the "If items fail" setting.
 - The release is locked while it runs, and the detail page shows progress (4e).
 
-### After failures
+### If items fail: "Keep what succeeded"
 
+- The run continues with the remaining items.
 - A run with failed items ends as **Partially released**. This status is provisional and may change before implementation.
 - **Retry N failed** needs "Manage releases" and is available within the undo window. It reruns only the failed items, at the same revisions and as the same publishing users, and adds a run to the history.
 - When every failed item has succeeded, the release becomes Released. A retry does not extend the undo window.
 
+### If items fail: "Revert everything"
+
+- A failing item is retried automatically up to 2 more times before it counts as failed.
+- At the first failed item the run stops. Remaining items are not touched, and the finished ones are put back to their state before the run.
+- The release returns to Draft with a failure report, and the run stays in its history. The recipients are notified.
+- If some items cannot be restored, the release becomes Reverted with "Retry undo" (section 7).
+- This is not a transaction: visitors can see new content until it is reverted.
+
 ## 7. Undo
 
-- Available on Released and Partially released releases for 6 hours after the original run. The window is configurable in code only.
+- Available on Released and Partially released releases within the undo window, counted from the original run. The window is 6 hours by default and is changed in the global settings (section 10).
 - Restores the state from before the first run:
   - a published item returns to its previous live revision, or goes offline if there was none;
   - an unpublished item gets its previous live revision published again;
@@ -185,7 +195,7 @@ Sent in-app and by email. All emails use one layout (7b) with their own text.
 | --- | --- | --- |
 | Early check failed | Release's Notify list | Release |
 | Final check failed | Release's Notify list | Release |
-| Run finished with failed items | Release's Notify list | Release |
+| Run had failed items (kept or reverted) | Release's Notify list | Release |
 | Item withdrawn from a release | Release's Notify list | Release |
 | Revision replaced in a release | Release's Notify list | Release |
 | Eligibility removed by a release manager | User who marked the item | Content |
@@ -206,11 +216,20 @@ Everyone with View sees all releases.
 
 Content Releases is a licensed feature. Without the license nothing renders in the admin, and the API rejects release operations.
 
+### Global settings
+
+A settings page, open to users with "Manage releases", holds:
+
+- the undo window (default 6 hours);
+- the defaults for new releases: early check, recipients, "If items fail".
+
+Changing a default does not affect existing releases.
+
 ## 11. Data model
 
-Two private CMS models. All times are stored in UTC.
+Two private CMS models, plus one record for the global settings. All times are stored in UTC.
 
-**Release**: name, status, run time, early-check lead time, recipients, check result and time, run history (time range and counts per run), undo record (who, when, counts), creator.
+**Release**: name, status, run time, early-check lead time, recipients, "if items fail" setting, check result and time, run history (time range and counts per run), undo record (who, when, counts), creator.
 
 **Link record**:
 
@@ -233,11 +252,12 @@ The display data is copied so that lists, search and filters never read the CMS 
 
 ## 13. Out of scope for v1
 
-Release preview, calendar view, pinning to the latest revision, delivery API changes, bulk marking, reference checks and prompts, a UI for the undo window.
+Release preview, calendar view, pinning to the latest revision, delivery API changes, bulk marking, reference checks and prompts.
 
-## 14. Assumption to confirm
+## 14. Assumptions to confirm
 
-The action (publish or unpublish) is derived and stored when the target is **marked**, not when it is added to a release (D36). The Action filter in the eligible list needs it on the link record, and the marking dialog already tells the user what will happen.
+1. The action (publish or unpublish) is derived and stored when the target is **marked**, not when it is added to a release (D36). The Action filter in the eligible list needs it on the link record, and the marking dialog already tells the user what will happen.
+2. The undo deadline is fixed when a release runs. Changing the undo window later does not affect releases that have already run.
 
 ## Design changes
 
@@ -256,3 +276,5 @@ Changes the design needs to match this spec:
 11. **Failed undo**: Reverted with "N failed", item results and "Retry undo" (4f).
 12. **Deleted entry, page or redirect** has its own error message.
 13. **Emails** show UTC (7b shows CET), and need texts for the other five events.
+14. **"If items fail"** is a new release setting (4a, 4d), and shows in the Schedule and Run now dialogs. The detail page needs the Draft state after an automatic revert, with its failure report.
+15. **Global settings page** for releases: undo window and defaults for new releases.
