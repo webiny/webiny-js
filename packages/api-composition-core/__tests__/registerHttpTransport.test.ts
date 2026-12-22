@@ -20,6 +20,7 @@ import { RawTenantId } from "@webiny/api-core/features/requestContext/index.js";
 import { RawAssumePermissions } from "@webiny/api-core/features/requestContext/index.js";
 import { RequestIdentityLoader } from "@webiny/api-core/features/requestContext/index.js";
 import { RequestTenantLoader } from "@webiny/api-core/features/requestContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantNotFoundError } from "@webiny/api-core/features/requestContext/index.js";
 import {
     InputTenantSource,
@@ -66,6 +67,10 @@ function setup(params: { loadTenant?: (id: string | null) => Tenant } = {}) {
                     steps.push(`identity (in ${scopeStore.getStore()})`);
                 }
             });
+            // HttpProjectLoginBlockedDecorator reads the identity; a real scope always has one.
+            scopeContainer.registerInstance(IdentityContext, {
+                getIdentity: () => ({ isAdmin: () => true })
+            } as unknown as IdentityContext.Interface);
             const scope = {
                 tenant: target,
                 storage: "default",

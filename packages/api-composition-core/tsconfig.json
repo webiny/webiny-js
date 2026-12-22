@@ -23,6 +23,7 @@
     { "path": "../background-tasks" },
     { "path": "../feature" },
     { "path": "../handler" },
+    { "path": "../wcp" },
     { "path": "../workflows" },
     { "path": "../workflows-cms" },
     { "path": "../workflows-wb" }
@@ -76,6 +77,8 @@
       "@webiny/feature": ["../feature/src"],
       "@webiny/handler/*": ["../handler/src/*"],
       "@webiny/handler": ["../handler/src"],
+      "@webiny/wcp/*": ["../wcp/src/*"],
+      "@webiny/wcp": ["../wcp/src"],
       "@webiny/workflows/*": ["../workflows/src/*"],
       "@webiny/workflows": ["../workflows/src"],
       "@webiny/workflows-cms/*": ["../workflows-cms/src/*"],
