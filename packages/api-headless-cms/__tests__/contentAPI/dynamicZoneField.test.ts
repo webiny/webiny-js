@@ -376,6 +376,58 @@ describe("dynamicZone field", () => {
         });
     });
 
+    it("should reject invalid template values on create, update, create from and publish", async () => {
+        const invalidValues = {
+            content: [{ SimpleText: { text: "Text" } }, { Hero: { title: "" } }]
+        };
+        const expectedError = {
+            code: "Cms/Entry/ValidationError",
+            message: "Validation failed.",
+            data: [
+                expect.objectContaining({
+                    fieldId: "title",
+                    error: "Value is required.",
+                    parents: ["content", "1", "Hero"]
+                })
+            ]
+        };
+
+        const [createResponse] = await manage.createPage({ data: { values: invalidValues } });
+        expect(createResponse.data.createPage).toMatchObject({ data: null, error: expectedError });
+
+        const [validResponse] = await manage.createPage({
+            data: { values: contentEntryMutationData }
+        });
+        const { id } = validResponse.data.createPage.data;
+
+        const [updateResponse] = await manage.updatePage({
+            revision: id,
+            data: { values: invalidValues }
+        });
+        expect(updateResponse.data.updatePage).toMatchObject({ data: null, error: expectedError });
+
+        const [createFromResponse] = await manage.createPageFrom({
+            revision: id,
+            data: { values: invalidValues }
+        });
+        expect(createFromResponse.data.createPageFrom).toMatchObject({
+            data: null,
+            error: expectedError
+        });
+
+        const [draftResponse] = await manage.createPage({
+            data: { values: invalidValues },
+            options: { skipValidation: true }
+        });
+        const [publishResponse] = await manage.publishPage({
+            revision: draftResponse.data.createPage.data.id
+        });
+        expect(publishResponse.data.publishPage).toMatchObject({
+            data: null,
+            error: expectedError
+        });
+    });
+
     it("should create a page with dynamic zone fields", async () => {
         const assertManageContent = contentEntryQueryData("manage");
         const assertReadContent = contentEntryQueryData("read");
