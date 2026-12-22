@@ -190,6 +190,9 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         collapsible={true}
                         // Closed, the preview leaves no rail: the sidebar's button opens it.
                         collapsedSize={0}
+                        // Hiding the handle is not enough: the split view also resizes from the
+                        // edge between its panels. A closed preview opens only from its button.
+                        disabled={!previewShown}
                         panelRef={previewPanel}
                         onResize={() => panes.syncFromPanes()}
                         className="overflow-hidden"
