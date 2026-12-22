@@ -130,28 +130,32 @@ class WatchRecordRepositoryImpl implements RepositoryAbstraction.Interface {
             let failure: NavigationMenuPersistenceError | null = null;
             const uniqueWatchIds = [...new Set(watchIds)];
             await forEachWithConcurrency(uniqueWatchIds, WRITE_CONCURRENCY, async watchId => {
-                const id = WatchRecordId.forWatchId(watchId).toString();
-                const entryResult = await this.read(model, id);
-                if (entryResult.isFail()) {
-                    failure ??= entryResult.error;
-                    return;
-                }
+                try {
+                    const id = WatchRecordId.forWatchId(watchId).toString();
+                    const entryResult = await this.read(model, id);
+                    if (entryResult.isFail()) {
+                        failure ??= entryResult.error;
+                        return;
+                    }
 
-                const stored = entryResult.value;
-                let groupKeys: string[] = [];
-                if (stored) {
-                    groupKeys = this.transformer.fromStorage(stored).values;
-                }
-                if (groupKeys.includes(groupKey)) {
-                    return;
-                }
+                    const stored = entryResult.value;
+                    let groupKeys: string[] = [];
+                    if (stored) {
+                        groupKeys = this.transformer.fromStorage(stored).values;
+                    }
+                    if (groupKeys.includes(groupKey)) {
+                        return;
+                    }
 
-                const written = await this.write(model, id, stored, {
-                    key: watchId,
-                    values: [...groupKeys, groupKey]
-                });
-                if (written.isFail()) {
-                    failure ??= written.error;
+                    const written = await this.write(model, id, stored, {
+                        key: watchId,
+                        values: [...groupKeys, groupKey]
+                    });
+                    if (written.isFail()) {
+                        failure ??= written.error;
+                    }
+                } catch (error) {
+                    failure ??= NavigationMenuPersistenceError.from(error);
                 }
             });
             if (failure) {
@@ -180,28 +184,32 @@ class WatchRecordRepositoryImpl implements RepositoryAbstraction.Interface {
             let failure: NavigationMenuPersistenceError | null = null;
             const uniqueWatchIds = [...new Set(watchIds)];
             await forEachWithConcurrency(uniqueWatchIds, WRITE_CONCURRENCY, async watchId => {
-                const id = WatchRecordId.forWatchId(watchId).toString();
-                const entryResult = await this.read(model, id);
-                if (entryResult.isFail()) {
-                    failure ??= entryResult.error;
-                    return;
-                }
+                try {
+                    const id = WatchRecordId.forWatchId(watchId).toString();
+                    const entryResult = await this.read(model, id);
+                    if (entryResult.isFail()) {
+                        failure ??= entryResult.error;
+                        return;
+                    }
 
-                const stored = entryResult.value;
-                if (!stored) {
-                    return;
-                }
-                const groupKeys = this.transformer.fromStorage(stored).values;
-                if (!groupKeys.includes(groupKey)) {
-                    return;
-                }
+                    const stored = entryResult.value;
+                    if (!stored) {
+                        return;
+                    }
+                    const groupKeys = this.transformer.fromStorage(stored).values;
+                    if (!groupKeys.includes(groupKey)) {
+                        return;
+                    }
 
-                const written = await this.write(model, id, stored, {
-                    key: watchId,
-                    values: groupKeys.filter(key => key !== groupKey)
-                });
-                if (written.isFail()) {
-                    failure ??= written.error;
+                    const written = await this.write(model, id, stored, {
+                        key: watchId,
+                        values: groupKeys.filter(key => key !== groupKey)
+                    });
+                    if (written.isFail()) {
+                        failure ??= written.error;
+                    }
+                } catch (error) {
+                    failure ??= NavigationMenuPersistenceError.from(error);
                 }
             });
             if (failure) {
