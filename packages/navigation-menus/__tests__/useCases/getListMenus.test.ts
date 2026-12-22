@@ -213,22 +213,6 @@ describe("batched record lookups", () => {
 
         expect((await container.resolve(MenuGroupRepository).getMany([])).value).toEqual([]);
     });
-
-    it("reads settings, groups and published revisions by id", async () => {
-        const { container } = await useHandler().handle();
-        const create = container.resolve(CreateMenuUseCase);
-        const main = (await create.execute({ title: "Main header", slug: "main-header" })).value!
-            .menu;
-        await create.execute({ title: "Footer", slug: "footer" });
-        await publishLatest(container, main.menuId);
-        const listEntries = vi.spyOn(container.resolve(ListEntriesRepository), "execute");
-
-        const listed = await container.resolve(ListMenusUseCase).execute({ limit: 10 });
-
-        const published = listed.value!.items.map(item => item.publishedRevisionId !== null);
-        expect(published.sort()).toEqual([false, true]);
-        expect(listEntries).toHaveBeenCalledTimes(1);
-    });
 });
 
 describe("ListMenuRevisionsUseCase", () => {
@@ -277,8 +261,10 @@ describe("published revisions", () => {
     it("list reports published revisions per menu", async () => {
         const { container, main, footer } = await setup();
         await publishLatest(container, main.menuId);
+        const listEntries = vi.spyOn(container.resolve(ListEntriesRepository), "execute");
 
         const { items } = (await container.resolve(ListMenusUseCase).execute({})).value!;
+        expect(listEntries).toHaveBeenCalledTimes(1);
         const published = items.find(item => item.menuId === main.menuId)!;
         const draft = items.find(item => item.menuId === footer.menuId)!;
         expect(published.publishedRevisionId).toBe(`${main.menuId}#0001`);
