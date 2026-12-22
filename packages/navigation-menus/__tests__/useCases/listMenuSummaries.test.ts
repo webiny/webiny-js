@@ -34,6 +34,7 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.
 import { DuplicateMenuGroupUseCase } from "~/api/features/DuplicateMenuGroup/abstractions.js";
 import { ListMenuSummariesUseCase } from "~/api/features/ListMenuSummaries/abstractions.js";
 import type { NavigationMenuSummary } from "~/api/features/ListMenuSummaries/abstractions.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
@@ -195,8 +196,10 @@ const createClone = async (
     return result.value!.menu;
 };
 
-const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu> =>
-    (await ctx.latestMenus.execute([menuId])).value![0];
+const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu> => {
+    const stored = await ctx.latestMenus.execute([menuId]);
+    return StoredMenuReader.toMenus(stored.value!).value![0];
+};
 
 const saveTree = async (ctx: Context, menuId: string, tree: NavigationMenuNode[]) => {
     const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({

@@ -6,6 +6,8 @@ import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/ab
 import { SyncCopyInBuild } from "~/api/features/SyncCopyInBuild/abstractions.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
+import { RevisionTreeSearch } from "~/api/domain/RevisionTreeSearch.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
@@ -74,7 +76,11 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         if (latestResult.isFail()) {
             return Result.fail(latestResult.error);
         }
-        const latestEntries = latestResult.value.map((menu): [string, NavigationMenu] => [
+        const latestMenusResult = StoredMenuReader.toMenus(latestResult.value);
+        if (latestMenusResult.isFail()) {
+            return Result.fail(latestMenusResult.error);
+        }
+        const latestEntries = latestMenusResult.value.map((menu): [string, NavigationMenu] => [
             menu.menuId,
             menu
         ]);
@@ -142,15 +148,16 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         }
         let previousTrees = new Map<string, NavigationMenuNode[]>();
         if (previousSourceId && hashes.size > 0) {
-            const treeHashes = Array.from(hashes);
-            const treesResult = await this.revisionTrees.findByTreeHashes(
-                previousSourceId,
-                treeHashes
-            );
-            if (treesResult.isFail()) {
-                return Result.fail(treesResult.error);
+            const revisionsResult = await this.revisionTrees.listRevisions(previousSourceId);
+            if (revisionsResult.isFail()) {
+                return Result.fail(revisionsResult.error);
             }
-            previousTrees = treesResult.value;
+            const revisionMenusResult = StoredMenuReader.toMenus(revisionsResult.value);
+            if (revisionMenusResult.isFail()) {
+                return Result.fail(revisionMenusResult.error);
+            }
+            const treeHashes = Array.from(hashes);
+            previousTrees = RevisionTreeSearch.byHashes(revisionMenusResult.value, treeHashes);
         }
 
         let owner = input.owner;

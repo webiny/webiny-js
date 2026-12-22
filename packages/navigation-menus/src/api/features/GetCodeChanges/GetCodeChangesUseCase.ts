@@ -6,6 +6,7 @@ import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { MAX_CODE_CHANGE_SCAN } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
@@ -42,10 +43,13 @@ class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         if (publishedResult.isFail()) {
             return Result.fail(publishedResult.error);
         }
-        const publishedByIdEntries = publishedResult.value.map((menu): [string, NavigationMenu] => [
-            menu.menuId,
-            menu
-        ]);
+        const publishedMenusResult = StoredMenuReader.toMenus(publishedResult.value);
+        if (publishedMenusResult.isFail()) {
+            return Result.fail(publishedMenusResult.error);
+        }
+        const publishedByIdEntries = publishedMenusResult.value.map(
+            (menu): [string, NavigationMenu] => [menu.menuId, menu]
+        );
         const publishedById = new Map(publishedByIdEntries);
 
         // A build whose menu is not published (a leftover) is skipped.

@@ -1,10 +1,8 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuTransformer as TransformerAbstraction } from "./abstractions.js";
 import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
-import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuStorageInput } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuCreateStorageInput } from "~/api/domain/NavigationMenu.js";
@@ -50,15 +48,6 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
                 type: entry.createdBy.type
             }
         };
-    }
-
-    public fromStorage(entry: CmsEntry<NavigationMenuValues>): NavigationMenu {
-        const stored = this.toStoredMenu(entry);
-        const result = StoredMenuReader.toMenu(stored);
-        if (result.isFail()) {
-            throw result.error;
-        }
-        return result.value;
     }
 
     /** undefined = not updated, null = clear. */

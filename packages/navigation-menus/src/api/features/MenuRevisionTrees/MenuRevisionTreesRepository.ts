@@ -1,13 +1,11 @@
 import { Result } from "@webiny/feature/api";
-import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetRevisionsByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionsByEntryId/index.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { MenuRevisionTreesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
-import { MenuTree } from "~/api/domain/MenuTree.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class MenuRevisionTreesRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -17,15 +15,9 @@ class MenuRevisionTreesRepositoryImpl implements RepositoryAbstraction.Interface
         private readonly transformer: NavigationMenuTransformer.Interface
     ) {}
 
-    async findByTreeHashes(
-        menuId: string,
-        hashes: string[]
-    ): Promise<Result<Map<string, NavigationMenuNode[]>, NavigationMenuPersistenceError>> {
-        const found = new Map<string, NavigationMenuNode[]>();
-        const wanted = new Set(hashes);
-        if (wanted.size === 0) {
-            return Result.ok(found);
-        }
+    async listRevisions(
+        menuId: string
+    ): Promise<Result<StoredNavigationMenu[], NavigationMenuPersistenceError>> {
         try {
             const modelResult = await this.getModelRepository.execute(NAVIGATION_MENU_MODEL_ID);
             if (modelResult.isFail()) {
@@ -40,21 +32,10 @@ class MenuRevisionTreesRepositoryImpl implements RepositoryAbstraction.Interface
                 return Result.fail(NavigationMenuPersistenceError.from(revisionsResult.error));
             }
 
-            // Newest first: the most recent revision with a hash is the one the copy synced from.
             const revisions = revisionsResult.value
-                .map(entry => this.transformer.fromStorage(entry))
+                .map(entry => this.transformer.toStoredMenu(entry))
                 .sort((a, b) => b.version - a.version);
-            for (const revision of revisions) {
-                const tree = MenuTree.toSourceTree(revision.tree);
-                const hash = MenuTreeHash.from(tree).toString();
-                if (wanted.has(hash) && !found.has(hash)) {
-                    found.set(hash, tree);
-                    if (found.size === wanted.size) {
-                        break;
-                    }
-                }
-            }
-            return Result.ok(found);
+            return Result.ok(revisions);
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }

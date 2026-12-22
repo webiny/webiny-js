@@ -1,17 +1,13 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IMenuRevisionTreesRepository {
-    /**
-     * Source trees (`toSourceTree`) of the menu's revisions whose `MenuTreeHash` is one of the
-     * given hashes, keyed by hash. One read of all revisions; a hash no revision has is absent.
-     */
-    findByTreeHashes(
-        menuId: string,
-        hashes: string[]
-    ): Promise<Result<Map<string, NavigationMenuNode[]>, NavigationMenuPersistenceError>>;
+    /** Every revision of the menu in one read, newest first. */
+    listRevisions(
+        menuId: string
+    ): Promise<Result<StoredNavigationMenu[], NavigationMenuPersistenceError>>;
 }
 
 export const MenuRevisionTreesRepository = createAbstraction<IMenuRevisionTreesRepository>(

@@ -13,6 +13,7 @@ import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/N
 import { NavigationMenuGroupRequestTransformer } from "~/api/features/Transformers/NavigationMenuGroupRequestTransformer/abstractions.js";
 import { NavigationMenuGroupOwnerTransformer } from "~/api/features/Transformers/NavigationMenuGroupOwnerTransformer/abstractions.js";
 import { NavigationMenuSyncStateTransformer } from "~/api/features/Transformers/NavigationMenuSyncStateTransformer/abstractions.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { GroupRecordId } from "~/api/domain/GroupRecordId.js";
 import { SettingsRecordId } from "~/api/domain/SettingsRecordId.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
@@ -128,7 +129,8 @@ describe("NavigationMenuTransformer", () => {
         expect(nodes.some(node => "children" in node)).toBe(false);
         expect(values).not.toHaveProperty("systemStamp");
 
-        const menu = menus.fromStorage(createEntry(values));
+        const stored = menus.toStoredMenu(createEntry(values));
+        const menu = StoredMenuReader.toMenu(stored).value!;
         expect(menu.id).toBe("abc123#0002");
         expect(menu.menuId).toBe("abc123");
         expect(menu.version).toBe(2);
@@ -148,14 +150,15 @@ describe("NavigationMenuTransformer", () => {
     });
 
     it("reads missing tree and settings as empty", () => {
-        const menu = menus.fromStorage(createEntry<NavigationMenuValues>({ title: "Main" }));
+        const stored = menus.toStoredMenu(createEntry<NavigationMenuValues>({ title: "Main" }));
+        const menu = StoredMenuReader.toMenu(stored).value!;
         expect(menu.tree).toEqual([]);
         expect(menu.settings).toEqual({});
     });
 
     it("maps unknown status to draft", () => {
         const unknownStatus = "other" as unknown as CmsEntry["status"];
-        const menu = menus.fromStorage(
+        const menu = menus.toStoredMenu(
             createEntry<NavigationMenuValues>({ title: "Main" }, { status: unknownStatus })
         );
         expect(menu.status).toBe("draft");
@@ -163,7 +166,9 @@ describe("NavigationMenuTransformer", () => {
 
     it("throws on corrupt tree JSON", () => {
         const read = () =>
-            menus.fromStorage(createEntry<NavigationMenuValues>({ title: "Main", nodes: "{oops" }));
+            menus.toStoredMenu(
+                createEntry<NavigationMenuValues>({ title: "Main", nodes: "{oops" })
+            );
         expect(read).toThrow(NavigationMenuPersistenceError);
         try {
             read();

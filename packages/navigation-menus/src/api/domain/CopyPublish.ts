@@ -3,6 +3,8 @@ import type { NavigationMenuSyncMode } from "./NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSyncState } from "./NavigationMenuSyncState.js";
 import { TranslationFlags } from "./TranslationFlags.js";
 
+type StampedMenu = Pick<NavigationMenu, "systemStamp">;
+
 /** When the system publishes a language copy. */
 export class CopyPublish {
     static isPublishingMode(mode: NavigationMenuSyncMode | undefined): boolean {
@@ -10,8 +12,8 @@ export class CopyPublish {
     }
 
     static isPending(
-        latest: NavigationMenu,
-        published: NavigationMenu | null,
+        latest: StampedMenu,
+        published: StampedMenu | null,
         state: NavigationMenuSyncState | null
     ): boolean {
         const stamp = latest.systemStamp;

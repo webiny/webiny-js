@@ -20,6 +20,7 @@ import type { CopyTreeChange } from "~/api/domain/CopyTreeChange.js";
 import { CopyTreeUpdater } from "~/api/domain/CopyTreeUpdater.js";
 import type { CopyTreeRemap } from "~/api/domain/CopyTreeUpdater.js";
 import type { CopyTreeSync } from "~/api/domain/CopyTreeUpdater.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { SyncErrorMessage } from "~/api/domain/SyncErrorMessage.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
@@ -295,14 +296,19 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 let target: NavigationMenu | null = written ?? latest;
                 if (stillCopy && !written && freshMode === "publishWhenTranslated") {
                     const rereadResult = await this.latestMenus.execute([menuId]);
+                    target = null;
                     if (rereadResult.isFail()) {
                         failure = rereadResult.error.message;
-                        target = null;
                     } else {
-                        target = rereadResult.value[0] ?? null;
-                        if (target) {
-                            turn.latest = target;
+                        const menusResult = StoredMenuReader.toMenus(rereadResult.value);
+                        if (menusResult.isFail()) {
+                            failure = menusResult.error.message;
+                        } else {
+                            target = menusResult.value[0] ?? null;
                         }
+                    }
+                    if (target) {
+                        turn.latest = target;
                     }
                 }
                 if (

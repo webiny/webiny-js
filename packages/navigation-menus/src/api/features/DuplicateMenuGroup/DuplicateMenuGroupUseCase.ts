@@ -15,7 +15,7 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 
@@ -79,6 +79,11 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
         if (!oldRoot) {
             return Result.fail(new NavigationMenuNotFoundError(oldGroup.rootMenuId));
         }
+        // The nodes are copied as stored: broken ones are refused before anything is written.
+        const readable = StoredMenuReader.toMenu(oldRoot);
+        if (readable.isFail()) {
+            return Result.fail(readable.error);
+        }
 
         const groupId = mdbid();
 
@@ -88,12 +93,11 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
          * before it leaves a half-written root that holds no slug (listed without a group and
          * deletable like a half-created menu); a failure after it is healed by Retry.
          */
-        const nodes = FlatNodes.flatten(oldRoot.tree);
         const menuResult = await this.repository.execute({
             id: groupId,
             title,
             language: oldRoot.language,
-            nodes,
+            nodes: oldRoot.nodes,
             settings: oldRoot.settings
         });
         if (menuResult.isFail()) {
