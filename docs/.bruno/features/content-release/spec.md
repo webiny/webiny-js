@@ -2,7 +2,7 @@
 
 Status: **waiting for approval**. No code is written before this spec and the implementation plan are approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D82) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D84) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -95,7 +95,7 @@ When validation or approval is missing, the action is disabled without a reason 
 
 - Added from the eligible list (2b, one item, also into a new release) or from the release (4c, several items). Only Draft and Scheduled releases accept items. There is no item limit.
 - An added record leaves the eligible list. A removed record returns to it.
-- The action is derived, never chosen: a live revision is unpublished, a draft or unpublished revision is published. It does not change afterwards.
+- The action is derived when the target is marked, never chosen: a live revision is unpublished, a draft or unpublished revision is published. It does not change afterwards.
 - A publish item is pinned to its revision. An unpublish item takes whichever revision is live offline.
 - Item row menu: "Open content" always, "Remove from release" on Draft and Scheduled, no menu while Running.
 
@@ -165,7 +165,7 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 
 ## 7. Undo
 
-- Available on Released and Partially released releases within the undo window, counted from the original run. The window is 6 hours by default and is changed in the global settings (section 10).
+- Available on Released and Partially released releases within the undo window, counted from the original run. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry failed" have no time limit. The deadline is fixed when the release runs, so later changes to the setting do not affect it.
 - Restores the state from before the first run:
   - a published item returns to its previous live revision, or goes offline if there was none;
   - an unpublished item gets its previous live revision published again;
@@ -220,7 +220,7 @@ Content Releases is a licensed feature. Without the license nothing renders in t
 
 A settings page, open to users with "Manage releases", holds:
 
-- the undo window (default 6 hours);
+- the undo window (default 6 hours), which can be turned off so that undo has no time limit;
 - the defaults for new releases: early check, recipients, "If items fail".
 
 Changing a default does not affect existing releases.
@@ -254,11 +254,6 @@ The display data is copied so that lists, search and filters never read the CMS 
 
 Release preview, calendar view, pinning to the latest revision, delivery API changes, bulk marking, reference checks and prompts.
 
-## 14. Assumptions to confirm
-
-1. The action (publish or unpublish) is derived and stored when the target is **marked**, not when it is added to a release (D36). The Action filter in the eligible list needs it on the link record, and the marking dialog already tells the user what will happen.
-2. The undo deadline is fixed when a release runs. Changing the undo window later does not affect releases that have already run.
-
 ## Design changes
 
 Changes the design needs to match this spec:
@@ -277,4 +272,4 @@ Changes the design needs to match this spec:
 12. **Deleted entry, page or redirect** has its own error message.
 13. **Emails** show UTC (7b shows CET), and need texts for the other five events.
 14. **"If items fail"** is a new release setting (4a, 4d), and shows in the Schedule and Run now dialogs. The detail page needs the Draft state after an automatic revert, with its failure report.
-15. **Global settings page** for releases: undo window and defaults for new releases.
+15. **Global settings page** for releases: undo window (with an "off" option) and defaults for new releases. With the window off, screens show no undo deadline.
