@@ -21,7 +21,11 @@ export interface IGroupWatches {
     add(
         input: GroupWatchesInput
     ): Promise<Result<GroupWatchesOutcome, NavigationMenuPersistenceError>>;
-    /** `watchIds` is the whole set, all of it added before. Repairs lost adds. */
+    /**
+     * `watchIds` is the whole set, and every id of it went through `add` before: an id that did
+     * not would stay on its record forever, because nothing remembers to remove it. Repairs lost
+     * adds.
+     */
     settle(
         input: GroupWatchesSettleInput
     ): Promise<Result<GroupWatchesOutcome, NavigationMenuPersistenceError>>;

@@ -175,6 +175,8 @@ describe("GroupWatches", () => {
         const other = await useHandler().handle();
         const otherRecords = other.container.resolve(WatchRecordRepository);
         hooks.afterListNaming = async () => {
+            const watched = await otherRecords.getWatchedIds("group-1");
+            expect(watched.value).toEqual(["a"]);
             await otherRecords.addGroup("group-3", ["a"]);
         };
 
