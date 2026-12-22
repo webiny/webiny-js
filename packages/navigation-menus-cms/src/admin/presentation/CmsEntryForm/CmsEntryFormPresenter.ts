@@ -136,14 +136,15 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
         }, DEBOUNCE_MS);
     }
 
-    pick(option: CmsEntryOption): CmsEntryData {
+    pick(option: CmsEntryOption): CmsEntrySelection {
         this.readSequence += 1;
         this.entryId = option.entryId;
         this.picked = option;
         this.pickedState = "found";
         const title = CmsEntryTargetTitle.from(option).toTitle();
         this.onTargetTitle(title);
-        return { modelId: this.modelId ?? "", entryId: option.entryId };
+        const data: CmsEntryData = { modelId: this.modelId ?? "", entryId: option.entryId };
+        return { data, title };
     }
 
     select(value: string): CmsEntrySelection | null {
@@ -155,9 +156,7 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
             const data = this.modelId ? { modelId: this.modelId } : {};
             return { data, title: null };
         }
-        const data = this.pick(entry);
-        const title = CmsEntryTargetTitle.from(entry).toTitle();
-        return { data, title };
+        return this.pick(entry);
     }
 
     setModel(modelId: string): CmsEntryData {

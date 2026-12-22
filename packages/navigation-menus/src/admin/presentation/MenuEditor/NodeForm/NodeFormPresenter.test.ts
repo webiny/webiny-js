@@ -819,6 +819,9 @@ describe("NodeFormPresenter", () => {
             expect(presenter.vm.titlePlaceholder).toBe("");
             host.select("link");
             expect(presenter.vm.titlePlaceholder).toBe("About us");
+
+            presenter.setData({ url: "/partners" }, "Partners");
+            expect(presenter.vm.titlePlaceholder).toBe("Partners");
         });
 
         it("a title loaded on open changes no node", () => {

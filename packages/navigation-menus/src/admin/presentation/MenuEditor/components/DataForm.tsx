@@ -1,5 +1,6 @@
 import React from "react";
 import { useCallback } from "react";
+import { useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { NodeFormProps } from "./NodeFormProps.js";
@@ -16,6 +17,8 @@ interface DataFormProps extends NodeFormProps {
  */
 export const DataForm = createReactiveComponent(({ presenter, node, vm, slot }: DataFormProps) => {
     const nodeId = node.id;
+    const renderedNode = useRef(node);
+    renderedNode.current = node;
     /*
      * Stable (`NodeDataFormProps`): a form may list them in its effects. `onChange` writes to the
      * selected node; `onTargetTitle` is bound to this node.
@@ -26,7 +29,12 @@ export const DataForm = createReactiveComponent(({ presenter, node, vm, slot }: 
         [presenter]
     );
     const onTargetTitle = useCallback(
-        (title: string | null) => presenter.nodeForm.setTargetTitle(nodeId, title),
+        (title: string | null) => {
+            // A title belongs to the target the form showed: the node may be retargeted since.
+            const rendered = renderedNode.current;
+            const readFor = rendered.id === nodeId ? rendered : undefined;
+            presenter.nodeForm.setTargetTitle(nodeId, title, readFor);
+        },
         [presenter, nodeId]
     );
     const languageLabel = useCallback(

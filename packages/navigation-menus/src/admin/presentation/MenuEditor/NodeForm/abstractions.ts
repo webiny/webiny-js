@@ -1,6 +1,7 @@
 import type React from "react";
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
+import type { NodeTargetInput } from "~/admin/domain/menuTree/NodeTarget.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
@@ -97,8 +98,11 @@ export interface INodeFormPresenter {
     setData(data: Record<string, unknown>, targetTitle?: string | null): void;
     /** `"children"` is stored as absent; only for an expanding type. */
     setExpandPlacement(value: NodePlacement): void;
-    /** The data form's target title (not stored), kept per node for the node's current type and data. */
-    setTargetTitle(nodeId: string, title: string | null): void;
+    /**
+     * The data form's target title (not stored), kept per node for the type and data it was read
+     * for: `readFor`, or else the node's current ones.
+     */
+    setTargetTitle(nodeId: string, title: string | null, readFor?: NodeTargetInput): void;
     /** The title a form reported for the node's current type and data; "" without one. */
     loadedTitle(node: EditorNode): string;
     /** On: `openIn: "blank"`; off: `openIn` removed. */

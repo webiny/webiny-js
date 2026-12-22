@@ -73,6 +73,7 @@ const createTree = (): EditorNode[] => [
     node("link", "external", [node("linkChild", "group")], {
         hidden: true,
         openIn: "blank",
+        targetTitle: "Old target",
         data: { url: "https://x.test" },
         overrides: { title: "Partner" },
         expandPlacement: "inline",
@@ -301,6 +302,7 @@ describe("MenuEditorPresenter type change", () => {
         expect(presenter.vm.dialog).toBeNull();
         expect(changed?.type).toBe("group");
         expect(changed?.data).toEqual({});
+        expect(changed?.targetTitle).toBeUndefined();
         expect(changed?.overrides).toBeUndefined();
         expect(changed?.expandPlacement).toBeUndefined();
         expect(changed?.title).toBe("LINK");

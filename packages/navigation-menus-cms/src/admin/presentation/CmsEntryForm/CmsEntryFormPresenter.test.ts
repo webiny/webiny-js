@@ -310,11 +310,11 @@ describe("CmsEntryFormPresenter", () => {
             const { presenter, read, onTargetTitle } = setup();
             presenter.init({ modelId: "article", entryId: null, onTargetTitle });
 
-            const data = presenter.pick(ABOUT);
+            const selection = presenter.pick(ABOUT);
             presenter.init({ modelId: "article", entryId: "about", onTargetTitle });
             await flush();
 
-            expect(data).toEqual({ modelId: "article", entryId: "about" });
+            expect(selection.data).toEqual({ modelId: "article", entryId: "about" });
             expect(presenter.vm.picked).toEqual(ABOUT);
             expect(presenter.vm.pickedState).toBe("found");
             expect(onTargetTitle).toHaveBeenLastCalledWith("About");
