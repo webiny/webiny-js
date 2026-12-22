@@ -262,19 +262,19 @@ export const Documentation: Story = {
             description: "Type",
             control: "select",
             options: ["info", "success", "warning", "danger"],
-            defaultValue: "info"
+            table: { defaultValue: { summary: "info" } }
         },
         variant: {
             description: "Variant",
             control: "select",
             options: ["subtle", "strong"],
-            defaultValue: "subtle"
+            table: { defaultValue: { summary: "subtle" } }
         },
         showCloseButton: {
             description:
                 "Show close button, please refer to the 'With Close Button' example below for details.",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         onClose: {
             description: "Please refer to the 'With Close Button' example below for details."

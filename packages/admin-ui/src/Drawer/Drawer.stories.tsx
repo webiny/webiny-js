@@ -335,33 +335,33 @@ export const Documentation: Story = {
             description: "Side from which the drawer appears",
             control: "select",
             options: ["left", "right"],
-            defaultValue: "right"
+            table: { defaultValue: { summary: "right" } }
         },
         size: {
             description: "Controls the size of the drawer",
             control: "select",
             options: ["sm", "md", "lg", "xl"],
-            defaultValue: "md"
+            table: { defaultValue: { summary: "md" } }
         },
         showCloseButton: {
             description: "Show close button in the top-right corner",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         modal: {
             description: "Whether the drawer should behave as a modal",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         bodyPadding: {
             description: "Add padding to the drawer body",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         headerSeparator: {
             description: "Show separator below the header",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         headerActions: {
             description:
@@ -370,7 +370,7 @@ export const Documentation: Story = {
         footerSeparator: {
             description: "Show separator above the footer",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         width: {
             description:

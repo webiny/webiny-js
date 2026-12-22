@@ -39,8 +39,8 @@
     "@lexical/utils": "^0.54.0",
     "@octokit/rest": "^22.0.1",
     "@types/fs-extra": "^11.0.4",
-    "@types/node": "^24.19.5",
-    "@types/react": "18.3.32",
+    "@types/node": "^26.6.12",
+    "@types/react": "18.3.33",
     "@types/react-dom": "18.3.7",
     "@vitest/coverage-v8": "^5.1.2",
     "@webiny/stdlib": "0.0.20",
@@ -54,12 +54,12 @@
     "github-actions-wac": "^2.0.0",
     "graphql": "^16.15.0",
     "husky": "^9.1.7",
-    "inquirer": "^15.0.0",
+    "inquirer": "^16.0.1",
     "jest-extended": "^7.0.0",
     "lexical": "^0.54.0",
     "load-json-file": "^7.0.1",
     "lodash": "^4.18.1",
-    "minimatch": "^11.0.18",
+    "minimatch": "^11.0.19",
     "nanoid": "^6.0.2",
     "next": "^16.5.3",
     "oxfmt": "^0.83.0",
@@ -174,7 +174,7 @@
     }
   },
   "resolutions": {
-    "@types/react": "18.3.32",
+    "@types/react": "18.3.33",
     "@types/react-dom": "18.3.7",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -193,6 +193,6 @@
     }
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=24.0.0"
   }
 }

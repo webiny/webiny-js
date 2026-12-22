@@ -75,6 +75,8 @@ async function createBucketIfNotExists(region) {
                     `S3Bucket=${bucketName},S3Key=${LAYER_ZIP_KEY}`,
                     "--compatible-runtimes",
                     "nodejs22.x",
+                    "nodejs24.x",
+                    "nodejs26.x",
                     "--region",
                     region,
                     "--cli-read-timeout",

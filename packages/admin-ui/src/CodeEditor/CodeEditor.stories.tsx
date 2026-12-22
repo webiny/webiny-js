@@ -9,7 +9,7 @@ const meta: Meta<typeof CodeEditor> = {
         onChange: { action: "onChange" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {

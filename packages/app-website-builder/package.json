@@ -15,7 +15,7 @@
   "dependencies": {
     "@lexical/utils": "^0.54.0",
     "@monaco-editor/react": "^4.7.0",
-    "@types/react": "18.3.32",
+    "@types/react": "18.3.33",
     "@webiny/admin-ui": "0.0.0",
     "@webiny/app": "0.0.0",
     "@webiny/app-aco": "0.0.0",
@@ -56,6 +56,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/deep-equal": "^1.0.4",
     "@types/is-hotkey": "^0.1.10",

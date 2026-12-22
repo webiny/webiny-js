@@ -10,7 +10,7 @@ const meta: Meta<typeof Slider> = {
         onValueCommit: { action: "onValueCommit" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {
@@ -244,7 +244,7 @@ export const Documentation: Story = {
         showTooltip: {
             description: "Whether to show a tooltip with the current value",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         transformValue: {
             description: "Function to transform the numeric value to display text"

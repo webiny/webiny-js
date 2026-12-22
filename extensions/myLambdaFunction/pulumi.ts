@@ -11,7 +11,7 @@ class MyApiPulumiHandlerImpl implements ApiPulumi.Interface {
             name: "myLambdaFunction",
             config: {
                 description: "My custom Lambda function created using Pulumi",
-                runtime: "nodejs24.x",
+                runtime: "nodejs26.x",
                 handler: "handler.handler",
                 // role: role.output.arn,
                 timeout: 30,

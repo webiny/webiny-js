@@ -11,7 +11,7 @@ const meta: Meta<typeof IconPicker> = {
         onChange: { action: "onChange" },
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {

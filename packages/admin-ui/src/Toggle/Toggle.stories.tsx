@@ -13,7 +13,7 @@ const meta: Meta<typeof Toggle> = {
     argTypes: {
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     decorators: [

@@ -340,18 +340,18 @@ export const Documentation: Story = {
             description:
                 "Show close button, please refer to the 'Without Close Button' example below for details.",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         dismissible: {
             description:
                 "Allow dialog to be dismissed by clicking outside or pressing Escape, please refer to the 'Prevent Outside Dismiss' example below for details.",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         bodyPadding: {
             description: "Add padding to the Dialog body.",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         info: {
             description:

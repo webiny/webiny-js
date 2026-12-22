@@ -29,7 +29,7 @@ const meta: Meta<typeof Tooltip> = {
         },
         showArrow: {
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         }
     },
     decorators: [

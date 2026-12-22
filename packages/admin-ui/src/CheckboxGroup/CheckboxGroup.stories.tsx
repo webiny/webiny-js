@@ -8,7 +8,7 @@ const meta: Meta<typeof CheckboxGroup> = {
     argTypes: {
         disabled: {
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         }
     },
     parameters: {
@@ -192,17 +192,17 @@ export const Documentation: Story = {
         label: {
             description: "Label text for the checkbox group",
             control: "text",
-            defaultValue: "Select your preferences"
+            table: { defaultValue: { summary: "Select your preferences" } }
         },
         required: {
             description: "Makes the checkbox group required when set to true",
             control: "boolean",
-            defaultValue: true
+            table: { defaultValue: { summary: "true" } }
         },
         disabled: {
             description: "Disables the checkbox group when set to true",
             control: "boolean",
-            defaultValue: false
+            table: { defaultValue: { summary: "false" } }
         },
         description: {
             description: "Additional description text below the checkbox group",
