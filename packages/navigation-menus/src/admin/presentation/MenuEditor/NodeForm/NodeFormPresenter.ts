@@ -80,12 +80,6 @@ interface TargetTitle {
     title: string | null;
 }
 
-/** The selected node's type; a change on the same node drops its target title. */
-interface SelectedTypeKey {
-    nodeId: string | null;
-    type: string | null;
-}
-
 class NodeFormPresenterImpl implements Abstraction.Interface {
     private host: EditorHost | null = null;
     private form: IFormModel | null = null;
@@ -395,11 +389,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
                 key => this.showIssues(key),
                 { equals: NodeFormPresenterImpl.sameIssuesKey, fireImmediately: true }
             ),
-            reaction(
-                () => this.selectedTypeKey(),
-                (key, previous) => this.dropTargetTitle(key, previous),
-                { equals: NodeFormPresenterImpl.sameSelectedTypeKey }
-            ),
             // One menu settings load per editor visit; `ensureContext` reuses a started one.
             reaction(
                 () => this.needsSettingsContext(),
@@ -639,17 +628,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
         };
     }
 
-    private selectedTypeKey(): SelectedTypeKey {
-        const node = this.selectedNode();
-        return { nodeId: node?.id ?? null, type: node?.type ?? null };
-    }
-
-    private dropTargetTitle(key: SelectedTypeKey, previous: SelectedTypeKey): void {
-        if (key.nodeId !== null && key.nodeId === previous.nodeId && key.type !== previous.type) {
-            this.targetTitles.delete(key.nodeId);
-        }
-    }
-
     private formKey(): FormKey {
         const host = this.host;
         const node = this.selectedNode();
@@ -736,10 +714,6 @@ class NodeFormPresenterImpl implements Abstraction.Interface {
 
     private static copyNoteText(sourceLanguageLabel: string): string {
         return `From ${sourceLanguageLabel}. The next sync replaces these fields with the original's.`;
-    }
-
-    private static sameSelectedTypeKey(a: SelectedTypeKey, b: SelectedTypeKey): boolean {
-        return a.nodeId === b.nodeId && a.type === b.type;
     }
 
     private static sameFormKey(a: FormKey, b: FormKey): boolean {

@@ -99,7 +99,7 @@ describe("MenuSourceChanges", () => {
             { ...a, title: "About us" },
             { ...b, children: [c] },
             d,
-            node({ id: "node-n", title: "New", data: { pageId: "p-n" } })
+            node({ id: "node-n", title: "", targetTitle: "New", data: { pageId: "p-n" } })
         ];
 
         const changes = diff(

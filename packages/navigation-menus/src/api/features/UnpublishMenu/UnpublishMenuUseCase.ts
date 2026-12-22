@@ -48,7 +48,7 @@ class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             latestSavedBy
         } = currentResult.value;
 
-        // A menu with broken nodes fails here, before anything is written.
+        // A menu whose latest revision has broken nodes fails here, before anything is written.
         const latestResult = StoredMenuReader.toMenu(latest);
         if (latestResult.isFail()) {
             return Result.fail(latestResult.error);

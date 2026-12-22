@@ -4,6 +4,7 @@ import { parseIdentifier } from "@webiny/utils";
 import { DeleteMenuRevisionRepository } from "./abstractions/index.js";
 import { DeleteMenuRevisionUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 import { NavigationMenuRevisionAfterDeleteEvent } from "./events.js";
+import { ListStoredMenuRevisionsRepository } from "~/api/features/ListStoredMenuRevisions/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
@@ -13,6 +14,7 @@ import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
+        private readonly listRevisions: ListStoredMenuRevisionsRepository.Interface,
         private readonly repository: DeleteMenuRevisionRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
     ) {}
@@ -37,7 +39,7 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
             );
         }
 
-        const revisionsResult = await this.repository.listRevisions(menuId);
+        const revisionsResult = await this.listRevisions.execute(menuId);
         if (revisionsResult.isFail()) {
             return Result.fail(revisionsResult.error);
         }
@@ -80,5 +82,10 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const DeleteMenuRevisionUseCase = UseCaseAbstraction.createImplementation({
     implementation: DeleteMenuRevisionUseCaseImpl,
-    dependencies: [NavigationMenuPermissions, DeleteMenuRevisionRepository, EventPublisher]
+    dependencies: [
+        NavigationMenuPermissions,
+        ListStoredMenuRevisionsRepository,
+        DeleteMenuRevisionRepository,
+        EventPublisher
+    ]
 });

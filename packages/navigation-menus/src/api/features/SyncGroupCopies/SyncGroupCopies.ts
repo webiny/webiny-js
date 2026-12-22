@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/api";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { SyncGroupCopies as SyncGroupCopiesAbstraction } from "./abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
-import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
+import { ListStoredMenuRevisionsRepository } from "~/api/features/ListStoredMenuRevisions/abstractions.js";
 import { SyncCopyInBuild } from "~/api/features/SyncCopyInBuild/abstractions.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
@@ -39,7 +39,7 @@ interface ISyncingCopy {
 class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
     constructor(
         private readonly latestMenus: ListLatestMenusRepository.Interface,
-        private readonly revisionTrees: MenuRevisionTreesRepository.Interface,
+        private readonly revisions: ListStoredMenuRevisionsRepository.Interface,
         private readonly syncCopy: SyncCopyInBuild.Interface
     ) {}
 
@@ -148,7 +148,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         }
         let previousTrees = new Map<string, NavigationMenuNode[]>();
         if (previousSourceId && hashes.size > 0) {
-            const revisionsResult = await this.revisionTrees.listRevisions(previousSourceId);
+            const revisionsResult = await this.revisions.execute(previousSourceId);
             if (revisionsResult.isFail()) {
                 return Result.fail(revisionsResult.error);
             }
@@ -198,9 +198,6 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             progress.wrote = progress.wrote || turn.wrote;
             owner = turn.owner;
             progress.latestById.set(menuId, turn.latest);
-            if (turn.state) {
-                progress.statesById.set(menuId, turn.state);
-            }
             if (turn.published) {
                 progress.publishedById.set(menuId, turn.published);
                 progress.publishedMenuIds.push(menuId);
@@ -248,5 +245,5 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
 
 export const SyncGroupCopies = SyncGroupCopiesAbstraction.createImplementation({
     implementation: SyncGroupCopiesImpl,
-    dependencies: [ListLatestMenusRepository, MenuRevisionTreesRepository, SyncCopyInBuild]
+    dependencies: [ListLatestMenusRepository, ListStoredMenuRevisionsRepository, SyncCopyInBuild]
 });

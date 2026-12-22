@@ -2,20 +2,20 @@ import { Result } from "@webiny/feature/api";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetRevisionsByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionsByEntryId/index.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
-import { MenuRevisionTreesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListStoredMenuRevisionsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
-class MenuRevisionTreesRepositoryImpl implements RepositoryAbstraction.Interface {
+class ListStoredMenuRevisionsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private readonly getModelRepository: GetModelRepository.Interface,
         private readonly getRevisionsRepository: GetRevisionsByEntryIdRepository.Interface,
         private readonly transformer: NavigationMenuTransformer.Interface
     ) {}
 
-    async listRevisions(
+    async execute(
         menuId: string
     ): Promise<Result<StoredNavigationMenu[], NavigationMenuPersistenceError>> {
         try {
@@ -42,7 +42,7 @@ class MenuRevisionTreesRepositoryImpl implements RepositoryAbstraction.Interface
     }
 }
 
-export const MenuRevisionTreesRepository = RepositoryAbstraction.createImplementation({
-    implementation: MenuRevisionTreesRepositoryImpl,
+export const ListStoredMenuRevisionsRepository = RepositoryAbstraction.createImplementation({
+    implementation: ListStoredMenuRevisionsRepositoryImpl,
     dependencies: [GetModelRepository, GetRevisionsByEntryIdRepository, NavigationMenuTransformer]
 });

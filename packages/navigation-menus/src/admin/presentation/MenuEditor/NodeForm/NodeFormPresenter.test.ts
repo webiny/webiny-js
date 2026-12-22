@@ -856,13 +856,8 @@ describe("NodeFormPresenter", () => {
             expect(presenter.vm.titlePlaceholder).toBe("");
         });
 
-        it("clears the target title on a type change and on reset", () => {
-            presenter.setTargetTitle("link", "Pricing");
+        it("clears the target title on reset", () => {
             host.select("link");
-            host.updateNode("link", { type: "external" });
-            host.updateNode("link", { type: "loose" });
-            expect(presenter.vm.titlePlaceholder).toBe("");
-
             presenter.setTargetTitle("link", "Pricing");
             presenter.reset();
             expect(presenter.vm.titlePlaceholder).toBe("");

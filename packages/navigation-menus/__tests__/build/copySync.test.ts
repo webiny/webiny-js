@@ -38,7 +38,7 @@ import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/ind
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions/index.js";
-import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
+import { ListStoredMenuRevisionsRepository } from "~/api/features/ListStoredMenuRevisions/abstractions.js";
 import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
@@ -190,17 +190,17 @@ interface RevisionReads {
 
 const revisionReads: RevisionReads = { count: 0 };
 
-class CountingMenuRevisionTrees implements MenuRevisionTreesRepository.Interface {
-    constructor(private readonly decoratee: MenuRevisionTreesRepository.Interface) {}
+class CountingStoredMenuRevisions implements ListStoredMenuRevisionsRepository.Interface {
+    constructor(private readonly decoratee: ListStoredMenuRevisionsRepository.Interface) {}
 
-    listRevisions(menuId: string) {
+    execute(menuId: string) {
         revisionReads.count++;
-        return this.decoratee.listRevisions(menuId);
+        return this.decoratee.execute(menuId);
     }
 }
 
-const CountingMenuRevisionTreesDecorator = MenuRevisionTreesRepository.createDecorator({
-    decorator: CountingMenuRevisionTrees,
+const CountingStoredMenuRevisionsDecorator = ListStoredMenuRevisionsRepository.createDecorator({
+    decorator: CountingStoredMenuRevisions,
     dependencies: []
 });
 
@@ -303,7 +303,7 @@ const setup = async () => {
             c.registerDecorator(FailingWriteMenuBySystemDecorator);
             c.registerDecorator(HookedListLatestMenusDecorator);
             c.registerDecorator(LaggingMenuSettingsRecordsDecorator);
-            c.registerDecorator(CountingMenuRevisionTreesDecorator);
+            c.registerDecorator(CountingStoredMenuRevisionsDecorator);
             c.registerDecorator(FailingSyncStatesDecorator);
             c.registerDecorator(HookedGroupOwnersDecorator);
         }
