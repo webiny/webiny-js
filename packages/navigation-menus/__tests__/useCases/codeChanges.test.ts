@@ -112,6 +112,7 @@ const seedBuild = async (container: Container, seed: Seed): Promise<SeededBuild>
         resolvedTree: [],
         nodeIssues: {},
         generatedWatchIds: [],
+        targetTitles: "{}",
         builtAt: new Date().toISOString()
     });
     expect(saved.isOk()).toBe(true);

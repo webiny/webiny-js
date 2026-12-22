@@ -670,6 +670,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     return { status: "released" };
                 }
 
+                const targetTitles = JSON.stringify(output.targetTitles);
                 const savedResult = await this.builds.save({
                     slug: group.slug,
                     language: menu.language,
@@ -679,6 +680,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     resolvedTree: output.nodes,
                     nodeIssues: output.nodeIssues,
                     generatedWatchIds: output.generatedWatchIds,
+                    targetTitles,
                     builtAt: new Date().toISOString()
                 });
                 if (savedResult.isFail()) {

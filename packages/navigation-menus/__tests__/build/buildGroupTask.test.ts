@@ -710,6 +710,7 @@ describe("BuildGroupTask", () => {
             resolvedTree: [],
             nodeIssues: {},
             generatedWatchIds: [],
+            targetTitles: "{}",
             builtAt: "2026-01-01T00:00:00.000Z"
         };
         // Created first: the create refuses a slug that a build already holds.
@@ -970,6 +971,7 @@ describe("BuildGroupTask", () => {
             resolvedTree: [],
             nodeIssues: {},
             generatedWatchIds: [],
+            targetTitles: "{}",
             builtAt: "2026-01-01T00:00:00.000Z"
         };
         expect((await ctx.builds.save(foreign)).isOk()).toBe(true);

@@ -9,6 +9,8 @@ import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { TestListNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { TestExtraNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTitles } from "~tests/helpers/buildNodeTypes.js";
 import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import type { TestListItem } from "~tests/helpers/buildNodeTypes.js";
@@ -68,6 +70,7 @@ const getBuilder = async () => {
             c.register(TestLinkNodeType);
             c.register(TestListNodeType);
             c.register(TestExtraNodeType);
+            c.register(TestPageNodeType);
         }
     }).handle();
     return container.resolve(MenuBuilder);
@@ -107,6 +110,53 @@ describe("MenuBuilder", () => {
         expect(result.nodes.map(n => n.title)).toEqual(["Resolved", ""]);
     });
 
+    it("keeps target titles of nodes with their own title or without a URL, not of dead targets", async () => {
+        const owned = { url: "/a", title: "Target A" };
+        const noUrl = { url: "javascript:x", title: "Target B" };
+        const result = await build([
+            node("link-1", "testLink", owned, [], { title: "Own" }),
+            node("link-2", "testLink", noUrl),
+            node("link-3", "testLink", { url: "/c", live: false })
+        ]);
+        expect(result.nodes.map(n => n.title)).toEqual(["Own"]);
+        expect(result.targetTitles).toEqual({
+            "link-1": { type: "testLink", data: owned, title: "Target A" },
+            "link-2": { type: "testLink", data: noUrl, title: "Target B" }
+        });
+    });
+
+    it("resolves hidden nodes for their title only", async () => {
+        testPageTitles["page-1"] = "Page one";
+        testPageTitles["page-2"] = "Page two";
+        const child = node("page-child", "testPage", { pageId: "page-2" });
+        const tombstone = node("page-gone", "testPage", { pageId: "page-1" }, [], {
+            excludedFromSync: true
+        });
+        const unknown = node("odd-1", "missingType", {});
+        const list = node("list-1", "testList", { items: [item("x", "/x", ["w1"])] }, [], {
+            title: "List",
+            hidden: true
+        });
+
+        const result = await build([
+            node("page-hidden", "testPage", { pageId: "page-1" }, [child, tombstone, unknown], {
+                hidden: true
+            }),
+            list
+        ]);
+
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({});
+        expect(result.generatedWatchIds).toEqual([]);
+        expect(result.targetTitles).toEqual({
+            "page-hidden": { type: "testPage", data: { pageId: "page-1" }, title: "Page one" },
+            "page-child": { type: "testPage", data: { pageId: "page-2" }, title: "Page two" }
+        });
+        expect(buildNodeTypeCalls.resolve.testPage).toEqual([["page-hidden", "page-child"]]);
+        expect(buildNodeTypeCalls.resolve.testList).toEqual([["list-1"]]);
+        expect(buildNodeTypeCalls.expand.testList).toBeUndefined();
+    });
+
     it("removes a hidden node with its children", async () => {
         const result = await build([
             link("link-1", "/a"),
@@ -114,7 +164,7 @@ describe("MenuBuilder", () => {
         ]);
         expect(result.nodes.map(n => n.id)).toEqual(["link-1"]);
         expect(result.nodeIssues).toEqual({});
-        expect(buildNodeTypeCalls.resolve.testLink).toEqual([["link-1"]]);
+        expect(buildNodeTypeCalls.resolve.testLink).toEqual([["link-1", "link-2", "link-3"]]);
     });
 
     it("removes an excludedFromSync node with its children", async () => {

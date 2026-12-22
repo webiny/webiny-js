@@ -125,6 +125,7 @@ const buildOf = (
     resolvedTree: [],
     nodeIssues: {},
     generatedWatchIds: [],
+    targetTitles: "{}",
     builtAt: new Date().toISOString()
 });
 

@@ -3,6 +3,7 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
 import type { NavigationNodeIssues } from "~/api/domain/resolvedMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
+import type { NavigationTargetTitles } from "~/api/domain/resolvedMenu.js";
 
 export interface MenuBuilderInput {
     menu: NavigationMenu;
@@ -14,6 +15,7 @@ export interface MenuBuilderOutput {
     nodeIssues: NavigationNodeIssues;
     /** Union of every generated node's watch ids. */
     generatedWatchIds: string[];
+    targetTitles: NavigationTargetTitles;
 }
 
 export interface IMenuBuilder {

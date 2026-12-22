@@ -35,7 +35,7 @@ export const buildFingerprintFailure: BuildFingerprintFailure = { enabled: false
 /** Page id → language → page id; read by the `testPage` language mapping. Reset with `resetBuildNodeTypeCalls()`. */
 export const testPageTranslations: Record<string, Record<string, string>> = {};
 
-/** Target page id → its title, given by the `testPage` language mapping. Reset with `resetBuildNodeTypeCalls()`. */
+/** Page id → its title, given by the `testPage` resolve and language mapping. Reset with `resetBuildNodeTypeCalls()`. */
 export const testPageTitles: Record<string, string> = {};
 
 /** Page ids the `testPage` resolve reports as not live. Reset with `resetBuildNodeTypeCalls()`. */
@@ -254,7 +254,8 @@ class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
         record(buildNodeTypeCalls.resolve, this.type, nodes);
         return nodes.map(node => ({
             nodeId: node.id,
-            live: !testDeadPageIds.has(String(node.data.pageId))
+            live: !testDeadPageIds.has(String(node.data.pageId)),
+            title: testPageTitles[String(node.data.pageId)]
         }));
     }
 

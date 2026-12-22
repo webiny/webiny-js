@@ -1,5 +1,6 @@
 import type { FingerprintChange } from "~/api/domain/FingerprintChange.js";
 import type { NavigationNodeIssues } from "~/api/domain/resolvedMenu.js";
+import type { NavigationTargetTitles } from "~/api/domain/resolvedMenu.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
 
 export interface MenuBuildLanguageStatus {
@@ -24,6 +25,8 @@ export interface MenuBuildStatus {
     languages: MenuBuildLanguageStatus[];
     /** Of the requested menu's build; empty when it has none. */
     nodeIssues: NavigationNodeIssues;
+    // Of the requested menu's build; empty when it has none.
+    targetTitles: NavigationTargetTitles;
     /** Code changes since the requested menu's build; empty without a build. */
     codeChanges: FingerprintChange[];
 }

@@ -3,10 +3,13 @@ import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
 import type { NavigationNodeResolution } from "~/api/contracts/index.js";
 import type { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
+import type { NavigationTargetTitle } from "~/api/domain/resolvedMenu.js";
+import type { NavigationTargetTitles } from "~/api/domain/resolvedMenu.js";
 
 export interface NodesOfType {
     nodeType: NavigationNodeType.Interface;
     nodes: NavigationMenuNode[];
+    titleOnly: NavigationMenuNode[];
 }
 
 /** Menu nodes grouped by node type, so each type resolves and expands its nodes in one call. */
@@ -20,15 +23,18 @@ export class NodeTypeGroups {
     }
 
     add(nodeType: NavigationNodeType.Interface, node: NavigationMenuNode): void {
-        const group = this.groups.get(node.type) ?? { nodeType, nodes: [] };
-        group.nodes.push(node);
-        this.groups.set(node.type, group);
+        this.groupOf(nodeType, node.type).nodes.push(node);
+    }
+
+    // Resolved with the others, never expanded.
+    addForTitle(nodeType: NavigationNodeType.Interface, node: NavigationMenuNode): void {
+        this.groupOf(nodeType, node.type).titleOnly.push(node);
     }
 
     /** All grouped nodes, group by group. */
     nodes(): NavigationMenuNode[] {
         const groups = Array.from(this.groups.values());
-        return groups.flatMap(group => group.nodes);
+        return groups.flatMap(group => [...group.nodes, ...group.titleOnly]);
     }
 
     /** One `resolve` call per type; the resolutions by node id. */
@@ -36,7 +42,10 @@ export class NodeTypeGroups {
         context: NavigationNodeTypeContext
     ): Promise<Map<string, NavigationNodeResolution>> {
         const groups = Array.from(this.groups.values());
-        const pending = groups.map(({ nodeType, nodes }) => nodeType.resolve(nodes, context));
+        const pending = groups.map(({ nodeType, nodes, titleOnly }) => {
+            const all = [...nodes, ...titleOnly];
+            return nodeType.resolve(all, context);
+        });
         const resolved = await Promise.all(pending);
         const entries = resolved
             .flat()
@@ -47,13 +56,25 @@ export class NodeTypeGroups {
         return new Map(entries);
     }
 
+    // The titles the grouped nodes' targets have, from the result of `resolve`.
+    targetTitles(resolutions: Map<string, NavigationNodeResolution>): NavigationTargetTitles {
+        const entries: [string, NavigationTargetTitle][] = [];
+        for (const node of this.nodes()) {
+            const title = resolutions.get(node.id)?.title;
+            if (title) {
+                entries.push([node.id, { type: node.type, data: node.data, title }]);
+            }
+        }
+        return Object.fromEntries(entries);
+    }
+
     /** One `expand` call per expanding type; the expansions by node id. */
     async expand(
         context: NavigationNodeTypeContext
     ): Promise<Map<string, NavigationNodeExpansion>> {
         const groups = Array.from(this.groups.values());
         const pending = groups.map(async ({ nodeType, nodes }) => {
-            if (nodeType.expands && nodeType.expand) {
+            if (nodes.length > 0 && nodeType.expands && nodeType.expand) {
                 return nodeType.expand(nodes, context);
             }
             return [];
@@ -63,5 +84,15 @@ export class NodeTypeGroups {
             .flat()
             .map((expansion): [string, NavigationNodeExpansion] => [expansion.nodeId, expansion]);
         return new Map(entries);
+    }
+
+    private groupOf(nodeType: NavigationNodeType.Interface, type: string): NodesOfType {
+        const existing = this.groups.get(type);
+        if (existing) {
+            return existing;
+        }
+        const group: NodesOfType = { nodeType, nodes: [], titleOnly: [] };
+        this.groups.set(type, group);
+        return group;
     }
 }
