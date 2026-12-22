@@ -197,7 +197,9 @@ Staying as lists, out of scope:
     node never marks the menu as changed.
   - The server stores what it receives and resolves nothing. `MenuTreeValidator` accepts the field.
 - The editor already reloads the build status when a build ends (`navigationMenus.build` message), which
-  brings the new titles.
+  brings the new titles. The message goes only to the user who started the build, that is, who published
+  the changed target. Another user's open editor shows the new title after the next status load (reopen,
+  save, publish).
 - Language copies: create, sync and re-map take `targetTitle` with the target.
   - Data unchanged (CMS entry and model nodes, `CmsEntryNodeType.ts:150-154`,
     `CmsModelNodeType.ts:120-124`; a missing translation): keep the source node's `targetTitle`.
