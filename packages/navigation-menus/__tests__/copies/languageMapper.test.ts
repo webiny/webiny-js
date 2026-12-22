@@ -10,6 +10,7 @@ import { buildMapToLanguageFailure } from "~tests/helpers/buildNodeTypes.js";
 import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTitles } from "~tests/helpers/buildNodeTypes.js";
 import { MenuLanguageMapper } from "~/api/features/MenuLanguageMapper/abstractions.js";
 
 const node = (id: string, type: string, data: Record<string, unknown>): NavigationMenuNode => ({
@@ -39,6 +40,7 @@ describe("MenuLanguageMapper", () => {
     });
 
     it("maps all nodes of a type in one call and gives null to a missing translation", async () => {
+        testPageTitles["page-1-de"] = "Seite eins";
         const mapper = await getMapper();
         const result = await mapper.execute(
             [
@@ -52,7 +54,7 @@ describe("MenuLanguageMapper", () => {
         expect(buildNodeTypeCalls.mapToLanguage["testPage"]).toEqual([["n1", "n2", "n3"]]);
         expect(result.value).toEqual(
             new Map([
-                ["n1", { data: { pageId: "page-1-de" } }],
+                ["n1", { data: { pageId: "page-1-de" }, title: "Seite eins" }],
                 ["n2", { data: { pageId: "page-2-de" } }],
                 ["n3", null]
             ])
