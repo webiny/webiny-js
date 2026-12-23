@@ -18,6 +18,8 @@ import { NoopTaskService } from "~/testing/index.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { HookedMenuTreeValidator } from "~tests/helpers/validatorHook.js";
+import { validatorHook } from "~tests/helpers/validatorHook.js";
 import { getLatestEntry } from "~tests/helpers/menus.js";
 import { groupNode } from "~tests/helpers/menus.js";
 import { publishLatest } from "~tests/helpers/menus.js";
@@ -29,6 +31,7 @@ import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions/inde
 import { NavigationMenuAfterUpdateEventHandler } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.js";
 import type { UpdateMenuInput } from "~/api/features/UpdateMenu/abstractions/index.js";
+import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
 import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 const setup = async (register?: (container: Container) => void) => {
@@ -79,6 +82,37 @@ describe("UpdateMenuUseCase", () => {
         expect(emptied.isOk()).toBe(true);
         const readBack = await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId });
         expect(readBack.value!.menu.tree).toEqual([]);
+    });
+
+    it("refuses a save when a sync wrote the menu after the token check", async () => {
+        const { container, menu } = await setup(c => c.registerDecorator(HookedMenuTreeValidator));
+        const token = await tokenOf(container, menu.menuId);
+        // Its writes leave the read cache of the container under test alone.
+        const other = await useHandler().handle();
+        validatorHook.beforeNext = async () => {
+            const synced = await other.container.resolve(WriteMenuBySystemUseCase).execute({
+                menuId: menu.menuId,
+                systemStamp: "stamp-1",
+                content: {
+                    tree: [groupNode("node-synced")],
+                    base: { revisionId: menu.id, savedOn: menu.savedOn }
+                }
+            });
+            expect(synced.isOk()).toBe(true);
+        };
+
+        const result = await container
+            .resolve(UpdateMenuUseCase)
+            .execute({ menuId: menu.menuId, token, tree: [groupNode("node-aaaaaa")] });
+
+        expect(result.error).toMatchObject({
+            code: "NavigationMenus/Menu/Stale",
+            data: { cause: "sync" }
+        });
+        const stored = await other.container
+            .resolve(GetMenuUseCase)
+            .execute({ menuId: menu.menuId });
+        expect(stored.value!.menu.tree.map(node => node.id)).toEqual(["node-synced"]);
     });
 
     it("events carry the tree", async () => {

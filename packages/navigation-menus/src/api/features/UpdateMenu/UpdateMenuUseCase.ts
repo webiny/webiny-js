@@ -14,6 +14,8 @@ import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js"
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
+import { NavigationMenuChangedError } from "~/api/domain/errors.js";
+import { NavigationMenuStaleError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
@@ -142,9 +144,28 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         if (tree) {
             nodes = FlatNodes.flatten(tree);
         }
-        const storedResult = await this.repository.execute({ menuId, title, nodes, settings });
+        const storedResult = await this.repository.execute({
+            menuId,
+            title,
+            nodes,
+            settings,
+            base: { revisionId: current.latestRevisionId, savedOn: current.savedOn }
+        });
         if (storedResult.isFail()) {
-            return Result.fail(storedResult.error);
+            const { error } = storedResult;
+            if (!(error instanceof NavigationMenuChangedError)) {
+                return Result.fail(error);
+            }
+            const { latest } = error.data;
+            if (!latest) {
+                return Result.fail(new NavigationMenuStaleError("editor"));
+            }
+            const { savedBy, ...changed } = latest;
+            const changedResult = this.guard.check({ ...current, ...changed }, token, {
+                savedBy,
+                savedOn: latest.savedOn
+            });
+            return Result.fail(changedResult.isFail() ? changedResult.error : error);
         }
         const menuResult = StoredMenuReader.toMenu(storedResult.value);
         if (menuResult.isFail()) {
