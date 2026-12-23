@@ -623,12 +623,20 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
         const watchIds = treeWatchIds.withGenerated(buildsResult.value);
 
-        const addedResult = await this.groupWatches.add({ groupKey, ownerToken, watchIds });
-        if (addedResult.isFail()) {
-            return { status: "failed", error: addedResult.error };
-        }
-        if (addedResult.value === "released") {
-            return { status: "released" };
+        // The trees' own ids were added before the build.
+        const generatedWatchIds = treeWatchIds.generatedOnly(buildsResult.value);
+        if (generatedWatchIds.length > 0) {
+            const addedResult = await this.groupWatches.add({
+                groupKey,
+                ownerToken,
+                watchIds: generatedWatchIds
+            });
+            if (addedResult.isFail()) {
+                return { status: "failed", error: addedResult.error };
+            }
+            if (addedResult.value === "released") {
+                return { status: "released" };
+            }
         }
 
         /*

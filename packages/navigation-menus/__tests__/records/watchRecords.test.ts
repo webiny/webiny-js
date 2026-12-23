@@ -2,7 +2,9 @@ import { describe } from "vitest";
 import { beforeEach } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
+import { vi } from "vitest";
 import { Result } from "@webiny/feature/api";
+import { GetLatestEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { WatchRecordRepository } from "~/api/features/WatchRecords/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
@@ -10,14 +12,16 @@ import { GroupWatches } from "~/api/features/GroupWatches/abstractions.js";
 
 const setup = async () => {
     const { container } = await useHandler().handle();
-    return { records: container.resolve(WatchRecordRepository) };
+    return { container, records: container.resolve(WatchRecordRepository) };
 };
 
 describe("WatchRecordRepository", () => {
     it("adds and removes groups by id", async () => {
-        const { records } = await setup();
+        const { container, records } = await setup();
+        const getByIds = vi.spyOn(container.resolve(GetLatestEntriesByIdsRepository), "execute");
 
         await records.addGroup("group-a", ["wbPage:1", "wbPages:any"]);
+        expect(getByIds).toHaveBeenCalledTimes(1);
         await records.addGroup("group-b", ["wbPages:any"]);
         const added = await records.listGroupKeys(["wbPage:1", "wbPages:any", "none"]);
         expect(added.value!.sort()).toEqual(["group-a", "group-b"]);

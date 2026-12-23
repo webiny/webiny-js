@@ -47,4 +47,10 @@ export class MenuTreesWatchIds {
         const generated = builds.flatMap(build => build.generatedWatchIds);
         return [...new Set([...this.watchIds, ...generated])];
     }
+
+    // The builds' generated ids that these ids do not hold.
+    generatedOnly(builds: NavigationMenuBuild[]): string[] {
+        const known = new Set(this.watchIds);
+        return this.withGenerated(builds).filter(watchId => !known.has(watchId));
+    }
 }
