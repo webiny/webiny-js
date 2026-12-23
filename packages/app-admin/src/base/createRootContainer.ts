@@ -25,6 +25,8 @@ import { ToolsFeature } from "~/features/tools/feature.js";
 import { TextToLexicalToolFeature } from "~/presentation/textToLexicalTool/feature.js";
 import { ConfirmationFeature } from "~/features/confirmation/feature.js";
 import { ClipboardFeature } from "~/features/clipboard/feature.js";
+import { WcpFeature } from "~/features/wcp/feature.js";
+import { ProjectStatusFeature } from "~/features/wcp/projectStatus/feature.js";
 import { resolveApiUrl, resolveGraphqlUrl, resolveWebsocketUrl } from "./resolveApiUrl.js";
 
 /**
@@ -82,6 +84,11 @@ export function createRootContainer(config: RuntimeConfig.Interface) {
     LocalStorageFeature.register(container, { prefix: `webiny/${deploymentId}` });
 
     TenancyFeature.register(container);
+
+    WcpFeature.register(container);
+
+    // Before the first request: its decorators catch the API refusing one because of WCP.
+    ProjectStatusFeature.register(container);
 
     FeatureFlagsFeature.register(container);
 
