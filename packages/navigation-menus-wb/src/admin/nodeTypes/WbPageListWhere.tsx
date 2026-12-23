@@ -14,14 +14,16 @@ export const WbPageListWhere = createReactiveComponent(
     ({ presenter, readOnly }: WbPageListWhereProps) => {
         const { vm, form } = presenter;
         const conditions = form.query.mode === "conditions";
+        let label: React.ReactNode = null;
+        if (conditions) {
+            label = <Label text={"Conditions"} description={"Pages matching all of these"} />;
+        }
         return (
             <div
                 data-node-field={"where"}
                 className={conditions ? "flex flex-col gap-sm" : undefined}
             >
-                {conditions ? (
-                    <Label text={"Conditions"} description={"Pages matching all of these"} />
-                ) : null}
+                {label}
                 <ListWhere
                     form={form}
                     fields={vm.fields}

@@ -16,7 +16,6 @@ export interface SharedReasons {
     /** An older revision is open: the actions on the whole menu or its nodes are off. */
     openLatestRevision: string;
     publishingNeedsSave: string;
-    /** The editor saves: the drawers' writes wait (they portal out of the inert content). */
     saving: string;
 }
 

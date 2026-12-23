@@ -1299,7 +1299,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.nodeFormFocus.focusRequest?.token ?? 0).toBe(focusBefore + 1);
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: "b",
-                token: presenter.nodeFormFocus.focusRequest?.token ?? 0
+                token: focusBefore + 1
             });
             expect(presenter.menuSettings.vm.open).toBe(false);
             expect(notifier.error).not.toHaveBeenCalled();
@@ -1324,18 +1324,20 @@ describe("MenuEditorPresenter revisions", () => {
 
         it("opens a node form focus request on the first flagged node of the opened revision", async () => {
             await setup({ publishedRevisionId: "main#0004" });
+            const focusBefore = presenter.nodeFormFocus.focusRequest?.token ?? 0;
             store.put("main#0006", VALIDATION_ISSUES);
 
             await presenter.load({ menuId: "main", revision: null });
 
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: "b",
-                token: presenter.nodeFormFocus.focusRequest?.token ?? 0
+                token: focusBefore + 1
             });
         });
 
         it("keeps the opened focus request on a click before the node form tried it", async () => {
             await setup({ publishedRevisionId: "main#0004" });
+            const focusBefore = presenter.nodeFormFocus.focusRequest?.token ?? 0;
             store.put("main#0006", VALIDATION_ISSUES);
             await presenter.load({ menuId: "main", revision: null });
 
@@ -1344,7 +1346,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.nodeFormFocus.focusTried).toBe(false);
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: "b",
-                token: presenter.nodeFormFocus.focusRequest?.token ?? 0
+                token: focusBefore + 1
             });
         });
 
