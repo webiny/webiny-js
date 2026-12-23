@@ -55,6 +55,10 @@ const GET_WCP_PROJECT = /* GraphQL */ `
                             }
                         }
                     }
+                    environment {
+                        id
+                        isProduction
+                    }
                 }
                 error {
                     message

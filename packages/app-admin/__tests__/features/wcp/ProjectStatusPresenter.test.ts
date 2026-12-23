@@ -18,6 +18,10 @@ class StaticWcpService implements WcpService.Interface {
         return this.license;
     }
 
+    getEnvironment(): null {
+        return null;
+    }
+
     isLoaded(): boolean {
         return true;
     }
