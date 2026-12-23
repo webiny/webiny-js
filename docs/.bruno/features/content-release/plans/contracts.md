@@ -160,10 +160,10 @@ class ReleaseLink {
     isMarkedRevision(revisionId: string | null): boolean;
     replace(p: { target: ReleaseTargetDescription; user: PublishingUser; now: Date }): ReleaseLink;
     addTo(releaseId: string): Result<ReleaseLink, ReleaseLinkNotEligibleError>;
-    removeFromRelease(): ReleaseLink;               // status "eligible"; clears releaseId, check and isReplaced
+    removeFromRelease(): ReleaseLink;               // status "eligible"; clears releaseId, check, isReplaced, run, runOutcome and undoOutcome
     withCheck(check: ItemCheck): ReleaseLink;
     withSavedOn(savedOn: string): ReleaseLink;      // used by the run after its own change
-    cloneInto(p: { id: string; releaseId: string; savedOn: string | null }): ReleaseLink; // phase 3
+    cloneInto(p: { id: string; releaseId: string; savedOn: string | null }): ReleaseLink; // phase 3; status "inRelease"; clears check, isReplaced, run, runOutcome and undoOutcome
 }
 
 class ItemCheck {
@@ -567,7 +567,7 @@ Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses ever
 | `finishRevert(p: { runId: string; undo: ReleaseUndo; report: ReleaseFailureReport; now: Date })` | running → draft, or reverted when `undo.counts.failed > 0` | "Revert everything". `undo` is stored only when it ends as reverted, for "Retry undo" |
 | `startRetry(p: { operation; now })`, `startUndo(p: { operation; now })` | partiallyReleased; released, partiallyReleased | within `undoDeadline`; the status stays |
 | `finishRetry(p: { run: ReleaseRun; now })` | partiallyReleased → released when nothing failed | appends the run; `undoDeadline` unchanged |
-| `finishUndo(p: { undo: ReleaseUndo; now })` | released, partiallyReleased → reverted | also ends a retry undo |
+| `finishUndo(p: { undo: ReleaseUndo; now })` | released, partiallyReleased → reverted; reverted → reverted | the second ends a retry undo and keeps the stored `dismissedLinkIds` |
 | `startRetryUndo(p: { operation })` | reverted with unresolved items | no deadline |
 | `dismissUndoFailures(p: { linkIds: string[] })` | reverted | ignores repeated and already dismissed ids. The use case first loads the links and refuses with `ReleaseValidationError` when one is not in this release or its `undoOutcome` is not `"failed"` |
 | `unresolvedUndoCount: number` | – | `undo.counts.failed` minus `dismissedLinkIds.length`. A retry undo skips dismissed links and counts `failed` again over all links, so both numbers cover the same links |

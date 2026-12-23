@@ -209,7 +209,7 @@ Decisions:
 - [ ] **Step 1: Write the failing tests**
   - "clones Released, Partially released and Reverted, not Draft, Scheduled or Running": `ContentReleases/Release/InvalidStatus`
   - "copies the settings and records the source"
-  - "each item keeps its action and publishing user, with a new id": the source's records are unchanged
+  - "each item keeps its action and publishing user, with a new id": status `"inRelease"`; `check`, `run`, `runOutcome` and `undoOutcome` are null and `isReplaced` is false although the source has them; the source's records are unchanged
   - "keeps the original action although the content is already in that state": published item → action `"publish"`, finding `alreadyPublished`
   - "leaves out and lists": already eligible → `"alreadyEligible"`, in another open release → `"inOtherRelease"`, own schedule → `"ownSchedule"`; the title is in the report
   - "an item of deleted content is cloned and the check reports deleted"

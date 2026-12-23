@@ -134,7 +134,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
     - "replace keeps the id, status and release, and updates revision, action, user, display data, targetSavedOn and markedOn"
     - "replace marks isReplaced only inside a release"; "replace clears the check"
     - "addTo fails for a link that is not eligible": `ContentReleases/Link/NotEligible`
-    - "removeFromRelease returns it to eligible": `releaseId`, `check` null, `isReplaced` false
+    - "removeFromRelease returns it to eligible": `releaseId`, `check`, `run`, `runOutcome` and `undoOutcome` null, `isReplaced` false (start from a stored link that has them all)
     - "runOrder puts entries before pages before redirects, and publishes before unpublishes": the six values are 0, 1, 2, 3, 4, 5
     - "survives toDto and fromStored unchanged"
   - `ItemCheck`: worst severity wins (error over warning over info); no findings → `"ok"`
