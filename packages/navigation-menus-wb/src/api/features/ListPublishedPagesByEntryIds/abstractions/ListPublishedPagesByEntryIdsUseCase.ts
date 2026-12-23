@@ -4,7 +4,7 @@ import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import type { WbNavigationPagesError } from "~/api/domain/errors.js";
 
 export interface IListPublishedPagesByEntryIdsUseCase {
-    /** Internal: no permission check. */
+    // Internal: no permission check.
     execute(entryIds: string[]): Promise<Result<NavigationPage[], WbNavigationPagesError>>;
 }
 

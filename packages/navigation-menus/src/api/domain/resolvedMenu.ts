@@ -42,13 +42,12 @@ export interface NavigationTargetTitle {
     title: string;
 }
 
-// Node id to the title of the target the node had when it was built.
 export type NavigationTargetTitles = Record<string, NavigationTargetTitle>;
 
 export interface NavigationBuildFingerprint {
     nodeTypes: Record<string, string>;
     nodeFields: string;
     settings: string;
-    /** Keys are "<nodeType>:<part>". */
+    // Keys are "<nodeType>:<part>".
     contributions: Record<string, string>;
 }

@@ -111,7 +111,7 @@ class DetachCopyPresenterImpl implements Abstraction.Interface {
         return true;
     }
 
-    /** The host went away: the dialog closes without telling its `onClosed` (a stale return). */
+    // `onClosed` is not called: it would be a stale return.
     dispose(): void {
         this.identifierCheck.dispose();
         this.onClosed = null;

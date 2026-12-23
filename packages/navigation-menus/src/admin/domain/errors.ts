@@ -1,10 +1,8 @@
 import { BaseError } from "@webiny/feature/admin";
 
 /*
- * Navigation menu errors, with the same codes and data as the API's errors
- * (`src/api/domain/errors.ts`). An error the API returns arrives as a `DomainError` with one of
- * these codes: the classes describe its type, and `error.is(code)` recognizes it. The admin raises
- * an error itself as an instance of its class.
+ * Same codes and data as `src/api/domain/errors.ts`. An API error arrives as a `DomainError`: test
+ * it with `error.is(code)`.
  */
 
 export class NavigationMenuNotFoundError extends BaseError {
@@ -23,7 +21,6 @@ export class NavigationMenuNotAuthorizedError extends BaseError {
     }
 }
 
-/** One invalid value, as the API's `NavigationMenuValidationError` reports it. */
 export interface NavigationMenuValidationIssue {
     path: string;
     nodeId?: string;

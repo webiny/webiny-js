@@ -4,13 +4,10 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface TriggerGroupBuildInput {
     groupKeys: string[];
-    /** Only with one group key. */
+    // This and the fields below: only with one group key.
     touchedMenuIds?: string[];
-    /** Only with one group key: menu id to ISO deletion time. */
     deletedMenuIds?: Record<string, string>;
-    /** Only with one group key. */
     syncRequestedMenuIds?: string[];
-    /** Only with one group key. */
     syncSuggestedMenuIds?: string[];
 }
 

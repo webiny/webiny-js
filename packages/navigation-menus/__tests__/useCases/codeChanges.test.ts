@@ -92,7 +92,6 @@ const setup = async (permissions?: SecurityPermission[], withCursor = false) => 
     return container;
 };
 
-/** Creates a menu, publishes it (unless told not to) and stores a build with an edited fingerprint. */
 const seedBuild = async (container: Container, seed: Seed): Promise<SeededBuild> => {
     const created = await container
         .resolve(CreateMenuUseCase)

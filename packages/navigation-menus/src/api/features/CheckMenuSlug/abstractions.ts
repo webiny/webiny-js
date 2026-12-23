@@ -17,7 +17,6 @@ export interface MenuSlugCheck {
 
 export interface CheckMenuSlugInput {
     slug: string;
-    /** The slug of this group itself counts as available. */
     groupId?: string;
 }
 

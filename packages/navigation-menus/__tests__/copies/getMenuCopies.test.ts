@@ -44,7 +44,6 @@ const rootTree: NavigationMenuNode[] = [
     }
 ];
 
-/** Menu ids the latest revisions list leaves out. */
 interface LatestHooks {
     hidden: string[];
 }

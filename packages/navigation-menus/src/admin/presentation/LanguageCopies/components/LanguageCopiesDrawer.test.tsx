@@ -123,7 +123,6 @@ const renderDrawer = async (options: IRenderOptions) => {
     container.registerInstance(GetMenuCopiesUseCase, {
         execute: getMenuCopies
     } as unknown as GetMenuCopiesUseCase.Interface);
-    // A detach takes the copy out of the group: the next read no longer lists it.
     const detach = vi.fn(async (menuId: string, slug: string) => {
         const copies = data.copies.filter(copy => copy.menuId !== menuId);
         data = { ...data, copies };
@@ -188,7 +187,6 @@ const renderDrawer = async (options: IRenderOptions) => {
     return { presenter, onOpenMenu, changeMode, sync, sourceChanges, detach, getMenuCopies };
 };
 
-/** The closest ancestor matching the selector, which the test expects to exist. */
 const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
     const found = element.closest<HTMLElement>(selector);
     if (!found) {
@@ -396,7 +394,6 @@ describe("LanguageCopiesDrawer", () => {
         await waitFor(() => expect(presenter.vm.create).not.toBeNull());
     });
     describe("detach", () => {
-        /** The reason a disabled action gives to assistive technology (`aria-describedby`). */
         const describedReason = (element: HTMLElement): string | null => {
             const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
             return id ? (document.getElementById(id)?.textContent ?? null) : null;

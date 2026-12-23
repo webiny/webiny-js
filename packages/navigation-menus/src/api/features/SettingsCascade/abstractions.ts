@@ -5,16 +5,15 @@ import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
 
 export interface MenuSettingsCascadeInput {
-    /** Global + languages. */
     settings: NavigationSettings;
     menuSettings: NavigationSettingsValues;
     language?: string;
 }
 
 export interface ISettingsCascade {
-    /** Levels: menu, language (when the menu has a language with an entry), global. */
+    // Levels: menu, language (when the menu has a language with an entry), global.
     forMenu(input: MenuSettingsCascadeInput): NavigationResolvedSettings;
-    /** Reuses the menu's parsed levels and adds the node level first. */
+    // Node level first, then the menu's levels.
     forNode(menu: NavigationResolvedSettings, node: NavigationMenuNode): NavigationResolvedSettings;
 }
 

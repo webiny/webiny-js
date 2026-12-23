@@ -2,13 +2,10 @@ import { z } from "zod";
 import type { PageListQuery } from "./PageListQuery.js";
 import type { PageListWhere } from "./PageListQuery.js";
 
-/** The shape a `wbPageList` node stores in `data`. */
 export class PageListQuerySchema {
     static readonly DEFAULT_LIMIT = 10;
     static readonly MAX_LIMIT = 100;
-    /** The longest value a page list condition may hold. */
     static readonly MAX_VALUE_LENGTH = 200;
-    /** The top-level `where` is depth 1; nesting through `AND` / `OR` goes down to depth 3. */
     private static readonly MAX_WHERE_DEPTH = 3;
 
     private static readonly conditionValue = z

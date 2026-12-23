@@ -20,7 +20,6 @@ export interface ConditionValueInputProps {
     onChange(input: unknown): void;
 }
 
-/** The value input for a field and operator; none for "is empty" / "is not empty". */
 export const ConditionValueInput = ({ vm, readOnly, onChange }: ConditionValueInputProps) => {
     const validation = vm.validation;
 

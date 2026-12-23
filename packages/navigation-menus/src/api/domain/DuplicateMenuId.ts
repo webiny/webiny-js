@@ -1,6 +1,6 @@
 import { Sha256Hash } from "./Sha256Hash.js";
 
-/** A stable menu id for the copy of a menu made in a new group, so a retry reuses it. */
+// Stable, so a retry reuses the id.
 export class DuplicateMenuId {
     private constructor(private readonly id: string) {}
 

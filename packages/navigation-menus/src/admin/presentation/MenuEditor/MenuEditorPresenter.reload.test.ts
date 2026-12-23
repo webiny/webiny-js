@@ -59,11 +59,8 @@ interface IDeferred<T> {
 }
 
 interface ISetupOptions {
-    /** The status the load reads; later reads return `BUILT`. */
     build?: MenuBuildStatus;
-    /** Opens this older revision instead of the latest. */
     revision?: string;
-    /** The latest revision's tree the load reads; `LOADED_TREE` by default. */
     tree?: EditorNode[];
 }
 
@@ -77,7 +74,6 @@ const node = (id: string, children: EditorNode[] = []): EditorNode => ({
 });
 
 const LOADED_TREE: EditorNode[] = [node("a", [node("a1")]), node("b")];
-/** What the server has after the build (a sync changed it). */
 const REBUILT_TREE: EditorNode[] = [node("a", [node("a1")]), node("b"), node("c")];
 const NEWER_LOAD_TREE: EditorNode[] = [node("x")];
 
@@ -266,11 +262,9 @@ describe("MenuEditorPresenter quiet reload", () => {
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         presenter = container.resolve(Abstraction);
         await presenter.load({ menuId: "main", revision: options.revision ?? null });
-        // The load's read is done; the next `getMenu` is the quiet reload.
         getMenu.mockClear();
     };
 
-    /** The build message of the menu's group: the status read sees the build end. */
     const pollBuildEnd = async (): Promise<void> => {
         buildMessages.received("group-main");
         await vi.advanceTimersByTimeAsync(0);
@@ -537,7 +531,6 @@ describe("MenuEditorPresenter quiet reload", () => {
             await presenter.publish();
             expect(publishMenu).toHaveBeenCalledTimes(1);
             expect(presenter.vm.publishedRevisionId).toBe("main#0002");
-            // The dropped read is owed, and the next one sees the publish.
             const published = createDetails(LOADED_TREE, "main#0002", {
                 publishedRevisionId: "main#0002"
             });
@@ -589,7 +582,6 @@ describe("MenuEditorPresenter quiet reload", () => {
         await presenter.load({ menuId: "main", revision: null });
         await vi.advanceTimersByTimeAsync(120_000);
 
-        // Only the load's own read.
         expect(getMenu).toHaveBeenCalledTimes(1);
         expect(presenter.vm.building).toBe(false);
     });
@@ -661,7 +653,6 @@ describe("MenuEditorPresenter quiet reload", () => {
             presenter.updateNode("b", { title: "Contact us" });
             await presenter.publish();
             await vi.advanceTimersByTimeAsync(0);
-            // Neither the publish nor the save inside it reads it.
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
             expect(publishMenu).toHaveBeenCalledTimes(1);
             expect(presenter.vm.building).toBe(true);

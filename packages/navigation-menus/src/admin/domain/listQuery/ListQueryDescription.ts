@@ -2,7 +2,6 @@ import type { QueryField } from "./QueryField.js";
 import type { QueryFieldOption } from "./QueryField.js";
 import type { QueryFieldValueType } from "./QueryField.js";
 
-/** A list type's `describeNodeType` answer: the fields a list query can filter on. */
 export class ListQueryDescription {
     private static readonly VALUE_TYPES: QueryFieldValueType[] = [
         "text",
@@ -15,14 +14,10 @@ export class ListQueryDescription {
 
     private constructor(
         readonly fields: QueryField[],
-        /** 0 when the description has none. */
         readonly maxLimit: number
     ) {}
 
-    /**
-     * Parses the answer. A wrong shape fails closed: a field that does not parse is left out, a
-     * missing or invalid `maxLimit` is 0. Never sets `emptyOperators`.
-     */
+    // Fails closed: a field that does not parse is left out. Never sets `emptyOperators`.
     static parse(data: unknown): ListQueryDescription {
         if (!ListQueryDescription.isRecord(data)) {
             return new ListQueryDescription([], 0);

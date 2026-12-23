@@ -1,10 +1,6 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 
-/** The language-copy sync fields of a menu node. */
 export class MenuNodeSyncFields {
-    /**
-     * Returns a copy of one node without its language-copy sync fields. Children are left as they are.
-     */
     static strip(node: NavigationMenuNode): NavigationMenuNode {
         const {
             sourceNodeId: _sourceNodeId,

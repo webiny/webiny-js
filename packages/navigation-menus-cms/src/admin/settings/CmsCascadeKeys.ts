@@ -1,10 +1,7 @@
 import type { SettingContextInput } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { CmsSettingKey } from "./CmsSettingKey.js";
 
-/**
- * The keys a CMS URL template row checks at each level, most specific first: the model's template,
- * then the default (the API's rule, `CmsUrlTemplatePicker`).
- */
+// Same order as the API (`CmsUrlTemplatePicker`): most specific first.
 export class CmsCascadeKeys {
     private constructor(private readonly keys: string[]) {}
 

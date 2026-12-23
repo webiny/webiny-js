@@ -42,7 +42,6 @@ class NavigationMenuGroupOwnerTransformerImpl implements TransformerAbstraction.
         };
     }
 
-    /** undefined = not updated, null = clear. */
     public toStorage(
         record: NavigationMenuGroupOwnerStorageInput
     ): Partial<NavigationMenuGroupOwnerValues> {

@@ -5,12 +5,10 @@ import type { IFormModelConfig } from "@webiny/app-admin/features/formModel/inde
 import type { NodeFieldDefinition } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 
-/** Called with the field id and the form value after each change of a custom field. */
 export type NodeFieldChangeHandler = (fieldId: string, value: unknown) => void;
 
 type NodeFieldType = NodeFieldDefinition["type"];
 
-/** The custom fields form of a node. */
 export class NodeFieldsForm {
     private static readonly DEFAULT_RENDERERS: Record<NodeFieldType, FieldRendererName> = {
         text: "textInput",
@@ -24,12 +22,9 @@ export class NodeFieldsForm {
     private static readonly NOT_TRANSLATED_TEXT =
         "Not translated: the next sync replaces it with the original's value.";
 
-    /**
-     * The form config: label, description (as the note), renderer and options only. `required` has
-     * no client rule (the server validates and its issues come back through `setErrors`);
-     * FormModel's `required()` always validates, so the label stays as it is.
-     * `lockNonTranslatable` (a node from the original in a copy) disables the non-translatable
-     * fields; their note says why.
+    /*
+     * `required` has no client rule: the server validates and its issues come back through
+     * `setErrors`, while FormModel's `required()` always validates.
      */
     public static config(
         fields: NodeFieldsData,
@@ -86,7 +81,7 @@ export class NodeFieldsForm {
             case "select":
                 return registry.text().options(definition.options ?? []);
             case "date":
-                // Date only by default: the value is `YYYY-MM-DD`.
+                // `datetime` is date only by default: the value is `YYYY-MM-DD`.
                 return registry.datetime();
         }
     }

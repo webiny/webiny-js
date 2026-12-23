@@ -4,10 +4,6 @@ import { StoredModelId } from "./StoredModelId.js";
 
 const DEFAULT_SORT = `${LIST_DEFAULT_SORT_FIELD}_${LIST_DEFAULT_SORT_DIRECTION}`;
 
-/**
- * A `cmsEntryList` node's data after picking a model: the new `modelId`, the default sort and no
- * `where` (the old model's conditions do not apply); the rest is kept.
- */
 export class ListModelChange {
     private constructor(
         private readonly data: Record<string, unknown>,
@@ -18,7 +14,6 @@ export class ListModelChange {
         return new ListModelChange(data, modelId);
     }
 
-    /** The full next data; the same `data` when the model is the stored one. */
     next(): Record<string, unknown> {
         const stored = StoredModelId.from(this.data).toString();
         if (stored === this.modelId) {

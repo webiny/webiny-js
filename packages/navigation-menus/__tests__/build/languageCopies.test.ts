@@ -52,7 +52,6 @@ const aboutNode: NavigationMenuNode = {
     children: []
 };
 
-/** A group with a page and a link, a node the `de` editor deletes, a node the root removes later. */
 const rootTree: NavigationMenuNode[] = [
     {
         id: "node-group1",
@@ -66,7 +65,6 @@ const rootTree: NavigationMenuNode[] = [
     link("node-servic", "Services")
 ];
 
-/** "About" renamed, a child added under "Blog", "Services" removed. */
 const changedRootTree: NavigationMenuNode[] = [
     {
         ...rootTree[0],
@@ -75,7 +73,6 @@ const changedRootTree: NavigationMenuNode[] = [
     link("node-blog01", "Blog", [link("node-archiv", "Archive")])
 ];
 
-/** `changedRootTree` with "FAQ" added. */
 const secondRootTree: NavigationMenuNode[] = [...changedRootTree, link("node-faq001", "FAQ")];
 
 const germanTitles: Record<string, string> = {
@@ -104,7 +101,6 @@ const setup = async () => {
 
 type Context = Awaited<ReturnType<typeof setup>>;
 
-/** Runs every task started from `from` on. */
 const runTriggered = async (ctx: Context, from: number) => {
     for (const task of ctx.tasks.triggered.slice(from)) {
         const input = task.input as BuildGroupTaskInput;
@@ -112,7 +108,6 @@ const runTriggered = async (ctx: Context, from: number) => {
     }
 };
 
-/** Triggers a build of the group and runs it. */
 const build = async (ctx: Context, groupId: string) => {
     const from = ctx.tasks.triggered.length;
     const triggered = await ctx.container
@@ -145,7 +140,6 @@ const createClone = async (
     return result.value!.menu;
 };
 
-/** An editor save; returns the index of the first task it started. */
 const saveTree = async (ctx: Context, menuId: string, tree: NavigationMenuNode[]) => {
     const from = ctx.tasks.triggered.length;
     const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({
@@ -157,7 +151,6 @@ const saveTree = async (ctx: Context, menuId: string, tree: NavigationMenuNode[]
     return from;
 };
 
-/** An editor publish of the latest revision, then every build it started. */
 const publish = async (ctx: Context, menuId: string) => {
     const from = ctx.tasks.triggered.length;
     const latest = await latestOf(ctx, menuId);
@@ -188,7 +181,6 @@ const findNode = (tree: NavigationMenuNode[], id: string): NavigationMenuNode | 
 const allIds = (tree: NavigationMenuNode[]): string[] =>
     tree.flatMap(node => [node.id, ...allIds(node.children)]);
 
-/** The copy's titles, flags cleared. */
 const translated = (
     tree: NavigationMenuNode[],
     titles: Record<string, string>
@@ -200,7 +192,6 @@ const translated = (
         children: translated(node.children, titles)
     }));
 
-/** The tree without the node with the given id. */
 const without = (tree: NavigationMenuNode[], id: string): NavigationMenuNode[] =>
     tree
         .filter(node => node.id !== id)
@@ -217,7 +208,6 @@ describe("language copies end to end", () => {
     it("clones, translates, syncs, unpublishes, detaches and deletes language copies", async () => {
         const ctx = await setup();
 
-        // Root `en`, published.
         const created = await ctx.container
             .resolve(CreateMenuUseCase)
             .execute({ title: "Main", slug: "main", language: "en", tree: rootTree });
@@ -227,7 +217,6 @@ describe("language copies end to end", () => {
         await publish(ctx, root.menuId);
         expect((await readWebsite(ctx, "main", "en")).isOk()).toBe(true);
 
-        // Clones: `de` waits for translation, `fr` publishes.
         const de = await createClone(ctx, root.menuId, "de", "publishWhenTranslated");
         const fr = await createClone(ctx, root.menuId, "fr", "publish");
         await build(ctx, groupId);
@@ -251,7 +240,6 @@ describe("language copies end to end", () => {
         expect(deOffline.error!.code).toBe("NavigationMenus/Menu/NotFound");
         expect(await publishedOf(ctx, de.menuId)).toBeNull();
 
-        // The `de` editor translates every node: the save starts a build that publishes `de`.
         const deClone = await latestOf(ctx, de.menuId);
         const translateFrom = await saveTree(
             ctx,
@@ -276,7 +264,6 @@ describe("language copies end to end", () => {
         expect(findNode(dePublished.tree, "node-about1")?.title).toBe("Über uns");
         expect(dePublished.id).toBe((await latestOf(ctx, de.menuId)).id);
 
-        // The `de` editor deletes "Blog" (a tombstone) and adds a copy-only node under "Services".
         const deTranslated = await latestOf(ctx, de.menuId);
         const deEdited = without(deTranslated.tree, "node-blog01").map(node =>
             node.id === "node-servic"
@@ -293,7 +280,6 @@ describe("language copies end to end", () => {
         expect(deTombstoned.tree[2].excludedFromSync).toBe(true);
         expect(findNode(deTombstoned.tree, "node-impres")?.sourceNodeId).toBeUndefined();
 
-        // The root renames "About", adds a child under "Blog", removes "Services"; published.
         await saveTree(ctx, root.menuId, changedRootTree);
         await publish(ctx, root.menuId);
 
@@ -323,25 +309,21 @@ describe("language copies end to end", () => {
         expect(findNode(deSynced.tree, "node-archiv")).toBeUndefined();
         expect(findNode(deSynced.tree, "node-servic")).toBeUndefined();
 
-        // `de` stays live with its previous build until translated.
         expect((await publishedOf(ctx, de.menuId))!.id).toBe(dePublished.id);
         const deStillLive = await readWebsite(ctx, "main", "de");
         expect(deStillLive.value).toEqual(deLive.value);
 
-        // Once the editor clears the flag, `de` publishes without the tombstone.
         const retranslateFrom = await saveTree(ctx, de.menuId, translated(deSynced.tree, {}));
         await runTriggered(ctx, retranslateFrom);
         expect((await publishedOf(ctx, de.menuId))!.id).toBe((await latestOf(ctx, de.menuId)).id);
         const deRetranslated = (await readWebsite(ctx, "main", "de")).value!;
         expect(deRetranslated.nodes.map(node => node.title)).toEqual(["Firma", "Impressum"]);
 
-        // `fr` publishes the change.
         const frSynced = await latestOf(ctx, fr.menuId);
         expect((await publishedOf(ctx, fr.menuId))!.id).toBe(frSynced.id);
         const frChanged = (await readWebsite(ctx, "main", "fr")).value!;
         expect(frChanged.nodes.map(node => node.title)).toEqual(["Company", "Blog"]);
         expect(frChanged.nodes[0].children.map(node => node.title)).toEqual(["Home"]);
-        // An untranslated copy title follows a source rename and stays flagged.
         expect(findNode(frSynced.tree, "node-about1")).toMatchObject({
             title: "About us",
             needsTranslation: true,
@@ -349,7 +331,6 @@ describe("language copies end to end", () => {
         });
         expect(frChanged.nodes[1].children.map(node => node.title)).toEqual(["Archive"]);
 
-        // The `fr` editor deletes "Home" (a tombstone).
         await saveTree(ctx, fr.menuId, without(frSynced.tree, "node-home01"));
         const frTombstoned = await latestOf(ctx, fr.menuId);
         expect(frTombstoned.tree[frTombstoned.tree.length - 1]).toMatchObject({
@@ -357,7 +338,6 @@ describe("language copies end to end", () => {
             excludedFromSync: true
         });
 
-        // Unpublishing `fr` switches it to `draft`.
         const unpublishFrom = ctx.tasks.triggered.length;
         const unpublished = await ctx.container.resolve(UnpublishMenuUseCase).execute({
             menuId: fr.menuId,
@@ -369,7 +349,6 @@ describe("language copies end to end", () => {
         expect(await publishedOf(ctx, fr.menuId)).toBeNull();
         expect((await readWebsite(ctx, "main", "fr")).isFail()).toBe(true);
 
-        // The next root publish syncs `fr` into its draft and does not publish it.
         await saveTree(ctx, root.menuId, secondRootTree);
         await publish(ctx, root.menuId);
         const frDraft = await latestOf(ctx, fr.menuId);
@@ -377,7 +356,6 @@ describe("language copies end to end", () => {
         expect(await publishedOf(ctx, fr.menuId)).toBeNull();
         expect((await readWebsite(ctx, "main", "fr")).isFail()).toBe(true);
 
-        // Detach `fr` as `menu-fr` and publish it.
         const detached = await ctx.container
             .resolve(DetachMenuCopyUseCase)
             .execute({ menuId: fr.menuId, slug: "menu-fr" });
@@ -395,7 +373,6 @@ describe("language copies end to end", () => {
         expect(frOld.isFail()).toBe(true);
         expect(frOld.error!.code).toBe("NavigationMenus/Menu/NotFound");
 
-        // A clone of the detached `fr` has no node deleted in `fr`.
         const italian = await createClone(ctx, fr.menuId, "it", "draft");
         expect(allIds(italian.tree)).not.toContain("node-home01");
         expect(allIds(italian.tree)).toEqual([
@@ -410,7 +387,6 @@ describe("language copies end to end", () => {
             false
         );
 
-        // The root cannot be deleted while `de` exists.
         const deleteMenu = ctx.container.resolve(DeleteMenuUseCase);
         const blocked = await deleteMenu.execute(root.menuId);
         expect(blocked.isFail()).toBe(true);

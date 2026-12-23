@@ -4,7 +4,6 @@ import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 
-/** The three fields of the editor's load document, as the API answers them. */
 export interface LoadMenuEditorDto {
     menu: MenuDetails | null;
     copies: MenuCopiesData | null;

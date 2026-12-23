@@ -6,7 +6,7 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 type IGetNavigationSettingsBySystemError = NavigationMenuPersistenceError;
 
 export interface IGetNavigationSettingsBySystemUseCase {
-    /** Internal: no permission check. For callers that resolve the settings cascade. */
+    // Internal: no permission check.
     execute(): Promise<Result<NavigationSettings, IGetNavigationSettingsBySystemError>>;
 }
 

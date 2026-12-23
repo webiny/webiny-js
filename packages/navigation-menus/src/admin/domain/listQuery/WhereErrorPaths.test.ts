@@ -25,7 +25,6 @@ const unfilled = (key: string): QueryRow => ({ ...row(key, "title", "eq", null),
 
 interface StoredLayout {
     layout: WhereLayout;
-    /** Row keys in read order. */
     keys: string[];
 }
 

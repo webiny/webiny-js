@@ -92,7 +92,6 @@ const runLastTask = async (ctx: Context) => {
 const latestTree = async (ctx: Context, menuId: string) =>
     (await ctx.container.resolve(GetMenuUseCase).execute({ menuId })).value!.menu.tree;
 
-/** The copy's editor removes "Home", which leaves a tombstone. */
 const removeHome = async (ctx: Context) => {
     const tree = await latestTree(ctx, ctx.copy.menuId);
     const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({

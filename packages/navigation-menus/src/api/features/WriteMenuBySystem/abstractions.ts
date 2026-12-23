@@ -16,7 +16,7 @@ export interface SystemMenuWriteContent {
 export interface WriteMenuBySystemInput {
     menuId: string;
     systemStamp: string;
-    /** Without content (adopt) only the stamp is written over the latest revision. */
+    // Without content (adopt) only the stamp is written over the latest revision.
     content?: SystemMenuWriteContent;
 }
 
@@ -27,7 +27,7 @@ type IWriteMenuBySystemError =
     | NavigationMenuPersistenceError;
 
 export interface IWriteMenuBySystemUseCase {
-    /** Internal: no permission check, no event, no settings-record write. */
+    // Internal: no permission check, no event, no settings-record write.
     execute(
         input: WriteMenuBySystemInput
     ): Promise<Result<NavigationMenu, IWriteMenuBySystemError>>;

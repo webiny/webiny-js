@@ -7,11 +7,9 @@ import { NavigationSettingsPresenterFeature } from "~/admin/presentation/Navigat
 import { NavigationSettingsContent } from "./NavigationSettingsContent.js";
 
 export interface NavigationSettingsViewProps {
-    /** The scope to select after the load, from the route; site-wide when null or unknown. */
     scope: string | null;
 }
 
-/** The navigation settings screen: a transient presenter in a child container per visit. */
 export const NavigationSettingsView = ({ scope }: NavigationSettingsViewProps) => {
     const container = useContainer();
 

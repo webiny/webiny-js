@@ -14,7 +14,7 @@ import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 
-/** Reads the group's source menu and builds the clone tree for a language. Writes nothing, checks no permission. */
+// Writes nothing and checks no permission.
 class PrepareMenuCopyImpl implements Abstraction.Interface {
     constructor(
         private readonly groups: MenuGroupRepository.Interface,

@@ -15,7 +15,6 @@ import { SegmentToolbar } from "./SegmentToolbar.js";
 import type { OpenSettingsLevel } from "~/admin/presentation/Settings/OpenSettingsLevel.js";
 
 const SEGMENT_HINT = "Items use the defaults unless they have their own pattern";
-// The toolbar shows above this many items.
 const TOOLBAR_THRESHOLD = 5;
 
 export type { SegmentListProps };
@@ -29,20 +28,14 @@ export interface SettingsSectionsViewProps {
     onSet(key: string): void;
     onReset(key: string): void;
     onRetrySegments(prefix: string): void;
-    /** A line under the row by row key (the drawer's downstream overrides); none without it. */
     notes?: Record<string, string>;
-    /** `half` for a row that shares a line with the next `half` rows; full width without it. */
     columnsFor?(key: string): "half" | null;
-    /** The key of the row whose input takes the focus; `onFocused` reports that it did. */
     focusKey?: string | null;
     onFocused?(): void;
-    /** Opens the settings of a scope id from a row's "Why this value?"; no link without it. */
     onOpenLevel?: OpenSettingsLevel;
-    /** Renders the segment items as a list with one open item; flat rows without it. */
     segmentList?: SegmentListProps;
 }
 
-/** The sections of a settings scope: plain rows, then each wildcard field's rows as plain fields. */
 export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
     // `preview` false: the field gets no context, so a URL template shows no preview.
     const renderRow = (row: SettingRowVm, preview: boolean) => (

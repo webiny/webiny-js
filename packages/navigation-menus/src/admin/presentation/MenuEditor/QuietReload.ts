@@ -3,16 +3,9 @@ import { runInAction } from "mobx";
 import type { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions/index.js";
 import type { QuietReloadHost } from "./QuietReloadHost.js";
 
-/**
- * A build ended in a clean latest view: reads the latest revision without the loading
- * overlay and adopts it as a save. The result is dropped when the editor
- * changed meanwhile (an edit, a save, a publish, a dialog, a newer load or the view went
- * away); an error
- * changes nothing. A skipped or dropped reload is owed: the editor runs it once it can.
- */
+// A skipped or dropped reload is owed: the editor runs it once it can.
 export class QuietReload {
     owed = false;
-    // Each `run` and `forget` takes the next number; an older read is dropped.
     private sequence = 0;
 
     constructor(
@@ -26,7 +19,6 @@ export class QuietReload {
         });
     }
 
-    // The editor holds a newer read or write than any reload asked for so far.
     forget(): void {
         this.sequence += 1;
         this.owed = false;

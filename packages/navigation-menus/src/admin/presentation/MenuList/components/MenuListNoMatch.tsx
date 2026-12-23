@@ -6,7 +6,6 @@ export interface MenuListNoMatchProps {
     onClearFilters: () => void;
 }
 
-/** A search or filter matched no menu: "Clear filters" clears both. */
 export const MenuListNoMatch = ({ onClearFilters }: MenuListNoMatchProps) => {
     return (
         <EmptyState

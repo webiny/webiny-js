@@ -3,9 +3,7 @@ import type { MenuDeleteConfirmState } from "./abstractions.js";
 import type { MenuDeleteDialogState } from "./abstractions.js";
 import type { MenuDeleteDialogTextsVm } from "./abstractions.js";
 
-/** The title, text and footer hint of the open delete dialog. */
 export class MenuDeleteDialogTexts {
-    /** The blocked dialog's footer hint; also the disabled "Delete menu" reason. */
     private static readonly BLOCKED_HINT = "Delete stays off until no copies are left.";
 
     private constructor(

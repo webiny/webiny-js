@@ -1,4 +1,3 @@
-/** The fields of a menu revision, shared by every document that reads or writes a menu, so they cannot drift. */
 export const MENU_REVISION_SELECTION = /* GraphQL */ `
     id
     menuId

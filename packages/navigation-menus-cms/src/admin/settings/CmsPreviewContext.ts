@@ -1,7 +1,6 @@
 import type { SettingContextInput } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { CmsSettingKey } from "./CmsSettingKey.js";
 
-/** The context a URL template of the CMS bridge is previewed and completed with. */
 export class CmsPreviewContext {
     private constructor(private readonly context: Record<string, unknown> | null) {}
 

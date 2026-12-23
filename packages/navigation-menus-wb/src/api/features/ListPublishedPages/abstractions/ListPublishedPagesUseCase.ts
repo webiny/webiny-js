@@ -5,7 +5,7 @@ import type { ListPublishedPagesInput } from "./ListPublishedPagesRepository.js"
 import type { ListPublishedPagesOutput } from "./ListPublishedPagesRepository.js";
 
 export interface IListPublishedPagesUseCase {
-    /** Internal: no permission check. */
+    // Internal: no permission check.
     execute(
         input: ListPublishedPagesInput
     ): Promise<Result<ListPublishedPagesOutput, WbNavigationPagesError>>;

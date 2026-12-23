@@ -66,7 +66,7 @@ afterEach(() => {
     cleanup();
 });
 
-/** Only the model options are registered: the lead form must resolve no list form presenter. */
+// Only the model options are registered: the lead form must resolve no list form presenter.
 const setup = (options: ISetupOptions = {}): ISetup => {
     const container = new Container();
     const describe = vi.fn(async () => Result.ok(MODELS));

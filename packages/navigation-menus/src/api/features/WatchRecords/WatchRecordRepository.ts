@@ -245,7 +245,6 @@ class WatchRecordRepositoryImpl implements RepositoryAbstraction.Interface {
         }
     }
 
-    /** `null` when there is no record. */
     private async read(
         model: CmsModel,
         id: string

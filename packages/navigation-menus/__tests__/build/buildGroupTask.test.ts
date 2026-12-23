@@ -50,9 +50,7 @@ import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSe
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface TestHooks {
-    /** Called by every `testHook` resolve; throwing from it rejects the build. */
     onResolve: (() => Promise<void>) | null;
-    /** While set, `testHook` throws in `watchIds`. */
     failWatchIds: boolean;
 }
 
@@ -100,9 +98,7 @@ const TestHookNodeType = NavigationNodeType.createImplementation({
 });
 
 interface StorageFailures {
-    /** When set, the next `MenuBuildRepository.listByGroup` call fails and clears it. */
     listByGroup: boolean;
-    /** While set, `MenuBuildRepository.listByGroup` returns no builds (a lagging list index). */
     listByGroupLags: boolean;
 }
 
@@ -153,7 +149,6 @@ const FailingMenuBuildRepository = MenuBuildRepository.createDecorator({
 });
 
 interface ReleaseHooks {
-    /** Runs once right after the next owner update that clears the owner token. */
     afterRelease: (() => Promise<void>) | null;
 }
 
@@ -191,7 +186,6 @@ const HookedGroupOwnerRepository = GroupOwnerRepository.createDecorator({
 });
 
 interface ListLag {
-    /** Records `MenuSettingsRecordRepository.listByGroup` still lists, with their old group id. */
     stale: NavigationMenuSettingsRecord[];
 }
 
@@ -236,7 +230,6 @@ const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createD
     dependencies: []
 });
 
-/** Records every message; throws on the next call when `nextFailure` is set. */
 class FakeNotifyRecordChange implements NotifyRecordChangeUseCase.Interface {
     public readonly calls: NotifyRecordChangeUseCase.Params[] = [];
     public nextFailure: Error | null = null;
@@ -322,7 +315,6 @@ const createRoot = async (
     return created.value!.menu;
 };
 
-/** A published root with a `link-root` node and a published `de` copy with a `link-de` node. */
 const createGroup = async (ctx: Context) => {
     const root = await createRoot(ctx.container, [link("link-root")]);
     await publishLatest(ctx.container, root.menuId);
@@ -331,7 +323,6 @@ const createGroup = async (ctx: Context) => {
     return { root, copy, groupId: root.menuId };
 };
 
-/** Saves the tree as a draft of the menu. */
 const saveDraft = async (ctx: Context, menuId: string, tree: NavigationMenuNode[]) => {
     const token = await tokenOf(ctx.container, menuId);
     const updated = await ctx.container.resolve(UpdateMenuUseCase).execute({ menuId, token, tree });
@@ -357,7 +348,6 @@ const build = async (
 
 const ownerOf = async (ctx: Context, groupKey: string) => (await ctx.owners.get(groupKey)).value!;
 
-/** Keys of the groups that watch the id. */
 const groupsOf = async (ctx: Context, watchId: string) =>
     (await ctx.watchRecords.listGroupKeys([watchId])).value!;
 
@@ -366,7 +356,6 @@ const requestIdOf = async (ctx: Context, groupKey: string) =>
 
 const resolvedTestLinks = (): string[] => (buildNodeTypeCalls.resolve.testLink ?? []).flat();
 
-/** Close to timeout on the first check only. */
 const closeOnFirstCheck = () => {
     let checks = 0;
     return () => {
@@ -591,7 +580,6 @@ describe("BuildGroupTask", () => {
         const naming = (await ctx.watchRecords.listNaming(groupId, watched)).value!;
         expect(naming.sort()).toEqual(watched);
 
-        // The copy is published without the node, which stays in its newer draft.
         await saveDraft(ctx, copy.menuId, [link("link-de")]);
         await publishLatest(ctx.container, copy.menuId);
         await saveDraft(ctx, copy.menuId, [hookNode("hook-de")]);

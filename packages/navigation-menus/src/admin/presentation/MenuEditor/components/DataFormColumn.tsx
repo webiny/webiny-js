@@ -5,7 +5,6 @@ import { DataForm } from "./DataForm.js";
 import type { NodeFormProps } from "./NodeFormProps.js";
 
 interface DataFormColumnProps extends NodeFormProps {
-    /** The wrapper the "Pick a ..." action looks in. */
     wrapper: React.RefObject<HTMLDivElement | null>;
 }
 

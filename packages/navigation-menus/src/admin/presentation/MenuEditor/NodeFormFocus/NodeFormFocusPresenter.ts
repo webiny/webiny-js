@@ -3,10 +3,8 @@ import { observableRef } from "mobx";
 import type { NodeFormFocusPresenter as Abstraction } from "./abstractions.js";
 import type { NodeFormFocusRequest } from "./abstractions.js";
 
-/** The node form's focus request after a rejected write, built by the editor. */
 export class NodeFormFocusPresenter implements Abstraction.Interface {
     private pending: NodeFormFocusRequest | null = null;
-    /** The node form tried `pending`: from then on a click or a focus change ends it. */
     private tried = false;
 
     constructor() {

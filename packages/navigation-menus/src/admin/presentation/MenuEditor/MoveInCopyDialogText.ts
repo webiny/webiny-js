@@ -1,4 +1,3 @@
-/** The texts of the move-in-copy dialog, for the original's language. */
 export class MoveInCopyDialogText {
     public static title(source: string): string {
         return `Move a node from ${source}?`;

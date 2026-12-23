@@ -4,9 +4,7 @@ import type { UrlTemplateWarning } from "@webiny/navigation-menus/api/contracts/
 import { MenuUrlSafety } from "@webiny/navigation-menus/api/contracts/index.js";
 import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 
-/** The preview of a CMS URL template. */
 export class CmsUrlTemplatePreview {
-    /** Renders a valid template for a preview; `warnings` come from its validation. */
     static render(
         template: string,
         values: Record<string, UrlTemplateValue>,

@@ -34,19 +34,14 @@ const ORIGINAL_FILTERS: CopyTreeFilter[] = ["all", "flagged"];
 class CopyEditorPresenterImpl implements Abstraction.Interface {
     private host: CopyEditorHost | null = null;
     private filterMode: CopyTreeFilter = "all";
-    /** The ids as clicked; `selected` is what is still checkable, in display order. */
     private selection: string[] = [];
     private originalTitles = OriginalTitles.empty();
     private writing = false;
     private syncing = false;
     private restoring = false;
-    /** Each `reset` takes the next number; an answer of an older one is dropped. */
     private session = 0;
-    /** Each read of the original's titles takes the next number; an older read is dropped. */
     private titlesSequence = 0;
-    /** Each read of the copies takes the next number; an older read is dropped. */
     private copiesSequence = 0;
-    // Counts every start and end of a sync mode change, a sync and a restore.
     private writeMarks = 0;
 
     constructor(
@@ -156,7 +151,7 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         return this.restoring;
     }
 
-    /** Reads the tree only, never `host.vm` or `vm`: the editor's `vm` calls it. */
+    // Reads the tree only, never `host.vm` or `vm`: the editor's `vm` calls it.
     filter(): CopyFilterResult | null {
         const review = this.review;
         if (!review) {
@@ -346,7 +341,6 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         host.notifier?.success(text);
     }
 
-    /** The copy editor: a copy's latest revision. */
     private get isActive(): boolean {
         return this.reviewActive && this.host?.vm.isCopy === true;
     }
@@ -365,7 +359,6 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         return this.isActive && editor !== undefined && !editor.readOnly && !editor.saving;
     }
 
-    /** Null without a host; reads the tree only (see `filter`). */
     private get review(): CopyTreeReview | null {
         const host = this.host;
         if (!host) {
@@ -391,7 +384,6 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         return null;
     }
 
-    /** The flagged nodes the search and the filter show, in display order. */
     private get shownFlaggedIds(): string[] {
         const host = this.host;
         const review = this.review;
@@ -406,7 +398,6 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         return flagged.filter(id => shown.has(id));
     }
 
-    /** Empty in a read-only editor: the rows show no checkbox. */
     private get checkableIds(): string[] {
         const review = this.review;
         if (!review || !this.isActive || this.host?.vm.readOnly) {
@@ -435,7 +426,6 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         return nodes;
     }
 
-    /** The checkable matches of the filter that the search shows as well. */
     private get selectAllIds(): string[] {
         const host = this.host;
         const result = this.filter();
@@ -568,10 +558,6 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         this.advanceSelection();
     }
 
-    /**
-     * Under a filter, a selected node that is no longer shown moves the selection to the next
-     * shown match after it, else clears it. The search alone keeps its own rule.
-     */
     private advanceSelection(): void {
         const host = this.host;
         const result = this.filter();
@@ -626,8 +612,10 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         if (session !== this.session || sequence !== this.copiesSequence) {
             return;
         }
-        // The answer may predate a write that overlapped the read: read again. An unpublish or
-        // the copies drawer changes the sync mode without a write mark.
+        /*
+         * The answer may predate a write that overlapped the read: read again. An unpublish or the
+         * copies drawer changes the sync mode without a write mark.
+         */
         if (writeMarks !== this.writeMarks || syncMode !== host.vm.syncMode) {
             await this.readCopies();
             return;

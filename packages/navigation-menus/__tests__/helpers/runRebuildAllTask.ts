@@ -7,19 +7,14 @@ import type { RebuildAllTaskOutput } from "~/api/features/RebuildAllTask/types.j
 
 export interface RunRebuildAllTaskOptions {
     input: RebuildAllTaskInput;
-    /** Called on every `isCloseToTimeout()`; defaults to never close. */
     isCloseToTimeout?: () => boolean;
-    /** Runs before every iteration after the first, with the iteration index (1, 2, ...). */
     beforeIteration?: (iteration: number) => Promise<void>;
     maxIterations?: number;
 }
 
 type RebuildAllTaskResult = TaskDefinition.Result<RebuildAllTaskInput, RebuildAllTaskOutput>;
 
-/**
- * Runs the rebuild-all task handler with a hand-made controller. A `continue` input is merged
- * into the previous input, like the background task runner does, until the task stops.
- */
+// A `continue` input is merged into the previous input, like the background task runner does.
 export const runRebuildAllTask = async (
     container: Container,
     options: RunRebuildAllTaskOptions

@@ -17,11 +17,6 @@ interface CmsModelFingerprintShape {
     fields: CmsModelFingerprintField[];
 }
 
-/**
- * Per distinct model id: `model:<modelId>` -> a hash of what the node types read from the model
- * (model `name` and `titleFieldId`; per field `fieldId`, `type`, `list`, `settingsType`,
- * `predefinedValues` and `unique`), or `"missing"` when the model is not among `models`.
- */
 export class CmsModelFingerprint {
     private constructor(private readonly parts: Record<string, string>) {}
 

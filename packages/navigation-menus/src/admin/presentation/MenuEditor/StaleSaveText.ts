@@ -9,7 +9,6 @@ export interface StaleSaveTextInput {
     hasEdits: boolean;
 }
 
-/** The title and description of the dialog after a save found the menu changed. */
 export class StaleSaveText {
     private static readonly TITLE_WITH_EDITS = "Your changes weren't saved";
     private static readonly TITLE_WITHOUT_EDITS = "This menu changed";

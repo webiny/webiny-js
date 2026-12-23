@@ -12,11 +12,10 @@ export interface BuildNodeTypeCalls {
     expand: Record<string, string[][]>;
     fingerprint: Record<string, string[][]>;
     mapToLanguage: Record<string, string[][]>;
-    /** The context of each `expand` call, at the same index as its node ids in `expand`. */
+    // Each entry is at the same index as its node ids in `expand`.
     expandContexts: Record<string, NavigationNodeTypeContext[]>;
 }
 
-/** Node ids of every call, per type. Reset with `resetBuildNodeTypeCalls()`. */
 export const buildNodeTypeCalls: BuildNodeTypeCalls = {
     resolve: {},
     expand: {},
@@ -29,22 +28,18 @@ export interface BuildFingerprintFailure {
     enabled: boolean;
 }
 
-/** While enabled, the `testLink` fingerprint throws, as a node type does on a failed read. */
 export const buildFingerprintFailure: BuildFingerprintFailure = { enabled: false };
 
-/** Page id → language → page id; read by the `testPage` language mapping. Reset with `resetBuildNodeTypeCalls()`. */
 export const testPageTranslations: Record<string, Record<string, string>> = {};
 
 export const testPageTitles: Record<string, string> = {};
 
-/** Page ids the `testPage` resolve reports as not live. Reset with `resetBuildNodeTypeCalls()`. */
 export const testDeadPageIds = new Set<string>();
 
 export interface BuildMapToLanguageFailure {
     enabled: boolean;
 }
 
-/** While enabled, the `testPage` language mapping throws. */
 export const buildMapToLanguageFailure: BuildMapToLanguageFailure = { enabled: false };
 
 export const resetBuildNodeTypeCalls = (): void => {
@@ -72,10 +67,6 @@ const record = (
     calls[type] = [...(calls[type] ?? []), nodes.map(node => node.id)];
 };
 
-/**
- * Resolves from `data.url`, `data.live` (default true) and `data.title`. A node-level
- * `prefix` override (setting `test.template`) is put in front of the URL.
- */
 class TestLinkNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testLink";
     public readonly label = "Test link";
@@ -133,7 +124,6 @@ export interface TestListItem {
     watchIds: string[];
 }
 
-/** Expands `data.items`; returns `data.error` as a query error; throws when a node has `data.fail`. */
 class TestListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testList";
     public readonly label = "Test list";
@@ -198,7 +188,6 @@ export const TestListNodeType = NavigationNodeType.createImplementation({
     dependencies: []
 });
 
-/** Required members only. */
 class TestExtraNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testExtra";
     public readonly label = "Test extra";
@@ -229,7 +218,6 @@ export const TestExtraNodeType = NavigationNodeType.createImplementation({
     dependencies: []
 });
 
-/** Language aware; maps `data.pageId` through `testPageTranslations`. */
 class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testPage";
     public readonly label = "Test page";
@@ -278,7 +266,6 @@ export const TestPageNodeType = NavigationNodeType.createImplementation({
     dependencies: []
 });
 
-/** Data must be `{ url: string }`. */
 class TestStrictNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testStrict";
     public readonly label = "Test strict";

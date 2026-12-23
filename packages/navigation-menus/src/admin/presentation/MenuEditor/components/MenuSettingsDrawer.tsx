@@ -14,14 +14,9 @@ const URLS_TAB = "urls";
 
 export interface MenuSettingsDrawerProps {
     presenter: MenuEditorPresenter.Interface;
-    /** Opens the navigation settings of a scope id; null shows no link. */
     onOpenLevel: OpenSettingsLevel;
 }
 
-/**
- * The menu settings drawer, opened by the toolbar's "Menu settings" button. Edits
- * apply to the menu draft at once; the editor's Save saves them with the revision.
- */
 export const MenuSettingsDrawer = createReactiveComponent(
     ({ presenter, onOpenLevel }: MenuSettingsDrawerProps) => {
         const { menuSettings } = presenter;

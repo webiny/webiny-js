@@ -14,7 +14,6 @@ export interface NavigationMenuBuild extends NavigationMenuBuildKey {
     fingerprint: NavigationBuildFingerprint;
     resolvedNodes: FlatNode<ResolvedNavigationNode>[];
     nodeIssues: NavigationNodeIssues;
-    /** Watch ids of the nodes the build generated. */
     generatedWatchIds: string[];
     // Stored JSON of `NavigationTargetTitles`; only the build status parses it.
     targetTitles: string;

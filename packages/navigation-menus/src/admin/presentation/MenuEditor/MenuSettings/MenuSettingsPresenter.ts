@@ -56,10 +56,8 @@ const SLUG_LOCKED_CODE = "NavigationMenus/MenuGroup/SlugLocked";
 const SLUG_TAKEN_CODE = "NavigationMenus/MenuGroup/SlugTaken";
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 
-/** What the identifier check resets on: the loaded group and its identifier. */
 type IdentifierKey = [string, string];
 
-/** A node with overrides and the keys they check at node level. */
 interface OverridingNode {
     title: string;
     keys: string[];
@@ -77,7 +75,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
     private requested = false;
     private error: string | null = null;
     private readonly identifierCheck: IdentifierCheck;
-    /** Resets the identifier check after each editor load and identifier change. */
     private identifierReaction: IReactionDisposer | null = null;
     private changing = false;
     private identifierError: string | null = null;
@@ -154,7 +151,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
     attach(host: EditorHost): void {
         this.host = host;
         this.identifierReaction?.();
-        // A load (or a change) brings the group's identifier: the check starts over from it.
         this.identifierReaction = reaction(
             (): IdentifierKey => [host.vm.groupId, host.vm.identifier],
             ([groupId, slug]) => this.identifierCheck.reset(slug, slug, groupId || null),
@@ -414,7 +410,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
             this.failLoad();
             return;
         }
-        // The providers need the loaded fields; one `list()` per provider a field uses.
         const segments = await this.segments.listUsed(result.value.fields);
         this.adoptContext(result.value, segments);
     }
@@ -457,7 +452,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         return this.host?.vm.slugLocked ? "locked" : "editable";
     }
 
-    /** The identifier field; the vm and the identifier commands read it. */
     private identifier(): IdentifierFieldVm {
         const mode = this.identifierMode();
         const editable = mode === "editable";
@@ -509,7 +503,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         };
     }
 
-    /** Language, then site-wide; a level the API left out is empty. */
     private inheritedLevels(): SettingsLevelValues[] {
         const levels = this.context?.levels ?? [];
         const language = this.language();
@@ -548,7 +541,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         return byKey;
     }
 
-    /** Computed once per change; the vm and the downstream lines both read it. */
     private get sections(): SettingsSectionVm[] {
         const { host, context } = this;
         if (!host || !context) {
@@ -585,7 +577,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         return resolved.value === null || resolved.value === "";
     }
 
-    /** A node counts for a row when it overrides a setting whose node-level keys hold the row key. */
     private downstream(): Record<string, string> {
         const host = this.host;
         if (!host || !this.context) {
@@ -611,7 +602,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         return downstream;
     }
 
-    /** Every node with an override, in tree order, with the keys its overrides check. */
     private overridingNodes(host: EditorHost): OverridingNode[] {
         const { nodeTypes, tree } = host.vm;
         const result: OverridingNode[] = [];

@@ -10,10 +10,6 @@ export interface LanguageSwitcherProps {
     presenter: MenuEditorPresenter.Interface;
 }
 
-/**
- * The original and its copies; picking another opens its editor, through the leave
- * guard. The editor loads it again on the new route params.
- */
 export const LanguageSwitcher = createReactiveComponent(({ presenter }: LanguageSwitcherProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;

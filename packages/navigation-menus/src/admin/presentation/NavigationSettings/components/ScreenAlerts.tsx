@@ -11,7 +11,6 @@ export interface ScreenAlertsProps {
     presenter: NavigationSettingsPresenter.Interface;
 }
 
-/** The base URL warning and the issues that belong to no row. */
 export const ScreenAlerts = createReactiveComponent(({ presenter }: ScreenAlertsProps) => {
     const { vm } = presenter;
     let actions: React.ReactNode = undefined;

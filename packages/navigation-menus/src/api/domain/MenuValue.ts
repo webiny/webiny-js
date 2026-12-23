@@ -1,4 +1,4 @@
-/** Structural equality of menu values (node data, settings, trees); `undefined` keys count as absent. */
+// `undefined` keys count as absent.
 export class MenuValue {
     static equals(a: unknown, b: unknown): boolean {
         if (a === b) {

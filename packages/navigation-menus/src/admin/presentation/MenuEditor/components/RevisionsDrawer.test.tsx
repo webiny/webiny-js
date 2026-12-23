@@ -39,7 +39,6 @@ interface ISetupOptions {
     host?: Partial<MenuEditorVm>;
     listError?: DomainError;
     items?: MenuRevisionItem[];
-    /** `deleteRevision` puts this error on the drawer and resolves "failed", as the editor does. */
     deleteError?: string;
 }
 
@@ -54,7 +53,6 @@ const item = (version: number, status: string, savedBy: boolean): MenuRevisionIt
     bySync: false
 });
 
-/** Revision 3 is the latest draft, 2 the published one, 1 unpublished. */
 const ITEMS: MenuRevisionItem[] = [
     item(3, "draft", true),
     item(2, "published", true),
@@ -149,7 +147,7 @@ const setup = async (options: ISetupOptions = {}) => {
 
 const openMenu = async (version: number): Promise<HTMLElement[]> => {
     const triggers = screen.getAllByRole("button", { name: "Revision actions" });
-    // Rows are listed latest first: revision 3, 2, 1.
+    // Rows are listed latest first.
     fireEvent.keyDown(triggers[3 - version], { key: "Enter" });
     await screen.findByRole("menu");
     return screen.getAllByRole("menuitem");

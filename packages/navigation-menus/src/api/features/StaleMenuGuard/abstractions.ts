@@ -6,7 +6,6 @@ import type { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import type { NavigationMenuStaleError } from "~/api/domain/errors.js";
 
 export interface IStaleMenuGuard {
-    /** `current` is built from the latest revision; `token` is what the editor loaded. */
     check(
         current: MenuEditToken,
         token: MenuEditToken,

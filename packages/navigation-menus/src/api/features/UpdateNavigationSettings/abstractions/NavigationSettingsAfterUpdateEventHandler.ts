@@ -5,7 +5,6 @@ import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
 
 export interface NavigationSettingsAfterUpdatePayload {
     settings: NavigationSettings;
-    /** The settings before the write. */
     original: NavigationSettings;
 }
 

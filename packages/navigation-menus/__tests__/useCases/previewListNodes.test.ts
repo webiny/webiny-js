@@ -41,7 +41,6 @@ const item = (key: string, url?: string): TestListItem => ({
 
 const overrideListContexts: NavigationNodeTypeContext[] = [];
 
-/** A list type whose `baseUrl` can be overridden per node; expands `data.items`. */
 class TestOverrideListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testOverrideList";
     public readonly label = "Test override list";
@@ -249,7 +248,6 @@ describe("PreviewListNodesUseCase", () => {
         ]);
         expect(ok.issues).toEqual([]);
         expect(ok.nodes).toHaveLength(1);
-        // Only the valid list node reaches `expand`.
         expect(buildNodeTypeCalls.expand.testList).toEqual([["list-ok"]]);
     });
 

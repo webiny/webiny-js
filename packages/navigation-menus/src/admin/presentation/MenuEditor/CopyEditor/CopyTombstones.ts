@@ -5,7 +5,6 @@ const RESTORED_ONE_SUFFIX = "is restored with the next sync.";
 const RESTORED_MANY_SUFFIX = "nodes are restored with the next sync.";
 const UNTITLED_NODE = "The node";
 
-/** The "Deleted in this copy" nodes and what is said when they are restored. */
 export class CopyTombstones {
     private constructor(
         private readonly tombstones: EditorNode[],

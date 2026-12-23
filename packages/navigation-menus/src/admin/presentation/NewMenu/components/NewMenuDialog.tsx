@@ -10,7 +10,6 @@ import type { NewMenuPresenter } from "~/admin/presentation/NewMenu/abstractions
 
 export interface NewMenuDialogProps {
     presenter: NewMenuPresenter.Interface;
-    /** Called with the new menu's id after the dialog closed. */
     onCreated: (menuId: string) => void;
 }
 

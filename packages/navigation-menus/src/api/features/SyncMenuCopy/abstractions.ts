@@ -12,7 +12,6 @@ type ISyncMenuCopyError =
     | NavigationMenuPersistenceError;
 
 export interface ISyncMenuCopyUseCase {
-    /** Requests a forced sync of the copy from its source on the next build. */
     execute(menuId: string): Promise<Result<void, ISyncMenuCopyError>>;
 }
 

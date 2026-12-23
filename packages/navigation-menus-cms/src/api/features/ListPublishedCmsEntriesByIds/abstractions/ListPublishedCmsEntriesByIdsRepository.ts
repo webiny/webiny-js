@@ -10,7 +10,6 @@ export interface CmsEntriesByIdsRequest {
 }
 
 export interface IListPublishedCmsEntriesByIdsRepository {
-    /** Published, not deleted entries per request, one storage read per model. */
     execute(
         requests: CmsEntriesByIdsRequest[]
     ): Promise<Result<NavigationCmsEntry[], CmsNavigationEntriesError>>;

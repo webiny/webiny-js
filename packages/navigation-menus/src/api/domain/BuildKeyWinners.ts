@@ -2,15 +2,9 @@ import { BuildRecordId } from "./BuildRecordId.js";
 import type { NavigationMenu } from "./NavigationMenu.js";
 import type { NavigationMenuGroup } from "./NavigationMenuGroup.js";
 
-/**
- * One menu is built per build key (group slug and language): the root wins, else the earlier
- * creation, else the lower id.
- */
 export class BuildKeyWinners {
     private constructor(
-        /** The winning menus, in menu id order. */
         readonly winners: NavigationMenu[],
-        /** The menus that lost their key to another menu, in rank order. */
         readonly losers: NavigationMenu[]
     ) {}
 

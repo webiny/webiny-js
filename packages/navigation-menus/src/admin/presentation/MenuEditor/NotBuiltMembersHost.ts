@@ -6,7 +6,7 @@ import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
 import type { ViewedRevision } from "./abstractions.js";
 
-/** The raw editor fields the not-built members read (never `vm`: the build status view model reads them). */
+// Never `vm`: the build status view model reads these fields.
 export interface NotBuiltMembersHost {
     readonly group: MenuGroupData | null;
     readonly record: MenuRecordData | null;

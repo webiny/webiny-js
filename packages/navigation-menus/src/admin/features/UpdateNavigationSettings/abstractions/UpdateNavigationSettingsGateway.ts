@@ -2,9 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { UpdateNavigationSettingsResult } from "~/admin/domain/settings/UpdateNavigationSettingsResult.js";
 
-/**
- * The API replaces a whole map: `global` is the new site-wide map, a language's map replaces that
- * language's, and `null` clears it. A key that is left out is kept as stored.
+/*
+ * The API replaces whole maps: `global` or a language's map. `null` clears it, a left-out key is
+ * kept.
  */
 export interface UpdateNavigationSettingsInput {
     hash: string;

@@ -1,6 +1,5 @@
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
 
-/** Placeholders offered as buttons in the inline row; the rest are in the full menu. */
 const MAX = 5;
 const ENTRY_VALUES_PREFIX = "entry.values.";
 const SLUG_SUFFIX = ".slug";
@@ -8,11 +7,6 @@ const ENTRY_ID_KEY = "entry.entryId";
 const FIRST_PUBLISHED_KEY = "entry.firstPublishedOn";
 const TEXT_KIND = "text";
 
-/**
- * The placeholders of the inline row: the entry's slug fields, its other per-entry unique
- * text fields, the entry ID, the first published date, then the rest in API order (system keys
- * such as `entry.id` included); five at most, each once.
- */
 export class QuickPlaceholders {
     static from(placeholders: SettingPlaceholder[]): SettingPlaceholder[] {
         const values = placeholders.filter(placeholder =>

@@ -7,7 +7,6 @@ import type { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 export type GetNavigationModelError = CmsNavigationModelNotFoundError | GetModelUseCase.Error;
 
 export interface IGetNavigationModelRepository {
-    /** Reads with the caller's permissions; a missing model fails with the bridge's not-found error. */
     execute(modelId: string): Promise<Result<CmsModel, GetNavigationModelError>>;
 }
 

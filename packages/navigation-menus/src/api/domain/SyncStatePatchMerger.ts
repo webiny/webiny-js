@@ -3,9 +3,7 @@ import type { NavigationMenuSyncState } from "./NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStatePatch } from "./NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStateStorageInput } from "./NavigationMenuSyncState.js";
 
-/** Merges a sync state patch into the stored sync state. */
 export class SyncStatePatchMerger {
-    /** Fields a patch sets when defined; `null` clears them. */
     private static readonly NULLABLE_FIELDS = [
         "lastSyncedSourceHash",
         "pendingStamp",

@@ -70,7 +70,6 @@ const setup = (): ISetup => {
     };
 };
 
-/** Lets pending promise callbacks run. */
 const flush = async (): Promise<void> => {
     await vi.advanceTimersByTimeAsync(0);
 };

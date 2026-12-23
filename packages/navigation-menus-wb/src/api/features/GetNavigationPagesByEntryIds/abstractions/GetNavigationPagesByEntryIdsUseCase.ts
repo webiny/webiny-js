@@ -5,10 +5,6 @@ import type { GetNavigationPagesByEntryIdsError } from "./GetNavigationPagesByEn
 import type { GetNavigationPagesByEntryIdsInput } from "./GetNavigationPagesByEntryIdsRepository.js";
 
 export interface IGetNavigationPagesByEntryIdsUseCase {
-    /**
-     * The pages the caller can open, for the page picker; a page the caller cannot open is absent.
-     * The caller needs Website Builder page read.
-     */
     execute(
         input: GetNavigationPagesByEntryIdsInput
     ): Promise<Result<WbNavigationPage[], GetNavigationPagesByEntryIdsError>>;

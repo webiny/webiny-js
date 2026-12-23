@@ -42,10 +42,6 @@ export interface NodeTreePanelProps {
     presenter: MenuEditorPresenter.Interface;
 }
 
-/**
- * The content of the editor's left panel: header, validation
- * issues without a node, and the node tree with drag and drop.
- */
 export const NodeTreePanel = createReactiveComponent(({ presenter }: NodeTreePanelProps) => {
     const focusRef = useRef<HTMLDivElement>(null);
     const { vm, copyEditor, nodeTree } = presenter;

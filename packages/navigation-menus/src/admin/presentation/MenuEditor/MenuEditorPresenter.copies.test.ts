@@ -77,24 +77,15 @@ import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface ISetupOptions {
-    /** Opens the German copy instead of the original. */
     copy?: boolean;
     syncMode?: SyncMode;
-    /** The build status lists the original; false leaves only the copy's entry. */
     rootInBuild?: boolean;
-    /** The open menu has a published revision; defaults to `copy`. */
     published?: boolean;
-    /** The copy's status in the copies answer (the latest revision's); defaults to published. */
     copyStatus?: string;
-    /** The copy's flagged node counts of the saved revision. */
     flags?: MenuCopyFlags;
-    /** The group is being duplicated. */
     duplicating?: boolean;
-    /** The loaded tree; one node by default. */
     tree?: EditorNode[];
-    /** The load's build status shows a running build; the next read shows it ended. */
     building?: boolean;
-    /** The user may edit menus; defaults to true. */
     canEdit?: boolean;
 }
 
@@ -151,10 +142,6 @@ const groupNode = (
     ...flags
 });
 
-/**
- * "kontakt" matches c1, c3 and n4; c2, p2 and n4 need translation; t1 is a tombstone. Under the
- * Flagged filter with that search only n4 matches both.
- */
 const createReviewTree = (): EditorNode[] => [
     groupNode("p1", "Produkte", {}, [
         groupNode("c1", "Kontakt"),
@@ -418,7 +405,6 @@ describe("MenuEditorPresenter language copies", () => {
         container.registerInstance(CheckMenuSlugUseCase, {
             execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
         } as unknown as CheckMenuSlugUseCase.Interface);
-        // A detach takes the copy out of the group: the next copies read no longer lists it.
         container.registerInstance(DetachMenuCopyUseCase, {
             execute: vi.fn(async (menuId: string) => {
                 const rest = copies.copies.filter(copy => copy.menuId !== menuId);
@@ -450,7 +436,6 @@ describe("MenuEditorPresenter language copies", () => {
         await presenter.load({ menuId: details.menu.menuId, revision: null });
     };
 
-    /** Opens the drawer and waits for its read. */
     const openDrawer = async (): Promise<void> => {
         presenter.openLanguageCopies();
         await vi.waitFor(() => expect(presenter.languageCopies.vm.root).not.toBeNull());
@@ -787,7 +772,6 @@ describe("MenuEditorPresenter language copies", () => {
     describe("copy editor", () => {
         const PUBLISHED_READ = ["main", "published"];
 
-        /** The `getMenu` calls that read the original's published revision. */
         const originalReads = (): unknown[][] =>
             getMenu.mock.calls.filter(call => call[0] === "main" && call[1] === "published");
 
@@ -948,7 +932,6 @@ describe("MenuEditorPresenter language copies", () => {
                 }
             );
 
-            // One `patchNodes` host call for both nodes.
             presenter.copyEditor.markTranslated(["c2", "p2"]);
             stop();
 

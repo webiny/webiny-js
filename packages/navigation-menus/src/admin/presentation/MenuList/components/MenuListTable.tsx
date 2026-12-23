@@ -18,7 +18,6 @@ import { TitleCell } from "./TitleCell.js";
 
 const NAMESPACE = "navigationMenus.menuList";
 
-/** The table rows plus the row menu column. */
 interface MenuListTableRow extends MenuListRow {
     actions?: never;
 }
@@ -29,7 +28,6 @@ export interface MenuListTableProps {
     presenter: MenuListPresenter.Interface;
 }
 
-/** Roots with their copies as sub-rows (`getSubRows`), expanded state held by the presenter. */
 export const MenuListTable = createReactiveComponent(({ presenter }: MenuListTableProps) => {
     const { vm } = presenter;
     const { loading, sorting, onSortingChange } = useListViewTableProps({ namespace: NAMESPACE });

@@ -13,7 +13,6 @@ const INFO =
 
 export interface DuplicateMenuDialogProps {
     presenter: DuplicateMenuPresenter.Interface;
-    /** Called with the new group and its title after the dialog closed. */
     onDuplicated: (group: MenuGroupData, title: string) => void;
 }
 

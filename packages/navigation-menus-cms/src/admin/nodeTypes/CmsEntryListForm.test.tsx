@@ -151,10 +151,6 @@ afterEach(() => {
     cleanup();
 });
 
-/**
- * The lead form, then the data form, with the same props; feeds every change back as the next
- * props, as the editor does.
- */
 const Harness = (props: IHarnessProps) => {
     const [data, setData] = useState(props.initial);
     const { onChange: report } = props;
@@ -240,7 +236,6 @@ const pick = async (select: RegExp, label: string): Promise<void> => {
     });
 };
 
-/** `a` comes before `b` in the document. */
 const isBefore = (a: HTMLElement, b: HTMLElement): boolean =>
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 

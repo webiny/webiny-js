@@ -140,7 +140,6 @@ const setup = (props: Partial<SettingInputProps> = {}, options: ISetupOptions = 
     return { list, preview, onChange, rerender };
 };
 
-/** The parent element, which the test expects to exist. */
 const parentOf = (element: HTMLElement): HTMLElement => {
     const parent = element.parentElement;
     if (!parent) {

@@ -8,7 +8,6 @@ export interface DescribeNodeTypeInput {
     input?: Record<string, unknown> | null;
 }
 
-/** A throw from the node type's `describe` is returned as the error. */
 type IDescribeNodeTypeError =
     | NavigationMenuNotAuthorizedError
     | NavigationMenuNotFoundError

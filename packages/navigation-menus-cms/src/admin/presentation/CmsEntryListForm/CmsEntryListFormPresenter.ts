@@ -49,7 +49,6 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         text: CmsEntryListFormPresenterImpl.TEXT_ORDER_OPTIONS,
         choice: CmsEntryListFormPresenterImpl.TEXT_ORDER_OPTIONS
     };
-    /** A sort field the description does not list. */
     private static readonly ORDER_OPTIONS: SelectOptionDto[] = [
         { label: "Ascending", value: "ASC" },
         { label: "Descending", value: "DESC" }
@@ -60,7 +59,6 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         matchFixed: null,
         loaded: () => !this.loading && !this.foldersLoading
     });
-    /** The model the fields and folders are for. */
     private modelId = "";
     private loading = false;
     private describeError: string | null = null;
@@ -68,7 +66,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
     private folders: FolderOption[] = [];
     private foldersLoading = false;
     private foldersError: string | null = null;
-    /** Each load and `dispose` takes the next number; an older answer is dropped. */
+    // Each load and `dispose` takes the next number; an older answer is dropped.
     private describeSequence = 0;
     private folderSequence = 0;
 
@@ -133,10 +131,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
     }
 
     update(input: ListFormInput): void {
-        /*
-         * Load first: it forgets the old model's fields before the rows are read. A model change
-         * (the lead form's `ListModelChange`) starts the query over.
-         */
+        // Load first: it forgets the old model's fields before the rows are read.
         const modelId = StoredModelId.from(input.data).toString();
         if (modelId !== this.modelId) {
             this.form.query.reset();
@@ -173,7 +168,6 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         return CmsEntryListFormPresenterImpl.formFields(this.description, this.folders);
     }
 
-    /** Forgets the previous model's fields and folders and loads the given model's. */
     private load(modelId: string): void {
         this.modelId = modelId;
         this.describeError = null;
@@ -192,10 +186,6 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         void this.loadFolders(modelId);
     }
 
-    /**
-     * The prop errors on their fields, with the editor's own wording where it
-     * knows the cause: an unavailable row, an order or a limit the description no longer allows.
-     */
     private formErrors(fields: QueryField[]): CmsEntryListErrors {
         const where = this.form.whereErrors(fields);
         const maxLimit = this.description ? this.description.maxLimit : 0;
@@ -285,7 +275,6 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         return `cms:${modelId}`;
     }
 
-    /** The folder field as a choice of the model's folders; every other field with empty operators. */
     private static formFields(
         description: ListQueryDescription,
         folders: FolderOption[]

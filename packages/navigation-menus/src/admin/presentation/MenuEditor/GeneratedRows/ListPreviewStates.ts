@@ -1,12 +1,7 @@
 import type { ListPreviewState } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import type { GeneratedRowsVm } from "./abstractions.js";
 
-/** The preview state of each list node in the tree. */
 export class ListPreviewStates {
-    /**
-     * Each list node's preview state: loading wins over failed, failed over loaded. A read that
-     * answered with a query error is loaded (no rows, the query error tag).
-     */
     public static of(
         vm: GeneratedRowsVm,
         formatTime: (iso: string) => string

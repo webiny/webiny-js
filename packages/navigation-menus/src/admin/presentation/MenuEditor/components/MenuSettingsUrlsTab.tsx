@@ -11,11 +11,9 @@ const TRY_AGAIN_TEXT = "Try again";
 
 export interface MenuSettingsUrlsTabProps {
     presenter: MenuSettingsPresenter.Interface;
-    /** Opens the navigation settings of a scope id; null shows no link. */
     onOpenLevel: OpenSettingsLevel;
 }
 
-/** The drawer's URLs tab: the menu-scope sections, the base URL warning and the load state. */
 export const MenuSettingsUrlsTab = createReactiveComponent(
     ({ presenter, onOpenLevel }: MenuSettingsUrlsTabProps) => {
         const { vm } = presenter;

@@ -5,7 +5,7 @@ import type { ListPublishedCmsEntriesInput } from "./ListPublishedCmsEntriesRepo
 import type { ListPublishedCmsEntriesOutput } from "./ListPublishedCmsEntriesRepository.js";
 
 export interface IListPublishedCmsEntriesUseCase {
-    /** Internal: no permission check and no query check, callers check the query. */
+    // Internal: no permission check and no query check, callers check the query.
     execute(
         input: ListPublishedCmsEntriesInput
     ): Promise<Result<ListPublishedCmsEntriesOutput, CmsNavigationEntriesError>>;

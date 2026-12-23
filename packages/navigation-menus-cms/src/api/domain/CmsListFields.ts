@@ -44,7 +44,7 @@ const FOLDER_FIELD: CmsListField = {
     sortable: false
 };
 
-/** Keys the CMS storage reinterprets, so a model field of the same id cannot be filtered on. */
+// Keys the CMS storage reinterprets, so a model field of the same id cannot be filtered on.
 const STORAGE_KEYS = ["location", "published", "latest", "wbyDeleted"];
 
 const RESERVED_IDS = new Set([
@@ -53,7 +53,6 @@ const RESERVED_IDS = new Set([
     ...STORAGE_KEYS
 ]);
 
-/** The fields an entry list can filter and sort on: the model's own, the folder and the system dates. */
 export class CmsListFields {
     private constructor(private readonly fields: CmsListField[]) {}
 

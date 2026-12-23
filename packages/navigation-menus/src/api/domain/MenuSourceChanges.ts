@@ -18,26 +18,20 @@ export type MenuNodeSetting = "type" | "expandPlacement" | "openIn" | "hidden";
 export interface MenuSourceChange {
     kind: MenuSourceChangeKind;
     sourceNodeId: string;
-    /** The linked copy node; none for `added`. */
     nodeId?: string;
-    /** The source title; the copy node's title for `removed`. */
     title?: string;
-    /** For `settings` only, in form order. */
     settings?: MenuNodeSetting[];
-    /** For `settings` only: the changed custom fields, in registry order, unknown ids last. */
     fieldIds?: string[];
 }
 
 export interface MenuSourceChangesInput {
-    /** Through `MenuTree.toSourceTree`. */
+    // Through `MenuTree.toSourceTree`.
     sourceTree: NavigationMenuNode[];
     copyTree: NavigationMenuNode[];
-    /** Source node id → the node in the copy's language. */
     mapped: MappedNodeData;
     translatableFieldIds: string[];
-    /** The source at the copy's last sync, through `MenuTree.toSourceTree`. */
+    // Through `MenuTree.toSourceTree`.
     previousSourceTree?: NavigationMenuNode[];
-    /** Every registry field id. */
     fieldIds: string[];
 }
 
@@ -46,22 +40,18 @@ interface TranslatableTextChange {
     fieldIds: string[];
 }
 
-/** Keeps copy-only node ids apart from source ids in the projected copy tree. */
+// Keeps copy-only node ids apart from source ids.
 const COPY_ONLY_PREFIX = "copy-only:";
 
-/** What changed in a language copy's source since the copy's last sync. */
 export class MenuSourceChanges {
-    /**
-     * What changed in the source since the copy's last sync, matched by `sourceNodeId`. Source tree
-     * order (depth-first) for added, moved, renamed, relinked and settings, then removed in copy
-     * tree order.
-     * Linked copy nodes whose source lies inside a tombstoned subtree are neither moved nor removed.
-     */
     static diff(input: MenuSourceChangesInput): MenuSourceChange[] {
         const { sourceTree, copyTree, mapped, translatableFieldIds } = input;
         const tombstones: NavigationMenuNode[] = [];
         MenuTree.walk(copyTree, node => {
-            // A restore-pending tombstone excludes nothing: the next sync adds its source node back.
+            /*
+             * A restore-pending tombstone excludes nothing: the next sync adds its source node
+             * back.
+             */
             if (node.excludedFromSync && !node.restorePending) {
                 tombstones.push(node);
             }
@@ -149,9 +139,9 @@ export class MenuSourceChanges {
         return changes;
     }
 
-    /**
-     * The text hash covers the title and the translatable fields together; the previous source node
-     * tells which of them changed.
+    /*
+     * The text hash covers title and translatable fields; the previous source node tells which
+     * changed.
      */
     private static translatableTextChange(
         sourceNode: NavigationMenuNode,
@@ -174,7 +164,6 @@ export class MenuSourceChanges {
         return { renamed: titleChanged || fieldIds.length === 0, fieldIds };
     }
 
-    /** An absent value equals its default. */
     private static changedSettings(
         sourceNode: NavigationMenuNode,
         baseline: NavigationMenuNode
@@ -196,7 +185,6 @@ export class MenuSourceChanges {
         return settings;
     }
 
-    /** The non-translatable custom fields that differ. */
     private static changedExtensionIds(
         sourceNode: NavigationMenuNode,
         baseline: NavigationMenuNode,
@@ -213,7 +201,6 @@ export class MenuSourceChanges {
         );
     }
 
-    /** Source tree without the tombstoned subtrees. */
     private static withoutExcluded(
         nodes: NavigationMenuNode[],
         excluded: Set<string>
@@ -226,7 +213,6 @@ export class MenuSourceChanges {
             }));
     }
 
-    /** The copy tree with linked nodes under their source ids, tombstones dropped. */
     private static projectCopyTree(
         nodes: NavigationMenuNode[],
         linked: Map<string, NavigationMenuNode>
@@ -242,7 +228,6 @@ export class MenuSourceChanges {
             });
     }
 
-    /** An absent mapping keeps the source data; `null` keeps it too (flagged missing on sync). */
     private static mappedDataOf(
         sourceNode: NavigationMenuNode,
         mapped: MappedNodeData

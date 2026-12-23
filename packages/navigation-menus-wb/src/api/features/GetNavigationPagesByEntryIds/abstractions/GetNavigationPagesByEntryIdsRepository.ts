@@ -6,14 +6,12 @@ import type { WbNavigationPagesError } from "~/api/domain/errors.js";
 import type { WbNavigationPagesValidationError } from "~/api/domain/errors.js";
 
 export interface GetNavigationPagesByEntryIdsInput {
-    /** At most 50 unique ids. */
     entryIds: string[];
-    /** The menu's language: a page in another language is marked, not left out. */
+    // A page in another language is marked, not left out.
     language?: string | null;
 }
 
 export interface GetNavigationPagesByEntryIdsQuery {
-    /** Unique, at least one. */
     entryIds: string[];
     language: string | null;
 }
@@ -28,10 +26,6 @@ export type GetNavigationPagesByEntryIdsError =
     IGetNavigationPagesByEntryIdsErrors[keyof IGetNavigationPagesByEntryIdsErrors];
 
 export interface IGetNavigationPagesByEntryIdsRepository {
-    /**
-     * The latest revisions through Website Builder's page list, with the caller's access, then one
-     * published read for those pages.
-     */
     execute(
         query: GetNavigationPagesByEntryIdsQuery
     ): Promise<Result<WbNavigationPage[], GetNavigationPagesByEntryIdsError>>;

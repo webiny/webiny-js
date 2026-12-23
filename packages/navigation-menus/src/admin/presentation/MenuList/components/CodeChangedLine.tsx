@@ -9,7 +9,6 @@ interface CodeChangedLineProps {
     text: string;
 }
 
-/** The one-line "Code changed" warning above the menu list, with a way to the settings. */
 export const CodeChangedLine = ({ text }: CodeChangedLineProps) => {
     const { goToRoute } = useRouter();
     return (

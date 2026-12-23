@@ -47,9 +47,7 @@ describe("WatchRecordRepository", () => {
 });
 
 interface WatchRecordHooks {
-    /** Runs once right after the next `listNaming`. */
     afterListNaming: (() => Promise<void>) | null;
-    /** The next `removeGroup` writes nothing. */
     loseRemoval: boolean;
 }
 
@@ -98,7 +96,6 @@ const HookedWatchRecordRepository = WatchRecordRepository.createDecorator({
     dependencies: []
 });
 
-/** `group-1` and `group-2`, each owned by the token of its number. */
 const setupGroups = async () => {
     const { container } = await useHandler({
         register: c => {

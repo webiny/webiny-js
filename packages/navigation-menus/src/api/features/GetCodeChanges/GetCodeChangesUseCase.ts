@@ -12,7 +12,6 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { FingerprintChange } from "~/api/domain/FingerprintChange.js";
 
-/** A build and the published menu it was built from. */
 interface ScannedBuild {
     build: NavigationMenuBuild;
     menu: NavigationMenu;
@@ -52,7 +51,6 @@ class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         );
         const publishedById = new Map(publishedByIdEntries);
 
-        // A build whose menu is not published (a leftover) is skipped.
         const scanned: ScannedBuild[] = [];
         for (const build of items) {
             const menu = publishedById.get(build.menuId);

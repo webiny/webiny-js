@@ -8,10 +8,7 @@ import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 
 type SettingsMap = Record<string, unknown>;
 
-/**
- * The working copy of the settings maps. A map is replaced whole on every edit, so keys the editor
- * never touched (also keys without an API field) go back exactly as loaded.
- */
+// Maps are replaced whole, so untouched keys (also ones without an API field) save as loaded.
 export class SettingsDraft {
     private loaded: NavigationSettingsData;
     private working: NavigationSettingsData;
@@ -29,7 +26,7 @@ export class SettingsDraft {
         return new SettingsDraft(data);
     }
 
-    /** Language codes with a map, an emptied one included, so its scope stays while editing. */
+    // Includes emptied maps, so their scope stays while editing.
     get languageCodes(): string[] {
         return Object.keys(this.working.languages);
     }
@@ -46,7 +43,6 @@ export class SettingsDraft {
         return this.working.languages[code] ?? {};
     }
 
-    /** The site-wide level of the working maps, the one a language level inherits from. */
     globalLevel(): SettingsLevelValues {
         return {
             level: "global",
@@ -73,13 +69,11 @@ export class SettingsDraft {
         this.working = this.loaded;
     }
 
-    /** Takes the saved maps as both the loaded and the working state. */
     adopt(data: NavigationSettingsData): void {
         this.loaded = data;
         this.working = data;
     }
 
-    /** Only the changed maps: `global` whole; a language's whole map, `null` when it is empty. */
     toInput(hash: string): UpdateNavigationSettingsInput {
         const input: UpdateNavigationSettingsInput = { hash };
         if (this.globalChanged) {

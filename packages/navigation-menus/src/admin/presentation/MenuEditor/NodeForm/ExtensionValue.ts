@@ -1,14 +1,8 @@
 import type { NodeFieldDefinition } from "~/admin/domain/NodeFieldDefinition.js";
 
-/** A custom field value as the node's `extensions` keep it. */
 export class ExtensionValue {
     private static readonly DATE_PREFIX = /^\d{4}-\d{2}-\d{2}/;
 
-    /**
-     * Writes one custom field value into a copy of the node's `extensions` (`NodeFieldRegistry.ts`
-     * schemas): a number as a number, a boolean as a boolean, a date as `YYYY-MM-DD`; an empty value
-     * removes the key. Every other key, an unknown extension included, is kept.
-     */
     public static write(
         definition: NodeFieldDefinition,
         value: unknown,
@@ -24,7 +18,6 @@ export class ExtensionValue {
         return next;
     }
 
-    /** The value as the server schema of the field type accepts it; null removes the key. */
     private static of(definition: NodeFieldDefinition, value: unknown): unknown {
         if (ExtensionValue.isEmpty(value)) {
             return null;

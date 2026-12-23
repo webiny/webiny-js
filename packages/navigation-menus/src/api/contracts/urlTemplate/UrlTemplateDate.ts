@@ -1,8 +1,6 @@
 import type { UrlTemplateValue } from "./types.js";
 
-/** A date a URL template placeholder renders, formatted in UTC. */
 export class UrlTemplateDate {
-    /** The tokens a date format is made of. */
     static readonly TOKENS: readonly string[] = ["YYYY", "MM", "DD", "HH"];
 
     private static readonly ISO_DATE =
@@ -10,7 +8,6 @@ export class UrlTemplateDate {
 
     private constructor(private readonly date: Date) {}
 
-    /** Returns `undefined` for an invalid date or a value that is not an ISO date. */
     static from(value: UrlTemplateValue): UrlTemplateDate | undefined {
         if (value instanceof Date) {
             return Number.isNaN(value.getTime()) ? undefined : new UrlTemplateDate(value);
@@ -54,7 +51,6 @@ export class UrlTemplateDate {
         return new UrlTemplateDate(new Date(shiftedTime));
     }
 
-    /** Formats the date in UTC. The format was already validated by `UrlTemplateParser`. */
     format(format: string): string {
         let output = "";
         let index = 0;

@@ -10,7 +10,6 @@ import { RowFlags } from "./RowFlags.js";
 
 type TagVariant = NonNullable<TagProps["variant"]>;
 
-/** The variants of admin-ui `Tag` (`admin-ui/src/Tag/Tag.tsx`). */
 const TAG_VARIANTS: TagVariant[] = [
     "neutral-base",
     "neutral-base-outline",
@@ -384,7 +383,6 @@ describe("RowFlags", () => {
 
     it("shows the preview query error only on an expanded list node with a loaded preview", () => {
         const queryError = { code: "fieldRemoved", field: "Region", message: "Removed." } as const;
-        // Collapsed, or expanded while the read runs or after it failed.
         expect(RowFlags.of(input({ expands: true, queryError }))).toEqual([]);
     });
 

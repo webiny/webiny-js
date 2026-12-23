@@ -5,7 +5,7 @@ import type { StoredNavigationMenuNode } from "~/api/domain/StoredNavigationMenu
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface CreateMenuRepositoryInput {
-    /** Must match the CMS entry id pattern; generated when absent. */
+    // Must match the CMS entry id pattern.
     id?: string;
     title: string;
     language?: string;

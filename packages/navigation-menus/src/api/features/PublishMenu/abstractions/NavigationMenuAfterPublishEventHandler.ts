@@ -7,7 +7,6 @@ import type { PublishMenuOrigin } from "./PublishMenuUseCase.js";
 export interface NavigationMenuAfterPublishPayload {
     menu: NavigationMenu;
     origin: PublishMenuOrigin;
-    /** The published revision was not the latest one. */
     isRollback: boolean;
 }
 

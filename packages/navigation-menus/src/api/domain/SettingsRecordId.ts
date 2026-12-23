@@ -1,4 +1,3 @@
-/** The storage id of a menu settings record. */
 export class SettingsRecordId {
     private constructor(private readonly id: string) {}
 

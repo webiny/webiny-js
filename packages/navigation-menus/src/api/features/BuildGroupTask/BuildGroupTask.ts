@@ -46,17 +46,14 @@ import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 type IRunParams = TaskHandler.RunParams<BuildGroupTaskInput, BuildGroupTaskOutput>;
 type IController = IRunParams["controller"];
 
-/** Every menu of the pass is built, cleanup is done; the task goes on to finish. */
 interface IPassFinished {
     status: "finished";
 }
 
-/** Close to timeout: the task continues with the pass's progress. */
 interface IPassContinue {
     status: "continue";
 }
 
-/** The owner token is no longer ours: stop without writing. */
 interface IPassReleased {
     status: "released";
 }
@@ -73,7 +70,7 @@ interface IPassParams {
     ownerToken: string;
     request: NavigationMenuGroupRequest | null;
     owner: NavigationMenuGroupOwner;
-    /** Mutated: menus built in this pass are added, menus the sync step published are removed. */
+    // Mutated: built menus are added, menus the sync step published are removed.
     doneMenuIds: string[];
     controller: IController;
 }
@@ -82,7 +79,6 @@ interface IBuildMenusParams extends IPassParams {
     group: NavigationMenuGroup;
     settings: NavigationSettings;
     published: NavigationMenu[];
-    /** What the group's trees watch; a menu whose tree failed gets a build error. */
     treeWatchIds: MenuTreesWatchIds;
 }
 
@@ -93,13 +89,11 @@ interface ICleanUpParams extends IPassParams {
 }
 
 interface ISettleWatchesParams extends IPassParams {
-    /** Keys of the menus the pass builds. */
     keys: NavigationMenuBuildKey[];
-    /** The menus the pass builds. */
     published: NavigationMenu[];
-    /** What the group's trees watch; all of it was added in this pass. */
+    // All of it was added in this pass.
     treeWatchIds: MenuTreesWatchIds;
-    /** Every tree's ids are known, so an id outside the set is no longer watched. */
+    // Every tree's ids are known, so an id outside the set is no longer watched.
     treesComplete: boolean;
 }
 
@@ -138,18 +132,17 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const { groupKey, ownerToken } = input;
         let requestId = input.requestId;
         let doneMenuIds = [...(input.doneMenuIds ?? [])];
-        /** Another task took the group over: this run stops without the post-release check. */
+        // Another task took the group over: skip the post-release check.
         let lostOwnership = false;
 
         while (input.released !== true) {
-            // Owner and request. The heartbeat update checks the token in the same read.
+            // The heartbeat update checks the owner token in the same read.
             const requestResult = await this.requests.get(groupKey);
             if (requestResult.isFail()) {
                 this.logger.error(
                     { error: requestResult.error, groupKey },
                     "Could not read the navigation menu group request."
                 );
-                // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
                     ownerToken,
@@ -170,7 +163,6 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     { error: ownerResult.error, groupKey },
                     "Could not update the navigation menu group owner."
                 );
-                // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
                     ownerToken,
@@ -202,7 +194,6 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     { error: pass.error, groupKey },
                     "The navigation menu group build pass failed."
                 );
-                // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
                     ownerToken,
@@ -225,14 +216,12 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 });
             }
 
-            // Finish, unless the request changed during the pass.
             const latestResult = await this.requests.get(groupKey);
             if (latestResult.isFail()) {
                 this.logger.error(
                     { error: latestResult.error, groupKey },
                     "Could not read the navigation menu group request."
                 );
-                // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
                     ownerToken,
@@ -265,7 +254,6 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     { error: releasedResult.error, groupKey },
                     "Could not release the navigation menu group."
                 );
-                // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
                     ownerToken,
@@ -280,11 +268,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             break;
         }
 
-        /*
-         * The run ended (the group was released, or another task owns it now): the admin tabs of
-         * the identity that started the build read the group's build state back. Sent once per
-         * run; an iteration that only repeats the post-release check sent it already.
-         */
+        // Sent once per run: an iteration that only repeats the post-release check sent it already.
         if (input.released !== true) {
             try {
                 await this.notifyRecordChange.execute({
@@ -305,9 +289,9 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
 
         /*
-         * After the release. A request stored between the last check and the release found a
-         * live owner and started no task: start one for it. A failure here continues with
-         * `released: true`, so the next iteration repeats only this check.
+         * A request stored between the last check and the release found a live owner and started no
+         * task, so start one. On failure, `released: true` makes the next iteration repeat only
+         * this check.
          */
         const afterResult = await this.requests.get(groupKey);
         if (afterResult.isFail()) {
@@ -361,11 +345,9 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         return controller.response.done();
     }
 
-    /** One pass: reads, build and cleanup. */
     private async runPass(params: IPassParams): Promise<IPassOutcome> {
         const { groupKey, request } = params;
 
-        // Every read of the pass, one call each.
         const groupResult = await this.groups.get(groupKey);
         if (groupResult.isFail()) {
             return { status: "failed", error: groupResult.error };
@@ -389,8 +371,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
 
         /*
-         * The members are read by id, so a menu the group list still shows after it left the
-         * group is not built, and one the list has not caught up with is.
+         * Read by id: the group list can still show a menu that left the group, or not yet show
+         * one.
          */
         const membersResult = await this.groupMembers.execute(groupKey);
         if (membersResult.isFail()) {
@@ -415,10 +397,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
         const publishedMenus = publishedMenusResult.value;
 
-        /*
-         * The build list can lag (OpenSearch): the keys of the group's menus that are not
-         * published are read directly, so a stale build is found without the list.
-         */
+        // The build list can lag (OpenSearch), so keys of unpublished menus are read directly.
         const publishedIdsList = publishedMenus.map(menu => menu.menuId);
         const publishedIds = new Set(publishedIdsList);
         const publishedKeyRecordIds = publishedMenus.map(menu =>
@@ -428,7 +407,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const copyRecords = records.filter(record => !!record.source);
         const copyMenuIds = copyRecords.map(record => record.menuId);
         const copyIds = new Set(copyMenuIds);
-        // A language copy watches its latest tree too, so it is read even when it is published.
+        // A language copy watches its latest tree too, so it is read even when published.
         const latestMenuIds = menuIds.filter(
             menuId => !publishedIds.has(menuId) || copyIds.has(menuId)
         );
@@ -469,10 +448,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "failed", error: statesResult.error };
         }
 
-        /*
-         * The group is watched before anything is resolved: a target that changes while the pass
-         * runs then finds the group and requests another pass.
-         */
+        // Watch before resolving: a target changing during the pass then requests another pass.
         const copyLatest = latestMenus.filter(menu => copyIds.has(menu.menuId));
         const watchedBefore = this.collectWatchIds(groupKey, [...publishedMenus, ...copyLatest]);
         const watchedResult = await this.groupWatches.add({
@@ -518,7 +494,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "continue" };
         }
 
-        // The same for the trees the sync step wrote.
+        // The trees the sync step wrote are watched too, for the same reason.
         const treeWatchIds = this.collectWatchIds(groupKey, [...sync.published, ...sync.latest]);
         const syncedWatchIds = treeWatchIds.without(watchedBefore);
         if (syncedWatchIds.length > 0) {
@@ -605,7 +581,6 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
 
-        // Build every published menu not built in this pass yet.
         const built = await this.buildMenus({
             ...params,
             group,
@@ -641,7 +616,6 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         return collected;
     }
 
-    /** Watches the targets of generated nodes and stops watching what no menu uses any more. */
     private async settleWatches(params: ISettleWatchesParams): Promise<IPassOutcome> {
         const { groupKey, ownerToken, treeWatchIds, treesComplete } = params;
 
@@ -669,8 +643,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
 
         /*
-         * A menu whose build failed keeps its old build, which still needs its watch ids. The
-         * read stays right before `settle`, which checks the owner token on the same cached read.
+         * A failed build keeps its old one and its watch ids. Keep this read right before `settle`,
+         * which checks the owner token on the same cached read.
          */
         const ownerResult = await this.owners.get(groupKey);
         if (ownerResult.isFail()) {
@@ -806,8 +780,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
 
         /*
-         * The error entries of menus that are not members of the group any more (deleted,
-         * moved or detached) go with them; a member's entry stays while its error lasts.
+         * Errors of menus that left the group go with them; a member's entry stays while its error
+         * lasts.
          */
         const memberIds = new Set(params.menuIds);
         const buildErrors = StaleOwnerErrors.removals(owner.buildErrors, memberIds);
@@ -838,7 +812,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         return { status: "finished" };
     }
 
-    /** Sync states, then builds, of deleted menus not handled yet; records them as handled. */
+    // Sync states go before builds.
     private async removeDeletedMenus(params: IRemoveGroupParams): Promise<IPassOutcome> {
         const { groupKey, ownerToken, request, owner, groupBuilds } = params;
 

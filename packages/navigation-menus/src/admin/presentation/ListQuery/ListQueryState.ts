@@ -19,25 +19,18 @@ import { RowAvailability } from "~/admin/domain/listQuery/RowAvailability.js";
 import type { ListQueryMode } from "./ListQueryMode.js";
 
 export interface ListQueryStateOptions {
-    /** One `{ folderId }` entry or key is kept as `extra` (the page list folder). */
     extractFolder: boolean;
-    /** `"all"`: only `all` is offered and a stored `{ OR: [...] }` opens Raw (the page list). */
     matchFixed: "all" | null;
-    /** Runs after typing in Raw paused on text that parses and was applied. */
     onRawCommit?: () => void;
 }
 
 type Where = Record<string, unknown> | undefined;
 
-/**
- * The rows, match and mode of one list form's `where`, owned by the bridge's form presenter. Its
- * own rows win over a `where` it wrote itself, so an unfilled row survives edits of other rows.
- */
+// Its own rows win over a `where` it wrote itself, so an unfilled row survives other edits.
 export class ListQueryState {
     private static readonly TOO_COMPLEX_TEXT =
         "These conditions can't be shown as a list. Edit them here.";
     private static readonly NUMBERS_ONLY_TEXT = "Use numbers only.";
-    // How long typing in Raw must pause before the text is checked.
     private static readonly RAW_VALIDATION_DELAY = 400;
 
     public rows: QueryRow[] = [];
@@ -46,22 +39,14 @@ export class ListQueryState {
     public rawText = "";
     public rawError: string | null = null;
     public extra: Record<string, unknown> | null = null;
-    /** False while the `where` cannot be shown as rows: the Conditions option is disabled. */
     public representable = true;
-    /** `null` until the first `setFields`: nothing is marked unavailable before then. */
     private fields: QueryField[] | null = null;
-    /** The `where` committed in Raw (or read while not representable), written as it is. */
     private rawWhere: Where = undefined;
     private inputErrors: Record<string, string> = {};
-    /** The rows a save found unfinished: their empty value error shows while they stay so. */
     private revealed: string[] = [];
-    /** The layout of the stored `where` as read, valid until a row, match or extra edit. */
     private readLayout: WhereLayout | null = null;
-    /** A row, match or extra edit since the last read: `written()` then writes the rows. */
     private edited = false;
-    /** The `where` last read or written; `null` before the first `sync`. */
     private lastWhere: string | null = null;
-    /** The pending raw validation: it runs once typing pauses. */
     private rawTimer: ReturnType<typeof setTimeout> | null = null;
 
     public constructor(private readonly options: ListQueryStateOptions) {
@@ -91,10 +76,6 @@ export class ListQueryState {
         });
     }
 
-    /**
-     * The keys of the rows a save refuses: edited, not filled, and taking a value. Empty in Raw;
-     * the rows stay, so they count again after Raw.
-     */
     public get unfinished(): string[] {
         if (this.mode !== "conditions") {
             return [];
@@ -112,10 +93,6 @@ export class ListQueryState {
         return keys;
     }
 
-    /**
-     * The rows edited but not written (not filled, not untouched), in any mode and whether or not
-     * their field is known, with their place among the rows.
-     */
     public get pendingRows(): PendingRow[] {
         const pending: PendingRow[] = [];
         this.rows.forEach((row, index) => {
@@ -130,9 +107,9 @@ export class ListQueryState {
         return this.representable ? null : ListQueryState.TOO_COMPLEX_TEXT;
     }
 
-    /**
-     * Until an edit, the stored `where` exactly as read (with its stored layout), so a filter is
-     * never rewritten before the editor changes it; Raw and a non-representable filter likewise.
+    /*
+     * Until an edit, the stored `where` as read: a filter is never rewritten before the editor
+     * changes it.
      */
     public written(): WrittenWhere {
         const extra = this.match === "all" ? this.extra : null;
@@ -143,10 +120,7 @@ export class ListQueryState {
         return written;
     }
 
-    /**
-     * Maps server errors through the written layout, then the empty value errors of the revealed
-     * rows still unfinished; a value the input refused wins on its row.
-     */
+    // A value the input refused wins on its row.
     public errorsFor(errors: Record<string, string>): ConditionErrors {
         const layout = this.written().layout;
         const result = WhereErrorPaths.map(errors, layout);
@@ -166,16 +140,11 @@ export class ListQueryState {
         return { ...result, rows: { ...result.rows, ...empty, ...this.inputErrors } };
     }
 
-    /** A save: the unfinished rows show their error, the untouched ones are dropped. */
     public revealEmpty(): void {
         this.revealed = this.unfinished;
         this.rows = this.rows.filter(row => !row.untouched);
     }
 
-    /**
-     * Puts kept rows back at their places (clamped to the rows there are), skipping a key already
-     * shown. With `reveal` their empty value errors show, once their fields are known.
-     */
     public restore(pending: PendingRow[], reveal: boolean): void {
         const ordered = [...pending].sort((a, b) => a.index - b.index);
         const rows = [...this.rows];
@@ -206,13 +175,11 @@ export class ListQueryState {
         this.rows = this.rows.map(row => ListQueryState.markRow(row, fields));
     }
 
-    /** Back to "not described" (another model): nothing is marked until the next `setFields`. */
     public clearFields(): void {
         this.fields = null;
         this.rows = this.rows.map(row => ListQueryState.unmarkRow(row));
     }
 
-    /** Reads `where` unless it is the value this state last read or wrote. */
     public sync(where: unknown): void {
         const key = ListQueryWhere.key(where);
         if (this.lastWhere === key) {
@@ -361,7 +328,6 @@ export class ListQueryState {
         this.changed();
     }
 
-    /** Conditions is refused while the `where` is not representable. */
     public setMode(mode: ListQueryMode): void {
         if (mode === this.mode) {
             return;
@@ -386,14 +352,12 @@ export class ListQueryState {
         this.mode = "raw";
     }
 
-    /** Every keystroke lands here; once typing pauses, valid text is applied and a parse error shows. */
     public setRawText(text: string): void {
         this.rawText = text;
         this.clearRawTimer();
         this.rawTimer = setTimeout(() => this.validateRaw(), ListQueryState.RAW_VALIDATION_DELAY);
     }
 
-    /** Text that parses is applied and reported to `onRawCommit`; invalid text only sets `rawError`. */
     public validateRaw(): void {
         this.rawTimer = null;
         const result = RawWhere.parse(this.rawText);
@@ -405,7 +369,6 @@ export class ListQueryState {
         this.options.onRawCommit?.();
     }
 
-    /** Cancels the pending validation. */
     public dispose(): void {
         this.clearRawTimer();
     }
@@ -417,7 +380,6 @@ export class ListQueryState {
         }
     }
 
-    /** Parses the raw text; invalid text shows its error and keeps the old `where`. */
     public commitRaw(): void {
         this.clearRawTimer();
         const result = RawWhere.parse(this.rawText);
@@ -490,7 +452,6 @@ export class ListQueryState {
         return typeof value === "object" && value !== null && !Array.isArray(value);
     }
 
-    /** Recomputes a row's availability against the described fields. */
     private static markRow(row: QueryRow, fields: QueryField[]): QueryRow {
         if (!row.filled) {
             const unavailable = RowAvailability.of(row.fieldId, row.operator, fields);

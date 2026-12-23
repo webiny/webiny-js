@@ -8,18 +8,14 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 
-/**
- * Hidden nodes are previewed (the preview shows what the node would generate once shown).
- * Nodes excluded from sync (tombstones) are not expanded and carry an `excludedFromSync` issue.
- */
+// Hidden nodes are previewed too; tombstones are not expanded.
 export interface PreviewListNodesInput {
-    /** With a menu id, the menu's latest saved settings and language apply; `language` is ignored. */
+    // With a menu id, the menu's latest saved settings and language apply; `language` is ignored.
     menuId?: string;
     language?: string;
     nodes: NavigationMenuNode[];
 }
 
-/** "noUrl": the type gave no URL; "unsafeUrl": the URL failed `NodeUrl.resolve`. */
 export type ListPreviewUrlReason = "noUrl" | "unsafeUrl";
 
 export interface ListPreviewNode {
@@ -32,11 +28,9 @@ export interface ListPreviewNode {
 
 export interface ListNodePreview {
     nodeId: string;
-    /** In expand order; empty or repeated keys are skipped. */
     nodes: ListPreviewNode[];
     totalCount: number | null;
     queryError: NavigationNodeQueryError | null;
-    /** Validator issues of this node, plus type issues; a node with issues is not expanded. */
     issues: NavigationMenuValidationIssue[];
 }
 

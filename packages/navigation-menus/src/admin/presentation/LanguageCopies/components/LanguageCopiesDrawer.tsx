@@ -17,14 +17,10 @@ const CREATE_TEXT = "Create language copy";
 
 export interface LanguageCopiesDrawerProps {
     presenter: LanguageCopiesPresenter.Interface;
-    /** The host navigates through its own leave guard. */
+    // The host navigates through its own leave guard.
     onOpenMenu(menuId: string): void;
 }
 
-/**
- * The language copies drawer, its create dialog and its Detach dialog; the list
- * and the editor render it.
- */
 export const LanguageCopiesDrawer = createReactiveComponent(
     ({ presenter, onOpenMenu }: LanguageCopiesDrawerProps) => {
         const { vm } = presenter;

@@ -125,7 +125,6 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
         }
     }
 
-    /** Merges the patch into the stored entry and writes it; creates the entry when missing. */
     private async write(
         model: CmsModel,
         menuId: string,

@@ -30,9 +30,6 @@ export interface BuildDetailsDialogProps {
     presenter: MenuEditorPresenter.Interface;
 }
 
-/**
- * The build status per group language; "Rebuild menu" (tertiary) closes it and rebuilds.
- */
 export const BuildDetailsDialog = createReactiveComponent(
     ({ presenter }: BuildDetailsDialogProps) => {
         const { build } = presenter;

@@ -11,11 +11,7 @@ export interface IGroupOwnerRepository {
     getMany(
         groupKeys: string[]
     ): Promise<Result<NavigationMenuGroupOwner[], NavigationMenuPersistenceError>>;
-    /**
-     * Re-reads the stored record and applies the patch; creates the record when missing.
-     * With `expectedOwnerToken` the patch is applied only when the stored token equals it:
-     * `null` means the token did not match and nothing was written.
-     */
+    // With `expectedOwnerToken`, `null` means the stored token differs and nothing was written.
     update(
         groupKey: string,
         patch: NavigationMenuGroupOwnerPatch,

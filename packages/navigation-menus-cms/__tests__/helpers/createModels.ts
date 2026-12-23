@@ -110,7 +110,6 @@ const MODELS: ModelDefinition[] = [
 
 export type TestModels = Record<string, CmsModel>;
 
-/** Creates one group and the DB models `article`, `product`, `draftOnly` and `siteConfig`. */
 export const createModels = async (container: Container): Promise<TestModels> => {
     const group = await container.resolve(CreateGroupUseCase).execute({
         name: "Navigation CMS",

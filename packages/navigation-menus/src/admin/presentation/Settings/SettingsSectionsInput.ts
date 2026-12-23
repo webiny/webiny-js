@@ -9,7 +9,6 @@ export interface SettingSegmentList {
     label: string;
     segments: SettingKeySegment[];
     error: string | null;
-    /** The provider's line for the Defaults item; null without one. */
     defaultsNote: string | null;
 }
 
@@ -17,18 +16,12 @@ export interface SettingsSectionsInput {
     scope: SettingsScope;
     fields: SettingsFieldInfo[];
     segments: SettingSegmentList[];
-    /** The scope's own map. */
     values: Record<string, unknown>;
-    /** The less specific levels, most specific first. */
     inherited: SettingsLevelValues[];
     cascadeKeys(key: string): string[];
-    /** The registration's value to label map of the key; null without one. */
     valueLabels(key: string): Record<string, string> | null;
-    /** The effective base URL of the scope, for the URL previews; null without one. */
     baseUrl: string | null;
-    /** The effective trailing-slash mode of the scope, for the URL previews; null without one. */
     trailingSlash: TrailingSlashMode | null;
-    /** The key of the open segment item when its values changed since it opened, else null. */
     changedItemKey: string | null;
     levelLabel(level: SettingsLevelValues): string;
     errors: Record<string, string>;

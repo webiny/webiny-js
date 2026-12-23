@@ -65,7 +65,6 @@ interface ISetupOptions {
     slugLocked?: boolean;
     canEdit?: boolean;
     canCreate?: boolean;
-    /** Opens this older revision instead of the latest. */
     revision?: string;
 }
 
@@ -269,7 +268,6 @@ describe("MenuEditorPresenter identifier", () => {
         await editor.load({ menuId: "main", revision: options.revision ?? null });
     };
 
-    /** Types a new identifier and waits for the check's answer. */
     const typeAvailable = async (value: string): Promise<void> => {
         presenter.setIdentifier(value);
         await vi.waitFor(() => expect(presenter.vm.identifier.canChange).toBe(true));

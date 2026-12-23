@@ -31,7 +31,6 @@ const CHANGE_KINDS: Record<MenuSourceChangeKind, CopyTagVm> = {
     removed: { text: "Removed", variant: "destructive-light", tooltip: null }
 };
 
-/** The order of a row's tags. */
 const CHANGE_KIND_ORDER: MenuSourceChangeKind[] = [
     "added",
     "moved",
@@ -43,7 +42,6 @@ const CHANGE_KIND_ORDER: MenuSourceChangeKind[] = [
 
 const MAX_SETTING_LABELS = 3;
 
-/** The title shown for a change of a node without a title. */
 const UNTITLED = "Untitled";
 
 export interface CopyLinePermissions {
@@ -53,15 +51,12 @@ export interface CopyLinePermissions {
     canPublish: boolean;
 }
 
-/** The state of the line's last action ("Sync now", a mode change). */
 export interface CopyLineAction {
     busy: boolean;
-    /** "Sync now" runs (not a mode change). */
     syncing: boolean;
     error: string | null;
 }
 
-/** The "What changed" accordion item of one copy; `items` is `null` until loaded. */
 export interface SourceChangesState {
     open: boolean;
     loading: boolean;
@@ -72,11 +67,9 @@ export interface SourceChangesState {
 export interface CopyLineInput {
     copy: MenuCopyItem;
     languageLabel: string;
-    /** The original's language label, for the "What changed" title. */
     sourceLanguageLabel: string;
     permissions: CopyLinePermissions;
     dirty: boolean;
-    /** The host saves: every write of the line waits. */
     saving: boolean;
     action: CopyLineAction;
     changes: SourceChangesState | null;
@@ -89,7 +82,6 @@ export class CopyLine {
         return new CopyLine(input);
     }
 
-    /** A menu status (`draft`, `published`, `unpublished`) as the shared status tag. */
     static statusTag(status: string): StatusTag {
         if (status === "published") {
             return STATUS_TAGS.published;
@@ -263,7 +255,6 @@ export class CopyLine {
         };
     }
 
-    /** One row per node, in the order in which the nodes first appear. */
     private static changeRows(items: MenuSourceChange[]): SourceChangeVm[] {
         const nodes = new Map<string, MenuSourceChange[]>();
         for (const change of items) {

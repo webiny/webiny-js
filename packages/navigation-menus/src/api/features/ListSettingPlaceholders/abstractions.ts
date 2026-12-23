@@ -17,7 +17,6 @@ export interface SettingPlaceholderInfo {
     warning: UrlTemplateWarning | null;
 }
 
-/** A throw from the field's `placeholders` is returned as the error. */
 type IListSettingPlaceholdersError =
     | NavigationMenuNotAuthorizedError
     | NavigationMenuNotFoundError

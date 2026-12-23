@@ -1,18 +1,14 @@
 import { SHARED_REASONS } from "./sharedReasons.js";
 
-/** What the reason reads of one menu of a group. */
 export interface NotBuiltMember {
-    /** The menu has a published revision: a build only builds that one. */
     hasPublished: boolean;
     status: string;
     isCopy: boolean;
     syncMode: string | null;
-    /** Nodes needing or missing a translation (a copy; 0 for an original). */
     flagged: number;
     duplicating: boolean;
 }
 
-/** The counts `flagged` sums. */
 export interface NotBuiltFlags {
     needsTranslation: number;
     missingTranslation: number;
@@ -33,7 +29,6 @@ const SLUG_CONFLICT =
 const STOPPED = "The last build stopped before this menu was built. Rebuild it.";
 const WAITING = "Waiting for the first build. Rebuild if this stays.";
 
-/** Why a menu is "Not built": the first matching rule's text. */
 export class NotBuiltReason {
     private constructor(private readonly input: NotBuiltReasonInput) {}
 
@@ -41,7 +36,6 @@ export class NotBuiltReason {
         return new NotBuiltReason(input);
     }
 
-    /** The nodes needing or missing a translation; 0 without counts (an original). */
     static flagged(flags: NotBuiltFlags | null | undefined): number {
         return (flags?.needsTranslation ?? 0) + (flags?.missingTranslation ?? 0);
     }

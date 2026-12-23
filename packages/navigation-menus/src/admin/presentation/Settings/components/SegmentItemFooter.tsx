@@ -6,14 +6,12 @@ const DONE_TEXT = "Done";
 
 export interface SegmentItemFooterProps {
     title: string;
-    /** The item has values at this scope that "Use defaults" would remove. */
     canUseDefaults: boolean;
     onUseDefaults(): void;
     onCancel(): void;
     onDone(): void;
 }
 
-/** The actions of the open segment item: use the defaults, cancel its edits, or finish. */
 export const SegmentItemFooter = ({
     title,
     canUseDefaults,

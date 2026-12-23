@@ -13,7 +13,7 @@ import { NewMenuPresenter as Abstraction } from "./abstractions.js";
 import type { NewMenuLanguageSelectOption } from "./abstractions.js";
 import type { NewMenuViewModel } from "./abstractions.js";
 
-/** Radix Select has no empty item value, so "Any language" travels as this marker. */
+// Radix Select has no empty item value, so "Any language" travels as this marker.
 const ANY_LANGUAGE_VALUE = "__any__";
 const CHECK_FAILED_NOTE =
     "Couldn't check this identifier. You can still create the menu; it's checked again when you do.";

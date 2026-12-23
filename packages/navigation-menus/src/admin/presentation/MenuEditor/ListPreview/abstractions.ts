@@ -4,7 +4,6 @@ import type { EditorHost } from "~/admin/presentation/MenuEditor/EditorHost.js";
 
 export type ListPreviewNotReady = "title" | "data" | "both";
 
-/** Why a row has no URL: the type gave none, or the URL failed the safety check. */
 export type ListPreviewRowReason = "noUrl" | "unsafeUrl";
 
 export interface QueryInvalidPreviewSignal {
@@ -20,44 +19,29 @@ export interface ListPreviewRow {
 }
 
 export interface ListPreviewVm {
-    /** The selected node's type expands and the user may edit menus. */
     visible: boolean;
-    /** The user asked for the selected node's preview (or the tree loaded it); false: idle. */
     requested: boolean;
     loading: boolean;
-    /** The selected node's label, for the dialog's heading. */
     title: string;
-    /** The first rows. */
     rows: ListPreviewRow[];
-    /** Every returned row, for the "Show all (n)" dialog. */
     allRows: ListPreviewRow[];
-    /** The "Show all (n)" dialog is open. */
     dialogOpen: boolean;
-    /** The returned rows. */
     shown: number;
-    /** The answer's `totalCount`; null when the type does not count. */
     total: number | null;
     notReady: ListPreviewNotReady | null;
-    /** The answer's issues, as the API sent them. */
     issues: ListNodePreviewIssue[];
-    /** Issue messages that map to no field; empty while not ready. */
     generalIssues: string[];
     queryError: string | null;
-    /** The last request failed. */
     failed: boolean;
-    /** The last answer's signal, kept while a newer request loads. */
     signal: QueryInvalidPreviewSignal | null;
 }
 
 export interface IListPreviewPresenter {
     vm: ListPreviewVm;
-    /** Called by the editor presenter's constructor; follows the host's selected node. */
     attach(host: EditorHost): void;
-    /** Marks the selection requested and requests its preview now; edits then follow it. */
     load(): void;
     openDialog(): void;
     closeDialog(): void;
-    /** Drops the preview (called by the editor load). */
     reset(): void;
     dispose(): void;
 }

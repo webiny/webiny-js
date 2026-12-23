@@ -19,7 +19,6 @@ export interface PlaceholdersRowProps {
     onCloseAutoFocus(event: Event): void;
 }
 
-/** The placeholder buttons under the input, with the full menu; nothing until they are shown. */
 export const PlaceholdersRow = ({
     vm,
     rowRef,

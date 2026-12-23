@@ -16,7 +16,6 @@ export interface NodeRowActionsProps {
     addChildReason: string | null;
 }
 
-/** The selected hand-made row's actions: add a child and the node's actions menu. */
 export const NodeRowActions = createReactiveComponent(
     ({ presenter, nodeId, addChildReason }: NodeRowActionsProps) => {
         const addChild = (

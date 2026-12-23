@@ -14,7 +14,7 @@ export interface UpdateMenuInput {
     token: MenuEditToken;
     title?: string;
     tree?: NavigationMenuNode[];
-    /** `null` clears the menu settings. */
+    // `null` clears the menu settings.
     settings?: Record<string, unknown> | null;
 }
 

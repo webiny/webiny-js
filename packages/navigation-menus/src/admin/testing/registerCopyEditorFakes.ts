@@ -6,12 +6,7 @@ import { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/
 
 const NOT_EXPECTED = "Not expected in this test.";
 
-/**
- * The copy editor for editor tests that never restore a node: registers
- * `CopyEditorPresenter` and a `RestoreMenuNodesUseCase` that answers a failed `Result`. The tests
- * register `GetMenuUseCase` and `GetMenuCopiesUseCase` themselves, and the mode and sync use
- * cases through `registerLanguageCopiesFakes`.
- */
+// Tests register `GetMenuUseCase` and `GetMenuCopiesUseCase` themselves.
 export const registerCopyEditorFakes = (container: Container): void => {
     const fail = async () => Result.fail(new DomainError({ message: NOT_EXPECTED }));
     container.registerInstance(RestoreMenuNodesUseCase, {

@@ -14,9 +14,7 @@ export interface WrittenWhere {
 }
 
 export interface WhereReadOptions {
-    /** One `{ folderId }` entry or key becomes `extra` (the page list folder). */
     extractFolder: boolean;
-    /** `"all"`: a stored `{ OR: [...] }` is not representable (the page list). */
     matchFixed: "all" | null;
 }
 
@@ -25,7 +23,6 @@ export interface RepresentableWhere {
     match: ConditionMatch;
     rows: QueryRow[];
     extra: Record<string, unknown> | null;
-    /** The stored shape: which rows each stored object holds, for mapping error paths. */
     layout: WhereLayout;
 }
 
@@ -45,26 +42,19 @@ interface ReadState {
     entries: WhereLayoutEntry[];
 }
 
-/** The `where` of a list query: written from condition rows, and read back into them. */
 export class ListQueryWhere {
     private static readonly FOLDER_KEY = "folderId";
     private static readonly UNREPRESENTABLE: UnrepresentableWhere = { representable: false };
 
-    /** Compares by content; `undefined` and `null` are the same "no filter". */
     static key(where: unknown): string {
         return stableStringify(where ?? null);
     }
 
-    /** Whether two `where` values are the same filter (key order ignored, no filter as `null`). */
     static same(a: unknown, b: unknown): boolean {
         return ListQueryWhere.key(a) === ListQueryWhere.key(b);
     }
 
-    /**
-     * Writes the filled rows: nothing → `undefined`; only `extra` → `extra` alone; one row with `all`
-     * and no `extra` → flat; otherwise `all` → `{ AND: [...rows, extra] }`, `any` → `{ OR: [...] }`.
-     * `extra` with `any` has no caller and is refused.
-     */
+    // `extra` with `any` has no caller and is refused.
     static write(
         rows: QueryRow[],
         match: ConditionMatch,
@@ -113,10 +103,9 @@ export class ListQueryWhere {
         return { where: { AND: entries }, layout };
     }
 
-    /**
-     * Reads a stored `where` into rows. Representable means structure only: a flat object, `AND` of
-     * entries with one or many keys (`all`), or `OR` of one-key entries (`any`). Removed fields and
-     * operators still read, marked `unavailable`.
+    /*
+     * Representable means structure only: removed fields and operators still read, as
+     * `unavailable`.
      */
     static read(where: unknown, fields: QueryField[], options: WhereReadOptions): ReadWhere {
         const state: ReadState = {
@@ -192,7 +181,6 @@ export class ListQueryWhere {
         return key === "AND" || key === "OR";
     }
 
-    /** Adds the rows of one entry; `false` when the entry cannot be shown as rows. */
     private static readEntry(state: ReadState, entry: Entry, folderAllowed: boolean): boolean {
         const layout: WhereLayoutEntry = { rows: {}, extraKeys: [] };
         state.entries.push(layout);

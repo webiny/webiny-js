@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MAX_LIST_NODES } from "~/api/domain/constants.js";
 
-/** Only the count is checked here: the node shape is checked by `MenuTreeValidator`. */
+// The node shape is checked by `MenuTreeValidator`.
 export const PreviewListNodesInputSchema = z.object({
     menuId: z.string().min(1).nullish(),
     language: z.string().min(1).nullish(),

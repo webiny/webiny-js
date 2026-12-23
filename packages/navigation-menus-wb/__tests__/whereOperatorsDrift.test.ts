@@ -7,7 +7,6 @@ import { PageListQuerySchema } from "~/api/domain/PageListQuerySchema.js";
 
 const GROUP_KEYS = ["AND", "OR"];
 
-/** The condition keys the server accepts at the top of `where`. */
 const whereConditionKeys = (): string[] => {
     const schema = PageListQuerySchema.schema;
     if (!(schema instanceof z.ZodObject)) {

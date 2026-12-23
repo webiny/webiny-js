@@ -5,7 +5,7 @@ import type { SettingChainEntry } from "./SettingChainEntry.js";
 export class SettingsLevelChain {
     private constructor(private readonly levels: SettingsLevelValues[]) {}
 
-    /** Levels most specific first. */
+    // Levels are most specific first.
     static from(levels: SettingsLevelValues[]): SettingsLevelChain {
         return new SettingsLevelChain([...levels]);
     }

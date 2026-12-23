@@ -13,7 +13,7 @@ import { MenuTree } from "~/api/domain/MenuTree.js";
 
 const MAX_TITLE_LENGTH = 200;
 
-/** Structural cap in every mode, so a very deep payload cannot overflow the stack. */
+// Structural cap in every mode, so a very deep payload cannot overflow the stack.
 const MAX_STRUCTURAL_DEPTH = 100;
 
 const recordSchema = z.record(z.string(), z.unknown());
@@ -41,10 +41,8 @@ const nodeShapeSchema = z
         sourceTitleBefore: z.string().optional(),
         sourceTextHash: z.string().optional()
     })
-    // Only a tombstone can wait for a restore.
     .refine(node => node.restorePending === undefined || node.excludedFromSync === true);
 
-/** A node payload that failed the shape check; only its id is read, to point the issue at it. */
 interface RawNodeCandidate {
     id?: unknown;
 }
@@ -179,7 +177,6 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                 if (nodeType) {
                     const dataValid = this.validateKnownNode(node, nodeType, mode, issues);
                     if (mode === "editor") {
-                        // `type.validate` only receives nodes whose data passed `dataSchema`.
                         if (dataValid) {
                             const list = typedNodes.get(node.type) ?? [];
                             list.push(node);
@@ -237,7 +234,6 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
         return issues;
     }
 
-    /** Max depth and list node count of a stored tree, ignoring tombstones. */
     private measure(tree: unknown): TreeMeasure {
         const measure: TreeMeasure = { depth: 0, listNodes: 0 };
         if (!Array.isArray(tree)) {

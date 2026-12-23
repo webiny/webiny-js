@@ -13,31 +13,22 @@ import { PREVIEW_ROWS } from "./abstractions.js";
 import type { GeneratedRowsLoadInput } from "./abstractions.js";
 import type { GeneratedRowsVm } from "./abstractions.js";
 
-/** The preview of one sent list node. */
 interface GeneratedEntry {
     nodeId: string;
-    /** The node as sent: `previewFor` reuses the preview only for the same input. */
     sent: EditorNode;
     preview: ListNodePreview;
-    /** ISO time the answer arrived. */
     readAt: string;
 }
 
 class GeneratedRowsPresenterImpl implements Abstraction.Interface {
     private entries: GeneratedEntry[] = [];
-    /** List node ids whose "Show all (n)" was used. */
     private shownAll: string[] = [];
     private loadingIds: string[] = [];
     private failedIds: string[] = [];
-    /** List node id to the generated count of its last read; a collapse keeps it. */
     private lastCounts: Record<string, number> = {};
-    /** Each `load` takes the next number. */
     private sequence = 0;
-    /** List node id to the number of its running load; a result applies only with it. */
     private tokens = new Map<string, number>();
-    /** Each `adopt` takes the next number; a load keeps a node adopted after it started. */
     private adoptions = 0;
-    /** List node id to the `adoptions` number of its last adopt. */
     private adoptedAt = new Map<string, number>();
 
     constructor(private readonly previewListNodes: PreviewListNodesUseCase.Interface) {
@@ -129,7 +120,6 @@ class GeneratedRowsPresenterImpl implements Abstraction.Interface {
                 const preview = previews.find(item => item.nodeId === node.id);
                 if (!preview) {
                     this.removeEntry(node.id);
-                    // A failed read leaves no known count.
                     this.clearCounts([node.id]);
                     failed.push(node.id);
                     continue;
@@ -191,10 +181,6 @@ class GeneratedRowsPresenterImpl implements Abstraction.Interface {
         this.lastCounts = {};
     }
 
-    /**
-     * Stores or replaces the node's entry, read now, and its count: every returned row, which is
-     * `showAllCount ?? rows.length` whether or not "Show all" was used.
-     */
     private putEntry(node: EditorNode, preview: ListNodePreview): void {
         this.lastCounts = { ...this.lastCounts, [node.id]: preview.nodes.length };
         const entry: GeneratedEntry = {
@@ -217,7 +203,6 @@ class GeneratedRowsPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    /** The ids without the given one; the same array when it is absent. */
     private static without(ids: string[], id: string): string[] {
         return ids.includes(id) ? ids.filter(item => item !== id) : ids;
     }

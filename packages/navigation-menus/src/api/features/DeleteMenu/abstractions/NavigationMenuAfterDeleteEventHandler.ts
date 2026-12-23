@@ -5,7 +5,6 @@ import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/ind
 export interface NavigationMenuAfterDeletePayload {
     menuId: string;
     groupId: string;
-    /** The deleted menu was the root of its group; the group is deleted with it. */
     wasRoot: boolean;
 }
 

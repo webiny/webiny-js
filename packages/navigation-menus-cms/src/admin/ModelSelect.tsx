@@ -7,14 +7,9 @@ import { useFeature } from "@webiny/app";
 import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/feature.js";
 
 export interface ModelSelectProps {
-    /** The stored model id; empty when none is picked. */
     value: string;
-    /** `name` is the picked model's, `null` when it is not listed. */
     onChange(modelId: string, name: string | null): void;
-    /**
-     * The picked model's name, `null` when none is picked or it is not listed. Not called while
-     * the models could not be read: nothing is known about the stored model then.
-     */
+    // Not called while the models could not be read: nothing is known about the stored model then.
     onNameChange(name: string | null): void;
     error?: string;
     readOnly: boolean;

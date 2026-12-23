@@ -2,7 +2,7 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
-/** "released": another task owns the group; nothing more was written. */
+// "released": another task owns the group; nothing more was written.
 export type GroupWatchesOutcome = "done" | "released";
 
 export interface GroupWatchesInput {
@@ -12,20 +12,14 @@ export interface GroupWatchesInput {
 }
 
 export interface GroupWatchesSettleInput extends GroupWatchesInput {
-    /** Stop watching every id outside `watchIds`. */
     remove: boolean;
 }
 
 export interface IGroupWatches {
-    /** Watches the ids on top of what the group watches already. */
     add(
         input: GroupWatchesInput
     ): Promise<Result<GroupWatchesOutcome, NavigationMenuPersistenceError>>;
-    /**
-     * `watchIds` is the whole set, and every id of it went through `add` before: an id that did
-     * not would stay on its record forever, because nothing remembers to remove it. Repairs lost
-     * adds.
-     */
+    // Every id of `watchIds` must have gone through `add`, or it stays on its record forever.
     settle(
         input: GroupWatchesSettleInput
     ): Promise<Result<GroupWatchesOutcome, NavigationMenuPersistenceError>>;

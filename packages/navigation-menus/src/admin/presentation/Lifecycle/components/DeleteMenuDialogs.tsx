@@ -6,7 +6,6 @@ import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
 
 export interface DeleteMenuDialogsProps {
     presenter: DeleteMenuPresenter.Interface;
-    /** The host's Detach of a copy line in the blocked dialog. */
     onDetach(menuId: string): void;
 }
 

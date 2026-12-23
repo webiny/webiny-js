@@ -24,14 +24,12 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
     private picked: CmsEntryOption | null = null;
     private pickedState: CmsEntryPickedState = "none";
     private modelMissing = false;
-    /** The stored model the presenter follows; `undefined` until `init` (and after `dispose`). */
     private modelId: string | null | undefined = undefined;
-    /** The stored id the presenter follows; `undefined` until `init` (and after `dispose`). */
     private entryId: string | null | undefined = undefined;
     private onTargetTitle: (title: string | null) => void = () => undefined;
-    /** Each search, keystroke and model change takes the next number; an older answer is dropped. */
+    // Each search, keystroke and model change takes the next number; an older answer is dropped.
     private searchSequence = 0;
-    /** Each read, pick and stored id change takes the next number; an older read is dropped. */
+    // Each read, pick and stored id change takes the next number; an older read is dropped.
     private readSequence = 0;
     private timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -94,7 +92,6 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
             return;
         }
         if (input.modelId !== this.modelId) {
-            // Another model's search answers do not apply.
             this.clearSearch();
             this.picked = null;
         }
@@ -224,7 +221,6 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
         });
     }
 
-    /** One read of the stored entry: its title and status. */
     private async read(modelId: string, entryId: string): Promise<void> {
         const sequence = this.readSequence;
         this.pickedState = "loading";
@@ -248,7 +244,6 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
         this.onTargetTitle(title);
     }
 
-    /** Follows another model with no entry: the search, the read and the title are dropped. */
     private resetModel(modelId: string | null): void {
         this.clearSearch();
         this.readSequence += 1;
@@ -259,7 +254,6 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
         this.onTargetTitle(null);
     }
 
-    /** Drops the search text, its answer and any pending search. */
     private clearSearch(): void {
         this.clearTimer();
         this.searchSequence += 1;

@@ -4,7 +4,6 @@ import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import type { SharedReads } from "~/shared/SharedReads.js";
 import type { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 
-/** The resolved settings of a menu's nodes: the menu's cascade plus each node's overrides. */
 export class NodeSettings {
     private constructor(
         private readonly menuSettings: NavigationResolvedSettings,
@@ -23,12 +22,10 @@ export class NodeSettings {
         return new NodeSettings(menuSettings, byNodeId);
     }
 
-    /** A node's settings; the menu's settings for a node not resolved here. */
     get(nodeId: string): NavigationResolvedSettings {
         return this.byNodeId.get(nodeId) ?? this.menuSettings;
     }
 
-    /** The context node types resolve and expand with. */
     context(language: string | undefined, reads: SharedReads): NavigationNodeTypeContext {
         return {
             language,

@@ -10,7 +10,6 @@ export interface LinkedCopyNodeSynchronizerInput {
     mapped: MappedNodeData;
     getType: NodeTypeLookup;
     translatableFieldIds: string[];
-    /** Source node id → its title at the copy's last sync. */
     previousTitles: Map<string, string | undefined>;
 }
 
@@ -19,12 +18,7 @@ interface MappedData {
     missingTranslation: boolean;
 }
 
-/** Syncs one linked copy node from its source node. */
 export class LinkedCopyNodeSynchronizer {
-    /**
-     * A linked copy node synced from its source node: structure fields, data and non-translatable
-     * fields from the source; title (unless untranslated), translatable fields and overrides kept.
-     */
     static sync(
         copyNode: NavigationMenuNode,
         sourceNode: NavigationMenuNode,
@@ -62,7 +56,6 @@ export class LinkedCopyNodeSynchronizer {
             const titleBefore = input.previousTitles.get(sourceNode.id);
             node.sourceTitleBefore =
                 titleBefore && titleBefore !== (sourceNode.title ?? "") ? titleBefore : undefined;
-            // An untranslated title follows the source.
             if (copyNode.needsTranslation && titleBefore && copyNode.title === titleBefore) {
                 node.title = sourceNode.title;
             }
@@ -93,7 +86,6 @@ export class LinkedCopyNodeSynchronizer {
         return result;
     }
 
-    /** An absent mapping keeps the source data; `null` keeps it and flags `missingTranslation`. */
     private static mapData(
         sourceNode: NavigationMenuNode,
         mappedNode: MappedNode | null | undefined
@@ -104,7 +96,6 @@ export class LinkedCopyNodeSynchronizer {
         return { data: mappedNode?.data ?? sourceNode.data, missingTranslation: false };
     }
 
-    /** Non-translatable fields from the source, translatable fields from the copy. */
     private static syncExtensions(
         copyNode: NavigationMenuNode,
         sourceNode: NavigationMenuNode,
@@ -124,7 +115,6 @@ export class LinkedCopyNodeSynchronizer {
         return extensions;
     }
 
-    /** The copy's overrides; on a type change only the keys the new type lists. */
     private static syncOverrides(
         copyNode: NavigationMenuNode,
         sourceNode: NavigationMenuNode,

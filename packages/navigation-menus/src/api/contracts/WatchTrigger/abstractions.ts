@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 
 export interface INavigationMenuWatchTrigger {
-    /**
-     * Rebuilds the menus that watch any of the given ids. Never rejects; failures are logged.
-     */
+    // Never rejects; failures are logged.
     execute(watchIds: string[]): Promise<void>;
 }
 

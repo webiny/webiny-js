@@ -16,17 +16,16 @@ export interface CopyTreeFilterBarProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-/**
- * The tree filter beside the search, and "Select all (n)" under a filter; an
- * original offers All and Flagged, and only with flags.
- */
 export const CopyTreeFilterBar = createReactiveComponent(
     ({ presenter }: CopyTreeFilterBarProps) => {
         const { vm } = presenter;
         if (!vm.reviewActive) {
             return null;
         }
-        // Like the strip, an original without flags has no filter; under Flagged it stays to leave it.
+        /*
+         * Like the strip, an original without flags has no filter; under Flagged it stays to leave
+         * it.
+         */
         if (!vm.active && vm.flagCounts.length === 0 && vm.filter === "all") {
             return null;
         }

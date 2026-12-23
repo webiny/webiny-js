@@ -37,7 +37,6 @@ const deferred = (): IDeferred => {
     return { promise, resolve };
 };
 
-/** Published, with a newer draft whose title differs. */
 const ABOUT: CmsEntryOption = {
     entryId: "about",
     title: "About (draft)",
@@ -45,7 +44,6 @@ const ABOUT: CmsEntryOption = {
     publishedTitle: "About"
 };
 
-/** Never published. */
 const CONTACT: CmsEntryOption = {
     entryId: "contact",
     title: "Contact",
@@ -73,7 +71,6 @@ const setup = (): ISetup => {
     };
 };
 
-/** Lets pending promise callbacks run. */
 const flush = async (): Promise<void> => {
     await vi.advanceTimersByTimeAsync(0);
 };

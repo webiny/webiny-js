@@ -10,12 +10,10 @@ export interface DuplicateMenuOpenInput {
 export interface DuplicateMenuVm {
     open: boolean;
     title: string;
-    /** The title the new menu gets: `title` trimmed. */
     newMenuTitle: string;
     identifier: string;
     identifierFeedback: IdentifierFeedbackVm;
     duplicating: boolean;
-    /** The danger alert: the error, else the failed identifier check's message. */
     alert: string | null;
     canSubmit: boolean;
 }
@@ -26,7 +24,6 @@ export interface IDuplicateMenuPresenter {
     close(): void;
     setTitle(title: string): void;
     setIdentifier(value: string): void;
-    /** The new group; null when it failed. */
     submit(): Promise<MenuGroupData | null>;
     dispose(): void;
 }

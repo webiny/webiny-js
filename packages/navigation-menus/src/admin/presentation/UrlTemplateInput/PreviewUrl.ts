@@ -1,7 +1,7 @@
 import { MenuUrl } from "~/shared/MenuUrl.js";
 import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 
-/** The preview of a URL template, built by the same rule as the API's menu URLs. */
+// Built by the same rule as the API's menu URLs.
 export class PreviewUrl {
     private constructor(private readonly value: string) {}
 

@@ -13,14 +13,10 @@ import { BlockedCopy } from "./BlockedCopy.js";
 import { DeletedMenu } from "./DeletedMenu.js";
 import { MenuDeleteDialogTexts } from "./MenuDeleteDialogTexts.js";
 
-/**
- * The delete dialogs of a menu: the confirm, and for an original with copies the
- * blocked dialog with each copy's own delete. The list and the editor each inject their own.
- */
 class DeleteMenuPresenterImpl implements Abstraction.Interface {
     private dialog: MenuDeleteDialogState | null = null;
     private input: DeleteMenuOpenInput | null = null;
-    /** Bumped by `open` and `dispose`: a delete answering after either changes no dialog. */
+    // A delete answering after `open` or `dispose` changes no dialog.
     private session = 0;
 
     constructor(
@@ -155,7 +151,6 @@ class DeleteMenuPresenterImpl implements Abstraction.Interface {
 
     closeDeleteDialog(): void {
         const dialog = this.dialog;
-        // A copy's confirm returns to the blocked dialog it came from.
         if (dialog?.kind === "confirm") {
             // A close while deleting is ignored: the write is in flight.
             if (dialog.deleting) {
@@ -182,7 +177,6 @@ class DeleteMenuPresenterImpl implements Abstraction.Interface {
         this.input = null;
     }
 
-    /** The blocked dialog of the open menu; "Delete menu" is on once no copy is left. */
     private blockedState(copies: MenuDeleteBlockedCopy[]): MenuDeleteBlockedState {
         return {
             kind: "blocked",
@@ -193,10 +187,6 @@ class DeleteMenuPresenterImpl implements Abstraction.Interface {
         };
     }
 
-    /**
-     * The server's copies: the host's own lines when it resolves them, else the lines it gave,
-     * else a line with the menu id only.
-     */
     private serverCopies(menuIds: string[]): MenuDeleteBlockedCopy[] {
         const resolveCopies = this.input?.resolveCopies;
         if (resolveCopies) {

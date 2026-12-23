@@ -5,11 +5,9 @@ import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/a
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions/index.js";
 import type { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions/index.js";
 
-/**
- * A `LoadMenuEditorUseCase` that answers from the `GetMenu`, `GetMenuCopies` and
- * `GetMenuBuildStatus` use cases registered in the container, as the API answers the combined
- * document: the menu's error first, then the copies', then the build status'. Editor tests keep
- * their per-field fakes and call counts.
+/*
+ * Errors come back as in the API's combined document: the menu's first, then the copies', then the
+ * build status'.
  */
 export const createLoadMenuEditorFake = (container: Container): LoadMenuEditorUseCase.Interface => {
     return {

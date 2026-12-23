@@ -59,7 +59,6 @@ describe("website builder nodes in language copies", () => {
         );
     };
 
-    /** Runs every task started from `from` on. */
     const runTriggered = async (from: number) => {
         for (const task of tasks().triggered.slice(from)) {
             const input = task.input as BuildGroupTaskInput;
@@ -188,7 +187,6 @@ describe("website builder nodes in language copies", () => {
             built.nodes.find(node => node.id === "blog-node")?.children.map(child => child.path)
         ).toEqual(["/de/blog/a"]);
 
-        // Publishing the missing translation starts a build that re-maps the node.
         const contactDe = await translatePage(contact.id, "de");
         const from = tasks().triggered.length;
         await publishPage(contactDe.id);

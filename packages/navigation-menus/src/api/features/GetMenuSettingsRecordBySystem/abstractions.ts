@@ -10,7 +10,7 @@ export interface GetMenuSettingsRecordBySystemInput {
 type IGetMenuSettingsRecordBySystemError = NavigationMenuPersistenceError;
 
 export interface IGetMenuSettingsRecordBySystemUseCase {
-    /** Internal: no permission check. Null when the menu has no settings record. */
+    // Internal: no permission check.
     execute(
         input: GetMenuSettingsRecordBySystemInput
     ): Promise<Result<NavigationMenuSettingsRecord | null, IGetMenuSettingsRecordBySystemError>>;

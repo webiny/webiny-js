@@ -7,7 +7,6 @@ import type { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 
 export interface GetPreviewCmsEntryParams {
     model: CmsModel;
-    /** A chosen entry; without it the latest published entry of the model. */
     entryId?: string;
 }
 
@@ -16,7 +15,6 @@ export type GetPreviewCmsEntryError =
     | GetPublishedEntriesByIdsUseCase.Error;
 
 export interface IGetPreviewCmsEntryRepository {
-    /** Reads with the caller's permissions. */
     execute(
         params: GetPreviewCmsEntryParams
     ): Promise<Result<NavigationCmsEntry | null, GetPreviewCmsEntryError>>;

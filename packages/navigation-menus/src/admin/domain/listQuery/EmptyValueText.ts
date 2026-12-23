@@ -18,7 +18,6 @@ const TEXT_BY_KIND: Record<ValueInputKind, string | null> = {
     dateTime: DATE_TEXT
 };
 
-/** The error of a condition row saved without a value; none for an operator that takes no value. */
 export class EmptyValueText {
     private constructor(private readonly kind: ValueInputKind) {}
 

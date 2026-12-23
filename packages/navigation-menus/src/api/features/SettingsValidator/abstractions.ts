@@ -4,15 +4,12 @@ import type { NavigationSettingsLevel } from "~/api/contracts/index.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
 
 export interface SettingsValidatorMap {
-    /** Caller's id for this map, echoed in the output. */
     ref: string;
     level: NavigationSettingsLevel;
     language?: string;
-    /** Node level only. */
     node?: NavigationMenuNode;
-    /** Null-valued keys already dropped by the caller. */
+    // Null-valued keys already dropped by the caller.
     values: NavigationSettingsValues;
-    /** As stored before the write ({} when none). */
     previous: NavigationSettingsValues;
 }
 

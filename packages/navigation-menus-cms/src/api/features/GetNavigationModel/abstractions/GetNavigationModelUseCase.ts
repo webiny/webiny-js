@@ -4,7 +4,6 @@ import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js
 import type { GetNavigationModelError } from "./GetNavigationModelRepository.js";
 
 export interface IGetNavigationModelUseCase {
-    /** A model navigation menus can use, read with the caller's permissions. */
     execute(modelId: string): Promise<Result<CmsModel, GetNavigationModelError>>;
 }
 

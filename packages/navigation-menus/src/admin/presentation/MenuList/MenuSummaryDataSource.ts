@@ -24,17 +24,12 @@ import { MenuActionState } from "~/admin/domain/MenuActionState.js";
 
 const NO_LANGUAGE_LABEL = "No language";
 
-/** Told when a load of the summaries starts and when one (quiet reads too) has loaded. */
 export interface MenuSummaryLoadListener {
     loadStarted(): void;
     loaded(summaries: MenuSummary[]): void;
 }
 
-/**
- * Every menu of the tenant, loaded once and grouped: copies under their original. Search and sort
- * are answered by `LocalDataSource`; the status and language filters are kept here and applied by
- * `items`, so a filter change does not load.
- */
+// Status and language filters are applied by `items`, so a filter change does not load.
 export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     private _summaries: MenuSummary[] = [];
     private _truncated = false;
@@ -42,11 +37,9 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     private _languagesRequested = false;
     private _filters: MenuListFilters = {};
     private _hidden = new Set<string>();
-    /** The last query handed to `super.query`, with its filters. */
     private _lastQuery: IDataSourceQuery | null = null;
-    /** Each load, quiet read and building mark takes the next number. */
     private _readSequence = 0;
-    /** The number of the newest result applied; a read older than it is dropped. */
+    // A read older than the newest applied result is dropped.
     private _appliedSequence = 0;
 
     constructor(
@@ -108,21 +101,16 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         return this._truncated;
     }
 
-    /** Every loaded summary, hidden ones included. */
     get summaries(): MenuSummary[] {
         return this._summaries;
     }
 
-    /** The loaded summary of a menu, hidden ones included. */
     summary(menuId: string): MenuSummary | undefined {
         return this.summariesById.get(menuId);
     }
 
     get languageOptions(): MenuLanguageOption[] {
-        /*
-         * Known languages first, then any code a menu uses that the language list lacks
-         * (the list failed, is empty, or no longer has that language).
-         */
+        // A menu may use a code the language list lacks: the list failed, is empty or dropped it.
         const known: MenuLanguageOption[] = (this._languages ?? []).map(language => ({
             code: language.code,
             label: language.name
@@ -142,7 +130,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         return LanguageLabel.from(language, this._languages).toString();
     }
 
-    /** Hides a deleted menu for the session: a refresh may still return it (OpenSearch lag). */
+    // A refresh may still return a deleted menu (OpenSearch lag).
     hide(menuId: string): void {
         this._hidden.add(menuId);
     }
@@ -151,7 +139,6 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         return this._hidden.has(menuId);
     }
 
-    /** Shows every loaded menu of the group as building, until a read says otherwise. */
     markBuilding(groupId: string): void {
         // Reads already in flight predate the mark: drop them.
         this._readSequence += 1;
@@ -164,7 +151,6 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         });
     }
 
-    /** Shows every stopped menu of the group as duplicating again, until a read says otherwise. */
     markDuplicateRunning(groupId: string): void {
         // Reads already in flight predate the mark: drop them.
         this._readSequence += 1;
@@ -177,10 +163,6 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         });
     }
 
-    /**
-     * Reads the summaries again without the list's loading state: the rows are replaced in place,
-     * search, filters, sort and expanded groups stay. A failed read keeps the rows.
-     */
     async reloadQuietly(): Promise<void> {
         this._readSequence += 1;
         const sequence = this._readSequence;
@@ -211,7 +193,6 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         return new Map(entries);
     }
 
-    /** Roots (and orphan copies) with all their copies, before filters. */
     private get groups(): MenuListRow[] {
         const visible = this._summaries.filter(summary => !this._hidden.has(summary.menuId));
         const loadedIdsList = visible.map(summary => summary.menuId);
@@ -368,7 +349,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         };
     }
 
-    /** By lifecycle, not by the shown status: slug conflicts and duplicates stay in their lifecycle filter. */
+    // By lifecycle, not the shown status: slug conflicts and duplicates keep their lifecycle filter.
     private static matchesStatus(
         summary: MenuSummary,
         needsAttention: boolean,
@@ -392,7 +373,6 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         }
     }
 
-    /** The same query apart from its filters: answered by `items`, without loading. */
     private static onlyFiltersChange(previous: IDataSourceQuery, next: IDataSourceQuery): boolean {
         const { filters: previousFilters, ...previousRest } = previous;
         const { filters: nextFilters, ...nextRest } = next;

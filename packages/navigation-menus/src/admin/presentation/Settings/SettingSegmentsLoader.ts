@@ -7,14 +7,8 @@ import type { SettingSegmentList } from "./SettingsSectionsInput.js";
 
 const WILDCARD = ".*";
 
-/**
- * The segment lists of the wildcard fields, shared by the settings screen
- * and the menu settings drawer: one `list()` per provider a loaded field uses, and a retry lists
- * one provider again, once while it runs.
- */
 export class SettingSegmentsLoader {
     private lists: SettingSegmentList[] = [];
-    /** The prefixes whose retry runs; a second click waits for the first. */
     private retrying: string[] = [];
     private disposed = false;
 
@@ -34,7 +28,6 @@ export class SettingSegmentsLoader {
         return this.lists;
     }
 
-    /** Lists the providers the fields use; the caller adopts the result with its own state. */
     async listUsed(fields: SettingsFieldInfo[]): Promise<SettingSegmentList[]> {
         const used = fields
             .filter(field => field.key.includes(WILDCARD))

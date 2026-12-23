@@ -27,10 +27,6 @@ interface GetPagesVariables {
     language: string | null;
 }
 
-/**
- * The pages in one read, with their published titles; a page of another language than the menu's
- * is marked. A page the API does not return (deleted, or one the user cannot open) is simply absent.
- */
 class GetPagesByEntryIdsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 

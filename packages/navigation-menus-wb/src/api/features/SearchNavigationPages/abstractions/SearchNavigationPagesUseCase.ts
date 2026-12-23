@@ -5,7 +5,6 @@ import type { SearchNavigationPagesError } from "./SearchNavigationPagesReposito
 import type { SearchNavigationPagesInput } from "./SearchNavigationPagesRepository.js";
 
 export interface ISearchNavigationPagesUseCase {
-    /** Pages for the page picker; the caller needs Website Builder page read. */
     execute(
         input: SearchNavigationPagesInput
     ): Promise<Result<WbNavigationPage[], SearchNavigationPagesError>>;

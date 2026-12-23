@@ -13,7 +13,6 @@ import type { CreateCopyVm } from "./abstractions.js";
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 const LANGUAGES_FAILED = "Couldn't load the languages.";
 
-/** The languages a copy can be created in, as the drawer has read them. */
 export interface CreateCopyLanguages {
     options: MenuLanguageOption[];
     loading: boolean;
@@ -25,10 +24,6 @@ export interface CreateCopyFormInput {
     canPublish: boolean;
 }
 
-/**
- * The "Create language copy" dialog, built with `new` by the language copies
- * presenter. One `previewMenuCopy` per language pick; a newer pick drops an older answer.
- */
 export class CreateCopyForm {
     private language: string | null = null;
     private syncMode: SyncMode;
@@ -36,7 +31,7 @@ export class CreateCopyForm {
     private languageTaken = false;
     private creating = false;
     private error: string | null = null;
-    /** Counts the language picks: an answer for an older pick is dropped. */
+    // An answer for an older language pick is dropped.
     private previewSeq = 0;
     private disposed = false;
 
@@ -113,7 +108,6 @@ export class CreateCopyForm {
         this.syncMode = syncMode;
     }
 
-    /** The new copy's menu id; null when it failed or nothing could be sent. */
     async submit(): Promise<string | null> {
         const language = this.language;
         if (language === null || this.languageTaken || this.creating) {
@@ -148,7 +142,6 @@ export class CreateCopyForm {
         return result.value.menuId;
     }
 
-    /** The dialog closed: answers still running change nothing. */
     dispose(): void {
         this.disposed = true;
     }

@@ -15,11 +15,9 @@ const MUTED = "text-neutral-strong";
 export interface ConditionBuilderProps {
     fields: QueryField[];
     rows: QueryRow[];
-    /** The keys of the rows a save refuses (`ListQueryState.unfinished`). */
     unfinished: string[];
     errors: ConditionErrors;
     readOnly: boolean;
-    /** Under "Add condition" ("Only fields the API can filter by are listed." on CMS). */
     note?: string;
     onAdd(): void;
     onRemove(key: string): void;
@@ -28,7 +26,6 @@ export interface ConditionBuilderProps {
     onValue(key: string, input: unknown): void;
 }
 
-/** The condition rows of a list query, with "Add condition". */
 export const ConditionBuilder = (props: ConditionBuilderProps) => {
     const vm = ConditionBuilderVm.from(props);
     const addButton = (

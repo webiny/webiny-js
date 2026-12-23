@@ -22,7 +22,6 @@ type CheckResult = Result<MenuSlugCheck, DomainError>;
 
 interface ISetupOptions {
     languages?: LanguageDto[] | null;
-    /** The languages read fails with this message. */
     languagesError?: string;
     check?: (slug: string) => Promise<CheckResult>;
     create?: Mock;

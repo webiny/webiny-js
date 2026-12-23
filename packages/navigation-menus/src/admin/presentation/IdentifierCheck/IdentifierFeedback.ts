@@ -1,13 +1,11 @@
 import type { FieldValidation } from "~/admin/presentation/FieldValidation.js";
 import type { IdentifierState } from "./IdentifierState.js";
 
-/** What an identifier input shows: its `note` and `validation` props. */
 export interface IdentifierFeedbackVm {
     note: string | undefined;
     validation: FieldValidation | undefined;
 }
 
-/** The note or error message an identifier input shows for a check state. */
 export class IdentifierFeedback {
     private static readonly CHECKING_TEXT = "Checking…";
     private static readonly AVAILABLE_TEXT = "Available";
@@ -18,7 +16,6 @@ export class IdentifierFeedback {
         private readonly message: string | undefined
     ) {}
 
-    /** `checkFailedNote` is the note shown when the availability check itself failed. */
     public static from(
         state: IdentifierState,
         checkFailedNote: string | undefined

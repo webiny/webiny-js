@@ -1,11 +1,6 @@
 import type { FolderDto } from "./FolderDto.js";
 import type { FolderOption } from "./FolderOption.js";
 
-/**
- * Labels each folder with the path of titles from its top folder, "Products / Controllers", sorted
- * by label. A parent that is not in the list (deleted, or not readable) ends the path; a parent
- * cycle ends it at the first repeated folder.
- */
 export class FolderPaths {
     private static readonly SEPARATOR = " / ";
 

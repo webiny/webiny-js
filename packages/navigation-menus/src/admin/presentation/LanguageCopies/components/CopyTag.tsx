@@ -7,7 +7,6 @@ export interface CopyTagProps {
     tag: CopyTagVm;
 }
 
-/** One tag of a copy line, with its tooltip when it has one. */
 export const CopyTag = ({ tag }: CopyTagProps) => {
     const element = <Tag content={tag.text} variant={tag.variant} />;
     if (!tag.tooltip) {

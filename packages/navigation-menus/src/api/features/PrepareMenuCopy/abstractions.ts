@@ -16,7 +16,6 @@ export interface PreparedMenuCopy {
     group: NavigationMenuGroup;
     source: NavigationMenu;
     sourceTree: NavigationMenuNode[];
-    /** Id of the menu that already holds the language. */
     takenBy?: string;
     mapped: MappedNodeData;
     tree: NavigationMenuNode[];

@@ -18,11 +18,9 @@ const REFRESH_TEXT = "Refresh";
 export interface NodeTreeRowProps {
     presenter: MenuEditorPresenter.Interface;
     row: WithDefaultNodeData<EditorTreeRowData>;
-    /** The hand-made node of a `kind: "node"` row; null for preview, info and show-all rows. */
     node: EditorNode | null;
 }
 
-/** One tree row: a hand-made node, a list node's preview info row, a preview row or "Show all (n)". */
 export const NodeTreeRow = createReactiveComponent(({ presenter, row, node }: NodeTreeRowProps) => {
     if (row.kind === "previewInfo") {
         return (
@@ -35,7 +33,6 @@ export const NodeTreeRow = createReactiveComponent(({ presenter, row, node }: No
                     size={"sm"}
                     text={REFRESH_TEXT}
                     onClick={event => {
-                        // The row's own click must not reach the tree.
                         event.stopPropagation();
                         presenter.refreshPreview(row.nodeId);
                     }}

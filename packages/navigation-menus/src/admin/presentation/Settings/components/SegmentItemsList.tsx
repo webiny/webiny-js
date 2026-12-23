@@ -9,11 +9,9 @@ import { SegmentItem } from "./SegmentItem.js";
 export interface SegmentItemsListProps {
     section: SettingsSectionVm;
     segmentList: SegmentListProps;
-    /** `preview` false: the rows' fields show no URL preview. */
     renderRows(rows: SettingRowVm[], preview: boolean): React.ReactNode;
 }
 
-/** Defaults, then the segment items of every group: one open at a time, the rest one line each. */
 export const SegmentItemsList = ({ section, segmentList, renderRows }: SegmentItemsListProps) => {
     const { defaults } = section;
     const items = section.segmentGroups.flatMap(group => group.items);

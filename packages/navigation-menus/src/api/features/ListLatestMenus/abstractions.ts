@@ -4,7 +4,6 @@ import type { StoredNavigationMenu } from "~/api/domain/StoredNavigationMenu.js"
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IListLatestMenusRepository {
-    /** Latest revisions of the given menus in one call; menus that do not exist are skipped. */
     execute(
         menuIds: string[]
     ): Promise<Result<StoredNavigationMenu[], NavigationMenuPersistenceError>>;

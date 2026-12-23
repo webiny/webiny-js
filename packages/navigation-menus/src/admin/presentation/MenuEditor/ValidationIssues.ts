@@ -1,16 +1,11 @@
 export interface NodeValidationIssues {
     title: string | null;
-    /** By `data` key: the type form's `errors`. */
     data: Record<string, string>;
-    /** By custom field id. */
     extensions: Record<string, string>;
-    /** By override key (`nodes.<id>.overrides.<overrideKey>`). */
     overrides: Record<string, string>;
-    /** Shown in an `Alert` at the top of the node form. */
     other: string[];
 }
 
-/** An issue of `NavigationMenus/Menu/ValidationError` (`error.data.issues`). */
 export interface GatewayValidationIssue {
     path: string;
     nodeId?: string;
@@ -20,14 +15,12 @@ export interface GatewayValidationIssue {
 
 export interface MenuIssues {
     title: string | null;
-    /** By setting key (`settings.<key>`). */
     settings: Record<string, string>;
 }
 
 export interface MappedValidationIssues {
     menu: MenuIssues;
     byNode: Record<string, NodeValidationIssues>;
-    /** Issues without a node or a menu field, shown above the tree. */
     general: string[];
 }
 
@@ -40,11 +33,9 @@ const SETTINGS_PREFIX = "settings.";
 
 interface IssueTarget {
     nodeId: string;
-    /** The path after `nodes.<id>.`; empty for the node itself. */
     tail: string;
 }
 
-/** The save validation issues of a menu, by menu field, node and node field. */
 export class ValidationIssues {
     public static map(issues: GatewayValidationIssue[]): MappedValidationIssues {
         const menu: MenuIssues = { title: null, settings: {} };
@@ -104,7 +95,6 @@ export class ValidationIssues {
         return { menu, byNode, general };
     }
 
-    /** The node from `nodeId`, else from the `nodes.<id>` path prefix. */
     private static target(issue: GatewayValidationIssue): IssueTarget | null {
         if (issue.nodeId) {
             const prefix = `${NODES_PREFIX}${issue.nodeId}`;
@@ -128,7 +118,6 @@ export class ValidationIssues {
         return { nodeId, tail: dot === -1 ? "" : rest.slice(dot + 1) };
     }
 
-    /** The first message of a field wins. */
     private static setOnce(target: Record<string, string>, key: string, message: string): void {
         if (!Object.hasOwn(target, key)) {
             target[key] = message;

@@ -4,17 +4,14 @@ import type { IdentifierFeedbackVm } from "~/admin/presentation/IdentifierCheck/
 
 export interface IdentifierFieldProps {
     label: string;
-    /** Shown under the label (the `Input` `description` prop). */
     description?: string;
     value: string;
-    /** The live availability note or message, from the dialog's vm. */
     feedback: IdentifierFeedbackVm;
     disabled: boolean;
     onChange(value: string): void;
     onEnter?(): void;
 }
 
-/** An identifier input with the live availability note or message. */
 export const IdentifierField = ({
     label,
     description,

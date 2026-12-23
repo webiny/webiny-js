@@ -50,7 +50,6 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
         };
     }
 
-    /** undefined = not updated, null = clear. */
     public toStorage(menu: NavigationMenuStorageInput): Partial<NavigationMenuValues> {
         const values: Partial<NavigationMenuValues> = {};
 

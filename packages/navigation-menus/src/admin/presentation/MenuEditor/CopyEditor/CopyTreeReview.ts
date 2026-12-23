@@ -19,26 +19,21 @@ import { STATUS_STRONG } from "~/admin/presentation/statusTag.js";
 
 export type CopyTreeFilter = "all" | "flagged" | "syncChanged";
 
-/** Which menu is reviewed: a copy counts every kind, an original only the shared ones. */
 export type ReviewScope = "copy" | "original";
 
 const FILTER_MODES: string[] = ["all", "flagged", "syncChanged"];
 
 export interface CopyTreeReviewInput {
-    /** The working tree; it holds no tombstones. */
     tree: EditorNode[];
     kinds: NodeKindResolver;
-    /** The build issues of the latest revision. */
     issuesOf: (nodeId: string) => MenuNodeIssue[];
     validationIds: ReadonlySet<string>;
-    /** An original counts and walks only the shared kinds. */
     scope: ReviewScope;
 }
 
 export interface CopyProgress {
     nodes: number;
     translated: number;
-    /** Rounded, 0 to 100; 0 without nodes. */
     percent: number;
 }
 
@@ -49,20 +44,15 @@ export interface CopyFlagCount {
 }
 
 export interface CopyFilterResult {
-    /** The matching nodes plus their ancestors, in display order. */
     ids: string[];
-    /** The nodes that match the mode themselves. */
     matchIds: string[];
-    /** The ancestors that do not match themselves. */
     mutedIds: string[];
-    /** Every node in `ids` with a matching descendant. */
     ancestorIds: string[];
 }
 
 interface FlagKind {
     text: string;
     variant: TagProps["variant"];
-    /** An original counts it too; translation and sync kinds are a copy's only. */
     shared: boolean;
 }
 
@@ -76,7 +66,6 @@ interface ReviewEntry {
     flagTexts: string[];
 }
 
-/** The flag kinds in display order. */
 const FLAG_KINDS: FlagKind[] = [
     { text: NEEDS_TRANSLATION_TEXT, variant: WARNING, shared: false },
     { text: MISSING_TRANSLATION_TEXT, variant: ACCENT, shared: false },
@@ -89,10 +78,8 @@ const FLAG_KINDS: FlagKind[] = [
     { text: CHANGED_BY_SYNC_TEXT, variant: STATUS_STRONG, shared: false }
 ];
 
-/** The kinds an original counts and walks. */
 const SHARED_TEXTS: string[] = FLAG_KINDS.filter(kind => kind.shared).map(kind => kind.text);
 
-/** The build issue codes that flag a node, and the flag kind each one counts under. */
 const ISSUE_FLAG_TEXTS: Record<string, string> = {
     notLive: BROKEN_TEXT,
     urlNotBuilt: URL_NOT_BUILT_TEXT,
@@ -100,7 +87,6 @@ const ISSUE_FLAG_TEXTS: Record<string, string> = {
     queryInvalid: RULE_INVALID_TEXT
 };
 
-/** What the review shows about a tree: a copy's translation and sync state, any menu's problems. */
 export class CopyTreeReview {
     private readonly byId = new Map<string, ReviewEntry>();
 
@@ -113,7 +99,6 @@ export class CopyTreeReview {
         }
     }
 
-    /** Whether a value, such as a segmented control's, is a filter mode. */
     static isFilter(value: string): value is CopyTreeFilter {
         return FILTER_MODES.includes(value);
     }

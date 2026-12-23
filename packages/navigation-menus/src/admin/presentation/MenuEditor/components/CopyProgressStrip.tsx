@@ -14,10 +14,6 @@ export interface CopyProgressStripProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-/**
- * The copy's progress, its flag counts and "Next flagged" above the panels. An
- * original shows only its flag counts and "Next flagged", and nothing without flags.
- */
 export const CopyProgressStrip = createReactiveComponent(
     ({ presenter }: CopyProgressStripProps) => {
         const { vm } = presenter;

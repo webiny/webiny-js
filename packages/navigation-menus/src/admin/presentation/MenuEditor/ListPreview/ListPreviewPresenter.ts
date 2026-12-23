@@ -43,22 +43,16 @@ const HIDDEN_VM: ListPreviewVm = {
     signal: null
 };
 
-/** The selected node, when its preview may be shown. */
 interface PreviewTarget {
     menuId: string;
     node: EditorNode;
 }
 
-/** An answer with the node as it was sent. */
 interface PreviewAnswer {
     node: EditorNode;
     preview: ListNodePreview;
 }
 
-/**
- * What the reaction follows: the selection, and the trigger key of the selected node (its `data`,
- * `expandPlacement` and whether its title is empty).
- */
 interface WatchKey {
     nodeId: string | null;
     visible: boolean;
@@ -73,9 +67,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
     private loading = false;
     private failed = false;
     private dialogOpen = false;
-    /** The user asked for the selected node's preview, or the tree's preview was shown. */
     private requested = false;
-    /** Each request, selection and edit takes the next number; an older answer is dropped. */
     private sequence = 0;
     private timer: ReturnType<typeof setTimeout> | null = null;
     private disposers: IReactionDisposer[] = [];
@@ -217,7 +209,6 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         );
     }
 
-    /** The tree's preview of the selected node while the selection is not requested. */
     private idleTreePreview(): ListNodePreview | null {
         const target = this.target();
         if (this.requested || !target) {
@@ -235,12 +226,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         this.requested = true;
     }
 
-    /**
-     * The generated rows' preview of a node the user expanded in the tree (expanding asks for it;
-     * the widget's own answers are adopted there too, collapsed or not), when it was sent with the
-     * node's current input (an adopted answer can be for an edit since reverted) and no load of the
-     * node runs.
-     */
+    // Only for the node's current input: an adopted answer can be for an edit since reverted.
     private treePreview(target: PreviewTarget): ListNodePreview | null {
         const host = this.host;
         if (!host || !host.vm.expandedIds.includes(target.node.id)) {
@@ -267,10 +253,6 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    /**
-     * A new selection: the tree's preview of the node (`treePreview`), shown as requested (the
-     * user expanded the node); else idle until `load` or a tree load of the node.
-     */
     private select(key: WatchKey): void {
         this.clearTimer();
         this.sequence += 1;
@@ -286,10 +268,6 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         this.pickUp(this.treePreview(target));
     }
 
-    /**
-     * An edit: older answers are dropped, one request follows the last edit. Without an answer yet
-     * the widget stays loading until that request answers.
-     */
     private schedule(): void {
         this.clearTimer();
         this.sequence += 1;
@@ -362,7 +340,7 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         };
     }
 
-    /** The selected node when its type expands and the user may edit menus (the API needs it). */
+    // The API needs the user to be able to edit menus.
     private target(): PreviewTarget | null {
         const host = this.host;
         const id = host?.vm.selectedId ?? null;
@@ -390,7 +368,6 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         );
     }
 
-    /** The issue path after `nodes.<id>.`; the whole path when it names no node. */
     private static issueTail(nodeId: string, path: string): string {
         const prefix = `nodes.${nodeId}`;
         if (path === prefix) {
@@ -403,15 +380,11 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         return tail === DATA_PATH || tail.startsWith(DATA_PREFIX);
     }
 
-    /** No value, or an empty one: what a form has not filled in yet. */
     private static isMissing(value: unknown): boolean {
         return value === undefined || value === null || value === "";
     }
 
-    /**
-     * Not ready when every issue is `titleRequired` or names a `data` key the sent node lacks (a new
-     * list without a model or a title).
-     */
+    // A new list without a model or a title is not ready, not in error.
     private static notReadyOf(answer: PreviewAnswer): ListPreviewNotReady | null {
         const { node, preview } = answer;
         if (preview.issues.length === 0) {
@@ -440,7 +413,6 @@ class ListPreviewPresenterImpl implements Abstraction.Interface {
         return title ? "title" : "data";
     }
 
-    /** The messages of issues that map to no field. */
     private static generalIssuesOf(nodeId: string, issues: ListNodePreviewIssue[]): string[] {
         const withNode = issues.map(item => ({ ...item, nodeId }));
         const mapped = ValidationIssues.map(withNode);

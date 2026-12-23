@@ -6,7 +6,6 @@ import { EditorTree } from "./EditorTree.js";
 export interface EditorTreeRowData {
     kind: "node" | "generated" | "showAll" | "previewInfo";
     nodeId: string;
-    /** A preview row's URL; null when it has none. */
     url?: string | null;
 }
 
@@ -16,13 +15,11 @@ export interface GeneratedRow {
     url: string | null;
 }
 
-/** `showAllCount` set means a "Show all (n)" row. */
 export interface GeneratedRows {
     rows: GeneratedRow[];
     showAllCount: number | null;
 }
 
-/** Where a list node's preview read stands; `readLabel` is the read's time as shown. */
 export interface ListPreviewState {
     status: "loading" | "failed" | "loaded";
     readLabel: string | null;
@@ -33,22 +30,14 @@ export interface EditorTreeRowsInput {
     kinds: NodeKindResolver;
     nodeLabel: (node: EditorNode) => string;
     selectedId: string | null;
-    /** List node id to the rows to show. */
     generated: Record<string, GeneratedRows>;
     expandedIds: ReadonlySet<string>;
-    /** List node id to its preview state; a list node without one has no preview. */
     previewStates: Record<string, ListPreviewState>;
-    /** `canEdit("menu")`: without it list nodes have no arrow and no preview. */
     previewsEnabled: boolean;
-    /** Search result including ancestors; null = all. */
     filterIds: ReadonlySet<string> | null;
 }
 
-/**
- * The tree rows. An expanded list node shows its preview one level in, whatever its placement:
- * an info row, the rows, then "Show all (n)". Preview rows are never search hits: they show only
- * under a list node that is shown.
- */
+// Preview rows are never search hits: they show only under a list node that is shown.
 export class EditorTreeRows {
     private static readonly ROOT_ID = "0";
     private static readonly PREVIEW_FAILED_TEXT = "Couldn't load the preview.";

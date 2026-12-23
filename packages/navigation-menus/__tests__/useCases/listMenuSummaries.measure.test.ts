@@ -38,7 +38,6 @@ interface SeedContext {
 
 const nodeId = (index: number): string => `node-${String(index).padStart(4, "0")}`;
 
-/** 20 top nodes with 9 children each: 200 nodes. Copies flag every tenth node. */
 const menuTree = (copy: boolean): NavigationMenuNode[] => {
     let index = 0;
     const node = (children: NavigationMenuNode[]): NavigationMenuNode => {

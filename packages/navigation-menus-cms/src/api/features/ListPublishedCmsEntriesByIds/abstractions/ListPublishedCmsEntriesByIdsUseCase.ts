@@ -5,7 +5,7 @@ import type { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import type { CmsEntriesByIdsRequest } from "./ListPublishedCmsEntriesByIdsRepository.js";
 
 export interface IListPublishedCmsEntriesByIdsUseCase {
-    /** Internal: no permission check. One request per model. */
+    // Internal: no permission check.
     execute(
         requests: CmsEntriesByIdsRequest[]
     ): Promise<Result<NavigationCmsEntry[], CmsNavigationEntriesError>>;

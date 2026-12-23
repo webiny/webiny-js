@@ -18,13 +18,10 @@ const USED = "Used";
 export interface SettingSourceChainProps {
     chain: SettingChainEntry[];
     levelLabel(level: SettingsLevelValues): string;
-    /** The row's value to label map; null prints the values as they are. */
     valueLabels: Record<string, string> | null;
-    /** Opens the settings of a site-wide or language scope id; null shows no link. */
     onOpenLevel: OpenSettingsLevel;
 }
 
-/** The "Why this value?" popover: every level of the chain, "Used" on the winner. */
 export const SettingSourceChain = ({
     chain,
     levelLabel,

@@ -31,9 +31,7 @@ import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSe
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface RecordHooks {
-    /** Records `listByGroup` still shows instead of the stored ones. */
     stale: NavigationMenuSettingsRecord[];
-    /** The next update that clears `source` fails without writing, once. */
     failDetachUpdate: boolean;
 }
 
@@ -83,7 +81,6 @@ const HookedMenuSettingsRecordsDecorator = MenuSettingsRecordRepository.createDe
 });
 
 interface TreeWriteHooks {
-    /** Every update the detach writes to the tree fails without writing, while set. */
     failTreeWrites: boolean;
     writes: number;
 }

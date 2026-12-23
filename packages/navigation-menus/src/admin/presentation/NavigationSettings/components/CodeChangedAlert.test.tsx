@@ -47,7 +47,6 @@ const renderAlert = (presenter: NavigationSettingsPresenter.Interface) =>
         </AdminUiProvider>
     );
 
-/** The reason a disabled action gives to assistive technology (`aria-describedby`). */
 const describedReason = (element: HTMLElement): string | null => {
     const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
     return id ? (document.getElementById(id)?.textContent ?? null) : null;

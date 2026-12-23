@@ -2,7 +2,7 @@ import { createFeature } from "@webiny/feature/admin";
 import { ModelOptionsPresenter as Abstraction } from "./abstractions.js";
 import { ModelOptionsPresenter } from "./ModelOptionsPresenter.js";
 
-/** Transient: every model select resolves its own presenter. */
+// Transient: every model select resolves its own presenter.
 export const ModelOptionsPresenterFeature = createFeature({
     name: "NavigationMenusCms/ModelOptionsPresenter",
     register(container) {

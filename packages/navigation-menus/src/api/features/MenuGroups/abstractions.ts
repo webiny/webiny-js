@@ -20,7 +20,6 @@ export interface IMenuGroupRepository {
     findBySlug(
         slug: string
     ): Promise<Result<NavigationMenuGroup | null, NavigationMenuPersistenceError>>;
-    /** One batched get by ids; groups that do not exist are skipped. */
     getMany(
         groupIds: string[]
     ): Promise<Result<NavigationMenuGroup[], NavigationMenuPersistenceError>>;
@@ -31,7 +30,7 @@ export interface IMenuGroupRepository {
     create(
         group: NavigationMenuGroupCreateInput
     ): Promise<Result<NavigationMenuGroup, NavigationMenuPersistenceError>>;
-    /** Re-reads the group, then writes the patch. A missing group is never created. */
+    // A missing group is never created.
     update(
         groupId: string,
         patch: NavigationMenuGroupPatch

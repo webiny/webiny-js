@@ -81,7 +81,6 @@ interface ISetupOptions {
     slugLocked?: boolean;
     settings?: Record<string, unknown>;
     loadError?: string;
-    /** The menu's language; its level in the context holds `languageValues`. */
     language?: string;
     languageValues?: Record<string, unknown>;
 }
@@ -318,7 +317,6 @@ const openUrlsTab = async (): Promise<void> => {
     await waitFor(() => expect(tab.getAttribute("aria-selected")).toBe("true"));
 };
 
-/** The "Why this value?" trigger of the field whose combobox is named `label`. */
 const chainTrigger = async (label: string): Promise<HTMLElement> => {
     const combobox = await screen.findByRole("combobox", { name: new RegExp(label) });
     let field: HTMLElement | null = combobox.parentElement;

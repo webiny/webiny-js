@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import stringify from "fast-json-stable-stringify";
 
-/** A SHA-256 hex digest. A value is hashed as stable JSON, so its key order does not matter. */
 export class Sha256Hash {
     private constructor(private readonly hex: string) {}
 
@@ -15,7 +14,6 @@ export class Sha256Hash {
         return Sha256Hash.fromText(text);
     }
 
-    /** The first `length` hex characters. */
     prefix(length: number): string {
         return this.hex.slice(0, length);
     }

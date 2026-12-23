@@ -1,7 +1,6 @@
 import type { CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
 import type { NavigationCmsEntry } from "./NavigationCmsEntry.js";
 
-/** The title field's value when it is a non-empty string, else the entry id. */
 export class CmsEntryTitle {
     private constructor(private readonly title: string) {}
 

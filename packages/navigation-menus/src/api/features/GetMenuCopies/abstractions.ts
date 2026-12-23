@@ -14,18 +14,14 @@ export interface MenuCopyStatus {
     language?: string;
     status: NavigationMenuStatus;
     syncMode: NavigationMenuSyncMode;
-    /** The root is published and its source hash differs from the one last synced. */
     sourceHasChanges: boolean;
-    /** A forced sync is requested and not handled yet. */
     syncPending: boolean;
-    /** A sync is suggested and not handled yet. */
     syncRecommended: boolean;
     publishPending: boolean;
     flags: TranslationFlagCounts;
     syncError?: NavigationMenuBuildError;
 }
 
-/** The original of a group, from its latest revision. */
 export interface MenuCopiesRoot {
     menuId: string;
     title: string;
@@ -45,7 +41,6 @@ type IGetMenuCopiesError =
     | NavigationMenuPersistenceError;
 
 export interface IGetMenuCopiesUseCase {
-    /** Works from the root or from any copy of the group. */
     execute(menuId: string): Promise<Result<MenuCopies, IGetMenuCopiesError>>;
 }
 

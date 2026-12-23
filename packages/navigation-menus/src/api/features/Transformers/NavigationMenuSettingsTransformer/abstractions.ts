@@ -6,7 +6,7 @@ import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSe
 
 export interface INavigationMenuSettingsTransformer {
     fromStorage(entry: CmsEntry<NavigationMenuSettingsValues>): NavigationMenuSettingsRecord;
-    /** Keys that are absent or undefined are not updated; null clears the stored value. */
+    // Keys that are absent or undefined are not updated; null clears the stored value.
     toStorage(record: NavigationMenuSettingsStorageInput): Partial<NavigationMenuSettingsValues>;
 }
 

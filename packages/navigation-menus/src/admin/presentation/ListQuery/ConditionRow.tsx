@@ -15,7 +15,6 @@ export interface ConditionRowProps {
     onValue(key: string, input: unknown): void;
 }
 
-/** One condition: Field, Operator, Value and remove. */
 export const ConditionRow = (props: ConditionRowProps) => {
     const { vm, readOnly } = props;
     const value = vm.value;

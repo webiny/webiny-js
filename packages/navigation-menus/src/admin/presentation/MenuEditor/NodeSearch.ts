@@ -1,12 +1,6 @@
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 
-/** The tree search: nodes whose label, type label or `data.url` holds the text. */
 export class NodeSearch {
-    /**
-     * Ids of the nodes whose label, type label or `data.url` contains the text
-     * (case-insensitive), plus their ancestors, in display order. null for empty text.
-     * With `only`, a node matches only when its id is in it as well.
-     */
     public static ids(
         tree: EditorNode[],
         text: string,

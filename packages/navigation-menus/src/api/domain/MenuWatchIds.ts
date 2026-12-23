@@ -1,9 +1,7 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 
-/** The ids a menu tree's nodes watch. */
 export class MenuWatchIds {
-    /** Watch ids of a tree's nodes; tombstones (`excludedFromSync`) and their subtrees watch nothing. */
     static collect(tree: NavigationMenuNode[], getType: NodeTypeLookup): string[] {
         const watchIds: string[] = [];
         MenuWatchIds.collectLevel(tree, getType, watchIds);

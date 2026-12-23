@@ -58,7 +58,6 @@ interface ISetupOptions {
     canCreate?: boolean;
     canEditSettings?: boolean;
     codeChanges?: CodeChanges | Error;
-    /** The code changes read waits for `releaseCodeChanges`. */
     deferCodeChanges?: boolean;
 }
 
@@ -1901,7 +1900,6 @@ describe("MenuListPresenter", () => {
 
                 expect(presenter.detach.vm.open).toBe(false);
                 expect(presenter.detach.vm.alert).toBeNull();
-                // A close after the new init no longer brings back the old blocked dialog.
                 presenter.detach.close();
                 expect(presenter.delete.vm.dialog).toBeNull();
             });

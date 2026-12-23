@@ -1,7 +1,3 @@
-/**
- * The body of the confirm of a node type change: what the change
- * clears and which child nodes move up. `loses`: a field would be lost.
- */
 export class TypeChangeText {
     private constructor(private readonly text: string) {}
 

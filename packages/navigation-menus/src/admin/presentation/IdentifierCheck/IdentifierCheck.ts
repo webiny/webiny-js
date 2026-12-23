@@ -6,17 +6,12 @@ import type { IdentifierState } from "./IdentifierState.js";
 
 const CHECK_DEBOUNCE_MS = 300;
 
-/** No check answer yet for the current value. */
 interface CheckPending {
     kind: "pending";
 }
 
 type CheckState = IdentifierState | CheckPending;
 
-/**
- * Checks a menu identifier as the user types: a 300 ms debounce, one request per settled
- * value, an older answer dropped. Also follows a title as a slug until the value is edited.
- */
 export class IdentifierCheck {
     value = "";
     edited = false;
@@ -24,9 +19,8 @@ export class IdentifierCheck {
     private groupId: string | null = null;
     private checkState: CheckState = { kind: "pending" };
     private timer: ReturnType<typeof setTimeout> | null = null;
-    /** Bumped on every change, reset and dispose: an older response is ignored. */
+    // An answer of an older sequence is ignored.
     private sequence = 0;
-    /** A disposed check issues no request until the next reset. */
     private disposed = false;
 
     constructor(private readonly checkMenuSlug: CheckMenuSlugUseCase.Interface) {
@@ -58,7 +52,6 @@ export class IdentifierCheck {
         return this.state.kind === "available";
     }
 
-    /** `current` is the group's own identifier; `groupId` goes to every check until the next reset. */
     reset(value: string, current: string | null, groupId: string | null): void {
         this.disposed = false;
         this.edited = false;
@@ -75,7 +68,6 @@ export class IdentifierCheck {
         this.change(value);
     }
 
-    /** Follows the title as a slug, until `set` was called. */
     followTitle(title: string): void {
         if (!this.edited) {
             const slug = MenuSlug.fromTitle(title);
@@ -83,7 +75,6 @@ export class IdentifierCheck {
         }
     }
 
-    /** Checks the current value at once, e.g. after a write answered `SlugTaken`. */
     recheck(): void {
         if (this.disposed) {
             return;
@@ -103,7 +94,6 @@ export class IdentifierCheck {
         this.sequence++;
     }
 
-    /** A disposed check changes nothing; `reset` makes it live first. */
     private change(value: string): void {
         if (this.disposed) {
             return;

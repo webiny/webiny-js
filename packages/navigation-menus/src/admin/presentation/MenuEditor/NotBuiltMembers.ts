@@ -4,11 +4,9 @@ import { NotBuiltReason } from "~/admin/domain/NotBuiltReason.js";
 import type { NotBuiltMember } from "~/admin/domain/NotBuiltReason.js";
 import type { NotBuiltMembersHost } from "./NotBuiltMembersHost.js";
 
-/** What the "Not built" reason reads of each menu of the open group, from the editor's raw fields. */
 export class NotBuiltMembers {
     constructor(private readonly host: NotBuiltMembersHost) {}
 
-    /** Null for a menu outside the group. */
     member(menuId: string): NotBuiltMember | null {
         const { group, record } = this.host;
         if (!group) {
@@ -46,7 +44,7 @@ export class NotBuiltMembers {
         };
     }
 
-    /** A revision view shows an older revision: its status is not the menu's, the latest one's is. */
+    // A revision view shows an older revision: its status is not the menu's, the latest one's is.
     private ownStatus(latest: MenuCopyItem | MenuCopyRoot | null): string {
         const shown = this.host.menu?.status ?? "";
         if (this.host.viewingRevision === null) {

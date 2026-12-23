@@ -8,7 +8,6 @@ export interface NodeOriginalTitleProps {
     copy: NodeCopyVm;
 }
 
-/** The original's title, read-only, under the Title of a node from the original in a copy. */
 export const NodeOriginalTitle = createReactiveComponent(({ copy }: NodeOriginalTitleProps) => {
     const value = copy.originalTitle ?? copy.originalUsesTypeTitle;
     if (value === null) {

@@ -4,10 +4,6 @@ import type { SegmentFilter } from "~/admin/presentation/Settings/SegmentFilter.
 import type { SettingsDraft } from "./SettingsDraft.js";
 import type { SegmentKeySnapshot } from "./SegmentKeySnapshot.js";
 
-/**
- * Which segment item is open, the list's filter and search, and the snapshot of the open item's
- * keys that Cancel restores. One item is open at a time; closing keeps its edits.
- */
 export class SegmentItemsState {
     openKey: string | null = null;
     filter: SegmentFilter = "all";
@@ -22,7 +18,6 @@ export class SegmentItemsState {
         return new SegmentItemsState();
     }
 
-    /** Opens the item, closing the open one; its own key again is Done. */
     open(key: string, keys: string[], values: Record<string, unknown>): void {
         if (this.openKey === key) {
             this.done();
@@ -41,7 +36,6 @@ export class SegmentItemsState {
         this.snapshots = [];
     }
 
-    /** A key of the open item differs from its snapshot; false with no open item or draft. */
     isChanged(draft: SettingsDraft | null, scopeId: string): boolean {
         if (!draft || this.openKey === null) {
             return false;
@@ -50,7 +44,6 @@ export class SegmentItemsState {
         return this.snapshots.some(snapshot => SegmentItemsState.differs(snapshot, current));
     }
 
-    /** Closes the item and restores its keys; returns the keys whose value changed. */
     cancel(draft: SettingsDraft | null, scopeId: string): string[] {
         if (!draft) {
             this.done();
@@ -72,7 +65,6 @@ export class SegmentItemsState {
         return changed;
     }
 
-    /** Removes this scope's values of the keys and closes the item; false without a draft. */
     useDefaults(draft: SettingsDraft | null, scopeId: string, keys: string[]): boolean {
         if (!draft) {
             return false;
@@ -96,7 +88,6 @@ export class SegmentItemsState {
         this.search = search;
     }
 
-    /** The key's ownership or value is not the one it had when the item opened. */
     private static differs(
         snapshot: SegmentKeySnapshot,
         current: Record<string, unknown>

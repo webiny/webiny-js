@@ -11,41 +11,28 @@ export interface WbPageListErrors {
     folder: string | null;
     sort: string | null;
     limit: string | null;
-    /** "<path>: <message>" lines for the raw editor. */
     raw: string[];
 }
 
 export interface WbPageListFormVm {
-    /** The describe answer is pending. */
     loading: boolean;
     describeError: string | null;
-    /** The described fields without `folderId` and `publishedOn`. */
     fields: QueryField[];
-    /** 0 until described. */
     maxLimit: number;
-    /** "All folders" and "Home", the folders, then a stored folder they cannot show (once loaded). */
     folderOptions: SelectOptionDto[];
-    /** The folder select's value: the stored folder, or the "All folders" option. */
     folderValue: string;
-    /** The folder's save error, else the failed folder read's message. */
     folderError: string | null;
-    /** The stored order (no or an empty `sort` is the default); `null` for any other value. */
     sort: WbPageListSort | null;
     errors: WbPageListErrors;
 }
 
 export interface IWbPageListFormPresenter {
-    // The data, `where` rows and limit, with their commands.
     readonly form: ListFormState;
     vm: WbPageListFormVm;
-    /** Reads the stored data and loads the fields and folders; called on mount. */
     init(input: ListFormInput): void;
-    // Follows new props: data (`form.query.sync(data.where)`), errors and `onChange`.
     update(input: ListFormInput): void;
     setFolder(folderId: string | null): void;
-    /** Takes a `folderOptions` value: the "All folders" option is no folder. */
     selectFolder(value: string): void;
-    /** A value that is not one of the page list orders is ignored. */
     setSort(sort: string): void;
     dispose(): void;
 }

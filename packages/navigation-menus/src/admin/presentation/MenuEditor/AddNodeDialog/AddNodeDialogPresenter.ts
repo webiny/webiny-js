@@ -5,7 +5,6 @@ import { EditorNodeTypeGroups } from "~/admin/presentation/MenuEditor/EditorNode
 import type { AddNodeDialogPresenter as Abstraction } from "./abstractions.js";
 import type { AddNodeDialogVm } from "./abstractions.js";
 
-/** The add node dialog's search and the server types it shows, read from the editor. */
 export class AddNodeDialogPresenter implements Abstraction.Interface {
     private search = "";
 

@@ -11,7 +11,6 @@ export interface NewMenuButtonProps {
     onNewMenu: () => void;
 }
 
-/** "New menu" opens the dialog; disabled with the reason without `canCreate`. */
 export const NewMenuButton = createReactiveComponent(
     ({ presenter, onNewMenu }: NewMenuButtonProps) => {
         const button = (

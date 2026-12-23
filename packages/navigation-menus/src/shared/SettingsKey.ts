@@ -1,4 +1,3 @@
-/** Settings keys: dot-separated segments; a settings field key may use one `*` for a later segment. */
 export class SettingsKey {
     public static readonly WILDCARD = "*";
     private static readonly MAX_KEY_LENGTH = 200;

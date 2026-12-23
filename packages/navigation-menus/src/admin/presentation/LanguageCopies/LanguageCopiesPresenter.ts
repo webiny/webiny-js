@@ -29,9 +29,9 @@ import type { CreateCopyLanguages } from "./CreateCopyForm.js";
 
 const IDLE: CopyLineAction = { busy: false, syncing: false, error: null };
 
-/**
- * A successful write of one copy, kept until a read answers: a read that started before the
- * write (its seq is not above `seq`) still carries the old values, so the patch is applied to it.
+/*
+ * Kept until a read answers: a read started before the write (seq not above `seq`) has the old
+ * values.
  */
 interface CopyWritePatch {
     seq: number;
@@ -39,12 +39,6 @@ interface CopyWritePatch {
     syncPending: boolean;
 }
 
-/**
- * The language copies drawer, shown by the menu list and the editor. Runs
- * one `getMenuCopies` per open and one quiet re-read when the group's build ends; everything
- * else runs only on the user's request. An answer for a drawer that closed or opened another
- * menu meanwhile is dropped.
- */
 class LanguageCopiesPresenterImpl implements Abstraction.Interface {
     private isOpen = false;
     private menuId: string | null = null;
@@ -56,11 +50,11 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
     private actions: Record<string, CopyLineAction> = {};
     private changes: Record<string, SourceChangesState> = {};
     private createForm: CreateCopyForm | null = null;
-    /** Set on every open and close: an answer of an earlier session is dropped. */
+    // An answer of an earlier open session is dropped.
     private session = 0;
-    /** Set on every copies read: an older read's answer, or changes read before it, is dropped. */
+    // An older copies read's answer, or changes read before it, is dropped.
     private readSeq = 0;
-    /** Set on every applied copies answer: a changes read requested before it is dropped. */
+    // A changes read requested before an applied copies answer is dropped.
     private answerSeq = 0;
     private languagesRequested = false;
     private languagesLoading = false;
@@ -388,7 +382,6 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
         return LanguageLabel.from(language, this.languages).toString();
     }
 
-    /** One `getMenuCopies`; the copies read, or null when it failed or was dropped. */
     private async read(quiet: boolean): Promise<MenuCopiesData | null> {
         const menuId = this.menuId;
         if (!menuId) {
@@ -408,7 +401,6 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
             const message = result.error.message;
             runInAction(() => {
                 this.loading = false;
-                // A quiet re-read keeps what the drawer shows.
                 if (!quiet) {
                     this.loadError = message;
                 }
@@ -430,10 +422,7 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
         return data;
     }
 
-    /**
-     * The detached copy leaves the group: one read shows it gone, then the host hears of it. The
-     * host is told even when the drawer closed meanwhile: the detach happened.
-     */
+    // The host is told even when the drawer closed meanwhile: the detach happened.
     private async copyDetached(
         menuId: string,
         session: number,
@@ -500,7 +489,6 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
         this.actions = { ...this.actions, [menuId]: { busy: false, syncing: false, error } };
     }
 
-    /** Keeps a successful write and applies it to the shown copies; the patched data, or null. */
     private patchCopy(
         menuId: string,
         syncMode: string | null,
@@ -524,7 +512,6 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
         return changed;
     }
 
-    /** The copies with the writes a read of `seq` started too early to carry. */
     private withPatches(data: MenuCopiesData, seq: number): MenuCopiesData {
         return {
             ...data,

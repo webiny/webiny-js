@@ -59,11 +59,9 @@ interface IDescriptionFixture {
 interface IFormHarness {
     data: Record<string, unknown>;
     onChange: Mock<(data: Record<string, unknown>) => void>;
-    /** Picks a model as the lead form does: writes `ListModelChange.next()` as the next props. */
     pickModel: (modelId: string) => void;
     onKeep: Mock<(state: KeptFormState | null) => void>;
     saveAttempt: number;
-    /** A save of the editor: the same props with the next save attempt. */
     save: () => void;
 }
 
@@ -78,7 +76,6 @@ const deferred = <T>(): IDeferred<T> => {
     return { promise, resolve };
 };
 
-/** As `CmsEntryListNodeType.describe()` answers (`CmsListFields`). */
 const description = (
     patch: Partial<Record<string, Partial<IFieldFixture>>> = {},
     maxLimit = 100
@@ -148,12 +145,10 @@ const setup = (options: ISetupOptions = {}): ISetup => {
     return { presenter, describe, folders };
 };
 
-/** Lets pending promise callbacks run. */
 const flush = async (): Promise<void> => {
     await new Promise(resolve => setTimeout(resolve, 0));
 };
 
-/** Inits the presenter with data and feeds every `onChange` back as the next props (adopted). */
 const open = (
     presenter: CmsEntryListFormPresenter.Interface,
     data: Record<string, unknown>,
@@ -840,7 +835,6 @@ describe("CmsEntryListFormPresenter", () => {
     });
 
     describe("kept rows", () => {
-        /** The last `onKeep` call's argument. */
         const lastKept = (form: IFormHarness): KeptFormState | null => {
             const calls = form.onKeep.mock.calls;
             return calls[calls.length - 1][0];

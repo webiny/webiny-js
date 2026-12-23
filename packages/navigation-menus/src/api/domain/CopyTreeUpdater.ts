@@ -7,13 +7,13 @@ import { MenuTree } from "./MenuTree.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 
 export interface CopyTreeSync {
-    /** Through `MenuTree.toSourceTree`. */
+    // Through `MenuTree.toSourceTree`.
     sourceTree: NavigationMenuNode[];
     previousSourceTree?: NavigationMenuNode[];
 }
 
 export interface CopyTreeRemap {
-    /** Through `MenuTree.toSourceTree`. */
+    // Through `MenuTree.toSourceTree`.
     sourceTree: NavigationMenuNode[];
     deadNodeIds: string[];
 }
@@ -22,19 +22,14 @@ export interface CopyTreeUpdaterInput {
     copyTree: NavigationMenuNode[];
     sync: CopyTreeSync | null;
     remap: CopyTreeRemap | null;
-    /** Source node id → the node in the copy's language. */
     mapped: MappedNodeData;
     getType: NodeTypeLookup;
     translatableFieldIds: string[];
     createNodeId(): string;
 }
 
-/** Updates a language copy's tree: synced from its source, then re-mapped. */
 export class CopyTreeUpdater {
-    /**
-     * Source nodes to map into the copy's language, or null for no mapping call: every source node
-     * when the copy syncs (that covers the re-map too), else the re-map candidates.
-     */
+    // A syncing copy maps every source node: that covers the re-map too.
     static nodesToMap(
         copyTree: NavigationMenuNode[],
         sync: CopyTreeSync | null,
@@ -50,7 +45,6 @@ export class CopyTreeUpdater {
         return candidates.length > 0 ? candidates : null;
     }
 
-    /** The copy's tree synced from its source, then re-mapped. */
     static update(input: CopyTreeUpdaterInput): CopyTreeChange {
         const { sync, remap, mapped } = input;
         let change: CopyTreeChange = { tree: input.copyTree, changed: false };

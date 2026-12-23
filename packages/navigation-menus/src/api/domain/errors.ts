@@ -87,7 +87,6 @@ export class NavigationMenuPersistenceError extends BaseError<NavigationMenuPers
         return new NavigationMenuPersistenceError(cause);
     }
 
-    /** The group record of a menu does not exist. */
     static groupMissing(groupId: string, menuId: string): NavigationMenuPersistenceError {
         const error = new Error(`Group "${groupId}" of navigation menu "${menuId}" is missing.`);
         return NavigationMenuPersistenceError.from(error);

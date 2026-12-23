@@ -71,9 +71,9 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
             !!patch.syncSuggestedAt;
 
         /*
-         * The request is stored first, so a task that starts later always sees it. The update is
-         * a read-merge-write: a racing trigger can drop this patch's menus, so they are read
-         * back and applied again (a lost `requestId` needs no repair: the racer set a new one).
+         * Stored first, so a later task sees it. The update is a read-merge-write: a racing trigger
+         * can drop these menus, so they are read back and applied again (a new `requestId` needs no
+         * repair).
          */
         await forEachWithConcurrency(groupKeys, CONCURRENCY, async groupKey => {
             for (let attempt = 1; attempt <= REQUEST_PATCH_ATTEMPTS; attempt++) {
@@ -173,7 +173,6 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
         return Result.ok();
     }
 
-    /** Whether every menu of the patch is in the stored request (sync times: stored is not older). */
     private static holdsPatch(
         request: NavigationMenuGroupRequest | null,
         patch: NavigationMenuGroupRequestPatch
@@ -188,7 +187,6 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
         );
     }
 
-    /** Whether every stored time of the map is at least the patch time for the same menu id. */
     private static holdsTimes(
         stored: Record<string, string> | undefined,
         wanted: Record<string, string> | undefined

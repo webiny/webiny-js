@@ -1,6 +1,5 @@
 export type ModeSwitchAction = "unpublish" | "rollback";
 
-/** The texts of an unpublish or a rollback that switched a copy's sync mode to Draft. */
 export class SyncModeDraftText {
     static readonly SENTENCE = "Its sync mode switches to Draft.";
 

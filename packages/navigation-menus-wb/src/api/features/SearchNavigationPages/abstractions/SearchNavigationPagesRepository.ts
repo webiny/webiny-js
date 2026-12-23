@@ -11,9 +11,7 @@ export interface SearchNavigationPagesInput {
 }
 
 export interface SearchNavigationPagesQuery {
-    /** Title search text; `null` lists without one. */
     search: string | null;
-    /** Only pages in this language; `null` for every language. */
     language: string | null;
     limit: number;
 }
@@ -27,11 +25,6 @@ export type SearchNavigationPagesError =
     ISearchNavigationPagesErrors[keyof ISearchNavigationPagesErrors];
 
 export interface ISearchNavigationPagesRepository {
-    /**
-     * The latest revisions through Website Builder's page list, with the caller's access; with a
-     * search, also the pages whose published title matches (read by entry id with the caller's
-     * access, after the latest-title hits); then one published read for those pages.
-     */
     execute(
         query: SearchNavigationPagesQuery
     ): Promise<Result<WbNavigationPage[], SearchNavigationPagesError>>;

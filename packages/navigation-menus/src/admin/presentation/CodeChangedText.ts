@@ -16,7 +16,6 @@ const PART_LABELS: PartLabel[] = [
     { part: "settings", label: "Settings", withNames: false }
 ];
 
-/** The words of the "Code changed" banner, derived from the API's code changes. */
 export class CodeChangedText {
     private constructor(private readonly changes: CodeChanges) {}
 
@@ -41,7 +40,6 @@ export class CodeChangedText {
         return lines;
     }
 
-    /** The truncated line, shown apart from the lines; null when every build was checked. */
     note(): string | null {
         return this.changes.truncated ? TRUNCATED_LINE : null;
     }

@@ -11,10 +11,6 @@ export interface MenuStatusCellProps {
     presenter: MenuListPresenter.Interface;
 }
 
-/**
- * The status as a word; none on a root kept only as context. A stopped
- * duplicate adds a "Retry" button for those who may create menus.
- */
 export const MenuStatusCell = ({ row, presenter }: MenuStatusCellProps) => {
     const retryDuplicate = useRetryDuplicate(presenter);
 

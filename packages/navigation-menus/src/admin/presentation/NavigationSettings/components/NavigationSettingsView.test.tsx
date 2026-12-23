@@ -179,7 +179,6 @@ beforeAll(() => {
     Element.prototype.releasePointerCapture ??= () => undefined;
 });
 
-/** The parent element, which the test expects to exist. */
 const parentOf = (element: HTMLElement): HTMLElement => {
     const parent = element.parentElement;
     if (!parent) {

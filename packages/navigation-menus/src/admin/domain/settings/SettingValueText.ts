@@ -1,7 +1,6 @@
 export class SettingValueText {
     private constructor(private readonly text: string) {}
 
-    /** The label of a value that is a key of `valueLabels`, else the value as text. */
     static from(
         value: unknown,
         valueLabels: Record<string, string> | null = null

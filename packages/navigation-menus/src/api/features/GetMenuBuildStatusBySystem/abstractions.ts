@@ -13,7 +13,7 @@ export interface GetMenuBuildStatusBySystemInput {
 type IGetMenuBuildStatusBySystemError = NavigationMenuPersistenceError;
 
 export interface IGetMenuBuildStatusBySystemUseCase {
-    /** Internal: no permission check. The caller has already read the menu and its group. */
+    // Internal: no permission check. The caller has already read the menu and its group.
     execute(
         input: GetMenuBuildStatusBySystemInput
     ): Promise<Result<MenuBuildStatus, IGetMenuBuildStatusBySystemError>>;

@@ -8,12 +8,8 @@ export interface MenuAttentionInput {
     missingTranslation: number;
 }
 
-/** Whether a menu needs an editor's attention in the menu list. */
 export class MenuAttention {
-    /**
-     * A menu needs attention on an identifier conflict, a build or sync error, any node issue in its
-     * own build, or a missing translation. `needsTranslation` alone is normal copy work.
-     */
+    // `needsTranslation` alone is normal copy work.
     static isNeeded(input: MenuAttentionInput): boolean {
         const { issues } = input;
         return (

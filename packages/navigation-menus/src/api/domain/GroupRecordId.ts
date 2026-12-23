@@ -1,4 +1,3 @@
-/** The storage id of a menu group record. */
 export class GroupRecordId {
     private constructor(private readonly id: string) {}
 

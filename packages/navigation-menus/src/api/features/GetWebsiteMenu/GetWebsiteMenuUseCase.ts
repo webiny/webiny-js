@@ -74,7 +74,7 @@ class GetWebsiteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         return Result.ok(menu);
     }
 
-    /** Whether a stored value fits the field's current type; a field's type can change after a build. */
+    // A field's type can change after a build.
     private static fitsFieldType(type: NodeFieldType, value: unknown): boolean {
         switch (type) {
             case "number":

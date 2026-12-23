@@ -44,7 +44,6 @@ interface IFakeGeneratedVm {
     loadingIds: string[];
 }
 
-/** The part of the generated rows the list preview reads and calls. */
 interface IFakeGenerated {
     vm: IFakeGeneratedVm;
     previewFor: Mock;
@@ -111,7 +110,6 @@ const deferred = <T>(): IDeferred<T> => {
     return { promise, resolve };
 };
 
-/** news (list with data), about (group), fresh (list without a title or data). */
 const createTree = (): EditorNode[] => [
     node("news", "testList", { data: { modelId: "article" }, children: [node("x", "group")] }),
     node("about", "group"),
@@ -173,7 +171,6 @@ const BASE_VM: MenuEditorVm = {
     canReadSettings: true
 };
 
-/** An editor host holding only what the list preview reads. */
 class FakeEditorHost implements EditorHost {
     notifier: EditorNotifier | null = null;
     tree: EditorNode[] = createTree();
@@ -185,17 +182,13 @@ class FakeEditorHost implements EditorHost {
         previewFor: vi.fn(() => null),
         adopt: vi.fn()
     };
-    /** A real generated rows presenter for the tests that need one. */
     realGenerated: GeneratedRowsAbstraction.Interface | null = null;
     listPreview: Abstraction.Interface;
-    // The list preview does not read the menu draft.
     draft = new MenuDraft();
     menuIssues: MenuIssues = { title: null, settings: {} };
     saveWarnings: SettingsWarning[] = [];
     unfinishedKeys: string[] = [];
-    // Not read in these tests.
     menuSettings = {} as unknown as MenuSettingsPresenter.Interface;
-    // Not read in these tests.
     copyEditor = {} as unknown as CopyEditorPresenter.Interface;
 
     constructor(listPreview: Abstraction.Interface) {
@@ -244,17 +237,11 @@ class FakeEditorHost implements EditorHost {
         return [];
     }
 
-    identifierChanged(): void {
-        // Not used here.
-    }
+    identifierChanged(): void {}
 
-    identifierLocked(): void {
-        // Not used here.
-    }
+    identifierLocked(): void {}
 
-    openDuplicate(): void {
-        // Not used here.
-    }
+    openDuplicate(): void {}
 
     readonly notBuiltMembers = { member: () => null } as unknown as NotBuiltMembers;
 
@@ -274,7 +261,6 @@ class FakeEditorHost implements EditorHost {
         this.draft.removeSetting(key);
     }
 
-    // The list preview changes no override.
     overrideChanged(): void {}
 
     nodeLabel(node: EditorNode): string {
@@ -297,7 +283,6 @@ describe("ListPreviewPresenter", () => {
         await vi.advanceTimersByTimeAsync(0);
     };
 
-    /** Selects the node and asks for its preview, as the widget's "Load preview" does. */
     const selectAndLoad = (id: string): void => {
         host.select(id);
         presenter.load();
@@ -759,7 +744,6 @@ describe("ListPreviewPresenter", () => {
             await flush();
 
             expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
-            // No answer yet: the widget loads on until the edit's request answers.
             expect(presenter.vm).toMatchObject({ loading: true, shown: 0 });
         });
     });

@@ -18,7 +18,6 @@ export interface ListPreviewRowItemProps {
     row: ListPreviewRow;
 }
 
-/** One row of the preview: its title and URL, or why it has no URL. */
 export const ListPreviewRowItem = ({ row }: ListPreviewRowItemProps) => {
     if (row.url !== null) {
         return <List.Item title={row.title} description={row.url} />;

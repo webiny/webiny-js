@@ -6,22 +6,16 @@ import type { MenuActionPermissions } from "~/admin/domain/MenuActionState.js";
 import type { MenuActionSubject } from "~/admin/domain/MenuActionState.js";
 import type { MenuDeleteBlockedCopy } from "./abstractions.js";
 
-/** What the host knows beside the copy: its language label and the user's permissions. */
 export interface BlockedCopyContext {
     languageLabel: string;
     permissions: MenuActionPermissions;
 }
 
-/** The menu a copy line is built from: its id and title, and what the action rules read. */
 interface BlockedCopyMenu extends MenuActionSubject {
     menuId: string;
     title: string;
 }
 
-/**
- * One copy line of the blocked delete dialog. The list builds it from a summary, the
- * editor from its copies read; a copy the host did not load has no language or detach.
- */
 export class BlockedCopy {
     private constructor(private readonly copy: MenuDeleteBlockedCopy) {}
 
@@ -29,7 +23,7 @@ export class BlockedCopy {
         return BlockedCopy.create(summary, summary.slug, context);
     }
 
-    /** `groupDuplicating` comes from the group: a copy item has no duplicate state of its own. */
+    // `groupDuplicating` comes from the group: a copy item has no duplicate state of its own.
     static fromCopyItem(
         item: MenuCopyItem,
         groupDuplicating: boolean,
@@ -45,7 +39,6 @@ export class BlockedCopy {
         return BlockedCopy.create(menu, slug, context);
     }
 
-    /** A copy only the server named: its menu id is its title, and only Delete applies. */
     static unknown(menuId: string, permissions: MenuActionPermissions): BlockedCopy {
         let deleteDisabledReason: string | null = null;
         if (!permissions.canDelete) {

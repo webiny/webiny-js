@@ -1,4 +1,3 @@
-/** The `context` argument passed to a settings field: a plain object, otherwise empty. */
 export class SettingFieldContext {
     private constructor(private readonly context: Record<string, unknown>) {}
 

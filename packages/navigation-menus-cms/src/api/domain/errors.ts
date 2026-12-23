@@ -7,7 +7,6 @@ export class CmsNavigationEntriesError extends BaseError {
         super({ message: error.message });
     }
 
-    /** Wraps a caught value; a non-`Error` value becomes an `Error` with its string form. */
     static from(error: unknown): CmsNavigationEntriesError {
         const cause = error instanceof Error ? error : new Error(String(error));
         return new CmsNavigationEntriesError(cause);

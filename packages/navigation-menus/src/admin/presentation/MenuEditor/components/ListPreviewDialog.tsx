@@ -12,7 +12,6 @@ export interface ListPreviewDialogProps {
     vm: ListPreviewVm;
 }
 
-/** Every row of the selected list node's preview (the widget's "Show all (n)"). */
 export const ListPreviewDialog = createReactiveComponent(
     ({ preview, vm }: ListPreviewDialogProps) => {
         return (

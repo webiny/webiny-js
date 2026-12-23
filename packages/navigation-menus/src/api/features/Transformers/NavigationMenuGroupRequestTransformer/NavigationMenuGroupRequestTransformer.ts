@@ -40,7 +40,6 @@ class NavigationMenuGroupRequestTransformerImpl implements TransformerAbstractio
         };
     }
 
-    /** undefined = not updated. */
     public toStorage(
         record: NavigationMenuGroupRequestStorageInput
     ): Partial<NavigationMenuGroupRequestValues> {

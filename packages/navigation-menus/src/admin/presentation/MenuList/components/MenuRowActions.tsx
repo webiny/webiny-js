@@ -27,11 +27,6 @@ export interface MenuRowActionsProps {
     presenter: MenuListPresenter.Interface;
 }
 
-/**
- * The row menu: Open, Menu settings, Language copies (originals), Rebuild,
- * Duplicate as new menu, Detach (copies), then Delete last. A stopped duplicate shows Retry
- * duplicate and Delete only. A disabled item explains why in a tooltip.
- */
 export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
     const { goToRoute } = useRouter();
     const toast = useToast();

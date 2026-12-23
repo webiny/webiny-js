@@ -13,7 +13,6 @@ import { MARK_REVIEWED_TEXT } from "./markReviewedText.js";
 export interface NodeActionsMenuProps {
     presenter: MenuEditorPresenter.Interface;
     nodeId: string;
-    /** The tree row's (default) or the form header's trigger. */
     placement?: "row" | "header";
 }
 
@@ -29,7 +28,6 @@ const MOVE_ITEMS: MoveItem[] = [
     { direction: "outdent", text: "Outdent" }
 ];
 
-// The id is copied from the node actions.
 const COPY_ID_TEXT = "Copy node id";
 const ID_COPIED_TEXT = "Node id copied";
 const ID_NOT_COPIED_TEXT = "Couldn't copy the node id.";

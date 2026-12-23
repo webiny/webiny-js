@@ -26,11 +26,9 @@ import { TreeDropRejected } from "./TreeDropRejected.js";
 
 type Row = NodeDto<EditorTreeRowData>;
 
-/** The editor's node tree: its rows, drag and drop, open state and keys, read from the editor. */
 export class NodeTreePresenter implements Abstraction.Interface {
     private static readonly EMPTY_FLAGGED_TEXT = "No flagged nodes.";
     private static readonly EMPTY_SYNC_CHANGED_TEXT = "No nodes changed by sync.";
-    /** Alt+arrow to the move it runs: ← outdent, → indent, ↑ / ↓ reorder. */
     private static readonly ALT_MOVES: Record<string, MoveDirection> = {
         ArrowLeft: "outdent",
         ArrowRight: "indent",
@@ -201,7 +199,6 @@ export class NodeTreePresenter implements Abstraction.Interface {
         return false;
     }
 
-    /** A row that can open: it has children, or it is a list node and previews are on (`canEdit`). */
     private hasChildRows(id: string): boolean {
         const node = EditorTree.findNode(this.editor.vm.tree, id);
         if (!node) {
@@ -286,10 +283,7 @@ export class NodeTreePresenter implements Abstraction.Interface {
         return this.notFoundText === null ? "tree" : "notFound";
     }
 
-    /**
-     * The search alone matches nothing; a copy filter that hides its matches says its own text.
-     * Only the filter's own empty result counts: a search that empties it shows like any search.
-     */
+    // Only the filter's own empty result counts: a search that empties it shows like any search.
     private get notFoundText(): string | null {
         const { vm, copyEditor } = this.editor;
         if (vm.tree.length === 0) {
@@ -316,7 +310,6 @@ export class NodeTreePresenter implements Abstraction.Interface {
         return NodeTreePresenter.EMPTY_SYNC_CHANGED_TEXT;
     }
 
-    /** A preview read's time as `HH:mm` in the browser's time zone. */
     private static formatReadTime(iso: string): string {
         return new Date(iso).toLocaleTimeString(undefined, {
             hour: "2-digit",
@@ -325,7 +318,6 @@ export class NodeTreePresenter implements Abstraction.Interface {
         });
     }
 
-    /** The text of an unknown type node, naming all its descendants. */
     private static hiddenText(descendants: number): string {
         if (descendants === 0) {
             return "Hidden on the website.";

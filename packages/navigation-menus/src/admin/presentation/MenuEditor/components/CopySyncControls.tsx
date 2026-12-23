@@ -10,11 +10,7 @@ export interface CopySyncControlsProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-/**
- * The copy's sync mode and "Sync now" in the editor's toolbar. The rules are the
- * language copies drawer's; the read-only reason wins. While saving there is no reason, so
- * `editable` disables the controls on its own.
- */
+// While saving there is no reason, so `editable` disables the controls on its own.
 export const CopySyncControls = createReactiveComponent(({ presenter }: CopySyncControlsProps) => {
     const { vm } = presenter;
     const { syncMode } = vm;

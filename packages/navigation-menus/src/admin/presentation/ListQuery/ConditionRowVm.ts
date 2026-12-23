@@ -8,21 +8,17 @@ import type { FieldValidation } from "~/admin/presentation/FieldValidation.js";
 import type { ConditionOption } from "./ConditionOption.js";
 import { NotAvailableOption } from "./NotAvailableOption.js";
 
-/** What `ConditionRowVm` is built from. */
 export interface ConditionRowVmInput {
     index: number;
     row: QueryRow;
     fields: QueryField[];
     error: string | null;
-    /** A save refuses the row: its value is missing. */
     unfinished: boolean;
 }
 
-/** One condition row as its Field, Operator and Value inputs show it. */
 export class ConditionRowVm {
     private constructor(
         private readonly input: ConditionRowVmInput,
-        /** The row's field; null when the fields do not describe it. */
         private readonly field: QueryField | null
     ) {}
 
@@ -47,7 +43,6 @@ export class ConditionRowVm {
         return this.input.row.operator;
     }
 
-    /** The fields that take an operator, plus the row's field when they cannot show it. */
     public get fieldOptions(): SelectOptionDto[] {
         const items = this.input.fields
             .filter(item => item.operators.length > 0)
@@ -56,7 +51,6 @@ export class ConditionRowVm {
         return NotAvailableOption.appendTo(items, [fieldId]);
     }
 
-    /** The field's operators, plus the row's operator as "(not available)" when it is not one. */
     public get operatorOptions(): ConditionOption[] {
         const items = this.offeredOperators.map(operator => ({
             label: OperatorLabel.of(this.valueType, operator),
@@ -71,7 +65,6 @@ export class ConditionRowVm {
         return items;
     }
 
-    /** The row's error on the Operator input, when the row has no value input to show it. */
     public get operatorValidation(): FieldValidation | undefined {
         if (!this.input.error || this.hasValueInput) {
             return undefined;
@@ -79,17 +72,14 @@ export class ConditionRowVm {
         return { isValid: false, message: this.input.error };
     }
 
-    /** No field, no operator to pick. */
     public get operatorLocked(): boolean {
         return this.field === null;
     }
 
-    /** The value input marks the row as refused or failed. */
     public get rowError(): boolean {
         return this.hasValueInput && (this.input.unfinished || this.input.error !== null);
     }
 
-    /** The value input; null when the fields do not describe the row's field. */
     public get value(): ConditionValueVm | null {
         if (!this.field) {
             return null;
@@ -101,7 +91,6 @@ export class ConditionRowVm {
         });
     }
 
-    /** The stored value shown in a disabled input while the row's field is unknown. */
     public get storedValueText(): string {
         return JSON.stringify(this.input.row.value);
     }

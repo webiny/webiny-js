@@ -6,7 +6,6 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 export interface DeleteMenuRevisionRepositoryInput {
     menuId: string;
     revisionId: string;
-    /** The revision that becomes the latest one; null when the deleted revision is not the latest. */
     latestRevisionId: string | null;
 }
 

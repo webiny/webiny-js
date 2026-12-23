@@ -3,7 +3,6 @@ import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 
 const MAX_LENGTH = 500;
 
-/** The save-time rules of a stored CMS URL template. */
 export class CmsUrlTemplateSchema {
     static readonly schema: z.ZodType<string> = z
         .string()

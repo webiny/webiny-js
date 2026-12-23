@@ -12,7 +12,6 @@ type IRetryMenuGroupDuplicateError =
     | NavigationMenuPersistenceError;
 
 export interface IRetryMenuGroupDuplicateUseCase {
-    /** Starts a new task for a group that is still duplicating. An active task is left alone. */
     execute(groupId: string): Promise<Result<void, IRetryMenuGroupDuplicateError>>;
 }
 

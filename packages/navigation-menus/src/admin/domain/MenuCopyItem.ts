@@ -24,7 +24,6 @@ export interface MenuCopyItem {
     syncError: MenuCopySyncError | null;
 }
 
-/** The group's root menu, the source every copy follows. */
 export interface MenuCopyRoot {
     menuId: string;
     title: string;

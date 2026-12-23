@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** Most languages the stored settings may hold in total. */
 export const MAX_SETTINGS_LANGUAGES = 100;
 
 const LanguageCodeSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$/);

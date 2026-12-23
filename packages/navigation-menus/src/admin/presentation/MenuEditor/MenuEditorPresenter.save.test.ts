@@ -76,7 +76,6 @@ interface ISetupOptions {
     canEdit?: boolean;
     canPublish?: boolean;
     duplicating?: boolean;
-    /** Opens this older revision instead of the latest. */
     revision?: string;
     publishedRevisionId?: string | null;
 }
@@ -123,7 +122,6 @@ const node = (
     ...extra
 });
 
-/** a(b(c), d), e — c is an external link. */
 const createTree = (): EditorNode[] => [
     node("a", [
         node("b", [
@@ -376,7 +374,6 @@ describe("MenuEditorPresenter save and publish", () => {
         });
     };
 
-    /** Echoes the sent tree with the given token, as the server does for a plain save. */
     const echoSave = (token: Partial<MenuEditToken>): void => {
         updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
             Result.ok(writeResult(input.menuId, input.tree, token))
@@ -400,7 +397,6 @@ describe("MenuEditorPresenter save and publish", () => {
                 ]
             });
             expect(previewListNodes).not.toHaveBeenCalled();
-            // The answer misses "posts": its read failed.
             previewListNodes.mockImplementation(async (_menuId: string, nodes: EditorNode[]) =>
                 Result.ok(
                     nodes.filter(item => item.id !== "posts").map(item => listPreview(item.id))

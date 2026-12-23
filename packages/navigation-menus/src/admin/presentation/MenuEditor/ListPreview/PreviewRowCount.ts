@@ -1,8 +1,6 @@
 import type { ListPreviewVm } from "./abstractions.js";
 
-/** The count of matching rows under the preview widget. */
 export class PreviewRowCount {
-    /** The answer has rows to count: none of the other states applies. */
     public static shown(vm: ListPreviewVm): boolean {
         return (
             !vm.loading &&

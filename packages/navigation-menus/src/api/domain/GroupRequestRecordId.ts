@@ -1,4 +1,3 @@
-/** The storage id of a group build request record. */
 export class GroupRequestRecordId {
     private constructor(private readonly id: string) {}
 

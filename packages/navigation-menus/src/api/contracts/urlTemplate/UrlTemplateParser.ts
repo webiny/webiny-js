@@ -18,7 +18,6 @@ export interface ParsedUrlTemplate {
     errors: string[];
 }
 
-/** Splits a URL template into literal text and `{key}`, `{key:date}` and `{key:date:FORMAT}` placeholders. */
 export class UrlTemplateParser {
     private static readonly MAX_LENGTH = 500;
     private static readonly DEFAULT_DATE_FORMAT = "YYYY-MM-DD";

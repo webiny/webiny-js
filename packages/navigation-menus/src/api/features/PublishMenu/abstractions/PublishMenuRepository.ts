@@ -11,7 +11,6 @@ export interface PublishMenuRepositoryInput {
 type IPublishMenuRepositoryError = NavigationMenuNotFoundError | NavigationMenuPersistenceError;
 
 export interface IPublishMenuRepository {
-    /** Publishes the revision; a previously published revision becomes unpublished. */
     execute(
         input: PublishMenuRepositoryInput
     ): Promise<Result<StoredNavigationMenu, IPublishMenuRepositoryError>>;

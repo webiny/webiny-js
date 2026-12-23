@@ -43,7 +43,6 @@ const QueryFields = NavigationMenuNodeExtension.createImplementation({
     dependencies: []
 });
 
-/** The same field ids as `QueryFields`, with other types. */
 class ChangedTypeFieldsImpl implements NavigationMenuNodeExtension.Interface {
     public execute(fields: NavigationMenuNodeExtension.Fields) {
         fields.add("icon", f => f.type("number").label("Icon"));

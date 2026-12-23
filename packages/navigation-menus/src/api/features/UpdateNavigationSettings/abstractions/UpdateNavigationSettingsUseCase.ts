@@ -9,17 +9,15 @@ import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationSettingsStaleError } from "~/api/domain/errors.js";
 
 export interface UpdateNavigationSettingsInput {
-    /** The hash the client loaded. */
     hash: string;
-    /** Replaces the whole global map; `null` clears it. */
+    // Replaces the whole global map; `null` clears it.
     global?: NavigationSettingsValues | null;
-    /** Per language: replaces its map; `null` removes the language. */
+    // Per language: replaces its map; `null` removes the language.
     languages?: Record<string, NavigationSettingsValues | null>;
 }
 
 export interface UpdateNavigationSettingsResult {
     settings: NavigationSettings;
-    /** Hash after the write; the loaded hash when nothing changed. */
     hash: string;
     warnings: NavigationSettingsWarning[];
 }

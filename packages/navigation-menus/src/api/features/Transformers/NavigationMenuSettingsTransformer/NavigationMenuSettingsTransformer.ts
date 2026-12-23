@@ -19,7 +19,6 @@ class NavigationMenuSettingsTransformerImpl implements TransformerAbstraction.In
         };
     }
 
-    /** undefined = not updated, null = clear. */
     public toStorage(
         record: NavigationMenuSettingsStorageInput
     ): Partial<NavigationMenuSettingsValues> {

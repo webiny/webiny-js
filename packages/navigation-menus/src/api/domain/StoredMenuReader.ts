@@ -5,7 +5,6 @@ import { FlatNodes } from "./FlatNodes.js";
 import type { NavigationMenu } from "./NavigationMenu.js";
 import type { StoredNavigationMenu } from "./StoredNavigationMenu.js";
 
-/** Builds the tree of a stored menu; a broken node list is a persistence failure. */
 export class StoredMenuReader {
     static toMenu(
         stored: StoredNavigationMenu

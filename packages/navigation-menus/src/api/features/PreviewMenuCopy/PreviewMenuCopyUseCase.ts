@@ -10,7 +10,6 @@ import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 
-/** A dry run of CreateMenuCopyUseCase: the same read, map and clone steps, nothing is written. */
 class PreviewMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,

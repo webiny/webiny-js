@@ -39,7 +39,6 @@ import type { NavigationMenuSettingsStorageInput } from "~/api/domain/Navigation
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface ListLag {
-    /** Records `listByGroup` still shows instead of the stored ones. */
     stale: NavigationMenuSettingsRecord[];
 }
 
@@ -187,7 +186,6 @@ const changeMode = (ctx: Context, menuId: string, syncMode: string) => {
 const modeOf = async (ctx: Context, menuId: string) =>
     (await ctx.records.get(menuId)).value!.syncMode;
 
-/** A `publish` copy, built once so its first revision is published. */
 const publishedCopy = async (ctx: Context): Promise<NavigationMenu> => {
     const copy = await createClone(ctx, "publish");
     await build(ctx);

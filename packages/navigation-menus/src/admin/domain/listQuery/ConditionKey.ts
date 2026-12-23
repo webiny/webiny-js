@@ -10,9 +10,7 @@ export interface ParsedConditionKey {
     unavailable: QueryRowUnavailable;
 }
 
-/** The `where` key of a condition row: the field id with the operator suffix. */
 export class ConditionKey {
-    /** The `where` key of a row: `eq` and `"empty"` are the bare field id, `"not_empty"` is `_not`. */
     static of(fieldId: string, operator: string): string {
         if (operator === "eq" || operator === "empty") {
             return fieldId;
@@ -23,10 +21,9 @@ export class ConditionKey {
         return `${fieldId}_${operator}`;
     }
 
-    /**
-     * Mirrors the server: an exact known field id first (`eq`), then the operator suffixes, longest
-     * first, against known fields. A key of no known field is split with the same suffix list and
-     * marked `unavailable: "field"`.
+    /*
+     * Mirrors the server: an exact field id first (`eq`), then the operator suffixes, longest
+     * first.
      */
     static parse(key: string, fields: QueryField[]): ParsedConditionKey {
         const exact = fields.find(field => field.id === key);
@@ -61,10 +58,7 @@ export class ConditionKey {
         return { fieldId: key, operator: "eq", unavailable: "field" };
     }
 
-    /**
-     * Parses a stored key with its value: `null` under an `eq` key reads as `"empty"` and under a
-     * `_not` key as `"not_empty"`, whatever `emptyOperators` says; availability follows the field.
-     */
+    // A stored `null` reads as empty even without `emptyOperators`.
     static read(key: string, value: ConditionValue, fields: QueryField[]): ParsedConditionKey {
         const parsed = ConditionKey.parse(key, fields);
         if (value !== null || (parsed.operator !== "eq" && parsed.operator !== "not")) {

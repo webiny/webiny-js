@@ -2,7 +2,6 @@ import { OptionalText } from "~/api/domain/OptionalText.js";
 import { SearchNavigationPagesRepository } from "./abstractions/index.js";
 import { SearchNavigationPagesUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
-/** The picker shows the first matches only. */
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
