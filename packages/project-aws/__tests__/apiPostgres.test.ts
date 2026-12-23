@@ -9,10 +9,9 @@ import {
     createSchemaSetupEvent,
     getPostgresLambdaEnv,
     getPostgresLambdaEnvFromCore,
-    getSchemaSetupServiceManifests,
-    getTenantStoragesLambdaEnv,
-    getTenantStoragesLambdaEnvFromCore
+    getSchemaSetupServiceManifests
 } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { ApiTenantStoragesSecret } from "~/pulumi/apps/api/ApiTenantStoragesSecret.js";
 import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
 import { ApiGraphqlWeb } from "~/pulumi/apps/api/ApiGraphqlWeb.js";
 import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
@@ -459,23 +458,27 @@ describe("the API with <Infra.TenantStorage.AuroraPostgres>", () => {
 
     /* The api app's modules on a DynamoDB default storage, as `createApiPulumiApp` adds them. */
     const addDynamoDbApiModules = (fake: ReturnType<typeof createFakeApi>) => {
-        const graphqlEnv = {
-            DB_TABLE: "table",
-            ...getTenantStoragesLambdaEnvFromCore(fake.core as never)
-        };
+        const tenantStoragesSecret = fake.app.addModule(
+            ApiTenantStoragesSecret as never
+        ) as ApiTenantStoragesSecret;
+        const graphqlEnv = { DB_TABLE: "table", ...tenantStoragesSecret.env };
         fake.app.addModule(ApiGraphql as never, { env: graphqlEnv });
         fake.app.addModule(ApiGraphqlStream as never, { env: graphqlEnv });
         fake.app.addModule(ApiFileManager as never, { env: {} });
         fake.app.addModule(ApiBackgroundTask as never);
         return fake.app.addModule(ApiSchemaSetup as never, {
             tenantStorages: fake.core.apply(core => core.storages),
+            tenantStoragesSecret,
             serviceManifests: [],
             trigger: "deploy-1"
         }) as ApiSchemaSetup;
     };
 
-    it("gives the API each storage's connection, retired ones included, and no password", () => {
-        const value = JSON.parse(getTenantStoragesLambdaEnv(STORAGES));
+    it("keeps each storage's connection in the secret, retired ones included, and no password", async () => {
+        const fake = createFakeApi(NO_POSTGRES, STORAGES);
+        addDynamoDbApiModules(fake);
+        const version = fake.one(aws.secretsmanager.SecretVersion, "tenant-storages");
+        const value = JSON.parse(await resolve(version.config.secretString));
 
         expect(value).toEqual([
             {
@@ -508,18 +511,28 @@ describe("the API with <Infra.TenantStorage.AuroraPostgres>", () => {
         expect(JSON.stringify(value)).not.toMatch(/PASSWORD|CONNECTION_STRING/);
     });
 
-    it("gives every API function the storages and the RDS certificates, on a DynamoDB default", async () => {
+    it("gives every API function the secret's ARN and version instead of the storages, on a DynamoDB default", async () => {
         const fake = createFakeApi(NO_POSTGRES, STORAGES);
         addDynamoDbApiModules(fake);
 
         expect(fake.functions()).toHaveLength(5);
         for (const fn of fake.functions()) {
             const env = (await resolve(fn.config.environment.variables)) as Record<string, string>;
-            expect(env.WEBINY_TENANT_STORAGES, fn.name).toBe(getTenantStoragesLambdaEnv(STORAGES));
-            expect(env.NODE_EXTRA_CA_CERTS, fn.name).toBe("/var/runtime/ca-cert.pem");
+            expect(env, fn.name).toMatchObject({
+                WEBINY_TENANT_STORAGES_SECRET_ARN: "tenant-storages.arn",
+                WEBINY_TENANT_STORAGES_SECRET_VERSION: "tenant-storages.versionId"
+            });
+            expect(env.WEBINY_TENANT_STORAGES, fn.name).toBeUndefined();
             // The default storage is DynamoDB: no Postgres of its own.
             expect(env.WEBINY_PG_HOST, fn.name).toBeUndefined();
         }
+    });
+
+    it("gives a changed list a version of its own, so the functions are updated with it", () => {
+        const fake = createFakeApi(NO_POSTGRES, STORAGES);
+        addDynamoDbApiModules(fake);
+        const version = fake.one(aws.secretsmanager.SecretVersion, "tenant-storages");
+        expect(version.opts.replaceOnChanges).toEqual(["secretString"]);
     });
 
     it("lets the API role read every storage's secret, and the default cluster's", async () => {
@@ -527,7 +540,11 @@ describe("the API with <Infra.TenantStorage.AuroraPostgres>", () => {
         addDynamoDbApiModules(fake);
         const policy = fake.one(aws.iam.RolePolicy, "api-lambda-pg-secret");
         expect(JSON.parse(await resolve(policy.config.policy as pulumi.Output<string>))).toEqual(
-            createPostgresSecretPolicy([STORAGES[0].pgSecretArn!, STORAGES[1].pgSecretArn!])
+            createPostgresSecretPolicy([
+                STORAGES[0].pgSecretArn!,
+                STORAGES[1].pgSecretArn!,
+                "tenant-storages.arn"
+            ])
         );
 
         const withDefault = createFakeApi(WRITER_ONLY, STORAGES);
@@ -557,6 +574,11 @@ describe("the API with <Infra.TenantStorage.AuroraPostgres>", () => {
         expect(JSON.parse(await resolve(invocation.config.input as pulumi.Output<string>))).toEqual(
             { WebinySqlSchemaSetup: { serviceManifests: [] } }
         );
+        // Once the list is stored, and the setup may read it.
+        expect(invocation.opts.dependsOn).toEqual([
+            fake.one(aws.iam.RolePolicy, "api-lambda-pg-secret").output,
+            fake.one(aws.secretsmanager.SecretVersion, "tenant-storages").output
+        ]);
     });
 });
 

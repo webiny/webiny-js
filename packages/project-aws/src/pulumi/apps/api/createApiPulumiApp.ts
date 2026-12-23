@@ -39,8 +39,9 @@ import {
     ApiSchemaSetup,
     getPostgresLambdaEnvFromCore,
     getSchemaSetupServiceManifests,
-    getTenantStoragesLambdaEnvFromCore
+    LAMBDA_RDS_CA_CERTS
 } from "./ApiSchemaSetup.js";
+import { ApiTenantStoragesSecret } from "./ApiTenantStoragesSecret.js";
 import { getDeclaredTenantStorages } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { createApiServiceManifests } from "./apiServiceManifests.js";
 import { addDynamoDbOutputs, getDynamoDbLambdaEnv } from "./apiDynamoDb.js";
@@ -206,6 +207,12 @@ export const createApiPulumiApp = () => {
                 enabled: vpcEnabled
             });
 
+            // With extra storages: their connections, read by every API function at cold start.
+            // External storages' providers add their own entries (`addTenantStorageEntries`).
+            const tenantStoragesSecret = hasTenantStorages
+                ? app.addModule(ApiTenantStoragesSecret)
+                : null;
+
             // Shared by the buffered `graphql` function and its response-streaming twin: both run the
             // same code bundle, so they must see the same environment.
             const dynamoDbEnv = getDynamoDbLambdaEnv(core, usesPostgres);
@@ -232,13 +239,11 @@ export const createApiPulumiApp = () => {
                 // background-task, fm-download and schema-setup functions copy this function's env.
                 ...(usesCoreCluster ? getPostgresLambdaEnvFromCore(core) : {}),
 
-                // With extra storages: the core's clusters tenants can run on. External storages'
-                // providers add their own entries (`addTenantStorageEntries`).
-                ...(hasTenantStorages
-                    ? getTenantStoragesLambdaEnvFromCore(core, {
-                          auroraStorages: hasAuroraTenantStorages
-                      })
-                    : {})
+                ...tenantStoragesSecret?.env,
+
+                // The plain Lambda functions verify the Aurora clusters among them with it. The web
+                // function's env replaces it with the bundle shipped in its code.
+                ...(hasAuroraTenantStorages ? { NODE_EXTRA_CA_CERTS: LAMBDA_RDS_CA_CERTS } : {})
             };
 
             const graphql = app.addModule(ApiGraphql, { env: graphqlEnv });
@@ -319,6 +324,7 @@ export const createApiPulumiApp = () => {
                           tenantStorages: hasAuroraTenantStorages
                               ? core.apply(output => output.storages)
                               : undefined,
+                          tenantStoragesSecret: tenantStoragesSecret ?? undefined,
                           serviceManifests: usesPostgres
                               ? pulumi
                                     .all([core.serviceManifests, app.getServiceManifests()])
@@ -410,7 +416,8 @@ export const createApiPulumiApp = () => {
                 cloudfront,
                 backgroundTask,
                 scheduler,
-                schemaSetup
+                schemaSetup,
+                tenantStoragesSecret
             };
         }
     });

@@ -7,6 +7,7 @@ import {
 } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import type { TenantStorageDeclaration } from "@webiny/project/tenantStorages/index.js";
 import type { TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
+import type { TenantStorageEntry } from "~/pulumi/apps/api/ApiTenantStorages.js";
 import { DefaultStorage } from "./DefaultStorage.js";
 
 /** How `<Infra.TenantStorage.AuroraPostgres>` is named in errors and in the storages line. */
@@ -31,10 +32,6 @@ export type TenantStorageRecord = Pick<
     "id" | "label" | "retired" | "family" | "component" | "external"
 >;
 
-/* An AWS-generated part of a name, as long as AWS makes it, and the longest region name. */
-const generated = (length: number) => "x".repeat(length);
-const LONGEST_REGION = "xx-xxxxxxxxx-1";
-
 /**
  * One extra storage tenants can be placed on: an `<Infra.TenantStorage.AuroraPostgres>`, whose
  * cluster the core creates, or an external one (`ExternalTenantStorage`), in a database Webiny
@@ -43,6 +40,15 @@ const LONGEST_REGION = "xx-xxxxxxxxx-1";
  * (`fromDeployed`), which `toOutput` writes.
  */
 export class TenantStorage implements TenantStorageDeclaration {
+    /**
+     * The bytes a storage's entry in the API's tenant storages' secret takes without its label: the
+     * hosts, roles and secret ARNs of a storage with a long id.
+     */
+    private static readonly SECRET_ENTRY_SIZE = 800;
+
+    /** The characters a secret's ARN takes in an IAM policy, without the storage's id. */
+    private static readonly POLICY_ARN_SIZE = 115;
+
     private constructor(
         public readonly id: string,
         public readonly label: string,
@@ -53,9 +59,7 @@ export class TenantStorage implements TenantStorageDeclaration {
         public readonly component: string,
         private readonly external: boolean,
         /** Declared Aurora storages only: the cluster the core creates for it. */
-        public readonly cluster: AuroraClusterSettings | undefined,
-        /** External storages only: the most bytes its entry takes, as its provider estimates it. */
-        private readonly envSize: number | undefined
+        public readonly cluster: AuroraClusterSettings | undefined
     ) {}
 
     /** An `<Infra.TenantStorage.AuroraPostgres>`, with its cluster's defaults filled in. */
@@ -74,8 +78,7 @@ export class TenantStorage implements TenantStorageDeclaration {
                 maxCapacity: params.maxCapacity ?? POSTGRES_DEFAULT_MAX_CAPACITY,
                 readers: params.readers ?? POSTGRES_DEFAULT_READERS,
                 rdsProxy: params.rdsProxy === true
-            },
-            undefined
+            }
         ) as AuroraPostgresTenantStorage;
     }
 
@@ -88,8 +91,7 @@ export class TenantStorage implements TenantStorageDeclaration {
             params.family,
             params.component,
             true,
-            undefined,
-            params.envSize
+            undefined
         );
     }
 
@@ -108,7 +110,6 @@ export class TenantStorage implements TenantStorageDeclaration {
             output.family ?? (external ? component : DefaultStorage.AURORA_POSTGRES),
             component,
             external,
-            undefined,
             undefined
         );
     }
@@ -133,33 +134,32 @@ export class TenantStorage implements TenantStorageDeclaration {
     }
 
     /**
-     * The most bytes its entry in `WEBINY_TENANT_STORAGES` takes, before its database exists. An
-     * external storage whose provider estimates it (`envSize`) takes that many; any other is estimated
-     * as an Aurora storage: its own id and label, and hosts and a secret ARN as long as AWS names them
-     * for that id (`getTenantStoragesLambdaEnv` builds the real one from the core's outputs).
+     * How many secrets its passwords are in: one for a cluster, and two for an external storage,
+     * whose schema setup logs in as a role of its own.
      */
-    public estimateEnvSize(): number {
-        if (this.envSize !== undefined) {
-            return this.envSize;
-        }
-        const name = `${generated(8)}-storage-${this.id}-pg`;
-        const region = LONGEST_REGION;
-        const entry = {
+    public secretCount(): number {
+        return this.ownsCluster() ? 1 : 2;
+    }
+
+    /** About how many bytes its entry (`toEntry`) takes, before its database exists. */
+    public estimateSecretEntrySize(): number {
+        return TenantStorage.SECRET_ENTRY_SIZE + Buffer.byteLength(this.label, "utf8");
+    }
+
+    /** About how many characters its secrets' ARNs take in the policies of a role that reads them. */
+    public estimatePolicySize(): number {
+        return this.secretCount() * (TenantStorage.POLICY_ARN_SIZE + this.id.length);
+    }
+
+    /** Its entry in the API's tenant storages' secret, with the connection the API runs it on. */
+    public toEntry(connection: TenantStorageEntry["connection"]): TenantStorageEntry {
+        return {
             id: this.id,
             label: this.label,
-            retired: false,
+            retired: this.retired,
             type: "postgres",
-            connection: {
-                WEBINY_PG_HOST: `${name}-proxy-${generated(7)}.proxy-${generated(12)}.${region}.rds.amazonaws.com`,
-                WEBINY_PG_WRITER_HOST: `${name}-db-${generated(7)}.cluster-${generated(12)}.${region}.rds.amazonaws.com`,
-                WEBINY_PG_PORT: "5432",
-                WEBINY_PG_DATABASE: generated(8),
-                WEBINY_PG_USER: generated(8),
-                WEBINY_PG_SECRET_ARN: `arn:aws:secretsmanager:${region}:${generated(12)}:secret:${name}-db-${generated(7)}-${generated(6)}`,
-                WEBINY_PG_SSL: "true"
-            }
+            connection
         };
-        return Buffer.byteLength(JSON.stringify(entry), "utf8");
     }
 
     /**

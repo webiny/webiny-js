@@ -11,7 +11,6 @@ import {
     tenantStoragePlanetScaleParamsSchema
 } from "./params.js";
 import { PlanetScaleHooks } from "./PlanetScaleHooks.js";
-import { PlanetScaleTenantStorage } from "./infra/PlanetScaleConfig.js";
 import { TenantStoragePlanetScaleStandalone } from "./standalone/TenantStoragePlanetScaleStandalone.js";
 import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
 import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
@@ -73,9 +72,6 @@ export const TenantStoragePlanetScale = defineExtension({
                             {...(params.retired !== undefined && { retired: params.retired })}
                             family={PLANETSCALE_STORAGE_FAMILY}
                             component={PLANETSCALE_TENANT_STORAGE_COMPONENT}
-                            envSize={PlanetScaleTenantStorage.fromParams(
-                                params
-                            ).estimateEntrySize()}
                         />
                         <PlanetScaleHooks />
                     </>

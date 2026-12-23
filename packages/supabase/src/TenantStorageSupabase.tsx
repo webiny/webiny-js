@@ -11,7 +11,6 @@ import {
     tenantStorageSupabaseParamsSchema
 } from "./params.js";
 import { SupabaseHooks } from "./SupabaseHooks.js";
-import { SupabaseTenantStorage } from "./infra/SupabaseConfig.js";
 import { TenantStorageSupabaseStandalone } from "./standalone/TenantStorageSupabaseStandalone.js";
 import { ProjectHosting } from "@webiny/project/extensions/hosting/index.js";
 import { SupabaseConnectionType } from "./SupabaseConnectionType.js";
@@ -71,7 +70,6 @@ export const TenantStorageSupabase = defineExtension({
                             {...(params.retired !== undefined && { retired: params.retired })}
                             family={SUPABASE_STORAGE_FAMILY}
                             component={SUPABASE_TENANT_STORAGE_COMPONENT}
-                            envSize={SupabaseTenantStorage.fromParams(params).estimateEntrySize()}
                         />
                         <SupabaseHooks />
                     </>

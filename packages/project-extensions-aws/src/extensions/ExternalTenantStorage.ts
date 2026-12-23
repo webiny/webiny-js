@@ -15,14 +15,6 @@ export const externalTenantStorageParamsSchema = z.object({
         .min(1)
         .describe(
             "How a project config declares the storage, e.g. `<Infra.TenantStorage.Acme>`, for the deploy's messages about it."
-        ),
-    envSize: z
-        .number()
-        .int()
-        .positive()
-        .optional()
-        .describe(
-            "The most bytes the storage's entry in the API functions' `WEBINY_TENANT_STORAGES` takes, with its secret ARNs as long as AWS makes them. The deploy checks every storage's entry fits in Lambda's 4 KB before it creates anything. Default: an Aurora storage's."
         )
 });
 
@@ -31,8 +23,8 @@ export type ExternalTenantStorageParams = z.infer<typeof externalTenantStoragePa
 /**
  * Internal: an extra storage tenants can be placed on, in a Postgres database the project connects
  * to but Webiny doesn't create. A Postgres provider's own storage component renders one per storage,
- * and brings everything specific to the provider itself: the storage's entry in the API functions'
- * `WEBINY_TENANT_STORAGES` (`addTenantStorageEntries` in `@webiny/project-aws`), the secrets its
+ * and brings everything specific to the provider itself: the storage's entry in the secret the API
+ * reads its extra storages from (`addTenantStorageEntries` in `@webiny/project-aws`), the secrets its
  * passwords live in, and any deploy checks.
  *
  * What the deploy does with it is what it does for every extra storage: checks its id with the

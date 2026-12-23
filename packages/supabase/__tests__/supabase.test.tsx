@@ -35,6 +35,8 @@ import { ValidateSupabaseBeforeCoreDeployImpl } from "~/infra/ValidateSupabaseBe
 import { CopySupabaseCaAfterApiBuildImpl } from "~/infra/CopySupabaseCaAfterApiBuild.js";
 import { UseLocalSupabaseCaInApiWatchImpl } from "~/infra/UseLocalSupabaseCaInApiWatch.js";
 import { LAMBDA_SUPABASE_CA, SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
+import { LocalInvocationEnv } from "@webiny/project-aws/features/Watch/LocalInvocationEnv.js";
+import type { TenantStoragesSecretReader } from "@webiny/project-aws/features/Watch/TenantStoragesSecretReader.js";
 import { DefaultWatchLocalFilesService } from "@webiny/project-aws/services/WatchLocalFilesService/WatchLocalFilesService.js";
 import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/renderAwsConfig.js";
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
@@ -674,7 +676,8 @@ describe("watching the API with <Infra.Supabase />", () => {
         );
         await hook.execute({ app: "api" } as ApiBeforeWatch.Params);
 
-        // What a deployed function forwards: the CA path in its code, as SupabaseConfig sets it.
+        // What a deployed function has: the CA path in its code, as SupabaseConfig sets it, in its env
+        // and in the storages' secret.
         const deployed = SupabaseConfig.fromParams({ ...PARAMS }).toLambdaEnv("app.arn");
         expect(deployed.WEBINY_PG_SSL_CA).toBe(LAMBDA_SUPABASE_CA);
         const storage = SupabaseTenantStorage.fromParams({
@@ -685,9 +688,13 @@ describe("watching the API with <Infra.Supabase />", () => {
         }).toEntry("s1-app.arn", "s1-migrator.arn");
         const storages = JSON.stringify([storage]);
 
-        const local = watchLocalFiles.toLocalEnv({
+        const secretReader = {
+            read: async () => storages
+        } as unknown as TenantStoragesSecretReader;
+        const local = await new LocalInvocationEnv(watchLocalFiles, secretReader).fromDeployed({
             WEBINY_PG_SSL_CA: deployed.WEBINY_PG_SSL_CA as string,
-            WEBINY_TENANT_STORAGES: storages
+            WEBINY_TENANT_STORAGES_SECRET_ARN: "tenant-storages.arn",
+            WEBINY_TENANT_STORAGES_SECRET_VERSION: "version-1"
         });
 
         expect(local.WEBINY_PG_SSL_CA).toBe(SUPABASE_CA_SOURCE);
