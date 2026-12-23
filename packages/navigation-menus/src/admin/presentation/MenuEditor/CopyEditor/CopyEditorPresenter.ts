@@ -44,6 +44,8 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
     private session = 0;
     /** Each read of the original's titles takes the next number; an older read is dropped. */
     private titlesSequence = 0;
+    /** Each read of the copies takes the next number; an older read is dropped. */
+    private copiesSequence = 0;
     // Counts every start and end of a sync mode change, a sync and a restore.
     private writeMarks = 0;
 
@@ -60,6 +62,7 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
             | "originalTitles"
             | "session"
             | "titlesSequence"
+            | "copiesSequence"
             | "writeMarks"
             | "getMenu"
             | "getMenuCopies"
@@ -71,6 +74,7 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
             originalTitles: observableRef,
             session: false,
             titlesSequence: false,
+            copiesSequence: false,
             writeMarks: false,
             getMenu: false,
             getMenuCopies: false,
@@ -615,12 +619,16 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         }
         const session = this.session;
         const writeMarks = this.writeMarks;
+        const syncMode = host.vm.syncMode;
+        this.copiesSequence += 1;
+        const sequence = this.copiesSequence;
         const result = await this.getMenuCopies.execute(host.vm.menuId);
-        if (session !== this.session) {
+        if (session !== this.session || sequence !== this.copiesSequence) {
             return;
         }
-        // The answer may predate a write that overlapped the read: read again.
-        if (writeMarks !== this.writeMarks) {
+        // The answer may predate a write that overlapped the read: read again. An unpublish or
+        // the copies drawer changes the sync mode without a write mark.
+        if (writeMarks !== this.writeMarks || syncMode !== host.vm.syncMode) {
             await this.readCopies();
             return;
         }
