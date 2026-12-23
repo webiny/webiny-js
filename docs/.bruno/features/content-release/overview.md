@@ -13,7 +13,7 @@ Planning only. **No product code has been written.**
 | Document | State |
 | --- | --- |
 | [spec.md](./spec.md), [plan.md](./plan.md) | Approved by the owner; later additions have passed review |
-| [plans/contracts.md](./plans/contracts.md), phases 1 to 9 | Written and reviewed; all findings in [plans/reviews/](./plans/reviews/) are applied and confirmed |
+| [plans/contracts.md](./plans/contracts.md), phases 1 to 9 | Written and reviewed. The reports for phases 4 to 9 and the final check are in [plans/reviews/](./plans/reviews/); the reviews of phases 1 to 3 were applied directly and not saved |
 | Phase 10 | Written, in review |
 
 ### Next steps
@@ -23,6 +23,7 @@ Planning only. **No product code has been written.**
 
 ### Waiting for the owner
 
+- **Confirmation of the release steps** as written in section 6 of the spec, including the details in D107, D108 and D111.
 - **Approval of abstractions:** `ReleaseStep`; the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
 - **Approval of four admin extension points**, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
 - **"Partially released"** is a provisional status name.
@@ -61,7 +62,6 @@ There are two roles, and they are deliberately separated.
 
 ## Open technical questions
 
-- Restoring a revision without validation and approval (D87) has no code path today: `PublishEntryUseCase` always validates, and `ApprovedReviewPublishRule` has no bypass that applies here. It needs changes in the CMS, Website Builder and workflows packages.
 - Answered: `Cms/Entry/*` events do not fire for WB pages and redirects; they have their own events.
 
 ## Technical anchors (research, not decisions)
