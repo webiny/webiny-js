@@ -1,12 +1,14 @@
 import type { ContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import type { RevisionsListPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
+import { isActivityLogEnabled } from "~/shared/isActivityLogEnabled.js";
 import type { ActivityPanelPresenter } from "./abstractions.js";
 
 /** What the activity panel needs to know about the entry the CMS form shows. */
 export class ContentEntryFormToActivityEntryMapper {
     /**
      * `null` for a new entry: there is no target id yet, so there is nothing to ask about, and
-     * asking would answer `TargetNotFound` on every unsaved form.
+     * asking would answer `TargetNotFound` on every unsaved form. Also `null` for a model tagged
+     * `$collaboration:false`, whose entries the API never records.
      */
     static toEntry(
         form: ContentEntryFormPresenter.ViewModel,
@@ -14,7 +16,7 @@ export class ContentEntryFormToActivityEntryMapper {
     ): ActivityPanelPresenter.Entry | null {
         const entry = form.entry;
 
-        if (form.isNewEntry || !entry?.entryId) {
+        if (form.isNewEntry || !entry?.entryId || !isActivityLogEnabled(form.model)) {
             return null;
         }
 
