@@ -101,6 +101,14 @@ Finding codes, used as `ReleaseFinding.code`:
 | `changingElsewhere` | error | main package, final check only (phase 4): another release's undo or retry holds a marker on the target |
 | `stepUnavailable` | error | main package, for the release and not for an item: a step in the list is not registered |
 
+Scheduler namespaces, also in `shared/constants.ts`:
+
+| Constant | Value |
+| --- | --- |
+| `RELEASE_RUN_NAMESPACE` | `ContentRelease/Run` |
+| `RELEASE_EARLY_CHECK_NAMESPACE` | `ContentRelease/EarlyCheck` |
+| `RELEASE_WATCHDOG_NAMESPACE` | `ContentRelease/Watchdog` |
+
 ## `ReleaseTargetHandler` (phase 1)
 
 `api/features/targets/ReleaseTargetHandler/abstractions.ts`, token name `"ContentReleases/ReleaseTargetHandler"`. The interface and `ReleaseTargetRef` are exactly those in plan.md ("API design"), including `getContentPath(ref)`. Its types, in `api/domain/types.ts`:
@@ -606,10 +614,11 @@ A crash between 2 and 3 repeats the call with the same state. The state is saved
 
 ### Lock, markers, watchdog and limits
 
-- The run task takes the lock in its first iteration and keeps it to the end of the operation. The owner token travels in the task input. During an iteration, also inside one long step call, a timer renews it every `LOCK_RENEW_EVERY_MS`, like `ClaimRenewal` in `background-tasks-standalone`. When a renewal finds the lock lost, `isCloseToTimeout()` answers true and the iteration saves nothing more. At the end of an iteration it is extended to the length of the wait plus `TASK_LOCK_TTL_MS`.
+- The run task takes the lock in its first iteration and keeps it to the end of the operation. The owner token travels in the task input. During an iteration, also inside one long step call, a timer renews it every `LOCK_RENEW_EVERY_MS`, like `ClaimRenewal` in `background-tasks-standalone`. When a renewal finds the lock lost, `isCloseToTimeout()` answers true and the iteration saves nothing more. At the end of an iteration it is extended to the length of the wait plus `TASK_LOCK_TTL_MS`. Before that extension the timer is stopped and a running renewal awaited (`ClaimRenewal.stop()` does not await). Otherwise it can cut the lock to 300 seconds during a wait.
 - **Only one task works.** `ReleaseOperation.attempt` starts at 1; the watchdog raises it when it starts a new task, after the old lock has expired. A task whose input has another attempt stops.
 - Markers (undo and retry) are written rarely, because a release can have thousands of targets and each marker is one write. While content is changed they are renewed at the start of each iteration for `TARGET_MARKER_TTL_MS`, which is longer than an iteration. Before any other step, or its undo, is called for the first time, they are renewed once until the end of its time limit plus `TARGET_MARKER_TTL_MS`. They are removed at the end as usual.
 - Each iteration sets `progressOn` and schedules the watchdog for the end of the wait plus 20 minutes (one iteration can take 15 on AWS). It always uses the target id with `watch` 0, so rescheduling moves the existing job.
+- Every use case that starts an operation, and `ResumeOperation`, schedules watch 0 before triggering the task. Otherwise a task that never starts is never resumed. Phase 4 adds this to the phase 3 use cases.
 - **When the watchdog fires**, it does nothing if its operation or attempt is no longer active. If the lock is held or `progressOn` is newer than 20 minutes, it schedules itself again with `watch` + 1: the scheduler deletes a job after its handler returns, so the same id would be lost. Otherwise it calls `ResumeOperation`, which takes the free lock, raises `attempt` and starts a new task. After 3 attempts it gives up, and the current step fails with "stop".
 - The run task has `maxIterations = RUN_TASK_MAX_ITERATIONS`. AWS Step Functions stops an execution after 25,000 history events (AWS quota, not visible in this repo); one iteration takes about 10. From `RUN_TASK_STEP_ITERATIONS` on, a waiting step fails with "stop", which leaves iterations to finish the release.
 - A wait lasts at least 15 seconds, and at least a 300th of the step's time limit, so one step waits at most 300 times.
@@ -693,7 +702,7 @@ Each returns `Result<ContentRelease, ReleaseStatusError | …>` and refuses ever
 | `saveStep(p: { runId: string; step: ReleaseRunStep })`, `saveStepUndo(p: { step: ReleaseStepUndo })` | running; finished during a retry or undo | the writes of "Calling a step". `saveStepUndo` writes into the unfinished `undo`, wherever `startUndo`, `startRetryUndo` or `beginRevert` put it |
 | `latestSteps(): ReleaseRunStep[]` | – | per step of the last run, its latest entry that ran, across that run and its retries; used by undo and by `previous` |
 
-**Step states and the 400 KB limit of a DynamoDB item.** States are kept only for the last run and its retries. `beginRun` clears those of all runs before it. A retry must not clear any, because undo and `previous` need the latest state of each step across that run and all its retries.
+**Step states and the 400 KB limit of a DynamoDB item.** States are kept only for the last run and its retries. `beginRun` clears those of all runs before it. A retry must not clear any, because undo and `previous` need the latest state of each step across that run and all its retries. `finishRetry` clears a step's state when a later entry of that step has one. `failedItems` are kept for the latest 10 runs; older ones keep counts. Error messages are cut to 500 characters.
 
 All `start…` methods also set `activeOperation`; all `finish…` and `rejectRun` clear it. `undoDeadline` is the end of the run plus the window stored at its start, so a later settings change and the length of the run do not shorten it (D105). The end of the run is the end of its last step. It is computed from `run.undoWindowMinutes`; null stays null.
 
@@ -851,6 +860,21 @@ type ContentRelease {
 | `deleteRelease(id)` | `Boolean`, false while a task deletes it | 3 |
 
 Every response is `{ data, error, meta? }`. `where` inputs mirror the `…Params` types above. Default `limit` 50, maximum 100.
+
+## Notifications (phases 7 and 9)
+
+`NotificationType` gains `releaseEarlyCheckFailed`, `releaseFinalCheckFailed`, `releaseRunFailed`, `releaseItemWithdrawn`, `releaseItemReplaced` and `releaseEligibilityRemoved`. Phase 7 owns the API and the link field, phase 9 the rendering.
+
+## Admin (phases 8 and 9)
+
+Phase 8 creates, in `packages/content-releases`:
+
+- `src/admin/Extension.tsx`
+- `src/admin/routes.ts` with `Routes.ContentReleases.List`, `Eligible`, `Detail` and `Settings`
+- `src/admin/features/permissions/useContentReleasesPermissions.ts`
+- `src/admin/features/api/ContentReleasesGateway.ts`
+
+Phase 9 extends them and adds the screens.
 
 ## Changes to other packages used later
 
