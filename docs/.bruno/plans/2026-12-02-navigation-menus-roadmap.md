@@ -1137,3 +1137,13 @@ Done (`18a86db6a9`, `3e5aea46da`, `21c260eb18`, `2dc5aec802`): the admin code of
 147. "What changed since the last sync" lists added, moved, renamed, relinked and removed nodes, not nodes where only a setting changed ("Open in new tab"). Should it list them?
 
 Answers: `docs/.bruno/specs/2026-12-23-navigation-menus-designer-answers-round6.md`. Plan: `2026-12-23-navigation-menus-19-designer-round6.md`.
+
+### Plan 19 status (2026-12-23)
+
+Built: `5d8324e9fe`, `e8fee5f4d4`, `3f81e57eb0` (copy line layout, "Settings changed" with labels, one row per node). The browser check on dev found that the open editor kept the old tree after a sync from the drawer; fixed in `e78f7255a8` (the editor reloads quietly after every build message, not only after a build it showed). Two deviations from answer 147: an overrides-only change of the original shows "No changes since the last sync." (a sync never copies overrides), and placement always reads "Show items".
+
+Questions for the designer:
+
+148. "What changed" rows: three Tags take most of the row (about 440 px), so a long title wraps to five lines. Should the Tags go below the title and description?
+149. Copy line row 3: the progress bar and "0 of 8 nodes translated" sit 12 px apart like separate rows. Which gap belongs between them?
+150. Copy editor tree: a long node title pushes the row's Tags together until they are cut off ("Nee…", "Ch…"). Should the title truncate instead?
