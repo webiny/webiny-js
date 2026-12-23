@@ -300,7 +300,9 @@ describe("Navigation menu copies GraphQL", () => {
                     kind: "renamed",
                     sourceNodeId: "node-aaaaaa",
                     nodeId: "node-aaaaaa",
-                    title: "About us"
+                    title: "About us",
+                    settings: null,
+                    fieldLabels: null
                 }
             ],
             error: null
