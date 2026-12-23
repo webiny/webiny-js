@@ -1,10 +1,14 @@
 import { Result } from "@webiny/feature/api";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
+import { GetEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetEntriesByIds/index.js";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { CreateEntryRevisionFromRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { CreateEntryRevisionFromDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { createIdentifier } from "@webiny/utils";
+import { parseIdentifier } from "@webiny/utils";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { UpdateMenuRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { NavigationMenuChangedError } from "~/api/domain/errors.js";
@@ -20,6 +24,7 @@ class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private readonly getModelRepository: GetModelRepository.Interface,
         private readonly getLatestRevisionRepository: GetLatestRevisionByEntryIdRepository.Interface,
+        private readonly getEntriesByIdsRepository: GetEntriesByIdsRepository.Interface,
         private readonly updateEntryDataFactory: UpdateEntryDataFactory.Interface,
         private readonly updateEntryRepository: UpdateEntryRepository.Interface,
         private readonly createRevisionDataFactory: CreateEntryRevisionFromDataFactory.Interface,
@@ -37,23 +42,50 @@ class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             const model = modelResult.value;
 
-            const latestResult =
-                await this.getLatestRevisionRepository.execute<NavigationMenuValues>(model, {
-                    id: input.menuId
-                });
-            if (latestResult.isFail()) {
-                if (latestResult.error.code === ENTRY_NOT_FOUND_CODE) {
-                    return Result.fail(new NavigationMenuNotFoundError(input.menuId));
+            let latest: CmsEntry<NavigationMenuValues>;
+            if (input.base) {
+                // The latest-revision read is cached for the request: it misses other writers.
+                const { revisionId, savedOn } = input.base;
+                const { id, version } = parseIdentifier(revisionId);
+                const nextRevisionId = createIdentifier({ id, version: (version ?? 0) + 1 });
+                const entriesResult =
+                    await this.getEntriesByIdsRepository.execute<NavigationMenuValues>(model, [
+                        revisionId,
+                        nextRevisionId
+                    ]);
+                if (entriesResult.isFail()) {
+                    return Result.fail(NavigationMenuPersistenceError.from(entriesResult.error));
                 }
-                return Result.fail(NavigationMenuPersistenceError.from(latestResult.error));
-            }
-            const latest = latestResult.value;
-
-            if (
-                input.base &&
-                (latest.id !== input.base.revisionId || latest.savedOn !== input.base.savedOn)
-            ) {
-                return Result.fail(new NavigationMenuChangedError(input.menuId));
+                const base = entriesResult.value.find(entry => entry.id === revisionId);
+                const next = entriesResult.value.find(entry => entry.id === nextRevisionId);
+                const stored = next ?? base;
+                if (!stored) {
+                    return Result.fail(new NavigationMenuChangedError(input.menuId, null));
+                }
+                if (stored.id !== revisionId || stored.savedOn !== savedOn) {
+                    const menu = this.transformer.toStoredMenu(stored);
+                    return Result.fail(
+                        new NavigationMenuChangedError(input.menuId, {
+                            latestRevisionId: menu.id,
+                            savedOn: menu.savedOn,
+                            systemStamp: menu.systemStamp,
+                            savedBy: menu.savedBy.displayName
+                        })
+                    );
+                }
+                latest = stored;
+            } else {
+                const latestResult =
+                    await this.getLatestRevisionRepository.execute<NavigationMenuValues>(model, {
+                        id: input.menuId
+                    });
+                if (latestResult.isFail()) {
+                    if (latestResult.error.code === ENTRY_NOT_FOUND_CODE) {
+                        return Result.fail(new NavigationMenuNotFoundError(input.menuId));
+                    }
+                    return Result.fail(NavigationMenuPersistenceError.from(latestResult.error));
+                }
+                latest = latestResult.value;
             }
 
             // Editor saves carry no systemStamp: the stored one survives untouched through the merge.
@@ -111,6 +143,7 @@ export const UpdateMenuRepository = RepositoryAbstraction.createImplementation({
     dependencies: [
         GetModelRepository,
         GetLatestRevisionByEntryIdRepository,
+        GetEntriesByIdsRepository,
         UpdateEntryDataFactory,
         UpdateEntryRepository,
         CreateEntryRevisionFromDataFactory,

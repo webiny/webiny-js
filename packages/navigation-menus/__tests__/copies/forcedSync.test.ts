@@ -2,9 +2,12 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
+import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { HookedMenuTreeValidator } from "~tests/helpers/validatorHook.js";
+import { validatorHook } from "~tests/helpers/validatorHook.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
@@ -24,6 +27,7 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
+import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
 import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { MAX_TOTAL_NODES } from "~/api/domain/constants.js";
 import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
@@ -47,11 +51,16 @@ const rootTree: NavigationMenuNode[] = [
     }
 ];
 
+const registerNodeTypes = (container: Container) => {
+    container.register(TestLinkNodeType);
+    container.register(TestPageNodeType);
+};
+
 const setup = async () => {
     const { container } = await useHandler({
         register: c => {
-            c.register(TestLinkNodeType);
-            c.register(TestPageNodeType);
+            registerNodeTypes(c);
+            c.registerDecorator(HookedMenuTreeValidator);
         }
     }).handle();
     const root = (
@@ -194,6 +203,38 @@ describe("Sync now and restore from source", () => {
         expect(tree[1].restorePending).toBeUndefined();
         expect(tree[1].sourceNodeId).toBe("node-bbbbbb");
         expect(tree[1].changedBySync).toBe(true);
+    });
+
+    it("refuses a restore when a sync wrote the copy after the token check", async () => {
+        const ctx = await setup();
+        const { menuId } = ctx.copy;
+        await removeHome(ctx);
+        const token = await tokenOf(ctx.container, menuId);
+        const [about] = await latestTree(ctx, menuId);
+        // Its writes leave the read cache of the container under test alone.
+        const other = await useHandler({ register: registerNodeTypes }).handle();
+        validatorHook.beforeNext = async () => {
+            const synced = await other.container.resolve(WriteMenuBySystemUseCase).execute({
+                menuId,
+                systemStamp: "stamp-1",
+                content: {
+                    tree: [{ ...about, title: "Synced" }],
+                    base: { revisionId: token.latestRevisionId, savedOn: token.savedOn }
+                }
+            });
+            expect(synced.isOk()).toBe(true);
+        };
+
+        const result = await ctx.container
+            .resolve(RestoreMenuNodesUseCase)
+            .execute({ menuId, nodeIds: ["node-bbbbbb"], token });
+
+        expect(result.error).toMatchObject({
+            code: "NavigationMenus/Menu/Stale",
+            data: { cause: "sync" }
+        });
+        const stored = await other.container.resolve(GetMenuUseCase).execute({ menuId });
+        expect(stored.value!.menu.tree.map(node => node.title)).toEqual(["Synced"]);
     });
 
     it("restores a restore-pending tombstone again without a write or a sync", async () => {

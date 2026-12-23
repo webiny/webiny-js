@@ -14,7 +14,6 @@ export interface UpdateMenuRepositoryInput {
     settings?: Record<string, unknown> | null;
     /** Written when given; an editor save leaves the stored stamp untouched. */
     systemStamp?: string;
-    /** System writes only: fails with NavigationMenuChangedError when the latest revision differs. */
     base?: MenuWriteBase;
 }
 

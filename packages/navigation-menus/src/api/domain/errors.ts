@@ -197,18 +197,25 @@ export class NavigationSettingsStaleError extends BaseError {
     }
 }
 
-interface NavigationMenuChangedErrorData {
-    menuId: string;
+export interface NavigationMenuChangedLatest {
+    latestRevisionId: string;
+    savedOn: string;
+    systemStamp: string | null;
+    savedBy: string | null;
 }
 
-/** A system write was computed from a revision that is no longer the latest one. Internal. */
+interface NavigationMenuChangedErrorData {
+    menuId: string;
+    latest: NavigationMenuChangedLatest | null;
+}
+
 export class NavigationMenuChangedError extends BaseError<NavigationMenuChangedErrorData> {
     override readonly code = "NavigationMenus/Menu/Changed" as const;
 
-    constructor(menuId: string) {
+    constructor(menuId: string, latest: NavigationMenuChangedLatest | null) {
         super({
-            message: `Navigation menu "${menuId}" was changed while the system write was prepared.`,
-            data: { menuId }
+            message: `Navigation menu "${menuId}" was changed while the write was prepared.`,
+            data: { menuId, latest }
         });
     }
 }

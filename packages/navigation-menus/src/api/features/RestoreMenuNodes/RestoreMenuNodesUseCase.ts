@@ -11,6 +11,8 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
+import { NavigationMenuChangedError } from "~/api/domain/errors.js";
+import { NavigationMenuStaleError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
@@ -126,9 +128,26 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const nodes = FlatNodes.flatten(tree);
-        const storedResult = await this.repository.execute({ menuId, nodes });
+        const storedResult = await this.repository.execute({
+            menuId,
+            nodes,
+            base: { revisionId: current.latestRevisionId, savedOn: current.savedOn }
+        });
         if (storedResult.isFail()) {
-            return Result.fail(storedResult.error);
+            const { error } = storedResult;
+            if (!(error instanceof NavigationMenuChangedError)) {
+                return Result.fail(error);
+            }
+            const { latest } = error.data;
+            if (!latest) {
+                return Result.fail(new NavigationMenuStaleError("editor"));
+            }
+            const { savedBy, ...changed } = latest;
+            const changedResult = this.guard.check({ ...current, ...changed }, token, {
+                savedBy,
+                savedOn: latest.savedOn
+            });
+            return Result.fail(changedResult.isFail() ? changedResult.error : error);
         }
         const menuResult = StoredMenuReader.toMenu(storedResult.value);
         if (menuResult.isFail()) {
