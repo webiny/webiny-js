@@ -6,10 +6,39 @@ Entry point for anyone (human or agent) working on the Content Releases module.
 - [decisions.md](./decisions.md): the log of numbered decisions behind the spec. Later decisions override earlier ones.
 - [designer-brief.md](./designer-brief.md): the brief the design was based on. Historical.
 
-## Status
+## Where we are (paused 2026-12-23)
 
-- The merged spec is approved (2026-12-23). The design changes and questions at its end are with the designer.
-- [plan.md](./plan.md), the master implementation plan, is approved (2026-12-23). Detailed plans per phase are being written in `plans/`. No code is written before the plan of its phase is approved.
+Planning only. **No product code has been written.** Work is paused after the reviews of phases 4 to 9.
+
+| Document | State |
+| --- | --- |
+| [spec.md](./spec.md) | Approved by the owner; the release steps in section 6 were added later with the owner and have passed review |
+| [plan.md](./plan.md) | Approved by the owner; later additions have passed review |
+| [plans/contracts.md](./plans/contracts.md), phases 1 to 9 | Written and reviewed. **The last review findings are not applied yet**, see [plans/reviews/](./plans/reviews/) |
+| Phase 10 | Not written |
+
+### Next steps
+
+1. Apply the findings in `plans/reviews/`. Start with the two blockers: marking must check folder write rights (phases 2 and 6), and scheduler jobs need the due time in their id (contracts, phase 5).
+2. Have the changes confirmed by a reviewer who did not make them.
+3. Write phase 10 (end-to-end tests, performance check, docs) and have it reviewed.
+4. Review the spec, contracts and all ten plans together once.
+5. The owner approves each phase plan before its code is written.
+
+### Waiting for the owner
+
+- **Approval of abstractions:** `ReleaseStep`; the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
+- **Approval of four admin extension points**, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
+- **"Partially released"** is a provisional status name.
+
+### Waiting for the designer
+
+- The questions and the list of design changes at the end of `spec.md`. Phases 8 and 9 use marked defaults until then.
+
+### Rules for whoever continues
+
+- Every document is reviewed by a subagent that did not write it.
+- Questions to the owner: one at a time, with options and a recommendation. Record the answers in `decisions.md`.
 - Branch: `bruno/feat/content-release-module`.
 
 ## What a content release is
