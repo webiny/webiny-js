@@ -25,7 +25,6 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 - **The start of building, and approval of the phase 1 plan**, [plans/phase-1-foundation.md](./plans/phase-1-foundation.md).
 - **Approval of abstractions:** `ReleaseStep`, before phase 3; before phases 4 and 5 the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
-- **Confirmation of the detail in D116** about default steps that are no longer available.
 - **Approval of a fifth admin extension point**, before phase 8: a slot on the left of the redirect dialog's footer (`EditRedirectDialogFooterStart`), because the designer put the action there.
 - **Approval of four admin extension points**, before phase 8, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
 - **"Partially released"** is a provisional status name.
