@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Result } from "@webiny/feature/api";
 import { RawEventHandler } from "@webiny/handler-aws/raw/index.js";
 import {
     createScheduledActionEventHandler,
@@ -17,6 +18,8 @@ import { createMockScheduleClient } from "./__mocks/scheduleClient.js";
 import { SchedulerService } from "@webiny/api-scheduler/shared/abstractions.js";
 import { VoidSchedulerService } from "@webiny/api-scheduler/features/SchedulerService/VoidSchedulerService.js";
 import { ScheduleActionUseCase } from "@webiny/api-scheduler/features/ScheduleAction/index.js";
+import { GetScheduledActionUseCase } from "@webiny/api-scheduler/features/GetScheduledAction/index.js";
+import { ExecuteScheduledActionUseCase } from "@webiny/api-scheduler/features/ExecuteScheduledAction/index.js";
 import {
     PublishTestEntryActionHandler,
     PublishTestEntryActionHandlerImpl
@@ -123,7 +126,7 @@ describe("Scheduler Event Handler", () => {
                     id,
                     namespace,
                     tenant: "root",
-                    scheduleFor: new Date(new Date().getTime() + 3 * 60 * 1000).toISOString()
+                    scheduleFor: scheduleFor.toISOString()
                 }
             },
             context,
@@ -132,6 +135,42 @@ describe("Scheduler Event Handler", () => {
         });
         expect(result).toEqual({
             success: true
+        });
+
+        /* The action ran, so its record is gone. */
+        const getScheduledAction = context.container.resolve(GetScheduledActionUseCase);
+        const getResult = await getScheduledAction.execute({ namespace, id });
+        expect(getResult.isFail()).toBeTrue();
+    });
+
+    it("should pass the event time to the use case", async () => {
+        const executeScheduledAction = { execute: vi.fn(async () => Result.ok()) };
+        context.container.registerInstance(ExecuteScheduledActionUseCase, executeScheduledAction);
+        const eventHandler = createScheduledActionEventHandler();
+
+        const scheduleFor = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+        const result = await eventHandler.cb({
+            payload: {
+                [SCHEDULED_ACTION_EVENT_IDENTIFIER]: {
+                    id: "wby-schedule-abc",
+                    namespace,
+                    tenant: "root",
+                    scheduleFor
+                }
+            },
+            context,
+            request: context.request,
+            reply: context.reply
+        });
+
+        expect(result).toEqual({
+            success: true
+        });
+        expect(executeScheduledAction.execute).toHaveBeenCalledWith({
+            id: "wby-schedule-abc",
+            namespace,
+            tenant: "root",
+            scheduleFor
         });
     });
 
@@ -179,7 +218,7 @@ describe("Scheduler Event Handler", () => {
                     id: createResult.value.id,
                     namespace: PublishTestEntryActionHandlerImpl.name,
                     tenant: "webiny",
-                    scheduleFor: new Date(Date.now() + 3 * 60 * 1000).toISOString()
+                    scheduleFor: scheduleFor.toISOString()
                 }
             },
             context,

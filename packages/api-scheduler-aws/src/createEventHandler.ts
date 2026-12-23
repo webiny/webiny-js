@@ -69,7 +69,13 @@ export const createScheduledActionEventHandler = () => {
                 const executeScheduledAction = context.container.resolve(
                     ExecuteScheduledActionUseCase
                 );
-                const result = await executeScheduledAction.execute(input);
+                // `scheduleFor` lets the use case skip an event that is outdated by a reschedule.
+                const result = await executeScheduledAction.execute({
+                    namespace: input.namespace,
+                    tenant: input.tenant,
+                    id: input.id,
+                    scheduleFor: input.scheduleFor
+                });
 
                 if (result.isFail()) {
                     const error = result.error;
