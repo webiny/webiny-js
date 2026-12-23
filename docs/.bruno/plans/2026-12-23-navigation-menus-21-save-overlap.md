@@ -4,31 +4,41 @@
 
 `UpdateMenuUseCase` and `RestoreMenuNodesUseCase` compare the edit token with the stored menu (`StaleMenuGuard`), then validate, then write. A sync or another editor that writes between the check and the write is overwritten, and both writes report success. After a lost sync the sync state still says "synced" (`lastSyncedSourceHash`), so the change comes back only when the source changes again or someone runs "Sync now".
 
-Reproduced on DynamoDB: a system write during `settingsRecords.get` of a save succeeded, the save succeeded, and the synced node was gone.
+`UpdateMenuRepository` refuses a write when the latest revision differs from `input.base` (revision id and `savedOn`), but that check has two holes:
 
-`UpdateMenuRepository` already refuses a write when the latest revision differs from `input.base` (revision id and `savedOn`). Sync and detach pass `base`; these two use cases do not.
+- `UpdateMenuUseCase` and `RestoreMenuNodesUseCase` do not pass `base`. Sync and detach do.
+- On DynamoDB and DynamoDB + OpenSearch the latest-revision read goes through a DataLoader that lives as long as the request and is cleared only by the request's own writes. The use case has filled it already, so the repository compares the menu with its own cached copy and never sees a write of another Lambda. SQL reads the row each time.
 
-## Task 1: pass `base`, report the conflict as stale
+## Task 1: compare with a fresh read, report the conflict as stale
 
-Files, all under `packages/navigation-menus/src/api/features`:
+All files under `packages/navigation-menus/src/api`.
 
-- `UpdateMenu/UpdateMenuUseCase.ts` and `RestoreMenuNodes/RestoreMenuNodesUseCase.ts`
-  - Pass `base: { revisionId: current.latestRevisionId, savedOn: current.savedOn }` to the repository, where `current` is the token the guard checked.
-  - When the repository fails with `NavigationMenuChangedError`, read the menu again with `getMenu` and run `guard.check` with the fresh token against the editor's token. Return the resulting `NavigationMenuStaleError`, so the cause (`sync`, `editor`, `publish`) and "saved by" are right and the admin shows its existing dialog. When the second read fails, return its error. When the guard finds no difference, return the original `NavigationMenuChangedError`.
-  - The second read happens only after a conflict. Keep the code inline in both use cases: no helper around the repository or the guard.
-- `UpdateMenu/abstractions/UpdateMenuRepository.ts`: the comment on `base` says "System writes only"; correct it. Use `//`, not `/** */`, for the changed comment.
-- `domain/errors.ts`: the message of `NavigationMenuChangedError` says "while the system write was prepared"; change it to "while the write was prepared". Update any test that asserts the old text.
+`features/UpdateMenu/UpdateMenuRepository.ts`
 
-No admin change, no GraphQL change, no extra read in a save without a conflict.
+- With `input.base`: one `GetEntriesByIdsRepository` call for two ids, `base.revisionId` and the same entry at version + 1. This read has its own loader, which nothing has filled in these flows, and a new revision always gets the latest version + 1. One `//` comment says why it does not read the latest revision.
+- Fail with `NavigationMenuChangedError` when the next revision exists, the base revision is missing or its `savedOn` differs. Otherwise the base revision just read is the `latest` for the rest of the method, so a menu published meanwhile gets a new revision.
+- Without `input.base` (adopt): the latest-revision read as today.
+
+`domain/errors.ts`
+
+- `NavigationMenuChangedError` carries `latest: { revisionId, savedOn, systemStamp, savedBy } | null`: the next revision when it exists, else the base revision, `null` when neither does. The message no longer says "system write"; the comment above the class goes.
+
+`features/UpdateMenu/UpdateMenuUseCase.ts`, `features/RestoreMenuNodes/RestoreMenuNodesUseCase.ts`
+
+- Pass `base: { revisionId: current.latestRevisionId, savedOn: current.savedOn }`, `current` being the token the guard checked.
+- On `NavigationMenuChangedError`: `new NavigationMenuStaleError("editor")` when `latest` is `null`; else `guard.check` with `current` overlaid by `latest` against the editor's token, and its error. Inline in both use cases. The cause is `sync` or `editor`; publishing keeps `savedOn`, so it is no conflict here.
+
+`features/UpdateMenu/abstractions/UpdateMenuRepository.ts`: delete the comment on `base`.
+
+No admin or GraphQL change. A save costs one more batched read of two items.
 
 ## Tests
 
-Extend existing files, one test per use case:
+One test per use case, in `__tests__/useCases/updateMenu.test.ts` and `__tests__/copies/forcedSync.test.ts`:
 
-- `__tests__/useCases/updateMenu.test.ts`: a `WriteMenuBySystemUseCase` write lands during the save, after the guard. The save fails with `NavigationMenus/Menu/Stale`, cause `sync`; the stored tree is the system's.
-- The existing test file of `RestoreMenuNodesUseCase`: the same for a restore.
-
-Trigger the overlapping write from a `MenuTreeValidator` or `MenuSettingsRecordRepository` decorator (pattern: `HookedWatchRecordRepository` in `__tests__/records/watchRecords.test.ts`). In restore the settings record is read before the guard, so the hook must sit in the validator there. Run both tests before the change and see them fail.
+- A single-shot `MenuTreeValidator` decorator runs a `WriteMenuBySystemUseCase` write in a second container (`useHandler().handle()`), as in "keeps a group another task added after the batch read" in `watchRecords.test.ts`. A write in the same container would clear the cache and hide the bug.
+- Expected: `NavigationMenus/Menu/Stale` with cause `sync`, and the system's tree when read through the second container.
+- Both must fail before the change.
 
 ## Not in this plan
 
