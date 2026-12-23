@@ -2,7 +2,7 @@
 
 Status: **approved** (2026-12-23), except the release steps (section 6, D100–D111), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D111) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D112) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -137,6 +137,7 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 | Revision replaced | Info |
 
 - For unpublish items the check only looks at whether the target exists (error if not) and is live (warning if not).
+- For redirects, an edit after marking that did not withdraw the item is an error for both actions.
 - Without "Release Content" in the step list, the check looks only at whether the items and steps exist.
 - Errors block "Schedule" and "Run now". Warnings do not.
 - The check runs after every change to the release, on "Check release", before scheduling, as the early check and as the final check.

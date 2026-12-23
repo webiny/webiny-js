@@ -153,3 +153,9 @@ Decisions made after an independent review of spec.md against the code.
 - D109: Retry lets the release manager choose: continue from where the run failed, or run all steps again. Each step decides what to do when it has already run; it is told its earlier result. "Release Content" never changes items that already succeeded and handles only the failed ones. "Clear cache" simply runs again.
 - D110: With "Keep what succeeded", failed items do not stop the steps after "Release Content". They run, the release ends as Partially released, and each step sees which items failed and can decide to do nothing.
 - D111 (from the last step review): during a retry, "stop" always ends as Partially released and "revert" ends as Reverted; a retry never returns a release to Draft. Failures with "continue" do not keep a release from becoming Released. Retry is available on every Partially released release, also when only a step failed. A step that is no longer available counts as a failed undo, and a retry that needs it is refused.
+- D112 (from writing the phase plans):
+  - Projects import `ReleaseStep` from the public `webiny` package (`webiny/api/content-releases`), never from `@webiny/*`.
+  - The eligible list filters by several types at once, and the release list shows the number of items to publish and unpublish, as designed.
+  - A redirect edited after marking, when it was not withdrawn automatically, is a check error for both actions.
+  - Release emails use the general mail service, so they do not depend on the workflows license.
+  - Known limit: "select all" in CMS bulk publish can still publish marked entries that are not loaded in the list. The release then treats them as published outside the release.
