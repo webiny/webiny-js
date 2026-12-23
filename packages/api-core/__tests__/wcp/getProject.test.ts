@@ -18,6 +18,9 @@ const GET_WCP_PROJECT = /* GraphQL */ `
                             }
                         }
                     }
+                    environment {
+                        id
+                    }
                 }
                 error {
                     code
@@ -54,7 +57,8 @@ describe("wcp.getProject", () => {
                                         options: { comments: true, activityLog: false }
                                     }
                                 }
-                            }
+                            },
+                            environment: null
                         },
                         error: null
                     }

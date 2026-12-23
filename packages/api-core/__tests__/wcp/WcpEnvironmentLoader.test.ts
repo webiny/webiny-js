@@ -1,60 +1,116 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { fetchWcpEnvironment } from "@webiny/wcp";
+import type { WcpEnvironmentResponseDto } from "@webiny/wcp/types.js";
 import type { WcpProjectEnvironment } from "@webiny/wcp/types.js";
+import type { Logger } from "~/features/logger/abstractions.js";
 import { WcpEnvironmentLoader } from "~/features/wcp/WcpEnvironment/WcpEnvironmentLoader.js";
+import { WcpLicenseLoader } from "~/features/wcp/WcpLicenseLoader.js";
 
-const createProjectEnvironment = (id: string): WcpProjectEnvironment => {
-    return { id, apiKey: "api-key", org: { id: "acme" }, project: { id: "website" } };
+vi.mock("@webiny/wcp", async importOriginal => {
+    const original = await importOriginal<typeof import("@webiny/wcp")>();
+    return { ...original, fetchWcpEnvironment: vi.fn() };
+});
+
+const fetchMock = vi.mocked(fetchWcpEnvironment);
+
+const createLogger = (): Logger.Interface => {
+    return {
+        trace: vi.fn(),
+        debug: vi.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
+        error: vi.fn(),
+        fatal: vi.fn(),
+        log: vi.fn()
+    };
 };
+
+const useProjectEnvironment = (id: string | null) => {
+    let projectEnvironment: WcpProjectEnvironment | null = null;
+    if (id !== null) {
+        projectEnvironment = { id, apiKey: "api-key", org: { id: "acme" }, project: { id: "web" } };
+    }
+    vi.spyOn(WcpLicenseLoader, "getProjectEnvironment").mockReturnValue(projectEnvironment);
+};
+
+const response = (id: string): WcpEnvironmentResponseDto => {
+    return {
+        id,
+        status: "enabled",
+        name: "Dev",
+        apiKey: "api-key",
+        org: { id: "acme", name: "Acme" },
+        project: { id: "web", name: "Web" },
+        user: null
+    };
+};
+
+afterEach(() => {
+    WcpEnvironmentLoader.reset();
+    vi.restoreAllMocks();
+    fetchMock.mockReset();
+});
 
 describe("WcpEnvironmentLoader", () => {
     it("returns null when the project isn't linked to WCP", async () => {
-        const getEnvironmentId = vi.fn();
-        const loader = new WcpEnvironmentLoader(null, getEnvironmentId);
+        useProjectEnvironment(null);
 
-        expect(await loader.load()).toBeNull();
-        expect(getEnvironmentId).not.toHaveBeenCalled();
+        expect(await WcpEnvironmentLoader.load(createLogger())).toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("uses the ID the CLI wrote, without asking WCP", async () => {
-        const getEnvironmentId = vi.fn();
-        const loader = new WcpEnvironmentLoader(
-            createProjectEnvironment("dev#atfnvduid5"),
-            getEnvironmentId
-        );
+        useProjectEnvironment("dev#atfnvduid5");
 
-        const environment = await loader.load();
+        const environment = await WcpEnvironmentLoader.load(createLogger());
 
-        expect(environment?.toDto()).toEqual({ id: "dev#atfnvduid5", isProduction: false });
-        expect(getEnvironmentId).not.toHaveBeenCalled();
+        expect(environment?.id).toBe("dev#atfnvduid5");
+        expect(environment?.isProduction()).toBe(false);
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("asks WCP once when only the API key is known", async () => {
-        const getEnvironmentId = vi.fn().mockResolvedValue("production#6xkarwgfha");
-        const loader = new WcpEnvironmentLoader(createProjectEnvironment(""), getEnvironmentId);
+        useProjectEnvironment("");
+        fetchMock.mockResolvedValue(response("production#6xkarwgfha"));
+        const logger = createLogger();
 
-        const [first, second] = await Promise.all([loader.load(), loader.load()]);
-        const third = await loader.load();
+        const [first, second] = await Promise.all([
+            WcpEnvironmentLoader.load(logger),
+            WcpEnvironmentLoader.load(logger)
+        ]);
+        const third = await WcpEnvironmentLoader.load(logger);
 
         expect(first?.isProduction()).toBe(true);
         expect(second).toBe(first);
         expect(third).toBe(first);
-        expect(getEnvironmentId).toHaveBeenCalledTimes(1);
-        expect(getEnvironmentId).toHaveBeenCalledWith({
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledWith({
+            apiKey: "api-key",
             orgId: "acme",
-            projectId: "website",
-            projectEnvironmentApiKey: "api-key"
+            projectId: "web",
+            timeoutMs: 3_000
         });
     });
 
-    it("asks again after WCP couldn't answer", async () => {
-        const getEnvironmentId = vi
-            .fn()
-            .mockResolvedValueOnce(null)
-            .mockResolvedValueOnce("dev#atfnvduid5");
-        const loader = new WcpEnvironmentLoader(createProjectEnvironment(""), getEnvironmentId);
+    it("logs a failed lookup and asks again on the next call", async () => {
+        useProjectEnvironment("");
+        const error = new Error("WCP returned 500 for the project environment.");
+        fetchMock.mockRejectedValueOnce(error);
+        fetchMock.mockResolvedValueOnce(response("dev#atfnvduid5"));
+        const logger = createLogger();
 
-        expect(await loader.load()).toBeNull();
-        expect((await loader.load())?.id).toBe("dev#atfnvduid5");
-        expect(getEnvironmentId).toHaveBeenCalledTimes(2);
+        expect(await WcpEnvironmentLoader.load(logger)).toBeNull();
+        expect(logger.warn).toHaveBeenCalledWith(
+            { error },
+            "Could not get the WCP environment of the project."
+        );
+
+        const environment = await WcpEnvironmentLoader.load(logger);
+        expect(environment?.id).toBe("dev#atfnvduid5");
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 });

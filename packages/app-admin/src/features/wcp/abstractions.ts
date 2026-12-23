@@ -1,10 +1,10 @@
 import { Abstraction } from "@webiny/di";
 import type { WcpEnvironment } from "@webiny/wcp";
 import type { ILicense } from "@webiny/wcp/types.js";
-import type { WcpProjectData } from "./types.js";
+import type { WcpProjectResult } from "./types.js";
 
 export interface IWcpGateway {
-    fetchProject(): Promise<WcpProjectData | null>;
+    fetchProject(): Promise<WcpProjectResult | null>;
 }
 
 export const WcpGateway = new Abstraction<IWcpGateway>("WcpGateway");
@@ -15,7 +15,6 @@ export namespace WcpGateway {
 
 export interface IWcpService {
     getProject(): ILicense;
-    // The WCP environment the API runs with. `null` until it is known, or when the API can't tell.
     getEnvironment(): WcpEnvironment | null;
     isLoaded(): boolean;
     canUseFeature(featureName: string): boolean;

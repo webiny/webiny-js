@@ -1,57 +1,64 @@
-import { getWcpEnvironmentId, WcpEnvironment } from "@webiny/wcp";
+import { fetchWcpEnvironment } from "@webiny/wcp";
+import { WcpEnvironment } from "@webiny/wcp";
 import type { WcpProjectEnvironment } from "@webiny/wcp/types.js";
+import type { Logger } from "~/features/logger/abstractions.js";
+import { WcpLicenseLoader } from "~/features/wcp/WcpLicenseLoader.js";
 
-type GetEnvironmentId = typeof getWcpEnvironmentId;
+// The admin waits on this lookup at boot, so WCP gets less time than the CLI gives it.
+const TIMEOUT_MS = 3_000;
 
-/*
- * Finds the WCP environment the project's API key belongs to. The CLI writes the environment ID
- * into `WCP_PROJECT_ENVIRONMENT`, so an AWS deploy or `webiny serve` already has it. A standalone
- * deploy started without the CLI only has the API key, so the ID is asked from WCP.
- *
- * An API key never moves to another environment, so a found environment is kept for the life of
- * the process. A failed lookup is not kept, and the next call asks again.
- */
+// Static like `WcpLicenseLoader`: one environment per process, and request containers don't outlive a request.
 export class WcpEnvironmentLoader {
-    private found: WcpEnvironment | null = null;
-    private inflight: Promise<WcpEnvironment | null> | null = null;
+    private static found: WcpEnvironment | null = null;
+    private static inflight: Promise<WcpEnvironment | null> | null = null;
 
-    constructor(
-        private readonly projectEnvironment: WcpProjectEnvironment | null,
-        private readonly getEnvironmentId: GetEnvironmentId = getWcpEnvironmentId
-    ) {}
-
-    async load(): Promise<WcpEnvironment | null> {
-        if (this.found) {
-            return this.found;
+    static async load(logger: Logger.Interface): Promise<WcpEnvironment | null> {
+        if (WcpEnvironmentLoader.found) {
+            return WcpEnvironmentLoader.found;
         }
 
-        const env = this.projectEnvironment;
-        if (!env) {
+        const projectEnvironment = WcpLicenseLoader.getProjectEnvironment();
+        if (!projectEnvironment) {
             return null;
         }
 
-        const known = WcpEnvironment.fromId(env.id);
+        const known = WcpEnvironment.fromId(projectEnvironment.id);
         if (known) {
-            this.found = known;
+            WcpEnvironmentLoader.found = known;
             return known;
         }
 
-        // Concurrent callers share one request to WCP.
-        if (!this.inflight) {
-            this.inflight = this.fetch(env).finally(() => {
-                this.inflight = null;
+        if (!WcpEnvironmentLoader.inflight) {
+            const request = WcpEnvironmentLoader.fetch(projectEnvironment, logger);
+            WcpEnvironmentLoader.inflight = request.finally(() => {
+                WcpEnvironmentLoader.inflight = null;
             });
         }
-        return this.inflight;
+        return WcpEnvironmentLoader.inflight;
     }
 
-    private async fetch(env: WcpProjectEnvironment): Promise<WcpEnvironment | null> {
-        const id = await this.getEnvironmentId({
-            orgId: env.org.id,
-            projectId: env.project.id,
-            projectEnvironmentApiKey: env.apiKey
-        });
-        this.found = WcpEnvironment.fromId(id);
-        return this.found;
+    static reset(): void {
+        WcpEnvironmentLoader.found = null;
+        WcpEnvironmentLoader.inflight = null;
+    }
+
+    private static async fetch(
+        projectEnvironment: WcpProjectEnvironment,
+        logger: Logger.Interface
+    ): Promise<WcpEnvironment | null> {
+        try {
+            const environment = await fetchWcpEnvironment({
+                apiKey: projectEnvironment.apiKey,
+                orgId: projectEnvironment.org.id,
+                projectId: projectEnvironment.project.id,
+                timeoutMs: TIMEOUT_MS
+            });
+            WcpEnvironmentLoader.found = WcpEnvironment.fromId(environment.id);
+            return WcpEnvironmentLoader.found;
+        } catch (error) {
+            // A failed lookup isn't kept, so the next call asks WCP again.
+            logger.warn({ error }, "Could not get the WCP environment of the project.");
+            return null;
+        }
     }
 }

@@ -4,10 +4,6 @@ import { WcpEnvironmentNoticePresenter as Abstraction } from "./abstractions.js"
 
 const LABEL = "Non-production environment";
 
-/*
- * A project that runs with the API key of a dev or personal WCP environment works, but WCP doesn't
- * treat it as the live project. The notice tells the team to switch to the production key.
- */
 class WcpEnvironmentNoticePresenterImpl implements Abstraction.Interface {
     constructor(private wcpService: WcpService.Interface) {
         makeAutoObservable(this);

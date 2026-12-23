@@ -6,7 +6,6 @@ export interface IWcpEnvironmentNotice {
 }
 
 export interface IWcpEnvironmentNoticeViewModel {
-    // `null` on a production environment, and when the environment isn't known.
     notice: IWcpEnvironmentNotice | null;
 }
 

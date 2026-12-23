@@ -2,13 +2,18 @@ import { makeAutoObservable, runInAction } from "mobx";
 import { createImplementation } from "@webiny/di";
 import { LocalStorage } from "@webiny/app/features/localStorage";
 import { EnvConfig } from "@webiny/app/features/envConfig";
-import { License, NullLicense, WcpEnvironment } from "@webiny/wcp";
+import { License } from "@webiny/wcp";
+import { NullLicense } from "@webiny/wcp";
+import { WcpEnvironment } from "@webiny/wcp";
+import type { WcpEnvironmentDto } from "@webiny/wcp";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 import type { ILicense } from "@webiny/wcp/types.js";
 import { WcpService as Abstraction, WcpGateway } from "./abstractions.js";
 import { ReactLicense } from "./ReactLicense.js";
-import type { WcpFeatureName, WcpProjectData } from "~/features/wcp/types.js";
+import type { WcpFeatureName } from "~/features/wcp/types.js";
 
 const LOCAL_STORAGE_KEY = "wcp/project";
+const ENVIRONMENT_STORAGE_KEY = "wcp/environment";
 
 class WcpServiceImpl implements Abstraction.Interface {
     private project: ILicense = new ReactLicense(new NullLicense());
@@ -33,11 +38,13 @@ class WcpServiceImpl implements Abstraction.Interface {
 
         // Try to load from localStorage
         try {
-            const cachedData = this.localStorage.get<WcpProjectData>(LOCAL_STORAGE_KEY);
+            const cachedData = this.localStorage.get<DecryptedWcpProjectLicense>(LOCAL_STORAGE_KEY);
             if (cachedData) {
                 // If cache exists, we use that until the project is revalidated in the background.
                 this.project = new ReactLicense(License.fromLicenseDto(cachedData));
-                this.environment = WcpEnvironment.fromDto(cachedData.environment);
+                const cachedEnvironment =
+                    this.localStorage.get<WcpEnvironmentDto>(ENVIRONMENT_STORAGE_KEY);
+                this.environment = WcpEnvironment.fromDto(cachedEnvironment);
                 this.loaded = true;
             }
         } catch (error) {
@@ -80,7 +87,7 @@ class WcpServiceImpl implements Abstraction.Interface {
                 throw new Error("No WCP project data received.");
             }
 
-            const license = new ReactLicense(License.fromLicenseDto(data));
+            const license = new ReactLicense(License.fromLicenseDto(data.license));
             const environment = WcpEnvironment.fromDto(data.environment);
 
             runInAction(() => {
@@ -90,7 +97,8 @@ class WcpServiceImpl implements Abstraction.Interface {
             });
 
             // Cache in localStorage
-            this.localStorage.set(LOCAL_STORAGE_KEY, data);
+            this.localStorage.set(LOCAL_STORAGE_KEY, data.license);
+            this.localStorage.set(ENVIRONMENT_STORAGE_KEY, data.environment);
         } catch (error) {
             console.error("Failed to load WCP project:", error);
         }

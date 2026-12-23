@@ -12,7 +12,7 @@ export const WcpFeature = createFeature<ILicense | undefined>({
         const provider = new WcpLicenseProviderImpl(initialLicense);
         container.registerInstance(WcpLicenseProvider, provider);
         WcpContextFeature.register(container, provider);
-        container.register(WcpEnvironmentProvider).inSingletonScope();
+        container.register(WcpEnvironmentProvider);
         container.registerDecorator(WcpContextWithFeatureFlagsDecorator);
         container.registerDecorator(FeatureFlagsWithLicenseDecorator);
         // The per-request license refresh is loaded pre-register by api-composition-core's

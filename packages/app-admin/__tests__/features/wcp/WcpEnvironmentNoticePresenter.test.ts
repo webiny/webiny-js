@@ -34,10 +34,9 @@ class StaticWcpService implements WcpService.Interface {
 
 const setup = (environmentId: string | null) => {
     const container = new Container();
-    container.registerInstance(
-        WcpService,
-        new StaticWcpService(WcpEnvironment.fromId(environmentId))
-    );
+    const environment = WcpEnvironment.fromId(environmentId);
+    const wcpService = new StaticWcpService(environment);
+    container.registerInstance(WcpService, wcpService);
     WcpEnvironmentNoticePresenterFeature.register(container);
     return WcpEnvironmentNoticePresenterFeature.resolve(container).presenter;
 };

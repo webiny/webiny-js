@@ -4,8 +4,13 @@ import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 
 // features/Wcp/types.ts
 export type WcpProjectData = DecryptedWcpProjectLicense & {
-    environment?: WcpEnvironmentDto | null;
+    environment: WcpEnvironmentDto | null;
 };
+
+export interface WcpProjectResult {
+    license: DecryptedWcpProjectLicense;
+    environment: WcpEnvironmentDto | null;
+}
 
 export type WcpFeatureName = keyof typeof WCP_FEATURE_LABEL;
 

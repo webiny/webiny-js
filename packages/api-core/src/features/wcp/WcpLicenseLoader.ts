@@ -1,5 +1,7 @@
 import { getWcpProjectLicense, NullLicense, License } from "@webiny/wcp";
-import type { DecryptedWcpProjectLicense, ILicense } from "@webiny/wcp/types.js";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import type { ILicense } from "@webiny/wcp/types.js";
+import type { WcpProjectEnvironment } from "@webiny/wcp/types.js";
 import type { CachedWcpProjectLicense } from "~/features/wcp/WcpContext/types.js";
 import { getWcpProjectLicenseCacheKey } from "~/features/wcp/WcpContext/utils.js";
 import { resolveWcpProjectEnvironment } from "~/features/wcp/resolveWcpProjectEnvironment.js";
@@ -28,6 +30,10 @@ export class WcpLicenseLoader {
      * this request (the pre-register refresh does this), so this reflects the live license — letting
      * register()-time feature-flag checks read it synchronously.
      */
+    static getProjectEnvironment(): WcpProjectEnvironment | null {
+        return WcpLicenseLoader.wcpProjectEnvironment;
+    }
+
     static getCached(): ILicense {
         return WcpLicenseLoader.cached.license;
     }

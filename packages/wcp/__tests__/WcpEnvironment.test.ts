@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { WcpEnvironment } from "~/WcpEnvironment.js";
 
 describe("WcpEnvironment", () => {
@@ -7,7 +9,7 @@ describe("WcpEnvironment", () => {
 
         expect(environment?.slug).toBe("production");
         expect(environment?.isProduction()).toBe(true);
-        expect(environment?.toDto()).toEqual({ id: "production#6xkarwgfha", isProduction: true });
+        expect(environment?.toDto()).toEqual({ id: "production#6xkarwgfha" });
     });
 
     it("is production when the ID has no unique part", () => {

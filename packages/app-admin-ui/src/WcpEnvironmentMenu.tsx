@@ -8,10 +8,6 @@ import { ReactComponent as ConstructionIcon } from "@webiny/icons/construction.s
 
 const { Menu } = AdminConfig;
 
-/**
- * A quiet item in the navigation footer when the API runs with the key of a non-production WCP
- * environment. It has no action; the tooltip says what to change.
- */
 export const WcpEnvironmentMenu = createReactiveComponent(() => {
     const { presenter } = useFeature(WcpEnvironmentNoticePresenterFeature);
     const { notice } = presenter.vm;

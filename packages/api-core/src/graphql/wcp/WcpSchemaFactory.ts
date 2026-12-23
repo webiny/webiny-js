@@ -35,7 +35,6 @@ class WcpSchemaFactoryImpl implements CoreGraphQLSchemaFactory.Interface {
 
             type WcpEnvironment {
                 id: ID
-                isProduction: Boolean
             }
 
             type WcpProject {
