@@ -67,9 +67,23 @@ Rules for every task: read `ai-context/code-style` first; tests to a minimum (ex
 - View model fields no view reads, after a check of every usage: `fixErrorIds`, `incompleteIds`, `focusErrorRequest`, `failedLabels`, `liveCount`, `totalCount` (build status only), `BuildLanguageLine.errorMessage`, `generatedKey`, `NodeTreeVm.canMove`, `MoveInCopyDialogState.title`, `EditorNotifier.info`, `NodeTypeInfo.languageAware`, and the list, entry, page, new menu, detach, duplicate, create copy and URL template fields named in the review. `CreateCopyVm.preflightLoading` is shown in the dialog instead of removed.
 - `NavigationMenusAdmin.tsx:98-99`: remove the two registrations that `MenuListView` repeats in its own container.
 
+## Task 9: `perf(navigation-menus): run each CMS list query once per build`
+
+Approved by the user on 2026-12-23. The build runs menu by menu, and unedited language copies hold the same CMS list queries, which have no language filter. Ten languages with five list nodes run 50 queries instead of 5.
+
+- New contract `NavigationNodeReads` in `NM/api/contracts/NodeType`: `once<T>(key: string, read: () => Promise<T>): Promise<T>`. The first call for a key runs `read`; later calls, also while the first still runs, get the same promise. A rejected read is forgotten, so the next menu tries again.
+- `NavigationNodeTypeContext` gets `reads: NavigationNodeReads`. `NodeSettings.context` takes it as a second argument.
+- `BuildGroupTask.buildMenus` creates one instance per call and passes it through `MenuBuilder` as a new input. It must not live longer: a second pass or iteration has to read fresh data. `PreviewListNodesUseCase` creates one per request.
+- `CmsEntryListNodeType.expand` wraps `listPublishedCmsEntries` in `context.reads.once`. The key holds the node type, the model id, `where`, `sort` and `limit`, as JSON with sorted object keys (use the stable JSON the hashes use). A failed result throws inside the read, so it is not kept.
+- Titles, URL templates and language values stay per menu: only the entries are shared, and nothing may change them in place.
+- Page lists (`WbPageListNodeType`) filter by language, so they do not use it.
+- Why the shared result is safe: the group is watched before the build, so an entry changed during the pass requests another pass.
+- Test: extend an existing `CmsEntryListNodeType` test: two menus with the same query and one `reads` run one query and still get URLs in their own language. One domain test for `once` (shared, forgotten after a rejection).
+- Update the node type docs in `ai-context/core-features-reference.md` if they describe the context.
+
 ## Not in this plan
 
-- One CMS list query per language copy during a build (`CmsEntryListNodeType.ts:176`): parked by the user on 2026-12-09, waits for a decision. The repeated page and language reads per syncing copy depend on it.
+- The repeated page and language reads per syncing copy (`ListPageTranslationsUseCase`, `WbPageListNodeType.mapToLanguage`): `mapToLanguage` has no context, and the cost is small.
 - Splitting `MenuEditorPresenter` (2,117 lines), a shared cache class for five admin repositories, text classes for the build and translation cells.
 - `/** */` comments: `ai-context/code-style/comments.md` forbids them, the three packages have about 585 in the API alone.
 - A sync write between the token check and the write of a save (`UpdateMenuUseCase.ts:148`): needs its own investigation.
