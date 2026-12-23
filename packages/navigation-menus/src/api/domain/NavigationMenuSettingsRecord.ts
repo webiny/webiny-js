@@ -1,4 +1,6 @@
-export type NavigationMenuSyncMode = "manual" | "draft" | "publish" | "publishWhenTranslated";
+export const SYNC_MODES = ["manual", "draft", "publish", "publishWhenTranslated"] as const;
+
+export type NavigationMenuSyncMode = (typeof SYNC_MODES)[number];
 
 export interface NavigationMenuSettingsRecord {
     menuId: string;

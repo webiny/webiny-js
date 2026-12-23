@@ -59,10 +59,6 @@ class HookedMenuGroupRepositoryImpl implements MenuGroupRepository.Interface {
         return this.decoratee.create(group);
     }
 
-    updateSlug(groupId: string, slug: string) {
-        return this.decoratee.updateSlug(groupId, slug);
-    }
-
     update(groupId: string, patch: NavigationMenuGroupPatch) {
         return this.decoratee.update(groupId, patch);
     }

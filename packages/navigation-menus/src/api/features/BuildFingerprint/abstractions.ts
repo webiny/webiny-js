@@ -5,10 +5,6 @@ import type { NavigationBuildFingerprint } from "~/api/domain/resolvedMenu.js";
 
 export interface IBuildFingerprint {
     compute(menu: NavigationMenu): Promise<NavigationBuildFingerprint>;
-    diff(
-        stored: NavigationBuildFingerprint,
-        current: NavigationBuildFingerprint
-    ): FingerprintChange[];
     /**
      * Hashes of every registered type, node field and settings hashes, and one `fingerprint`
      * call per type over the nodes of all menus.

@@ -880,7 +880,7 @@ describe("BuildGroupTask", () => {
                 isCloseToTimeout: closeOnFirstCheck(),
                 beforeIteration: async () => {
                     expect((await ctx.builds.listByGroup(groupId)).value).toHaveLength(1);
-                    expect((await ctx.groups.updateSlug(groupId, "other")).isOk()).toBe(true);
+                    expect((await ctx.groups.update(groupId, { slug: "other" })).isOk()).toBe(true);
                     expect((await ctx.trigger.execute({ groupKeys: [groupId] })).isOk()).toBe(true);
                 }
             }

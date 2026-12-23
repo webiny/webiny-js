@@ -38,6 +38,7 @@ export interface NavigationMenuGroupStorageInput {
 
 /** `undefined` leaves a field as it is, `null` clears `duplicateTaskId`. */
 export interface NavigationMenuGroupPatch {
+    slug?: string;
     duplicating?: boolean;
     duplicateTaskId?: string | null;
 }

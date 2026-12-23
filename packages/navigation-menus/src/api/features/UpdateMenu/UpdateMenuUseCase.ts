@@ -107,10 +107,7 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         let inputTree: NavigationMenuNode[] | undefined;
         if (rawTree) {
-            const translatableFieldIds = this.nodeFields
-                .list()
-                .filter(field => field.translatable)
-                .map(field => field.fieldId);
+            const translatableFieldIds = this.nodeFields.translatableIds();
             inputTree = EditorSyncFieldsMerger.merge({
                 tree: rawTree,
                 previousTree: original.tree,

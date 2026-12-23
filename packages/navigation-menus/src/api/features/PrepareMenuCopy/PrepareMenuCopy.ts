@@ -86,10 +86,7 @@ class PrepareMenuCopyImpl implements Abstraction.Interface {
             sourceTree,
             mapped: mappedResult.value,
             getType: type => this.nodeTypes.get(type),
-            translatableFieldIds: this.nodeFields
-                .list()
-                .filter(field => field.translatable)
-                .map(field => field.fieldId)
+            translatableFieldIds: this.nodeFields.translatableIds()
         });
 
         return Result.ok({

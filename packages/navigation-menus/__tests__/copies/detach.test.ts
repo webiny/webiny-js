@@ -138,12 +138,10 @@ class CountingMenuGroups implements MenuGroupRepository.Interface {
         return this.decoratee.create(group);
     }
 
-    updateSlug(groupId: string, slug: string) {
-        groupCalls.updateSlugs++;
-        return this.decoratee.updateSlug(groupId, slug);
-    }
-
     update(groupId: string, patch: NavigationMenuGroupPatch) {
+        if (patch.slug !== undefined) {
+            groupCalls.updateSlugs++;
+        }
         return this.decoratee.update(groupId, patch);
     }
 

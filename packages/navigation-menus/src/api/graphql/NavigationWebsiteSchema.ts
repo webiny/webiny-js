@@ -1,27 +1,16 @@
-import { createHash } from "node:crypto";
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { Response } from "@webiny/api-graphql";
 import { ErrorResponse } from "@webiny/api-graphql";
 import { GetWebsiteMenuUseCase } from "~/api/features/GetWebsiteMenu/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions/index.js";
 import type { NodeFieldType } from "~/api/features/NodeFields/types.js";
+import { FlatNodes } from "~/api/domain/FlatNodes.js";
+import { Sha256Hash } from "~/api/domain/Sha256Hash.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 
 interface IWebsiteMenuArgs {
     slug: string;
     language?: string;
-}
-
-interface IWebsiteNode {
-    id: string;
-    parentId: string | null;
-    type: string;
-    title: string;
-    url: string | null;
-    path: string | null;
-    openIn?: "self" | "blank";
-    generated: boolean;
-    extensions: Record<string, unknown>;
 }
 
 const GRAPHQL_TYPES: Record<NodeFieldType, string> = {
@@ -38,7 +27,8 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
 
     public getSchemaKey = (): string => {
         const fields = this.nodeFields.list().map(field => `${field.fieldId}:${field.type}`);
-        const hash = createHash("sha256").update(fields.join("\n")).digest("hex").slice(0, 16);
+        const text = fields.join("\n");
+        const hash = Sha256Hash.fromText(text).prefix(16);
         return `navigationMenus/NavigationWebsiteSchema:${hash}`;
     };
 
@@ -103,30 +93,17 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
                         return new ErrorResponse(result.error);
                     }
                     const menu = result.value;
+                    const nodes = FlatNodes.flatten<ResolvedNavigationNode>(menu.nodes);
                     return new Response({
                         slug: menu.slug,
                         language: menu.language ?? null,
-                        nodes: NavigationWebsiteSchema_.flatten(menu.nodes, null, [])
+                        nodes
                     });
                 };
             }
         });
 
         return builder;
-    }
-
-    /** Depth-first, parents before their children. */
-    private static flatten(
-        nodes: ResolvedNavigationNode[],
-        parentId: string | null,
-        into: IWebsiteNode[]
-    ): IWebsiteNode[] {
-        for (const node of nodes) {
-            const { children, ...rest } = node;
-            into.push({ ...rest, parentId });
-            NavigationWebsiteSchema_.flatten(children, node.id, into);
-        }
-        return into;
     }
 }
 

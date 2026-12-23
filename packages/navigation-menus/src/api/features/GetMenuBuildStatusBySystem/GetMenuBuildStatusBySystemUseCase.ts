@@ -119,8 +119,13 @@ class GetMenuBuildStatusBySystemUseCaseImpl implements UseCaseAbstraction.Interf
             }
             // A node type's fingerprint reads storage and throws on failure.
             try {
-                const current = await this.fingerprint.compute(publishedMenuResult.value);
-                codeChanges = this.fingerprint.diff(ownBuild.fingerprint, current);
+                const publishedMenu = publishedMenuResult.value;
+                const current = await this.fingerprint.compute(publishedMenu);
+                codeChanges = this.fingerprint.diffStored(
+                    ownBuild.fingerprint,
+                    current,
+                    publishedMenu
+                );
             } catch (error) {
                 return Result.fail(NavigationMenuPersistenceError.from(error));
             }

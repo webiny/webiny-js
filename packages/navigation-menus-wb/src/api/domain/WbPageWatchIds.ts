@@ -1,3 +1,4 @@
+import { RootPageId } from "./RootPageId.js";
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
 
 /** The watch ids of Website Builder pages. */
@@ -17,7 +18,8 @@ export class WbPageWatchIds {
 
     /** The watch ids of a page event: its own entry, its translation root and the "any page" id. */
     static event(page: WbPage): string[] {
-        const rootEntryId = page.properties?.sourcePage ?? page.entryId;
+        const rootPageId = RootPageId.from(page.entryId, page.properties?.sourcePage);
+        const rootEntryId = rootPageId.toString();
         const pageIds = [WbPageWatchIds.page(page.entryId), WbPageWatchIds.page(rootEntryId)];
         return [...new Set([...pageIds, WbPageWatchIds.ANY])];
     }

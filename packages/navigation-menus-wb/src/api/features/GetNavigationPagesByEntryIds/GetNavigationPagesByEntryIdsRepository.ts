@@ -51,8 +51,7 @@ class GetNavigationPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
 
             return Result.ok(views);
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WbNavigationPagesError(cause));
+            return Result.fail(WbNavigationPagesError.from(error));
         }
     }
 }

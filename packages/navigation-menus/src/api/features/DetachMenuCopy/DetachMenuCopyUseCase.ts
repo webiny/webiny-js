@@ -93,7 +93,7 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             group = created.value;
         } else if (group.slug !== slug) {
             // A half-done detach left this group; the settings record is the retry anchor.
-            const renamed = await this.groups.updateSlug(menuId, slug);
+            const renamed = await this.groups.update(menuId, { slug });
             if (renamed.isFail()) {
                 return Result.fail(renamed.error);
             }

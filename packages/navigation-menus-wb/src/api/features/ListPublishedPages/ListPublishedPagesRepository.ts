@@ -53,8 +53,7 @@ class ListPublishedPagesRepositoryImpl implements RepositoryAbstraction.Interfac
                 totalCount: result.value.meta.totalCount
             });
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WbNavigationPagesError(cause));
+            return Result.fail(WbNavigationPagesError.from(error));
         }
     }
 }
