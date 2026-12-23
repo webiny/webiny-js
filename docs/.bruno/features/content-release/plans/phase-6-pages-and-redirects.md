@@ -32,7 +32,7 @@
 ## Review Focus
 
 1. A page is moved to the trash while it is in a release; the check reports it as deleted (plan.md, case 4; tasks 4 and 5).
-2. A redirect is passed with its Website Builder id, `<id>#0001`, once and without the suffix another time: both must find the same link record (task 2).
+2. A redirect is passed with its Website Builder id, `<id>#0001`, once and without the suffix another time: both must find the same link record (`TargetInputToRefMapper`, phase 2; tested with real redirects in task 2).
 3. Undoing release A turns a redirect off that is eligible in release B: it is withdrawn from B, and A's own change to its own redirect withdraws nothing (task 4).
 4. Publishing a page is refused by a "before publish" handler. `PublishPageUseCase` then throws instead of returning a failed result, and the item must fail, not the whole run (task 3).
 5. An older revision of a page is marked and a newer one is edited: the marked one must not be reported as edited (task 1).
@@ -43,9 +43,9 @@ Every button, bar, dialog and list column (phase 8), notifications (phase 7). No
 
 ## Contract changes needed
 
-1. **Target ids without a revision.** Redirect ids in the Website Builder API are `<id>#0001`. Without a rule, callers that pass this id and callers that pass the bare id would build different target keys. Add to contracts.md, "`ReleaseTargetHandler`": *"`targetId` never contains a revision. `TargetInputToRefMapper` removes a revision suffix with `parseIdentifier` before it builds the ref, for every type."* `TargetInputToRefMapper` belongs to phase 2, task 8. Until this is accepted, task 2 makes the change there and says so in its commit.
+None open: [contracts.md](./contracts.md) contains the changes this phase asked for.
 
-Nothing else is missing. "Open content" of a redirect can only open the redirect list, because `getContentPath(ref)` knows neither its path nor its folder, and redirects have no route of their own. See "Known limits".
+"Open content" of a redirect can only open the redirect list, because `getContentPath(ref)` knows neither its path nor its folder, and redirects have no route of their own. See "Known limits".
 
 ## Facts from the code
 
@@ -113,15 +113,14 @@ Nothing else is missing. "Open content" of a redirect can only open the redirect
 
 **Files:**
 - Create `src/api/features/redirectTarget/WbRedirectReleaseTargetHandler.ts`, `feature.ts`
-- Modify `packages/content-releases/src/api/graphql/TargetInputToRefMapper.ts` (see "Contract changes needed")
-- Test: `__tests__/api/redirects/describe.test.ts`, `check.test.ts`, `liveState.test.ts`, `schedules.test.ts`; extend `packages/content-releases/__tests__/api/graphql/marking.test.ts`
+- Test: `__tests__/api/redirects/describe.test.ts`, `check.test.ts`, `liveState.test.ts`, `schedules.test.ts`, `__tests__/api/graphql/targetIds.test.ts`
 
 **Interfaces:** Produces: the handler for `wbRedirect`.
 
 | Method | Built on |
 | --- | --- |
 | `describe` | `GetLatestEntriesByIdsUseCase` with the redirect model in `withoutAuthorization` gives the stored id and `revisionSavedOn`; none → `NotFound`. Then `GetRedirectByIdUseCase` as the current user, and `WbPermissions.canEdit("redirect", redirect)`. Enabled → `unpublish`, disabled → `publish`. `title` is `redirectFrom`, `path` is `redirectTo`. No validation, no approval. |
-| `check`, `getLiveState` | one `GetLatestEntriesByIdsUseCase` call. Findings: `deleted`, `editedAfterMarking` (publish items only, as for the other types), `alreadyPublished`, `alreadyUnpublished`. `isLive` is `isEnabled === true`: the field can be empty. |
+| `check`, `getLiveState` | one `GetLatestEntriesByIdsUseCase` call. Findings: `deleted`, `editedAfterMarking` for both actions (D112; the other types report it for publish items only), `alreadyPublished`, `alreadyUnpublished`. `isLive` is `isEnabled === true`: the field can be empty. |
 | `getOwnSchedules`, `fromSchedule` | as for pages, namespace `WebsiteBuilder/Type/redirect`. `fromSchedule` returns `revisionId: null`. |
 | `getContentPath` | `/website-builder/redirects` |
 
@@ -133,7 +132,7 @@ The stored redirect id is read, never built from the target id, so nothing relie
   - "needs the edit right": a user who can only read → `Target/NotAuthorized`; "… only own redirects, for someone else's redirect"
   - "a deleted redirect is not found"
   - "is marked without validation and approval, also while a workflow is bound to pages"
-  - `check`: each finding above with code and severity; "an enabled redirect marked to be turned off has no editedAfterMarking finding"; "never returns `rollback`, `invalid` or `notApproved`"
+  - `check`: each finding above with code and severity; "a redirect edited after marking is an error for both actions": one to turn on and one to turn off, `targetSavedOn` older → `editedAfterMarking`, severity `error`; "an unchanged one has no such finding"; "never returns `rollback`, `invalid` or `notApproved`"
   - "50 redirects need one read"
   - `getOwnSchedules`: "finds enable and disable schedules": `actionType` `"publish"` and `"unpublish"`
   - `fromSchedule`: `("WebsiteBuilder/Type/redirect", "abc#0001")` → `{ type: "wbRedirect", targetId: "abc", revisionId: null, modelId: null }`
@@ -160,17 +159,17 @@ The stored redirect id is read, never built from the target id, so nothing relie
 | `restore` to live | `PublishPageUseCase.execute({ id: liveRevisionId, skipValidation: true })` inside `RestorePublishRun.run`, unless that revision is live | `{ isEnabled: true }` |
 | `restore` to not live | unpublish whichever revision is live; nothing live → ok | `{ isEnabled: false }` |
 
-- The caller sets the identity and turns authorization off (phase 4). The handlers check no rights.
-- Every use case call is wrapped: a thrown error and a failed `Result` both become `ReleaseTargetFailedError` with the original code in `data`.
+- The caller sets the identity (phase 4). The handlers run in `withoutAuthorization` and check no rights, as for entries.
+- Every use case call is wrapped. A thrown error and a failed `Result` get the codes of contracts.md, "`ReleaseTargetHandler`": a missing page or redirect → `Target/NotFound`; `Workflows/Review/PublishBlocked`, which the before-publish handler of the workflows package throws → `Target/NotReady` `"notApproved"`; everything else, also a failed page validation → `Target/Failed` with the original code in `data.code`.
 - `restore` still publishes the page events, so caches, webhooks and page schedules react as for every publish.
 - Only `isEnabled` is written to a redirect, never the whole record, so a restore cannot bring back an old target.
 
 - [ ] **Step 1: Write the failing tests**
   - `api-website-builder`: "publishes an invalid page only with skipValidation", with a `CreatePublishEntryDataFactory` decorator that records its options: `skipValidation` reaches it as `true`, and is absent for a normal publish; "`publishPage` in GraphQL has no such argument" (introspection)
   - Page `apply`: "publishes the marked revision"; "replaces another live revision"; "does nothing when it is live already" (no `page.afterPublish` event); "takes whichever revision is live offline": marked revision 1, live revision 2 → nothing live; "nothing live is ok"
-  - "a throwing before-publish handler becomes a failed result": code `ContentReleases/Target/Failed`, `data` holds the handler's code
-  - "an unapproved revision is still refused by apply", with a workflow bound: failed result, page not live
-  - Page `restore`: "publishes the previous revision without validation and approval"; "takes the page offline when nothing was live before"; "does nothing when the state is already right"; "works without the workflows features"; "a deleted previous revision fails": `ContentReleases/Target/Failed`
+  - "a throwing before-publish handler becomes a failed result": code `ContentReleases/Target/Failed`, `data.code` is the handler's code
+  - "an unapproved revision is still refused by apply", with a workflow bound: `ContentReleases/Target/NotReady`, `reason` `"notApproved"`, page not live
+  - Page `restore`: "publishes the previous revision without validation and approval"; "takes the page offline when nothing was live before"; "does nothing when the state is already right"; "works without the workflows features"; "a deleted previous revision fails": `ContentReleases/Target/NotFound`; "works for a user without any rights"
   - "the approval rule applies again right after a restore": a normal publish of an unapproved revision is refused
   - Redirect: "turns it on and off"; "does nothing when it is already in that state" (no `redirect.afterUpdate` event); "keeps a target path that was changed since": target changed to `/other` after the state was saved → restored `isEnabled`, target still `/other`; "the state read afterwards has the new save time"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
@@ -200,6 +199,7 @@ Handler abstractions come from `@webiny/api-website-builder/features/pages/<Name
     - "deleting the marked revision reports `deleted`, deleting another revision does not"; "deleting the only revision does too"
   - Redirects
     - "any update withdraws it, for a redirect to turn on and for one to turn off": change the target path; change only `isEnabled`; a scheduled enable that ran
+    - "when the release is busy the save succeeds, the record stays and the check reports editedAfterMarking", for both actions
     - "while Running the update is refused": `ContentReleases/Target/Locked`, `isEnabled` unchanged, also through GraphQL
     - "a change inside the scope of its own release withdraws nothing"; "a change inside the scope of release A withdraws it from release B, and B returns to Draft"
     - "a deleted redirect stays in the release and the check reports `deleted`"
@@ -241,7 +241,7 @@ interface TargetDriver {
   - Releases (phase 3): "add, check, remove"; "an offline item gives `publish`, a live one `unpublish`"; "removed content fails the check with `deleted`"; "an already reached state is a warning"; "a clone keeps the action, and content changed since the run has no `editedAfterMarking`"
   - Runs (phase 4): "publish and unpublish, then undo restores both"; "the change is attributed to the marking user, not to the user who started the run"; "an item in its target state is skipped"; "a failing item ends as Partially released and retry fixes it"; "with Revert everything the content is back and the release is a Draft"; "the task is killed between the change and saving its result: undo restores the item"; "an update while Running is refused"; "undo overwrites a change made after the run, and the preview lists it"
   - Scheduling (phase 5): "a scheduled release runs at its time"; "removed content fails the final check, nothing is changed and the release is a Draft"
-  - Mixed release: one publish and one unpublish item of each type → the recorded order of changes is entry publish, entry unpublish, page publish, page unpublish, redirect on, redirect off; `byActionAndType` has six keys with 1 each; the list filter by type returns 2 items per type
+  - Mixed release: one publish and one unpublish item of each type → the recorded order of changes is entry publish, entry unpublish, page publish, page unpublish, redirect on, redirect off; `byActionAndType` has six keys with 1 each; the list filter by type returns 2 items per type; the release has `publishCount` 3 and `unpublishCount` 3; before adding, the eligible list with `types` `["wbPage", "wbRedirect"]` returns 4 items
   - "one release holds an entry and a page with the same id": two claims, two records
   - "turning redirect `/a` off and `/b` with the same from path on works in one release" (spec section 1): afterwards only the second is enabled
   - GraphQL: "mark, add, check, run and undo a page and a redirect", with `revisionNumber` null for the redirect

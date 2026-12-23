@@ -38,7 +38,7 @@
 | 4–5 | task 3 | CMS entries, complete |
 | 6–8 | tasks 1–3 and phase 6 | Pages and redirects |
 
-Tasks 4 and 5 finish the CMS part without anything from phase 6. Phase 9 needs only task 1.
+Tasks 4 and 5 finish the CMS part without anything from phase 6. Phase 9 starts after tasks 1 and 2, the last ones that change `Extension.tsx` and `ContentReleasesGateway.ts`; it only adds to both files (contracts.md, "Admin").
 
 ## Open design questions
 
@@ -66,10 +66,7 @@ The "Releases" menu and its screens, the role editor section, notification links
 
 ## Contract changes needed
 
-1. **Who marked the content, and when.** The release bar (1c) shows "who marked it and when", but `TargetReleaseState` has neither. Wording for `TargetReleaseState`: *`markedBy: { id: string; displayName: string } | null; markedOn: string | null;`* and for `getTargetsReleaseState`: *`publishingUser { id displayName } markedOn`*. Both are on the link record already. Until it is accepted, the bar leaves out that half sentence.
-2. **Admin names that phase 9 and the providers use.** Add under "Admin (phases 8 and 9)": *`features/targetState/` (`TargetReleaseStateRepository`), `features/marking/` (`GetMarkingPreviewUseCase`, `MarkEligibleUseCase`, `WithdrawUseCase`), `presentation/marking/` (`ReleaseTargetActionsPresenter`, `ReleaseBar`, `ReleaseCell`, `ReleaseMenuItems`). Tokens are named `"ContentReleases/Admin/<Name>"` and are not exported from the package's `index.ts`.*
-3. **Extension points in other packages**, not named in contracts.md. Add under "Changes to other packages used later": *`app-website-builder`: `Editor.setReadOnly(source: string, isReadOnly: boolean): void`; decoratable `EditRedirectDialogContent`; `canSave: boolean` on `IEditRedirectViewModel`. `app-scheduler`: decoratable hook `useScheduleDialogNotice(params: { namespace: string; targetId: string }): React.ReactElement | null`.* None of them is a DI token. plan.md asks for the slots but does not name them.
-4. **Route order.** Add to "Admin": *`Eligible` and `Settings` are registered before `Detail`, because the router takes the first match and does not sort by path.* (`app/src/features/router/Router.ts`, `sortRoutes`.) This concerns phase 9.
+None open: [contracts.md](./contracts.md) contains the changes this phase asked for. The names of the extension points in `app-website-builder` and `app-scheduler` still need the owner's approval (tasks 3, 6 and 8).
 
 ---
 
@@ -82,7 +79,7 @@ The "Releases" menu and its screens, the role editor section, notification links
 - Create `src/admin/features/targetState/`: `abstractions.ts`, `TargetReleaseStateRepository.ts`, `feature.ts`, `useTargetRelease.ts`
 - Create `src/admin/features/marking/GetMarkingPreview/`, `MarkEligible/`, `Withdraw/`
 - Create `src/admin/domain/TargetRelease.ts`, `ReleaseTarget.ts`
-- Modify `src/ContentReleases.tsx` (`<Admin.Extension>`), `package.json` (`app`, `app-admin`, `admin-ui`, `icons`, `mobx`), `vitest.config.ts`: the svg alias of activity-log. Phase 1, task 3 planned it for phase 9
+- Modify `src/ContentReleases.tsx` (`<Admin.Extension>`), `package.json` (`app`, `app-admin`, `admin-ui`, `icons`, `mobx`), `vitest.config.ts`: the svg alias of activity-log, with its stub `__tests__/setup/svgStub.tsx`
 - Test: `__tests__/admin/domain/TargetRelease.test.ts`, `__tests__/admin/features/TargetReleaseStateRepository.test.ts`, `ContentReleasesGateway.test.ts`, `__tests__/admin/Extension.test.tsx`; extend `__tests__/project/contentReleasesExtension.test.tsx`
 
 **Interfaces:**
@@ -114,6 +111,7 @@ class TargetRelease {
     showsBar: boolean;
 }
 function useTargetRelease(target: ReleaseTarget): TargetRelease;   // requests the state on mount and when the target changes
+function useContentReleasesPermissions(): { canMark: boolean; canView: boolean; canManage: boolean };
 ```
 
 Rules of `TargetRelease`:
@@ -138,6 +136,7 @@ Rules of `TargetRelease`:
   - Repository: "50 cells ask in one request"; "the same target twice is sent once"; "250 targets are one request with three fields of 100, 100 and 50"; "a refresh keeps the old state visible"; "a failed request gives `failed`, and a later request can succeed"; "an answer that arrives after a newer one is ignored"
   - Gateway: "sends the target with type, targetId, revisionId and modelId"; "an error envelope is thrown with its code"
   - Marking: "a failed withdrawal refreshes the state"; "Link/NotFound counts as withdrawn"; "a refused mark returns the API's code": `ContentReleases/Target/Locked`
+  - Permissions: "Manage releases alone gives canView"; "Mark content eligible alone gives only canMark"
   - `Extension`: "renders and registers nothing without the license": the container has no gateway; "registers its features with the license"
   - Project: `"Admin/Extension"` equals `["admin/Extension.js"]`
 - [ ] **Step 2: Run them.** `yarn test packages/content-releases/__tests__/admin/domain/TargetRelease.test.ts`, then the others. Component tests start with `// @vitest-environment jsdom`. Expected: FAIL.
@@ -212,7 +211,7 @@ A locked revision cannot be edited in place, so the sentence about editing would
 
 | State | Title | Detail |
 | --- | --- | --- |
-| Eligible | `Eligible for release` | `Revision #4, marked by Jane Doe on 23 Dec 2026, 10:00. Waiting for a release manager.` (the middle part needs contract change 1) |
+| Eligible | `Eligible for release` | `Revision #4, marked by Jane Doe on 23 Dec 2026, 10:00. Waiting for a release manager.` The name and time are `publishingUser` and `markedOn` of the state |
 | Draft release | `In release: Name` | `Draft release, not scheduled yet. Publishes revision #4.` |
 | Scheduled | `In release: Name` | `Scheduled for 24 Dec 2026, 10:00 (UTC+01:00). Publishes revision #4.` |
 | Running | `In release: Name` | `The release is running. This content is locked until it has finished.` |

@@ -8,7 +8,7 @@
 
 **Tech Stack:** React, MobX, `@webiny/admin-ui`, `@webiny/app`, `@webiny/app-admin`, Vitest, `@testing-library/react` with jsdom.
 
-**Spec:** [spec.md](../spec.md) sections 3, 4 (settings, items, delete, clone), 5 (findings), 6 (dialogs, steps, retry), 7 (undo), 8, 9 (in-app rows), 10, 12, and "Design changes" 1–3, 7–12, 14, 15, 18–22. Decisions: D49, D51, D54, D55, D57, D58, D61–D63, D65, D68–D74, D76–D82, D84, D92, D100–D111. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md). Screens 2–8 of the design; 2–4 are lists and detail, 5 the dialogs, 6 empty states, 7a notifications, 8 permissions.
+**Spec:** [spec.md](../spec.md) sections 3, 4 (settings, items, delete, clone), 5 (findings), 6 (dialogs, steps, retry), 7 (undo), 8, 9 (in-app rows), 10, 12, and "Design changes" 1–3, 7–12, 14, 15, 18–22. Decisions: D49, D51, D54, D55, D57, D58, D61–D63, D65, D68–D74, D76–D82, D84, D92, D100–D112. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md). Screens 2–8 of the design; 2–4 are lists and detail, 5 the dialogs, 6 empty states, 7a notifications, 8 permissions.
 
 ## Global Constraints
 
@@ -32,10 +32,10 @@
 
 ## Order and dependencies
 
-- Needs phases 1–5 (the GraphQL API) and the admin foundation of phase 8: `Extension.tsx`, `routes.ts`, `useContentReleasesPermissions.ts`, `ContentReleasesGateway.ts`. If phase 9 starts first, do the foundation task of phase 8 first.
+- Needs phases 1–5 (the GraphQL API) and the admin foundation of phase 8: `Extension.tsx`, `routes.ts`, `useContentReleasesPermissions.ts`, `ContentReleasesGateway.ts`. So tasks 1 and 2 of phase 8 come first.
 - Task 11 (notifications) needs phase 7. Nothing else depends on it.
 - Task 1 is API code and needs only phase 1. Tasks 2 to 9 follow each other. Task 10 needs tasks 1 and 2; task 12 needs only the foundation.
-- Phase 8 and this phase both change `ContentReleasesGateway.ts` and `Extension.tsx`. Do not run them on those two files at the same time.
+- `ContentReleasesGateway.ts` and `Extension.tsx` belong to phase 8 too, whose tasks 1 and 2 are the last ones there that change them. This phase only adds to both files: the four methods and two dialogs of phase 8 stay, and its tests of both files pass unchanged (contracts.md, "Admin").
 
 ## Not in this phase
 
@@ -57,31 +57,7 @@ Questions 3 and 6 belong to phase 8.
 
 ## Contract changes needed
 
-Contracts.md is not changed by this plan. These need approval first; tasks marked with the letter wait for them.
-
-**A. A user list for release managers** (tasks 1, 6, 10). The "Notify" field needs users, and the read-only view needs the names behind `recipientIds`. The existing `adminUsers.listUsers` requires `adminUsers.user` (`api-core/src/features/users/ListUsers/ListUsersUseCase.ts`), which a release manager need not have. Workflows solved the same problem with its own `ListWorkflowUsersUseCase`. Add to "Use cases":
-
-> `ListReleaseUsersUseCase` | `(p: { search?: string; ids?: string[]; limit?: number }) → ReleaseUser[]`, `interface ReleaseUser { id: string; displayName: string }`; at most 100 ids; `ids` ignores `search` and `limit`; a deleted user is left out | view | 9
-
-and to the GraphQL operations:
-
-> `listUsers(search, ids, limit)` | `[ContentReleasesUser!]` | 9
-
-**B. Return type of the permission hook** (all tasks). Contracts.md names the file only. Add to "Admin":
-
-> `useContentReleasesPermissions(): { canMark: boolean; canView: boolean; canManage: boolean }`; `canView` is true with "View releases" or "Manage releases"
-
-**C. Link of a notification** (task 11). Contracts.md says phase 7 owns "the link field" but does not name it. Add to "Notifications":
-
-> `NotificationLink` gains `path: String`, the admin path to open: `/content-releases/<releaseId>` for the five release events, the content path of the handler for `releaseEligibilityRemoved`. `title` holds the whole first line, `snippet` the detail.
-
-**D. Meaning of `ChangePreview.total`.** Not defined. This plan reads it as the number of items the retry or undo will touch. Add: "`total`: items the operation will change; `changedCount`: those of them changed since the run".
-
-**E. A retry or undo that is refused in the background** (task 9). The markers that detect another Running release are written only in the background task, so `ReleaseTargetBusyError` can come after `undoRelease` or `retryRelease` has already answered. Contracts.md has no field that tells the user: `ReleaseOperationReport` holds only skipped items. Add:
-
-> `ReleaseOperationReport` and `ContentReleaseOperationReport` gain `error: ReleaseItemError | null`. The run task sets it when a retry, undo or retry undo is refused before it changed an item.
-
-Differences from the design that need no contract change: the release list shows only the item count, not "N publish · N unpublish", because the counts would take one request per row. The Type filter is a single select, because `ListEligibleParams.where.type` is one value.
+None open: [contracts.md](./contracts.md) contains the changes this phase asked for.
 
 ---
 
@@ -111,8 +87,6 @@ Differences from the design that need no contract change: the release list shows
 
 ### Task 1: Users for the "Notify" field (API)
 
-**Waits for:** contract change A.
-
 **Files** (all tasks work in `packages/content-releases` unless noted):
 - Create `src/api/features/releases/ListReleaseUsers/` (`abstractions.ts`, `ListReleaseUsersUseCase.ts`, `feature.ts`, `index.ts`)
 - Modify `src/api/graphql/ContentReleasesSchema.ts`, `src/api/Extension.ts`
@@ -136,10 +110,9 @@ Copy `api-workflows/src/features/config/ListWorkflowUsers/ListWorkflowUsersUseCa
 ### Task 2: Admin data layer
 
 **Files:**
-- Modify `src/admin/features/api/ContentReleasesGateway.ts` and its `abstractions.ts`
+- Modify `src/admin/features/api/ContentReleasesGateway.ts` and its `abstractions.ts`: add one method per operation below; the four of phase 8 stay as they are
 - Create `src/admin/types.ts`: `ReleaseDto`, `ReleaseItemDto`, `ReleaseRunDto`, `ReleaseUndoDto`, `ReleaseFailureReportDto`, `ReleaseChangePreviewDto` and `ReleaseSettingsDto`, field by field as the GraphQL types of contracts.md, statuses typed with `shared/constants.ts`
 - Create one use case folder per operation in `src/admin/features/` and register them in `src/admin/features/feature.ts`
-- Modify `vitest.config.ts`: the svg alias of `activity-log/vitest.config.ts` and its stub, if phase 8 has not added them
 - Test: `__tests__/admin/features/releaseUseCases.test.ts`
 
 Copy the structure of `packages/notifications/src/admin/features/`: a gateway with one method per operation that throws `GatewayError` (`unwrapGraphQLResponse`), and use cases that return `Result` with `DomainError.from(error)`. GraphQL fragments for release and item live once in the gateway file.
@@ -166,7 +139,7 @@ Copy the structure of `packages/notifications/src/admin/features/`: a gateway wi
   - "a request without an answer is a failed Result, not an exception"
   - "list results carry the cursor, `hasMoreItems` and `totalCount`"; "items carry the counts"
 - [ ] **Step 2: Run** `yarn test packages/content-releases/__tests__/admin/features/releaseUseCases.test.ts`. Expected: FAIL. **Step 3: Implement.**
-- [ ] **Step 4: Run it, and `yarn check -p @webiny/content-releases`.** Expected: PASS.
+- [ ] **Step 4: Run it, the `ContentReleasesGateway.test.ts` of phase 8, and `yarn check -p @webiny/content-releases`.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the admin data layer`
 
 ### Task 3: Rules and texts
@@ -272,7 +245,7 @@ The first matching reason disables an action:
 ### Task 4: Menu, routes and the eligible content list
 
 **Files:**
-- Create `src/admin/presentation/ReleasesRoutes.tsx`, `src/admin/presentation/HasReleasePermission.tsx`; modify `src/admin/Extension.tsx`
+- Create `src/admin/presentation/ReleasesRoutes.tsx`, `src/admin/presentation/HasReleasePermission.tsx`; modify `src/admin/Extension.tsx`: add the features and `ReleasesRoutes` next to the dialogs of phase 8
 - Create `src/admin/presentation/eligibleContent/`: `abstractions.ts`, `EligibleContentDataSource.ts`, `EligibleContentPresenter.ts`, `feature.ts`, `components/EligibleContentView.tsx`, `EligibleContentTable.tsx`, `EligibleContentFilters.tsx`, `RemoveEligibilityDialog.tsx`
 - Test: `__tests__/admin/presentation/ReleasesRoutes.test.tsx`, `EligibleContentPresenter.test.ts`, `components/EligibleContentView.test.tsx`
 
@@ -284,7 +257,7 @@ Decisions:
 - `Router.resolve` takes the first match (`app/src/features/router/Router.ts`), so `Eligible` and `Settings` are registered before `Detail` (`/content-releases/:id`).
 - Every screen sits in `AdminLayout` with breadcrumbs "Releases" and its own name. Presenters are registered in a child container per screen, as `background-tasks/src/admin/presentation/TaskExecutions/components/TaskExecutionsView.tsx` does.
 - The filter inputs are controlled by `vm.list.filters`, and are placed in the `filters` slot of `ListView`. `ListView.Filters` is not used: its form keeps its own values, so "Clear filters" would leave them on screen.
-- Choosing type Page or Redirect clears the model filter and hides it.
+- Type is a multi-select (`types`, D112); nothing chosen means all types. When types are chosen and "Entry" is not among them, the model filter is cleared and hidden.
 - "Marked from" is sent as the start of that day and "Marked to" as its end, both in the browser's zone, converted to UTC.
 - Sortable: Content (`title`) and Marked (`markedOn`, default newest first). Page size 50; more on scroll.
 - Row menu: "Open content" for everyone. "Add to release…" (task 7) and "Remove eligibility", last and destructive, need Manage. For redirects the Revision column is "-".
@@ -298,14 +271,14 @@ Decisions:
     - "View releases shows two entries, Manage releases three, Mark content eligible alone none"
     - "/content-releases/eligible and /content-releases/settings do not open the detail screen"
   - Presenter
-    - "sends search, filters, sort and cursor to the server": `where` `{ search: "summer", type: "cmsEntry", modelIds: ["article"], action: "publish", publishingUserIds: ["u1"] }`, `sort` `"title_ASC"`
+    - "sends search, filters, sort and cursor to the server": `where` `{ search: "summer", types: ["cmsEntry", "wbPage"], modelIds: ["article"], action: "publish", publishingUserIds: ["u1"] }`, `sort` `"title_ASC"`
     - "a day range covers both days in the browser's zone": with `TZ=Europe/Zagreb`, from and to 2027-01-10 → `"2027-01-09T23:00:00.000Z"` and `"2027-01-10T22:59:59.999Z"`
-    - "changing the type to Page drops the model filter"
+    - "choosing only Page and Redirect drops the model filter; Entry and Page keeps it"
     - "removing eligibility reloads the list"; "a refused removal shows the server's message and keeps the row"
     - "failing filter options leave the list usable"
   - View: "shows a redirect with - as revision"; both empty states; "Clear filters empties search and inputs"; "Open content opens the item's content path"; "a user with View sees only Open content"
 - [ ] **Step 2: Run them** by file. Expected: FAIL. **Step 3: Implement.**
-- [ ] **Step 4: Run them.** Expected: PASS.
+- [ ] **Step 4: Run them**, and `__tests__/admin/Extension.test.tsx` of phase 8. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the Releases menu and the eligible content list`
 
 ### Task 5: Release list
@@ -319,7 +292,7 @@ Decisions:
 - Produces: `ReleaseListPresenter`; `NewReleaseDialog` with `onCreate(name): Promise<Result<ReleaseDto, …>>`, reused in task 7.
 
 Decisions:
-- Columns: Name (link, creator below), Status (tag and status line), Run time, Items, Check (result with count and time; "-" for finished releases). Sortable: Name and Run time; default order is newest first (`createdOn_DESC`).
+- Columns: Name (link, creator below), Status (tag and status line), Run time, Items ("12 publish · 3 unpublish", from `publishCount` and `unpublishCount` of the same list request; a count of 0 is left out; "15 items" when they are null, without "Release Content"; "-" when empty), Check (result with count and time; "-" for finished releases). Sortable: Name and Run time; default order is newest first (`createdOn_DESC`).
 - Status filter: All, Upcoming (`draft`, `scheduled`), Running, Released, Partially released, Reverted.
 - Tags: Draft `neutral-light`; Scheduled `accent-light` with `event.svg`; Running `neutral-dark` with `schedule.svg`; Released `success-light` with `check_circle.svg`; Partially released `warning-light` with `warning.svg`; Reverted `neutral-base-outline`.
 - The row menu shows "Open" and the actions of `ReleaseActions` except `addContent`. "Schedule", "Run now", "Undo", "Retry" and the others open the dialogs of tasks 8 and 9; until then the menu has only "Open" and "Check release". The dialogs take a release id, so list and detail use the same ones.
@@ -331,7 +304,7 @@ Decisions:
   - "reloads every 10 seconds while a row is Running, and stops when it is done" (fake timers); "does not reload after a second page was loaded"; "stops when the screen closes"
   - "creates a release with only the name and opens it": variables `{ data: { name: "Spring" } }`, then the detail route with the new id
   - "an empty name cannot be submitted"; "a refused creation keeps the dialog open with the message"
-  - View: "shows the status line and the tag of all six statuses"; "a View user has no New release button and only Open in the menu"; "No releases yet with a New release button"; "Nothing matches with Clear filters"
+  - View: "shows the status line and the tag of all six statuses"; "Items shows both counts, one of them, or the plain number without Release Content"; "a View user has no New release button and only Open in the menu"; "No releases yet with a New release button"; "Nothing matches with Clear filters"
   - "a disabled action shows its reason"
 - [ ] **Step 2: Run them** by file. Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them.** Expected: PASS.
@@ -496,7 +469,7 @@ Summary: the lines of `ItemCounts`; the steps by name in order; "If items fail: 
 | Draft, report `step` | danger: "<step> stopped the run <time>: <message>. Nothing was published." |
 | Draft, report `license` | danger: "The release did not run <time>, because there is no valid license." |
 | Draft, report `scheduling` | danger: "The release could not be scheduled: <message>" |
-| `operationReport.error` (change E) | danger, closable: "The undo did not start: <message>", "The retry did not start: <message>" |
+| Any status, `operationReport.error` | danger, closable: "The undo did not start: <message>", "The retry did not start: <message>" |
 
 Without "Release Content", texts about content are left out.
 
@@ -539,19 +512,20 @@ Copy `background-tasks/src/admin/presentation/BackgroundTaskSettings/` for the s
 
 ### Task 11: Notification rows
 
-**Needs phase 7 and contract change C.**
+**Needs phase 7.**
 
 **Files:**
-- Modify `packages/notifications/src/admin/types.ts` (six types; `path` on `NotificationLink`), `src/admin/features/api/NotificationsGateway.ts` (`path` in the fields), `src/admin/presentation/notifications/components/NotificationItem.tsx`
+- Modify `packages/notifications/src/admin/types.ts` (six types; `path` on `NotificationLink`; `relevantOn`), `src/admin/features/api/NotificationsGateway.ts` (`link.path` and `relevantOn` in the fields), `src/admin/presentation/notifications/components/NotificationItem.tsx`
 - Create `packages/notifications/src/admin/domain/ReleaseNotificationStyle.ts`
 - Test: `packages/notifications/__tests__/admin/NotificationItem.test.tsx`; its svg stub and alias in `packages/notifications/vitest.config.ts`, as in activity-log
 
-`notifications` must not depend on `content-releases`. A row of the six types shows `title` as its whole first line, without "<actor> did", then the snippet. In place of the avatar it has an icon: red (`error.svg`) for the early check, final check and failed run, grey (`info.svg`) for withdrawn, replaced and eligibility removed. The other five types stay as they are.
+`notifications` must not depend on `content-releases`. A row of the six types shows `title` as its whole first line, without "<actor> did", then the snippet. In place of the avatar it has an icon: red (`error.svg`) for the early check, final check and failed run, grey (`info.svg`) for withdrawn, replaced and eligibility removed. When `relevantOn` is set, a line below the snippet shows it in the browser's time zone: "Scheduled for <time>" for the early check, "Retry or undo until <time>" for the failed run. The other five types stay as they are.
 
 Clicking marks it read, closes the panel and opens `link.path` with `RouterGateway.pushState`. Without a path, or for the five release rows when the flag `contentReleases` is off, it only marks it read: the row is an old message, but its screen is not there.
 
 - [ ] **Step 1: Write the failing tests**
   - Table test over the six types: icon tone, first line equal to `title`, and the path that opens: `/content-releases/r1` for five, the content path for `releaseEligibilityRemoved`
+  - "shows relevantOn in the browser's zone": `TZ=Europe/Zagreb`, `"2027-01-10T08:00:00.000Z"` → 09:00, with the text of each of the two types; "null shows no line"
   - "without the license a release row is marked read and opens nothing"; "removed eligibility still opens the content"
   - "a mention still shows its actor and opens the entry"
 - [ ] **Step 2: Run** `yarn test packages/notifications/__tests__/admin/NotificationItem.test.tsx`. Expected: FAIL. **Step 3: Implement.**
@@ -561,7 +535,7 @@ Clicking marks it read, closes the panel and opens `link.path` with `RouterGatew
 ### Task 12: Role permissions
 
 **Files:**
-- Create `src/admin/domain/ReleasesRoleAccess.ts`, `src/admin/presentation/permissions/ReleasesRolePermissions.tsx`, `SecurityPermissions.tsx`; modify `src/admin/Extension.tsx`
+- Create `src/admin/domain/ReleasesRoleAccess.ts`, `src/admin/presentation/permissions/ReleasesRolePermissions.tsx`, `SecurityPermissions.tsx`; modify `src/admin/Extension.tsx`: add `SecurityPermissions`
 - Test: `__tests__/admin/domain/ReleasesRoleAccess.test.ts`, `__tests__/admin/presentation/components/ReleasesRolePermissions.test.tsx`
 
 A custom element, because the built-in renderer shows an access-scope select per permission and the design has three checkboxes. Copy `app-workflows/src/presentation/permissions/` (`SegmentedControl` and `Checkbox`, `usePermissionValue`).

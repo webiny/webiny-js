@@ -101,7 +101,7 @@ There is no other storage implementation: `api-core-sql` serves SQLite, Postgres
 ### Task 3: Package skeleton and registration
 
 **Files:**
-- Create `packages/content-releases/`: `package.json`, `tsconfig.json`, `tsconfig.build.json`, `webiny.config.js`, `ci.config.json`, `vitest.config.ts`, `src/index.ts`, `src/ContentReleases.tsx`, `src/api/Extension.ts`, `src/shared/constants.ts`. Copy them from `packages/activity-log`. `vitest.config.ts` keeps the two storage presets and drops the svg alias until phase 9.
+- Create `packages/content-releases/`: `package.json`, `tsconfig.json`, `tsconfig.build.json`, `webiny.config.js`, `ci.config.json`, `vitest.config.ts`, `src/index.ts`, `src/ContentReleases.tsx`, `src/api/Extension.ts`, `src/shared/constants.ts`. Copy them from `packages/activity-log`. `vitest.config.ts` keeps the two storage presets and drops the svg alias until phase 8.
 - Modify `packages/project-template-base/src/DefaultExtensions.tsx` (`<ContentReleases />` after `<NotificationsIntegrations />`) and `package.json` there. `node scripts/generateTsConfigsInPackages.js` updates its tsconfig files.
 - Test: `packages/content-releases/__tests__/project/contentReleasesExtension.test.tsx`, copied from `activity-log/__tests__/project/activityLogExtension.test.tsx`
 
@@ -119,13 +119,13 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
 ### Task 4: Domain classes
 
 **Files:**
-- Create in `src/api/domain/`: `types.ts`, `TargetKey.ts`, `LockKey.ts`, `ReleaseLink.ts`, `ItemCheck.ts`, `ReadinessCheck.ts`, `ContentRelease.ts`, `ReleaseSettings.ts`, `FilterFacet.ts`, `ReleaseTargetHandlers.ts`, `errors/<Class>.ts` (one per row of the error table)
+- Create in `src/api/domain/`: `types.ts`, `TargetKey.ts`, `LockKey.ts`, `ReleaseLink.ts`, `ItemCheck.ts`, `ReadinessCheck.ts`, `ContentRelease.ts`, `ReleaseSettings.ts`, `FilterFacet.ts`, `ReleaseTargetHandlers.ts`, `errors/<Class>.ts` (one per row of the error table without a phase)
 - Create `src/api/features/targets/ReleaseTargetHandler/abstractions.ts` and `index.ts`
 - Test: `__tests__/api/domain/<Class>.test.ts` for each class
 
 **Interfaces:**
 - Consumes: `shared/constants.ts`.
-- Produces: every class in contracts.md "Domain classes" except `cloneInto` and `ReleaseAccess`; the `ReleaseTargetHandler` token.
+- Produces: every class in contracts.md "Domain classes" except `cloneInto`, `cloneOf` (phase 3) and `ReleaseAccess` (task 7); the types of "Runs, undo and scheduling" as declarations; the `ReleaseTargetHandler` token.
 
 - [ ] **Step 1: Write the failing tests** (no storage, fixed `now`)
   - `TargetKey`: `{ type: "cmsEntry", targetId: "abc" }` → `"cmsEntry:abc"`
@@ -146,6 +146,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
   - `ContentRelease`
     - "create trims the name and rejects an empty one": `"   "` → `ContentReleases/Release/ValidationError`
     - "a new release has the step list `[\"releaseContent\"]`"; "keeps the order it was given"; "rejects an empty list and a repeated step": `ContentReleases/Release/ValidationError`. Whether a step is registered is not the entity's business (phase 3)
+    - "itemCount is the sum of the publish and unpublish counts"; "withItemCounts changes neither the status nor the check"
     - "isEmpty": 0 items with "Release Content" → true, without it → false
     - "accepts only 15, 30, 60 and 240 minutes"; "accepts a run time in the past on a Draft"; "rejects a run time that is not a date"
     - "stores the run time in UTC": `"2027-01-10T10:00:00+02:00"` → `"2027-01-10T08:00:00.000Z"`

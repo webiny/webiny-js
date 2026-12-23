@@ -8,7 +8,7 @@
 
 **Tech Stack:** as phase 3, plus `@webiny/api-scheduler` for the watchdog and `AuthenticatedIdentity` from `@webiny/api-core/features/security/IdentityContext`.
 
-**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94 and D100–D111. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
+**Spec:** [spec.md](../spec.md) section 6 without "Schedule", "Early check" and "Cancel schedule", section 7, section 8 (Running and finished releases), section 11 (run data). Decisions D10–D20, D29, D35, D52, D58, D61, D62, D69, D78, D79, D81, D82, D84–D88, D90–D94 and D100–D112. Master plan: [plan.md](../plan.md), "Runs". Names: [contracts.md](./contracts.md), above all "Runs, undo and scheduling".
 
 ## Global Constraints
 
@@ -21,8 +21,9 @@
 - Retry and undo keep the release's status. A retry never returns the release to Draft.
 - `skipValidation` and `RestorePublishRun` are internal: no GraphQL input, scheduler action or API input reaches them.
 - Run and watchdog handlers are registered without the license, like the models.
+- Projects import `ReleaseStep` from `webiny/api/content-releases`, never from `@webiny/*` (D112).
 
-**Blocked until the owner approves** (contracts.md, "Needs approval"): `RestorePublishRun` (task 1), `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (task 5). Also the "Contract changes needed" at the end of this file; the tasks are written as if they were accepted.
+**Blocked until the owner approves** (contracts.md, "Needs approval"): `RestorePublishRun` (task 1), `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (task 5). Nothing else in this phase waits for an approval.
 
 ## Review Focus
 
@@ -88,7 +89,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
 | `restore` | state not live → as unpublish; else publish `state.liveRevisionId` with `skipValidation`, inside `RestorePublishRun.run`. Already in that state → ok |
 
 - Both run in `withoutAuthorization`, catch thrown errors, and keep the caller's identity.
-- Errors: `Cms/Entry/NotFound` → `ReleaseTargetNotFoundError`; `Cms/Entry/ValidationError` → `ReleaseTargetNotReadyError` `"invalid"`; `Workflows/Review/PublishBlocked` → the same with `"notApproved"`; everything else → `ReleaseTargetFailedError` with the original message.
+- Errors: `Cms/Entry/NotFound` → `ReleaseTargetNotFoundError`; `Cms/Entry/ValidationError` → `ReleaseTargetNotReadyError` `"invalid"`; `Workflows/Review/PublishBlocked` → the same with `"notApproved"`; everything else → `ReleaseTargetFailedError` with the original message, its code in `data.code` (contracts.md, "`ReleaseTargetHandler`").
 - `RestorePublishRun` is `{ optional: true }`; without it the entry is published directly.
 
 - [ ] **Step 1: Write the failing tests**
@@ -108,7 +109,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
 - Create `src/api/domain/ReleaseRunHistory.ts` (used only by `ContentRelease`: the 10-run and 100-item limits, clearing states, latest step per id), `ReleaseRunResult.ts` ("How a run ends"), `errors/ReleaseNotReadyError.ts`, `errors/ReleaseStepFailedError.ts`, `errors/ReleaseStepTimedOutError.ts`, `errors/ReleaseStepInvalidResultError.ts`
 - Test: `__tests__/api/domain/run.test.ts`, `retry.test.ts`, `undo.test.ts`, `runHistory.test.ts`, `itemRun.test.ts`
 
-**Interfaces:** Produces: every type and transition of contracts.md "Types" and "Transitions on `ContentRelease`" except `schedule`, `cancelSchedule` and `recordSchedulingFailure` (phase 5), the four methods on `ReleaseLink`, and the accepted contract changes 1, 2 and 4.
+**Interfaces:** Produces: every type and transition of contracts.md "Types" and "Transitions on `ContentRelease`" except `schedule`, `cancelSchedule` and `recordSchedulingFailure` (phase 5), and the four methods on `ReleaseLink`. The type declarations and `withOperationProgress` exist since phase 1.
 
 - [ ] **Step 1: Write the failing tests** (no storage, fixed `now`)
   - One table per transition: each listed status succeeds, every other one gives `ContentReleases/Release/InvalidStatus`. "startRun refuses an empty release": `ContentReleases/Release/NotReady`, `reason` `"empty"`; "… but not one without Release Content"
@@ -122,7 +123,7 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
   - `startRetry`: "from failure starts at the first step that stopped or has failed items; earlier ones are notRun"; "from start leaves no step out"
   - `startUndo`: "lists the undo of each step that ran, also of one that failed, and not of one that did not run or has none"
   - Retry undo and dismiss: "unresolvedUndoCount": 3 failed links and 1 failed step undo, one link dismissed → 3; "dismissing the same id twice counts once"; "a retry undo keeps what was dismissed"; "a retry undo resets only failed, not dismissed step undos"
-  - `refuseOperation`: "takes back what the start added": for each of the three starts the release equals the one before it, apart from the report
+  - `refuseOperation`: "takes back what the start added": for each of the three starts the release equals the one before it, apart from `operationReport` `{ type, skipped: [], error }`; "the next start clears the report"
   - `ReleaseLink`: "beginChange clears the undo outcome and any run of an earlier attempt"; "finishChange stores outcome, error and warning, and takes targetSavedOn from the result state"; "finish keeps run and outcome"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.** Step states that were cleared stay `null`; nothing else is removed from an entry.
 - [ ] **Step 4: Run them**, and the phase 1 domain tests. Expected: PASS.
@@ -131,10 +132,11 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
 ### Task 4: Watchdog, lock renewal and resuming
 
 **Files:**
-- Create `src/api/features/runs/OperationWatchdog/` (internal: `arm`), `runs/ResumeOperation/`, `runs/watchdog/WatchdogNamespaceHandler.ts`, `WatchdogActionHandler.ts`, `feature.ts`
+- Create `src/api/features/runs/OperationWatchdog/` (internal: `arm`), `runs/ResumeOperation/`, `runs/watchdog/WatchdogActionHandler.ts`, `feature.ts`, and `src/api/features/scheduling/ReleaseNamespaceHandler.ts`, one `NamespaceHandler` for all three release namespaces (phase 5 adds the jobs of the other two)
 - Create `src/api/features/runs/engine/LockRenewal.ts`, `OperationSession.ts`
 - Modify `AddItems`, `DeleteRelease`, `CloneRelease` (arm before the save), `AddItemsTask`, `DeleteReleaseTask`, `CloneReleaseTask` (arm and save progress in every iteration)
-- Create `__tests__/api/__helpers/`: `RecordingScheduleAction.ts` (copy from `api-headless-cms-workflows/__tests__/__helpers/`, keep the last call per namespace and target), `OperationDriver.ts` (see below); extend `FakeTaskController.ts` (its source is `activity-log/__tests__/api/support/`) with `state.getTask().iterations`, `getRemainingMilliseconds` and the wait of `continue`
+- Modify `__tests__/api/__helpers/context.ts`: register `SchedulerFeature` and a `VoidSchedulerService` instance as `SchedulerService`, as `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts` does; an option passes callbacks that record the calls, another leaves the scheduler out
+- Create `__tests__/api/__helpers/OperationDriver.ts` (see below); extend `RecordingScheduleAction.ts` of phase 2 (keep the last call per namespace and target); extend `FakeTaskController.ts` (its source is `activity-log/__tests__/api/support/`) with `state.getTask().iterations`, `getRemainingMilliseconds` and the wait of `continue`
 - Test: `__tests__/api/runs/lockRenewal.test.ts`, `watchdog.test.ts`, `resumeOperation.test.ts`; extend the phase 3 task tests
 
 **Interfaces:**
@@ -163,7 +165,7 @@ Decisions:
 - `arm` schedules at `after` plus 20 minutes, rounded up to a full second, in `withoutAuthorization`, with the tenant of `TenantContext`. `ScheduleActionUseCase` is an optional dependency: without a scheduler it logs a warning and succeeds.
 - **The watchdog is armed before the release is saved**, with the same `now` that becomes `progressOn`. A crash between the two leaves a job that finds no such operation. The other order would leave a Running release that nothing ever looks at.
 - When arming fails at the start of an operation, the operation does not start. In a later iteration the failure is logged: the job of the previous iteration still exists.
-- `WatchdogNamespaceHandler` refuses with `SchedulerNotAuthorizedError` when authorization is on. `WatchdogActionHandler` parses the target id and calls `ResumeOperation`.
+- `ReleaseNamespaceHandler` returns `SchedulerNotAuthorizedError` whenever `identityContext.isAuthorizationEnabled()`, for `schedule` and `cancel`, also for full access. Otherwise it returns the title "Content release"; it does not read the release. `WatchdogActionHandler` parses the target id and calls `ResumeOperation`.
 - `ResumeOperation`, in this order: take the lock, or arm `watch` + 1 when it is busy; read the release; nothing to do → end; progress newer than 20 minutes → arm `watch` + 1; arm the watchdog of `attempt` + 1; save the raised attempt; release the lock; trigger the task with the raised attempt. A failed trigger is only logged, since the next watchdog is armed.
 - Attempts 1 to 3 work normally. From attempt 4 on a run task **gives up**: it fails what is unfinished and finishes the operation (tasks 6, 7 and 9 say how). An add, delete or clone has no such mode: instead of a 4th attempt `ResumeOperation` calls `finishOperation`, starts a full check and deletes the operation key, so the release can be used again with what was done.
 
@@ -202,8 +204,8 @@ Decisions:
 type PhaseResult = { type: "done" } | { type: "yield"; waitSeconds: number | null } | { type: "ended" };   // ended: the operation is finished
 ```
 
-`StartReleaseRun`, under the release lock: busy check → license → `startRun` → operation key → arm the watchdog → save → release the lock → trigger. `operation.input` holds the task input and what the task needs later (contract change 3). When the key, the arming or the trigger fails, it puts back the release as it was, deletes the key and returns the error; after a failed trigger it takes the lock again for that.
-- With trigger `"schedule"` the release must be Scheduled, else `ReleaseStatusError`: the job and "Cancel schedule" can meet here.
+`StartReleaseRun`, under the release lock: with trigger `"schedule"` the two checks below → busy check → license → `startRun` → operation key → arm the watchdog → save → release the lock → trigger. `operation.input` holds the task input and what the task needs later (contracts.md, "Types"). When the key, the arming or the trigger fails, it puts back the release as it was, deletes the key and returns the error; after a failed trigger it takes the lock again for that.
+- With trigger `"schedule"` the release must be Scheduled, else `ReleaseStatusError`: the job and "Cancel schedule" can meet here. Its `runAt` must not be later than now plus `JOB_EARLY_TOLERANCE_MS`, else `ReleaseNotReadyError` `"tooEarly"`: a delayed job of an old run time can meet a new schedule.
 - License: `FeatureFlags.get().isEnabled("contentReleases")`. Without it: trigger `"schedule"` → `rejectRun` with a report of kind `license`, returned as success; trigger `"manual"` → `ReleaseNotAuthorizedError`.
 - No passing check is asked for beforehand. The final check decides.
 
@@ -217,7 +219,7 @@ One iteration of the run task:
 
 A thrown error is logged and rethrown without releasing the lock: the watchdog, or the runtime on standalone, continues.
 
-The final check follows contracts.md ("Final check inside a run"). It can take several iterations for a large release, without a cursor in the input: a link whose `check.checkedOn` is not older than the operation's `startedOn` is done, and the counts are added up from the links at the end. The token is reset only when the stored check began before the operation. The item count is compared and corrected as in `contentReleasesCheckRelease`.
+The final check follows contracts.md ("Final check inside a run"). It can take several iterations for a large release, without a cursor in the input: a link whose `check.checkedOn` is not older than the operation's `startedOn` is done, and the counts are added up from the links at the end. The token is reset only when the stored check began before the operation. The item counts are compared and corrected as in `contentReleasesCheckRelease`.
 
 **Failed check:** `rejectRun` with a report of kind `finalCheck`, save, delete the key, release the lock, publish the event. When the task gives up during the check, it does the same with `check: null` and a `ReleaseStepFailedError`.
 
@@ -229,6 +231,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
   - "**a withdrawal and a starting run**: 20 rounds of `Promise.all`" → either the run's release has no such item, or the item runs and the withdrawal failed with `Release/Busy` or `Target/Locked`; `itemCount`, index and links agree in every round
   - "a failed trigger leaves the release as it was": same status and run time, no key, the next run works
   - "a scheduled run of a release that is a Draft again does nothing": `InvalidStatus`
+  - "a scheduled start before the run time is refused, one second early is not": 2 seconds ahead → `NotReady`, `"tooEarly"`, release unchanged; 1 second ahead → `"running"`
   - "without a license a scheduled run returns the release to Draft": report kind `"license"`, `ReleaseRunFailedEvent` with `run: null` and reason `"license"`, no `runs` entry
   - Final check
     - "an error stops the run before anything is published": `apply` count 0, status `"draft"`, run time kept, report `finalCheck` with counts, one `ReleaseFinalCheckFailedEvent`, `runs` `[]`
@@ -246,6 +249,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
 ### Task 6: Go through the steps
 
 **Files:**
+- Modify `ReleaseContentStep.ts`: `execute` answers `done` instead of throwing
 - Create `src/api/features/runs/engine/StepRunner.ts`, `StepCall.ts` (one call: context, identity, time limits, checking the answer; also used for undo), `StepItems.ts` (`items()`), `RunFinisher.ts`
 - Extend `__tests__/api/__helpers/FakeStep.ts`: scripted answers for `execute` and `undo`, records every context
 - Test: `__tests__/api/runs/steps.test.ts`, `stepLimits.test.ts`, `finishRun.test.ts`
@@ -285,7 +289,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
 
 **Interfaces:** Produces: `ReleaseItemRunner.run(p: { link: ReleaseLink; runId: string; chain: string[]; attempts: number }): Promise<Result<ReleaseLink, ReleasePersistenceError>>`. `chain` holds the ids of the run and its retries.
 
-The step works for up to 30 seconds per call, then answers `continue`, so that the progress is saved and the lock and time are checked. At each call it loads the links, sorts them by `runOrder`, `markedOn` and id, counts the finished ones and goes on with the rest, checking `isCloseToTimeout()` before every item. Its answer carries a `ReleaseContentResult` as state, which the step runner stores in `content`, not in `state` (contract change 6). When fewer links are found than `itemCount`, it reads again as phase 3 does, and fails with `stop` after 3 attempts: an item must never be left out silently.
+The step works for up to 30 seconds per call, then answers `continue`, so that the progress is saved and the lock and time are checked. At each call it loads the links, sorts them by `runOrder`, `markedOn` and id, counts the finished ones and goes on with the rest, checking `isCloseToTimeout()` before every item. Its answer carries a `ReleaseContentResult` as state, which the step runner stores in `content`, not in `state`. When fewer links are found than `itemCount`, it reads again as phase 3 does, and fails with `stop` after 3 attempts: an item must never be left out silently.
 
 One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
 
@@ -300,7 +304,7 @@ One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
 - `apply` failed → save the link once more unchanged, wait 1 second, then read. The save empties the DataLoaders and the wait covers the replication delay. The target state is live → `succeeded` with the error as `warning`. Otherwise → next attempt, or `failed`.
 - `attempts` is 1, or 3 with "Revert everything". Step 3 is not repeated: waiting does not bring back deleted or edited content.
 
-**Giving up:** an item that was started is settled by its live state. One that was not is `failed` with `ReleaseStepFailedError`, its live state read in batches. Then "If items fail" applies: with "keep" the step fails with `stop`.
+**Giving up:** an item that was started is settled by its live state. One that was not is `failed` with `ReleaseStepFailedError`, its live state read in batches. Then "If items fail" applies: with "keep" the step fails with `stop`; with "revert" task 8 finishes, also without calling a handler.
 
 - [ ] **Step 1: Write the failing tests**
   - "entries, then pages, then redirects, publishes first": six items marked in reverse order → `apply` order by `runOrder`; "items of one group run in the order they were marked"
@@ -311,7 +315,7 @@ One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
   - "keeps going after a failure": item 2 of 3 fails → 1 and 3 succeed, the next step runs and sees `outcome: "failed"` for item 2, status `"partiallyReleased"`, one event with reason `"failedItems"`
   - "an item that went live but reported an error succeeded with a warning"; "an item whose publish failed in storage after it was written succeeded", with the DataLoaders filled before
   - "a publish that worked but reads back as old counts as succeeded"
-  - "a draft edited since marking fails": `editedAfterMarking`; "a deleted one fails": `deleted`; "a redirect that this run already switched is not reported as edited" (fake redirect, crash after `apply`)
+  - "a draft edited since marking fails": `editedAfterMarking`; "a deleted one fails": `deleted`; "a redirect edited since marking fails for both actions": one to turn on and one to turn off → `editedAfterMarking` (fake redirect); "a redirect that this run already switched is not reported as edited" (fake redirect, crash after `apply`)
   - "**killed between publishing and saving the result**: `apply` is called once, the outcome is succeeded, and `previousState` is the state before the run"
   - "killed before publishing: the item runs"; "a second run after a revert saves a new previous state"
   - "a guard ignores the run's own changes, and resets the check of another release"
@@ -344,7 +348,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 
 `RevertFinisher` passes `finishRevert` through `StartFullCheck` when it ends as Draft, because the check from before the run no longer says anything; that saves the release once. When it ends as reverted, links and claims are finished first, as in task 6. During a retry it calls `finishUndo`.
 
-**Giving up:** every item without a result, and the current and all later step undos, count as failed, without further calls.
+**Giving up:** every item that the run changed and that has no result, and the current and all later step undos, count as failed, without further calls. Items the run did not change are `unchanged`, as in step 2.
 
 - [ ] **Step 1: Write the failing tests**
   - "Revert everything stops at the first failed item and puts the others back": items 1 and 2 succeed, 3 fails, 4 waits → 4 never touched, 2 then 1 restored; status `"draft"`, report `autoRevert` with the run id, links `"inRelease"` with claims, run outcome `"reverted"`, one event with reason `"reverted"` and none with `"failedItems"`
@@ -373,7 +377,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 `UndoRelease` and `RetryUndo` start like `StartReleaseRun`, without a license report and without a final check.
 
 **Markers.** One write per target, so the task places them, not the request: `TargetMarkers.hold` is steps 1 to 3 of "Undo and retry against a starting run", called at the start of every iteration that still changes content. Blocked are targets that another operation has marked or that are in a Running release.
-- Nothing changed yet (no link has a result of this operation, no step of a retry has started) and something is blocked → remove the own markers, `refuseOperation` with a report of kind `targetBusy`, end.
+- Nothing changed yet (no link has a result of this operation, no step of a retry has started) and something is blocked → remove the own markers, `refuseOperation` with the code `ContentReleases/Target/Busy`, end. The release then shows it in `operationReport.error`.
 - Otherwise the operation was interrupted longer than its markers lasted. The blocked items fail with `ContentReleases/Target/Busy` and the rest continues; "Retry undo" or another retry covers them. Waiting instead could let two interrupted operations wait for each other.
 
 **Preview:** `total` is the number of items the undo would change. An item has changed when its live state differs from `resultState`. One `getLiveState` per handler.
@@ -387,7 +391,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "**an item whose result was never saved is restored**": the run was killed after `apply` and given up
   - "undoes to the state before the run, not before the retry"
   - Steps: "a release without Release Content is undone only if a step has an undo", and places no markers; "undo gets the latest state of each step across the run and its retries"; "a step undo runs as the user who started the undo"
-  - Markers: "refuses while a target is in a Running release": report `targetBusy`, status `"released"`, `undo` null, no marker left, content untouched, and the undo can be started again; "a target in a Draft or Scheduled release does not block, and that release's check is reset"; "refuses while another undo holds the target"; "a run of another release that starts meanwhile fails its final check"; "markers are gone at the end, also after a failure"; "a resumed undo renews its markers and fails only the blocked items"; "before a step undo with a limit of 2 hours the markers last 2.5 hours"
+  - Markers: "refuses while a target is in a Running release": `operationReport` `{ type: "undo", error.code: "ContentReleases/Target/Busy" }`, status `"released"`, `undo` null, no marker left, content untouched, and the undo can be started again; "a target in a Draft or Scheduled release does not block, and that release's check is reset"; "refuses while another undo holds the target"; "a run of another release that starts meanwhile fails its final check"; "markers are gone at the end, also after a failure"; "a resumed undo renews its markers and fails only the blocked items"; "before a step undo with a limit of 2 hours the markers last 2.5 hours"
   - "a failed item gives Reverted with one unresolved": outcome `"failed"`, its error stored
   - Retry undo: "handles only failed, not dismissed items and steps"; "works after the deadline"; "ends with nothing unresolved when all succeed"; "a deleted previous revision keeps failing and can be dismissed"
   - Dismiss: "an unknown, foreign or restored item, and a step without a failed undo, are refused": `ContentReleases/Release/ValidationError`; "is one write for 100 items"; "after dismissing all, retry undo is refused"
@@ -423,7 +427,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "a step that is no longer available refuses the retry, but only from the starting point on": `ContentReleases/Step/NotAvailable` with `stepIds`
   - "a revert in a retry": all items of the run go back, `"reverted"`, never Draft; "**a task killed while reverting a retry continues to revert**"
   - "an item that fails again keeps the release Partially released, with one event per retry"
-  - "is refused while a target is in a Running release": the run history has no new entry
+  - "is refused while a target is in a Running release": the run history has no new entry, and `operationReport` has the type `"retry"` and the error
   - Preview: 3 failed items, 1 published since → `total` 3, `changedCount` 1
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -433,7 +437,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
 
 **Files:**
 - Modify `src/api/graphql/ContentReleasesSchema.ts`, `ReleaseViewToGraphQLMapper.ts`, `ReleaseLinkToGraphQLMapper.ts`; create `ReleaseRunToGraphQLMapper.ts`, `ReleaseUndoToGraphQLMapper.ts`, `ReleaseFailureReportToGraphQLMapper.ts`, `ChangePreviewToGraphQLMapper.ts`
-- Modify `ListReleaseItems` (`dismissedLinkIds`, contract change 5)
+- Modify `ListReleaseItems` (`dismissedLinkIds`)
 - Test: `__tests__/api/graphql/runs.test.ts`, `packages/content-releases-cms/__tests__/api/graphql/runs.test.ts`
 
 **Interfaces:** Produces: the phase 4 operations and types of contracts.md.
@@ -443,6 +447,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "a waiting step shows `waitingUntil`"; "a step's state is in no response": the state value `"secret-build-id"` does not occur in the JSON
   - "`retryRelease` accepts only failure and start"
   - "failed undo": `undo.unresolved` 2, `canRetryUndo` true, `undoDismissed` true for the item after `dismissUndoFailures`
+  - "a refused undo shows its error": `operationReport { type error { code } }`
   - "the failure report of a Draft has kind, counts and unavailable steps"
   - "each operation returns the error code of its use case": one call without rights per operation
   - "without the license none of them exist"
@@ -485,24 +490,30 @@ Each scenario first runs without a crash and counts its changes, N. It then runs
 - [ ] **Step 3: Run once** with a real `contentReleasesRun` through `TaskRunner` (copy `background-tasks/__tests__/helpers/useTaskHandler.ts`): "the task definition is found, is private, allows 1500 iterations and passes the lock owner on".
 - [ ] **Step 4: Commit** `test(content-releases): interrupt runs after every write`
 
+### Task 13: `ReleaseStep` for projects
+
+**Files:**
+- Create `packages/webiny/src/api/content-releases.ts`, exactly as in contracts.md ("Public step API")
+- Modify `packages/webiny/package.json`: the dependency `@webiny/content-releases` and the entry in `exports`. `node scripts/generateTsConfigsInPackages.js` updates the tsconfig files
+- Modify `packages/webiny/API_ABSTRACTIONS_REGISTRY.md`; run `yarn generate-skills` for the generated page of the new file
+- Create `extensions/releaseSteps/BuildFrontendStep.ts`, a sample step like `extensions/tasks/SelfCleaningTask.ts`, `ClearCacheStep.ts`, and `tsconfig.json`: `{ "extends": "../../tsconfig.json", "include": ["*.ts"], "compilerOptions": { "composite": false } }`
+
+**Interfaces:** Consumes: `ReleaseStep` (phase 3). Produces: `webiny/api/content-releases`.
+
+The sample steps are the type check: they import only from `webiny/...`, and the root tsconfig maps `webiny/*` to `packages/webiny/src/*`. `extensions/tsconfig.json` includes only the files directly in `extensions/`, so the folder has its own. The samples are not registered in `webiny.config.tsx`. The doc comments of `ReleaseStep` and its types name only `webiny` imports.
+
+- [ ] **Step 1: Write the samples**
+  - `BuildFrontendStep`: starts a build, answers `wait` with the build id as state, then `done` or `failed` with `stop`; has an `undo`; ends with `export default ReleaseStep.createImplementation({ … })`
+  - `ClearCacheStep`: walks `context.items({ after })`, answers `continue` when `isCloseToTimeout()`, and `failed` with `continue`; keeps a `ReleaseStepItem[]`, a `ReleaseTargetRef` and a `ReleaseAction | null` in typed variables; declares a `ReleaseStepContext` and a `ReleaseStepResult` by name; one `// @ts-expect-error` on a step without `timeLimitInMinutes`
+- [ ] **Step 2: Run** `yarn build -p @webiny/content-releases 2>&1 | tail -30`, then `yarn tsc -p extensions/releaseSteps`. Expected: FAIL, `Cannot find module 'webiny/api/content-releases'`.
+- [ ] **Step 3: Implement. Step 4: Run** `yarn tsc -p extensions/releaseSteps`, `yarn check -p webiny` and `grep -rn "@webiny/" extensions/releaseSteps`. Expected: PASS, and no match.
+- [ ] **Step 5: Commit** `feat(webiny): expose content release steps to projects`
+
 ---
 
 ## Contract changes needed
 
-contracts.md was not edited. Proposed wording:
-
-1. **"Domain classes", `ContentRelease`:** replace `withOperationProgress(operationId, done)` with
-   `withOperationProgress(operationId: string, p: { done: number; now: Date; stepId?: string | null; waitingUntil?: string | null }): ContentRelease;` The old form cannot set `progressOn`, `stepId` or `waitingUntil`.
-2. **"Transitions":** add the row `resumeOperation(p: { operationId: string; now: Date })` | any with that active operation | raises `attempt` by 1 and sets `progressOn`.
-3. **"Types", after `ReleaseOperation`:** "`input` holds the first task input. For run, retry, undo and retry undo it also holds `startedBy: PublishingUser`, for a run `trigger` and `undoWindowMinutes`. `beginRun`, `startRetry` and `startUndo` read them from there; the task ignores them."
-4. **"Transitions":** add the row `refuseOperation(p: { operationId: string; report: ReleaseFailureReport })` | released, partiallyReleased, reverted; status stays | a target is in a Running release or marked, before anything was changed: takes back what `startRetry`, `startUndo` or `startRetryUndo` added, and stores the report. Add `"targetBusy"` to `ReleaseFailureReport.kind`. `startRetry`, `startUndo` and `startRetryUndo` clear `failureReport`. Reason: only the task may place markers, so the refusal comes after the use case has answered.
-5. **"Use cases", `ListReleaseItemsUseCase`:** returns `{ page; counts; dismissedLinkIds: string[] }`. `ContentReleaseItemRun.undoDismissed` needs it, and a resolver calls one use case.
-6. **"Calling a step":** add "The answer of 'Release Content' carries a `ReleaseContentResult` as its state. It is stored in `content`, `state` stays null, and the 10,000-byte limit does not apply to it." And: "A call still running 60 seconds before its iteration ends fails with stop." Without this, a hung call on standalone holds the lock forever.
-7. **"When the watchdog fires":** replace "if its operation or attempt is no longer active" with "if its operation is no longer active, or its attempt is **lower** than the stored one". A resumed attempt arms its watchdog before it saves the raised number.
-8. **"Every use case that starts an operation …":** replace "before triggering the task" with "before saving the release, with the same time as `progressOn`".
-9. **"After 3 attempts it gives up":** add "A task with attempt 4 or higher only finishes: items without a result count as failed (spec section 6), then 'If items fail' applies; an unfinished final check rejects the run; unfinished undos count as failed. For add, delete and clone `ResumeOperation` finishes the operation itself."
-10. **"Transitions", `finishUndo`:** add "Closes the run entry of a retry that reverted, with the outcome `reverted` or `revertFailed`."
-11. **"Packages and paths":** add `api/features/runs/<UseCase>/`, `runs/engine/`, `runs/watchdog/`, `runs/events/`. The engine classes and `OperationWatchdog` have internal tokens (`"ContentReleases/<Name>"`, not exported from the package's documented API), because the container can only build registered classes. They are not new public abstractions.
+None open: [contracts.md](./contracts.md) contains the changes this phase asked for.
 
 ## Known limits
 
@@ -523,4 +534,5 @@ contracts.md was not edited. Proposed wording:
 - [ ] `crash.test.ts` passes for every kill point.
 - [ ] Every test that contracts.md ("Tests") asks of this plan exists: task 3 (two), task 4 (two), task 6 (one), tasks 8 and 10 (three).
 - [ ] `yarn test`, `yarn test:os` and `yarn test:sql` pass for `packages/content-releases` and `packages/content-releases-cms`, with no skipped tests except the performance one of phase 2.
-- [ ] `yarn check -p` passes for `@webiny/content-releases`, `@webiny/content-releases-cms`, `@webiny/api-headless-cms` and `@webiny/api-workflows`.
+- [ ] A step written with `webiny` imports only passes the type check (task 13).
+- [ ] `yarn check -p` passes for `webiny`, `@webiny/content-releases`, `@webiny/content-releases-cms`, `@webiny/api-headless-cms` and `@webiny/api-workflows`.

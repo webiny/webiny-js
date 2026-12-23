@@ -54,7 +54,7 @@ Building releases, the readiness check run and the check after a change (phase 3
 
 **Files** (in `packages/content-releases`):
 - Create `src/api/features/marking/MarkEligible/`, `GetMarkingPreview/`
-- Create `src/api/features/check/ApplyItemChange/` with the kinds `replace` and `delete`: reset the token, write in the order of contracts.md rule 3, save the release with `withItemsChanged`. Phase 3 adds the item check and the other kinds
+- Create `src/api/features/check/ApplyItemChange/` with the kinds `replace` and `delete`: reset the token, write in the order of contracts.md rule 3, save the release with `withItemsChanged` and its new counts per action. Phase 3 adds the item check and the other kinds
 - Create `__tests__/api/__helpers/FakeTargetHandler.ts`: a `ReleaseTargetHandler` for type `cmsEntry` whose answers a test sets, and which counts calls per method
 - Test: `__tests__/api/marking/markEligible.test.ts`, `getMarkingPreview.test.ts`
 
@@ -83,7 +83,7 @@ If anything fails after a won claim and before the record is saved, release the 
   - "a crash after the token change leaves the release not checked": the link's `save` fails during a replacement → new token, stored check not current
   - "takes over a claim without a record", "takes over the claim of a finished record": the finished record is still there
   - "replaces the revision on the same record": same id, new revision, action, user and title; `replaced` true
-  - "reports a changed action": unpublish of the live revision replaced by a new draft → `actionChanged` true, `action` `"publish"`
+  - "reports a changed action": unpublish of the live revision replaced by a new draft → `actionChanged` true, `action` `"publish"`; in a release `publishCount` is one higher, `unpublishCount` one lower, `itemCount` the same
   - "keeps its place in a Draft release and resets the check": `releaseId` unchanged, `isReplaced` true, new check token, one `ReleaseItemReplacedEvent`, no `ReleaseReturnedToDraftEvent`
   - "returns a Scheduled release to Draft and keeps the run time": status `"draft"`, both events
   - "is refused while the release is Running": `ContentReleases/Target/Locked`; the record is unchanged
@@ -130,7 +130,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 - Create `src/api/features/guards/GuardTargetUpdate/`, `WithdrawUpdatedTarget/`, `ResetTargetsCheck/`
 - Create `src/api/features/scheduleGuard/RefuseScheduleInReleaseDecorator.ts` and `feature.ts` (copy `api-headless-cms-workflows/src/features/scheduler/RequireApprovedReviewOnSchedulePublishDecorator.ts`, and the module augmentation from `api-workflows/src/features/publishRule/ApprovedReviewPublishRule/abstractions.ts`)
 - Modify `src/api/Extension.ts`; add the `@webiny/api-scheduler` dependency
-- Test: `__tests__/api/guards/<name>.test.ts`, `__tests__/api/scheduleGuard/refuseSchedule.test.ts` (fake scheduler: copy `api-headless-cms-workflows/__tests__/__helpers/RecordingScheduleAction.ts`)
+- Test: `__tests__/api/guards/<name>.test.ts`, `__tests__/api/scheduleGuard/refuseSchedule.test.ts` (fake scheduler: create `__tests__/api/__helpers/RecordingScheduleAction.ts`, a copy of `api-headless-cms-workflows/__tests__/__helpers/RecordingScheduleAction.ts`)
 
 **Interfaces:** Produces: the three guard use cases, the decorator.
 
@@ -175,7 +175,7 @@ Decisions:
 | `describe` | `GetModelUseCase`; private model or `!isPublishingEnabled(model)` → `NotSupported`. `GetRevisionByIdUseCase` as the current user. Right: `AccessControl.canAccessEntry({ model, entry, pw: "p" })`, without `entry` for singletons, as `api-headless-cms-scheduler/src/features/NamespaceHandler/NamespaceHandler.ts` does. `entry.status === "published"` → `unpublish`. `title` is `entry.values[model.titleFieldId]`, or the entry id when it is empty. `savedOn` is `revisionSavedOn`. |
 | Validation | `ValidateEntryUseCase.execute(model, revisionId, { values: entry.values })` inside `withoutAuthorization`: the use case itself asks for the write right, which marking does not require. |
 | Approval | `[GetBoundWorkflowUseCase, { optional: true }]` and `[ListReviewsByTargetsUseCase, { optional: true }]`, namespace `cms.<modelId>`. No workflow bound, or no workflows license: nothing is missing. Approved means an active review of that revision with state `approved` or `overridden`. A failed lookup is a failure, never "approved". |
-| `check` | grouped by model: `GetEntriesByIdsUseCase` for publish items, `GetLatestEntriesByIdsUseCase` for unpublish items, `GetPublishedEntriesByIdsUseCase` for all, one approval call. A model that no longer exists reports `deleted` for its items. |
+| `check` | grouped by model: `GetEntriesByIdsUseCase` for publish items, `GetLatestEntriesByIdsUseCase` for unpublish items, `GetPublishedEntriesByIdsUseCase` for all, one approval call. `editedAfterMarking` for publish items only, see contracts.md, "`ReleaseTargetHandler`". A model that no longer exists reports `deleted` for its items. |
 | `getLiveState` | `GetPublishedEntriesByIdsUseCase` plus `GetEntriesByIdsUseCase` or `GetLatestEntriesByIdsUseCase`, per model |
 | `getOwnSchedules` | `ListScheduledActionsUseCase` in `withoutAuthorization`, `limit` 10000. One target: `namespace` and `targetId_startsWith: "<entryId>#"`, as `CancelScheduledActionOnEntryDeleteEventHandler.ts`. Several: `namespace_startsWith: "Cms/Entry/"`, matched in memory, so the number of calls does not grow with the items. No scheduler registered: none. |
 | `fromSchedule` | `extractModelIdFromNamespace` from `@webiny/api-headless-cms-scheduler/utils/namespace.js`; entry id from `parseIdentifier` |
@@ -232,13 +232,13 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
 
 - [ ] **Step 1: Write the failing tests**
   - "lists only records that are not in a release and not finished"
-  - one test per filter: title search (case-insensitive, part of the title), type, two model ids, action, two users, marked from and to (both inclusive); "filters combine"
+  - one test per filter: title search (case-insensitive, part of the title), one type, two types, two model ids, action, two users, marked from and to (both inclusive); "filters combine"; "an empty list filters nothing"
   - "sorts by marked time, newest first by default, and by title without regard to case"
   - "pages with a cursor": 5 records, `limit` 2
   - "needs View or Manage releases"; "Mark content eligible alone is refused"
   - "never calls the target handler except for the content path": all counts 0
   - Filters: "returns each model and user once with its name"; "a renamed user appears once"; "ignores records in releases"
-  - Target state: "returns a state for every target in the order asked, null for unmarked ones"; "includes release name, status and run time, also for a user who cannot view releases"; "the action is null in a release without Release Content"; "canViewRelease follows the permission"; "refuses an anonymous identity"; "100 targets take one claims read, one links read and one releases read"; "101 targets are refused": `ContentReleases/Release/ValidationError`
+  - Target state: "returns a state for every target in the order asked, null for unmarked ones"; "includes release name, status and run time, also for a user who cannot view releases"; "includes the publishing user's id and name and the marked time"; "the action is null in a release without Release Content"; "canViewRelease follows the permission"; "refuses an anonymous identity"; "100 targets take one claims read, one links read and one releases read"; "101 targets are refused": `ContentReleases/Release/ValidationError`
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Measure.** `eligibleList.test.ts` runs only with `CONTENT_RELEASES_PERF=1` (`describe.skipIf`): it creates 10,000 link records, 500 of them eligible, and prints the time of the first page, a filtered page and the filters. Run it with `yarn test`. The local DynamoDB emulator is not AWS, so also run it against a deployed project before phase 9. Write the numbers here. **If a page takes over 3 seconds, stop and report**; the master plan names this as risk 1 and has no fallback.
@@ -257,6 +257,7 @@ Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUs
   - "an unknown target type is a validation error, not an exception"
   - "each operation returns its use case's error code": `markEligible` without rights, `removeEligibility` without Manage
   - "a missing revisionId for an entry is a validation error"
+  - "a target id with a revision suffix is the same target": `markEligible` with `targetId` `"abc#0002"`, then `withdraw` with `"abc"` → no record and no claim remain; an empty `targetId` is a validation error (`parseIdentifier` throws)
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement**, one use case per resolver.
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the marking GraphQL API`

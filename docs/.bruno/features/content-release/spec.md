@@ -53,7 +53,7 @@ When validation or approval is missing, the action is disabled without a reason 
 ### Confirmation (1b)
 
 - The text depends on the revision's state. For a draft or unpublished revision it says the release will publish it. For a live revision it says the release will unpublish it, if the release publishes content (section 6).
-- Without a workflow it also says that editing removes eligibility.
+- Without a workflow it also says that editing removes eligibility, unless the revision was published before and is locked.
 
 ### While a revision is eligible or in an open release
 
@@ -78,7 +78,7 @@ When validation or approval is missing, the action is disabled without a reason 
 ## 3. Eligible content (screen 2)
 
 - Lists the link records that are not in a release. Columns: Content (title, plus model or path), Type, Revision ("-" for redirects), Marked by, Marked.
-- Search by title. Filters: Type, Model (hidden when Type excludes entries), Action, Marked by, Marked from, Marked to. Search, filters, sorting and paging run on the server.
+- Search by title. Filters: Type (several), Model (several; hidden when Type excludes entries), Action, Marked by, Marked from, Marked to. Search, filters, sorting and paging run on the server.
 - The list reads only link records. Filter options come from the link records too.
 - Row menu:
   - **Add to release…** opens the dialog in 2b.
@@ -87,6 +87,11 @@ When validation or approval is missing, the action is disabled without a reason 
 - Records do not expire.
 
 ## 4. Building a release
+
+### Release list (screen 3)
+
+- Columns: name and creator, status, run time, number of items with how many are published and unpublished, check result.
+- Search by name and filter by status. A line under the status shows the context, such as progress or failed items.
 
 ### Settings
 

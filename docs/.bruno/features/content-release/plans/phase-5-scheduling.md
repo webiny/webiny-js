@@ -35,14 +35,7 @@ The run, the final check, `StartReleaseRun`, `RunRelease`, `startRun`, `rejectRu
 
 ## Contract changes needed
 
-1. **Guard for the scheduled start.** Under "`StartReleaseRun` is the only way into a run", add: "With trigger `schedule` it checks, under the lock and before the busy check, that the release is Scheduled (else `ReleaseStatusError`) and that `runAt` is not later than now plus `JOB_EARLY_TOLERANCE_MS` (else `ReleaseNotReadyError` with `data.reason` `"tooEarly"`)." New constant: `JOB_EARLY_TOLERANCE_MS` = `1_000`. The job handler cannot check this itself: its read before the lock would fill the DataLoader (rule 1), and the release can change in between.
-2. **`StartFullCheckUseCase`:** `(release: ContentRelease, then?: CheckFollowUp) → ContentRelease`. "With a follow-up it always triggers the task, also for a release without items." Without this there is no way to pass the follow-up, and a release without "Release Content" could not be scheduled when it has no items.
-3. **`HandleCheckFollowUpUseCase`:** returns `{ release: ContentRelease; earlyCheckFailed: CheckResult | null }`. "The check task publishes `ReleaseEarlyCheckFailedEvent` when it is set, after it has released the lock." With the current signature the event would have to be published under the lock, against rule 6.
-4. **"Scheduler jobs":** the `targetId` of the first two is `<releaseId>`, or `<releaseId>:<attempt>` for a repeated start. Replace "do nothing … when they fire too early" with: "A job that fires too early fails instead of returning, because the scheduler deletes the job's record after its handler returns, and that record already belongs to the new time."
-5. **`schedule()`:** "`"runTimeTooClose"` also covers a missing run time."
-6. Open approval: `ReleaseEarlyCheckFailedEvent` (already marked in contracts.md).
-
-No new public abstraction. One internal token, not exported from any package entry: `ReleaseJobs` (`"ContentReleases/ReleaseJobs"`).
+None open: [contracts.md](./contracts.md) contains the changes this phase asked for. `ReleaseEarlyCheckFailedEvent` still needs the owner's approval (task 5).
 
 ---
 
@@ -72,13 +65,11 @@ No new public abstraction. One internal token, not exported from any package ent
 **Files:**
 - Create `src/api/features/scheduling/ReleaseJobs/` (`abstractions.ts`, `ReleaseJobs.ts`, `feature.ts`, `index.ts`)
 - Create `src/api/domain/ReleaseJobTarget.ts`
-- Create `src/api/features/scheduling/ReleaseNamespaceHandler.ts`, or extend the `NamespaceHandler` that phase 4 made for the watchdog: one class covers all three namespaces
 - Modify `src/api/Extension.ts`, outside the license check
-- Modify `__tests__/api/__helpers/context.ts`: register `SchedulerFeature` and a `VoidSchedulerService` instance as `SchedulerService`, as `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts` does; an option passes callbacks that record the calls
 - Test: `__tests__/api/scheduling/releaseJobs.test.ts`, `__tests__/api/graphql/schedulerApi.test.ts`
 
 **Interfaces:**
-- Consumes: `ScheduleActionUseCase`, `CancelScheduledActionUseCase`, `NamespaceHandler`, `SchedulerNotAuthorizedError` from `@webiny/api-scheduler/exports/api/scheduler.js`; `ScheduledActionId` from `@webiny/api-scheduler`.
+- Consumes: `ReleaseNamespaceHandler` (phase 4, task 4: it refuses all three namespaces while authorization is on) and the scheduler in the test context (same task); `ScheduleActionUseCase` and `CancelScheduledActionUseCase` from `@webiny/api-scheduler/exports/api/scheduler.js`; `ScheduledActionId` from `@webiny/api-scheduler`.
 - Produces:
 
 ```ts
@@ -103,7 +94,6 @@ Decisions:
 - The early check is due at `runAt` minus `earlyCheckMinutes`. Due now or earlier: no job, and an old early check job is cancelled. Due within 65 seconds: scheduled 65 seconds ahead, because the scheduler refuses anything closer. Smallest lead is 15 minutes, so this is always before the run.
 - If the second job fails, `schedule` cancels both and returns the error.
 - `repeat` uses `immediately: true` (90 seconds) and `target.next()`. The new target id gives a new job: the scheduler deletes the current one after its handler returns.
-- The namespace handler returns `SchedulerNotAuthorizedError` whenever `identityContext.isAuthorizationEnabled()`, for `schedule` and `cancel`, also for full access. Otherwise it returns the title "Content release"; it does not read the release.
 - The other packages do not claim these namespaces: CMS and Website Builder match their own prefix only (`api-headless-cms-scheduler/src/utils/namespace.ts`, `PageNamespaceHandler.ts`, `RedirectNamespaceHandler.ts`). The phase 2 schedule refusal and the workflows decorators pass unknown namespaces.
 
 - [ ] **Step 1: Write the failing tests**
@@ -118,7 +108,7 @@ Decisions:
     - "repeat creates a second job 90 seconds ahead, and the first record stays as it is"
   - Generic API, as a user with full access, through GraphQL: "`scheduleAction` and `cancelScheduledAction` are refused for `ContentRelease/Run`, `/EarlyCheck` and `/Watchdog`": `Scheduler/ScheduledAction/NotAuthorized`; nothing created, the existing job is still there. "Refused without the license too"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
-- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then the phase 2 tests in `__tests__/api/marking/` and `__tests__/api/guards/` file by file, because their context changed. Expected: PASS.
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the release scheduler jobs`
 
 ### Task 3: Schedule and cancel
@@ -131,8 +121,8 @@ Decisions:
 - Test: `__tests__/api/scheduling/scheduleRelease.test.ts`, `cancelSchedule.test.ts`, `__tests__/api/graphql/scheduling.test.ts`; extend `__tests__/api/check/checkReleaseTask.test.ts`
 
 **Interfaces:**
-- Consumes: `ReleaseJobs`, the transitions of task 1, `StartFullCheckUseCase` (contract change 2).
-- Produces: `ScheduleReleaseUseCase`, `CancelScheduleUseCase`, `HandleCheckFollowUpUseCase` (contract change 3).
+- Consumes: `ReleaseJobs`, the transitions of task 1, `StartFullCheckUseCase`, which gets its second argument here.
+- Produces: `ScheduleReleaseUseCase`, `CancelScheduleUseCase`, `HandleCheckFollowUpUseCase`.
 
 **`ScheduleRelease`**, under the release lock: right, busy check, status Draft, then refuse at once what a check cannot repair (`"empty"`, `"runTimeTooClose"`), then `StartFullCheck(release, { type: "schedule", requestedBy })`. A stored failed check does not refuse: the new check decides. The answer is still a Draft with `checkInProgress` true. If the task could not be started, the use case saves a scheduling failure and returns the release with it.
 
@@ -274,4 +264,3 @@ No product code is expected here. On standalone, `RunScheduledActionOnceDecorato
 ## Not verified
 
 - AWS behaviour that is not visible in this repo: Lambda repeats a failed asynchronous call (by default twice). A job that fails as "too early" is therefore called again; the result is the same.
-- `StartReleaseRun`, its license check and its order of checks: phase 4 was written at the same time.

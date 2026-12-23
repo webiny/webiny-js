@@ -42,6 +42,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | `api-website-builder` | The same option on `PublishPageUseCase` and its repository. |
 | `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
 | `app-website-builder` | A slot in the redirect edit dialog. One composed read-only source in the page editor. |
+| `webiny` | The public export `webiny/api/content-releases` with `ReleaseStep` and its types. |
 | `app-scheduler` | A slot in the shared schedule dialog, filled by the providers with the "in a release" state. The package itself cannot depend on an extension. |
 | `notifications`, `notifications-integrations` | Six notification types and a click target per type. `notifications-integrations` sends them, in-app and by email, from the events of the main package, as it does for workflows. |
 
@@ -139,7 +140,7 @@ interface ReleaseStepContext {
 ```
 
 - A step can be called twice for the same work after a crash, so it must cope with a repeat.
-- A thrown error, a passed time limit, and a watchdog that gives up all count as failed with "stop".
+- A thrown error, a passed time limit, and a watchdog that gives up all count as failed with "stop". For "Release Content", giving up means that its unfinished items count as failed, and then "If items fail" applies.
 - "Release Content" reports no decision of its own. Its outcome follows from the item results and "If items fail".
 - An item's action is null in the context when "Release Content" is not in the list.
 - **Waiting:** before a wait, the lock, the undo markers and the watchdog are extended past the end of the wait, as `InProcessBackgroundTaskHandler` does for its claim. Each poll counts as progress. Otherwise the watchdog would start a second task.
@@ -186,6 +187,7 @@ Namespace `contentReleases`, following the existing `data` / `error` / `meta` re
 | `getEligibleContentFilters` | Models and users for the filters |
 | `getTargetsReleaseState(targets)` | Batched state for the editors, list columns and schedule dialog |
 | `getUndoPreview(id)`, `getRetryPreview(id)` | Items changed since the run |
+| `listUsers(search, ids)` | Names for the "Notify" field; release managers may not be allowed to list users |
 | `getSettings` | Global settings |
 | `getAvailableSteps` | Steps that can be added to a release |
 
@@ -230,7 +232,7 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 | 9. Admin: Releases | Lists, detail, dialogs, picker, progress, settings, role permissions, notification links | Screens 2–8 |
 | 10. Finish | End-to-end tests, performance check, docs | See the risks below |
 
-Phase 8 can start with CMS entries after phase 3, and adds pages and redirects after phase 6. Phase 9 can start after phase 5; its notification links need phase 7. The designer's answers are needed before phases 8 and 9.
+Phase 8 can start with CMS entries after phase 3, and adds pages and redirects after phase 6. Phase 9 can start after phase 5 and the first two tasks of phase 8; its notification links need phase 7. Phases 8 and 9 ship together, because the editors link to the release screen. The designer's answers are needed before phases 8 and 9.
 
 API tests run with the DynamoDB and the OpenSearch storage presets, as in `api-workflows`.
 

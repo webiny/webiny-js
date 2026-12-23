@@ -35,14 +35,11 @@ Everything the admin renders: icons, colors, texts around the stored ones, openi
 
 ## Contract changes needed
 
-1. Section "Notifications", replace "Phase 7 owns the API and the link field" with: "`NotificationLink` gains `path?: string | null`, an admin path that starts with `/`, without host and tenant. Notifications gain `relevantOn?: string | null` (ISO UTC): the run time for `releaseEarlyCheckFailed`, the undo deadline for `releaseRunFailed`, else null. Both are in the GraphQL type. For all six types `link` is `{ app: "contentReleases", contentType, contentId, path }`; `contentType` is `"release"` or the target type. Phase 7 owns the API, phase 9 the rendering." `relevantOn` is needed because a stored text cannot follow the viewer's time zone.
-2. Open approvals: the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent` (already marked in contracts.md). Without them, three of the six notifications have no source.
-
-No new public abstraction. One internal token in `notifications-integrations`: `ReleaseNotifier` (`"NotificationsIntegrations/ReleaseNotifier"`).
+None open: [contracts.md](./contracts.md) contains the changes this phase asked for. Open approvals: the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`. Without them, three of the six notifications have no source.
 
 ## Why the workflows mail transport is not reused
 
-D30 asks to reuse it. `MailNotificationTransport` is registered only with the workflows license (`api-workflows/src/WorkflowsFeature.ts:86`), and its layout has fixed workflow rows ("Step", "Requested by"; `renderNotificationMail.ts`). This phase uses the same mailer, `SendMailUseCase`, copies its sending rules, and imports the helpers `escapeHtml`, `toSingleLine` and `getErrorLogFields` and the constant `MAIL_BCC_CHUNK_SIZE` (50) from `@webiny/api-workflows`, which is already a dependency.
+D30 asks to reuse it; D112 decides for the general mail service instead, so that release emails do not depend on the workflows license. `MailNotificationTransport` is registered only with the workflows license (`api-workflows/src/WorkflowsFeature.ts:86`), and its layout has fixed workflow rows ("Step", "Requested by"; `renderNotificationMail.ts`). This phase uses the same mailer, `SendMailUseCase`, copies its sending rules, and imports the helpers `escapeHtml`, `toSingleLine` and `getErrorLogFields` and the constant `MAIL_BCC_CHUNK_SIZE` (50) from `@webiny/api-workflows`, which is already a dependency.
 
 ---
 
@@ -268,4 +265,3 @@ Each handler builds the message and calls the notifier. It catches everything, b
 ## Not verified
 
 - How mail clients show the layout. Send the six mails once to a real mailbox before the release.
-- The payloads of the phase 4 events beyond contracts.md: phase 4 was written at the same time.
