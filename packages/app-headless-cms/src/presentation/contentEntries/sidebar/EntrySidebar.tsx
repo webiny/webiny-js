@@ -266,7 +266,7 @@ export const EntrySidebar = createReactiveComponent(() => {
                             <React.Fragment key={button.name}>{button.element}</React.Fragment>
                         ))}
                     </div>
-                    <div className={"mt-sm-plus mb-sm-extra self-stretch px-sm pb-px"}>
+                    <div className={"mt-sm-plus self-stretch px-sm pb-px"}>
                         <Separator />
                     </div>
                 </div>
