@@ -53,10 +53,9 @@ export const ThreadCard = createReactiveComponent((props: Props) => {
     }, [highlighted, presenter]);
 
     const rootClassName = cn(
-        "flex flex-col gap-sm-extra rounded-lg border-sm border-neutral-dimmed px-sm-extra pt-sm-extra pb-sm transition hover:border-neutral-dimmed-darker hover:shadow-sm",
+        "flex flex-col gap-sm-extra rounded-lg border-sm border-neutral-dimmed px-sm-extra pt-sm-extra pb-sm transition",
         thread.resolved && "opacity-70 hover:opacity-100",
-        highlighted &&
-            "border-accent-default ring-lg ring-primary-dimmed hover:border-accent-default"
+        highlighted && "border-accent-default ring-lg ring-primary-dimmed"
     );
 
     // Builds a shareable link to this thread by augmenting the current entry URL with the
