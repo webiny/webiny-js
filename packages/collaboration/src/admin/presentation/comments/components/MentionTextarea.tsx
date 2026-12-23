@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@webiny/admin-ui";
+import { PopoverPrimitive } from "@webiny/admin-ui";
 import { TextareaPrimitive } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { useAutoGrow } from "./useAutoGrow.js";
@@ -134,79 +135,91 @@ export const MentionTextarea = ({
         onKeyDown?.(event);
     };
 
+    const open = query !== null && matches.length > 0;
+
     return (
-        <div className="relative min-w-0 flex-1">
-            <TextareaPrimitive
-                textareaRef={ref}
-                size="md"
-                // `forwardEventOnChange` makes the primitive pass the native event (not just the
-                // value) so we can keep reading `event.target.selectionStart` for caret detection.
-                forwardEventOnChange
-                className={cn("min-h-0 resize-none", className)}
-                value={value}
-                placeholder={placeholder}
-                autoFocus={autoFocus}
-                rows={minRows}
-                onChange={event => {
-                    // Typing re-enables suggestions after an Esc dismissal.
-                    dismissedRef.current = false;
-                    onChange(event.target.value);
-                    const position = event.target.selectionStart ?? event.target.value.length;
-                    setCaret(position);
-                    detect(event.target.value, position);
-                }}
-                onClick={event => {
-                    const el = event.currentTarget;
-                    const position = el.selectionStart ?? 0;
-                    setCaret(position);
-                    detect(el.value, position);
-                }}
-                onKeyUp={event => {
-                    const el = event.currentTarget;
-                    const position = el.selectionStart ?? 0;
-                    setCaret(position);
-                    detect(el.value, position);
-                }}
-                onKeyDown={handleKeyDown}
-                onBlur={() => window.setTimeout(() => setQuery(null), 120)}
-            />
-            {query !== null && matches.length > 0 ? (
-                <div className="absolute top-full left-0 z-20 mt-xs max-h-[220px] w-full overflow-y-auto rounded-lg border-sm border-neutral-dimmed bg-neutral-base p-xs shadow-lg">
-                    {matches.map((user, index) => (
-                        <button
-                            key={user.id}
-                            className={cn(
-                                "flex w-full cursor-pointer items-center gap-sm rounded-md border-0 bg-transparent px-sm py-xs-plus text-left hover:bg-neutral-light",
-                                index === highlight && "bg-neutral-light"
-                            )}
-                            onMouseDown={event => {
-                                event.preventDefault();
-                                accept(user);
-                            }}
-                        >
-                            <Avatar
-                                size="sm"
-                                variant="light"
-                                fallback={
-                                    <Avatar.Fallback delayMs={0}>
-                                        {initials(user.displayName)}
-                                    </Avatar.Fallback>
-                                }
-                            />
-                            <span className="flex min-w-0 flex-col">
-                                <span className="truncate text-sm font-semibold text-neutral-primary">
-                                    {user.displayName}
-                                </span>
-                                {user.email ? (
-                                    <span className="truncate text-sm text-neutral-muted">
-                                        {user.email}
-                                    </span>
-                                ) : null}
-                            </span>
-                        </button>
-                    ))}
+        <PopoverPrimitive open={open}>
+            <PopoverPrimitive.Anchor asChild>
+                <div className="min-w-0 flex-1">
+                    <TextareaPrimitive
+                        textareaRef={ref}
+                        size="md"
+                        // `forwardEventOnChange` makes the primitive pass the native event (not just the
+                        // value) so we can keep reading `event.target.selectionStart` for caret detection.
+                        forwardEventOnChange
+                        className={cn("min-h-0 resize-none", className)}
+                        value={value}
+                        placeholder={placeholder}
+                        autoFocus={autoFocus}
+                        rows={minRows}
+                        onChange={event => {
+                            // Typing re-enables suggestions after an Esc dismissal.
+                            dismissedRef.current = false;
+                            onChange(event.target.value);
+                            const position =
+                                event.target.selectionStart ?? event.target.value.length;
+                            setCaret(position);
+                            detect(event.target.value, position);
+                        }}
+                        onClick={event => {
+                            const el = event.currentTarget;
+                            const position = el.selectionStart ?? 0;
+                            setCaret(position);
+                            detect(el.value, position);
+                        }}
+                        onKeyUp={event => {
+                            const el = event.currentTarget;
+                            const position = el.selectionStart ?? 0;
+                            setCaret(position);
+                            detect(el.value, position);
+                        }}
+                        onKeyDown={handleKeyDown}
+                        onBlur={() => window.setTimeout(() => setQuery(null), 120)}
+                    />
                 </div>
-            ) : null}
-        </div>
+            </PopoverPrimitive.Anchor>
+            <PopoverPrimitive.Content
+                align="start"
+                className="max-h-[220px] overflow-y-auto p-xs"
+                style={{ width: "var(--radix-popover-trigger-width)" }}
+                // The textarea keeps focus: the keyboard picks a name from there.
+                onOpenAutoFocus={event => event.preventDefault()}
+                onCloseAutoFocus={event => event.preventDefault()}
+            >
+                {matches.map((user, index) => (
+                    <button
+                        key={user.id}
+                        className={cn(
+                            "flex w-full cursor-pointer items-center gap-sm rounded-md border-0 bg-transparent px-sm py-xs-plus text-left hover:bg-neutral-light",
+                            index === highlight && "bg-neutral-light"
+                        )}
+                        onMouseDown={event => {
+                            event.preventDefault();
+                            accept(user);
+                        }}
+                    >
+                        <Avatar
+                            size="sm"
+                            variant="light"
+                            fallback={
+                                <Avatar.Fallback delayMs={0}>
+                                    {initials(user.displayName)}
+                                </Avatar.Fallback>
+                            }
+                        />
+                        <span className="flex min-w-0 flex-col">
+                            <span className="truncate text-sm font-semibold text-neutral-primary">
+                                {user.displayName}
+                            </span>
+                            {user.email ? (
+                                <span className="truncate text-sm text-neutral-muted">
+                                    {user.email}
+                                </span>
+                            ) : null}
+                        </span>
+                    </button>
+                ))}
+            </PopoverPrimitive.Content>
+        </PopoverPrimitive>
     );
 };
