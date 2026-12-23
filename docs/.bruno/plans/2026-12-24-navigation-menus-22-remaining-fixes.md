@@ -45,3 +45,10 @@ Changes:
 ## Order and close out
 
 1, 2, 3, one after another. Per task: touched test files on ddb (Task 1 also sql and os), types, commit checks, scoped review. At the end: ddb for the three packages, full build, deploy `api` and `admin` to dev, browser check of publish, rollback, unpublish, the add node dialog and the settings drawer.
+
+## Status (done)
+
+- Task 1 `267b2181fc`, Task 2 `f334e3a937`, Task 3 `a3145c3575`. Task 1 was reviewed by a subagent; Tasks 2 and 3 by the main session, Task 3 with the token proof (681 files, 0 differences).
+- Closing tests green: ddb for the three packages; sql and OpenSearch for the files of Task 1; types; build.
+- `api` and `admin` deployed to dev. Checked in the browser: add node, save, publish twice, rollback with a newer draft, unpublish, settings drawer with URLs, page list form, delete.
+- Plan 20 counted about 585 `/** */` comments, in the API only. `/** */` stays on exported names, for `scripts/generateSkills`.
