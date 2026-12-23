@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationOverridableSetting } from "~/api/contracts/index.js";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
@@ -101,6 +102,11 @@ const getRegistry = async (register?: (container: Container) => void) => {
     return container.resolve(NodeTypeRegistry);
 };
 
+const context: NavigationNodeTypeContext = {
+    settings: () => emptySettings,
+    once: (_key, read) => read()
+};
+
 describe("NodeTypeRegistry", () => {
     it("lists the core node types", async () => {
         const registry = await getRegistry();
@@ -151,9 +157,9 @@ describe("NodeTypeRegistry", () => {
     it("resolves an unsafe stored external url without a url", async () => {
         const registry = await getRegistry();
         const node = { ...createNode("external"), data: { url: "javascript:alert(1)" } };
-        expect(
-            await registry.get("external")!.resolve([node], { settings: () => emptySettings })
-        ).toEqual([{ nodeId: node.id, live: true }]);
+        expect(await registry.get("external")!.resolve([node], context)).toEqual([
+            { nodeId: node.id, live: true }
+        ]);
     });
 
     it("resolves group and external nodes", async () => {
@@ -161,13 +167,11 @@ describe("NodeTypeRegistry", () => {
         const group = registry.get("group")!;
         const node = createNode("group");
         expect(group.titleRequired(node)).toBe(true);
-        expect(await group.resolve([node], { settings: () => emptySettings })).toEqual([
-            { nodeId: node.id, live: true }
-        ]);
+        expect(await group.resolve([node], context)).toEqual([{ nodeId: node.id, live: true }]);
 
         const external = registry.get("external")!;
         const link = { ...createNode("external"), data: { url: "https://webiny.com" } };
-        expect(await external.resolve([link], { settings: () => emptySettings })).toEqual([
+        expect(await external.resolve([link], context)).toEqual([
             { nodeId: link.id, live: true, url: "https://webiny.com" }
         ]);
     });

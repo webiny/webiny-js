@@ -37,7 +37,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
     ) {}
 
     public async execute(input: BuilderAbstraction.Input): Promise<BuilderAbstraction.Output> {
-        const { menu, settings } = input;
+        const { menu, settings, reads } = input;
         const nodeIssues = new Map<string, NavigationNodeIssue[]>();
 
         const groups = NodeTypeGroups.create();
@@ -84,7 +84,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         });
         const groupedNodes = groups.nodes();
         const nodeSettings = NodeSettings.resolve(this.cascade, menuSettings, groupedNodes);
-        const context = nodeSettings.context(menu.language);
+        const context = nodeSettings.context(menu.language, reads);
 
         const [resolutions, expansions] = await Promise.all([
             groups.resolve(context),

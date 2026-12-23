@@ -130,7 +130,11 @@ describe("cmsEntry node type", () => {
         inputs: SettingsLevelInput[] = [],
         language?: string
     ) => {
-        return getNodeType().resolve(nodes, { language, settings: () => createSettings(inputs) });
+        return getNodeType().resolve(nodes, {
+            language,
+            settings: () => createSettings(inputs),
+            once: (_key, read) => read()
+        });
     };
 
     const publishArticle = (title: string, slug: string) => {

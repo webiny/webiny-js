@@ -10,6 +10,7 @@ import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js"
 import { NodeUrl } from "~/api/domain/NodeUrl.js";
 import { GeneratedNodes } from "~/api/domain/GeneratedNodes.js";
 import { NodeSettings } from "~/api/domain/NodeSettings.js";
+import { SharedReads } from "~/api/domain/SharedReads.js";
 import { NodeTypeGroups } from "~/api/domain/NodeTypeGroups.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
@@ -122,7 +123,8 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         });
         const groupedNodes = groups.nodes();
         const nodeSettings = NodeSettings.resolve(this.cascade, resolvedMenuSettings, groupedNodes);
-        const context = nodeSettings.context(language);
+        const reads = new SharedReads();
+        const context = nodeSettings.context(language, reads);
 
         let expansions: Map<string, NavigationNodeExpansion>;
         try {

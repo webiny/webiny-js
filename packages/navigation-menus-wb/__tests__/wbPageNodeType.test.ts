@@ -38,7 +38,8 @@ const CountingDecorator = createDecorator({
 });
 
 const nodeContext: NavigationNodeType.Context = {
-    settings: () => ({ levels: [], value: () => undefined, source: () => undefined })
+    settings: () => ({ levels: [], value: () => undefined, source: () => undefined }),
+    once: (_key, read) => read()
 };
 
 const createNode = (

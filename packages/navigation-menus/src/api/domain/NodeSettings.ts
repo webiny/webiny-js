@@ -1,6 +1,7 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
+import type { SharedReads } from "./SharedReads.js";
 import type { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 
 /** The resolved settings of a menu's nodes: the menu's cascade plus each node's overrides. */
@@ -28,10 +29,11 @@ export class NodeSettings {
     }
 
     /** The context node types resolve and expand with. */
-    context(language: string | undefined): NavigationNodeTypeContext {
+    context(language: string | undefined, reads: SharedReads): NavigationNodeTypeContext {
         return {
             language,
-            settings: nodeId => this.get(nodeId)
+            settings: nodeId => this.get(nodeId),
+            once: (key, read) => reads.once(key, read)
         };
     }
 }
