@@ -14,6 +14,11 @@ class WcpEnvironmentNoticePresenterImpl implements Abstraction.Interface {
     }
 
     private get notice(): Abstraction.Notice | null {
+        // Local work always runs with a personal environment, so only a deployed admin shows the notice.
+        if (process.env.NODE_ENV === "development") {
+            return null;
+        }
+
         const environment = this.wcpService.getEnvironment();
         if (!environment || environment.isProduction()) {
             return null;

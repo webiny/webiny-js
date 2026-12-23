@@ -1,6 +1,8 @@
+import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { NullLicense } from "@webiny/wcp";
 import { WcpEnvironment } from "@webiny/wcp";
@@ -41,6 +43,10 @@ const setup = (environmentId: string | null) => {
     return WcpEnvironmentNoticePresenterFeature.resolve(container).presenter;
 };
 
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
+
 describe("WcpEnvironmentNoticePresenter", () => {
     it("shows nothing when the environment isn't known", () => {
         expect(setup(null).vm).toEqual({ notice: null });
@@ -58,5 +64,11 @@ describe("WcpEnvironmentNoticePresenter", () => {
                     'This project uses the API key of the "dev" WCP environment. Use the production environment\'s API key for a live project.'
             }
         });
+    });
+
+    it("shows nothing in a development build", () => {
+        vi.stubEnv("NODE_ENV", "development");
+
+        expect(setup("dev#atfnvduid5").vm).toEqual({ notice: null });
     });
 });
