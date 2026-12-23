@@ -112,7 +112,7 @@ When validation or approval is missing, the action is disabled without a reason 
 | --- | --- |
 | Items added, removed, withdrawn or replaced; run time or early check changed | Schedule cancelled, back to Draft. The run time is kept. The check must pass before rescheduling. |
 | Name, recipients or "If items fail" changed | None. |
-| Something outside the release changed (revision or entry deleted, approval taken back, published through the API) | Stays Scheduled. The check resets to "not checked". |
+| Something outside the release changed (revision or entry deleted, approval taken back, published or unpublished through the API) | Stays Scheduled. The check resets to "not checked". |
 
 ### Delete and clone
 
@@ -133,7 +133,7 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 | Already published, or already unpublished: the item will be skipped | Warning |
 | Revision replaced | Info |
 
-- For unpublish items the check verifies only that the target exists and is live.
+- For unpublish items the check only looks at whether the target exists (error if not) and is live (warning if not).
 - Errors block "Schedule" and "Run now". Warnings do not.
 - The check runs after every change to the release, on "Check release", before scheduling, as the early check and as the final check.
 - Changes from outside the release reset the result to "not checked".
