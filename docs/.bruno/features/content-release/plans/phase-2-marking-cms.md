@@ -1,0 +1,268 @@
+# Content Releases Phase 2: Marking CMS Entries Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Let a content user mark, replace and withdraw a CMS entry revision, let a release manager see and remove eligible content, and keep link records correct when entries or schedules change.
+
+**Architecture:** The main package owns marking and the guards as use cases that know nothing about entries. `@webiny/content-releases-cms` implements `ReleaseTargetHandler` for entries and adds thin CMS and workflow event handlers that call the guard use cases.
+
+**Tech Stack:** as phase 1, plus `@webiny/api-scheduler`, `@webiny/api-headless-cms-scheduler`, `@webiny/api-workflows`.
+
+**Spec:** [spec.md](../spec.md) sections 2, 3, 10. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
+
+## Global Constraints
+
+- All constraints of [phase 1](./phase-1-foundation.md) and the rules in contracts.md, above all "Lock first, then read".
+- A target has at most one open link record.
+- The action is derived when the target is marked, never chosen: a live revision is unpublished, a draft or unpublished revision is published.
+- Rights are checked only when marking and withdrawing.
+- Lists, search and filters read link records only, never the CMS.
+- Without the license the guards and the schedule refusal let everything through, except for a release that is Running.
+- `content-releases` never imports from `content-releases-cms`.
+
+## Review Focus
+
+1. The user saves an entry without changing anything: it is still an update and withdraws the record (task 6).
+2. The entry is updated while the release's lock is held by someone else: the save succeeds, the record stays, and the check later reports `editedAfterMarking` (tasks 5 and 6).
+3. The marked entry was deleted: "Withdraw" still works (task 3).
+4. A user with the publish right but without the write right marks an entry (task 5).
+5. Two users mark different revisions of one entry at the same moment: one record remains and its data belongs to one of them (task 2).
+
+## Not in this phase
+
+Building releases, the readiness check run and the check after a change (phase 3); `apply` and `restore` (phase 4); pages and redirects (phase 6); notifications (phase 7); every button, bar and dialog, and blocking direct publishing in the admin (phase 8). Tests that need a release create one through `ContentReleaseRepository`.
+
+---
+
+### Task 1: Run scope and events
+
+**Files** (in `packages/content-releases`):
+- Create `src/api/features/runScope/ReleaseRunScope/` (copy `api-workflows/src/features/publishRule/ScheduledPublishRun/`)
+- Create `src/api/features/marking/events/`: one event class with its handler abstraction per file, for the four events in contracts.md (copy `api-workflows/src/features/review/CancelReview/events.ts`)
+- Test: `__tests__/api/runScope/ReleaseRunScope.test.ts`
+
+**Interfaces:** Produces: `ReleaseRunScope`, the four events. Both are under "Abstractions needing approval"; do not start before that is settled.
+
+- [ ] **Step 1: Write the failing tests**
+  - "is active inside run, for that release only": inside `run("a", …)`, `isActiveFor("a")` is true and `isActiveFor("b")` is false; outside both are false
+  - "parallel runs do not see each other", with `Promise.all` and an `await` inside each
+  - "is one instance per container": resolved twice → the same object
+- [ ] **Step 2: Run it.** Expected: FAIL. **Step 3: Implement. Step 4: Run it.** Expected: PASS.
+- [ ] **Step 5: Commit** `feat(content-releases): add the run scope and marking events`
+
+### Task 2: Mark and replace
+
+**Files** (in `packages/content-releases`):
+- Create `src/api/features/marking/MarkEligible/`, `GetMarkingPreview/`
+- Create `__tests__/api/__helpers/FakeTargetHandler.ts`: a `ReleaseTargetHandler` for type `cmsEntry` whose answers a test sets, and which counts calls per method
+- Test: `__tests__/api/marking/markEligible.test.ts`, `getMarkingPreview.test.ts`
+
+**Interfaces:**
+- Consumes: phase 1 repositories, `ReleaseAccess`, `ReleaseTargetHandlers`.
+- Produces: `MarkEligibleUseCase`, `GetMarkingPreviewUseCase`.
+
+Order of `MarkEligible`:
+
+1. `ensureCanMark`, then `handler.describe(ref)`, then `handler.getOwnSchedules([ref])`; any schedule → `ReleaseTargetHasScheduleError`.
+2. Read the claim. **No claim:** generate the link id, `claim`; when it is lost, fail with `ReleaseLinkBusyError`. Save the record, `confirm` the claim; when that fails, delete the record and fail with `ReleaseLinkBusyError`.
+3. **Claim found:** take the link's lock, read the link. Missing or finished → `takeOver` and continue as in 2. Open → replace.
+4. **Replace:** when the link is in a release, take its lock and read the release. Running → `ReleaseTargetLockedError`; busy (contracts.md, rule 7) → `ReleaseBusyError`. Save the link, reset the check token, and save the release with `withItemsChanged`. Publish `ReleaseItemReplacedEvent`, and `ReleaseReturnedToDraftEvent` when it was Scheduled.
+5. The same revision with the same action and the same `savedOn` changes nothing and publishes nothing: `replaced` is false.
+
+If anything fails after a won claim and before the record is saved, release the claim.
+
+- [ ] **Step 1: Write the failing tests**
+  - "creates an eligible record with the display data and the current user": `status` `"eligible"`, `publishingUser.id` is the caller
+  - "needs the Mark content eligible permission": only `contentReleases.manage` → `ContentReleases/Release/NotAuthorized`, `describe` not called
+  - "passes on the handler's refusal", one case each: `Target/NotAuthorized`, `Target/NotSupported`, `Target/NotReady` with `reason` `"invalid"` and `"notApproved"`
+  - "refuses a target with its own schedule": `ContentReleases/Target/HasSchedule`, no record and no claim remain
+  - "ten parallel marks of one target leave one record": exactly one succeeds, the others fail with `ContentReleases/Link/Busy`; the link list has 1 record
+  - "takes over a claim without a record", "takes over the claim of a finished record": the finished record is still there
+  - "replaces the revision on the same record": same id, new revision, action, user and title; `replaced` true
+  - "reports a changed action": unpublish of the live revision replaced by a new draft → `actionChanged` true, `action` `"publish"`
+  - "keeps its place in a Draft release and resets the check": `releaseId` unchanged, `isReplaced` true, new check token, one `ReleaseItemReplacedEvent`, no `ReleaseReturnedToDraftEvent`
+  - "returns a Scheduled release to Draft and keeps the run time": status `"draft"`, both events
+  - "is refused while the release is Running": `ContentReleases/Target/Locked`; the record is unchanged
+  - "is refused while the release is busy": `ContentReleases/Release/Busy`
+  - "marking the same revision again does nothing": `replaced` false, no event
+  - "releases every lock, also after a failure": the next call succeeds
+  - Preview: "is allowed and names the action"; "is not allowed, with the code as reason" for each refusal above; "shows what it replaces, with the release name only for users who can view releases"
+- [ ] **Step 2: Run them.** Expected: FAIL.
+- [ ] **Step 3: Implement.** `GetMarkingPreview` reuses `describe`, `getOwnSchedules` and the claim, and writes nothing.
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(content-releases): mark content eligible for release`
+
+### Task 3: Withdraw and remove eligibility
+
+**Files** (in `packages/content-releases`):
+- Create `src/api/features/marking/Withdraw/`, `RemoveEligibility/`
+- Test: `__tests__/api/marking/withdraw.test.ts`, `removeEligibility.test.ts`
+
+**Interfaces:** Produces: `WithdrawUseCase`, `RemoveEligibilityUseCase`.
+
+Rights on the target when withdrawing: call `handler.describe(ref)` and refuse only for `ReleaseTargetNotAuthorizedError` and `ReleaseTargetNotSupportedError`. "Not ready" and "not found" do not matter, so invalid or deleted content can still be withdrawn. Contracts fix the order inside `describe` for this.
+
+- [ ] **Step 1: Write the failing tests**
+  - Withdraw
+    - "deletes an eligible record and frees the target": no record, no claim; marking again works
+    - "leaves a Draft release": item index and record gone, `itemCount` one lower, new check token, `ReleaseItemWithdrawnEvent` with `automatic` false
+    - "returns a Scheduled release to Draft", with both events and the run time kept
+    - "is refused while the release is Running": `ContentReleases/Target/Locked`
+    - "needs the permission and the publish right": two cases, `Release/NotAuthorized` and `Target/NotAuthorized`
+    - "works for deleted and for invalid content"
+    - "fails for a target that is not marked": `ContentReleases/Link/NotFound`
+  - Remove eligibility
+    - "needs Manage releases": with only `contentReleases.eligibility` → `Release/NotAuthorized`
+    - "does not ask the target handler for rights": `describe` count is 0
+    - "deletes the record and publishes EligibilityRemovedEvent with the marked record and the manager"
+    - "is refused for an item in a release": `ContentReleases/Link/NotEligible` (the manager removes it from the release instead)
+- [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement**, in the write order of contracts.md.
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(content-releases): withdraw content and remove eligibility`
+
+### Task 4: Guards and the schedule refusal
+
+**Files** (in `packages/content-releases`):
+- Create `src/api/features/guards/GuardTargetUpdate/`, `WithdrawUpdatedTarget/`, `ResetTargetsCheck/`
+- Create `src/api/features/scheduleGuard/RefuseScheduleInReleaseDecorator.ts` and `feature.ts` (copy `api-headless-cms-workflows/src/features/scheduler/RequireApprovedReviewOnSchedulePublishDecorator.ts`, and the module augmentation from `api-workflows/src/features/publishRule/ApprovedReviewPublishRule/abstractions.ts`)
+- Modify `src/api/Extension.ts`; add the `@webiny/api-scheduler` dependency
+- Test: `__tests__/api/guards/<name>.test.ts`, `__tests__/api/scheduleGuard/refuseSchedule.test.ts` (fake scheduler: copy `api-headless-cms-workflows/__tests__/__helpers/RecordingScheduleAction.ts`)
+
+**Interfaces:** Produces: the three guard use cases, the decorator.
+
+| Use case | Applies when |
+| --- | --- |
+| `GuardTargetUpdate` | the link is open, `isMarkedRevision(ref.revisionId)`, the release is Running (operation key or record), and the run scope is not active for it. Checked with and without the license. |
+| `WithdrawUpdatedTarget` | licensed, open link, marked revision, and the run scope is not active for the link's own release. Same writes and events as Withdraw, `automatic` true, no rights check. |
+| `ResetTargetsCheck` | licensed; claims of all targets in one `getMany`, links in one, then one token reset per distinct release, in parallel, except the release whose run scope is active. |
+| Schedule refusal | the handler maps the namespace to a target with an open link, for both actions and any revision. Without the license only when the release is Running. |
+
+- [ ] **Step 1: Write the failing tests**
+  - "refuses an update of the marked revision while Running": `ContentReleases/Target/Locked`, with and without the license
+  - "allows an update of another revision of the same entry", "allows it in Draft and Scheduled", "allows it inside the run scope of that release, but not of another"
+  - "withdraws after an update of the marked revision", "keeps the record after an update of another revision", "does nothing without the license"
+  - "a busy release keeps the record and returns ReleaseBusyError"
+  - "resets the check of the release that holds the target": token changed, release record not written, status still `"scheduled"`
+  - "resets two releases for two targets with one claims read and one links read" (count the `KeyValueStore.getMany` and `GetEntriesByIds` calls)
+  - "an update by another release withdraws the item": a redirect link (fake handler) in release B, updated inside the scope of A → withdrawn from B, B back to Draft; inside the scope of B → kept
+  - "a release that has just started counts as Running although its record still says Scheduled": only the operation key `run:op-1` is set → the update is refused
+  - "a run resets the check of other releases only": inside the scope of A, target in A and target in B → only B's token changes
+  - Schedules: "refuses publish and unpublish schedules of any revision": `ContentReleases/Target/InRelease`, nothing reaches the scheduler; "passes targets without an open record", "passes unknown namespaces", "passes without the license"; "refuses without the license while Running"
+- [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement. Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(content-releases): guard marked content against edits and schedules`
+
+### Task 5: `content-releases-cms` and its target handler
+
+**Files:**
+- Create `packages/content-releases-cms/` with the files of phase 1 task 3; `src/ContentReleasesCms.tsx`, `src/api/Extension.ts`
+- Create `src/api/features/target/CmsEntryReleaseTargetHandler.ts`, `CmsEntryApproval/` (`abstractions.ts`, `CmsEntryApproval.ts`, `index.ts`; internal to this package), `feature.ts`
+- Modify `packages/project-template-base/src/DefaultExtensions.tsx` and `package.json`
+- Create `__tests__/__helpers/context.ts`: `createCmsTestHandler` with `SchedulerFeature`, `CmsSchedulerFeature`, `WorkflowsFeature` and `CmsWorkflowsFeature` as in `api-headless-cms-workflows/__tests__/__handler/context.ts` and `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts`, then both content-releases extensions; an option leaves the workflows features out. Create `testModel.ts` (copy `activity-log/__tests__/api/integration/ArticleTestModel.ts`; `title` required)
+- Test: `__tests__/project/extension.test.tsx`, `__tests__/api/target/describe.test.ts`, `check.test.ts`, `liveState.test.ts`, `schedules.test.ts`
+
+**Interfaces:**
+- Consumes: `ReleaseTargetHandler`.
+- Produces: the handler for `cmsEntry`; `CmsEntryApproval.listNotApproved(p: { modelId: string; revisionIds: string[] }): Promise<Result<string[], ReleaseTargetFailedError>>`.
+
+Decisions:
+
+| Method | Built on |
+| --- | --- |
+| `describe` | `GetModelUseCase`; private model or `!isPublishingEnabled(model)` → `NotSupported`. `GetRevisionByIdUseCase` as the current user. Right: `AccessControl.canAccessEntry({ model, entry, pw: "p" })`, without `entry` for singletons, as `api-headless-cms-scheduler/src/features/NamespaceHandler/NamespaceHandler.ts` does. `entry.status === "published"` → `unpublish`. `title` is `entry.values[model.titleFieldId]`, or the entry id when it is empty. `savedOn` is `revisionSavedOn`. |
+| Validation | `ValidateEntryUseCase.execute(model, revisionId, { values: entry.values })` inside `withoutAuthorization`: the use case itself asks for the write right, which marking does not require. |
+| Approval | `[GetBoundWorkflowUseCase, { optional: true }]` and `[ListReviewsByTargetsUseCase, { optional: true }]`, namespace `cms.<modelId>`. No workflow bound, or no workflows license: nothing is missing. Approved means an active review of that revision with state `approved` or `overridden`. A failed lookup is a failure, never "approved". |
+| `check` | grouped by model: `GetEntriesByIdsUseCase` for publish items, `GetLatestEntriesByIdsUseCase` for unpublish items, `GetPublishedEntriesByIdsUseCase` for all, one approval call. A model that no longer exists reports `deleted` for its items. |
+| `getLiveState` | `GetPublishedEntriesByIdsUseCase` plus `GetEntriesByIdsUseCase` or `GetLatestEntriesByIdsUseCase`, per model |
+| `getOwnSchedules` | `ListScheduledActionsUseCase` in `withoutAuthorization`, `limit` 10000. One target: `namespace` and `targetId_startsWith: "<entryId>#"`, as `CancelScheduledActionOnEntryDeleteEventHandler.ts`. Several: `namespace_startsWith: "Cms/Entry/"`, matched in memory, so the number of calls does not grow with the items. No scheduler registered: none. |
+| `fromSchedule` | `extractModelIdFromNamespace` from `@webiny/api-headless-cms-scheduler/utils/namespace.js`; entry id from `parseIdentifier` |
+| `getContentPath` | `/cms/content-entries/<modelId>?id=<revisionId>`, both encoded, as `CmsEntryReviewTargetLink.ts` |
+| `apply`, `restore` | `ReleaseTargetNotSupportedError` until phase 4 |
+
+- [ ] **Step 1: Write the failing tests**
+  - `describe`: "a draft will be published", "an unpublished revision will be published", "a live revision will be unpublished"; "refuses a user without the publish right" and "… who may only publish their own entries, for someone else's entry"; "allows a user who may publish but not write"; "refuses a model with publishing disabled", "a private model"; "a missing revision and one in the bin are not found"
+  - "refuses an invalid draft": a draft with an empty required `title` → `NotReady`, `reason` `"invalid"`; "does not validate a live revision that will be unpublished"
+  - With a workflow: "refuses a revision without an approved review" (`reason` `"notApproved"`), "allows an approved one", "asks for no approval when unpublishing"; without the workflows features: "marks without approval"
+  - `check`: one test per finding with its exact code and severity: `deleted`, `invalid`, `editedAfterMarking` (stored `targetSavedOn` older), `notApproved`, `rollback` (revision 1 marked, revision 2 live), `alreadyPublished`, `alreadyUnpublished`; "a newer revision than the live one has no finding"
+  - "an unpublish item is only checked for existence and being live": entry made invalid and unapproved → no error
+  - "50 items of one model need a fixed number of reads": count the calls of the ids use cases for 5 and for 50 items → equal
+  - `getLiveState`: live, not live, live in another revision, deleted
+  - `getOwnSchedules`: "finds a schedule on another revision of the entry"; "ignores other entries"
+  - `getContentPath`: `{ modelId: "article", revisionId: "abc#0002" }` → `"/cms/content-entries/article?id=abc%230002"`
+- [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(content-releases-cms): add the CMS entry target handler`
+
+### Task 6: Entry and review event handlers
+
+**Files** (in `packages/content-releases-cms`, one class per file):
+- Create `src/api/features/entryGuards/`: `RefuseUpdateWhileRunning.ts` (`EntryBeforeUpdateEventHandler`), `WithdrawOnUpdate.ts` (`EntryAfterUpdateEventHandler`), and check resets on `EntryAfterPublish`, `EntryAfterRepublish`, `EntryAfterUnpublish`, `EntryAfterDelete` (bin and permanent), `EntryRevisionAfterDelete`, `EntryAfterDeleteMultiple`, `EntryAfterRestoreFromBin`, and `EntryRevisionAfterCreate` when `entry.status` is `"published"`; `feature.ts`
+- Create `src/api/features/reviewGuards/`: resets on `ReviewApproved`, `ReviewOverridden`, `ReviewCancelled`, `ReviewStepRejected`, `ReviewStepRestarted` and `ReviewRequested`, for reviews whose `model` starts with `cms.`; `feature.ts`. The handler abstractions are in `@webiny/api-workflows/features/review/<Name>/index.js` (see `activity-log/src/api/features/captureReviewActivity/`)
+- Test: `__tests__/api/guards/entryUpdate.test.ts`, `entryEvents.test.ts`, `reviewEvents.test.ts`, `schedule.test.ts`
+
+Handlers skip private models. Copy the shape of `api-headless-cms-workflows/src/features/hooks/BlockUpdateWhileInReview.ts`. The before-handler throws the error, which `UpdateEntryUseCase` returns as a failed result. After-handlers never throw: the entry is already saved and a throw would report the save as failed; they log through `Logger`. Moves, revision descriptions and `UpdateEntrySystem` publish other events and are not edits.
+
+- [ ] **Step 1: Write the failing tests**, through the real CMS use cases
+  - "updating a marked draft withdraws it"; "so does a save without changes"; "updating another revision does not"
+  - "updating a draft in a Scheduled release returns the release to Draft"
+  - "while Running the update fails and the entry is unchanged": `error.code` is `ContentReleases/Target/Locked`, the stored title is the old one
+  - "when the release is busy the save succeeds, the record stays and the check reports editedAfterMarking"
+  - "publishing another revision directly keeps the item": a publish item of revision 1 with revision 2 published → check reset, then finding `rollback`, not `alreadyPublished`; an unpublish item with another revision published → no `alreadyUnpublished`
+  - "publishing the marked revision directly keeps the item": finding `alreadyPublished`
+  - "each event resets the check and keeps a Scheduled release Scheduled": table over all event handlers above
+  - "a new draft revision does not reset the check"
+  - "a cancelled review resets the check"; "reviews of `wb.page` are ignored"
+  - "a schedule for a marked entry is refused, and works again after withdrawing", through `SchedulePublishEntryUseCase`
+  - "without the license an update leaves the record and passes"
+- [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`; then the existing suites of the changed behaviour: `yarn test packages/api-headless-cms-scheduler`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(content-releases-cms): react to entry and review changes`
+
+### Task 7: Eligible list, filters and target state
+
+**Files** (in `packages/content-releases`):
+- Modify `ReleaseLinkRepository`: `list`, `listFacets`
+- Create `src/api/features/marking/ListEligibleContent/`, `GetEligibleContentFilters/`, `GetTargetsReleaseState/`
+- Test: `__tests__/api/marking/listEligibleContent.test.ts`, `filters.test.ts`, `targetsReleaseState.test.ts`, `__tests__/api/performance/eligibleList.test.ts`
+
+Copy from `ReviewRepository.list` and `listReviewedModels`: `ListLatestEntriesUseCase`, `where: { values }`, sorts with the `values_` prefix, titles sorted by the lower-cased `titleSortKey`, and listed rows read again by id, because OpenSearch can list a record that has changed since. Rows that are no longer eligible are dropped, so a page can be shorter than `limit`. An empty `_in` list throws on OpenSearch: leave the filter out.
+
+- [ ] **Step 1: Write the failing tests**
+  - "lists only records that are not in a release and not finished"
+  - one test per filter: title search (case-insensitive, part of the title), type, two model ids, action, two users, marked from and to (both inclusive); "filters combine"
+  - "sorts by marked time, newest first by default, and by title without regard to case"
+  - "pages with a cursor": 5 records, `limit` 2
+  - "needs View or Manage releases"; "Mark content eligible alone is refused"
+  - "never calls the target handler except for the content path": all counts 0
+  - Filters: "returns each model and user once with its name"; "a renamed user appears once"; "ignores records in releases"
+  - Target state: "returns a state for every target in the order asked, null for unmarked ones"; "includes release name, status and run time"; "canViewRelease follows the permission"; "refuses an anonymous identity"; "100 targets take one claims read, one links read and one releases read"; "101 targets are refused": `ContentReleases/Release/ValidationError`
+- [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
+- [ ] **Step 5: Measure.** `eligibleList.test.ts` runs only with `CONTENT_RELEASES_PERF=1` (`describe.skipIf`): it creates 10,000 link records, 500 of them eligible, and prints the time of the first page, a filtered page and the filters. Run it with `yarn test`. The local DynamoDB emulator is not AWS, so also run it against a deployed project before phase 9. Write the numbers here. **If a page takes over 3 seconds, stop and report**; the master plan names this as risk 1 and has no fallback.
+- [ ] **Step 6: Commit** `feat(content-releases): list eligible content`
+
+### Task 8: GraphQL
+
+**Files** (in `packages/content-releases`):
+- Modify `src/api/graphql/ContentReleasesSchema.ts`; create `ReleaseLinkToGraphQLMapper.ts`, `TargetInputToRefMapper.ts`
+- Test: `packages/content-releases/__tests__/api/graphql/marking.test.ts`; `packages/content-releases-cms/__tests__/api/graphql/marking.test.ts` (one pass with real entries)
+
+**Interfaces:** Produces: the phase 2 operations of contracts.md.
+
+- [ ] **Step 1: Write the failing tests**
+  - "marks, shows in the list with its content path, and withdraws", with a real entry
+  - "an unknown target type is a validation error, not an exception"
+  - "each operation returns its use case's error code": `markEligible` without rights, `removeEligibility` without Manage
+  - "a missing revisionId for an entry is a validation error"
+- [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement**, one use case per resolver.
+- [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(content-releases): add the marking GraphQL API`
+
+## Known limits
+
+- Marking and scheduling the same target in the same moment can both succeed: scheduled actions are entries, and finding those of any revision needs a list, which OpenSearch fills with a delay. The release then runs, and the leftover schedule runs too. The check has no finding for this.
+- CMS reads on DynamoDB are eventually consistent, so a lock does not guarantee that a write of another process milliseconds earlier is visible in a release or link record. Claims, tokens, locks, operation keys and markers are not affected (contracts.md, "Consistent reads").
+
+## Done when
+
+- [ ] The rules of spec sections 2 and 3 that concern the API pass for entries, on both storage presets, with no skipped tests except the performance one.
+- [ ] `yarn check -p` passes for both packages; the measured list times are written in task 7.
