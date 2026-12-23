@@ -2,7 +2,7 @@
 
 Status: **waiting for approval**. No code is written before this spec and the implementation plan are approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D93) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D95) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -60,7 +60,7 @@ When validation or approval is missing, the action is disabled without a reason 
 - A release bar above the editor form shows the state (1c, 1e) and a "Withdraw from release" button. The release name links to the release for users with "View releases".
 - The lists show the same state in a Release column, with the same link rule.
 - The form is read-only. Without a workflow, a warning offers "Edit revision", which withdraws the item and unlocks the form. If the revision was published before, it is locked, and "Edit revision" creates a new revision instead. With a workflow, the approved revision is already locked, so there is no warning or action.
-- The revision cannot be published directly from the editors or lists; it must be withdrawn first. The API still allows a direct publish, and the release then skips the item.
+- The marked revision cannot be published directly from the editors or lists; it must be withdrawn first. Other revisions of the target can, if the release will publish the target; the check then warns that the release replaces a newer live revision. If the release will unpublish the target, no revision of it can be published directly. The API still allows a direct publish, and the release then skips the item.
 - No revision of the target can be scheduled on its own, in the admin or through the API.
 - Any update to an eligible draft or redirect withdraws it, also through the API or in another tab. Changes made by the release itself do not count.
 - While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updates to them are refused, through the API as well.
@@ -266,7 +266,7 @@ The display data is copied so that lists, search and filters never read the CMS 
 
 ## 13. Out of scope for v1
 
-Release preview, calendar view, pinning to the latest revision, delivery API changes, bulk marking, reference checks and prompts.
+Release preview, calendar view, pinning to the latest revision, delivery API changes, bulk marking, reference checks and prompts, and any handling of page experiments (A/B testing).
 
 ## Design changes
 

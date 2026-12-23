@@ -128,3 +128,5 @@ Decisions made after an independent review of spec.md against the code.
   - "Retry undo" can be dismissed for items that can never be restored, for example because the previous revision was deleted.
   - A release that does not run because of a missing license notifies its recipients.
 - D93: Fixes from the third spec review: the final check fails while a target of the release is being changed by another release's retry or undo; a clone also leaves out targets that have their own schedule (D89) and lists them.
+- D94: Refines D75. If the release will publish the target, only the marked revision is blocked from direct publishing; other revisions can be published directly, and the check then warns that the release replaces a newer live revision (D14). If the release will unpublish the target, direct publishing is blocked for every revision of it. As in D75, this applies in the admin, not the API.
+- D95: A/B testing (page experiments) is out of scope. Content Releases adds no handling for it, in runs or undo; whatever publishing a page does to its experiment today stays as is. Revisit if A/B testing ships.
