@@ -1,7 +1,7 @@
 /** A Website Builder page as the navigation menus page picker shows it. */
 export interface WbNavigationPage {
     entryId: string;
-    /** `properties.sourcePage ?? entryId`: the page all its translations share. */
+    // `properties.sourcePage`, else (also when empty) `entryId`: shared by all translations.
     rootEntryId: string;
     /** The published revision's title; the latest revision's when the page is a draft. */
     title: string;

@@ -7,7 +7,8 @@ import type { NodeFieldDefinition } from "./types.js";
 import type { NodeFieldIssue } from "./types.js";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
+const DATE_TIME_PATTERN =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?$/;
 
 class NodeFieldRegistryImpl implements RegistryAbstraction.Interface {
     private readonly definitions: NodeFieldDefinition[];
