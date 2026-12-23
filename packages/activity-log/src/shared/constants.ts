@@ -4,8 +4,6 @@
  */
 export const SWEEP_STALE_SUMMARY_VALUES_TASK_ID = "activityLogSweepStaleValues";
 
-/**
- * Model tag that turns the activity log off for the model's entries, shared with comments.
- * Internal models (Tenant, Language, Webhook...) carry it.
- */
+// Must match `COLLABORATION_DISABLED_TAG` in `@webiny/collaboration`. This package does not
+// depend on it.
 export const COLLABORATION_DISABLED_TAG = "$collaboration:false";
