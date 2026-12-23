@@ -124,11 +124,15 @@ export const ApiRoute = defineExtension({
         // Register Fastify route with hardcoded path/method.
         // We use resolveAll(Route) + instanceof to find the correct handler when multiple
         // Api.Route extensions are registered.
+        // `execute` sends the response with `reply.send()` and resolves to `undefined`. The
+        // handler must return `reply`: if an async handler resolves to `undefined` while an async
+        // hook (e.g. preSerialization) is still running, Fastify sends a second, empty response.
         pluginsArray.addElement(
             `\ncreateRoute(({ ${onMethod}, context }) => {\n` +
                 `\t${onMethod}("${routePath}", async (request, reply) => {\n` +
                 `\t\tconst instance = context.container.resolveAll(Route).find(i => i instanceof ${alias})!;\n` +
-                `\t\treturn instance.execute(request, reply);\n` +
+                `\t\tawait instance.execute(request, reply);\n` +
+                `\t\treturn reply;\n` +
                 `\t});\n` +
                 `})`
         );

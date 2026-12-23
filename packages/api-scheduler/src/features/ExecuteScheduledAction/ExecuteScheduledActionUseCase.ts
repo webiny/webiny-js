@@ -19,6 +19,7 @@ import {
     AuthenticatedIdentity,
     IdentityContext
 } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
 
 /**
  * Executes a scheduled action
@@ -37,7 +38,8 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
         private deleteEntryUseCase: DeleteEntryUseCase.Interface,
         private updateEntryUseCase: UpdateEntryUseCase.Interface,
         private model: ScheduledActionModel.Interface,
-        private identityContext: IdentityContext.Interface
+        private identityContext: IdentityContext.Interface,
+        private logger: Logger.Interface
     ) {}
 
     public async execute<T extends GenericRecord>(
@@ -65,6 +67,36 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
             return Result.fail(error);
         }
         const scheduledAction = getResult.value;
+
+        /**
+         * A scheduler can deliver a request (for example, a retry) after the action was rescheduled.
+         * That request carries the old time. Running it would execute the action early and delete
+         * the record, so the request for the new time would find nothing.
+         */
+        if (params.scheduleFor !== undefined) {
+            const requestedTimestamp = Date.parse(params.scheduleFor);
+            const scheduledTimestamp = scheduledAction.scheduledFor.getTime();
+            const eventTime = this.toSeconds(requestedTimestamp);
+            const scheduledTime = this.toSeconds(scheduledTimestamp);
+            if (eventTime === null || scheduledTime === null) {
+                return Result.fail(
+                    new ExecutionFailedError(
+                        `Invalid scheduled action timestamp (event: "${params.scheduleFor}", stored: "${scheduledAction.scheduledFor}").`
+                    )
+                );
+            }
+            if (eventTime !== scheduledTime) {
+                this.logger.info(
+                    {
+                        id,
+                        requestedFor: params.scheduleFor,
+                        scheduledFor: scheduledAction.scheduledFor.toISOString()
+                    },
+                    "Skipped an outdated scheduled action request."
+                );
+                return Result.ok();
+            }
+        }
 
         /**
          * When executing the scheduled action, we need a user which has access to perform the action.
@@ -154,6 +186,11 @@ class ExecuteScheduledActionUseCaseImpl implements UseCaseAbstraction.Interface 
             return Result.fail(executionError);
         }
     }
+
+    // Compare whole seconds, so a stored time that lost its milliseconds still matches.
+    private toSeconds(time: number): number | null {
+        return Number.isFinite(time) ? Math.floor(time / 1000) : null;
+    }
 }
 
 export const ExecuteScheduledActionUseCase = UseCaseAbstraction.createImplementation({
@@ -164,6 +201,7 @@ export const ExecuteScheduledActionUseCase = UseCaseAbstraction.createImplementa
         DeleteEntryUseCase,
         UpdateEntryUseCase,
         ScheduledActionModel,
-        IdentityContext
+        IdentityContext,
+        Logger
     ]
 });
