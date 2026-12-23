@@ -15,11 +15,20 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 - No code reads all content across models. Lists read link records only.
 - Times are stored in UTC.
 - Use cases return `Result`; GraphQL resolvers call one use case and hold no logic.
-- New abstractions need approval. This plan asks for one, `ReleaseTargetHandler`.
+- New abstractions need approval. `ReleaseTargetHandler` is approved (D97); there are no others.
 
 ## Packages
 
-**New: `@webiny/content-releases`**, one full-stack package with `src/api`, `src/admin` and `src/shared`, added in `project-template-base/src/DefaultExtensions.tsx`. `activity-log` and `notifications` are built the same way. Admin and API code always ship; the license flag switches them on at runtime.
+**New:** three packages, each with `src/api`, `src/admin` and `src/shared`.
+
+| Package | Contains |
+| --- | --- |
+| `@webiny/content-releases` | Releases, eligible list, check, runs, undo, scheduling, notifications, settings, permissions, the "Releases" screens, and shared UI for the providers: "Mark eligible" and "Withdraw" dialogs, release bar, Release cell |
+| `@webiny/content-releases-cms` | CMS entries: target handler, guards on entry changes, editor and list actions |
+| `@webiny/content-releases-wb` | WB pages and redirects: two target handlers, their guards, editor and list actions |
+
+- The providers depend on the main package, never the other way round. The main package uses `api-headless-cms` only to store its own records.
+- All three are added in `project-template-base/src/DefaultExtensions.tsx`, as `activity-log` and `notifications` are. Admin and API code always ship; the license flag switches them on at runtime.
 
 **Changed:**
 
@@ -36,9 +45,9 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 
 ## API design
 
-### `ReleaseTargetHandler` (new abstraction, needs approval)
+### `ReleaseTargetHandler`
 
-One contract with three implementations: CMS entry, WB page, WB redirect. Everything that differs between the target types sits behind it, so marking, checking, running, undoing and the schedule rules have no `if (type === …)` branches. `apply` and `restore` turn thrown errors into a failed `Result`, because some publish use cases throw.
+One contract, defined in the main package, with three implementations: CMS entry in `content-releases-cms`, WB page and WB redirect in `content-releases-wb`. Everything that differs between the target types sits behind it, so marking, checking, running, undoing and the schedule rules have no `if (type === …)` branches. `apply` and `restore` turn thrown errors into a failed `Result`, because some publish use cases throw.
 
 ```ts
 type ReleaseTargetType = "cmsEntry" | "wbPage" | "wbRedirect";
@@ -91,7 +100,7 @@ interface IReleaseTargetHandler {
 - One background task handles run, retry, undo and automatic revert. It checks the time limit between items and continues in a new iteration.
 - For each item it saves the live state, applies the change, reads the live state again and saves the result.
 - It runs without authorization, inside `IdentityContext.withIdentity` of the marking user.
-- An `AsyncLocalStorage` scope with the release id marks the run's own changes, like `ScheduledPublishRun` in workflows. Guards ignore these changes for that release only, so undoing release A still resets the check of release B.
+- An `AsyncLocalStorage` scope with the release id marks the run's own changes, like `ScheduledPublishRun` in workflows. The scope lives in the main package, and the providers' guards read it. Guards ignore these changes for that release only, so undoing release A still resets the check of release B.
 - **Recovery:** background tasks on AWS have no recovery. Each iteration therefore arms a one-time "watchdog" schedule, with the attempt number in its target id, because the scheduler deletes a job after it ran. If it fires while the release is busy and has made no progress, the task starts again, and gives up after 3 attempts. On standalone, tasks also recover themselves, so the runner checks that it still holds the lock before each item.
 - **Checks:** after an edit, only the changed items are checked again, in the request. Full checks run in a background task, because a request ends after 30 seconds and a release has no item limit. "Run now" and "Schedule" show the check as in progress, and the task itself continues with the run or the scheduling when it passes. If the run time has become too close by then, scheduling fails with that reason. A check result is saved only if the release has not changed since the check began.
 
@@ -158,12 +167,12 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
-| 1. Foundation | Package, license flag, permissions, models, settings, conditional-write guards, `getMany` | Flag off hides the API; two parallel claims on one target give one winner; an orphaned claim is taken over |
-| 2. Marking (CMS entries) | CMS target handler, mark, withdraw, replace, eligible list, guards on updates and schedules | Rules of spec sections 2 and 3 pass for entries |
+| 1. Foundation | Main package, license flag, permissions, models, settings, conditional-write guards, `getMany` | Flag off hides the API; two parallel claims on one target give one winner; an orphaned claim is taken over |
+| 2. Marking (CMS entries) | `content-releases-cms` with its target handler, mark, withdraw, replace, eligible list, guards on updates and schedules | Rules of spec sections 2 and 3 pass for entries |
 | 3. Releases | Create, edit, items, clone, delete, readiness check | Rules of spec sections 4 and 5 pass; GraphQL API is stable for the admin |
 | 4. Runs | "Run now", both failure modes, retry, undo, recovery with the watchdog, publishing without checks for restores | The run and undo rules of spec sections 6 and 7 pass, including a task killed between two items |
 | 5. Scheduling | Schedule, cancel, early check, final check, license expiry | A scheduled release runs, and a failing one returns to Draft |
-| 6. Pages and redirects | The other two target handlers and their guards | The tests of phases 2–5 pass for all three types |
+| 6. Pages and redirects | `content-releases-wb` with the other two target handlers and their guards | The tests of phases 2–5 pass for all three types |
 | 7. Notifications | Six events, in-app and by email | Each event reaches the right people with the right link |
 | 8. Admin: content side | Mark and withdraw in editors and lists, release bar, read-only form, schedule dialog, direct and bulk publish blocked for marked content | Screens 1a–1e, 5e |
 | 9. Admin: Releases | Lists, detail, dialogs, picker, progress, settings, role permissions, notification links | Screens 2–8 |

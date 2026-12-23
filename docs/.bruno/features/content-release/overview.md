@@ -35,7 +35,6 @@ There are two roles, and they are deliberately separated.
 ## Open technical questions
 
 - Restoring a revision without validation and approval (D87) has no code path today: `PublishEntryUseCase` always validates, and `ApprovedReviewPublishRule` has no bypass that applies here. It needs changes in the CMS, Website Builder and workflows packages.
-- Package layout, and whether target types sit behind an adapter abstraction (`ReleaseItemAdapter`). New abstractions need user approval under the `webiny-api-architect` rule.
 - Answered: `Cms/Entry/*` events do not fire for WB pages and redirects; they have their own events.
 
 ## Technical anchors (research, not decisions)
