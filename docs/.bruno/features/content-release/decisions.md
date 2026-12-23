@@ -165,3 +165,10 @@ Decisions made after an independent review of spec.md against the code.
   - Users without "View releases" can be recipients. They are notified, but the link shows that they have no access.
   - An item in the trash is a known limit of undo: if it comes back from the trash later, the revision that the release published is live again.
 - D114: The owner approved the release steps as written in section 6 of the spec, including the details in D107, D108 and D111. The abstraction `ReleaseStep` itself is still to be approved, before phase 3.
+- D115 (answers of the designer, 2026-12-23, passed on by the owner):
+  - The settings page is the third entry under "Releases", only with "Manage releases". The undo window offers 1, 6 (default) and 24 hours and 7 days.
+  - "Partially released" has a yellow warning tag with a warning icon and its own entry in the status filter. The name stays provisional.
+  - Redirects: the release bar is at the top of the edit dialog, the action is a ghost button on the left of its footer.
+  - A running retry, undo or automatic revert keeps the status tag and adds a second tag for the activity.
+  - The failure report is an alert on the Draft, with a "View report" drawer. It stays until the next run starts or a user dismisses it.
+  - "Mark eligible" stays visible but disabled, with a reason, when validation fails or the content has its own schedule. Without approval there is no reason, because the review bar explains it.

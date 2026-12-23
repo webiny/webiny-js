@@ -32,7 +32,11 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Waiting for the designer
 
-- The questions and the list of design changes at the end of `spec.md`. Phases 8 and 9 use marked defaults until then.
+- The corrections and missing states in "Design status" at the end of `spec.md`. The designer answered the first round (D115).
+
+### Still to do in the documents
+
+- After the open points for the owner in `spec.md` are answered: have the spec changes reviewed, then replace the design defaults in the plans of phases 8 and 9 (and the affected parts of `plans/contracts.md`) with D115. Until then, D115 applies where a plan differs.
 
 ### Rules for whoever continues
 
