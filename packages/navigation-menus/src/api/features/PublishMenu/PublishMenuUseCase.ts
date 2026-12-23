@@ -8,7 +8,9 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
+import { GetWriteBaseRepository } from "~/api/features/GetWriteBase/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
@@ -21,6 +23,7 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly getMenu: GetMenuRepository.Interface,
         private readonly guard: StaleMenuGuard.Interface,
         private readonly validator: MenuTreeValidator.Interface,
+        private readonly getWriteBase: GetWriteBaseRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: PublishMenuRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
@@ -77,6 +80,18 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuValidationError(issues));
         }
 
+        const baseResult = await this.getWriteBase.execute({
+            revisionId: current.latestRevisionId,
+            savedOn: current.savedOn
+        });
+        if (baseResult.isFail()) {
+            const { error } = baseResult;
+            if (error instanceof NavigationMenuChangedError) {
+                return Result.fail(this.guard.fromChanged(error, token));
+            }
+            return Result.fail(error);
+        }
+
         const isRollback = revisionId !== current.latestRevisionId;
 
         // A rollback of a copy in a publishing mode would be undone by the next build.
@@ -131,6 +146,7 @@ export const PublishMenuUseCase = UseCaseAbstraction.createImplementation({
         GetMenuRepository,
         StaleMenuGuard,
         MenuTreeValidator,
+        GetWriteBaseRepository,
         MenuSettingsRecordRepository,
         PublishMenuRepository,
         EventPublisher

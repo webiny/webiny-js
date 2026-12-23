@@ -7,7 +7,7 @@ Follows plans 20 and 21. `NM` = `packages/navigation-menus/src`. Rules for every
 `PublishMenuUseCase` and `UnpublishMenuUseCase` check the token, then write. A sync or another editor can write the latest draft in between:
 
 - Publish of the latest draft: `PublishMenuRepository` reads the revision again, so the other write goes live, unseen by the editor and without publish validation.
-- Rollback, and unpublish while a newer draft exists: on DynamoDB and DynamoDB + OpenSearch the storage operation also rewrites the latest draft, from the latest-revision read cached at the start of the request. The other write is lost. SQL reads the row again.
+- Rollback on DynamoDB and DynamoDB + OpenSearch, and unpublish while a newer draft exists on DynamoDB: the storage operation also rewrites the latest draft, from the latest-revision read cached at the start of the request. The other write is lost. On both storages, publishing or unpublishing the latest revision also resets the latest record when a new revision was created meanwhile. SQL reads the row again.
 
 Changes:
 

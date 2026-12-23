@@ -3,9 +3,12 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
+import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { HookedMenuTreeValidator } from "~tests/helpers/validatorHook.js";
+import { validatorHook } from "~tests/helpers/validatorHook.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
@@ -25,6 +28,8 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.
 import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions/index.js";
 import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions/index.js";
+import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions/index.js";
 import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
@@ -112,11 +117,16 @@ const rootTree: NavigationMenuNode[] = [
     }
 ];
 
+const registerNodeTypes = (container: Container) => {
+    container.register(TestLinkNodeType);
+    container.register(TestPageNodeType);
+};
+
 const setup = async () => {
     const { container } = await useHandler({
         register: c => {
-            c.register(TestLinkNodeType);
-            c.register(TestPageNodeType);
+            registerNodeTypes(c);
+            c.registerDecorator(HookedMenuTreeValidator);
             c.registerDecorator(LaggingMenuSettingsRecordsDecorator);
             c.registerDecorator(FailingUnpublishMenuRepositoryDecorator);
         }
@@ -206,6 +216,7 @@ describe("ChangeMenuSyncModeUseCase", () => {
         testPageTranslations["page-1"] = { de: "page-1-de" };
         listLag.stale = [];
         unpublishFailures.enabled = false;
+        validatorHook.beforeNext = null;
     });
 
     it("switches `draft` to `publish`, sets `adoptRequestedAt`, triggers a build that publishes the latest", async () => {
@@ -383,5 +394,44 @@ describe("ChangeMenuSyncModeUseCase", () => {
 
         await build(ctx);
         expect((await publishedOf(ctx, copy.menuId))!.id).toBe(first.id);
+    });
+
+    it("refuses a rollback when a sync wrote the newer draft after the token check", async () => {
+        const ctx = await setup();
+        const { menuId } = await publishedCopy(ctx);
+        const first = (await publishedOf(ctx, menuId))!;
+        const second = await saveTitle(ctx, menuId, "Second");
+        const publishSecond = await ctx.container
+            .resolve(PublishMenuUseCase)
+            .execute({ revisionId: second.id, token: await tokenOf(ctx.container, menuId) });
+        expect(publishSecond.isOk()).toBe(true);
+        const draft = await saveTitle(ctx, menuId, "Third");
+        const token = await tokenOf(ctx.container, menuId);
+        // Its writes leave the read cache of the container under test alone.
+        const other = await useHandler({ register: registerNodeTypes }).handle();
+        validatorHook.beforeNext = async () => {
+            const synced = await other.container.resolve(WriteMenuBySystemUseCase).execute({
+                menuId,
+                systemStamp: "stamp-1",
+                content: {
+                    tree: [{ ...draft.tree[0], title: "Synced" }],
+                    base: { revisionId: draft.id, savedOn: draft.savedOn }
+                }
+            });
+            expect(synced.isOk()).toBe(true);
+        };
+
+        const rollback = await ctx.container
+            .resolve(PublishMenuUseCase)
+            .execute({ revisionId: first.id, token });
+
+        const stored = await other.container.resolve(GetMenuUseCase).execute({ menuId });
+        expect(stored.value!.menu.tree.map(node => node.title)).toEqual(["Synced"]);
+        expect(stored.value!.publishedRevisionId).toBe(second.id);
+        expect(rollback.error).toMatchObject({
+            code: "NavigationMenus/Menu/Stale",
+            data: { cause: "sync" }
+        });
+        expect(await modeOf(ctx, menuId)).toBe("publish");
     });
 });

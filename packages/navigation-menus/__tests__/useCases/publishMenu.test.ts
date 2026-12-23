@@ -11,6 +11,8 @@ import { FlatNodes } from "~/api/domain/FlatNodes.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { HookedMenuTreeValidator } from "~tests/helpers/validatorHook.js";
+import { validatorHook } from "~tests/helpers/validatorHook.js";
 import { groupNode } from "~tests/helpers/menus.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions/index.js";
@@ -19,6 +21,7 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions/index.
 import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions/index.js";
 import { NavigationMenuAfterPublishEventHandler } from "~/api/features/PublishMenu/abstractions/index.js";
 import type { NavigationMenuAfterPublishPayload } from "~/api/features/PublishMenu/abstractions/index.js";
+import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
 import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import { NavigationMenuAfterUnpublishEventHandler } from "~/api/features/UnpublishMenu/abstractions/index.js";
 import type { NavigationMenuAfterUnpublishPayload } from "~/api/features/UnpublishMenu/abstractions/index.js";
@@ -57,6 +60,7 @@ const setup = async () => {
         register: c => {
             c.register(AfterPublishHandler);
             c.register(AfterUnpublishHandler);
+            c.registerDecorator(HookedMenuTreeValidator);
         }
     }).handle();
     const menu = (
@@ -182,6 +186,38 @@ describe("PublishMenuUseCase", () => {
         const details = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
             .value!;
         expect(details.publishedRevisionId).toBeNull();
+    });
+
+    it("refuses a publish when a sync wrote the menu after the token check", async () => {
+        const { container, menu, recorded } = await setup();
+        const token = await tokenOf(container, menu.menuId);
+        // Its writes leave the read cache of the container under test alone.
+        const other = await useHandler().handle();
+        validatorHook.beforeNext = async () => {
+            const synced = await other.container.resolve(WriteMenuBySystemUseCase).execute({
+                menuId: menu.menuId,
+                systemStamp: "stamp-1",
+                content: {
+                    tree: [groupNode("node-synced")],
+                    base: { revisionId: menu.id, savedOn: menu.savedOn }
+                }
+            });
+            expect(synced.isOk()).toBe(true);
+        };
+
+        const result = await container
+            .resolve(PublishMenuUseCase)
+            .execute({ revisionId: menu.id, token });
+
+        expect(result.error).toMatchObject({
+            code: "NavigationMenus/Menu/Stale",
+            data: { cause: "sync" }
+        });
+        expect(recorded.published).toHaveLength(0);
+        const stored = await other.container
+            .resolve(GetMenuUseCase)
+            .execute({ menuId: menu.menuId });
+        expect(stored.value!.publishedRevisionId).toBeNull();
     });
 
     it("flags a rollback when an older revision is published", async () => {

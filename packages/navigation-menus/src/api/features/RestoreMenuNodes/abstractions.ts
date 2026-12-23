@@ -2,7 +2,6 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
-import type { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import type { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
 import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
@@ -22,7 +21,6 @@ type IRestoreMenuNodesError =
     | NavigationMenuNotFoundError
     | NavigationMenuNotACopyError
     | NavigationMenuStaleError
-    | NavigationMenuChangedError
     | NavigationMenuPersistenceError;
 
 export interface IRestoreMenuNodesUseCase {

@@ -7,7 +7,9 @@ import { NavigationMenuAfterUnpublishEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions/index.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
+import { GetWriteBaseRepository } from "~/api/features/GetWriteBase/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
@@ -19,6 +21,7 @@ class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly getMenu: GetMenuRepository.Interface,
         private readonly guard: StaleMenuGuard.Interface,
+        private readonly getWriteBase: GetWriteBaseRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: UnpublishMenuRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
@@ -73,6 +76,19 @@ class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const record = recordResult.value;
         const switchToDraft = !!record?.source && CopyPublish.isPublishingMode(record.syncMode);
+
+        const baseResult = await this.getWriteBase.execute({
+            revisionId: current.latestRevisionId,
+            savedOn: current.savedOn
+        });
+        if (baseResult.isFail()) {
+            const { error } = baseResult;
+            if (error instanceof NavigationMenuChangedError) {
+                return Result.fail(this.guard.fromChanged(error, token));
+            }
+            return Result.fail(error);
+        }
+
         if (switchToDraft) {
             const switched = await this.settingsRecords.update(menuId, { syncMode: "draft" });
             if (switched.isFail()) {
@@ -112,6 +128,7 @@ export const UnpublishMenuUseCase = UseCaseAbstraction.createImplementation({
         NavigationMenuPermissions,
         GetMenuRepository,
         StaleMenuGuard,
+        GetWriteBaseRepository,
         MenuSettingsRecordRepository,
         UnpublishMenuRepository,
         EventPublisher
