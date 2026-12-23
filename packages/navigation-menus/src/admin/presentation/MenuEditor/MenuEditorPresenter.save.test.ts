@@ -1249,6 +1249,18 @@ describe("MenuEditorPresenter save and publish", () => {
             );
             expect(presenter.vm.status).toBe("published");
             expect(notifier.success).toHaveBeenCalledWith("Menu published.");
+            expect(notifier.success).toHaveBeenCalledTimes(1);
+        });
+
+        it("tells that the edits were saved when the publish then fails", async () => {
+            await setup();
+            echoSave({ latestRevisionId: "main#0003", savedOn: SAVED_ON });
+            publishMenu.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Boom" })));
+
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.publish();
+
+            expect(notifier.success).toHaveBeenCalledWith("Menu saved.");
         });
 
         it("does not publish when the save first fails", async () => {

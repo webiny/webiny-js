@@ -14,7 +14,7 @@ import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuCopyPreview } from "~/admin/domain/MenuCopyPreview.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
-import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { CreatedMenuCopy } from "~/admin/features/CreateMenuCopy/abstractions/index.js";
 import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
 import { NavigationMenuDuplicatingError } from "~/admin/domain/errors.js";
 import { NavigationMenuLanguageTakenError } from "~/admin/domain/errors.js";
@@ -113,13 +113,8 @@ const PREVIEW: MenuCopyPreview = {
     languageTaken: false
 };
 
-const writeResult = (menuId: string): MenuWriteResult => {
-    return {
-        menu: { menuId },
-        token: {},
-        warnings: [],
-        syncModeChanged: null
-    } as unknown as MenuWriteResult;
+const created = (menuId: string): CreatedMenuCopy => {
+    return { menuId };
 };
 
 const record = (syncMode: string): MenuRecordData => {
@@ -158,7 +153,7 @@ const listenerFor = (options: IListenerOptions = {}) => {
 
 const setup = (options: ISetupOptions = {}) => {
     const copies = options.copies ?? vi.fn(async () => Result.ok(DATA));
-    const create = options.create ?? vi.fn(async () => Result.ok(writeResult("copy-it")));
+    const create = options.create ?? vi.fn(async () => Result.ok(created("copy-it")));
     const preview = options.preview ?? vi.fn(async () => Result.ok(PREVIEW));
     const changeMode =
         options.changeMode ??
@@ -1024,7 +1019,7 @@ describe("LanguageCopiesPresenter", () => {
         });
 
         it("a finished create does not close a newer dialog", async () => {
-            const write = deferred<Result<MenuWriteResult, DomainError>>();
+            const write = deferred<Result<CreatedMenuCopy, DomainError>>();
             const { presenter } = await openCreate({ create: vi.fn(() => write.promise) });
             presenter.setCreateLanguage("it");
             await settle();
@@ -1032,7 +1027,7 @@ describe("LanguageCopiesPresenter", () => {
             const pending = presenter.createCopy();
             presenter.closeCreate();
             presenter.openCreate();
-            write.resolve(Result.ok(writeResult("copy-it")));
+            write.resolve(Result.ok(created("copy-it")));
             await pending;
 
             expect(presenter.vm.create).not.toBeNull();
@@ -1084,7 +1079,7 @@ describe("LanguageCopiesPresenter", () => {
         });
 
         it("ignores a close while creating", async () => {
-            const write = deferred<Result<MenuWriteResult, DomainError>>();
+            const write = deferred<Result<CreatedMenuCopy, DomainError>>();
             const { presenter } = await openCreate({ create: vi.fn(() => write.promise) });
             presenter.setCreateLanguage("it");
             await settle();
@@ -1093,7 +1088,7 @@ describe("LanguageCopiesPresenter", () => {
             presenter.closeCreate();
 
             expect(presenter.vm.create?.creating).toBe(true);
-            write.resolve(Result.ok(writeResult("copy-it")));
+            write.resolve(Result.ok(created("copy-it")));
             await pending;
         });
 

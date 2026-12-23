@@ -646,8 +646,8 @@ describe("MenuEditorPresenter quiet reload", () => {
             presenter.updateNode("b", { title: "Contact us" });
             await presenter.publish();
             await vi.advanceTimersByTimeAsync(0);
-            // Only the save before the publish reads it.
-            expect(getMenuBuildStatus).toHaveBeenCalledTimes(3);
+            // Neither the publish nor the save inside it reads it.
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
             expect(publishMenu).toHaveBeenCalledTimes(1);
             expect(presenter.vm.building).toBe(true);
         });

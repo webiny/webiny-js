@@ -6,7 +6,7 @@ import type { NavigationMenuLanguageTakenError } from "~/admin/domain/errors.js"
 import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
 import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
 import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
-import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { CreatedMenuCopy } from "./CreateMenuCopyGateway.js";
 import type { CreateMenuCopyInput } from "./CreateMenuCopyGateway.js";
 
 export interface ICreateMenuCopyRepositoryErrors {
@@ -21,7 +21,7 @@ export interface ICreateMenuCopyRepositoryErrors {
 type RepositoryError = ICreateMenuCopyRepositoryErrors[keyof ICreateMenuCopyRepositoryErrors];
 
 export interface ICreateMenuCopyRepository {
-    execute(input: CreateMenuCopyInput): Promise<Result<MenuWriteResult, RepositoryError>>;
+    execute(input: CreateMenuCopyInput): Promise<Result<CreatedMenuCopy, RepositoryError>>;
 }
 
 export const CreateMenuCopyRepository = createAbstraction<ICreateMenuCopyRepository>(
@@ -31,5 +31,5 @@ export const CreateMenuCopyRepository = createAbstraction<ICreateMenuCopyReposit
 export namespace CreateMenuCopyRepository {
     export type Interface = ICreateMenuCopyRepository;
     export type Error = RepositoryError;
-    export type Return = Promise<Result<MenuWriteResult, RepositoryError>>;
+    export type Return = Promise<Result<CreatedMenuCopy, RepositoryError>>;
 }

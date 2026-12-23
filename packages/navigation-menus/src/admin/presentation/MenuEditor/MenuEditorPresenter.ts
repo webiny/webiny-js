@@ -1010,6 +1010,11 @@ class MenuEditorPresenterImpl
     }
 
     async save(): Promise<boolean> {
+        return this.saveEdits(false);
+    }
+
+    // A publish reads the build status itself and shows its own toast.
+    private async saveEdits(publishing: boolean): Promise<boolean> {
         if (this.editingBlocked()) {
             return false;
         }
@@ -1058,9 +1063,11 @@ class MenuEditorPresenterImpl
             this.generalIssues = [];
             this.menuIssues = NO_MENU_ISSUES;
         });
-        void this.build.refresh();
         this.reloadExpandedPreviews();
-        this.notifier?.success(SAVED_TEXT);
+        if (!publishing) {
+            void this.build.refresh();
+            this.notifier?.success(SAVED_TEXT);
+        }
         return true;
     }
 
@@ -1068,7 +1075,8 @@ class MenuEditorPresenterImpl
         if (this.publishDisabledReason() !== null) {
             return;
         }
-        if (this.isDirty && !(await this.save())) {
+        const unsaved = this.isDirty;
+        if (unsaved && !(await this.saveEdits(true))) {
             return;
         }
         const token = this.token;
@@ -1088,6 +1096,9 @@ class MenuEditorPresenterImpl
         const result = await this.publishMenu.execute(token.latestRevisionId, token);
         if (result.isFail()) {
             const error = result.error;
+            if (unsaved) {
+                this.notifier?.success(SAVED_TEXT);
+            }
             runInAction(() => {
                 this.saving = false;
                 this.showWriteError(error);

@@ -378,7 +378,7 @@ describe("MenuEditorPresenter language copies", () => {
             copies = createCopies(options.syncMode ?? "publish", [
                 copyItem("main-fr", input.language, input.syncMode)
             ]);
-            return Result.ok({ menu: { menuId: "main-fr" }, token: {}, warnings: [] });
+            return Result.ok({ menuId: "main-fr" });
         });
         container.registerInstance(CreateMenuCopyUseCase, {
             execute: createMenuCopy
