@@ -35,3 +35,10 @@ Tests, extending existing ones:
 ## Close out
 
 Touched test files on ddb, types, commit checks, scoped review, build, deploy `api` and `admin` to dev, browser check of the drawer on a rolled back menu.
+
+## Status (done)
+
+- `44f4339627`. The four new test cases failed before the fix; the touched test files pass on ddb; types, lint, build fine.
+- The full ddb runs of the three packages passed on the rebased branch before this fix.
+- `api` and `admin` deployed to dev. Checked in the browser on a rolled back menu: drawer "Changes pending", after unpublish "Unpublished".
+- Scoped review: no bugs. After a publish or unpublish the editor keeps the old copies data of its own menu only; nothing reads it there (the edit token is used), and the drawer reads again on every open.
