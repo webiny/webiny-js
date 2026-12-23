@@ -44,7 +44,7 @@ import { AwsDefaultRegion } from "@webiny/project-extensions-aws/extensions/inde
 import { AwsTags } from "@webiny/project-extensions-aws/extensions/index.js";
 import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CorePulumi } from "@webiny/project-extensions-aws/extensions/index.js";
-import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/index.js";
+import { DynamoDb } from "@webiny/project-extensions-aws/extensions/index.js";
 import { OpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
@@ -83,10 +83,6 @@ const FileStorage = {
 };
 
 // Core app resources. Exposed under Infra.Core, and top-level for backward compatibility.
-const DynamoDb = {
-    Pitr: DynamoDbPitr
-};
-
 const S3Bucket = {
     Versioning: S3BucketVersioning
 };
@@ -142,7 +138,7 @@ export const Infra = {
 
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * any other database component (or none, on AWS: DynamoDB) is the default storage, root's.
+     * any other database component (`Infra.Core.DynamoDb`, say) is the default storage, root's.
      */
     TenantStorage: {
         // AWS.

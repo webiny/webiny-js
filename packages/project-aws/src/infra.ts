@@ -25,7 +25,7 @@ import {
     ApiCustomDomains,
     AwsTags,
     BlueGreenDeployments,
-    DynamoDbPitr,
+    DynamoDb,
     S3BucketVersioning,
     Vpc
 } from "./pulumi/extensions/index.js";
@@ -56,10 +56,6 @@ import {
 export { useEnv };
 
 // Core app resources. Exposed under Infra.Core, and top-level for backward compatibility.
-const DynamoDb = {
-    Pitr: DynamoDbPitr
-};
-
 const S3Bucket = {
     Versioning: S3BucketVersioning
 };
@@ -76,7 +72,7 @@ export const Infra = {
     AuroraPostgres,
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * any other database component (or none: DynamoDB) is the default storage, root's.
+     * any other database component (`Infra.Core.DynamoDb`, say) is the default storage, root's.
      */
     TenantStorage: {
         AuroraPostgres: TenantStorageAuroraPostgres

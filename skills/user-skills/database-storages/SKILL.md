@@ -2,37 +2,40 @@
 name: webiny-database-storages
 description: >
   Configuring the databases a Webiny project runs on, in AWS and standalone projects: the default
-  storage and extra tenant storages (Infra.TenantStorage), on PlanetScale Postgres, Supabase, Aurora
-  Postgres, a Postgres server or PGlite. Use this skill when the developer wants to add, change,
-  retire or remove a tenant storage, place tenants on separate databases, connect Webiny to
+  storage and extra tenant storages (Infra.TenantStorage), on DynamoDB, PlanetScale Postgres,
+  Supabase, Aurora Postgres, a Postgres server or PGlite. Use this skill when the developer wants to
+  add, change, retire or remove a tenant storage, place tenants on separate databases, connect Webiny to
   PlanetScale or Supabase, declare several storages at once, set up their database roles and
   passwords, or turn on the Tenant Manager's storage picker (perTenantStorage). Also relevant for
-  Infra.PlanetScale, Infra.Supabase, Infra.AuroraPostgres, Infra.TenantStorage.PlanetScale,
+  Infra.Core.DynamoDb, Infra.PlanetScale, Infra.Supabase, Infra.AuroraPostgres,
+  Infra.TenantStorage.PlanetScale,
   Infra.TenantStorage.Supabase, Infra.TenantStorage.AuroraPostgres, planetscale-roles.sql,
-  supabase-roles.sql, multi-tenant data isolation, and errors like "storage is not configured" or
-  "was removed but not retired".
+  supabase-roles.sql, multi-tenant data isolation, and errors like "declares no main storage",
+  "storage is not configured" or "was removed but not retired".
 ---
 
 # Database Storages
 
 ## TL;DR
 
-A project has one **default storage** and any number of **extra tenant storages**, all declared in `webiny.config.tsx`. Extra ones are `<Infra.TenantStorage.PlanetScale>`, `<Infra.TenantStorage.Supabase>`, `<Infra.TenantStorage.AuroraPostgres>` (AWS), `<Infra.TenantStorage.Postgres>` and `<Infra.TenantStorage.Pglite>` (standalone), in any mix. For PlanetScale and Supabase, first run the package's roles SQL once per storage, with **a schema and a role pair of its own for each**, and read the passwords from env vars whose names **don't start with `WEBINY_`**. Turn on the `perTenantStorage` feature flag so the Tenant Manager offers the storages, then deploy.
+A project has one **default storage** (`<Infra.Core.DynamoDb />` on AWS, unless it runs on Postgres) and any number of **extra tenant storages**, all declared in `webiny.config.tsx`. No storage is implied: what the config declares is what's deployed. Extra ones are `<Infra.TenantStorage.PlanetScale>`, `<Infra.TenantStorage.Supabase>`, `<Infra.TenantStorage.AuroraPostgres>` (AWS), `<Infra.TenantStorage.Postgres>` and `<Infra.TenantStorage.Pglite>` (standalone), in any mix. For PlanetScale and Supabase, first run the package's roles SQL once per storage, with **a schema and a role pair of its own for each**, and read the passwords from env vars whose names **don't start with `WEBINY_`**. Turn on the `perTenantStorage` feature flag so the Tenant Manager offers the storages, then deploy.
 
 ## The default storage
 
-A project has exactly one **default storage**, the project's own database. Root runs on it, and so does every tenant whose core record names no storage. It has no `id` or `label` prop; inside the API its id is `default`, and its label comes from its family ("Default (DynamoDB + OpenSearch)").
+A project has exactly one **default storage** (also called its main storage), the project's own database. Root runs on it, and so does every tenant whose core record names no storage. It has no `id` or `label` prop; inside the API its id is `default`, and its label comes from its family ("Default (DynamoDB + OpenSearch)").
 
-| Hosting    | Config                                                   | Default storage       |
-| ---------- | -------------------------------------------------------- | --------------------- |
-| AWS        | no database component                                    | DynamoDB              |
-| AWS        | `<Infra.Core.OpenSearch enabled />`                      | DynamoDB + OpenSearch |
-| AWS        | `<Infra.AuroraPostgres />`                               | Aurora Postgres       |
-| Both       | `<Infra.PlanetScale>`                                    | PlanetScale Postgres  |
-| Both       | `<Infra.Supabase>`                                       | Supabase Postgres     |
-| Standalone | `<Infra.Sqlite>`, `<Infra.Postgres>` or `<Infra.Pglite>` | that database         |
+| Hosting    | Config                                                            | Default storage       |
+| ---------- | ----------------------------------------------------------------- | --------------------- |
+| AWS        | `<Infra.Core.DynamoDb />`                                         | DynamoDB              |
+| AWS        | `<Infra.Core.DynamoDb />` and `<Infra.Core.OpenSearch enabled />` | DynamoDB + OpenSearch |
+| AWS        | `<Infra.AuroraPostgres />`                                        | Aurora Postgres       |
+| Both       | `<Infra.PlanetScale>`                                             | PlanetScale Postgres  |
+| Both       | `<Infra.Supabase>`                                                | Supabase Postgres     |
+| Standalone | `<Infra.Sqlite>`, `<Infra.Postgres>` or `<Infra.Pglite>`          | that database         |
 
-Declare at most one of these database components (exactly one in a standalone project). `<Infra.AuroraPostgres />`, `<Infra.PlanetScale>` and `<Infra.Supabase>` can't be combined with OpenSearch or blue-green deployments, which only work with DynamoDB.
+**Always declare exactly one of these databases.** There is no implied default: a core deploy whose config declares none is refused before Pulumi runs, on a first deploy too. OpenSearch isn't a storage of its own: it adds to DynamoDB, so a project with OpenSearch has both lines, in any order. `<Infra.Core.DynamoDb />` takes no props; `<Infra.Core.DynamoDb.Pitr />` only sets its backups and doesn't declare it. The older top-level names (`<Infra.DynamoDb />`, `<Infra.DynamoDb.Pitr />`) still work.
+
+`<Infra.Core.DynamoDb />` can't be combined with a Postgres default storage. `<Infra.AuroraPostgres />`, `<Infra.PlanetScale>` and `<Infra.Supabase>` can't be combined with OpenSearch or blue-green deployments, which only work with DynamoDB.
 
 ## Extra tenant storages
 
@@ -181,6 +184,7 @@ export const Extensions = () => {
       <Project.FeatureFlags features={{ perTenantStorage: true }} />
 
       <Infra.Aws.DefaultRegion name={"eu-central-1"} />
+      <Infra.Core.DynamoDb />
       {/* Only the Aurora storage needs the VPC. */}
       <Infra.Vpc enabled={true} />
 
@@ -226,9 +230,10 @@ export const Extensions = () => {
 
 To add a sixth PlanetScale storage later: run the roles SQL for `webiny_s6`, set its two passwords, add `6` to the list and deploy. The functions pick the new list up with the deploy; nothing has to be restarted.
 
-### AWS: OpenSearch default, with an Aurora tenant storage
+### AWS: DynamoDB + OpenSearch default, with an Aurora tenant storage
 
 ```tsx
+<Infra.Core.DynamoDb />
 <Infra.Core.OpenSearch enabled />
 <Infra.Vpc enabled />
 <Infra.TenantStorage.AuroraPostgres id="pg-eu" label="Postgres EU" />
@@ -289,19 +294,22 @@ Skipping step 1 is refused. On AWS, `EnsureStoragesNotRemoved` (a `CoreBeforeDep
 
 ## Common errors
 
-| Message                                                                         | Cause and fix                                                                                 |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| "Must be the role's password."                                                  | The password's env var is empty or misspelled. Set it in `.env` or the CI's secrets           |
-| "… both use the schema …" or "… both use the role …"                            | Two storages share a schema or a role in one branch or project. Give each its own (step 2)    |
-| "… isn't a lowercase slug" or "… is longer than 20 characters"                  | Change the `id`, before any tenant runs on the storage                                        |
-| "Storage `x` was removed but not retired."                                      | Put the declaration back with `retired`, deploy, clear its tenants, then remove it            |
-| "storage `x` is not configured" (`TenantStorageNotConfiguredError`), at runtime | A tenant's `settings.storage` names a storage the deploy no longer declares. Declare it again |
+| Message                                                                         | Cause and fix                                                                                              |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| "Your project config declares no main storage."                                 | Add `<Infra.Core.DynamoDb />`, also when the config has `<Infra.Core.OpenSearch enabled />`                |
+| "Cannot deploy DynamoDB and … together as the main storage."                    | Keep one: `<Infra.Core.DynamoDb />` or the Postgres component. A deployed project keeps the one it runs on |
+| "Must be the role's password."                                                  | The password's env var is empty or misspelled. Set it in `.env` or the CI's secrets                        |
+| "… both use the schema …" or "… both use the role …"                            | Two storages share a schema or a role in one branch or project. Give each its own (step 2)                 |
+| "… isn't a lowercase slug" or "… is longer than 20 characters"                  | Change the `id`, before any tenant runs on the storage                                                     |
+| "Storage `x` was removed but not retired."                                      | Put the declaration back with `retired`, deploy, clear its tenants, then remove it                         |
+| "storage `x` is not configured" (`TenantStorageNotConfiguredError`), at runtime | A tenant's `settings.storage` names a storage the deploy no longer declares. Declare it again              |
 
 ## Quick Reference
 
 ```
 Import:           import { Infra, Project } from "webiny/extensions";
-Default storage:  <Infra.PlanetScale>, <Infra.Supabase>, <Infra.AuroraPostgres />, or none for DynamoDB
+Default storage:  <Infra.Core.DynamoDb /> (AWS), <Infra.PlanetScale>, <Infra.Supabase> or <Infra.AuroraPostgres />
+                  With OpenSearch: <Infra.Core.DynamoDb /> and <Infra.Core.OpenSearch enabled />
 Extra storages:   <Infra.TenantStorage.PlanetScale | Supabase | AuroraPostgres | Postgres | Pglite>
 Roles SQL:        node_modules/@webiny/planetscale/infra/planetscale-roles.sql
                   node_modules/@webiny/supabase/infra/supabase-roles.sql

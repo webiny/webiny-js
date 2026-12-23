@@ -1,5 +1,9 @@
+import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { DynamoDb } from "@webiny/project-extensions-aws/extensions/DynamoDb.js";
 import { ExternalPostgres } from "@webiny/project-extensions-aws/extensions/ExternalPostgres.js";
+import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/PulumiOpenSearch.js";
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
+import { GracefulError } from "@webiny/project";
 import { DatabaseSetup } from "@webiny/project/extensions/index.js";
 import { type IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 
@@ -16,8 +20,14 @@ export type DefaultStorageOutputs = {
  * when it has one (e.g. `<Infra.AuroraPostgres />`).
  */
 export class DefaultStorage {
-    /** The database setup when the config renders no `DatabaseSetup`. */
-    public static readonly DEFAULT_SETUP = "ddb";
+    /** The database setup `<Infra.Core.DynamoDb />` declares. */
+    public static readonly DYNAMO_DB_SETUP = "ddb";
+
+    /** The database setup of `<Infra.Core.DynamoDb />` next to `<Infra.Core.OpenSearch enabled />`. */
+    public static readonly DYNAMO_DB_OPENSEARCH_SETUP = "ddb+os";
+
+    /** How a project config declares DynamoDB as its main storage. */
+    public static readonly DYNAMO_DB_COMPONENT = "<Infra.Core.DynamoDb />";
 
     /** The database setup every Postgres default storage uses. */
     public static readonly POSTGRES_SETUP = "pg";
@@ -41,24 +51,74 @@ export class DefaultStorage {
     ) {}
 
     /**
-     * The default storage the config picks: an external Postgres database, with the name and
-     * component it gives itself (`ExternalPostgres`, which also sets `pg`), or else its database
-     * setup (`DatabaseSetup`: `ddb`, `ddb+os` with `<Infra.OpenSearch enabled />`, `pg` with
-     * `<Infra.AuroraPostgres />`).
+     * The default storage the config declares (`findInProjectConfig`). Throws when it declares none:
+     * no storage is implied.
      */
     public static fromProjectConfig(projectConfig: IProjectConfigModel): DefaultStorage {
-        const [databaseSetup] = projectConfig.extensionsByType(DatabaseSetup);
-        const setupName = databaseSetup?.params.setupName ?? DefaultStorage.DEFAULT_SETUP;
+        const storage = DefaultStorage.findInProjectConfig(projectConfig);
+        if (storage) {
+            return storage;
+        }
+        throw GracefulError.from(
+            new Error("Your project config declares no main storage."),
+            [
+                "Add %s to your %s config file.",
+                "",
+                "Every storage a project uses is declared there, DynamoDB included. %s and %s add to a main storage, and don't replace it."
+            ].join("\n"),
+            DefaultStorage.DYNAMO_DB_COMPONENT,
+            "webiny.config.tsx",
+            "<Infra.Core.OpenSearch />",
+            "<Infra.TenantStorage.*>"
+        );
+    }
 
-        const [externalPostgres] = projectConfig.extensionsByType(ExternalPostgres);
+    /**
+     * The default storage the config declares, or `undefined` when it declares none: an external
+     * Postgres database, with the name and component it gives itself (`ExternalPostgres`, which also
+     * sets `pg`), or else its database setup (`DatabaseSetup`: `ddb` with `<Infra.Core.DynamoDb />`,
+     * `pg` with `<Infra.AuroraPostgres />`).
+     *
+     * `ddb+os` is worked out here, from `<Infra.Core.DynamoDb />` and
+     * `<Infra.Core.OpenSearch enabled />`, so it doesn't depend on which of the two comes first.
+     * OpenSearch alone is no storage.
+     */
+    public static findInProjectConfig(
+        projectConfig: IProjectConfigModel
+    ): DefaultStorage | undefined {
+        const [databaseSetup] = projectConfig.extensionsByType(DatabaseSetup);
+        if (!databaseSetup) {
+            return undefined;
+        }
+        const { setupName } = databaseSetup.params;
+
+        const externalPostgres = DefaultStorage.findExternalPostgres(projectConfig);
         if (externalPostgres) {
-            return new DefaultStorage(
-                setupName,
-                externalPostgres.params.storageFamily,
-                externalPostgres.params.component
-            );
+            return externalPostgres;
+        }
+
+        const [openSearch] = projectConfig.extensionsByType(PulumiOpenSearch);
+        if (setupName === DefaultStorage.DYNAMO_DB_SETUP && openSearch?.params.enabled) {
+            return DefaultStorage.fromSetup(DefaultStorage.DYNAMO_DB_OPENSEARCH_SETUP);
         }
         return DefaultStorage.fromSetup(setupName);
+    }
+
+    /**
+     * The Postgres main storage the config declares next to `<Infra.Core.DynamoDb />`, or `undefined`
+     * when it doesn't declare both. A project runs on one main storage, so the two can't be deployed
+     * together. Tenant storages don't count: they go next to any main storage.
+     */
+    public static findPostgresNextToDynamoDb(
+        projectConfig: IProjectConfigModel
+    ): DefaultStorage | undefined {
+        if (!projectConfig.extensionsByType(DynamoDb).length) {
+            return undefined;
+        }
+        if (projectConfig.extensionsByType(AuroraPostgresCluster).length) {
+            return DefaultStorage.fromSetup(DefaultStorage.POSTGRES_SETUP);
+        }
+        return DefaultStorage.findExternalPostgres(projectConfig);
     }
 
     /**
@@ -91,12 +151,23 @@ export class DefaultStorage {
     }
 
     /**
-     * The Postgres component to name in a hint about `storage`: its own, or the core's Aurora
-     * cluster when it has none or can't be told (a core deployed before its component was
-     * recorded: before then, Webiny's only Postgres default storage was Aurora).
+     * What a hint calls the Postgres `storage` (`nameInHint`), or the core's Aurora cluster when the
+     * storage can't be told (a core deployed before it was recorded: before then, Webiny's only
+     * Postgres default storage was Aurora).
      */
     public static postgresComponentOf(storage: DefaultStorage | undefined): string {
-        return storage?.component ?? DefaultStorage.AURORA_POSTGRES_COMPONENT;
+        return storage?.nameInHint() ?? DefaultStorage.AURORA_POSTGRES_COMPONENT;
+    }
+
+    private static findExternalPostgres(
+        projectConfig: IProjectConfigModel
+    ): DefaultStorage | undefined {
+        const [externalPostgres] = projectConfig.extensionsByType(ExternalPostgres);
+        if (!externalPostgres) {
+            return undefined;
+        }
+        const { storageFamily, component } = externalPostgres.params;
+        return new DefaultStorage(DefaultStorage.POSTGRES_SETUP, storageFamily, component);
     }
 
     private static fromSetup(setupName: string): DefaultStorage {
@@ -115,6 +186,11 @@ export class DefaultStorage {
 
     public isAurora(): boolean {
         return this.family === DefaultStorage.AURORA_POSTGRES;
+    }
+
+    /** What a hint calls this storage: the component a config adds it with, or its family without one. */
+    public nameInHint(): string {
+        return this.component ?? this.family;
     }
 
     public hasSameFamilyAs(other: DefaultStorage): boolean {

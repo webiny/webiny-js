@@ -12,6 +12,7 @@ import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/
 describe("Infra namespace", () => {
     it("exposes the same components under Infra.Core and at the top level", () => {
         expect(Infra.Core.OpenSearch).toBe(Infra.OpenSearch);
+        expect(Infra.Core.DynamoDb).toBe(Infra.DynamoDb);
         expect(Infra.Core.DynamoDb.Pitr).toBe(Infra.DynamoDb.Pitr);
         expect(Infra.Core.S3Bucket.Versioning).toBe(Infra.S3Bucket.Versioning);
     });

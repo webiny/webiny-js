@@ -17,6 +17,9 @@ const POSTGRES = DefaultStorage.POSTGRES_SETUP;
  * Its hint names the Postgres component involved: the one the core was deployed with (its
  * `defaultStorageComponent` output; `<Infra.AuroraPostgres />` on a core deployed before that
  * output existed), or the one the config now adds.
+ *
+ * A Postgres core whose config declares no storage at all is refused here too, so the hint names its
+ * own component. `EnsureMainStorageDeclared`, which runs next, asks for `<Infra.Core.DynamoDb />`.
  */
 export class EnsurePostgresSetupUnchangedImpl implements CoreBeforeDeploy.Interface {
     constructor(
@@ -32,10 +35,10 @@ export class EnsurePostgresSetupUnchangedImpl implements CoreBeforeDeploy.Interf
         }
 
         const projectConfig = await this.getProjectConfigService.execute();
-        const configured = DefaultStorage.fromProjectConfig(projectConfig);
+        const configured = DefaultStorage.findInProjectConfig(projectConfig);
 
         const wasPostgres = deployedSetup === POSTGRES;
-        const isPostgres = configured.isPostgres();
+        const isPostgres = configured?.isPostgres() ?? false;
         if (wasPostgres === isPostgres) {
             return;
         }
@@ -43,6 +46,13 @@ export class EnsurePostgresSetupUnchangedImpl implements CoreBeforeDeploy.Interf
         const component = DefaultStorage.postgresComponentOf(
             isPostgres ? configured : DefaultStorage.fromDeployedOutput(output)
         );
+
+        let changeBack = `add ${component}`;
+        if (isPostgres) {
+            changeBack = `remove ${component} and add ${DefaultStorage.DYNAMO_DB_COMPONENT}`;
+        } else if (configured) {
+            changeBack = `remove ${DefaultStorage.DYNAMO_DB_COMPONENT} and add ${component}`;
+        }
 
         const error = isPostgres
             ? new Error(
@@ -64,7 +74,7 @@ export class EnsurePostgresSetupUnchangedImpl implements CoreBeforeDeploy.Interf
             "DynamoDB",
             "Postgres",
             "webiny.config.tsx",
-            isPostgres ? `remove ${component}` : `add ${component}`
+            changeBack
         );
     }
 }

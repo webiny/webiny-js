@@ -4,7 +4,6 @@ import {
     AdminBeforeWatch,
     ApiAfterBuild,
     ApiBeforeWatch,
-    DatabaseSetup,
     ExtensionDefinitions,
     Project,
     ProjectDecorator,
@@ -27,9 +26,6 @@ export const ProjectAws = () => {
     return (
         <>
             <Project />
-
-            {/* Database Setup - default to DynamoDB only */}
-            <DatabaseSetup setupName="ddb" />
 
             {/* Set database setup output value in Core stack */}
             <CorePulumi src={p("ProjectAws/SetDatabaseSetupOutput.js")} />
@@ -60,8 +56,11 @@ export const ProjectAws = () => {
             <AdminBeforeWatch src={p("ProjectAws/EnsureApiDeployedBeforeAdminWatch.js")} />
             <ApiBeforeDeploy src={p("ProjectAws/EnsureCoreDeployedBeforeApiDeploy.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/ValidateProductionPulumiState.js")} />
+            <CoreBeforeDeploy src={p("ProjectAws/RefuseDynamoDbWithPostgres.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/EnsurePostgresSetupUnchanged.js")} />
-            {/* After the refusal above: a switch it allows goes ahead, with a warning. */}
+            {/* After the refusal above: a Postgres core that lost its line is told to put it back. */}
+            <CoreBeforeDeploy src={p("ProjectAws/EnsureMainStorageDeclared.js")} />
+            {/* After the refusals above: a switch they allow goes ahead, with a warning. */}
             <CoreBeforeDeploy src={p("ProjectAws/WarnOnDefaultStorageChange.js")} />
 
             {/*

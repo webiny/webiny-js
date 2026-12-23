@@ -10,6 +10,7 @@ import type {
 } from "@webiny/project/abstractions/index.js";
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
+    DynamoDb,
     ExternalTenantStorage,
     TenantStorageAuroraPostgres,
     Vpc
@@ -81,7 +82,13 @@ describe("an external tenant storage in an AWS project", () => {
     });
 
     const render = async (children: React.ReactNode) => {
-        return toProjectConfig(await renderAwsConfig(children));
+        const config = await renderAwsConfig(
+            <>
+                <DynamoDb />
+                {children}
+            </>
+        );
+        return toProjectConfig(config);
     };
 
     const validate = async (projectConfig: IProjectConfigModel, env = "dev") => {

@@ -23,18 +23,20 @@ export const AwsExtensions = () => {
             <Infra.Aws.DefaultRegion name={"eu-central-1"} />
             <Infra.Api.MaxBundleSize size={6291456} />
             {/* Default storage, picked by WEBINY_DB:
-                - unset: DynamoDB (default)
+                - unset: DynamoDB
                 - "planetscale": a PlanetScale Postgres branch, through its PgBouncer, configured
                   with PLANETSCALE_HOST, PLANETSCALE_BRANCH_ID, PLANETSCALE_APP_PASSWORD and
                   PLANETSCALE_MIGRATOR_PASSWORD (its roles set up once with
                   @webiny/planetscale/infra/planetscale-roles.sql) */}
-            {process.env.WEBINY_DB === "planetscale" && (
+            {process.env.WEBINY_DB === "planetscale" ? (
                 <Infra.PlanetScale
                     host={process.env.PLANETSCALE_HOST || ""}
                     branchId={process.env.PLANETSCALE_BRANCH_ID || ""}
                     appPassword={process.env.PLANETSCALE_APP_PASSWORD || ""}
                     migratorPassword={process.env.PLANETSCALE_MIGRATOR_PASSWORD || ""}
                 />
+            ) : (
+                <Infra.Core.DynamoDb />
             )}
             {/* An extra storage tenants can be placed on, when PLANETSCALE_S1_APP_PASSWORD is set: the
                 schema webiny_s1 of the same PlanetScale branch, with a role pair of its own (set up

@@ -6,9 +6,9 @@ import {
     GetProjectConfigService,
     LoggerService
 } from "@webiny/project/abstractions/index.js";
-import { DatabaseSetup } from "@webiny/project/extensions/index.js";
 import { type IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import { getTemplatesFolderPath } from "~/utils/index.js";
+import { DefaultStorage } from "~/pulumi/apps/extensions/DefaultStorage.js";
 import { getDeclaredTenantStorages } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 
 /** The entry of each default storage family, with the declared Postgres storages added. */
@@ -63,12 +63,11 @@ class ApplyTenantStoragesApiEntryDecorator implements BuildAppWorkspaceService.I
             return result;
         }
 
-        const [databaseSetup] = projectConfig.extensionsByType(DatabaseSetup);
-        const setupName = databaseSetup?.params.setupName ?? "ddb";
-        const folder = ENTRY_FOLDERS[setupName];
+        const { databaseSetup } = DefaultStorage.fromProjectConfig(projectConfig);
+        const folder = ENTRY_FOLDERS[databaseSetup];
         if (!folder) {
             throw new Error(
-                `Tenant storages can't be added to the "${setupName}" database setup: it has no API entry with them.`
+                `Tenant storages can't be added to the "${databaseSetup}" database setup: it has no API entry with them.`
             );
         }
 

@@ -15,6 +15,7 @@ export * from "./AwsTags.js";
 export * from "./BlueGreenDeployments.js";
 export * from "./CorePulumi.js";
 export * from "./CoreStackOutputValue.js";
+export * from "./DynamoDb.js";
 export * from "./DynamoDbPitr.js";
 export * from "./hooks/index.js";
 export * from "./Encryption.js";

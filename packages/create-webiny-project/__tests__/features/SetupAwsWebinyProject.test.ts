@@ -78,6 +78,7 @@ describe("SetupAwsWebinyProject", () => {
         expect(config).toContain("<Cognito />");
         expect(config).not.toContain("{REGION}");
         expect(config).not.toContain("OpenSearch");
+        expect(config).not.toContain("DynamoDb");
 
         const dependencies = readDependencies();
         expect(dependencies[PG_HANDLER_PACKAGE]).toBe("latest");
@@ -114,6 +115,7 @@ describe("SetupAwsWebinyProject", () => {
         expect(config).not.toContain("AuroraPostgres");
         expect(config).not.toContain("Infra.Vpc");
         expect(config).not.toContain("OpenSearch");
+        expect(config).not.toContain("DynamoDb");
         expect(config).toContain("<Cognito />");
         expect(config).not.toContain("{REGION}");
 
@@ -170,6 +172,7 @@ describe("SetupAwsWebinyProject", () => {
         expect(config).not.toContain("AuroraPostgres");
         expect(config).not.toContain("Infra.Vpc");
         expect(config).not.toContain("OpenSearch");
+        expect(config).not.toContain("DynamoDb");
         expect(config).not.toContain("Supabase");
         expect(config).toContain("<Cognito />");
         expect(config).not.toContain("{REGION}");
@@ -203,6 +206,25 @@ describe("SetupAwsWebinyProject", () => {
             PLANETSCALE_ROLES_SQL.replace("node_modules/@webiny/planetscale/", "")
         );
         expect(fs.existsSync(sqlInPackage)).toBe(true);
+    });
+
+    it("declares DynamoDB in the `ddb` config, and nothing else", async () => {
+        const setup = new SetupAwsWebinyProject();
+        await setup.execute(createCliParams(projectRoot, { storageOps: "ddb" }));
+
+        const config = readConfig();
+        expect(config.match(/<Infra\.Core\.DynamoDb \/>/g)).toHaveLength(1);
+        expect(config).not.toContain("OpenSearch");
+    });
+
+    it("declares DynamoDB next to OpenSearch in the `ddb-os` config", async () => {
+        const setup = new SetupAwsWebinyProject();
+        await setup.execute(createCliParams(projectRoot, { storageOps: "ddb-os" }));
+
+        const config = readConfig();
+        expect(config.match(/<Infra\.Core\.DynamoDb \/>/g)).toHaveLength(1);
+        // The E2E workflows replace this exact line.
+        expect(config).toContain("<Infra.OpenSearch enabled={true} />");
     });
 
     it.each(["ddb", "ddb-os"])(

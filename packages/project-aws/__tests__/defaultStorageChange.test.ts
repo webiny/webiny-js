@@ -36,9 +36,15 @@ const SUPABASE: Array<[unknown, ExtensionParams]> = [
         { storageFamily: "Supabase Postgres", component: "<Infra.Supabase />", poolSize: 8 }
     ]
 ];
-const DDB: Array<[unknown, ExtensionParams]> = [];
+/* A Postgres provider that doesn't say which component adds it. */
+const ACME: Array<[unknown, ExtensionParams]> = [
+    [DatabaseSetup, { setupName: "pg" }],
+    [ExternalPostgres, { storageFamily: "Acme Postgres", poolSize: 8 }]
+];
+const DDB: Array<[unknown, ExtensionParams]> = [[DatabaseSetup, { setupName: "ddb" }]];
+const NO_STORAGE: Array<[unknown, ExtensionParams]> = [];
 const DDB_OS: Array<[unknown, ExtensionParams]> = [
-    [DatabaseSetup, { setupName: "ddb+os" }],
+    [DatabaseSetup, { setupName: "ddb" }],
     [PulumiOpenSearch, { enabled: true }]
 ];
 
@@ -167,19 +173,41 @@ describe("the DynamoDB↔Postgres refusal's hint", () => {
 
     it("names the component the core was deployed with when the config drops Postgres", async () => {
         await expect(hint(deployedWith(SUPABASE), DDB)).resolves.toContain(
-            "add <Infra.Supabase />"
+            "remove <Infra.Core.DynamoDb /> and add <Infra.Supabase />"
         );
         await expect(hint(deployedWith(AURORA), DDB)).resolves.toContain(
-            "add <Infra.AuroraPostgres />"
+            "remove <Infra.Core.DynamoDb /> and add <Infra.AuroraPostgres />"
         );
+    });
+
+    it("names only that component when the config declares no storage at all", async () => {
+        const supabase = await hint(deployedWith(SUPABASE), NO_STORAGE);
+
+        expect(supabase).toContain("(add <Infra.Supabase />)");
+        expect(supabase).not.toContain("<Infra.Core.DynamoDb />");
     });
 
     it("names the component the config adds when it moves to Postgres", async () => {
         await expect(hint(deployedWith(DDB), SUPABASE)).resolves.toContain(
-            "remove <Infra.Supabase />"
+            "remove <Infra.Supabase /> and add <Infra.Core.DynamoDb />"
         );
         await expect(hint(deployedWith(DDB), AURORA)).resolves.toContain(
-            "remove <Infra.AuroraPostgres />"
+            "remove <Infra.AuroraPostgres /> and add <Infra.Core.DynamoDb />"
+        );
+    });
+
+    it("names the family of a provider without a component, not Aurora", async () => {
+        await expect(hint(deployedWith(ACME), DDB)).resolves.toContain(
+            "remove <Infra.Core.DynamoDb /> and add Acme Postgres"
+        );
+        await expect(hint(deployedWith(DDB), ACME)).resolves.toContain(
+            "remove Acme Postgres and add <Infra.Core.DynamoDb />"
+        );
+    });
+
+    it("names Aurora when the deployed Postgres storage can't be told", async () => {
+        await expect(hint({ databaseSetup: "pg" }, DDB)).resolves.toContain(
+            "remove <Infra.Core.DynamoDb /> and add <Infra.AuroraPostgres />"
         );
     });
 

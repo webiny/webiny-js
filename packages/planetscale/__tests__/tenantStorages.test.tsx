@@ -14,6 +14,7 @@ import type {
     CoreStackOutputService
 } from "@webiny/project-extensions-aws/abstractions/index.js";
 import {
+    DynamoDb,
     ExternalTenantStorage,
     TenantStorageAuroraPostgres,
     Vpc
@@ -26,6 +27,7 @@ import { getPostgresLambdaEnv } from "@webiny/project-aws/pulumi/apps/api/ApiSch
 import { addTenantStorageClusters } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
 import { ValidateTenantStoragesBeforeCoreDeployImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
 import { EnsureStoragesNotRemovedImpl } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
+import { RefuseDynamoDbWithPostgresImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseDynamoDbWithPostgres.js";
 import { hasTenantStorages } from "@webiny/project-aws/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 import type { CorePulumiApp } from "@webiny/project-aws/pulumi/apps/core/createCorePulumiApp.js";
 import { PlanetScale } from "~/PlanetScale.js";
@@ -720,7 +722,12 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
         });
 
         it("passes next to a DynamoDB default", async () => {
-            const lines = await validate(<TenantStoragePlanetScale {...S1_PARAMS} />);
+            const lines = await validate(
+                <>
+                    <DynamoDb />
+                    <TenantStoragePlanetScale {...S1_PARAMS} />
+                </>
+            );
             expect(lines).toEqual([
                 `Storages: default = DynamoDB (root); s1 = PlanetScale Postgres "PlanetScale S1"`
             ]);
@@ -728,12 +735,34 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
 
         it("passes without a VPC next to DynamoDB + OpenSearch, which only the default storage runs on", async () => {
             const config = toProjectConfig({
-                ...(await renderAwsConfig(<TenantStoragePlanetScale {...S1_PARAMS} />)),
+                ...(await renderAwsConfig(
+                    <>
+                        <DynamoDb />
+                        <TenantStoragePlanetScale {...S1_PARAMS} />
+                    </>
+                )),
                 [PulumiOpenSearch.def.type]: { enabled: true }
             });
             await new ValidatePlanetScaleBeforeCoreDeployImpl(
                 getProjectConfigService(config)
             ).execute();
+        });
+
+        it("refuses a PlanetScale default next to <Infra.Core.DynamoDb />, naming both, but allows a tenant storage", async () => {
+            const refuse = async (storage: React.ReactNode) => {
+                const config = await render(
+                    <>
+                        <DynamoDb />
+                        {storage}
+                    </>
+                );
+                await new RefuseDynamoDbWithPostgresImpl(getProjectConfigService(config)).execute();
+            };
+
+            const result = await failure(() => refuse(<PlanetScale {...DEFAULT_PARAMS} />));
+            expect(result.message).toContain("<Infra.Core.DynamoDb /> and <Infra.PlanetScale />");
+
+            await refuse(<TenantStoragePlanetScale {...S1_PARAMS} />);
         });
 
         it("refuses two PlanetScale storages in the same branch and schema", async () => {
@@ -759,6 +788,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
             const result = await failure(() =>
                 validate(
                     <>
+                        <DynamoDb />
                         <TenantStoragePlanetScale {...S1_PARAMS} />
                         <TenantStoragePlanetScale
                             {...S1_PARAMS}
@@ -810,6 +840,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
             const result = await failure(() =>
                 validate(
                     <>
+                        <DynamoDb />
                         <Vpc enabled />
                         <TenantStorageAuroraPostgres id="s1" label="Aurora" />
                         <TenantStoragePlanetScale {...S1_PARAMS} />
@@ -848,7 +879,7 @@ describe("<Infra.TenantStorage.PlanetScale>", () => {
                     ).execute()
                 );
 
-            const result = await failure(() => guard(null));
+            const result = await failure(() => guard(<DynamoDb />));
             expect(result.reason).toBe("Storage `s1` was removed but not retired.");
             expect(result.message).toContain(`put its ${COMPONENT} back`);
             await guard(<TenantStoragePlanetScale {...S1_PARAMS} />);

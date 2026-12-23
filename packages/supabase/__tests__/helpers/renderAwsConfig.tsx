@@ -7,7 +7,7 @@ import type {
     IHydratedProjectConfig,
     IProjectConfigModel
 } from "@webiny/project/abstractions/models/index.js";
-import { DatabaseSetup, ExtensionDefinitions } from "@webiny/project/extensions/index.js";
+import { ExtensionDefinitions } from "@webiny/project/extensions/index.js";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
 import projectAwsDefinitions from "@webiny/project-aws/extensions/ProjectAws/definitions.js";
 import awsExtensionDefinitions from "@webiny/project-aws/extensions/definitions.js";
@@ -26,13 +26,7 @@ const sdkParams = { env: "dev" } as unknown as ProjectSdkParamsService.Params;
  * properties. Set `WEBINY_HOSTING_TYPE=aws` first.
  */
 export const renderAwsConfig = async (children: React.ReactNode) => {
-    const Extensions = () => (
-        <>
-            {/* What `ProjectAws` renders before the project's own config. */}
-            <DatabaseSetup setupName="ddb" />
-            {children}
-        </>
-    );
+    const Extensions = () => <>{children}</>;
     return (await renderExtensions({ Extensions, sdkParams })) as Record<string, any>;
 };
 
