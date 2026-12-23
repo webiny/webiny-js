@@ -54,6 +54,10 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
         // Every storage failure continues: a rerun reads what exists and goes on from there.
         const groupResult = await this.groups.get(groupId);
         if (groupResult.isFail()) {
+            this.logger.error(
+                { error: groupResult.error, groupId },
+                "Could not read a duplicated menu group."
+            );
             return controller.response.continue({ groupId });
         }
         const group = groupResult.value;
@@ -65,6 +69,10 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (group.duplicateOf) {
             const membersResult = await this.groupMembers.execute(group.duplicateOf);
             if (membersResult.isFail()) {
+                this.logger.error(
+                    { error: membersResult.error, groupId },
+                    "Could not read the members of the duplicated menu group."
+                );
                 return controller.response.continue({ groupId });
             }
             members = membersResult.value;
@@ -81,11 +89,19 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
             const oldCopyIds = oldCopies.map(record => record.menuId);
             const menusResult = await this.listLatestMenus.execute([...oldCopyIds, ...newIds]);
             if (menusResult.isFail()) {
+                this.logger.error(
+                    { error: menusResult.error, groupId },
+                    "Could not read the menus of a duplicated menu group."
+                );
                 return controller.response.continue({ groupId });
             }
             // The nodes are copied as stored: broken ones stop the run before anything is written.
             const readable = StoredMenuReader.toMenus(menusResult.value);
             if (readable.isFail()) {
+                this.logger.error(
+                    { error: readable.error, groupId },
+                    "A menu of the duplicated menu group cannot be read."
+                );
                 return controller.response.continue({ groupId });
             }
             menus = menusResult.value;
@@ -94,6 +110,10 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (newIds.length > 0) {
             const recordsResult = await this.settingsRecords.getMany(newIds);
             if (recordsResult.isFail()) {
+                this.logger.error(
+                    { error: recordsResult.error, groupId },
+                    "Could not read the settings records of a duplicated menu group."
+                );
                 return controller.response.continue({ groupId });
             }
             records = recordsResult.value;
@@ -128,6 +148,10 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
             // oxlint-disable-next-line no-await-in-loop -- one read per slice of 10 copies.
             const currentResult = await this.groups.get(groupId);
             if (currentResult.isFail()) {
+                this.logger.error(
+                    { error: currentResult.error, groupId },
+                    "Could not read a duplicated menu group again."
+                );
                 return controller.response.continue({ groupId });
             }
             if (!currentResult.value) {
@@ -188,6 +212,10 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
             if (updatedResult.error instanceof NavigationMenuNotFoundError) {
                 return controller.response.done();
             }
+            this.logger.error(
+                { error: updatedResult.error, groupId },
+                "Could not finish a duplicated menu group."
+            );
             return controller.response.continue({ groupId });
         }
 

@@ -1,11 +1,17 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuSyncStateTransformer as TransformerAbstraction } from "./abstractions.js";
+import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
 import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStateStorageInput } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
 
 class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(entry: CmsEntry<NavigationMenuSyncStateValues>): NavigationMenuSyncState {
+        const systemWrites = MenuStoredJson.parse<NavigationMenuSyncState["systemWrites"]>(
+            entry.values.systemWrites,
+            "systemWrites",
+            {}
+        );
         return {
             menuId: entry.values.menuId,
             lastSyncedSourceHash: entry.values.lastSyncedSourceHash || undefined,
@@ -13,7 +19,7 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
             nextStamp: entry.values.nextStamp || undefined,
             adoptHandledAt: entry.values.adoptHandledAt || undefined,
             systemSavedOn: entry.values.systemSavedOn || undefined,
-            systemWrites: entry.values.systemWrites ? JSON.parse(entry.values.systemWrites) : {}
+            systemWrites
         };
     }
 

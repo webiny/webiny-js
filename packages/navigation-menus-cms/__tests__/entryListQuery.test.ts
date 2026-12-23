@@ -246,6 +246,7 @@ describe("EntryListQueryChecker", () => {
         ["publishDate_lt", "2026-02-30"],
         ["publishDate_not", "2026-2-10"],
         ["eventAt", "2026-02-10"],
+        ["eventAt_gte", "2026-02-31"],
         ["eventAt_not", "2026-02-10"],
         ["price_between", [1]],
         ["price", [1]],

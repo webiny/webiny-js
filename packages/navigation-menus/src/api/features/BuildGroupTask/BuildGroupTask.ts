@@ -144,6 +144,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             // Owner and request. The heartbeat update checks the token in the same read.
             const requestResult = await this.requests.get(groupKey);
             if (requestResult.isFail()) {
+                this.logger.error(
+                    { error: requestResult.error, groupKey },
+                    "Could not read the navigation menu group request."
+                );
                 // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
@@ -161,6 +165,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (ownerResult.isFail()) {
+                this.logger.error(
+                    { error: ownerResult.error, groupKey },
+                    "Could not update the navigation menu group owner."
+                );
                 // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
@@ -219,6 +227,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             // Finish, unless the request changed during the pass.
             const latestResult = await this.requests.get(groupKey);
             if (latestResult.isFail()) {
+                this.logger.error(
+                    { error: latestResult.error, groupKey },
+                    "Could not read the navigation menu group request."
+                );
                 // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
@@ -248,6 +260,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (releasedResult.isFail()) {
+                this.logger.error(
+                    { error: releasedResult.error, groupKey },
+                    "Could not release the navigation menu group."
+                );
                 // A read or write failed: the next iteration retries with the same progress.
                 return controller.response.continue({
                     groupKey,
@@ -294,6 +310,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
          */
         const afterResult = await this.requests.get(groupKey);
         if (afterResult.isFail()) {
+            this.logger.error(
+                { error: afterResult.error, groupKey },
+                "Could not read the request after a navigation menu group build."
+            );
             return controller.response.continue({
                 groupKey,
                 ownerToken,
@@ -305,6 +325,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (afterResult.value?.requestId !== requestId) {
             const ownerAfterResult = await this.owners.get(groupKey);
             if (ownerAfterResult.isFail()) {
+                this.logger.error(
+                    { error: ownerAfterResult.error, groupKey },
+                    "Could not read the owner after a navigation menu group build."
+                );
                 return controller.response.continue({
                     groupKey,
                     ownerToken,
@@ -318,6 +342,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     groupKeys: [groupKey]
                 });
                 if (triggered.isFail()) {
+                    this.logger.error(
+                        { error: triggered.error, groupKey },
+                        "Could not start another navigation menu group build."
+                    );
                     return controller.response.continue({
                         groupKey,
                         ownerToken,

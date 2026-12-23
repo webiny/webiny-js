@@ -96,10 +96,11 @@ describe("NodeFieldRegistry", () => {
         expect(definition.patternFlags).toBe("i");
     });
 
-    it("validates with the flags of a pattern regex", async () => {
+    it("validates with the flags of a pattern regex and only real dates", async () => {
         class FlagFieldsImpl implements NavigationMenuNodeExtension.Interface {
             public execute(fields: NavigationMenuNodeExtension.Fields) {
                 fields.add("code", f => f.type("text").validation(v => v.pattern(/^[a-z]+$/i)));
+                fields.add("day", f => f.type("date"));
             }
         }
         const FlagFields = NavigationMenuNodeExtension.createImplementation({
@@ -109,6 +110,7 @@ describe("NodeFieldRegistry", () => {
         const registry = await resolveRegistry(c => c.register(FlagFields));
         expect(registry.validate({ code: "ABC" })).toEqual([]);
         expect(registry.validate({ code: "ab1" })[0].fieldId).toBe("code");
+        expect(registry.validate({ day: "2026-02-31" })[0].fieldId).toBe("day");
     });
 
     it("throws on a duplicate fieldId across extensions", async () => {

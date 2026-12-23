@@ -2,6 +2,7 @@ import "@webiny/background-tasks/api/types.js";
 import { Result } from "@webiny/feature/api";
 import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
@@ -71,7 +72,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         private readonly builds: MenuBuildRepository.Interface,
         private readonly syncStates: SyncStateRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
-        private readonly triggerGroupBuild: TriggerGroupBuild.Interface
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
+        private readonly logger: Logger.Interface
     ) {}
 
     public async run(params: IRunParams) {
@@ -101,6 +103,10 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
             // The heartbeat update checks the owner token in the same read.
             const requestResult = await this.requests.get(groupKey);
             if (requestResult.isFail()) {
+                this.logger.error(
+                    { error: requestResult.error, groupKey },
+                    "Could not read the request of a navigation menus rebuild."
+                );
                 // A read or write failed: the next iteration retries with the same progress.
                 const continueInput = progress(false);
                 return controller.response.continue(continueInput);
@@ -113,6 +119,10 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (ownerResult.isFail()) {
+                this.logger.error(
+                    { error: ownerResult.error, groupKey },
+                    "Could not update the owner of a navigation menus rebuild."
+                );
                 const continueInput = progress(false);
                 return controller.response.continue(continueInput);
             }
@@ -129,6 +139,12 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
 
             const pass = await this.runPass({ groupKey, ownerToken, pageSize, state, controller });
             if (pass.status === "failed" || pass.status === "continue") {
+                if (pass.status === "failed") {
+                    this.logger.error(
+                        { error: pass.error, groupKey },
+                        "The navigation menus rebuild pass failed."
+                    );
+                }
                 const continueInput = progress(false);
                 return controller.response.continue(continueInput);
             }
@@ -139,6 +155,10 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
             // Finish, unless the request changed during the pass.
             const latestResult = await this.requests.get(groupKey);
             if (latestResult.isFail()) {
+                this.logger.error(
+                    { error: latestResult.error, groupKey },
+                    "Could not read the request of a navigation menus rebuild."
+                );
                 const continueInput = progress(false);
                 return controller.response.continue(continueInput);
             }
@@ -162,6 +182,10 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (releasedResult.isFail()) {
+                this.logger.error(
+                    { error: releasedResult.error, groupKey },
+                    "Could not release a navigation menus rebuild."
+                );
                 const continueInput = progress(false);
                 return controller.response.continue(continueInput);
             }
@@ -178,12 +202,20 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
          */
         const afterResult = await this.requests.get(groupKey);
         if (afterResult.isFail()) {
+            this.logger.error(
+                { error: afterResult.error, groupKey },
+                "Could not read the request after a navigation menus rebuild."
+            );
             const releasedInput = progress(true);
             return controller.response.continue(releasedInput);
         }
         if (afterResult.value && afterResult.value.requestId !== requestId) {
             const ownerAfterResult = await this.owners.get(groupKey);
             if (ownerAfterResult.isFail()) {
+                this.logger.error(
+                    { error: ownerAfterResult.error, groupKey },
+                    "Could not read the owner after a navigation menus rebuild."
+                );
                 const releasedInput = progress(true);
                 return controller.response.continue(releasedInput);
             }
@@ -192,6 +224,10 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                     groupKeys: [groupKey]
                 });
                 if (triggered.isFail()) {
+                    this.logger.error(
+                        { error: triggered.error, groupKey },
+                        "Could not start a navigation menus rebuild again."
+                    );
                     const releasedInput = progress(true);
                     return controller.response.continue(releasedInput);
                 }
@@ -383,7 +419,8 @@ const RebuildAllTaskHandler = TaskHandler.createImplementation({
         MenuBuildRepository,
         SyncStateRepository,
         MenuSettingsRecordRepository,
-        TriggerGroupBuild
+        TriggerGroupBuild,
+        Logger
     ]
 });
 
