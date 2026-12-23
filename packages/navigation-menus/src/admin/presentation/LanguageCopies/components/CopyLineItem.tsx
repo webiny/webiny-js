@@ -75,10 +75,10 @@ export const CopyLineItem = createReactiveComponent(
                         </div>
                     </div>
                     {line.progress ? (
-                        <>
+                        <div className={"flex flex-col gap-xs"}>
                             <ProgressBar value={line.progress.percent} />
                             <Text as={"div"}>{line.progress.text}</Text>
-                        </>
+                        </div>
                     ) : null}
                     <Select
                         label={"Sync mode"}

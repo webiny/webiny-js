@@ -42,10 +42,20 @@ export const SourceChangesItem = createReactiveComponent(
                             <List.Item
                                 key={item.key}
                                 title={item.title}
-                                description={item.description ?? undefined}
-                                actions={item.tags.map(tag => (
-                                    <Tag key={tag.text} content={tag.text} variant={tag.variant} />
-                                ))}
+                                description={
+                                    <div className={"flex flex-col gap-xs-plus"}>
+                                        {item.description}
+                                        <div className={"flex flex-wrap gap-xs-plus"}>
+                                            {item.tags.map(tag => (
+                                                <Tag
+                                                    key={tag.text}
+                                                    content={tag.text}
+                                                    variant={tag.variant}
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
+                                }
                             />
                         ))}
                     </List>

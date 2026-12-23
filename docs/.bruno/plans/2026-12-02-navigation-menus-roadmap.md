@@ -1147,3 +1147,10 @@ Questions for the designer:
 148. "What changed" rows: three Tags take most of the row (about 440 px), so a long title wraps to five lines. Should the Tags go below the title and description?
 149. Copy line row 3: the progress bar and "0 of 8 nodes translated" sit 12 px apart like separate rows. Which gap belongs between them?
 150. Copy editor tree: a long node title pushes the row's Tags together until they are cut off ("Nee…", "Ch…"). Should the title truncate instead?
+
+Questions 148-150 were settled on 2026-12-23 without the designer, on the user's request:
+
+- 148: Tags of a "What changed" row go below the title and description, and wrap.
+- 149: the progress text sits 4 px below the bar.
+- 150: a long node title in the tree truncates, with the full title on hover; Tags and row actions keep their size. In the node form heading the title keeps wrapping, so it stays readable, and its Tags no longer shrink.
+- The two deviations from answer 147 stay: overrides-only changes are not listed, and placement reads "Show items".
