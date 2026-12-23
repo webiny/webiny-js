@@ -259,12 +259,12 @@ export class CopyLine {
             loading: state?.loading ?? false,
             loaded: state?.items != null,
             error: state?.error ?? null,
-            items: this.changeRows(items)
+            items: CopyLine.changeRows(items)
         };
     }
 
     /** One row per node, in the order in which the nodes first appear. */
-    private changeRows(items: MenuSourceChange[]): SourceChangeVm[] {
+    private static changeRows(items: MenuSourceChange[]): SourceChangeVm[] {
         const nodes = new Map<string, MenuSourceChange[]>();
         for (const change of items) {
             const key = `${change.sourceNodeId}:${change.nodeId ?? ""}`;
@@ -278,13 +278,13 @@ export class CopyLine {
             return {
                 key,
                 title: changes[0].title ?? UNTITLED,
-                description: this.changeDescription(changes),
+                description: CopyLine.changeDescription(changes),
                 tags: ordered.map(kind => CHANGE_KINDS[kind])
             };
         });
     }
 
-    private changeDescription(changes: MenuSourceChange[]): string | null {
+    private static changeDescription(changes: MenuSourceChange[]): string | null {
         const labels: string[] = [];
         for (const change of changes) {
             for (const setting of change.settings ?? []) {
