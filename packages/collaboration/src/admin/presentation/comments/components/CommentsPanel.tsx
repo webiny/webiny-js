@@ -3,6 +3,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { EmptyState } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import type { CommentsPresenter } from "../abstractions.js";
@@ -30,9 +31,7 @@ export const CommentsPanelActions = createReactiveComponent(
 
         return (
             <>
-                <span className="inline-flex h-md-plus min-w-md-plus items-center justify-center rounded-full bg-neutral-light px-xs-plus text-sm font-semibold text-neutral-strong">
-                    {total}
-                </span>
+                <Tag variant="neutral-light" content={total} />
                 <IconButton
                     variant="ghost"
                     size="xs"
@@ -80,8 +79,14 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
                         <span className="inline-block size-sm rounded-full bg-primary" />
                         {vm.unresolvedCount} unresolved
                     </span>
-                    <span className="text-neutral-dimmed">·</span>
-                    <span className="text-neutral-muted">across {vm.fieldCount} fields</span>
+                    {vm.fieldCount > 0 ? (
+                        <>
+                            <span className="text-neutral-dimmed">·</span>
+                            <span className="text-neutral-muted">
+                                across {vm.fieldCount} {vm.fieldCount === 1 ? "field" : "fields"}
+                            </span>
+                        </>
+                    ) : null}
                 </div>
             )}
 

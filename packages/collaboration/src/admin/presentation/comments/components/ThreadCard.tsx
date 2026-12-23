@@ -3,6 +3,7 @@ import { createReactiveComponent, useSecurity } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { DropdownMenu } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { ReactComponent as ArrowOutwardIcon } from "@webiny/icons/arrow_outward.svg";
 import { ReactComponent as CheckCircleIcon } from "@webiny/icons/check_circle.svg";
@@ -12,7 +13,6 @@ import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import type { CommentsPresenter } from "../abstractions.js";
 import { Message } from "./Message.js";
 import { MentionTextarea } from "./MentionTextarea.js";
-import { replyInputClassName } from "./replyInputClassName.js";
 import { COLLAB_THREAD_PARAM, COLLAB_FIELD_PARAM } from "~/admin/constants.js";
 import type { CollabThread } from "~/admin/types.js";
 
@@ -98,18 +98,16 @@ export const ThreadCard = createReactiveComponent((props: Props) => {
         <div className={rootClassName} ref={rootRef}>
             <div className="flex items-center justify-between gap-sm">
                 {thread.locator ? (
-                    <button
-                        className="inline-flex max-w-full cursor-pointer items-center gap-xs-plus rounded-md border-0 bg-neutral-light px-sm-plus py-xxs text-sm font-semibold text-neutral-strong transition-colors hover:bg-neutral-dimmed"
+                    <Tag
+                        className="min-w-0"
+                        variant="neutral-light"
+                        content={fieldLabel(thread)}
+                        icon={<ArrowOutwardIcon />}
                         title="Jump to field"
                         onClick={() => onJumpToField(thread.locator)}
-                    >
-                        <span className="truncate">{fieldLabel(thread)}</span>
-                        <ArrowOutwardIcon className="size-sm-extra shrink-0 fill-neutral-strong" />
-                    </button>
+                    />
                 ) : (
-                    <span className="inline-flex max-w-full items-center gap-xs-plus rounded-md bg-neutral-light px-sm-plus py-xxs text-sm font-semibold text-neutral-strong">
-                        <span className="truncate">{fieldLabel(thread)}</span>
-                    </span>
+                    <Tag className="min-w-0" variant="neutral-light" content={fieldLabel(thread)} />
                 )}
 
                 <div className="relative flex items-center gap-xs-plus">
@@ -187,7 +185,6 @@ export const ThreadCard = createReactiveComponent((props: Props) => {
             ) : (
                 <div className="flex items-center gap-sm pt-xxs pb-xs">
                     <MentionTextarea
-                        className={replyInputClassName}
                         value={reply}
                         placeholder="Reply…"
                         maxHeight={160}

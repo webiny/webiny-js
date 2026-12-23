@@ -11,7 +11,6 @@ import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import type { CommentsPresenter } from "../abstractions.js";
 import { avatarColor } from "./avatar.js";
 import { initials } from "./avatar.js";
-import { replyInputClassName } from "./replyInputClassName.js";
 import { AutoTextarea } from "./AutoTextarea.js";
 import type { CollabMessage } from "~/admin/types.js";
 
@@ -167,7 +166,6 @@ export const Message = ({
                 {editing ? (
                     <div className="mt-xs flex flex-col gap-xs-plus">
                         <AutoTextarea
-                            className={replyInputClassName}
                             value={draft}
                             autoFocus
                             maxHeight={200}

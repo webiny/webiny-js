@@ -10,6 +10,8 @@ interface Props {
     autoFocus?: boolean;
     /** Height (px) at which the textarea stops growing and starts scrolling. */
     maxHeight?: number;
+    /** Lines the box shows while empty. Default 1. */
+    minRows?: number;
     onKeyDown?: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
@@ -24,6 +26,7 @@ export const AutoTextarea = ({
     className,
     autoFocus,
     maxHeight = 220,
+    minRows = 1,
     onKeyDown
 }: Props) => {
     const ref = useRef<HTMLTextAreaElement>(null);
@@ -34,6 +37,11 @@ export const AutoTextarea = ({
             return;
         }
         el.style.height = "auto";
+        // A box inside a closed panel has no layout yet and measures 0. Keep the height its rows
+        // give it instead of pinning it to 0px.
+        if (el.scrollHeight === 0) {
+            return;
+        }
         const next = Math.min(el.scrollHeight, maxHeight);
         el.style.height = `${next}px`;
         el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
@@ -46,12 +54,12 @@ export const AutoTextarea = ({
     return (
         <TextareaPrimitive
             textareaRef={ref}
-            variant="ghost"
-            className={cn("min-h-0", className)}
+            size="md"
+            className={cn("min-h-0 resize-none", className)}
             value={value}
             placeholder={placeholder}
             autoFocus={autoFocus}
-            rows={1}
+            rows={minRows}
             // `TextareaPrimitive` forwards the value (not the event) to `onChange` by default,
             // which is exactly what `AutoTextarea` needs. The primitive still types the prop as a
             // native change handler, so we bridge the value-based callback here.

@@ -17,6 +17,8 @@ interface Props {
     className?: string;
     autoFocus?: boolean;
     maxHeight?: number;
+    /** Lines the box shows while empty. Default 1. */
+    minRows?: number;
     onKeyDown?: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
@@ -38,6 +40,7 @@ export const MentionTextarea = ({
     className,
     autoFocus,
     maxHeight = 220,
+    minRows = 1,
     onKeyDown
 }: Props) => {
     const ref = useRef<HTMLTextAreaElement>(null);
@@ -56,6 +59,11 @@ export const MentionTextarea = ({
             return;
         }
         el.style.height = "auto";
+        // A box inside a closed panel has no layout yet and measures 0. Keep the height its rows
+        // give it instead of pinning it to 0px.
+        if (el.scrollHeight === 0) {
+            return;
+        }
         const next = Math.min(el.scrollHeight, maxHeight);
         el.style.height = `${next}px`;
         el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
@@ -149,15 +157,15 @@ export const MentionTextarea = ({
         <div className="relative min-w-0 flex-1">
             <TextareaPrimitive
                 textareaRef={ref}
-                variant="ghost"
+                size="md"
                 // `forwardEventOnChange` makes the primitive pass the native event (not just the
                 // value) so we can keep reading `event.target.selectionStart` for caret detection.
                 forwardEventOnChange
-                className={cn("min-h-0", className)}
+                className={cn("min-h-0 resize-none", className)}
                 value={value}
                 placeholder={placeholder}
                 autoFocus={autoFocus}
-                rows={1}
+                rows={minRows}
                 onChange={event => {
                     // Typing re-enables suggestions after an Esc dismissal.
                     dismissedRef.current = false;
