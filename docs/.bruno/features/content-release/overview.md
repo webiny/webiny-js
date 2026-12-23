@@ -9,7 +9,7 @@ Entry point for anyone (human or agent) working on the Content Releases module.
 ## Status
 
 - The merged spec is approved (2026-12-23). The design changes and questions at its end are with the designer.
-- [plan.md](./plan.md), the master implementation plan, is waiting for approval. No code is written before it is approved.
+- [plan.md](./plan.md), the master implementation plan, is approved (2026-12-23). Detailed plans per phase are being written in `plans/`. No code is written before the plan of its phase is approved.
 - Branch: `bruno/feat/content-release-module`.
 
 ## What a content release is

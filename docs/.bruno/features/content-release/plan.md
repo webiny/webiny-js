@@ -1,6 +1,6 @@
 # Content Releases: master implementation plan
 
-Status: **waiting for approval**. No code is written before it is approved.
+Status: **approved** (2026-12-23). Each phase plan in [plans/](./plans/) is approved separately before its code is written.
 
 **Goal:** build Content Releases as described in the spec, for CMS entries, WB pages and WB redirects.
 
@@ -27,6 +27,8 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | `@webiny/content-releases-cms` | CMS entries: target handler, guards on entry changes, editor and list actions |
 | `@webiny/content-releases-wb` | WB pages and redirects: two target handlers, their guards, editor and list actions |
 
+- The providers also handle workflow review events for their own content and fill the slot in the schedule dialog.
+- The main package collects all registered `ReleaseTargetHandler` implementations, so the order of the extensions does not matter.
 - The providers depend on the main package, never the other way round. The main package uses `api-headless-cms` only to store its own records.
 - All three are added in `project-template-base/src/DefaultExtensions.tsx`, as `activity-log` and `notifications` are. Admin and API code always ship; the license flag switches them on at runtime.
 
@@ -40,7 +42,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | `api-website-builder` | The same option on `PublishPageUseCase` and its repository. |
 | `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
 | `app-website-builder` | A slot in the redirect edit dialog. One composed read-only source in the page editor. |
-| `app-scheduler` | An "in a release" state in the shared schedule dialog. |
+| `app-scheduler` | A slot in the shared schedule dialog, filled by the providers with the "in a release" state. The package itself cannot depend on an extension. |
 | `notifications`, `notifications-integrations` | Six notification types and a click target per type. |
 
 ## API design
@@ -72,6 +74,8 @@ interface IReleaseTargetHandler {
     getOwnSchedules(refs: ReleaseTargetRef[]): Promise<Result<OwnSchedule[], ReleaseTargetError>>;
     /** Maps a scheduler job to a target; null when the namespace belongs to another handler. */
     fromSchedule(namespace: string, scheduledTargetId: string): ReleaseTargetRef | null;
+    /** Admin path of the content, for "Open content", notifications and emails. */
+    getContentPath(ref: ReleaseTargetRef): string;
     apply(item: ReleaseLink): Promise<Result<void, ReleaseTargetError>>;
     /** Puts back a saved live state, without validation and approval. */
     restore(ref: ReleaseTargetRef, state: ReleaseLiveState): Promise<Result<void, ReleaseTargetError>>;
@@ -89,9 +93,9 @@ interface IReleaseTargetHandler {
 - **One operation per release:** run, retry, undo, and adding, removing or withdrawing items take the release's lock with a conditional write.
   - The lock has an owner token and an expiry that the owner renews, like `KeyValueTaskClaim`. The expiry is longer than the slowest single item.
   - A busy lock means the operation is refused, not queued. This decides between a withdrawal and a starting run.
-  - The active operation is stored on the release. After an expired lock is taken over, only that unfinished operation may continue.
+  - Background operations (run, retry, undo, clone, delete, large adds) are also stored on the release as its active operation. After an expired lock is taken over, only that unfinished operation may continue, and the watchdog resumes it. Interrupted changes to a single item need no resuming; the record order below covers them.
 - **The link record decides** which release an item belongs to. The collection is written before the record when adding, and after it when removing. Collection entries whose record disagrees are ignored.
-- **Edited after marking:** the link record stores when the marked revision was last saved. The check, and the run right before each item, report an error if that time has changed. This catches edits that the automatic withdrawal missed, for example because the lock was busy.
+- **Edited after marking:** the link record stores when the marked revision was last saved. The check, and the run right before each item, report an error if that time has changed. This catches edits that the automatic withdrawal missed, for example because the lock was busy. The run updates the stored time after its own change, and a resumed run looks at the live state first, because turning a redirect on or off also changes when it was saved.
 - Cloning, deleting and adding many items run in a background task.
 - Filter options for models and users come from `GetUniqueFieldValuesUseCase` on the link model.
 
