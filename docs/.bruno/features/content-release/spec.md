@@ -60,7 +60,7 @@ When validation or approval is missing, the action is disabled without a reason 
 - A release bar above the editor form shows the state (1c, 1e) and a "Withdraw from release" button. The release name links to the release for users with "View releases".
 - The lists show the same state in a Release column, with the same link rule.
 - The form is read-only. Without a workflow, a warning offers "Edit revision", which withdraws the item and unlocks the form. If the revision was published before, it is locked, and "Edit revision" creates a new revision instead. With a workflow, the approved revision is already locked, so there is no warning or action.
-- The marked revision cannot be published directly from the editors or lists; it must be withdrawn first. Other revisions of the target can, if the release will publish the target; the check then warns that the release replaces a newer live revision. If the release will unpublish the target, no revision of it can be published directly. The API still allows a direct publish, and the release then skips the item.
+- The marked revision cannot be published directly from the editors or lists; it must be withdrawn first. Other revisions of the target can, if the release will publish the target; the check then warns that the release replaces a newer live revision. If the release will unpublish the target, no revision of it can be published directly. The API still allows direct publishing. If the marked revision is published that way, the release skips the item. If another revision is published, the release replaces it with the marked one, or takes it offline when the item is an unpublish.
 - No revision of the target can be scheduled on its own, in the admin or through the API.
 - Any update to an eligible draft or redirect withdraws it, also through the API or in another tab. Changes made by the release itself do not count.
 - While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updates to them are refused, through the API as well.
@@ -112,7 +112,7 @@ When validation or approval is missing, the action is disabled without a reason 
 | --- | --- |
 | Items added, removed, withdrawn or replaced; run time or early check changed | Schedule cancelled, back to Draft. The run time is kept. The check must pass before rescheduling. |
 | Name, recipients or "If items fail" changed | None. |
-| Something outside the release changed (revision or entry deleted, approval taken back, published or unpublished through the API) | Stays Scheduled. The check resets to "not checked". |
+| Something outside the release changed (revision or entry deleted, approval taken back, target published or unpublished outside the release) | Stays Scheduled. The check resets to "not checked". |
 
 ### Delete and clone
 
