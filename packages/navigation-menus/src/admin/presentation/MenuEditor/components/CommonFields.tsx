@@ -5,6 +5,7 @@ import { Separator } from "@webiny/admin-ui";
 import { Switch } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { FormView } from "@webiny/app-admin/features/formModel/index.js";
+import { NODE_SETTING_LABELS } from "~/admin/domain/nodeSettingLabels.js";
 import { CustomFieldsText } from "~/admin/presentation/MenuEditor/NodeForm/CustomFieldsText.js";
 import type { NodeFormProps } from "./NodeFormProps.js";
 
@@ -22,7 +23,7 @@ export const CommonFields = createReactiveComponent(({ presenter, node, vm }: No
             {vm.showOpenIn ? (
                 <Grid.Column span={6}>
                     <Switch
-                        label={"Open in new tab"}
+                        label={NODE_SETTING_LABELS.openIn}
                         description={"Off for links inside the site"}
                         checked={node.openIn === "blank"}
                         onChange={(on: boolean) => nodeForm.setOpenInNewTab(on)}
@@ -32,7 +33,7 @@ export const CommonFields = createReactiveComponent(({ presenter, node, vm }: No
             ) : null}
             <Grid.Column span={6}>
                 <Switch
-                    label={"Visible"}
+                    label={NODE_SETTING_LABELS.hidden}
                     description={"Shown on the website"}
                     variant={"branded"}
                     checked={!node.hidden}

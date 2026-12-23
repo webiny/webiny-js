@@ -97,7 +97,16 @@ const renderDrawer = async (options: IRenderOptions) => {
     const sourceChanges =
         options.sourceChanges ??
         vi.fn(async () =>
-            Result.ok([{ kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" }])
+            Result.ok([
+                {
+                    kind: "added",
+                    sourceNodeId: "n1",
+                    nodeId: null,
+                    title: "Blog",
+                    settings: null,
+                    fieldLabels: null
+                }
+            ])
         );
     const changeMode =
         options.changeMode ??

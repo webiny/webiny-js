@@ -47,9 +47,12 @@ export interface CopyProgressVm {
 }
 
 export interface SourceChangeVm {
-    kindText: string;
-    variant: TagProps["variant"];
+    key: string;
     title: string;
+    /** The changed settings' and custom fields' labels. */
+    description: string | null;
+    /** One per kind of change of the node. */
+    tags: CopyTagVm[];
 }
 
 export interface SourceChangesVm {

@@ -5,6 +5,7 @@ import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import { MenuActionState } from "~/admin/domain/MenuActionState.js";
 import type { MenuActionSubject } from "~/admin/domain/MenuActionState.js";
+import { NODE_SETTING_LABELS } from "~/admin/domain/nodeSettingLabels.js";
 import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
 import { STATUS_TAGS } from "~/admin/presentation/statusTag.js";
 import { STATUS_LIGHT } from "~/admin/presentation/statusTag.js";
@@ -26,8 +27,21 @@ const CHANGE_KINDS: Record<MenuSourceChangeKind, CopyTagVm> = {
     moved: { text: "Moved", variant: "neutral-muted", tooltip: null },
     renamed: { text: "Renamed", variant: "neutral-muted", tooltip: null },
     relinked: { text: "Relinked", variant: "neutral-muted", tooltip: null },
+    settings: { text: "Settings changed", variant: "neutral-muted", tooltip: null },
     removed: { text: "Removed", variant: "destructive-light", tooltip: null }
 };
+
+/** The order of a row's tags. */
+const CHANGE_KIND_ORDER: MenuSourceChangeKind[] = [
+    "added",
+    "moved",
+    "renamed",
+    "relinked",
+    "settings",
+    "removed"
+];
+
+const MAX_SETTING_LABELS = 3;
 
 /** The title shown for a change of a node without a title. */
 const UNTITLED = "Untitled";
@@ -131,7 +145,10 @@ export class CopyLine {
     private tags(): CopyTagVm[] {
         const copy = this.input.copy;
         const tags: CopyTagVm[] = [];
-        if (copy.syncMode === "manual" && copy.sourceHasChanges) {
+        // The source can differ only in what a sync leaves alone, and then the loaded list is empty.
+        const state = this.input.changes;
+        const nothingToSync = state?.items?.length === 0 && !state.error;
+        if (copy.syncMode === "manual" && copy.sourceHasChanges && !nothingToSync) {
             tags.push({ text: "Original has changes", variant: STATUS_LIGHT, tooltip: null });
         }
         if (copy.syncMode === "manual" && copy.syncRecommended) {
@@ -242,11 +259,47 @@ export class CopyLine {
             loading: state?.loading ?? false,
             loaded: state?.items != null,
             error: state?.error ?? null,
-            items: items.map<SourceChangeVm>(change => ({
-                kindText: CHANGE_KINDS[change.kind].text,
-                variant: CHANGE_KINDS[change.kind].variant,
-                title: change.title ?? UNTITLED
-            }))
+            items: this.changeRows(items)
         };
+    }
+
+    /** One row per node, in the order in which the nodes first appear. */
+    private changeRows(items: MenuSourceChange[]): SourceChangeVm[] {
+        const nodes = new Map<string, MenuSourceChange[]>();
+        for (const change of items) {
+            const key = `${change.sourceNodeId}:${change.nodeId ?? ""}`;
+            const changes = nodes.get(key) ?? [];
+            changes.push(change);
+            nodes.set(key, changes);
+        }
+        return [...nodes].map(([key, changes]) => {
+            const kinds = changes.map(change => change.kind);
+            const ordered = CHANGE_KIND_ORDER.filter(kind => kinds.includes(kind));
+            return {
+                key,
+                title: changes[0].title ?? UNTITLED,
+                description: this.changeDescription(changes),
+                tags: ordered.map(kind => CHANGE_KINDS[kind])
+            };
+        });
+    }
+
+    private changeDescription(changes: MenuSourceChange[]): string | null {
+        const labels: string[] = [];
+        for (const change of changes) {
+            for (const setting of change.settings ?? []) {
+                labels.push(NODE_SETTING_LABELS[setting]);
+            }
+            labels.push(...(change.fieldLabels ?? []));
+        }
+        if (labels.length === 0) {
+            return null;
+        }
+        const shown = labels.slice(0, MAX_SETTING_LABELS).join(", ");
+        const more = labels.length - MAX_SETTING_LABELS;
+        if (more > 0) {
+            return `${shown} and ${more} more`;
+        }
+        return shown;
     }
 }

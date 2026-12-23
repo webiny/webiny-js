@@ -37,6 +37,7 @@ import { NodeFieldsForm } from "./NodeFieldsForm.js";
 import type { NodeCopyVm } from "./NodeCopyVm.js";
 import type { MissingSetting } from "./MissingSetting.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
+import { NODE_SETTING_LABELS } from "~/admin/domain/nodeSettingLabels.js";
 import { PreviewFieldErrors } from "./PreviewFieldErrors.js";
 import { QueryInvalidState } from "./QueryInvalidState.js";
 
@@ -50,7 +51,7 @@ const NO_ISSUES: NodeValidationIssues = {
     overrides: {},
     other: []
 };
-const PLACEMENT_LABEL = "Show items";
+const PLACEMENT_LABEL = NODE_SETTING_LABELS.expandPlacement;
 const ITEM_NOUN = "items";
 const UPDATES_BY_ITSELF_TEXT = "Updates by itself";
 const THIS_NODE_TEXT = "this node";
