@@ -2,7 +2,7 @@
 
 Status: **approved** (2026-12-23), including the release steps (section 6, D114). The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D116) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D117) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -259,7 +259,7 @@ Finished releases cannot be deleted.
 
 "Partially released" has a yellow tag with a warning icon and its own entry in the status filter.
 
-**Failure report.** When a run leaves the release as a Draft, an alert at the top of the detail page says what failed (4g). "View report" opens a drawer with the results per step and per item. The alert stays until the next run starts or a user dismisses it.
+**Failure report.** When a run leaves the release as a Draft, an alert at the top of the detail page says what failed (4g). "View report" opens a drawer with the results per step and per item. The alert stays until the next run starts or a user with "Manage releases" dismisses it. Dismissing removes it for everyone, together with "Last run failed" in the release list. A failed run stays in the run history; a failed final check has no entry there, so its report is gone.
 
 ## 9. Notifications
 
@@ -363,7 +363,3 @@ The phase plans describe provisional texts for most of these.
 10. Users with "View releases" only: which actions are hidden.
 11. A release without "Release Content": the texts of 5a, 5b and 5c.
 12. Partially released because a step stopped, without failed items.
-
-### Open points for the owner
-
-1. **Dismissing the failure report**: for everyone, or only for the user who dismissed it.

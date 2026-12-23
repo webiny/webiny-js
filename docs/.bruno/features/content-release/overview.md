@@ -36,7 +36,7 @@ Docs and ideas only. **No product code has been written, and none is to be writt
 
 ### Still to do in the documents
 
-- After the open points for the owner in `spec.md` are answered: have the spec changes reviewed, then replace the design defaults in the plans of phases 8 and 9 (and the affected parts of `plans/contracts.md`) with D115, add the default steps (D116) to the settings in `plans/contracts.md` and phases 1, 3 and 9, and replace the plans' references to the numbered "design changes", a list that `spec.md` no longer has. Until then, D115 and D116 apply where a plan differs.
+- Have the spec changes (D115–D117) reviewed, then replace the design defaults in the plans of phases 8 and 9 (and the affected parts of `plans/contracts.md`) with D115, add the default steps (D116) and the dismissal (D117) to `plans/contracts.md` and phases 1, 3, 4 and 9, and replace the plans' references to the numbered "design changes", a list that `spec.md` no longer has. Until then, D115–D117 apply where a plan differs.
 
 ### Rules for whoever continues
 
