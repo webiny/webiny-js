@@ -115,6 +115,7 @@ const copyItem = (menuId: string): MenuCopyItem => ({
     syncPending: false,
     syncRecommended: false,
     publishPending: false,
+    changesPending: false,
     flags: { nodes: 1, translated: 1, needsTranslation: 0, missingTranslation: 0 },
     syncError: null
 });
@@ -530,8 +531,12 @@ describe("MenuEditorPresenter revisions", () => {
             expect(notifier.infoWithAction).not.toHaveBeenCalled();
         });
 
-        it("tells an original with copies that the copies stay published", async () => {
-            await setup({ publishedRevisionId: "main#0006", copyItems: [copyItem("main-de")] });
+        it.each([
+            ["published", { status: "published" }],
+            ["live with a newer draft", { status: "draft", changesPending: true }]
+        ])("tells an original that a copy stays published: %s", async (_, patch) => {
+            const copy: MenuCopyItem = { ...copyItem("main-de"), ...patch };
+            await setup({ publishedRevisionId: "main#0006", copyItems: [copy] });
 
             await presenter.unpublish();
 

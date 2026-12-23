@@ -62,6 +62,7 @@ const copyItem = (extra: Partial<MenuCopyItem> = {}): MenuCopyItem => ({
     syncPending: false,
     syncRecommended: false,
     publishPending: false,
+    changesPending: false,
     flags: { nodes: 7, translated: 2, needsTranslation: 5, missingTranslation: 0 },
     syncError: null,
     ...extra

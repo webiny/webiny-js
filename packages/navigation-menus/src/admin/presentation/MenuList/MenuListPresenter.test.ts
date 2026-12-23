@@ -166,7 +166,13 @@ const LANGUAGES: LanguageDto[] = [
 
 const COPIES: MenuCopiesData = {
     rootMenuId: "main",
-    root: { menuId: "main", title: "Main menu", language: "en-US", status: "published" },
+    root: {
+        menuId: "main",
+        title: "Main menu",
+        language: "en-US",
+        status: "published",
+        changesPending: false
+    },
     copies: [
         {
             menuId: "main-de",
@@ -178,6 +184,7 @@ const COPIES: MenuCopiesData = {
             syncPending: false,
             syncRecommended: false,
             publishPending: false,
+            changesPending: false,
             flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
             syncError: null
         }

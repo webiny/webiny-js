@@ -19,6 +19,7 @@ import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuCopyFlags } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
@@ -82,6 +83,7 @@ interface ISetupOptions {
     rootInBuild?: boolean;
     published?: boolean;
     copyStatus?: string;
+    root?: Partial<MenuCopyRoot>;
     flags?: MenuCopyFlags;
     duplicating?: boolean;
     tree?: EditorNode[];
@@ -235,13 +237,20 @@ const copyItem = (menuId: string, language: string, syncMode: string): MenuCopyI
     syncPending: false,
     syncRecommended: false,
     publishPending: false,
+    changesPending: false,
     flags: { nodes: 1, translated: 1, needsTranslation: 0, missingTranslation: 0 },
     syncError: null
 });
 
 const createCopies = (syncMode: string, extra: MenuCopyItem[] = []): MenuCopiesData => ({
     rootMenuId: "main",
-    root: { menuId: "main", title: "Main menu", language: "en-US", status: "published" },
+    root: {
+        menuId: "main",
+        title: "Main menu",
+        language: "en-US",
+        status: "published",
+        changesPending: false
+    },
     copies: [copyItem("main-de", "de-DE", syncMode), ...extra]
 });
 
@@ -276,6 +285,7 @@ describe("MenuEditorPresenter language copies", () => {
         if (options.copyStatus) {
             copies.copies[0].status = options.copyStatus;
         }
+        Object.assign(copies.root, options.root);
         if (options.flags) {
             copies.copies[0].flags = options.flags;
         }
@@ -1039,7 +1049,12 @@ describe("MenuEditorPresenter language copies", () => {
 
     describe("not built reasons", () => {
         it("names the draft-mode reason on the own menu and the original's line", async () => {
-            await setup({ copy: true, published: false, syncMode: "draft" });
+            await setup({
+                copy: true,
+                published: false,
+                syncMode: "draft",
+                root: { status: "draft", changesPending: true }
+            });
 
             const vm = presenter.build.vm;
             expect(vm.notBuiltReason).toBe(

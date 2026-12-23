@@ -190,7 +190,9 @@ export class RevisionWrites {
         if (record === null || record.source !== null) {
             return false;
         }
-        return this.host.copies.some(copy => copy.status === PUBLISHED_STATUS);
+        return this.host.copies.some(
+            copy => copy.status === PUBLISHED_STATUS || copy.changesPending
+        );
     }
 
     private pointToIssues(

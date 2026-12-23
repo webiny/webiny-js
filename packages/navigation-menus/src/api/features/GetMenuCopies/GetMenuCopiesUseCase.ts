@@ -130,16 +130,17 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
                 )
             );
         }
+        const rootPublished = publishedById.get(group.rootMenuId);
         const root: MenuCopiesRoot = {
             menuId: rootLatest.menuId,
             title: rootLatest.title,
-            status: rootLatest.status
+            status: rootLatest.status,
+            changesPending: rootPublished !== undefined && rootLatest.status !== "published"
         };
         if (rootLatest.language) {
             root.language = rootLatest.language;
         }
 
-        const rootPublished = publishedById.get(group.rootMenuId);
         let rootSourceHash: string | null = null;
         if (rootPublished) {
             const rootMenuResult = StoredMenuReader.toMenu(rootPublished);
@@ -167,6 +168,7 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
                 menuId: record.menuId,
                 title: latest.title,
                 status: latest.status,
+                changesPending: published !== null && latest.status !== "published",
                 syncMode: record.syncMode ?? DEFAULT_SYNC_MODE,
                 sourceHasChanges: rootSourceHash !== null && rootSourceHash !== lastSyncedHash,
                 syncPending: requestedAt !== undefined,

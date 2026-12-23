@@ -381,7 +381,13 @@ describe("MenuEditorPresenter load", () => {
             },
             copies: {
                 rootMenuId: "main",
-                root: { menuId: "main", title: "Main", language: "en-US", status: "published" },
+                root: {
+                    menuId: "main",
+                    title: "Main",
+                    language: "en-US",
+                    status: "published",
+                    changesPending: false
+                },
                 copies: [
                     {
                         menuId: "main-de",
@@ -393,6 +399,7 @@ describe("MenuEditorPresenter load", () => {
                         syncPending: false,
                         syncRecommended: false,
                         publishPending: false,
+                        changesPending: false,
                         flags: {
                             nodes: 0,
                             translated: 0,
