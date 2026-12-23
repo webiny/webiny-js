@@ -115,7 +115,7 @@ describe("ProjectStatusPresenter", () => {
     it.each([
         ["red", "error"],
         ["yellow", "warning"],
-        ["green", "info"]
+        ["green", "success"]
     ])("shows a %s license message as a %s banner", (type, variant) => {
         const license = licenseWithStatus({
             enabled: true,

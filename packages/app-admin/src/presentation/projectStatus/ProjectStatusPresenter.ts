@@ -7,7 +7,7 @@ import { ProjectStatusPresenter as Abstraction } from "./abstractions.js";
 const BANNER_VARIANTS: Record<ProjectStatusMessageType, Abstraction.Banner["variant"]> = {
     red: "error",
     yellow: "warning",
-    green: "info"
+    green: "success"
 };
 
 const SHUT_DOWN_TITLE = "This project has been shut down";
