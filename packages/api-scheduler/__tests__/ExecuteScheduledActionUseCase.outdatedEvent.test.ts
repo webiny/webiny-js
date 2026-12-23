@@ -4,7 +4,7 @@ import { ExecuteScheduledActionUseCase } from "~/features/ExecuteScheduledAction
 import { SCHEDULED_ACTION_PUBLISH } from "~/constants.js";
 
 /**
- * Pure unit test (no DynamoDB): an EventBridge event that arrives after the action was
+ * Pure unit test (no DynamoDB): a scheduler request that arrives after the action was
  * rescheduled carries the old time and must not execute or delete the action.
  */
 const setup = (scheduledFor: Date) => {
