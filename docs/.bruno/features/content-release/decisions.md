@@ -98,3 +98,22 @@ Decisions made while merging the design spec (canvas `ENsiwoUtXgK1yH22zhYwRC`, d
 - D82: After a successful automatic revert the release returns to Draft with a failure report; the run stays in its history. If some items cannot be restored, the release becomes Reverted with "Retry undo" (D78).
 - D83: Overrides D36: the action (publish or unpublish) is derived and stored on the link record when the target is marked eligible, not when it is added to a release.
 - D84: The undo window can be turned off in the global settings. Undo and "Retry failed" then have no time limit. The deadline (or no deadline) is fixed when a release runs; later changes to the setting do not affect releases that have already run.
+
+## Spec review (2026-12-22)
+
+Decisions made after an independent review of spec.md against the code.
+
+- D85: Redirect items are on/off items, matching how the existing scheduler treats them (`isEnabled`). Redirects have no revisions, drafts, publish right or workflow. A disabled redirect is marked to be turned on, an enabled one to be turned off. Marking needs edit rights on the redirect. Undo restores only the on/off state. Rollback and revision replacement do not apply. A release cannot change the target of an enabled redirect; that takes two redirects, one turned off and one turned on. Overrides D53 where it assumes revisions.
+- D86: Rights are checked once, when a target is marked eligible. The publish right on the target is enough for both actions: whoever can publish may also mark live content for unpublishing, even without the separate unpublish right (redirects: edit right, D85). The run, retries, undo and automatic revert run without authorization, in the name of the user who marked the item, and do not check that user's rights again. Overrides the part of D41 that says an item fails when its user has lost rights.
+- D87: Undo and automatic revert skip the workflow approval and validation checks when they put a previously live revision back, because it was live right before the run.
+- D88: Narrows D43 and D48 to publish items. Marking live content for unpublishing needs only the publish right; the check verifies only that the target still exists. No validation or workflow approval.
+- D89: A target cannot have both its own schedule and an open link record. A target with its own publish or unpublish schedule cannot be marked eligible until that schedule is cancelled. While a target is eligible or in an open release, scheduling it separately is refused, in the API as well. Content Releases hooks into scheduling for this. There is no "before schedule" event today; workflows already do the same with a decorator on `ScheduleActionUseCase` (`RequireApprovedReviewOnSchedulePublishDecorator`).
+- D90: Fixes from the spec review that follow from earlier decisions:
+  - A Running release counts as open. Its items cannot be marked, withdrawn, edited or published from the admin until the run ends.
+  - Only one run, retry or undo can be active per release, and an interrupted one continues where it stopped.
+  - An item's result reflects what is actually live. An item that went live but reported an error is not treated as unchanged, and undo covers it.
+  - Re-marking a target updates the action, publishing user and display data, not only the revision.
+  - Any update to an eligible draft withdraws it, also when made through the API or in another tab.
+  - The early check is skipped when its time has already passed at scheduling.
+  - Undo restores what is live. A revision that has been published stays locked, so editing it later creates a new revision.
+- D91: Minor rules added during the spec review: changing "If items fail" on a Scheduled release does not cancel the schedule; an empty release cannot be scheduled or run; models with publishing disabled cannot be marked; if the license is missing at the run time, the release does not run and returns to Draft.

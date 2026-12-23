@@ -35,7 +35,7 @@ There are two roles, and they are deliberately separated.
 ## Open technical questions
 
 - Package layout, and whether target types sit behind an adapter abstraction (`ReleaseItemAdapter`). New abstractions need user approval under the `webiny-api-architect` rule.
-- Whether `Cms/Entry/*` events fire for WB page entries, which matters for resetting the check result.
+- Answered: `Cms/Entry/*` events do not fire for WB pages and redirects; they have their own events.
 
 ## Technical anchors (research, not decisions)
 

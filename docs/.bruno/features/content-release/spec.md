@@ -2,7 +2,7 @@
 
 Status: **waiting for approval**. No code is written before this spec and the implementation plan are approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D84) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D91) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -13,7 +13,9 @@ Where the design differs from this spec, this spec applies. The differences are 
 
 A content release is a named batch of content changes that run together, now or at a scheduled time. One release can publish some items and unpublish others.
 
-Targets: Headless CMS entries (any model), Website Builder pages, Website Builder redirects.
+Targets: Headless CMS entries (any model with publishing enabled), Website Builder pages, Website Builder redirects.
+
+**Redirects are on/off items.** They have no revisions, drafts or workflow. A disabled redirect is marked to be turned on, an enabled one to be turned off. In this spec, "publish" and "unpublish" mean turning a redirect on and off, and rules about revisions, rollback, approval and validation do not apply to redirects. A release cannot change the target of an enabled redirect; that takes two redirects, one turned off and one turned on.
 
 A release runs items one by one through the existing publish and unpublish use cases. It is not a transaction, and visitors can see a mix of old and new content while it runs.
 
@@ -24,8 +26,8 @@ A release runs items one by one through the existing publish and unpublish use c
 | Content user | Has publish rights on a target. Marks revisions eligible and withdraws them. |
 | Release manager | Has "Manage releases". Builds, checks, schedules, runs and undoes releases. Needs no access to the content. |
 | Link record | One marked target. It is either in the eligible list or in one release. |
-| Publishing user | The content user who marked the item. The release runs the item as this user. |
-| Open release | A release that has not run: Draft or Scheduled. |
+| Publishing user | The content user who marked the item. The run, retries and undo are attributed to this user. |
+| Open release | A release that has not finished: Draft, Scheduled or Running. |
 
 ## 2. Marking content eligible
 
@@ -40,9 +42,11 @@ A release runs items one by one through the existing publish and unpublish use c
 "Mark eligible for release" requires all of these:
 
 - the "Mark content eligible" permission;
-- publish rights on the target;
-- the revision passes validation;
-- the revision is approved, where a workflow is bound to its model or page. Redirects have no workflow.
+- the publish right on the target (redirects: the edit right). It covers both actions, so whoever can publish may also mark live content for unpublishing;
+- the target has no publish or unpublish schedule of its own;
+- only when the release will publish it: the revision passes validation, and is approved where a workflow is bound to its model or page.
+
+Rights are checked only here. The run, retries and undo do not check them again.
 
 When validation or approval is missing, the action is disabled without a reason text (1a).
 
@@ -57,6 +61,9 @@ When validation or approval is missing, the action is disabled without a reason 
 - The lists show the same state in a Release column, with the same link rule.
 - The form is read-only. Without a workflow, a warning offers "Edit revision", which unlocks the form and withdraws the item. With a workflow, the approved revision is already locked, so there is no warning or action.
 - The revision cannot be published directly from the editors or lists; it must be withdrawn first. The API still allows a direct publish, and the release then skips the item.
+- It cannot be scheduled on its own, in the admin or through the API.
+- Any update to an eligible draft withdraws it, also through the API or in another tab.
+- While the release is Running, its items cannot be marked, withdrawn, edited or published from the admin.
 
 ### Withdraw
 
@@ -65,7 +72,7 @@ When validation or approval is missing, the action is disabled without a reason 
 
 ### Marking another revision
 
-- A target has at most one open link record. Marking another revision of the same target replaces the revision on that record, and the record keeps its place.
+- A target has at most one open link record. Marking another revision of the same target updates that record (revision, action, publishing user and display data), and the record keeps its place.
 - If the record is in a release, the effects are the same as for a withdrawal, with the "revision replaced" notification.
 
 ## 3. Eligible content (screen 2)
@@ -95,7 +102,7 @@ When validation or approval is missing, the action is disabled without a reason 
 
 - Added from the eligible list (2b, one item, also into a new release) or from the release (4c, several items). Only Draft and Scheduled releases accept items. There is no item limit.
 - An added record leaves the eligible list. A removed record returns to it.
-- The action is derived when the target is marked, never chosen: a live revision is unpublished, a draft or unpublished revision is published. It does not change afterwards.
+- The action is derived when the target is marked, never chosen: a live revision is unpublished, a draft or unpublished revision is published. It changes only when the target is marked again.
 - A publish item is pinned to its revision. An unpublish item takes whichever revision is live offline.
 - Item row menu: "Open content" always, "Remove from release" on Draft and Scheduled, no menu while Running.
 
@@ -104,7 +111,7 @@ When validation or approval is missing, the action is disabled without a reason 
 | Change | Effect |
 | --- | --- |
 | Items added, removed, withdrawn or replaced; run time or early check changed | Schedule cancelled, back to Draft. The run time is kept. The check must pass before rescheduling. |
-| Name or recipients changed | None. |
+| Name, recipients or "If items fail" changed | None. |
 | Something outside the release changed (revision or entry deleted, approval taken back, published through the API) | Stays Scheduled. The check resets to "not checked". |
 
 ### Delete and clone
@@ -126,26 +133,29 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 | Already published, or already unpublished: the item will be skipped | Warning |
 | Revision replaced | Info |
 
+- For unpublish items the check verifies only that the target exists and is live.
 - Errors block "Schedule" and "Run now". Warnings do not.
 - The check runs after every change to the release, on "Check release", before scheduling, as the early check and as the final check.
 - Changes from outside the release reset the result to "not checked".
-- Not checked: references between content, and the publishing user's current rights. An item whose publishing user has lost publish rights fails during the run.
+- Not checked: references between content, and the publishing user's current rights.
 
 ## 6. Scheduling and running
 
-- **Schedule** (5a): requires a passing check and a future run time.
-- **Early check**: runs at the chosen lead time. On failure the recipients are notified and the release stays Scheduled, so it can still be fixed.
+- **Schedule** (5a): requires a passing check, at least one item, and a run time that is far enough ahead for the scheduler (currently 65 seconds).
+- **Early check**: runs at the chosen lead time. On failure the recipients are notified and the release stays Scheduled, so it can still be fixed. It is skipped when its time has already passed at scheduling.
 - **Final check**: runs at the run time, and before every "Run now". On failure nothing is published, nothing is retried automatically, and the release returns to Draft with the report. The recipients are notified.
-- **Run now** (5c): available on Draft and Scheduled. On a Scheduled release it drops the schedule.
+- **Run now** (5c): available on Draft and Scheduled, with at least one item. On a Scheduled release it drops the schedule.
 - **Cancel schedule** (5d): returns the release to Draft with its items and run time.
 - The confirmations show counts per action and type, and the warnings.
 
 ### The run
 
 - Order: CMS entries, then WB pages, then WB redirects. Within each type, publishes run before unpublishes.
-- Each item runs as its publishing user.
+- Items run without permission checks and are attributed to their publishing user. Workflow approval is still enforced for publish items.
 - Items already in their target state are skipped.
-- Each item gets its own result. What happens when an item fails depends on the "If items fail" setting.
+- Each item gets its own result, based on what is actually live: an item that went live but reported an error is not treated as unchanged. What happens when an item fails depends on the "If items fail" setting.
+- Only one run, retry or undo can be active per release. An interrupted one continues where it stopped.
+- Without a valid license at the run time, the release does not run and returns to Draft.
 - The release is locked while it runs, and the detail page shows progress (4e).
 
 ### If items fail: "Keep what succeeded"
@@ -169,7 +179,9 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 - Restores the state from before the first run:
   - a published item returns to its previous live revision, or goes offline if there was none;
   - an unpublished item gets its previous live revision published again;
-  - failed and skipped items are left alone.
+  - failed and skipped items that did not change are left alone.
+- Undo and automatic revert skip workflow approval and validation, because the restored revision was live right before the run.
+- Undo restores what is live, not the draft state. A revision that has been published stays locked, so editing it later creates a new revision.
 - The confirmation (5b) lists the items that changed after the run. Undo overwrites those changes.
 - The release becomes Reverted.
 - If some items fail to restore, the release is still Reverted, with an "N failed" tag, a result per item and "Retry undo". "Retry undo" stays available until every item is restored, even after the undo window.
@@ -273,3 +285,7 @@ Changes the design needs to match this spec:
 13. **Emails** show UTC (7b shows CET), and need texts for the other five events.
 14. **"If items fail"** is a new release setting (4a, 4d), and shows in the Schedule and Run now dialogs. The detail page needs the Draft state after an automatic revert, with its failure report.
 15. **Global settings page** for releases: undo window (with an "off" option) and defaults for new releases. With the window off, screens show no undo deadline.
+16. **Redirects** need their own variants of 1a–1c: they are edited in a dialog and turned on or off, with no revision number.
+17. **Blocked marking**: a message when the target has its own schedule, and the matching state in the individual scheduling dialog when the target is eligible.
+18. **Progress** for a running retry, undo and automatic revert, like 4e.
+19. **"6 hours"** must not be fixed text, since the undo window is configurable.
