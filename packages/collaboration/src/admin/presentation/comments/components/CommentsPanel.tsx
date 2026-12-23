@@ -1,5 +1,6 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
+import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { EmptyState } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
@@ -90,9 +91,9 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
 
             <div className="flex flex-1 flex-col gap-md overflow-y-auto p-md">
                 {vm.error ? (
-                    <div className="rounded-md bg-destructive-subtle px-sm-plus py-sm text-sm text-destructive-primary">
+                    <Alert type="danger" variant="subtle">
                         {vm.error}
-                    </div>
+                    </Alert>
                 ) : null}
 
                 <Composer

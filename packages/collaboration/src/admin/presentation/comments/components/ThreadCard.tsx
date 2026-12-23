@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createReactiveComponent, useSecurity } from "@webiny/app-admin";
+import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { DropdownMenu } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
@@ -160,9 +161,9 @@ export const ThreadCard = createReactiveComponent((props: Props) => {
             </div>
 
             {thread.anchor.exists ? null : (
-                <div className="flex items-center gap-xs-plus rounded-md bg-warning-subtle px-sm py-xs-plus text-sm text-warning-strong">
+                <Alert type="warning" variant="subtle">
                     This field no longer exists in the current revision.
-                </div>
+                </Alert>
             )}
 
             {messages.map((message, index) => (
