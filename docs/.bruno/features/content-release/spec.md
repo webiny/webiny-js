@@ -1,8 +1,8 @@
 # Content Releases: merged specification
 
-Status: **approved** (2026-12-23), except the release steps (section 6, D100–D111), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
+Status: **approved** (2026-12-23), including the release steps (section 6, D114). The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D113) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D114) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).

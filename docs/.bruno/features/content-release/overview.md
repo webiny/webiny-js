@@ -8,7 +8,7 @@ Entry point for anyone (human or agent) working on the Content Releases module.
 
 ## Where we are (2026-12-23)
 
-Planning only. **No product code has been written.**
+Docs and ideas only. **No product code has been written, and none is to be written yet.** The owner says when building starts; approving a document or a decision does not start it.
 
 | Document | State |
 | --- | --- |
@@ -18,14 +18,14 @@ Planning only. **No product code has been written.**
 
 ### Next steps
 
-1. The owner answers the points below. The release steps are needed before phase 1, `ReleaseStep` before phase 3.
-2. The owner approves the plan of phase 1; then its code is written. Every later phase plan is approved the same way.
+1. The owner decides that building starts and approves the plan of phase 1; only then its code is written. Every later phase plan is approved the same way.
+2. The owner answers the points below, each before the phase that needs it.
 
 ### Waiting for the owner
 
-- **Confirmation of the release steps** as written in section 6 of the spec, including the details in D107, D108 and D111.
-- **Approval of abstractions:** `ReleaseStep`; the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
-- **Approval of four admin extension points**, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
+- **The start of building, and approval of the phase 1 plan**, [plans/phase-1-foundation.md](./plans/phase-1-foundation.md).
+- **Approval of abstractions:** `ReleaseStep`, before phase 3; before phases 4 and 5 the handlers of `ReleaseEarlyCheckFailedEvent`, `ReleaseFinalCheckFailedEvent` and `ReleaseRunFailedEvent`; `RestorePublishRun` in `api-workflows`.
+- **Approval of four admin extension points**, before phase 8, confirmed as needed by the review: `Editor.setReadOnly`, `EditRedirectDialogContent`, `canSave` on the redirect dialog, `useScheduleDialogNotice`.
 - **"Partially released"** is a provisional status name.
 - **Performance limits** proposed in phase 10: a release with 1,000 items runs within 15 minutes and is checked within 2.
 - **License server:** it must send the new flag, first for the CI project.
