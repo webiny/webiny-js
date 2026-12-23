@@ -236,6 +236,7 @@ const COPY_ITEM: MenuCopyItem = {
     syncPending: false,
     syncRecommended: false,
     publishPending: false,
+    changesPending: false,
     flags: { nodes: 4, translated: 3, needsTranslation: 1, missingTranslation: 0 },
     syncError: null
 };
@@ -265,7 +266,13 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
         execute: vi.fn(async () =>
             Result.ok({
                 rootMenuId: "root",
-                root: { menuId: "root", title: "Root", language: "en-US", status: "draft" },
+                root: {
+                    menuId: "root",
+                    title: "Root",
+                    language: "en-US",
+                    status: "draft",
+                    changesPending: false
+                },
                 copies: options.copy ? [COPY_ITEM] : []
             })
         )

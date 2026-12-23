@@ -1,4 +1,5 @@
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
 import type { MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
@@ -82,11 +83,14 @@ export class CopyLine {
         return new CopyLine(input);
     }
 
-    static statusTag(status: string): StatusTag {
-        if (status === "published") {
+    static statusTag(menu: MenuCopyItem | MenuCopyRoot): StatusTag {
+        if (menu.changesPending) {
+            return STATUS_TAGS.changesPending;
+        }
+        if (menu.status === "published") {
             return STATUS_TAGS.published;
         }
-        if (status === "unpublished") {
+        if (menu.status === "unpublished") {
             return STATUS_TAGS.unpublished;
         }
         return STATUS_TAGS.draft;
@@ -111,7 +115,7 @@ export class CopyLine {
         return {
             menuId: copy.menuId,
             languageLabel: this.input.languageLabel,
-            status: CopyLine.statusTag(copy.status),
+            status: CopyLine.statusTag(copy),
             tags: this.tags(),
             progress: this.progress(),
             syncMode: copy.syncMode,

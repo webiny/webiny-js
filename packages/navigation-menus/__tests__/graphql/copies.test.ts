@@ -242,7 +242,8 @@ describe("Navigation menu copies GraphQL", () => {
             menuId: root.menuId,
             title: "Main",
             language: "en",
-            status: "draft"
+            status: "draft",
+            changesPending: false
         });
         expect(result.data.copies).toEqual([
             {
@@ -255,6 +256,7 @@ describe("Navigation menu copies GraphQL", () => {
                 syncPending: false,
                 syncRecommended: false,
                 publishPending: false,
+                changesPending: false,
                 flags: { nodes: 1, translated: 0, needsTranslation: 1, missingTranslation: 0 },
                 syncError: null
             }

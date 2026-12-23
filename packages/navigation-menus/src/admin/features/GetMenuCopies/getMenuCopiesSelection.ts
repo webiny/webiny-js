@@ -6,12 +6,14 @@ export const GET_MENU_COPIES_SELECTION = /* GraphQL */ `
             title
             language
             status
+            changesPending
         }
         copies {
             menuId
             title
             language
             status
+            changesPending
             syncMode
             sourceHasChanges
             syncPending

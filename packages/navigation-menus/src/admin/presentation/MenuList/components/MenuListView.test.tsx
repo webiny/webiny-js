@@ -288,7 +288,13 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
     const getMenuCopies = vi.fn(async () =>
         Result.ok({
             rootMenuId: "main",
-            root: { menuId: "main", title: "Main menu", language: "en-US", status: "published" },
+            root: {
+                menuId: "main",
+                title: "Main menu",
+                language: "en-US",
+                status: "published",
+                changesPending: false
+            },
             copies: []
         })
     );

@@ -46,7 +46,13 @@ const LANGUAGES: LanguageDto[] = [
 
 const DATA: MenuCopiesData = {
     rootMenuId: "menu-1",
-    root: { menuId: "menu-1", title: "Main", language: "en", status: "published" },
+    root: {
+        menuId: "menu-1",
+        title: "Main",
+        language: "en",
+        status: "published",
+        changesPending: false
+    },
     copies: []
 };
 

@@ -35,7 +35,7 @@ export class NotBuiltMembers {
         }
         const syncMode = item?.syncMode ?? null;
         return {
-            hasPublished: latest.status === "published",
+            hasPublished: latest.status === "published" || latest.changesPending,
             status: latest.status,
             isCopy: item !== null,
             syncMode,

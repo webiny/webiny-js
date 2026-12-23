@@ -311,7 +311,7 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
             menuId: root.menuId,
             label: `${this.languageLabel(root.language)} · original`,
             title: root.title,
-            status: CopyLine.statusTag(root.status)
+            status: CopyLine.statusTag(root)
         };
     }
 

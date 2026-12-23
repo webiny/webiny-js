@@ -13,6 +13,7 @@ export interface MenuCopyStatus {
     title: string;
     language?: string;
     status: NavigationMenuStatus;
+    changesPending: boolean;
     syncMode: NavigationMenuSyncMode;
     sourceHasChanges: boolean;
     syncPending: boolean;
@@ -27,6 +28,7 @@ export interface MenuCopiesRoot {
     title: string;
     language?: string;
     status: NavigationMenuStatus;
+    changesPending: boolean;
 }
 
 export interface MenuCopies {

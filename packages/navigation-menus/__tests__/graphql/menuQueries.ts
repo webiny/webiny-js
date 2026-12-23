@@ -110,6 +110,7 @@ export const GET_MENU_COPIES = /* GraphQL */ `
                         title
                         language
                         status
+                        changesPending
                     }
                     copies {
                         menuId
@@ -121,6 +122,7 @@ export const GET_MENU_COPIES = /* GraphQL */ `
                         syncPending
                         syncRecommended
                         publishPending
+                        changesPending
                         flags {
                             nodes
                             translated

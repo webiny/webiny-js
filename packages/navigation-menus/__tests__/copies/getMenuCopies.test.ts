@@ -126,7 +126,8 @@ describe("GetMenuCopiesUseCase", () => {
             menuId: ctx.root.menuId,
             title: "Main",
             language: "en",
-            status: "published"
+            status: "published",
+            changesPending: false
         };
 
         const fromRoot = await copiesOf(ctx, ctx.root.menuId);
@@ -135,6 +136,16 @@ describe("GetMenuCopiesUseCase", () => {
         const fromCopy = await copiesOf(ctx, copy.menuId);
         expect(fromCopy.root).toEqual(root);
         expect(fromCopy.copies.map(item => item.menuId)).toEqual([copy.menuId]);
+
+        await ctx.container.resolve(UpdateMenuUseCase).execute({
+            menuId: ctx.root.menuId,
+            token: await tokenOf(ctx.container, ctx.root.menuId),
+            title: "Main draft"
+        });
+
+        const withDraft = await copiesOf(ctx, ctx.root.menuId);
+        expect(withDraft.root).toMatchObject({ status: "draft", changesPending: true });
+        expect(withDraft.copies[0]).toMatchObject({ status: "draft", changesPending: false });
     });
 
     it("fails with a persistence error when the root has no latest revision", async () => {

@@ -31,6 +31,7 @@ const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => {
         syncPending: false,
         syncRecommended: false,
         publishPending: false,
+        changesPending: false,
         flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
         syncError: null,
         ...patch
@@ -79,6 +80,10 @@ describe("CopyLine", () => {
         });
         expect(line({ copy: { status: "unpublished" } }).status.text).toBe("Unpublished");
         expect(line({ copy: { status: "draft" } }).status.text).toBe("Draft");
+        expect(line({ copy: { status: "draft", changesPending: true } }).status).toEqual({
+            text: "Changes pending",
+            variant: "warning-light"
+        });
     });
 
     it("shows untranslated live titles only on a published latest revision", () => {

@@ -84,6 +84,7 @@ const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => {
         syncPending: false,
         syncRecommended: false,
         publishPending: false,
+        changesPending: false,
         flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
         syncError: null,
         ...patch
@@ -93,7 +94,13 @@ const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => {
 const copiesData = (copies: MenuCopyItem[], rootMenuId = "menu-1"): MenuCopiesData => {
     return {
         rootMenuId,
-        root: { menuId: rootMenuId, title: "Main", language: "en", status: "published" },
+        root: {
+            menuId: rootMenuId,
+            title: "Main",
+            language: "en",
+            status: "published",
+            changesPending: false
+        },
         copies
     };
 };

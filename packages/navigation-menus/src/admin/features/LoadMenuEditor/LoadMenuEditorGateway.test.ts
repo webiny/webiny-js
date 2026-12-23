@@ -29,7 +29,13 @@ const details = {
 
 const copies: MenuCopiesData = {
     rootMenuId: "menu-1",
-    root: { menuId: "menu-1", title: "Main", language: "en", status: "published" },
+    root: {
+        menuId: "menu-1",
+        title: "Main",
+        language: "en",
+        status: "published",
+        changesPending: false
+    },
     copies: [
         {
             menuId: "menu-2",
@@ -41,6 +47,7 @@ const copies: MenuCopiesData = {
             syncPending: false,
             syncRecommended: false,
             publishPending: false,
+            changesPending: false,
             flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
             syncError: null
         }

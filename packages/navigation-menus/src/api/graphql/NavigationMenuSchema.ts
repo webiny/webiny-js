@@ -227,6 +227,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 title: String!
                 language: String
                 status: String!
+                changesPending: Boolean!
                 syncMode: String!
                 sourceHasChanges: Boolean!
                 syncPending: Boolean!
@@ -241,6 +242,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 title: String!
                 language: String
                 status: String!
+                changesPending: Boolean!
             }
 
             type NavigationMenuCopies {

@@ -26,7 +26,13 @@ const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
 
 const copies: MenuCopiesData = {
     rootMenuId: "menu-1",
-    root: { menuId: "menu-1", title: "Main", language: "en", status: "published" },
+    root: {
+        menuId: "menu-1",
+        title: "Main",
+        language: "en",
+        status: "published",
+        changesPending: false
+    },
     copies: [
         {
             menuId: "copy-1",
@@ -38,6 +44,7 @@ const copies: MenuCopiesData = {
             syncPending: false,
             syncRecommended: true,
             publishPending: false,
+            changesPending: false,
             flags: { nodes: 5, translated: 3, needsTranslation: 1, missingTranslation: 1 },
             syncError: { message: "Sync failed.", at: "2026-01-01T00:00:00.000Z" }
         },
@@ -51,6 +58,7 @@ const copies: MenuCopiesData = {
             syncPending: false,
             syncRecommended: false,
             publishPending: false,
+            changesPending: false,
             flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
             syncError: null
         }
@@ -93,7 +101,7 @@ describe("GetMenuCopiesGateway", () => {
         const data = await gateway.execute("copy-1");
 
         const query = execute.mock.calls[0][0].query as string;
-        expect(query).toMatch(/root\s*{\s*menuId\s+title\s+language\s+status\s*}/);
+        expect(query).toMatch(/root\s*{\s*menuId\s+title\s+language\s+status\s+changesPending\s*}/);
         for (const field of [
             "sourceHasChanges",
             "syncPending",
