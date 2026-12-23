@@ -110,7 +110,7 @@ export const createPgliteProcess = (
                 stdio: ["ignore", "pipe", "pipe", "ipc"],
                 env: {
                     ...process.env,
-                    WEBINY_PG_PORT: String(port),
+                    WEBINY_PGLITE_PORT: String(port),
                     WEBINY_PGLITE_DATA_DIR: pglite.dataDir
                 }
             });
