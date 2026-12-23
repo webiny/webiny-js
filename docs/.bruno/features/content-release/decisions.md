@@ -172,3 +172,4 @@ Decisions made after an independent review of spec.md against the code.
   - A running retry, undo or automatic revert keeps the status tag and adds a second tag for the activity.
   - The failure report is an alert on the Draft, with a "View report" drawer. It stays until the next run starts or a user dismisses it.
   - "Mark eligible" stays visible but disabled, with a reason, when validation fails or the content has its own schedule. Without approval there is no reason, because the review bar explains it.
+- D116: The global settings define the default steps of new releases, in order, initially only "Release Content" (changes D103). Changing them does not affect existing releases. Proposed with it: a default step that is no longer available is still copied, and the check of the release reports it, so that a missing build step is noticed.

@@ -2,7 +2,7 @@
 
 Status: **approved** (2026-12-23), including the release steps (section 6, D114). The code of each phase is written only after the plan of that phase is approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D115) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D116) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -112,7 +112,7 @@ Redirects are edited in a dialog without a ⋯ menu (1f). There, "Mark eligible 
 | Early check | 15 minutes, 30 minutes (default), 1 hour or 4 hours before the run time. |
 | Notify | Users to notify, at most 100. Default: the current user. |
 | If items fail | "Keep what succeeded" (default) or "Revert everything". See section 6. |
-| Steps | An ordered list of what the run does. A new release starts with "Release Content". See section 6. |
+| Steps | An ordered list of what the run does. A new release starts with the default steps from the global settings, initially only "Release Content". See section 6. |
 
 ### Items
 
@@ -295,7 +295,7 @@ Content Releases is a licensed feature. Without the license nothing renders in t
 A settings page (8b), the third entry under "Releases" in the navigation and visible only with "Manage releases", holds:
 
 - the undo window: 1 hour, 6 hours (default), 24 hours or 7 days. It can be turned off, so that undo and retry have no time limit;
-- the defaults for new releases: early check, recipients (at most 100), "If items fail".
+- the defaults for new releases: early check, recipients (at most 100), "If items fail", and the steps in order (initially only "Release Content"; at least one, each once). A default step that is no longer available is still copied into new releases, and their check reports it as an error.
 
 Changing a default does not affect existing releases.
 
@@ -366,5 +366,4 @@ The phase plans describe provisional texts for most of these.
 
 ### Open points for the owner
 
-1. **Default steps**: 8b lets the settings define the steps of new releases. Here a new release always starts with "Release Content" only (D103).
-2. **Dismissing the failure report**: for everyone, or only for the user who dismissed it.
+1. **Dismissing the failure report**: for everyone, or only for the user who dismissed it.
