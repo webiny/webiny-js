@@ -21,7 +21,7 @@ All files under `packages/navigation-menus/src/api`.
 
 `domain/errors.ts`
 
-- `NavigationMenuChangedError` carries `latest: { revisionId, savedOn, systemStamp, savedBy } | null`: the next revision when it exists, else the base revision, `null` when neither does. The message no longer says "system write"; the comment above the class goes.
+- `NavigationMenuChangedError` carries `latest: { latestRevisionId, savedOn, systemStamp, savedBy } | null`: the next revision when it exists, else the base revision, `null` when neither does. The message no longer says "system write"; the comment above the class goes.
 
 `features/UpdateMenu/UpdateMenuUseCase.ts`, `features/RestoreMenuNodes/RestoreMenuNodesUseCase.ts`
 
@@ -43,6 +43,7 @@ One test per use case, in `__tests__/useCases/updateMenu.test.ts` and `__tests__
 ## Not in this plan
 
 - The gap between the repository's last read and its write: CMS storage has no conditional writes.
+- DynamoDB reads are eventually consistent: a read shortly after another write can still return the older record. The token check has the same limit. A consistent read needs an option in CMS storage.
 - A sync that writes between the check and the publish in `PublishMenuUseCase`: nothing is lost, the published revision may hold changes the editor has not seen.
 
 ## Close out
