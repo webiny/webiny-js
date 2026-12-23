@@ -811,8 +811,8 @@ describe("LanguageCopiesPresenter", () => {
         it("offers the languages without the original's and the copies'", async () => {
             const { presenter } = await openCreate();
 
-            expect(presenter.vm.create?.languageOptions).toEqual([
-                { code: "it", label: "Italian" }
+            expect(presenter.vm.create?.languageSelectOptions).toEqual([
+                { value: "it", label: "Italian (it)" }
             ]);
             expect(presenter.vm.create?.noLanguages).toBe(false);
             expect(presenter.vm.create?.language).toBeNull();
@@ -851,7 +851,7 @@ describe("LanguageCopiesPresenter", () => {
         it("has no languages without the languages use case", async () => {
             const { presenter } = await openCreate({ languages: null });
 
-            expect(presenter.vm.create?.languageOptions).toEqual([]);
+            expect(presenter.vm.create?.languageSelectOptions).toEqual([]);
             expect(presenter.vm.create?.noLanguages).toBe(true);
             expect(presenter.vm.create?.canSubmit).toBe(false);
         });
@@ -891,7 +891,6 @@ describe("LanguageCopiesPresenter", () => {
             });
 
             presenter.setCreateLanguage("it");
-            expect(presenter.vm.create?.preflightLoading).toBe(true);
             presenter.setCreateLanguage("es");
             newer.resolve(Result.ok({ ...PREVIEW, missingTranslation: 0 }));
             await settle();
@@ -901,7 +900,6 @@ describe("LanguageCopiesPresenter", () => {
             expect(preview).toHaveBeenCalledTimes(2);
             expect(preview).toHaveBeenNthCalledWith(1, "menu-1", "it");
             expect(preview).toHaveBeenNthCalledWith(2, "menu-1", "es");
-            expect(presenter.vm.create?.preflightLoading).toBe(false);
             expect(presenter.vm.create?.preflight).toBe("31 of 40 nodes have a target in Spanish.");
         });
 
@@ -925,7 +923,7 @@ describe("LanguageCopiesPresenter", () => {
             presenter.setCreateLanguage("it");
             await settle();
 
-            expect(presenter.vm.create?.languageError).toBe("Italian already has a copy.");
+            expect(presenter.vm.create?.alert).toBe("Italian already has a copy.");
             expect(presenter.vm.create?.preflight).toBeNull();
             expect(presenter.vm.create?.canSubmit).toBe(false);
         });
@@ -964,7 +962,7 @@ describe("LanguageCopiesPresenter", () => {
             const id = await presenter.createCopy();
 
             expect(id).toBeNull();
-            expect(presenter.vm.create?.languageError).toBe("Italian already has a copy.");
+            expect(presenter.vm.create?.alert).toBe("Italian already has a copy.");
             expect(presenter.vm.create?.creating).toBe(false);
             expect(listener.copiesChanged).not.toHaveBeenCalled();
         });
@@ -978,7 +976,7 @@ describe("LanguageCopiesPresenter", () => {
 
             await presenter.createCopy();
 
-            expect(presenter.vm.create?.error).toBe("This menu is still being duplicated.");
+            expect(presenter.vm.create?.alert).toBe("This menu is still being duplicated.");
         });
 
         it("shows another failure's message", async () => {
@@ -992,7 +990,6 @@ describe("LanguageCopiesPresenter", () => {
 
             await presenter.createCopy();
 
-            expect(presenter.vm.create?.error).toBe("Being duplicated.");
             expect(presenter.vm.create?.alert).toBe("Being duplicated.");
         });
 
@@ -1054,8 +1051,8 @@ describe("LanguageCopiesPresenter", () => {
 
             expect(listLanguages).toHaveBeenCalledTimes(3);
             expect(presenter.vm.create?.languagesError).toBeNull();
-            expect(presenter.vm.create?.languageOptions).toEqual([
-                { code: "it", label: "Italian" }
+            expect(presenter.vm.create?.languageSelectOptions).toEqual([
+                { value: "it", label: "Italian (it)" }
             ]);
         });
 
@@ -1073,8 +1070,8 @@ describe("LanguageCopiesPresenter", () => {
             await settle();
 
             expect(presenter.vm.create?.languagesLoading).toBe(false);
-            expect(presenter.vm.create?.languageOptions).toEqual([
-                { code: "it", label: "Italian" }
+            expect(presenter.vm.create?.languageSelectOptions).toEqual([
+                { value: "it", label: "Italian (it)" }
             ]);
         });
 

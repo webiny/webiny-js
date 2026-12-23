@@ -316,8 +316,6 @@ class FakeEditorHost implements EditorHost {
             dialog: null,
             publishDisabledReason: null,
             nodeIssues: this.nodeIssues,
-            fixErrorIds: [],
-            incompleteIds: [],
             generalIssues: [],
             menuIssues: this.menuIssues,
             listNodeCount: 0,

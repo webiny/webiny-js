@@ -46,10 +46,8 @@ class DuplicateMenuPresenterImpl implements Abstraction.Interface {
             title: this.title,
             newMenuTitle: this.title.trim(),
             identifier: this.identifierCheck.value,
-            identifierState: state,
             identifierFeedback: feedback.toVm(),
             duplicating: this.duplicating,
-            error: this.error,
             alert: alert.message,
             canSubmit:
                 this.identifierCheck.available && this.title.trim().length > 0 && !this.duplicating

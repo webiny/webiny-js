@@ -125,7 +125,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -133,7 +132,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "external",
         label: "External link",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -141,7 +139,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "testList",
         label: "Test list",
         group: null,
-        languageAware: true,
         expands: true,
         overridableSettings: []
     }
@@ -590,7 +587,6 @@ describe("MenuEditorPresenter tree commands", () => {
                 kind: "moveInCopy",
                 nodeId: "a",
                 to: { parentId: null, index: 1 },
-                title: "A",
                 sourceLanguageLabel: "English (US)"
             });
             expect(childIds(null)).toEqual(["a", "b", "c"]);

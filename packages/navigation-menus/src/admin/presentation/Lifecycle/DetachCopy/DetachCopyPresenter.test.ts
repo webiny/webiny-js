@@ -81,10 +81,10 @@ describe("DetachCopyPresenter", () => {
         const { presenter } = setup();
         openIt(presenter);
         presenter.setIdentifier("footer-de");
-        expect(presenter.vm.identifierState.kind).toBe("checking");
+        expect(presenter.vm.identifierFeedback.note).toBe("Checking…");
         expect(presenter.vm.canSubmit).toBe(false);
         await settle();
-        expect(presenter.vm.identifierState.kind).toBe("available");
+        expect(presenter.vm.identifierFeedback.note).toBe("Available");
         expect(presenter.vm.canSubmit).toBe(true);
     });
 
@@ -125,7 +125,7 @@ describe("DetachCopyPresenter", () => {
         const submitted = await presenter.submit();
         expect(submitted).toBe(false);
         expect(check).toHaveBeenCalledTimes(2);
-        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.alert).toBeNull();
         expect(presenter.vm.open).toBe(true);
     });
 
@@ -136,7 +136,7 @@ describe("DetachCopyPresenter", () => {
         presenter.setIdentifier("footer-de");
         await settle();
         await presenter.submit();
-        expect(presenter.vm.error).toBe("This menu is no longer a copy.");
+        expect(presenter.vm.alert).toBe("This menu is no longer a copy.");
         expect(presenter.vm.detaching).toBe(false);
     });
 
@@ -148,7 +148,7 @@ describe("DetachCopyPresenter", () => {
         presenter.setIdentifier("footer-de");
         await settle();
         await presenter.submit();
-        expect(presenter.vm.error).toBe("This menu is still being duplicated.");
+        expect(presenter.vm.alert).toBe("This menu is still being duplicated.");
     });
 
     it("shows another failure's message", async () => {
@@ -158,7 +158,7 @@ describe("DetachCopyPresenter", () => {
         presenter.setIdentifier("footer-de");
         await settle();
         await presenter.submit();
-        expect(presenter.vm.error).toBe("Boom");
+        expect(presenter.vm.alert).toBe("Boom");
     });
 
     it("ignores close while detaching", async () => {
@@ -197,13 +197,13 @@ describe("DetachCopyPresenter", () => {
         presenter.setIdentifier("footer-de");
         await settle();
         await presenter.submit();
-        expect(presenter.vm.error).toBe("Boom");
+        expect(presenter.vm.alert).toBe("Boom");
 
         presenter.dispose();
         presenter.close();
 
         expect(presenter.vm.open).toBe(false);
-        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.alert).toBeNull();
         expect(presenter.vm.alert).toBeNull();
         expect(onClosed).not.toHaveBeenCalled();
     });

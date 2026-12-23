@@ -108,7 +108,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "entry",
         label: "Entry",
         group: null,
-        languageAware: false,
         expands: false,
         overridableSettings: [{ overrideKey: "url", settingKey: "trailingSlash" }]
     }

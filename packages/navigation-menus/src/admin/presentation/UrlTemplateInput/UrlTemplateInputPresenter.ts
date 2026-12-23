@@ -79,7 +79,6 @@ class UrlTemplateInputPresenterImpl implements Abstraction.Interface {
     get vm(): UrlTemplateInputVm {
         return {
             value: this.value,
-            readOnly: this.readOnly,
             focused: this.focused,
             showPlaceholders: (this.focused || this.menuOpen) && !this.readOnly,
             menuOpen: this.menuOpen,
@@ -88,8 +87,6 @@ class UrlTemplateInputPresenterImpl implements Abstraction.Interface {
             placeholdersLoading: this.placeholdersLoading,
             placeholdersError: this.placeholdersError,
             previewLoading: this.previewLoading,
-            previewUrl: this.previewUrl,
-            previewMessage: this.previewMessage,
             previewLine: this.previewLine,
             previewWarnings: this.previewWarnings
         };

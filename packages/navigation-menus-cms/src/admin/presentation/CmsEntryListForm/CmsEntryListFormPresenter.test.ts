@@ -223,7 +223,6 @@ describe("CmsEntryListFormPresenter", () => {
             expect(describe).toHaveBeenCalledWith("cmsEntryList", { modelId: "article" });
             expect(folders).toHaveBeenCalledWith("cms:article");
             expect(presenter.vm.loading).toBe(false);
-            expect(presenter.vm.modelId).toBe("article");
             expect(presenter.vm.maxLimit).toBe(100);
             const folder = presenter.vm.fields.find(field => field.id === "folderId");
             expect(folder).toEqual({
@@ -241,7 +240,7 @@ describe("CmsEntryListFormPresenter", () => {
             const others = presenter.vm.fields.filter(field => field.id !== "folderId");
             expect(others.length).toBe(6);
             expect(others.every(field => field.emptyOperators === true)).toBe(true);
-            expect(presenter.vm.sortFields.map(field => field.id)).toEqual([
+            expect(presenter.vm.sortOptions.map(option => option.value)).toEqual([
                 "title",
                 "price",
                 "category",
@@ -258,7 +257,6 @@ describe("CmsEntryListFormPresenter", () => {
             expect(describe).not.toHaveBeenCalled();
             expect(folders).not.toHaveBeenCalled();
             expect(presenter.vm.loading).toBe(false);
-            expect(presenter.vm.modelId).toBe("");
             expect(presenter.vm.fields).toEqual([]);
         });
 
@@ -355,28 +353,17 @@ describe("CmsEntryListFormPresenter", () => {
             let call = 0;
             const { presenter } = setup({ folders: () => answers[call++].promise });
             const form = open(presenter, STORED);
-            expect(presenter.vm.foldersLoading).toBe(true);
+            expect(presenter.vm.described).toBe(false);
 
             answers[0].resolve(Result.ok(FOLDERS));
             await flush();
-            expect(presenter.vm.foldersLoading).toBe(false);
+            expect(presenter.vm.described).toBe(true);
 
             form.pickModel("product");
-            expect(presenter.vm.foldersLoading).toBe(true);
+            expect(presenter.vm.described).toBe(false);
             answers[1].resolve(Result.fail(new DomainError({ message: "No folders." })));
             await flush();
-            expect(presenter.vm.foldersLoading).toBe(false);
-        });
-
-        it("is not loading folders without a model or after dispose", () => {
-            const { presenter } = setup({ folders: () => deferred<FoldersResult>().promise });
-            const form = open(presenter, {});
-            expect(presenter.vm.foldersLoading).toBe(false);
-
-            form.pickModel("article");
-            expect(presenter.vm.foldersLoading).toBe(true);
-            presenter.dispose();
-            expect(presenter.vm.foldersLoading).toBe(false);
+            expect(presenter.vm.described).toBe(true);
         });
 
         it("shows a failed folder read's text with no folder options", async () => {
@@ -495,7 +482,6 @@ describe("CmsEntryListFormPresenter", () => {
             await flush();
 
             expect(describe).toHaveBeenLastCalledWith("cmsEntryList", { modelId: "product" });
-            expect(presenter.vm.modelId).toBe("product");
         });
     });
 
@@ -529,7 +515,6 @@ describe("CmsEntryListFormPresenter", () => {
             });
             await flush();
 
-            expect(presenter.vm.modelId).toBe("product");
             expect(presenter.form.query.rows).toEqual([]);
             expect(presenter.form.query.mode).toBe("conditions");
             expect(presenter.vm.sortField).toBe("firstPublishedOn");

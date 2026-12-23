@@ -33,7 +33,6 @@ export class CreateCopyForm {
     private language: string | null = null;
     private syncMode: SyncMode;
     private preview: MenuCopyPreview | null = null;
-    private previewLoading = false;
     private languageTaken = false;
     private creating = false;
     private error: string | null = null;
@@ -73,7 +72,6 @@ export class CreateCopyForm {
             return { label: text.toString(), value: option.code };
         });
         return {
-            languageOptions,
             languageSelectOptions,
             language: this.language,
             createdText: `${label} copy created.`,
@@ -89,10 +87,7 @@ export class CreateCopyForm {
             })),
             syncModeNote: canPublish ? null : SHARED_REASONS.publishingNotAllowed,
             preflight: this.preflight(label),
-            preflightLoading: this.previewLoading,
-            languageError,
             creating: this.creating,
-            error: this.error,
             alert: this.error ?? languageError,
             canSubmit:
                 this.language !== null &&
@@ -160,13 +155,11 @@ export class CreateCopyForm {
 
     private async loadPreview(language: string): Promise<void> {
         const seq = ++this.previewSeq;
-        this.previewLoading = true;
         const result = await this.previewMenuCopy.execute(this.input.rootMenuId, language);
         if (this.disposed || seq !== this.previewSeq) {
             return;
         }
         runInAction(() => {
-            this.previewLoading = false;
             if (result.isFail()) {
                 this.error = result.error.message;
                 return;

@@ -20,7 +20,7 @@ const generatedRow = (listId: string, key: string, parentId: string): Row => ({
     id: `gen:${listId}:${key}`,
     label: key,
     parentId,
-    data: { kind: "generated", nodeId: listId, generatedKey: key }
+    data: { kind: "generated", nodeId: listId }
 });
 
 const showAllRow = (listId: string, parentId: string): Row => ({

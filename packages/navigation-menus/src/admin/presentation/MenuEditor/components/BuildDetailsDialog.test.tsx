@@ -23,10 +23,7 @@ const createVm = (overrides: Partial<BuildStatusVm> = {}): BuildStatusVm => ({
     tag: null,
     building: false,
     languages: [],
-    failedLabels: [],
     failedExplanation: null,
-    liveCount: 0,
-    totalCount: 0,
     detailsOpen: true,
     nodeIssues: {},
     targetTitles: {},
@@ -70,7 +67,6 @@ describe("BuildDetailsDialog", () => {
                         label: "English (US)",
                         state: "notBuilt",
                         builtAt: null,
-                        errorMessage: null,
                         text: "Not built",
                         reason: "Only published menus are built. Publish this menu."
                     },
@@ -79,7 +75,6 @@ describe("BuildDetailsDialog", () => {
                         label: "Deutsch",
                         state: "live",
                         builtAt: "2026-12-04T10:00:00.000Z",
-                        errorMessage: null,
                         text: "Live · built ",
                         reason: null
                     }
@@ -103,7 +98,6 @@ describe("BuildDetailsDialog", () => {
                         label: "English (US)",
                         state: "notBuilt",
                         builtAt: null,
-                        errorMessage: null,
                         text: "Not built",
                         reason: null
                     }
@@ -120,7 +114,7 @@ describe("BuildDetailsDialog", () => {
     it("shows the rebuild explanation only while languages fail", () => {
         const explanation =
             "Rebuild runs the whole menu: it retries Deutsch and rebuilds the live languages.";
-        renderDialog(createVm({ failedLabels: ["Deutsch"], failedExplanation: explanation }));
+        renderDialog(createVm({ failedExplanation: explanation }));
         expect(within(screen.getByRole("dialog")).getByText(explanation)).toBeTruthy();
 
         cleanup();

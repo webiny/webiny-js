@@ -96,7 +96,6 @@ describe("CmsEntryFormPresenter", () => {
             expect(presenter.vm.searching).toBe(true);
             await vi.advanceTimersByTimeAsync(200);
             presenter.setSearch("ab");
-            expect(presenter.vm.search).toBe("ab");
             await vi.advanceTimersByTimeAsync(299);
             expect(search).not.toHaveBeenCalled();
             await vi.advanceTimersByTimeAsync(1);
@@ -104,7 +103,7 @@ describe("CmsEntryFormPresenter", () => {
             expect(search).toHaveBeenCalledTimes(1);
             expect(search).toHaveBeenCalledWith("article", "ab");
             await flush();
-            expect(presenter.vm.options).toEqual([ABOUT, CONTACT]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([ABOUT, CONTACT]);
             expect(presenter.vm.searching).toBe(false);
             expect(presenter.vm.searchError).toBeNull();
         });
@@ -126,7 +125,7 @@ describe("CmsEntryFormPresenter", () => {
             first.resolve(Result.ok([ABOUT]));
             await flush();
 
-            expect(presenter.vm.options).toEqual([CONTACT]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([CONTACT]);
             expect(presenter.vm.searching).toBe(false);
         });
 
@@ -136,7 +135,7 @@ describe("CmsEntryFormPresenter", () => {
             presenter.setSearch("ab");
             await vi.advanceTimersByTimeAsync(300);
             await flush();
-            expect(presenter.vm.options).toHaveLength(2);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toHaveLength(2);
 
             search.mockResolvedValueOnce(
                 Result.fail(new DomainError({ code: "Cms/Entry/Failed", message: "No access." }))
@@ -145,7 +144,7 @@ describe("CmsEntryFormPresenter", () => {
             await vi.advanceTimersByTimeAsync(300);
             await flush();
 
-            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([]);
             expect(presenter.vm.searchError).toBe("No access.");
             expect(presenter.vm.searching).toBe(false);
         });
@@ -160,7 +159,7 @@ describe("CmsEntryFormPresenter", () => {
 
             expect(search).not.toHaveBeenCalled();
             expect(presenter.vm.searching).toBe(false);
-            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([]);
         });
 
         it("makes no call after dispose", async () => {
@@ -182,7 +181,7 @@ describe("CmsEntryFormPresenter", () => {
             presenter.init({ modelId: "article", entryId: null, onTargetTitle });
 
             expect(presenter.vm.pickedState).toBe("none");
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(onTargetTitle).toHaveBeenCalledWith(null);
             expect(read).not.toHaveBeenCalled();
         });
@@ -199,7 +198,7 @@ describe("CmsEntryFormPresenter", () => {
             expect(read).toHaveBeenCalledTimes(1);
             expect(read).toHaveBeenCalledWith("article", ["about"]);
             expect(presenter.vm.pickedState).toBe("found");
-            expect(presenter.vm.picked).toEqual(ABOUT);
+            expect(presenter.vm.found).toEqual(ABOUT);
             expect(onTargetTitle).toHaveBeenCalledTimes(1);
             expect(onTargetTitle).toHaveBeenCalledWith("About");
         });
@@ -211,7 +210,7 @@ describe("CmsEntryFormPresenter", () => {
             presenter.init({ modelId: "article", entryId: "contact", onTargetTitle });
             await flush();
 
-            expect(presenter.vm.picked).toEqual(CONTACT);
+            expect(presenter.vm.found).toEqual(CONTACT);
             expect(onTargetTitle).toHaveBeenCalledWith("Contact");
         });
 
@@ -235,7 +234,7 @@ describe("CmsEntryFormPresenter", () => {
             await flush();
 
             expect(presenter.vm.pickedState).toBe("missing");
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(onTargetTitle).toHaveBeenCalledWith(null);
         });
 
@@ -247,7 +246,7 @@ describe("CmsEntryFormPresenter", () => {
             await flush();
 
             expect(presenter.vm.pickedState).toBe("failed");
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(onTargetTitle).toHaveBeenCalledWith(null);
         });
 
@@ -262,7 +261,7 @@ describe("CmsEntryFormPresenter", () => {
             first.resolve(Result.ok([ABOUT]));
             await flush();
 
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(presenter.vm.pickedState).toBe("missing");
             expect(onTargetTitle).not.toHaveBeenCalledWith("About");
         });
@@ -300,7 +299,7 @@ describe("CmsEntryFormPresenter", () => {
             presenter.init({ modelId: "article", entryId: null, onTargetTitle });
 
             expect(presenter.vm.pickedState).toBe("none");
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(onTargetTitle).toHaveBeenLastCalledWith(null);
         });
     });
@@ -315,7 +314,7 @@ describe("CmsEntryFormPresenter", () => {
             await flush();
 
             expect(selection.data).toEqual({ modelId: "article", entryId: "about" });
-            expect(presenter.vm.picked).toEqual(ABOUT);
+            expect(presenter.vm.found).toEqual(ABOUT);
             expect(presenter.vm.pickedState).toBe("found");
             expect(onTargetTitle).toHaveBeenLastCalledWith("About");
             expect(read).not.toHaveBeenCalled();
@@ -340,7 +339,7 @@ describe("CmsEntryFormPresenter", () => {
             first.resolve(Result.ok([CONTACT]));
             await flush();
 
-            expect(presenter.vm.picked).toEqual(ABOUT);
+            expect(presenter.vm.found).toEqual(ABOUT);
             expect(onTargetTitle).toHaveBeenLastCalledWith("About");
         });
     });
@@ -367,7 +366,7 @@ describe("CmsEntryFormPresenter", () => {
             presenter.clearModel();
 
             expect(presenter.vm.modelMissing).toBe(false);
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(presenter.vm.pickedState).toBe("none");
             expect(onTargetTitle).toHaveBeenLastCalledWith(null);
         });
@@ -387,10 +386,9 @@ describe("CmsEntryFormPresenter", () => {
             await flush();
 
             expect(data).toEqual({ modelId: "page" });
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(presenter.vm.pickedState).toBe("none");
-            expect(presenter.vm.search).toBe("");
-            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([]);
             expect(onTargetTitle).toHaveBeenLastCalledWith(null);
             expect(read).toHaveBeenCalledTimes(1);
             expect(search).toHaveBeenCalledTimes(1);
@@ -411,8 +409,8 @@ describe("CmsEntryFormPresenter", () => {
             pendingSearch.resolve(Result.ok([ABOUT, CONTACT]));
             await flush();
 
-            expect(presenter.vm.picked).toBeNull();
-            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.found).toBeNull();
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([]);
             expect(presenter.vm.searching).toBe(false);
             expect(onTargetTitle).not.toHaveBeenCalledWith("About");
         });

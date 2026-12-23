@@ -1,7 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import type { IdentifierFeedbackVm } from "~/admin/presentation/IdentifierCheck/IdentifierFeedback.js";
-import type { IdentifierState } from "~/admin/presentation/IdentifierCheck/IdentifierState.js";
 
 export interface DuplicateMenuOpenInput {
     menuId: string;
@@ -14,10 +13,8 @@ export interface DuplicateMenuVm {
     /** The title the new menu gets: `title` trimmed. */
     newMenuTitle: string;
     identifier: string;
-    identifierState: IdentifierState;
     identifierFeedback: IdentifierFeedbackVm;
     duplicating: boolean;
-    error: string | null;
     /** The danger alert: the error, else the failed identifier check's message. */
     alert: string | null;
     canSubmit: boolean;

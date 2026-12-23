@@ -20,7 +20,6 @@ export interface BuildLanguageLine {
     label: string;
     state: BuildLanguageState;
     builtAt: string | null;
-    errorMessage: string | null;
     /** The line's text; a live line's is followed by `builtAt`. */
     text: string;
     /** Why a not-built line is not built; null for other states and unknown members. */
@@ -35,11 +34,8 @@ export interface BuildStatusVm {
     tag: TextWithTime | null;
     building: boolean;
     languages: BuildLanguageLine[];
-    failedLabels: string[];
     /** What "Rebuild menu" does about the failed languages; null when none failed. */
     failedExplanation: string | null;
-    liveCount: number;
-    totalCount: number;
     detailsOpen: boolean;
     /** Empty in a revision view. */
     nodeIssues: Record<string, MenuNodeIssue[]>;

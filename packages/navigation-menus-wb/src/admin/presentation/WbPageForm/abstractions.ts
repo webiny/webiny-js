@@ -16,13 +16,9 @@ export interface WbPageAutoCompleteOption {
 }
 
 export interface WbPageFormVm {
-    search: string;
-    /** The last search's pages; empty after a failed search. */
-    options: WbPageOption[];
     searching: boolean;
     /** The last search's error message. */
     searchError: string | null;
-    picked: WbPageOption | null;
     pickedState: WbPagePickedState;
     /**
      * The field's value: the stored id, shown as its own label while the read-back runs. The

@@ -13,7 +13,6 @@ const LIST_NODE_TYPES = /* GraphQL */ `
                     type
                     label
                     group
-                    languageAware
                     expands
                     overridableSettings {
                         overrideKey

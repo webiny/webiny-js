@@ -72,7 +72,6 @@ interface ISetupOptions {
 interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
-    info: Mock;
     errorWithAction: Mock;
     infoWithAction: Mock;
     copyText: Mock;
@@ -83,7 +82,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     }
@@ -262,7 +260,6 @@ describe("MenuEditorPresenter identifier", () => {
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
-            info: vi.fn(),
             errorWithAction: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)

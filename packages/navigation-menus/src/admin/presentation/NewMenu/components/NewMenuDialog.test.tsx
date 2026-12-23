@@ -150,7 +150,7 @@ describe("NewMenuDialog", () => {
         );
         presenter.open();
         await screen.findByText("New menu");
-        await waitFor(() => expect(presenter.vm.languageOptions).toHaveLength(2));
+        await waitFor(() => expect(presenter.vm.languageSelectOptions).toHaveLength(3));
 
         fireEvent.keyDown(screen.getByRole("combobox", { name: /Language/ }), { key: "Enter" });
 

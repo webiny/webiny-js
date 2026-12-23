@@ -100,7 +100,6 @@ interface IGroupState {
 interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
-    info: Mock;
     errorWithAction: Mock;
     infoWithAction: Mock;
     copyText: Mock;
@@ -146,7 +145,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     }
@@ -409,7 +407,6 @@ describe("MenuEditorPresenter revisions", () => {
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
-            info: vi.fn(),
             errorWithAction: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
@@ -1030,7 +1027,7 @@ describe("MenuEditorPresenter revisions", () => {
             await setup({ revision: "main#0005", publishedRevisionId: "main#0004" });
             publishMenu.mockResolvedValue(Result.fail(validationError()));
             presenter.select("e");
-            const focusBefore = presenter.focusErrorRequest;
+            const focusBefore = presenter.nodeFormFocus.focusRequest?.token ?? 0;
 
             await presenter.publishRevision("main#0006", 6);
             await presenter.confirmRevisionWrite();
@@ -1045,7 +1042,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.generalIssues).toEqual([]);
             expect(presenter.vm.menuIssues.title).toBeNull();
             expect(presenter.vm.selectedId).toBe("e");
-            expect(presenter.focusErrorRequest).toBe(focusBefore);
+            expect(presenter.nodeFormFocus.focusRequest?.token ?? 0).toBe(focusBefore);
             expect(presenter.vm.saving).toBe(false);
         });
 
@@ -1192,7 +1189,7 @@ describe("MenuEditorPresenter revisions", () => {
             await setup({ publishedRevisionId: "main#0006" });
             publishMenu.mockResolvedValue(Result.fail(validationError()));
             presenter.select("e");
-            const focusBefore = presenter.focusErrorRequest;
+            const focusBefore = presenter.nodeFormFocus.focusRequest?.token ?? 0;
 
             await presenter.publishRevision("main#0005", 5);
             await presenter.confirmRevisionWrite();
@@ -1206,7 +1203,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.generalIssues).toEqual([]);
             expect(presenter.vm.menuIssues.title).toBeNull();
             expect(presenter.vm.selectedId).toBe("e");
-            expect(presenter.focusErrorRequest).toBe(focusBefore);
+            expect(presenter.nodeFormFocus.focusRequest?.token ?? 0).toBe(focusBefore);
         });
 
         it("keeps the issue mapping for a rejected unpublish", async () => {
@@ -1291,7 +1288,7 @@ describe("MenuEditorPresenter revisions", () => {
     describe("opening a revision with kept issues", () => {
         it("applies the kept issues of the loaded revision and clears them", async () => {
             await setup({ publishedRevisionId: "main#0004" });
-            const focusBefore = presenter.focusErrorRequest;
+            const focusBefore = presenter.nodeFormFocus.focusRequest?.token ?? 0;
             store.put("main#0006", VALIDATION_ISSUES);
 
             await presenter.load({ menuId: "main", revision: null });
@@ -1299,10 +1296,10 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.nodeIssues).toHaveProperty("b");
             expect(presenter.vm.menuIssues.title).toBe("Needs a title.");
             expect(presenter.vm.selectedId).toBe("b");
-            expect(presenter.focusErrorRequest).toBe(focusBefore + 1);
+            expect(presenter.nodeFormFocus.focusRequest?.token ?? 0).toBe(focusBefore + 1);
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: "b",
-                token: presenter.focusErrorRequest
+                token: presenter.nodeFormFocus.focusRequest?.token ?? 0
             });
             expect(presenter.menuSettings.vm.open).toBe(false);
             expect(notifier.error).not.toHaveBeenCalled();
@@ -1333,7 +1330,7 @@ describe("MenuEditorPresenter revisions", () => {
 
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: "b",
-                token: presenter.focusErrorRequest
+                token: presenter.nodeFormFocus.focusRequest?.token ?? 0
             });
         });
 
@@ -1347,7 +1344,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.nodeFormFocus.focusTried).toBe(false);
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: "b",
-                token: presenter.focusErrorRequest
+                token: presenter.nodeFormFocus.focusRequest?.token ?? 0
             });
         });
 
@@ -1388,14 +1385,14 @@ describe("MenuEditorPresenter revisions", () => {
 
         it("applies nothing from issues kept for another revision and drops them", async () => {
             await setup({ publishedRevisionId: "main#0004" });
-            const focusBefore = presenter.focusErrorRequest;
+            const focusBefore = presenter.nodeFormFocus.focusRequest?.token ?? 0;
             store.put("main#0005", VALIDATION_ISSUES);
 
             await presenter.load({ menuId: "main", revision: null });
 
             expect(presenter.vm.nodeIssues).toEqual({});
             expect(presenter.vm.menuIssues.title).toBeNull();
-            expect(presenter.focusErrorRequest).toBe(focusBefore);
+            expect(presenter.nodeFormFocus.focusRequest?.token ?? 0).toBe(focusBefore);
             expect(presenter.nodeFormFocus.focusRequest).toBeNull();
             expect(store.take("main#0005")).toBeNull();
         });

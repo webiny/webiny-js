@@ -31,7 +31,6 @@ describe("ListNodeTypesUseCase", () => {
                             type: "link",
                             label: "Link",
                             group: null,
-                            languageAware: false,
                             expands: false,
                             overridableSettings: []
                         }
@@ -49,7 +48,6 @@ describe("ListNodeTypesUseCase", () => {
                 type: "link",
                 label: "Link",
                 group: null,
-                languageAware: false,
                 expands: false,
                 overridableSettings: []
             }
@@ -104,7 +102,6 @@ describe("ListNodeTypesUseCase", () => {
                             type: "link",
                             label: "Link",
                             group: null,
-                            languageAware: false,
                             expands: false,
                             overridableSettings: []
                         }
@@ -137,7 +134,6 @@ describe("ListNodeTypesUseCase", () => {
                                 type: "link",
                                 label: "Link",
                                 group: null,
-                                languageAware: false,
                                 expands: false,
                                 overridableSettings: []
                             }

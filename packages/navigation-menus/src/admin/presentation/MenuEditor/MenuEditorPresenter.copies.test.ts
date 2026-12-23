@@ -106,7 +106,6 @@ interface IDeferred<T> {
 interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
-    info: Mock;
     errorWithAction: Mock<(message: string, action: EditorNotifierAction) => void>;
     infoWithAction: Mock<(title: string, message: string, action: EditorNotifierAction) => void>;
     copyText: Mock;
@@ -119,7 +118,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     }
@@ -443,7 +441,6 @@ describe("MenuEditorPresenter language copies", () => {
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
-            info: vi.fn(),
             errorWithAction: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
@@ -609,7 +606,6 @@ describe("MenuEditorPresenter language copies", () => {
         await presenter.unpublish();
         await presenter.confirmRevisionWrite();
 
-        expect(notifier.info).not.toHaveBeenCalled();
         expect(notifier.infoWithAction).toHaveBeenCalledTimes(1);
         const [title, message, action] = notifier.infoWithAction.mock.calls[0];
         expect(title).toBe("Sync mode is now Draft");

@@ -74,7 +74,6 @@ export class NodeTreePresenter implements Abstraction.Interface {
             nodesById: this.nodesById,
             lockedIds: this.lockedIds,
             loadingIds: this.loadingIds,
-            canMove: this.canMove,
             countText: `${count} nodes`,
             body: this.body,
             notFoundText: this.notFoundText,

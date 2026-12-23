@@ -111,13 +111,10 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         const sort = ListStoredSort.from(this.form.data);
         const sortFields = fields.filter(field => field.sortable);
         return {
-            modelId: this.modelId,
             loading: this.loading,
             describeError: this.describeError,
             fields,
-            sortFields,
             maxLimit: this.description ? this.description.maxLimit : 0,
-            foldersLoading: this.foldersLoading,
             foldersError: this.foldersError,
             described: fields.length > 0 && !this.foldersLoading,
             sortField: sort.field,

@@ -16,13 +16,9 @@ export interface CmsEntryAutoCompleteOption {
 }
 
 export interface CmsEntryFormVm {
-    search: string;
-    /** The last search's entries; empty after a failed search. */
-    options: CmsEntryOption[];
     searching: boolean;
     /** The last search's error message. */
     searchError: string | null;
-    picked: CmsEntryOption | null;
     pickedState: CmsEntryPickedState;
     /** The stored model is not among the described models. */
     modelMissing: boolean;

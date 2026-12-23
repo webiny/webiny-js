@@ -101,7 +101,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -109,7 +108,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "external",
         label: "External link",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -117,7 +115,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "testList",
         label: "Test list",
         group: null,
-        languageAware: true,
         expands: true,
         overridableSettings: []
     },
@@ -125,7 +122,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "otherList",
         label: "Other list",
         group: null,
-        languageAware: true,
         expands: true,
         overridableSettings: []
     }

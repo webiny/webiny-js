@@ -155,8 +155,6 @@ const BASE_VM: MenuEditorVm = {
     dialog: null,
     publishDisabledReason: null,
     nodeIssues: {},
-    fixErrorIds: [],
-    incompleteIds: [],
     generalIssues: [],
     menuIssues: { title: null, settings: {} },
     listNodeCount: 0,

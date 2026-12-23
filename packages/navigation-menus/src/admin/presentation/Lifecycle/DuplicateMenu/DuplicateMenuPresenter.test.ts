@@ -67,7 +67,7 @@ describe("DuplicateMenuPresenter", () => {
         expect(presenter.vm.title).toBe("Main (copy)");
         expect(presenter.vm.identifier).toBe("main-copy");
         await settle();
-        expect(presenter.vm.identifierState.kind).toBe("available");
+        expect(presenter.vm.identifierFeedback.note).toBe("Available");
         expect(presenter.vm.canSubmit).toBe(true);
     });
 
@@ -116,7 +116,7 @@ describe("DuplicateMenuPresenter", () => {
         const group = await presenter.submit();
         expect(group).toBeNull();
         expect(check).toHaveBeenCalledTimes(2);
-        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.alert).toBeNull();
         expect(presenter.vm.open).toBe(true);
     });
 
@@ -127,7 +127,7 @@ describe("DuplicateMenuPresenter", () => {
         await settle();
         const group = await presenter.submit();
         expect(group).toBeNull();
-        expect(presenter.vm.error).toBe("Boom");
+        expect(presenter.vm.alert).toBe("Boom");
         expect(presenter.vm.duplicating).toBe(false);
     });
 
@@ -160,12 +160,12 @@ describe("DuplicateMenuPresenter", () => {
         presenter.open({ menuId: "menu-1", title: "Main" });
         await settle();
         await presenter.submit();
-        expect(presenter.vm.error).toBe("Boom");
+        expect(presenter.vm.alert).toBe("Boom");
 
         presenter.dispose();
 
         expect(presenter.vm.open).toBe(false);
-        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.alert).toBeNull();
         expect(presenter.vm.alert).toBeNull();
     });
 
@@ -184,7 +184,7 @@ describe("DuplicateMenuPresenter", () => {
         presenter.open({ menuId: "menu-1", title: "Main" });
         await settle();
         await presenter.submit();
-        expect(presenter.vm.error).toBe("This menu is still being duplicated.");
+        expect(presenter.vm.alert).toBe("This menu is still being duplicated.");
     });
 
     it("does not re-check after dispose when a late SlugTaken answer arrives", async () => {

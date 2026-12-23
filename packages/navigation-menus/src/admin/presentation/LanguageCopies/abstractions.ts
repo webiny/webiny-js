@@ -2,7 +2,6 @@ import type { TagProps } from "@webiny/admin-ui";
 import { createAbstraction } from "@webiny/feature/admin";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import type { MenuLanguageOption } from "~/admin/presentation/MenuList/abstractions.js";
 import type { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/abstractions.js";
 import type { StatusTag } from "~/admin/presentation/statusTag.js";
 
@@ -127,7 +126,6 @@ export interface CreateCopyLanguageSelectOptionVm {
 }
 
 export interface CreateCopyVm {
-    languageOptions: MenuLanguageOption[];
     /** The language `Select` options: each language as its name and code. */
     languageSelectOptions: CreateCopyLanguageSelectOptionVm[];
     language: string | null;
@@ -142,10 +140,7 @@ export interface CreateCopyVm {
     syncModeOptions: SyncModeOptionVm[];
     syncModeNote: string | null;
     preflight: string | null;
-    preflightLoading: boolean;
-    languageError: string | null;
     creating: boolean;
-    error: string | null;
     /** The danger alert under the form: the error, else the language error. */
     alert: string | null;
     canSubmit: boolean;

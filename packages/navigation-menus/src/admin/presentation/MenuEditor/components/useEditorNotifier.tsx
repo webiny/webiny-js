@@ -17,9 +17,6 @@ export const useEditorNotifier = (): EditorNotifier => {
             error: message => {
                 toast.showWarningToast({ title: message });
             },
-            info: (title, message) => {
-                toast.showToast({ title, description: message });
-            },
             errorWithAction: (message, action) => {
                 toast.showWarningToast({
                     title: message,
