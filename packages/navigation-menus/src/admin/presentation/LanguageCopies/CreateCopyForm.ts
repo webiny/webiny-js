@@ -150,7 +150,7 @@ export class CreateCopyForm {
         runInAction(() => {
             this.creating = false;
         });
-        return result.value.menu.menuId;
+        return result.value.menuId;
     }
 
     /** The dialog closed: answers still running change nothing. */

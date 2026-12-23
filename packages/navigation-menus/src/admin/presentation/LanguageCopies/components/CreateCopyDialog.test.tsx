@@ -75,9 +75,7 @@ interface IRenderOptions {
 
 const renderDialog = async (options: IRenderOptions = {}) => {
     const container = new Container();
-    const create =
-        options.create ??
-        vi.fn(async () => Result.ok({ menu: { menuId: "copy-it" }, token: {}, warnings: [] }));
+    const create = options.create ?? vi.fn(async () => Result.ok({ menuId: "copy-it" }));
     const preview = vi.fn(async () =>
         Result.ok({
             nodes: 40,

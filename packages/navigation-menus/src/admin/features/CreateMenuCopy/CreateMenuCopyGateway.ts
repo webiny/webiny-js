@@ -1,10 +1,9 @@
-import { MENU_REVISION_SELECTION } from "~/admin/features/GetMenu/menuRevisionSelection.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import { CreateMenuCopyGateway as GatewayAbstraction } from "./abstractions/index.js";
+import type { CreatedMenuCopy } from "./abstractions/index.js";
 import type { CreateMenuCopyInput } from "./abstractions/index.js";
 
 const CREATE_MENU_COPY = /* GraphQL */ `
@@ -13,15 +12,8 @@ const CREATE_MENU_COPY = /* GraphQL */ `
             createMenuCopy(input: $input) {
                 data {
                     menu {
-                        ${MENU_REVISION_SELECTION}
+                        menuId
                     }
-                    token {
-                        systemStamp
-                        savedOn
-                        latestRevisionId
-                        publishedRevisionId
-                    }
-                    syncModeChanged
                 }
                 error {
                     code
@@ -33,8 +25,12 @@ const CREATE_MENU_COPY = /* GraphQL */ `
     }
 `;
 
+interface CreateMenuCopyData {
+    menu: CreatedMenuCopy;
+}
+
 interface CreateMenuCopyEnvelope {
-    data: Omit<MenuWriteResult, "warnings"> | null;
+    data: CreateMenuCopyData | null;
     error: GraphQLResponseEnvelopeError | null;
 }
 
@@ -62,7 +58,7 @@ class CreateMenuCopyGatewayImpl implements GatewayAbstraction.Interface {
             throw new GatewayError({ message: "Could not create the language copy." });
         }
 
-        return { ...data, warnings: [] };
+        return data.menu;
     }
 }
 

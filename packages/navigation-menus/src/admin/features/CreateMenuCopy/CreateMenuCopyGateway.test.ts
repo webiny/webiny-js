@@ -7,7 +7,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { CreateMenuCopyGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { CreateMenuCopyGateway } from "./CreateMenuCopyGateway.js";
-import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { CreatedMenuCopy } from "./abstractions/index.js";
 import type { CreateMenuCopyInput } from "./abstractions/index.js";
 
 interface IFakeClient extends MainGraphQLClient.Interface {
@@ -27,31 +27,9 @@ const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
 
 const input: CreateMenuCopyInput = { menuId: "menu-1", language: "de", syncMode: "draft" };
 
-const writeResult: MenuWriteResult = {
-    menu: {
-        id: "copy-1#0001",
-        menuId: "copy-1",
-        version: 1,
-        status: "draft",
-        locked: false,
-        title: "Main de",
-        language: "de",
-        tree: [],
-        settings: { baseUrl: "x" },
-        savedOn: "2026-01-02T00:00:00.000Z",
-        savedBy: null
-    },
-    token: {
-        systemStamp: "stamp-1",
-        savedOn: "2026-01-02T00:00:00.000Z",
-        latestRevisionId: "copy-1#0001",
-        publishedRevisionId: null
-    },
-    warnings: [],
-    syncModeChanged: null
-};
+const created: CreatedMenuCopy = { menuId: "copy-1" };
 
-const { warnings: _warnings, ...apiData } = writeResult;
+const apiData = { menu: created };
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<GatewayError> => {
     try {
@@ -72,7 +50,7 @@ describe("CreateMenuCopyGateway", () => {
         });
         const gateway = createGateway(createFakeClient(execute));
 
-        await expect(gateway.execute(input)).resolves.toEqual(writeResult);
+        await expect(gateway.execute(input)).resolves.toEqual(created);
 
         expect(execute).toHaveBeenCalledTimes(1);
         const params = execute.mock.calls[0][0];

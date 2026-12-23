@@ -6,7 +6,7 @@ import { DomainError } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { CreateMenuCopyFeature } from "./feature.js";
-import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { CreatedMenuCopy } from "./abstractions/index.js";
 import type { CreateMenuCopyInput } from "./abstractions/index.js";
 
 const withResponse = (respond: () => unknown): Container => {
@@ -24,31 +24,9 @@ const execute = (container: Container) => {
 
 const input: CreateMenuCopyInput = { menuId: "menu-1", language: "de", syncMode: "draft" };
 
-const writeResult: MenuWriteResult = {
-    menu: {
-        id: "copy-1#0001",
-        menuId: "copy-1",
-        version: 1,
-        status: "draft",
-        locked: false,
-        title: "Main de",
-        language: "de",
-        tree: [],
-        settings: { baseUrl: "x" },
-        savedOn: "2026-01-02T00:00:00.000Z",
-        savedBy: null
-    },
-    token: {
-        systemStamp: "stamp-1",
-        savedOn: "2026-01-02T00:00:00.000Z",
-        latestRevisionId: "copy-1#0001",
-        publishedRevisionId: null
-    },
-    warnings: [],
-    syncModeChanged: null
-};
+const created: CreatedMenuCopy = { menuId: "copy-1" };
 
-const { warnings: _warnings, ...apiData } = writeResult;
+const apiData = { menu: created };
 
 describe("CreateMenuCopyUseCase", () => {
     it("returns the API's data as an ok Result", async () => {
@@ -59,7 +37,7 @@ describe("CreateMenuCopyUseCase", () => {
         const result = await execute(container);
 
         expect(result.isOk()).toBe(true);
-        expect(result.value).toEqual(writeResult);
+        expect(result.value).toEqual(created);
     });
 
     it("fails with the API's code and keeps its data", async () => {

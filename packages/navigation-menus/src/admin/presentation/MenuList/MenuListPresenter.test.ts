@@ -277,9 +277,7 @@ describe("MenuListPresenter", () => {
             )
         } as unknown as ChangeMenuSyncModeUseCase.Interface);
         container.registerInstance(CreateMenuCopyUseCase, {
-            execute: vi.fn(async () =>
-                Result.ok({ menu: { menuId: "main-it" }, token: {}, warnings: [] })
-            )
+            execute: vi.fn(async () => Result.ok({ menuId: "main-it" }))
         } as unknown as CreateMenuCopyUseCase.Interface);
         container.registerInstance(PreviewMenuCopyUseCase, {
             execute: vi.fn(async () =>
