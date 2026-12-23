@@ -105,11 +105,12 @@ export class PlanetScaleConfig {
     }
 
     /**
-     * What a standalone server needs on top of `<Infra.Postgres>`'s connection (PgBouncer as the app
-     * role, `PlanetScaleStandalone`): the schema every connection sends as its `search_path`, the
-     * server's pool, and the schema setup's own connection, which the server runs at start: the
-     * database directly (5432) as `<migratorRole>.<branch id>`, with its password, as there are no
-     * secrets to read it from. The setup keeps the storage's host, database and TLS.
+     * What a standalone server needs on top of `<Infra.Core.Postgres>`'s connection (PgBouncer as
+     * the app role, `PlanetScaleStandalone`): the schema every connection sends as its
+     * `search_path`, the server's pool, and the schema setup's own connection, which the server
+     * runs at start: the database directly (5432) as `<migratorRole>.<branch id>`, with its
+     * password, as there are no secrets to read it from. The setup keeps the storage's host,
+     * database and TLS.
      */
     toStandaloneEnv(): Record<string, string> {
         return {

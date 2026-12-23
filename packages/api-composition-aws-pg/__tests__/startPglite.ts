@@ -20,9 +20,10 @@ export const postgresModules = [
 ];
 
 /**
- * A fresh in-memory Postgres (PGlite) over the wire protocol, as `<Infra.Pglite>` runs it. It serves
- * one connection at a time, so every client of it keeps a pool of one. A test that needs several
- * open connections raises `maxConnections`: they share one session, and their queries take turns.
+ * A fresh in-memory Postgres (PGlite) over the wire protocol, as `<Infra.Core.Pglite>` runs it. It
+ * serves one connection at a time, so every client of it keeps a pool of one. A test that needs
+ * several open connections raises `maxConnections`: they share one session, and their queries take
+ * turns.
  */
 export const startPglite = async (options: { maxConnections?: number } = {}) => {
     const db = await PGlite.create();

@@ -171,7 +171,7 @@ describe("<Infra.Core.PlanetScale /> in a standalone project", () => {
         expect(TenantStoragePlanetScale.def.tags.hosting).toBe("all");
     });
 
-    it("renders <Infra.Postgres> on PgBouncer as the app role, with TLS and no CA", async () => {
+    it("renders <Infra.Core.Postgres> on PgBouncer as the app role, with TLS and no CA", async () => {
         const config = await renderStandaloneConfig(<PlanetScale {...PARAMS} />);
 
         expect(config[PLANETSCALE_EXTENSION_TYPE]).toMatchObject(PARAMS);
@@ -434,7 +434,7 @@ describe("<Infra.TenantStorage.PlanetScale> in a standalone project", () => {
             ).rejects.toThrow('both use the role "webiny_app"');
         });
 
-        it("refuses <Infra.Core.PlanetScale /> next to <Infra.Core.Supabase />, whose <Infra.Postgres> it would silently replace", async () => {
+        it("refuses <Infra.Core.PlanetScale /> next to <Infra.Core.Supabase />, whose <Infra.Core.Postgres> it would silently replace", async () => {
             // `<Infra.Core.Supabase />` by its type: this package doesn't depend on
             // @webiny/supabase.
             const config = await renderStandaloneConfig(<PlanetScale {...PARAMS} />);

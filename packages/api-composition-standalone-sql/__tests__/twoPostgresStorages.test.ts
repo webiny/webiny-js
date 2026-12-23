@@ -11,8 +11,8 @@ import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
 
 /**
  * A Postgres default storage and a second Postgres storage in one process, as a project with
- * `<Infra.Pglite>` (or `<Infra.Core.AuroraPostgres />`) and an extra Postgres storage runs: two
- * databases with the same table names, one Postgres CMS module serving both.
+ * `<Infra.Core.Pglite>` (or `<Infra.Core.AuroraPostgres />`) and an extra Postgres storage runs:
+ * two databases with the same table names, one Postgres CMS module serving both.
  */
 
 const PG2 = "pg-2";

@@ -12,8 +12,8 @@ import { formatStandaloneStoragesLine } from "./tenantStoragesEnv.js";
 
 /**
  * Generate the api composition root's database connection and storage from the DB infra extension
- * declared in webiny.config.tsx (`<Infra.Sqlite>` / `<Infra.Postgres>` / `<Infra.Pglite>`), and its
- * extra storages from the `<Infra.TenantStorage.*>` declarations.
+ * declared in webiny.config.tsx (`<Infra.Core.Sqlite>` / `<Infra.Core.Postgres>` /
+ * `<Infra.Core.Pglite>`), and its extra storages from the `<Infra.TenantStorage.*>` declarations.
  * The api entry template ships with `__WEBINY_DB_CONNECTION__` / `__WEBINY_STORAGE__` /
  * `__WEBINY_TENANT_STORAGES__` placeholders;
  * after the base workspace build copies it in, this decorator resolves the configured database and

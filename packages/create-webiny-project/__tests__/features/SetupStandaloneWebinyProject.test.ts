@@ -66,7 +66,7 @@ describe("SetupStandaloneWebinyProject with Postgres (Supabase)", () => {
         expect(config).toContain(SUPABASE_ROLES_SQL);
         // `<Infra.Core.Supabase />` is the database, and brings the CMS storage and the folder
         // catalog.
-        for (const other of ["Infra.Postgres", "Infra.Pglite", "Infra.Sqlite"]) {
+        for (const other of ["Infra.Core.Postgres", "Infra.Core.Pglite", "Infra.Core.Sqlite"]) {
             expect(config).not.toContain(other);
         }
         expect(config).not.toContain("<HeadlessCmsPg");
@@ -151,9 +151,9 @@ describe("SetupStandaloneWebinyProject with Postgres (PlanetScale)", () => {
         // `<Infra.Core.PlanetScale />` is the database, and brings the CMS storage and the folder
         // catalog.
         for (const other of [
-            "Infra.Postgres",
-            "Infra.Pglite",
-            "Infra.Sqlite",
+            "Infra.Core.Postgres",
+            "Infra.Core.Pglite",
+            "Infra.Core.Sqlite",
             "Infra.Core.Supabase"
         ]) {
             expect(config).not.toContain(other);
@@ -225,8 +225,8 @@ describe("SetupStandaloneWebinyProject with Postgres", () => {
         expect(args.storageOps).toBe("postgres");
 
         const config = readConfig();
-        expect(config).toMatch(/<Infra\.IsLocalDev>\s*<Infra\.Pglite /);
-        expect(config).toMatch(/<Infra\.IsNotLocalDev>\s*<Infra\.Postgres/);
+        expect(config).toMatch(/<Infra\.IsLocalDev>\s*<Infra\.Core\.Pglite /);
+        expect(config).toMatch(/<Infra\.IsNotLocalDev>\s*<Infra\.Core\.Postgres/);
         expect(config).not.toContain("@webiny/api-headless-cms-pg");
         expect(config).not.toContain("@webiny/api-aco-pg");
 

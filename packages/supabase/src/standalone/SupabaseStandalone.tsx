@@ -18,10 +18,11 @@ import { SupabaseStandaloneHooks } from "./SupabaseStandaloneHooks.js";
  *   `<migratorRole>.<ref>`, and its connection is closed when the setup is done.
  * - Every connection sends `schema` as its `search_path`.
  *
- * The passwords go into the server's env, as `<Infra.Postgres>`'s does: there are no secrets to read
- * them from. It renders `<Infra.Postgres>`, so the server builds on the Postgres storage, as it does
- * for any Postgres. The default storage's schema setup checks the schema (`WEBINY_PG_SCHEMA`) exists
- * and is the one its session creates tables in before it creates anything.
+ * The passwords go into the server's env, as `<Infra.Core.Postgres>`'s does: there are no secrets
+ * to read them from. It renders `<Infra.Core.Postgres>`, so the server builds on the Postgres
+ * storage, as it does for any Postgres. The default storage's schema setup checks the schema
+ * (`WEBINY_PG_SCHEMA`) exists and is the one its session creates tables in before it creates
+ * anything.
  */
 export const SupabaseStandalone = (params: SupabaseParams) => {
     const database = SupabaseConfig.fromParams(params);

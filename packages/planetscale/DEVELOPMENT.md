@@ -50,7 +50,7 @@ below). PgBouncer's errors are handled here, with no pooler or provider named in
 | `src/infra/ValidatePlanetScaleBeforeApiDeploy.ts`       | `ApiBeforeDeploy`: the same checks, for `deploy api` on its own.                                                                                                                                                                                                                                                                                                                     |
 | `src/infra/PlanetScaleDatabases.ts`                     | The project's PlanetScale databases and their refusal of two in one branch and schema, or one role pair in two schemas (`assertApart`, the AWS deploy checks'), and of what a server can't run (`assertStandalone`: `<Infra.Core.PlanetScale />` with `<Infra.Core.Supabase />`, then `assertApart`).                                                                                |
 | `src/infra/planetscale-roles.sql`                       | The one-time setup of a schema and its role pair (below).                                                                                                                                                                                                                                                                                                                            |
-| `src/standalone/PlanetScaleStandalone.tsx`              | `<Infra.Core.PlanetScale />` in a standalone project: `<Infra.Postgres>` on PgBouncer as the app role, with TLS, plus the schema, the pool size and the schema setup's own connection (`WEBINY_PG_SETUP_*`) as env vars. No deploy steps.                                                                                                                                            |
+| `src/standalone/PlanetScaleStandalone.tsx`              | `<Infra.Core.PlanetScale />` in a standalone project: `<Infra.Core.Postgres>` on PgBouncer as the app role, with TLS, plus the schema, the pool size and the schema setup's own connection (`WEBINY_PG_SETUP_*`) as env vars. No deploy steps.                                                                                                                                       |
 | `src/standalone/TenantStoragePlanetScaleStandalone.tsx` | `<Infra.TenantStorage.PlanetScale>` in a standalone project: `<Infra.TenantStorage.Postgres>` on PgBouncer as the storage's app role, with TLS, its `schema`, and its schema setup's own connection (`setup`) directly as its migrator. No deploy steps.                                                                                                                             |
 | `src/standalone/PlanetScaleStandaloneHooks.tsx`         | The standalone steps both components render: `ValidatePlanetScaleBeforeApiWatch` and `ValidatePlanetScaleBeforeApiBuild`, which run `PlanetScaleDatabases.assertStandalone` before the server is watched or built.                                                                                                                                                                   |
 | `__tests__/planetscale.test.tsx`                        | What `<Infra.Core.PlanetScale />` renders and deploys on AWS, without AWS.                                                                                                                                                                                                                                                                                                           |
@@ -300,8 +300,8 @@ forwarders until then.
 
 `<Infra.Core.PlanetScale />` and `<Infra.TenantStorage.PlanetScale>` work in a standalone project with the
 same params and the same roles as on AWS. `<Infra.Core.PlanetScale />` takes the place of
-`<Infra.Postgres>`, `<Infra.Pglite>` or `<Infra.Sqlite>`; a PlanetScale tenant storage works next to
-any of them. Don't render `<Infra.Postgres>` next to it: both are the server's one Postgres
+`<Infra.Core.Postgres>`, `<Infra.Core.Pglite>` or `<Infra.Core.Sqlite>`; a PlanetScale tenant storage works next to
+any of them. Don't render `<Infra.Core.Postgres>` next to it: both are the server's one Postgres
 connection, and the later wins.
 
 - The server's requests go through PgBouncer (6432) as `<appRole>.<branch id>`, with a pool of
@@ -316,7 +316,7 @@ connection, and the later wins.
   next to `<Infra.Core.Supabase />`.
 - TLS is verified against Node.js's own roots, as on AWS.
 - There are no secrets: the passwords go into the server's env (a tenant storage's into its
-  `WEBINY_TENANT_STORAGES` entry), as `<Infra.Postgres>`'s does. Read them from env vars, as on AWS.
+  `WEBINY_TENANT_STORAGES` entry), as `<Infra.Core.Postgres>`'s does. Read them from env vars, as on AWS.
 - Run `planetscale-roles.sql` and cap PgBouncer once per database, as for AWS. A standalone server
   and an AWS environment can share a branch, each in a schema of its own with its own role pair; the
   cap is then shared too.

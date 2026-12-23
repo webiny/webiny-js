@@ -48,7 +48,7 @@ export class PlanetScaleDatabases {
      * What a standalone server refuses to start with, before it is watched or built:
      *
      * - `<Infra.Core.PlanetScale />` with `<Infra.Core.Supabase />`: the server runs on one default
-     *   database, and both render the one `<Infra.Postgres>`, so the later would silently win.
+     *   database, and both render the one `<Infra.Core.Postgres>`, so the later would silently win.
      *   Tenant storages of either provider are fine next to either default, as on AWS: each
      *   storage's schema setup connects with its own password, read from the server's env.
      * - the databases not apart (`assertApart`), as an AWS deploy refuses them.

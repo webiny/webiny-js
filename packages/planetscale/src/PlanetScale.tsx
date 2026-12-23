@@ -50,7 +50,7 @@ import { PlanetScaleConnectionType } from "./PlanetScaleConnectionType.js";
  *   Postgres handlers, knex + pg in the api bundles), and nothing in the core app; and the
  *   package's deploy steps (`PlanetScaleHooks`): its deploy check and its Pulumi (the secrets, every
  *   API function's connection, and the schema setup's own role and connection);
- * - in a standalone project, `PlanetScaleStandalone`: `<Infra.Postgres>` with PgBouncer's
+ * - in a standalone project, `PlanetScaleStandalone`: `<Infra.Core.Postgres>` with PgBouncer's
  *   connection, the schema setup's own, and the same refusal as the AWS deploy check before the
  *   server is watched or built;
  * - `<HeadlessCmsPg />` and `<AcoPg />`, as `<Infra.Core.AuroraPostgres />` does.

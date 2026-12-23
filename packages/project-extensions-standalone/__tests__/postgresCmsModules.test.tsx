@@ -50,14 +50,14 @@ describe("standalone Postgres storages bring the Postgres CMS modules", () => {
         }
     });
 
-    it("adds the CMS storage and the ACO folder catalog with <Infra.Postgres>", async () => {
+    it("adds the CMS storage and the ACO folder catalog with <Infra.Core.Postgres>", async () => {
         expect(await apiExtensions(<Postgres {...pgServer} />)).toEqual([
             "HeadlessCmsPgExtension.js",
             "AcoPgExtension.js"
         ]);
     });
 
-    it("adds the CMS storage and the ACO folder catalog with <Infra.Pglite>", async () => {
+    it("adds the CMS storage and the ACO folder catalog with <Infra.Core.Pglite>", async () => {
         expect(await apiExtensions(<Pglite />)).toEqual([
             "HeadlessCmsPgExtension.js",
             "AcoPgExtension.js"
@@ -84,7 +84,7 @@ describe("standalone Postgres storages bring the Postgres CMS modules", () => {
         expect(extensions).toEqual(["HeadlessCmsPgExtension.js", "AcoPgExtension.js"]);
     });
 
-    it("adds neither with <Infra.Sqlite>", async () => {
+    it("adds neither with <Infra.Core.Sqlite>", async () => {
         expect(await apiExtensions(<Sqlite filename="db.sqlite" />)).toEqual([]);
     });
 });

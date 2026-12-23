@@ -18,10 +18,11 @@ import { PlanetScaleStandaloneHooks } from "./PlanetScaleStandaloneHooks.js";
  *   Let's Encrypt's, so there is no CA to ship.
  * - Every connection sends `schema` as its `search_path`.
  *
- * The passwords go into the server's env, as `<Infra.Postgres>`'s does: there are no secrets to read
- * them from. It renders `<Infra.Postgres>`, so the server builds on the Postgres storage, as it does
- * for any Postgres. The default storage's schema setup checks the schema (`WEBINY_PG_SCHEMA`) exists
- * and is the one its session creates tables in before it creates anything.
+ * The passwords go into the server's env, as `<Infra.Core.Postgres>`'s does: there are no secrets
+ * to read them from. It renders `<Infra.Core.Postgres>`, so the server builds on the Postgres
+ * storage, as it does for any Postgres. The default storage's schema setup checks the schema
+ * (`WEBINY_PG_SCHEMA`) exists and is the one its session creates tables in before it creates
+ * anything.
  */
 export const PlanetScaleStandalone = (params: PlanetScaleParams) => {
     const database = PlanetScaleConfig.fromParams(params);

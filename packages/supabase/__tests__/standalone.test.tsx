@@ -146,7 +146,7 @@ describe("<Infra.Core.Supabase /> in a standalone project", () => {
         expect(TenantStorageSupabase.def.tags.hosting).toBe("all");
     });
 
-    it("renders <Infra.Postgres> on the transaction pooler as the app role, with Supabase's CA", async () => {
+    it("renders <Infra.Core.Postgres> on the transaction pooler as the app role, with Supabase's CA", async () => {
         const config = await renderStandaloneConfig(<Supabase {...PARAMS} />);
 
         expect(config[SUPABASE_EXTENSION_TYPE]).toMatchObject(PARAMS);

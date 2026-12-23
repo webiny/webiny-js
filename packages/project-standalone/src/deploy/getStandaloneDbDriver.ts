@@ -39,7 +39,7 @@ export interface StandaloneDatabase {
     driver: ServerDbDriver;
     /** The default storage's family, as the storages line shows it. */
     family: "SQLite" | "Postgres" | "PGlite";
-    /** Set for `<Infra.Pglite>`: the database `watch` / `serve` start for the api. */
+    /** Set for `<Infra.Core.Pglite>`: the database `watch` / `serve` start for the api. */
     pglite?: ResolvedPglite;
     /** The extra storages, in the order the config declares them. */
     tenantStorages: StandaloneTenantStorage[];
@@ -47,9 +47,9 @@ export interface StandaloneDatabase {
 
 /**
  * Resolve the standalone databases from the DB infra extensions declared in webiny.config.tsx: the
- * default storage (`<Infra.Sqlite>`, `<Infra.Postgres>` or `<Infra.Pglite>`, exactly one), and the
- * extra storages (`<Infra.TenantStorage.Postgres>`, `<Infra.TenantStorage.Pglite>`, any number, each
- * with an id of its own). Fails loud on a config that can't run.
+ * default storage (`<Infra.Core.Sqlite>`, `<Infra.Core.Postgres>` or `<Infra.Core.Pglite>`, exactly
+ * one), and the extra storages (`<Infra.TenantStorage.Postgres>`, `<Infra.TenantStorage.Pglite>`,
+ * any number, each with an id of its own). Fails loud on a config that can't run.
  *
  * Queried without tags: the Infra.* extensions are project-level, not tagged to a specific app, so an
  * app-scoped config query would filter them out.
@@ -64,14 +64,14 @@ export const getStandaloneDatabase = async (
     const pglite = projectConfig.extensionsByType(Pglite);
 
     const configured = [
-        sqlite.length > 0 ? "<Infra.Sqlite>" : null,
-        postgres.length > 0 ? "<Infra.Postgres>" : null,
-        pglite.length > 0 ? "<Infra.Pglite>" : null
+        sqlite.length > 0 ? "<Infra.Core.Sqlite>" : null,
+        postgres.length > 0 ? "<Infra.Core.Postgres>" : null,
+        pglite.length > 0 ? "<Infra.Core.Pglite>" : null
     ].filter(Boolean);
 
     if (configured.length === 0) {
         throw new Error(
-            'No database configured. Add <Infra.Pglite />, <Infra.Postgres ... /> or <Infra.Sqlite filename="..." /> to webiny.config.'
+            'No database configured. Add <Infra.Core.Pglite />, <Infra.Core.Postgres ... /> or <Infra.Core.Sqlite filename="..." /> to webiny.config.'
         );
     }
     if (configured.length > 1) {

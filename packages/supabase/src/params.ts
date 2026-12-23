@@ -42,7 +42,7 @@ const rolePassword = (role: string, envVar: string) =>
         .string()
         .min(1, "Must be the role's password.")
         .describe(
-            `The password of the ${role} role, as set by the one-time role setup. On AWS, the deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. In a standalone project, it goes into the server's env, as \`<Infra.Postgres>\`'s password does. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: an AWS deploy copies every \`WEBINY_*\` variable into the API functions' env.`
+            `The password of the ${role} role, as set by the one-time role setup. On AWS, the deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. In a standalone project, it goes into the server's env, as \`<Infra.Core.Postgres>\`'s password does. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: an AWS deploy copies every \`WEBINY_*\` variable into the API functions' env.`
         );
 
 const roleName = (defaultName: string, what: string) =>

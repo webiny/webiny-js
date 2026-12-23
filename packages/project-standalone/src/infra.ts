@@ -36,14 +36,20 @@ export const Infra = {
     // Kept top-level for backward compatibility (prefer Infra.Crypto.Encryption going forward).
     Encryption,
     EnvVar,
-    // Standalone hosting-type SQL storage (engine-named, like Infra.Core.OpenSearch on AWS).
-    Sqlite,
-    Postgres,
-    // PGlite (Postgres compiled to WebAssembly) that `watch` / `serve` start next to the api: development only.
-    Pglite,
+    /*
+     * The project's main storage, exactly one, under the same names as in a project of any hosting
+     * type. The standalone hosting type has no Core app, so nothing else is here.
+     */
+    Core: {
+        Sqlite,
+        Postgres,
+        // PGlite (Postgres compiled to WebAssembly) that `watch` / `serve` start next to the api:
+        // development only.
+        Pglite
+    },
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
-     * the database picked above (Sqlite, Postgres or Pglite) is the default storage, root's.
+     * the database picked under `Core` is the default storage, root's.
      */
     TenantStorage: {
         Postgres: TenantStoragePostgres,

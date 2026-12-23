@@ -60,7 +60,7 @@ tenant and no identity, so a handler may depend only on root services.
 | `src/infra/UseLocalSupabaseCaInApiWatch.ts`          | `ApiBeforeWatch`: in `webiny watch api`, the deployed functions' CA path (`/var/task/supabase-ca.pem`) stands for this package's copy (`WatchLocalFilesService` in `@webiny/project-aws`).                                                                                                                                                                                                    |
 | `src/infra/supabase-ca.pem`, `supabaseCa.ts`         | Supabase Root 2021 CA, valid until April 2031, and where it goes.                                                                                                                                                                                                                                                                                                                             |
 | `src/infra/supabase-roles.sql`                       | The one-time setup of a schema and its role pair (below).                                                                                                                                                                                                                                                                                                                                     |
-| `src/standalone/SupabaseStandalone.tsx`              | `<Infra.Core.Supabase />` in a standalone project: `<Infra.Postgres>` on the transaction pooler as the app role, with this package's CA, plus the schema, the pool size and the schema setup's own connection (`WEBINY_PG_SETUP_*`) as env vars. No deploy steps.                                                                                                                             |
+| `src/standalone/SupabaseStandalone.tsx`              | `<Infra.Core.Supabase />` in a standalone project: `<Infra.Core.Postgres>` on the transaction pooler as the app role, with this package's CA, plus the schema, the pool size and the schema setup's own connection (`WEBINY_PG_SETUP_*`) as env vars. No deploy steps.                                                                                                                        |
 | `src/standalone/TenantStorageSupabaseStandalone.tsx` | `<Infra.TenantStorage.Supabase>` in a standalone project: `<Infra.TenantStorage.Postgres>` on the transaction pooler as the storage's app role, with this package's CA, its `schema`, and its schema setup's own connection (`setup`) through the session pooler as its migrator. No deploy steps.                                                                                            |
 | `src/standalone/SupabaseStandaloneHooks.tsx`         | The standalone steps both components render: `ValidateSupabaseBeforeApiWatch` and `ValidateSupabaseBeforeApiBuild`, the same refusal as the AWS deploy check before the server is watched or built.                                                                                                                                                                                           |
 | `__tests__/standalone.test.tsx`                      | What `<Infra.Core.Supabase />` and `<Infra.TenantStorage.Supabase>` render in a standalone project, the connections the server opens with them, and the standalone checks.                                                                                                                                                                                                                    |
@@ -194,7 +194,7 @@ your AWS credentials, so those need `secretsmanager:GetSecretValue` on it. Expec
 
 `<Infra.Core.Supabase />` and `<Infra.TenantStorage.Supabase>` work in a standalone project with the
 same params and the same roles as on AWS. `<Infra.Core.Supabase />` takes the place of
-`<Infra.Postgres>`, `<Infra.Pglite>` or `<Infra.Sqlite>`; a Supabase tenant storage works next to
+`<Infra.Core.Postgres>`, `<Infra.Core.Pglite>` or `<Infra.Core.Sqlite>`; a Supabase tenant storage works next to
 any of them.
 
 - The server's requests go through the transaction pooler (6543) as `<appRole>.<ref>`, with a pool of
@@ -209,7 +209,7 @@ any of them.
   databases in one project and schema, or one role pair in two schemas.
 - TLS is verified against this package's copy of Supabase's root CA.
 - There are no secrets: the passwords go into the server's env (a tenant storage's into its
-  `WEBINY_TENANT_STORAGES` entry), as `<Infra.Postgres>`'s does. Read them from env vars, as on AWS.
+  `WEBINY_TENANT_STORAGES` entry), as `<Infra.Core.Postgres>`'s does. Read them from env vars, as on AWS.
 - Run `supabase-roles.sql` once per database, as for AWS.
 
 A new standalone project can start this way too: `create-webiny-project` offers **Postgres

@@ -5,7 +5,7 @@ import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
 import { rowsByTenant, tablesWithTenant } from "./storageRows.js";
 
 /**
- * One server process, two storages, as a project with `<Infra.Sqlite>` and
+ * One server process, two storages, as a project with `<Infra.Core.Sqlite>` and
  * `<Infra.TenantStorage.Pglite id="local-pg">` runs locally: root on SQLite (the default storage)
  * and tenant B on PGlite, because B's `settings.storage` names it. Every tenant's data lands on its
  * own storage; root's data (the tenant registry, the global key-value store) stays on root's.

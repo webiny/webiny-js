@@ -122,9 +122,6 @@ export const Infra = {
     },
 
     // Standalone.
-    Postgres,
-    Sqlite,
-    Pglite,
     FileStorage,
 
     /*
@@ -180,10 +177,8 @@ export const Infra = {
         AfterDeploy: CoreAfterDeploy,
         Pulumi: CorePulumi,
         StackOutputValue: CoreStackOutputValue,
-        /*
-         * The project's main storage: exactly one. A standalone project can also pick one of the
-         * top-level `Infra.Sqlite`, `Infra.Postgres` and `Infra.Pglite`.
-         */
+        // The project's main storage, exactly one of these databases on every hosting type.
+        // AWS: DynamoDB.
         DynamoDb,
         // Postgres on AWS: an Aurora cluster Webiny creates.
         AuroraPostgres,
@@ -191,6 +186,12 @@ export const Infra = {
         Supabase,
         // Postgres on a PlanetScale branch, through its PgBouncer: AWS (no VPC) and standalone.
         PlanetScale,
+        // Standalone: a SQLite file.
+        Sqlite,
+        // Standalone: a Postgres server you run.
+        Postgres,
+        // Standalone: PGlite, which `watch` / `serve` start next to the api. Development only.
+        Pglite,
         // Adds to `Infra.Core.DynamoDb`; no storage of its own.
         OpenSearch,
         S3Bucket

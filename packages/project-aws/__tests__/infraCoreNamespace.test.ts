@@ -17,10 +17,13 @@ describe("Infra.Core namespace", () => {
         expect(Infra.OpenSearch).toBe(Infra.Core.OpenSearch);
     });
 
-    it("has Infra.Core.AuroraPostgres under Core only, and no RdsProxy or AWS Infra.Postgres", () => {
+    it("has Infra.Core.AuroraPostgres under Core only, and no RdsProxy or standalone databases", () => {
         expect(Infra.Core.AuroraPostgres).toBeDefined();
         expect(Infra).not.toHaveProperty("AuroraPostgres");
-        expect(Infra).not.toHaveProperty("Postgres");
+        for (const standalone of ["Postgres", "Pglite", "Sqlite"]) {
+            expect(Infra).not.toHaveProperty(standalone);
+            expect(Infra.Core).not.toHaveProperty(standalone);
+        }
         expect(Infra).not.toHaveProperty("RdsProxy");
         expect(Infra.Core).not.toHaveProperty("RdsProxy");
     });

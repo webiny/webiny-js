@@ -56,6 +56,6 @@ describe("getStandaloneDatabase", () => {
                     "Infra/Pglite": [{ params: {} }]
                 }) as any
             )
-        ).rejects.toThrow("<Infra.Postgres> and <Infra.Pglite> are configured");
+        ).rejects.toThrow("<Infra.Core.Postgres> and <Infra.Core.Pglite> are configured");
     });
 });

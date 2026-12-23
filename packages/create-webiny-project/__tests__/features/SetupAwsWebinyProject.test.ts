@@ -74,7 +74,7 @@ describe("SetupAwsWebinyProject", () => {
         // `<Infra.Core.AuroraPostgres />` brings the CMS storage and the folder catalog itself.
         expect(config).not.toContain("HeadlessCmsPg");
         expect(config).not.toContain("AcoPg");
-        expect(config).not.toContain("Infra.Postgres");
+        expect(config).not.toContain("Infra.Core.Postgres");
         expect(config).not.toContain("RdsProxy");
         expect(config).toContain("<Cognito />");
         expect(config).not.toContain("{REGION}");

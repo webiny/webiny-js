@@ -16,9 +16,10 @@ export interface TenantStorageEnvEntry {
     /** The storage's family. Only `postgres` is read here. */
     type: string;
     /**
-     * The storage's connection, under the `WEBINY_PG_*` names `<Infra.Postgres>` uses, with its
-     * schema (`WEBINY_PG_SCHEMA`) and its schema setup's own connection (`WEBINY_PG_SETUP_HOST`,
-     * `_PORT`, `_USER`, `_PASSWORD`) when it has them, as the default storage's env does.
+     * The storage's connection, under the `WEBINY_PG_*` names `<Infra.Core.Postgres>` uses, with
+     * its schema (`WEBINY_PG_SCHEMA`) and its schema setup's own connection
+     * (`WEBINY_PG_SETUP_HOST`, `_PORT`, `_USER`, `_PASSWORD`) when it has them, as the default
+     * storage's env does.
      */
     connection: Record<string, string>;
 }
