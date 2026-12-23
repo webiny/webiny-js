@@ -20,6 +20,9 @@ import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 
 const WRITE_CONCURRENCY = 5;
 
+// `null` when the record stays as it is.
+type GroupKeysChange = (groupKeys: string[]) => string[] | null;
+
 class WatchRecordRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private readonly getModelRepository: GetModelRepository.Interface,
@@ -118,59 +121,29 @@ class WatchRecordRepositoryImpl implements RepositoryAbstraction.Interface {
         groupKey: string,
         watchIds: string[]
     ): Promise<Result<void, NavigationMenuPersistenceError>> {
-        try {
-            const modelResult = await this.getModelRepository.execute(
-                NAVIGATION_MENU_WATCH_MODEL_ID
-            );
-            if (modelResult.isFail()) {
-                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+        return this.changeGroupKeys(watchIds, groupKeys => {
+            if (groupKeys.includes(groupKey)) {
+                return null;
             }
-            const model = modelResult.value;
-
-            let failure: NavigationMenuPersistenceError | null = null;
-            const uniqueWatchIds = [...new Set(watchIds)];
-            await forEachWithConcurrency(uniqueWatchIds, WRITE_CONCURRENCY, async watchId => {
-                try {
-                    const id = WatchRecordId.forWatchId(watchId).toString();
-                    const entryResult = await this.read(model, id);
-                    if (entryResult.isFail()) {
-                        failure ??= entryResult.error;
-                        return;
-                    }
-
-                    const stored = entryResult.value;
-                    let groupKeys: string[] = [];
-                    if (stored) {
-                        groupKeys = this.transformer.fromStorage(stored).values;
-                    }
-                    if (groupKeys.includes(groupKey)) {
-                        return;
-                    }
-
-                    const written = await this.write(model, id, stored, {
-                        key: watchId,
-                        values: [...groupKeys, groupKey]
-                    });
-                    if (written.isFail()) {
-                        failure ??= written.error;
-                    }
-                } catch (error) {
-                    failure ??= NavigationMenuPersistenceError.from(error);
-                }
-            });
-            if (failure) {
-                return Result.fail(failure);
-            }
-
-            return Result.ok();
-        } catch (error) {
-            return Result.fail(NavigationMenuPersistenceError.from(error));
-        }
+            return [...groupKeys, groupKey];
+        });
     }
 
     async removeGroup(
         groupKey: string,
         watchIds: string[]
+    ): Promise<Result<void, NavigationMenuPersistenceError>> {
+        return this.changeGroupKeys(watchIds, groupKeys => {
+            if (!groupKeys.includes(groupKey)) {
+                return null;
+            }
+            return groupKeys.filter(key => key !== groupKey);
+        });
+    }
+
+    private async changeGroupKeys(
+        watchIds: string[],
+        change: GroupKeysChange
     ): Promise<Result<void, NavigationMenuPersistenceError>> {
         try {
             const modelResult = await this.getModelRepository.execute(
@@ -183,35 +156,52 @@ class WatchRecordRepositoryImpl implements RepositoryAbstraction.Interface {
 
             let failure: NavigationMenuPersistenceError | null = null;
             const uniqueWatchIds = [...new Set(watchIds)];
-            await forEachWithConcurrency(uniqueWatchIds, WRITE_CONCURRENCY, async watchId => {
-                try {
-                    const id = WatchRecordId.forWatchId(watchId).toString();
-                    const entryResult = await this.read(model, id);
-                    if (entryResult.isFail()) {
-                        failure ??= entryResult.error;
-                        return;
-                    }
-
-                    const stored = entryResult.value;
-                    if (!stored) {
-                        return;
-                    }
-                    const groupKeys = this.transformer.fromStorage(stored).values;
-                    if (!groupKeys.includes(groupKey)) {
-                        return;
-                    }
-
-                    const written = await this.write(model, id, stored, {
-                        key: watchId,
-                        values: groupKeys.filter(key => key !== groupKey)
-                    });
-                    if (written.isFail()) {
-                        failure ??= written.error;
-                    }
-                } catch (error) {
-                    failure ??= NavigationMenuPersistenceError.from(error);
+            // Small chunks keep each read close to its writes: two groups can share a record.
+            for (let start = 0; start < uniqueWatchIds.length; start += WRITE_CONCURRENCY) {
+                const chunk = uniqueWatchIds.slice(start, start + WRITE_CONCURRENCY);
+                const recordIds = chunk.map(watchId =>
+                    WatchRecordId.forWatchId(watchId).toString()
+                );
+                // oxlint-disable-next-line no-await-in-loop -- one chunk at a time.
+                const entriesResult =
+                    await this.getLatestEntriesByIdsRepository.execute<NavigationMenuWatchValues>(
+                        model,
+                        recordIds
+                    );
+                if (entriesResult.isFail()) {
+                    failure ??= NavigationMenuPersistenceError.from(entriesResult.error);
+                    continue;
                 }
-            });
+                const storedById = new Map(
+                    entriesResult.value.map(entry => [entry.entryId, entry])
+                );
+
+                // oxlint-disable-next-line no-await-in-loop -- one chunk at a time.
+                await forEachWithConcurrency(chunk, WRITE_CONCURRENCY, async watchId => {
+                    try {
+                        const id = WatchRecordId.forWatchId(watchId).toString();
+                        const stored = storedById.get(id) ?? null;
+                        let groupKeys: string[] = [];
+                        if (stored) {
+                            groupKeys = this.transformer.fromStorage(stored).values;
+                        }
+                        const changed = change(groupKeys);
+                        if (!changed) {
+                            return;
+                        }
+
+                        const written = await this.write(model, id, stored, {
+                            key: watchId,
+                            values: changed
+                        });
+                        if (written.isFail()) {
+                            failure ??= written.error;
+                        }
+                    } catch (error) {
+                        failure ??= NavigationMenuPersistenceError.from(error);
+                    }
+                });
+            }
             if (failure) {
                 return Result.fail(failure);
             }
