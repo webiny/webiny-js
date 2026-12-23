@@ -25,7 +25,10 @@ export const ActivityPanel = createReactiveComponent(() => {
     const { presenter: revisions } = useFeature(RevisionsListFeature);
     const { presenter } = useFeature(ActivityPanelFeature);
     const { vm } = presenter;
-    const panel = useSidebarPanel({ hidden: !vm.available });
+    // An entry that is not saved has no activity yet, so the button waits for the first save.
+    const panel = useSidebarPanel({
+        disabled: vm.available ? null : "Save the entry to see its activity"
+    });
 
     useEffect(() => {
         presenter.follow(() => {

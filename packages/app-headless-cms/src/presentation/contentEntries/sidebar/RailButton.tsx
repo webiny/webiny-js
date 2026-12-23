@@ -11,11 +11,23 @@ export interface RailButtonProps {
     active?: boolean;
     /** Shows a dot on the button's corner when above `0`. `0` and `null` show none. */
     badge?: number | null;
+    /**
+     * Why the button cannot be used yet. The button is greyed out, shows no badge, and this is its
+     * tooltip instead of the label.
+     */
+    disabled?: string | null;
     onClick: () => void;
 }
 
 /** A button on the entry editor's sidebar rail. */
-export const RailButton = ({ icon, label, active = false, badge, onClick }: RailButtonProps) => {
+export const RailButton = ({
+    icon,
+    label,
+    active = false,
+    badge,
+    disabled,
+    onClick
+}: RailButtonProps) => {
     const button = (
         <span className={"relative inline-flex"}>
             <IconButton
@@ -24,11 +36,12 @@ export const RailButton = ({ icon, label, active = false, badge, onClick }: Rail
                 icon={icon}
                 aria-label={label}
                 aria-pressed={active}
+                disabled={!!disabled}
                 onClick={onClick}
                 className={cn(active && "bg-neutral-dimmed")}
                 data-role={"sidebar-rail-button"}
             />
-            {badge ? (
+            {badge && !disabled ? (
                 // A dot, not the count: the count shows in the panel, and a number here is as big
                 // as the icon it sits on. The ring in the rail's colour keeps it apart from the icon.
                 <span
@@ -41,5 +54,5 @@ export const RailButton = ({ icon, label, active = false, badge, onClick }: Rail
             ) : null}
         </span>
     );
-    return <Tooltip content={label} side={"left"} trigger={button} />;
+    return <Tooltip content={disabled || label} side={"left"} trigger={button} />;
 };

@@ -86,6 +86,35 @@ describe("EntrySidebarPresenter", () => {
         expect(presenter.vm.shown).toEqual(["activity"]);
     });
 
+    it("leaves a disabled panel out of the column, keeps it open, and says why", () => {
+        const { presenter } = setup();
+        presenter.setDisabled("activity", "Save the entry to see its activity");
+        const activity = presenter.vm.panels.find(panel => panel.name === "activity");
+        expect(activity?.disabled).toBe("Save the entry to see its activity");
+        expect(activity?.hidden).toBe(false);
+        expect(presenter.vm.shown).toEqual([]);
+        expect(presenter.isOpen("activity")).toBe(true);
+
+        presenter.setDisabled("activity", null);
+        expect(presenter.vm.shown).toEqual(["activity"]);
+    });
+
+    it("does not open a disabled panel", () => {
+        const { presenter, store } = setup();
+        presenter.setDisabled("comments", "Save the entry to add comments");
+        presenter.open("comments");
+        expect(store.get(OPEN_KEY)).toBeUndefined();
+
+        presenter.setDisabled("comments", null);
+        expect(presenter.isOpen("comments")).toBe(false);
+    });
+
+    it("lets the other panel of a group show while the open one is disabled", () => {
+        const { presenter } = setup({ [OPEN_KEY]: { aiAssistant: true, activity: true } });
+        presenter.setDisabled("aiAssistant", "Not yet");
+        expect(presenter.vm.shown).toEqual(["activity"]);
+    });
+
     it("reports a panel's badge", () => {
         const { presenter } = setup();
         presenter.setBadge("comments", 2);

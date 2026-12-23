@@ -14,8 +14,9 @@ import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
 const { Sidebar } = ContentEntryEditorConfig;
 
 /**
- * The comments panel's body, in the entry editor's sidebar. A saved entry of a model with comments
- * has it; a new entry has nothing to comment on. The rail shows the unresolved comments' count.
+ * The comments panel's body, in the entry editor's sidebar. A model without comments has no panel.
+ * A new entry has nothing to comment on yet, so its rail button is disabled until the first save.
+ * The rail shows the unresolved comments' count.
  *
  * The comments presenter keeps its own open state, which a field's comment button sets. The two
  * follow each other: a field opening the comments opens the panel, and closing the panel closes
@@ -29,7 +30,8 @@ export const CommentsSidePanel = createReactiveComponent(() => {
     const commentsEnabled = !!vm.model && areCommentsEnabled(vm.model);
     const available = commentsEnabled && !vm.isNewEntry && !!vm.entry?.entryId;
     const panel = useSidebarPanel({
-        hidden: !available,
+        hidden: !commentsEnabled,
+        disabled: commentsEnabled && !available ? "Save the entry to add comments" : null,
         badge: presenter.vm.unresolvedCount
     });
 

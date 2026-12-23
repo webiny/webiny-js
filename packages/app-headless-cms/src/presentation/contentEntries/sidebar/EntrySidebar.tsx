@@ -214,6 +214,7 @@ export const EntrySidebar = createReactiveComponent(() => {
                 label={panel.label}
                 active={state?.open && shown.includes(panel.name)}
                 badge={state?.badge}
+                disabled={state?.disabled}
                 onClick={() => sidebar.toggle(panel.name)}
             />
         );
