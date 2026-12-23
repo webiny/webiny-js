@@ -2,6 +2,11 @@ import type { EditorNode } from "./EditorNode.js";
 import type { NodeKindResolver } from "./EditorNode.js";
 import type { NodePosition } from "./EditorNode.js";
 
+type NodeComparison = (a: EditorNode, b: EditorNode) => boolean;
+
+// Keyed by every field, so a new one does not compile until it is compared.
+type NodeComparisons = Record<Exclude<keyof EditorNode, "targetTitle">, NodeComparison>;
+
 export interface SplitTree {
     tree: EditorNode[];
     tombstones: EditorNode[];
@@ -137,14 +142,65 @@ export class EditorTree {
         return kinds.isKnown(node.type) && !kinds.expands(node.type);
     }
 
-    /** For comparing trees: a target title alone is not a change. */
-    static withoutTargetTitles(tree: EditorNode[]): EditorNode[] {
-        return tree.map(node => {
-            const children = EditorTree.withoutTargetTitles(node.children);
-            const next: EditorNode = { ...node, children };
-            delete next.targetTitle;
-            return next;
-        });
+    // An absent field equals its default. A target title alone is not a change.
+    private static readonly COMPARISONS: NodeComparisons = {
+        id: (a, b) => a.id === b.id,
+        type: (a, b) => a.type === b.type,
+        title: (a, b) => (a.title ?? "") === (b.title ?? ""),
+        hidden: (a, b) => (a.hidden ?? false) === (b.hidden ?? false),
+        openIn: (a, b) => (a.openIn ?? "self") === (b.openIn ?? "self"),
+        data: (a, b) => EditorTree.sameValue(a.data, b.data),
+        overrides: (a, b) => EditorTree.sameValue(a.overrides ?? {}, b.overrides ?? {}),
+        extensions: (a, b) => EditorTree.sameValue(a.extensions, b.extensions),
+        expandPlacement: (a, b) =>
+            (a.expandPlacement ?? "children") === (b.expandPlacement ?? "children"),
+        children: (a, b) => EditorTree.sameTrees(a.children, b.children),
+        sourceNodeId: (a, b) => a.sourceNodeId === b.sourceNodeId,
+        changedBySync: (a, b) => (a.changedBySync ?? false) === (b.changedBySync ?? false),
+        sourceTitleBefore: (a, b) => a.sourceTitleBefore === b.sourceTitleBefore,
+        sourceTextHash: (a, b) => a.sourceTextHash === b.sourceTextHash,
+        movedBySync: (a, b) => (a.movedBySync ?? false) === (b.movedBySync ?? false),
+        excludedFromSync: (a, b) => (a.excludedFromSync ?? false) === (b.excludedFromSync ?? false),
+        restorePending: (a, b) => (a.restorePending ?? false) === (b.restorePending ?? false),
+        needsTranslation: (a, b) => (a.needsTranslation ?? false) === (b.needsTranslation ?? false),
+        missingTranslation: (a, b) =>
+            (a.missingTranslation ?? false) === (b.missingTranslation ?? false)
+    };
+
+    // Target titles aside: whether saving either tree would store the same menu.
+    static sameTrees(a: EditorNode[], b: EditorNode[]): boolean {
+        if (a === b) {
+            return true;
+        }
+        if (a.length !== b.length) {
+            return false;
+        }
+        return a.every((node, index) => EditorTree.sameNode(node, b[index]));
+    }
+
+    private static sameNode(a: EditorNode, b: EditorNode): boolean {
+        if (a === b) {
+            return true;
+        }
+        const comparisons = Object.values(EditorTree.COMPARISONS);
+        return comparisons.every(same => same(a, b));
+    }
+
+    // As the save sends it: a key holding `undefined` is the same as no key.
+    private static sameValue(a: unknown, b: unknown): boolean {
+        if (a === b) {
+            return true;
+        }
+        if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
+            return false;
+        }
+        if (Array.isArray(a) !== Array.isArray(b)) {
+            return false;
+        }
+        const left = a as Record<string, unknown>;
+        const right = b as Record<string, unknown>;
+        const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+        return [...keys].every(key => EditorTree.sameValue(left[key], right[key]));
     }
 
     /** Removes excluded nodes with their subtrees at any depth; tombstones come in walk order. */

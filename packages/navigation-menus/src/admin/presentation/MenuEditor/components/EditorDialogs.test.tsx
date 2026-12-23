@@ -498,7 +498,7 @@ describe("EditorDialogs", () => {
             expect(view.getByRole("button", { name: "Reload menu" })).toBeTruthy();
         });
 
-        it("without edits Cancel and Escape close it and leave the editor unchanged", async () => {
+        it("without edits Cancel and Escape close it, then the owed quiet reload runs", async () => {
             const { presenter, publishMenu, getMenu } = await setup();
             publishMenu.mockResolvedValue(Result.fail(staleError({ cause: "publish" })));
             await act(async () => {
@@ -512,8 +512,9 @@ describe("EditorDialogs", () => {
                 fireEvent.click(button("Cancel"));
             });
             expect(presenter.vm.dialog).toBeNull();
-            expect(presenter.vm.tree).toBe(tree);
-            expect(getMenu.mock.calls.length).toBe(loads);
+            expect(presenter.vm.tree).toEqual(tree);
+            // The refused publish took its building mark back while the dialog was open.
+            expect(getMenu.mock.calls.length).toBe(loads + 1);
 
             await act(async () => {
                 await presenter.publish();
@@ -521,7 +522,7 @@ describe("EditorDialogs", () => {
             await screen.findByRole("dialog");
             fireEvent.keyDown(dialog(), { key: "Escape" });
             await waitFor(() => expect(presenter.vm.dialog).toBeNull());
-            expect(getMenu.mock.calls.length).toBe(loads);
+            expect(getMenu.mock.calls.length).toBe(loads + 2);
         });
 
         it("with 1 edit shows the same ending", async () => {

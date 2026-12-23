@@ -201,6 +201,7 @@ class MenuEditorPresenterImpl
     saveWarnings: SettingsWarning[] = [];
     readonly draft: MenuDraft;
     private buildEndReaction: IReactionDisposer | null = null;
+    private owedReloadReaction: IReactionDisposer | null = null;
     private readonly quietReload: QuietReload;
     readonly notBuiltMembers = new NotBuiltMembers(this);
     private readonly revisionWrites: RevisionWrites;
@@ -268,6 +269,7 @@ class MenuEditorPresenterImpl
             | "keptForms"
             | "fixErrorIds"
             | "buildEndReaction"
+            | "owedReloadReaction"
             | "quietReload"
             | "revisionWrites"
             | "editorCopies"
@@ -314,6 +316,7 @@ class MenuEditorPresenterImpl
             saveWarnings: observableRef,
             draft: false,
             buildEndReaction: false,
+            owedReloadReaction: false,
             quietReload: false,
             notBuiltMembers: false,
             revisionWrites: false,
@@ -437,7 +440,7 @@ class MenuEditorPresenterImpl
             readOnlyReason,
             readOnlyActionReason: MenuEditorPresenterImpl.readOnlyActionReason(readOnlyReason),
             viewingRevision: this.viewingRevision,
-            dirty: this.isDirty(),
+            dirty: this.isDirty,
             saving: this.saving,
             savingText: this.saving ? this.savingText : null,
             building: this.build.vm.building,
@@ -591,6 +594,15 @@ class MenuEditorPresenterImpl
             () => {
                 void this.quietReload.run();
                 this.copyEditor.buildEnded();
+                void this.revisions.reload();
+            }
+        );
+        this.owedReloadReaction = reaction(
+            () => this.quietReload.owed && this.canReloadQuietly(),
+            due => {
+                if (due) {
+                    void this.quietReload.run();
+                }
             }
         );
     }
@@ -1020,7 +1032,7 @@ class MenuEditorPresenterImpl
             this.notifier?.error(FIX_ERRORS_TEXT);
             return false;
         }
-        if (!this.isDirty()) {
+        if (!this.isDirty) {
             return true;
         }
         this.setSaving(true);
@@ -1056,7 +1068,7 @@ class MenuEditorPresenterImpl
         if (this.publishDisabledReason() !== null) {
             return;
         }
-        if (this.isDirty() && !(await this.save())) {
+        if (this.isDirty && !(await this.save())) {
             return;
         }
         const token = this.token;
@@ -1146,6 +1158,9 @@ class MenuEditorPresenterImpl
         this.copyEditor.reset();
         this.buildEndReaction?.();
         this.buildEndReaction = null;
+        this.owedReloadReaction?.();
+        this.owedReloadReaction = null;
+        this.quietReload.forget();
         this.build.dispose();
         this.nodeForm.dispose();
         this.listPreview.dispose();
@@ -1329,7 +1344,7 @@ class MenuEditorPresenterImpl
 
     /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
     canReloadQuietly(): boolean {
-        return !this.isDirty() && !this.saving && this.dialog === null;
+        return !this.isDirty && !this.saving && this.dialog === null;
     }
 
     adoptQuietReload(details: MenuDetails): void {
@@ -1417,7 +1432,7 @@ class MenuEditorPresenterImpl
             isRoot: record === null || record.source === null,
             duplicating: this.group?.duplicating ?? false,
             duplicate: null,
-            hasUnsavedChanges: this.isDirty(),
+            hasUnsavedChanges: this.isDirty,
             viewingRevision: this.viewingRevision !== null
         };
         const permissions = this.actionPermissions();
@@ -1444,6 +1459,9 @@ class MenuEditorPresenterImpl
         // The reaction goes first, so the build reset below does not look like a build end.
         this.buildEndReaction?.();
         this.buildEndReaction = null;
+        this.owedReloadReaction?.();
+        this.owedReloadReaction = null;
+        this.quietReload.forget();
         this.build.reset();
         this.revisions.reset();
         this.generated.reset();
@@ -1492,12 +1510,9 @@ class MenuEditorPresenterImpl
      * The tree, the menu draft, or a node's data form that keeps unfinished keys or pending rows
      * (the quiet reload and the leave guard).
      */
-    private isDirty(): boolean {
-        const working = EditorTree.withoutTargetTitles(this.tree);
-        const loaded = EditorTree.withoutTargetTitles(this.loadedTree);
-        const treeChanged = JSON.stringify(working) !== JSON.stringify(loaded);
+    private get isDirty(): boolean {
         return (
-            treeChanged ||
+            !EditorTree.sameTrees(this.tree, this.loadedTree) ||
             this.draft.dirty ||
             this.incompleteNodes().length > 0 ||
             this.hasPendingRows()
@@ -1591,7 +1606,7 @@ class MenuEditorPresenterImpl
             return PUBLISH_SAVING_REASON;
         }
         const token = this.token;
-        if (token && !this.isDirty() && token.publishedRevisionId === token.latestRevisionId) {
+        if (token && !this.isDirty && token.publishedRevisionId === token.latestRevisionId) {
             return NOTHING_TO_PUBLISH_REASON;
         }
         return null;
@@ -1602,6 +1617,7 @@ class MenuEditorPresenterImpl
      * Its warnings replace the last save's.
      */
     private adoptSave(result: MenuWriteResult): void {
+        this.quietReload.forget();
         this.token = result.token;
         this.build.setHasPublished(result.token.publishedRevisionId !== null);
         if (WriteAdoption.adoptsMenu(result)) {

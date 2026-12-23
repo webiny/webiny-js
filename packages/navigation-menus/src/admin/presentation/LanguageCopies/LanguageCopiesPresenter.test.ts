@@ -1083,6 +1083,20 @@ describe("LanguageCopiesPresenter", () => {
             ]);
         });
 
+        it("ignores a close while creating", async () => {
+            const write = deferred<Result<MenuWriteResult, DomainError>>();
+            const { presenter } = await openCreate({ create: vi.fn(() => write.promise) });
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            const pending = presenter.createCopy();
+            presenter.closeCreate();
+
+            expect(presenter.vm.create?.creating).toBe(true);
+            write.resolve(Result.ok(writeResult("copy-it")));
+            await pending;
+        });
+
         it("closes the dialog with closeCreate", async () => {
             const { presenter } = await openCreate();
             expect(presenter.vm.createDisabledReason).toBeNull();

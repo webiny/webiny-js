@@ -129,6 +129,9 @@ describe("EditorTreeEdits", () => {
         expect(EditorTree.findNode(next, "b2a")?.title).toBe("New");
         expect(EditorTree.findNode(tree, "b2a")?.title).toBe("b2a");
         expect(EditorTree.findNode(next, "b2a")?.children).toHaveLength(1);
+        // Only the path to the node is copied; `list` and `odd` come after it.
+        expect(next[2]).toBe(tree[2]);
+        expect(next[3]).toBe(tree[3]);
     });
 
     it("removes a key whose patch value is undefined", () => {

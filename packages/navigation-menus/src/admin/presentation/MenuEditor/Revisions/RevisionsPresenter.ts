@@ -86,7 +86,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         }
         this.sequence += 1;
         const sequence = this.sequence;
-        this.loading = true;
+        this.loading = this.items.length === 0;
         const result = await this.listMenuRevisions.execute(menuId);
         if (sequence !== this.sequence) {
             return;

@@ -70,15 +70,19 @@ export class EditorTreeEdits {
     }
 
     static updateNode(tree: EditorNode[], id: string, patch: EditorNodePatch): EditorNode[] {
-        let changed = false;
         const walk = (nodes: EditorNode[]): EditorNode[] => {
+            let changed = false;
             const next = nodes.map(node => {
                 if (node.id === id) {
                     changed = true;
                     return EditorTreeEdits.patchNode(node, patch);
                 }
                 const children = walk(node.children);
-                return children === node.children ? node : { ...node, children };
+                if (children === node.children) {
+                    return node;
+                }
+                changed = true;
+                return { ...node, children };
             });
             return changed ? next : nodes;
         };

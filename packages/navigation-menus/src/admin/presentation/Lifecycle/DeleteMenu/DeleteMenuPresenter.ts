@@ -157,6 +157,10 @@ class DeleteMenuPresenterImpl implements Abstraction.Interface {
         const dialog = this.dialog;
         // A copy's confirm returns to the blocked dialog it came from.
         if (dialog?.kind === "confirm") {
+            // A close while deleting is ignored: the write is in flight.
+            if (dialog.deleting) {
+                return;
+            }
             this.dialog = dialog.returnTo;
             return;
         }

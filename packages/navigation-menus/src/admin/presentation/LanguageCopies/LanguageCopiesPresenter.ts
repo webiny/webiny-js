@@ -266,6 +266,10 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
     }
 
     closeCreate(): void {
+        // A close while creating is ignored: the write is in flight.
+        if (this.createForm?.isCreating) {
+            return;
+        }
         this.createForm?.dispose();
         this.createForm = null;
     }

@@ -772,6 +772,17 @@ describe("MenuEditorPresenter tree commands", () => {
         });
     });
 
+    describe("dirty", () => {
+        it("is off again after a title is typed and cleared", async () => {
+            await setup({ tree: [node("a", [], { title: undefined })] });
+
+            presenter.updateNode("a", { title: "Home" });
+            presenter.updateNode("a", { title: "" });
+
+            expect(presenter.vm.dirty).toBe(false);
+        });
+    });
+
     describe("blocked editing", () => {
         const runEveryCommand = (): void => {
             presenter.openAddNode(null);

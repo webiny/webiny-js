@@ -59,6 +59,10 @@ export class CreateCopyForm {
         });
     }
 
+    get isCreating(): boolean {
+        return this.creating;
+    }
+
     toVm(languages: CreateCopyLanguages): CreateCopyVm {
         const canPublish = this.input.canPublish;
         const languageOptions = languages.options;

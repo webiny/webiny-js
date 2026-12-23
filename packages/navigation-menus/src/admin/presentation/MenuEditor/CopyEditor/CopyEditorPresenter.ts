@@ -44,6 +44,8 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
     private session = 0;
     /** Each read of the original's titles takes the next number; an older read is dropped. */
     private titlesSequence = 0;
+    // Counts every start and end of a sync mode change, a sync and a restore.
+    private writeMarks = 0;
 
     constructor(
         private readonly getMenu: GetMenuUseCase.Interface,
@@ -58,6 +60,7 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
             | "originalTitles"
             | "session"
             | "titlesSequence"
+            | "writeMarks"
             | "getMenu"
             | "getMenuCopies"
             | "changeMenuSyncMode"
@@ -68,6 +71,7 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
             originalTitles: observableRef,
             session: false,
             titlesSequence: false,
+            writeMarks: false,
             getMenu: false,
             getMenuCopies: false,
             changeMenuSyncMode: false,
@@ -241,7 +245,9 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         }
         const session = this.session;
         this.writing = true;
+        this.writeMarks += 1;
         const result = await this.changeMenuSyncMode.execute(host.vm.menuId, mode);
+        this.writeMarks += 1;
         if (session !== this.session) {
             return;
         }
@@ -271,7 +277,9 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         host.build.markBuilding();
         this.writing = true;
         this.syncing = true;
+        this.writeMarks += 1;
         const result = await this.syncMenuCopy.execute(host.vm.menuId);
+        this.writeMarks += 1;
         if (session !== this.session) {
             return;
         }
@@ -303,11 +311,13 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
         const text = this.tombstones.restoredText(ids);
         host.build.markBuilding();
         this.restoring = true;
+        this.writeMarks += 1;
         const result = await this.restoreMenuNodes.execute({
             menuId: host.vm.menuId,
             nodeIds: ids,
             token
         });
+        this.writeMarks += 1;
         if (session !== this.session) {
             return;
         }
@@ -604,8 +614,17 @@ class CopyEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         const session = this.session;
+        const writeMarks = this.writeMarks;
         const result = await this.getMenuCopies.execute(host.vm.menuId);
-        if (session !== this.session || result.isFail()) {
+        if (session !== this.session) {
+            return;
+        }
+        // The answer may predate a write that overlapped the read: read again.
+        if (writeMarks !== this.writeMarks) {
+            await this.readCopies();
+            return;
+        }
+        if (result.isFail()) {
             return;
         }
         host.copiesRead(result.value);

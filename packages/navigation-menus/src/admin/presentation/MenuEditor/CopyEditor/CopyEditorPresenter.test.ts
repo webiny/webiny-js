@@ -800,6 +800,24 @@ describe("CopyEditorPresenter", () => {
             expect(presenter.vm.syncMode?.syncNowDisabledReason).toBeNull();
         });
 
+        it("reads the copies again when a sync started after the read", async () => {
+            let answer: () => void = () => undefined;
+            const data = await getMenuCopies();
+            getMenuCopies.mockClear();
+            getMenuCopies.mockReturnValueOnce(
+                new Promise(resolve => {
+                    answer = () => resolve(data);
+                })
+            );
+            presenter.buildEnded();
+            await presenter.syncNow();
+            answer();
+            await flush();
+
+            expect(getMenuCopies).toHaveBeenCalledTimes(2);
+            expect(host.copiesRead).toHaveBeenCalledTimes(1);
+        });
+
         it("drops answers that arrive after reset", async () => {
             const sync = presenter.syncNow();
             presenter.buildEnded();
