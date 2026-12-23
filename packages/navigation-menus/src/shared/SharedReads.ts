@@ -1,4 +1,4 @@
-// The reads the menus of one build share. A new instance per build, so a later one reads fresh data.
+// One read per key for the lifetime of the instance. A failed read is not kept.
 export class SharedReads {
     private readonly reads = new Map<string, Promise<unknown>>();
 

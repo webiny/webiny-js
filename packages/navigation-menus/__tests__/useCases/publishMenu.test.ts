@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
@@ -98,6 +99,10 @@ const writeTree = async (
 };
 
 describe("PublishMenuUseCase", () => {
+    beforeEach(() => {
+        validatorHook.beforeNext = null;
+    });
+
     it("publishes a draft and reports it as the published revision", async () => {
         const { container, menu, recorded } = await setup();
         const token = await tokenOf(container, menu.menuId);
