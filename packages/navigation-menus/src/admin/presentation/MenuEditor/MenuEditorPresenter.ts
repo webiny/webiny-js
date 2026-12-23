@@ -356,10 +356,6 @@ class MenuEditorPresenterImpl
         menuSettings.attach(this);
     }
 
-    get focusErrorRequest(): number {
-        return this.focusErrors;
-    }
-
     get saveAttempt(): number {
         return this.saveAttempts;
     }
@@ -455,8 +451,6 @@ class MenuEditorPresenterImpl
             dialog: this.dialog,
             publishDisabledReason: this.publishDisabledReason(),
             nodeIssues: this.nodeIssues,
-            fixErrorIds: this.fixErrorIds,
-            incompleteIds: this.incompleteNodes().map(node => node.id),
             generalIssues: this.generalIssues,
             menuIssues: this.menuIssues,
             listNodeCount,
@@ -815,7 +809,6 @@ class MenuEditorPresenterImpl
                 kind: "moveInCopy",
                 nodeId: id,
                 to,
-                title: this.nodeLabel(node),
                 sourceLanguageLabel: this.languageLabel(this.rootLanguage())
             };
             return false;

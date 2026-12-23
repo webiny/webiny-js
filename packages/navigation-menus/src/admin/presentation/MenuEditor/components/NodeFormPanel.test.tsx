@@ -187,7 +187,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -195,7 +194,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "external",
         label: "External link",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -203,7 +201,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "testPage",
         label: "Test page",
         group: "Website Builder",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -211,7 +208,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "testList",
         label: "Test list",
         group: null,
-        languageAware: true,
         expands: true,
         overridableSettings: []
     },
@@ -219,7 +215,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "testConditions",
         label: "Test conditions",
         group: null,
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -227,7 +222,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "testLink",
         label: "Test link",
         group: null,
-        languageAware: false,
         expands: false,
         overridableSettings: []
     }
@@ -1200,7 +1194,7 @@ describe("NodeFormPanel", () => {
 
             selectNode(presenter, "contact");
             expect(presenter.vm.dirty).toBe(true);
-            expect(presenter.vm.incompleteIds).toEqual(["rules"]);
+            expect(presenter.isIncomplete("rules")).toBe(true);
 
             selectNode(presenter, "rules");
             expect(form().getByText("Kept: second row")).toBeTruthy();

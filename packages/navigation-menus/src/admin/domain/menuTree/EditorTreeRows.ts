@@ -6,7 +6,6 @@ import { EditorTree } from "./EditorTree.js";
 export interface EditorTreeRowData {
     kind: "node" | "generated" | "showAll" | "previewInfo";
     nodeId: string;
-    generatedKey?: string;
     /** A preview row's URL; null when it has none. */
     url?: string | null;
 }
@@ -88,7 +87,6 @@ export class EditorTreeRows {
                     data: {
                         kind: "generated",
                         nodeId: node.id,
-                        generatedKey: row.key,
                         url: row.url
                     }
                 });

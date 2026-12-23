@@ -94,7 +94,6 @@ interface IMenuOverrides {
 interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
-    info: Mock;
     errorWithAction: Mock;
     infoWithAction: Mock;
     copyText: Mock;
@@ -140,7 +139,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -148,7 +146,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "testList",
         label: "Test list",
         group: null,
-        languageAware: true,
         expands: true,
         overridableSettings: []
     },
@@ -156,7 +153,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "external",
         label: "External link",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     }
@@ -368,7 +364,6 @@ describe("MenuEditorPresenter save and publish", () => {
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
-            info: vi.fn(),
             errorWithAction: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
@@ -630,11 +625,11 @@ describe("MenuEditorPresenter save and publish", () => {
 
             presenter.keepForm("e", UNFINISHED);
             expect(presenter.vm.dirty).toBe(true);
-            expect(presenter.vm.incompleteIds).toEqual(["e"]);
+            expect(["c", "d", "e"].filter(id => presenter.isIncomplete(id))).toEqual(["e"]);
 
             presenter.keepForm("e", null);
             expect(presenter.vm.dirty).toBe(false);
-            expect(presenter.vm.incompleteIds).toEqual([]);
+            expect(["c", "d", "e"].filter(id => presenter.isIncomplete(id))).toEqual([]);
         });
 
         it("makes the editor dirty for a kept state with pending rows but no unfinished keys, without blocking save or tagging Incomplete", async () => {
@@ -644,10 +639,10 @@ describe("MenuEditorPresenter save and publish", () => {
             presenter.keepForm("e", STATE_ONLY);
 
             expect(presenter.vm.dirty).toBe(true);
-            expect(presenter.vm.incompleteIds).toEqual([]);
+            expect(["c", "d", "e"].filter(id => presenter.isIncomplete(id))).toEqual([]);
             expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
             expect(await presenter.save()).toBe(true);
-            expect(presenter.vm.fixErrorIds).toEqual([]);
+            expect(["c", "d", "e"].filter(id => presenter.showsUnfinished(id))).toEqual([]);
             expect(presenter.vm.dirty).toBe(false);
         });
 
@@ -679,14 +674,14 @@ describe("MenuEditorPresenter save and publish", () => {
             presenter.updateNode("e", { title: "Contact" });
             presenter.select("e");
             presenter.keepForm("e", UNFINISHED);
-            const focusRequest = presenter.focusErrorRequest;
+            const focusRequest = presenter.nodeFormFocus.focusRequest?.token ?? 0;
 
             const saved = await presenter.save();
 
             expect(saved).toBe(false);
             expect(updateMenu).not.toHaveBeenCalled();
             expect(notifier.error).toHaveBeenCalledWith("Fix the errors before saving.");
-            expect(presenter.focusErrorRequest).toBe(focusRequest + 1);
+            expect(presenter.nodeFormFocus.focusRequest?.token ?? 0).toBe(focusRequest + 1);
             expect(presenter.vm.dirty).toBe(true);
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: "e",
@@ -704,7 +699,7 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(await presenter.save()).toBe(false);
 
             expect(presenter.vm.selectedId).toBe("c");
-            expect(presenter.vm.fixErrorIds).toEqual(["c", "e"]);
+            expect(["c", "d", "e"].filter(id => presenter.showsUnfinished(id))).toEqual(["c", "e"]);
             expect(presenter.vm.expandedIds).toEqual(expect.arrayContaining(["a", "b"]));
             expect(updateMenu).not.toHaveBeenCalled();
         });
@@ -717,7 +712,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
             presenter.keepForm("c", STATE_ONLY);
 
-            expect(presenter.vm.fixErrorIds).toEqual(["e"]);
+            expect(["c", "d", "e"].filter(id => presenter.showsUnfinished(id))).toEqual(["e"]);
             expect(presenter.vm.dirty).toBe(true);
         });
 
@@ -758,7 +753,7 @@ describe("MenuEditorPresenter save and publish", () => {
             echoSave({ savedOn: SAVED_ON });
             presenter.keepForm("e", UNFINISHED);
             await presenter.save();
-            expect(presenter.vm.fixErrorIds).toEqual(["e"]);
+            expect(["c", "d", "e"].filter(id => presenter.showsUnfinished(id))).toEqual(["e"]);
             presenter.keepForm("e", STATE_ONLY);
             presenter.updateNode("a", { title: "Start" });
 
@@ -766,7 +761,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
             expect(updateMenu).toHaveBeenCalledTimes(1);
             expect(presenter.keptState("e")).toBeNull();
-            expect(presenter.vm.fixErrorIds).toEqual([]);
+            expect(["c", "d", "e"].filter(id => presenter.showsUnfinished(id))).toEqual([]);
             expect(presenter.vm.dirty).toBe(false);
         });
 
@@ -781,7 +776,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
             presenter.select("e");
             expect(presenter.keptState("e")).toBeNull();
-            expect(presenter.vm.incompleteIds).toEqual([]);
+            expect(["c", "d", "e"].filter(id => presenter.isIncomplete(id))).toEqual([]);
             expect(presenter.vm.dirty).toBe(false);
         });
 
@@ -793,9 +788,9 @@ describe("MenuEditorPresenter save and publish", () => {
             presenter.changeNodeType("e", "external");
 
             expect(presenter.keptState("e")).toBeNull();
-            expect(presenter.vm.fixErrorIds).toEqual([]);
+            expect(["c", "d", "e"].filter(id => presenter.showsUnfinished(id))).toEqual([]);
             expect(presenter.vm.dirty).toBe(true);
-            expect(presenter.vm.incompleteIds).toEqual([]);
+            expect(["c", "d", "e"].filter(id => presenter.isIncomplete(id))).toEqual([]);
         });
 
         it("forgets what a removed subtree kept", async () => {
@@ -807,7 +802,7 @@ describe("MenuEditorPresenter save and publish", () => {
             presenter.confirmDeleteNode();
 
             expect(presenter.keptState("c")).toBeNull();
-            expect(presenter.vm.incompleteIds).toEqual(["e"]);
+            expect(["c", "d", "e"].filter(id => presenter.isIncomplete(id))).toEqual(["e"]);
         });
 
         it("refuses a kept form for a node that is not in the tree", async () => {
@@ -851,7 +846,7 @@ describe("MenuEditorPresenter save and publish", () => {
             await presenter.load({ menuId: "main", revision: null });
 
             expect(presenter.vm.dirty).toBe(false);
-            expect(presenter.vm.fixErrorIds).toEqual([]);
+            expect(["c", "d", "e"].filter(id => presenter.showsUnfinished(id))).toEqual([]);
             expect(presenter.keptState("e")).toBeNull();
         });
     });
@@ -986,13 +981,13 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("asks the form to focus its first field in error when node issues are shown", async () => {
             await setup();
-            const before = presenter.focusErrorRequest;
+            const before = presenter.nodeFormFocus.focusRequest?.token ?? 0;
             failValidation();
 
             presenter.updateNode("e", { title: "Contact" });
             await presenter.save();
 
-            expect(presenter.focusErrorRequest).toBe(before + 1);
+            expect(presenter.nodeFormFocus.focusRequest?.token ?? 0).toBe(before + 1);
         });
 
         it("opens a node form focus request on the first flagged node of a rejected save", async () => {
@@ -1009,9 +1004,9 @@ describe("MenuEditorPresenter save and publish", () => {
 
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: presenter.vm.selectedId,
-                token: presenter.focusErrorRequest
+                token: presenter.nodeFormFocus.focusRequest?.token ?? 0
             });
-            expect(tokens).toEqual([null, presenter.focusErrorRequest]);
+            expect(tokens).toEqual([null, presenter.nodeFormFocus.focusRequest?.token ?? 0]);
         });
 
         it("drops the node form focus request when the menu loads again", async () => {
@@ -1039,7 +1034,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("does not ask for focus when only the menu settings have issues", async () => {
             await setup();
-            const before = presenter.focusErrorRequest;
+            const before = presenter.nodeFormFocus.focusRequest?.token ?? 0;
             updateMenu.mockResolvedValueOnce(
                 Result.fail(
                     new DomainError({
@@ -1067,7 +1062,7 @@ describe("MenuEditorPresenter save and publish", () => {
             await presenter.save();
 
             expect(presenter.vm.menuIssues.title).toBe("The menu needs a title.");
-            expect(presenter.focusErrorRequest).toBe(before);
+            expect(presenter.nodeFormFocus.focusRequest?.token ?? 0).toBe(before);
         });
     });
 

@@ -93,7 +93,6 @@ describe("WbPageFormPresenter", () => {
             expect(presenter.vm.searching).toBe(true);
             await vi.advanceTimersByTimeAsync(200);
             presenter.setSearch("ab");
-            expect(presenter.vm.search).toBe("ab");
             await vi.advanceTimersByTimeAsync(299);
             expect(search).not.toHaveBeenCalled();
             await vi.advanceTimersByTimeAsync(1);
@@ -101,7 +100,7 @@ describe("WbPageFormPresenter", () => {
             expect(search).toHaveBeenCalledTimes(1);
             expect(search).toHaveBeenCalledWith("ab", "en");
             await flush();
-            expect(presenter.vm.options).toEqual([ABOUT, CONTACT]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([ABOUT, CONTACT]);
             expect(presenter.vm.searching).toBe(false);
             expect(presenter.vm.searchError).toBeNull();
         });
@@ -123,7 +122,7 @@ describe("WbPageFormPresenter", () => {
             first.resolve(Result.ok([ABOUT]));
             await flush();
 
-            expect(presenter.vm.options).toEqual([CONTACT]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([CONTACT]);
             expect(presenter.vm.searching).toBe(false);
         });
 
@@ -133,7 +132,7 @@ describe("WbPageFormPresenter", () => {
             presenter.setSearch("ab");
             await vi.advanceTimersByTimeAsync(300);
             await flush();
-            expect(presenter.vm.options).toHaveLength(2);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toHaveLength(2);
 
             search.mockResolvedValueOnce(
                 Result.fail(new DomainError({ code: "Wb/Page/Failed", message: "No access." }))
@@ -142,7 +141,7 @@ describe("WbPageFormPresenter", () => {
             await vi.advanceTimersByTimeAsync(300);
             await flush();
 
-            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([]);
             expect(presenter.vm.searchError).toBe("No access.");
             expect(presenter.vm.searching).toBe(false);
         });
@@ -188,18 +187,18 @@ describe("WbPageFormPresenter", () => {
             presenter.setSearch("ab");
             await vi.advanceTimersByTimeAsync(300);
             await flush();
-            expect(presenter.vm.options).toEqual([ABOUT, CONTACT]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([ABOUT, CONTACT]);
             const next = deferred();
             search.mockReturnValueOnce(next.promise);
 
             presenter.init({ entryId: null, language: "de", onTargetTitle });
 
-            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([]);
             expect(presenter.vm.searching).toBe(true);
             expect(search).toHaveBeenLastCalledWith("ab", "de");
             next.resolve(Result.ok([CONTACT]));
             await flush();
-            expect(presenter.vm.options).toEqual([CONTACT]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([CONTACT]);
             expect(presenter.vm.searching).toBe(false);
         });
 
@@ -217,7 +216,7 @@ describe("WbPageFormPresenter", () => {
 
             expect(search).toHaveBeenCalledTimes(2);
             expect(search).toHaveBeenLastCalledWith("", "de");
-            expect(presenter.vm.options).toEqual([ABOUT, CONTACT]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([ABOUT, CONTACT]);
         });
 
         it("does not search on a language change before any search", async () => {
@@ -228,7 +227,7 @@ describe("WbPageFormPresenter", () => {
             await flush();
 
             expect(search).not.toHaveBeenCalled();
-            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.fieldOptions.map(option => option.item)).toEqual([]);
         });
 
         it("passes the read title through to onTargetTitle", async () => {
@@ -251,7 +250,7 @@ describe("WbPageFormPresenter", () => {
             presenter.init({ entryId: null, language: "en", onTargetTitle });
 
             expect(presenter.vm.pickedState).toBe("none");
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(onTargetTitle).toHaveBeenCalledWith(null);
             expect(read).not.toHaveBeenCalled();
         });
@@ -268,7 +267,7 @@ describe("WbPageFormPresenter", () => {
             expect(read).toHaveBeenCalledTimes(1);
             expect(read).toHaveBeenCalledWith(["about"], "en");
             expect(presenter.vm.pickedState).toBe("found");
-            expect(presenter.vm.picked).toEqual(ABOUT);
+            expect(presenter.vm.found).toEqual(ABOUT);
             expect(onTargetTitle).toHaveBeenCalledTimes(1);
             expect(onTargetTitle).toHaveBeenCalledWith("About");
         });
@@ -293,7 +292,7 @@ describe("WbPageFormPresenter", () => {
             await flush();
 
             expect(presenter.vm.pickedState).toBe("missing");
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(onTargetTitle).toHaveBeenCalledWith(null);
         });
 
@@ -305,7 +304,7 @@ describe("WbPageFormPresenter", () => {
             await flush();
 
             expect(presenter.vm.pickedState).toBe("failed");
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(onTargetTitle).toHaveBeenCalledWith(null);
         });
 
@@ -320,7 +319,7 @@ describe("WbPageFormPresenter", () => {
             first.resolve(Result.ok([ABOUT]));
             await flush();
 
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(presenter.vm.pickedState).toBe("missing");
             expect(onTargetTitle).not.toHaveBeenCalledWith("About");
         });
@@ -346,7 +345,7 @@ describe("WbPageFormPresenter", () => {
             presenter.init({ entryId: null, language: "en", onTargetTitle });
 
             expect(presenter.vm.pickedState).toBe("none");
-            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.found).toBeNull();
             expect(onTargetTitle).toHaveBeenLastCalledWith(null);
         });
     });
@@ -361,7 +360,7 @@ describe("WbPageFormPresenter", () => {
             await flush();
 
             expect(selection.data).toEqual({ entryId: "contact", rootEntryId: "root-contact" });
-            expect(presenter.vm.picked).toEqual(CONTACT);
+            expect(presenter.vm.found).toEqual(CONTACT);
             expect(presenter.vm.pickedState).toBe("found");
             expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
             expect(read).not.toHaveBeenCalled();
@@ -377,7 +376,7 @@ describe("WbPageFormPresenter", () => {
             first.resolve(Result.ok([ABOUT]));
             await flush();
 
-            expect(presenter.vm.picked).toEqual(CONTACT);
+            expect(presenter.vm.found).toEqual(CONTACT);
             expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
         });
     });

@@ -32,7 +32,6 @@ interface IDeferred<T> {
 interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
-    info: Mock;
     errorWithAction: Mock;
     infoWithAction: Mock;
     copyText: Mock;
@@ -162,7 +161,6 @@ describe("BuildStatusPresenter", () => {
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
-            info: vi.fn(),
             errorWithAction: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
@@ -282,9 +280,6 @@ describe("BuildStatusPresenter", () => {
 
             const vm = presenter.vm;
             expect(vm.kind).toBe("failed");
-            expect(vm.failedLabels).toEqual(["Français"]);
-            expect(vm.liveCount).toBe(2);
-            expect(vm.totalCount).toBe(3);
             expect(vm.tag).toEqual({
                 before: "Français failed · 2 of 3 live",
                 time: null,
@@ -296,7 +291,6 @@ describe("BuildStatusPresenter", () => {
                     label: "English (US)",
                     state: "live",
                     builtAt: BUILT_AT,
-                    errorMessage: null,
                     text: "Live · built ",
                     reason: null
                 },
@@ -305,7 +299,6 @@ describe("BuildStatusPresenter", () => {
                     label: "Deutsch",
                     state: "live",
                     builtAt: BUILT_AT,
-                    errorMessage: null,
                     text: "Live · built ",
                     reason: null
                 },
@@ -314,7 +307,6 @@ describe("BuildStatusPresenter", () => {
                     label: "Français",
                     state: "failed",
                     builtAt: BUILT_AT,
-                    errorMessage: "Timed out.",
                     text: "Failed: Timed out. The previous version stays live.",
                     reason: null
                 },
@@ -323,7 +315,6 @@ describe("BuildStatusPresenter", () => {
                     label: "it-IT",
                     state: "notBuilt",
                     builtAt: null,
-                    errorMessage: null,
                     text: "Not built",
                     reason: null
                 }

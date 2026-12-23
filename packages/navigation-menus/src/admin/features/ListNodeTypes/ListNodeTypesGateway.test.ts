@@ -29,7 +29,6 @@ const types: NodeTypeInfo[] = [
         type: "link",
         label: "Link",
         group: null,
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -37,7 +36,6 @@ const types: NodeTypeInfo[] = [
         type: "list",
         label: "List",
         group: "Dynamic",
-        languageAware: true,
         expands: true,
         overridableSettings: [{ overrideKey: "url", settingKey: "baseUrl" }]
     }

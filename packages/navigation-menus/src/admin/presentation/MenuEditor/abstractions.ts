@@ -87,7 +87,6 @@ export interface MoveInCopyDialogState {
     kind: "moveInCopy";
     nodeId: string;
     to: NodePosition;
-    title: string;
     sourceLanguageLabel: string;
 }
 
@@ -189,10 +188,6 @@ export interface MenuEditorVm {
     /** Null when "Publish" is enabled. */
     publishDisabledReason: string | null;
     nodeIssues: Record<string, NodeValidationIssues>;
-    /** The nodes a refused save found with a condition without a value; their row shows "Fix errors". */
-    fixErrorIds: string[];
-    /** The nodes whose data form keeps a condition without a value, in tree order. */
-    incompleteIds: string[];
     /** Validation issues without a node or a menu field, shown above the tree. */
     generalIssues: string[];
     menuIssues: MenuIssues;
@@ -215,11 +210,6 @@ export interface MenuEditorVm {
 
 export interface IMenuEditorPresenter extends EditorHost {
     vm: MenuEditorVm;
-    /**
-     * Bumped when a rejected save or publish selects the first flagged node, with a new
-     * `nodeFormFocus` request.
-     */
-    readonly focusErrorRequest: number;
     /** Bumped by every save, for the selected node's data form (`NodeDataFormProps.saveAttempt`). */
     readonly saveAttempt: number;
     /** A node's data form keeps its state (`NodeDataFormProps.onKeep`); refused in read-only. */

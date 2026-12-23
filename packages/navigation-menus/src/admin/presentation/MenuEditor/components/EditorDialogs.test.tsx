@@ -117,7 +117,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -125,7 +124,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "external",
         label: "External link",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -133,7 +131,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "testList",
         label: "Test list",
         group: null,
-        languageAware: true,
         expands: true,
         overridableSettings: []
     }
@@ -314,7 +311,6 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
     const notifier: EditorNotifier = {
         success: vi.fn(),
         error: vi.fn(),
-        info: vi.fn(),
         errorWithAction: vi.fn(),
         infoWithAction: vi.fn(),
         copyText: vi.fn(async () => undefined)

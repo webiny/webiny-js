@@ -78,11 +78,8 @@ class CmsEntryFormPresenterImpl implements Abstraction.Interface {
 
     get vm(): CmsEntryFormVm {
         return {
-            search: this.search,
-            options: this.options,
             searching: this.searching,
             searchError: this.searchError,
-            picked: this.picked,
             pickedState: this.pickedState,
             modelMissing: this.modelMissing,
             fieldValue: this.fieldValue(),

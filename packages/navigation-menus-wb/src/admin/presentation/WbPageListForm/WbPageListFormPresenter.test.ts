@@ -185,7 +185,7 @@ describe("WbPageListFormPresenter", () => {
             expect(presenter.vm.fields.map(field => field.id)).toEqual(["path", "title"]);
             expect(presenter.vm.fields.some(field => field.emptyOperators)).toBe(false);
             expect(presenter.vm.maxLimit).toBe(100);
-            expect(presenter.vm.folders).toEqual(FOLDERS);
+            expect(presenter.vm.folderOptions).toHaveLength(2 + FOLDERS.length);
         });
 
         it("marks a disallowed row only after the describe answer", async () => {
@@ -234,7 +234,7 @@ describe("WbPageListFormPresenter", () => {
             await flush();
 
             expect(presenter.vm.fields).toEqual([]);
-            expect(presenter.vm.folders).toEqual([]);
+            expect(presenter.vm.folderOptions).toHaveLength(2);
             expect(presenter.vm.loading).toBe(false);
         });
 
@@ -257,27 +257,18 @@ describe("WbPageListFormPresenter", () => {
             const answer = deferred<FoldersResult>();
             const { presenter } = setup({ folders: () => answer.promise });
             open(presenter, {});
-            expect(presenter.vm.foldersLoading).toBe(true);
+            expect(presenter.vm.folderOptions).toHaveLength(2);
 
             answer.resolve(Result.ok(FOLDERS));
             await flush();
-            expect(presenter.vm.foldersLoading).toBe(false);
+            expect(presenter.vm.folderOptions).toHaveLength(2 + FOLDERS.length);
 
             const failed = setup({
                 folders: async () => Result.fail(new DomainError({ message: "Folders failed." }))
             });
             open(failed.presenter, {});
             await flush();
-            expect(failed.presenter.vm.foldersLoading).toBe(false);
-        });
-
-        it("is not loading folders after dispose", () => {
-            const { presenter } = setup({ folders: () => deferred<FoldersResult>().promise });
-            open(presenter, {});
-
-            presenter.dispose();
-
-            expect(presenter.vm.foldersLoading).toBe(false);
+            expect(failed.presenter.vm.folderOptions).toHaveLength(2);
         });
 
         it("shows a failed folder read's text with no options", async () => {
@@ -287,8 +278,8 @@ describe("WbPageListFormPresenter", () => {
             open(presenter, {});
             await flush();
 
-            expect(presenter.vm.folders).toEqual([]);
-            expect(presenter.vm.foldersError).toBe("Folders failed.");
+            expect(presenter.vm.folderOptions).toHaveLength(2);
+            expect(presenter.vm.folderError).toBe("Folders failed.");
         });
     });
 
@@ -356,7 +347,7 @@ describe("WbPageListFormPresenter", () => {
             query.setMode("conditions");
 
             expect(query.mode).toBe("conditions");
-            expect(presenter.vm.folderId).toBe("products");
+            expect(presenter.vm.folderValue).toBe("products");
             expect(query.rows.map(row => row.fieldId)).toEqual(["path"]);
         });
     });
@@ -394,11 +385,11 @@ describe("WbPageListFormPresenter", () => {
                 limit: 10,
                 where: { folderId: "company" }
             });
-            expect(presenter.vm.folderId).toBe("company");
+            expect(presenter.vm.folderValue).toBe("company");
 
             presenter.setFolder(null);
             expect(form.data).toEqual({ sort: ["publishedOn_DESC"], limit: 10 });
-            expect(presenter.vm.folderId).toBeNull();
+            expect(presenter.vm.folderValue).toBe("__all__");
         });
 
         it("writes the folder entry last with conditions", async () => {
@@ -420,7 +411,7 @@ describe("WbPageListFormPresenter", () => {
             });
             await flush();
             const query = presenter.form.query;
-            expect(presenter.vm.folderId).toBe("root");
+            expect(presenter.vm.folderValue).toBe("root");
 
             presenter.form.setRowValue(query.rows[0].key, "b");
 
@@ -778,7 +769,7 @@ describe("WbPageListFormPresenter", () => {
             expect(query.rows.map(row => row.key)).toEqual([query.rows[0].key, key]);
             expect(presenter.vm.errors.conditions.rows).toEqual({ [key]: "Enter a value." });
             expect(query.match).toBe("all");
-            expect(presenter.vm.folderId).toBe("company");
+            expect(presenter.vm.folderValue).toBe("company");
             const where = query.written().where;
             expect(where?.AND).toEqual(
                 expect.arrayContaining([{ folderId: "company" }, { path: "/a" }])

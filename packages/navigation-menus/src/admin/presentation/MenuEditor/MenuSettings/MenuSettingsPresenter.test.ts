@@ -149,7 +149,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -157,7 +156,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "entry",
         label: "Entry",
         group: "CMS",
-        languageAware: true,
         expands: false,
         overridableSettings: [{ overrideKey: "entryUrlTemplate", settingKey: DEFAULT_KEY }]
     }

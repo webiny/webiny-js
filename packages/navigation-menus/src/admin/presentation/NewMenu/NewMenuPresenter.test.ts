@@ -91,7 +91,7 @@ describe("NewMenuPresenter", () => {
         expect(presenter.vm.title).toBe("");
         expect(presenter.vm.identifier).toBe("");
         expect(presenter.vm.language).toBeNull();
-        expect(presenter.vm.identifierState).toEqual({ kind: "missing" });
+        expect(presenter.vm.identifierFeedback).toEqual({ note: undefined, validation: undefined });
         expect(presenter.vm.canSubmit).toBe(false);
     });
 
@@ -101,28 +101,26 @@ describe("NewMenuPresenter", () => {
 
         presenter.setTitle("Main menu");
         expect(presenter.vm.identifier).toBe("main-menu");
-        expect(presenter.vm.identifierEdited).toBe(false);
 
         presenter.setIdentifier("primary");
         presenter.setTitle("Other title");
 
         expect(presenter.vm.identifier).toBe("primary");
-        expect(presenter.vm.identifierEdited).toBe(true);
     });
 
     it("goes missing, checking, available", async () => {
         const { presenter, check } = setup();
         presenter.open();
-        expect(presenter.vm.identifierState).toEqual({ kind: "missing" });
+        expect(presenter.vm.identifierFeedback).toEqual({ note: undefined, validation: undefined });
 
         presenter.setTitle("Main menu");
-        expect(presenter.vm.identifierState).toEqual({ kind: "checking" });
+        expect(presenter.vm.identifierFeedback.note).toBe("Checking…");
         expect(check).not.toHaveBeenCalled();
 
         await settle();
 
         expect(check).toHaveBeenCalledWith("main-menu");
-        expect(presenter.vm.identifierState).toEqual({ kind: "available" });
+        expect(presenter.vm.identifierFeedback.note).toBe("Available");
     });
 
     it("names the owner of a taken identifier", async () => {
@@ -134,7 +132,10 @@ describe("NewMenuPresenter", () => {
 
         await settle();
 
-        expect(presenter.vm.identifierState).toEqual({ kind: "taken", takenByTitle: "Main menu" });
+        expect(presenter.vm.identifierFeedback.validation).toEqual({
+            isValid: false,
+            message: "Main menu already uses this identifier."
+        });
         expect(presenter.vm.canSubmit).toBe(false);
     });
 
@@ -145,15 +146,24 @@ describe("NewMenuPresenter", () => {
 
         presenter.setIdentifier("Not Valid!");
         await settle();
-        expect(presenter.vm.identifierState).toEqual({ kind: "invalid" });
+        expect(presenter.vm.identifierFeedback.validation).toEqual({
+            isValid: false,
+            message: "Use lowercase letters, numbers and hyphens."
+        });
 
         presenter.setIdentifier("a");
         await settle();
-        expect(presenter.vm.identifierState).toEqual({ kind: "invalid" });
+        expect(presenter.vm.identifierFeedback.validation).toEqual({
+            isValid: false,
+            message: "Use lowercase letters, numbers and hyphens."
+        });
 
         presenter.setIdentifier("a".repeat(65));
         await settle();
-        expect(presenter.vm.identifierState).toEqual({ kind: "invalid" });
+        expect(presenter.vm.identifierFeedback.validation).toEqual({
+            isValid: false,
+            message: "Use lowercase letters, numbers and hyphens."
+        });
 
         expect(check).not.toHaveBeenCalled();
         expect(presenter.vm.canSubmit).toBe(false);
@@ -169,11 +179,11 @@ describe("NewMenuPresenter", () => {
         presenter.setIdentifier("");
         await settle();
 
-        expect(presenter.vm.identifierState).toEqual({ kind: "missing" });
+        expect(presenter.vm.identifierFeedback).toEqual({ note: undefined, validation: undefined });
         expect(check).not.toHaveBeenCalled();
     });
 
-    it("shows the error message when the check fails", async () => {
+    it("shows its note when the check fails", async () => {
         const { presenter } = setup({
             check: async () => Result.fail(new DomainError({ message: "Network down" }))
         });
@@ -182,7 +192,9 @@ describe("NewMenuPresenter", () => {
 
         await settle();
 
-        expect(presenter.vm.identifierState).toEqual({ kind: "error", message: "Network down" });
+        expect(presenter.vm.identifierFeedback.note).toBe(
+            "Couldn't check this identifier. You can still create the menu; it's checked again when you do."
+        );
         expect(presenter.vm.canSubmit).toBe(true);
     });
 
@@ -214,13 +226,13 @@ describe("NewMenuPresenter", () => {
 
         presenter.setIdentifier("new");
         await settle();
-        expect(presenter.vm.identifierState).toEqual({ kind: "available" });
+        expect(presenter.vm.identifierFeedback.note).toBe("Available");
 
         slow.resolve({ available: false, takenByTitle: "Old owner" });
         await settle(0);
 
         expect(presenter.vm.identifier).toBe("new");
-        expect(presenter.vm.identifierState).toEqual({ kind: "available" });
+        expect(presenter.vm.identifierFeedback.note).toBe("Available");
     });
 
     it("ignores a response that arrives after the identifier changed but before the next check", async () => {
@@ -237,7 +249,7 @@ describe("NewMenuPresenter", () => {
         slow.resolve({ available: true, takenByTitle: null });
         await settle(0);
 
-        expect(presenter.vm.identifierState).toEqual({ kind: "checking" });
+        expect(presenter.vm.identifierFeedback.note).toBe("Checking…");
     });
 
     it("can submit only with a title and an available identifier", async () => {
@@ -247,7 +259,7 @@ describe("NewMenuPresenter", () => {
 
         presenter.setIdentifier("main");
         await settle();
-        expect(presenter.vm.identifierState).toEqual({ kind: "available" });
+        expect(presenter.vm.identifierFeedback.note).toBe("Available");
         expect(presenter.vm.canSubmit).toBe(false);
 
         presenter.setTitle("   ");
@@ -262,7 +274,7 @@ describe("NewMenuPresenter", () => {
         presenter.open();
         await settle(0);
 
-        expect(presenter.vm.languageOptions).toEqual([]);
+        expect(presenter.vm.languageSelectOptions).toHaveLength(1);
     });
 
     it("lists the languages when the languages use case is there", async () => {
@@ -275,10 +287,7 @@ describe("NewMenuPresenter", () => {
         presenter.open();
         await settle(0);
 
-        expect(presenter.vm.languageOptions).toEqual([
-            { code: "en-US", label: "English" },
-            { code: "de-DE", label: "German" }
-        ]);
+        expect(presenter.vm.languageSelectOptions).toHaveLength(3);
         presenter.selectLanguage("de-DE");
         expect(presenter.vm.language).toBe("de-DE");
         presenter.selectLanguage(presenter.vm.languageSelectOptions[0].value);
@@ -290,7 +299,7 @@ describe("NewMenuPresenter", () => {
         presenter.open();
         await settle(0);
 
-        expect(presenter.vm.languageOptions).toEqual([]);
+        expect(presenter.vm.languageSelectOptions).toHaveLength(1);
         expect(presenter.vm.error).toBeNull();
         presenter.selectLanguage("de-DE");
         expect(presenter.vm.language).toBe("de-DE");
@@ -343,7 +352,10 @@ describe("NewMenuPresenter", () => {
         expect(presenter.vm.open).toBe(true);
         expect(presenter.vm.creating).toBe(false);
         expect(presenter.vm.error).toBeNull();
-        expect(presenter.vm.identifierState).toEqual({ kind: "taken", takenByTitle: "Main menu" });
+        expect(presenter.vm.identifierFeedback.validation).toEqual({
+            isValid: false,
+            message: "Main menu already uses this identifier."
+        });
     });
 
     it("stays open with the error on another create failure", async () => {
@@ -402,7 +414,6 @@ describe("NewMenuPresenter", () => {
         presenter.open();
         expect(presenter.vm.title).toBe("");
         expect(presenter.vm.identifier).toBe("");
-        expect(presenter.vm.identifierEdited).toBe(false);
     });
 
     it("gives the language select its options and maps the Any language marker", async () => {

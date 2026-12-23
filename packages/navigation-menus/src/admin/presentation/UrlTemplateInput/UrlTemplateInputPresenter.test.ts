@@ -223,11 +223,10 @@ describe("UrlTemplateInputPresenter", () => {
             expect(presenter.vm.value).toBe("/news");
         });
 
-        it("read-only: insert does nothing and the vm says read-only", () => {
+        it("read-only: insert does nothing", () => {
             presenter.init(input({ readOnly: true }));
             presenter.insert("slug", 5, 5);
             expect(onChange).not.toHaveBeenCalled();
-            expect(presenter.vm.readOnly).toBe(true);
         });
     });
 
@@ -387,7 +386,7 @@ describe("UrlTemplateInputPresenter", () => {
             presenter.setValue("/a");
             await vi.advanceTimersByTimeAsync(2000);
             expect(previewUseCase).not.toHaveBeenCalled();
-            expect(presenter.vm.previewUrl).toBeNull();
+            expect(presenter.vm.previewLine).toBeNull();
         });
 
         it("runs on focus and shows the URL", async () => {
@@ -398,8 +397,6 @@ describe("UrlTemplateInputPresenter", () => {
             expect(previewUseCase).toHaveBeenCalledTimes(1);
             expect(previewUseCase).toHaveBeenCalledWith("cms.entryUrlTemplate", "/blog", CONTEXT);
             expect(presenter.vm.previewLoading).toBe(false);
-            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
-            expect(presenter.vm.previewMessage).toBeNull();
             expect(presenter.vm.previewLine).toBe("Preview: https://a.b/x");
         });
 
@@ -496,11 +493,11 @@ describe("UrlTemplateInputPresenter", () => {
         it("a new context resets the preview to idle without a request", async () => {
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
-            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+            expect(presenter.vm.previewLine).toBe("Preview: https://a.b/x");
 
             presenter.blur();
             presenter.init(input({ context: { modelId: "page" } }));
-            expect(presenter.vm.previewUrl).toBeNull();
+            expect(presenter.vm.previewLine).toBeNull();
             expect(presenter.vm.previewLoading).toBe(false);
 
             presenter.setValue("/x");
@@ -512,21 +509,20 @@ describe("UrlTemplateInputPresenter", () => {
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
             presenter.init(input({ value: "/blog2", context: { modelId: "article" } }));
-            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+            expect(presenter.vm.previewLine).toBe("Preview: https://a.b/x");
             expect(presenter.vm.value).toBe("/blog2");
         });
 
         it("an init with readOnly resets the preview, a later editable init shows none", async () => {
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
-            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+            expect(presenter.vm.previewLine).toBe("Preview: https://a.b/x");
 
             presenter.init(input({ readOnly: true }));
-            expect(presenter.vm.previewUrl).toBeNull();
             expect(presenter.vm.previewLine).toBeNull();
 
             presenter.init(input());
-            expect(presenter.vm.previewUrl).toBeNull();
+            expect(presenter.vm.previewLine).toBeNull();
             expect(presenter.vm.previewWarnings).toEqual([]);
         });
 
@@ -542,7 +538,7 @@ describe("UrlTemplateInputPresenter", () => {
             first.resolve(Result.ok(preview({ url: "https://old" })));
             await vi.advanceTimersByTimeAsync(0);
 
-            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+            expect(presenter.vm.previewLine).toBe("Preview: https://a.b/x");
         });
 
         it("drops an answer that arrives after a context reset", async () => {
@@ -552,7 +548,7 @@ describe("UrlTemplateInputPresenter", () => {
             presenter.init(input({ context: { modelId: "page" } }));
             first.resolve(Result.ok(preview({ url: "https://old" })));
             await vi.advanceTimersByTimeAsync(0);
-            expect(presenter.vm.previewUrl).toBeNull();
+            expect(presenter.vm.previewLine).toBeNull();
             expect(presenter.vm.previewLoading).toBe(false);
         });
 
@@ -584,8 +580,6 @@ describe("UrlTemplateInputPresenter", () => {
             previewUseCase.mockResolvedValueOnce(Result.fail(new DomainError({ message: "boom" })));
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
-            expect(presenter.vm.previewUrl).toBeNull();
-            expect(presenter.vm.previewMessage).toBe("Couldn't load the preview.");
             expect(presenter.vm.previewLine).toBe("Couldn't load the preview.");
         });
 
@@ -597,7 +591,7 @@ describe("UrlTemplateInputPresenter", () => {
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
             expect(previewUseCase).toHaveBeenCalledTimes(2);
-            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+            expect(presenter.vm.previewLine).toBe("Preview: https://a.b/x");
         });
 
         it("a focus while read only does not stick: after an editable init, focus loads and previews", async () => {
@@ -660,8 +654,7 @@ describe("UrlTemplateInputPresenter", () => {
                 );
                 presenter.focus();
                 await vi.advanceTimersByTimeAsync(0);
-                expect(presenter.vm.previewUrl).toBeNull();
-                expect(presenter.vm.previewMessage).toBe(text);
+                expect(presenter.vm.previewLine).toBe(text);
             });
         });
     });

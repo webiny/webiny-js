@@ -222,7 +222,7 @@ const generatedRow = (listId: string, key: string, parentId: string): Row => ({
     id: `gen:${listId}:${key}`,
     label: key,
     parentId,
-    data: { kind: "generated", nodeId: listId, generatedKey: key }
+    data: { kind: "generated", nodeId: listId }
 });
 
 const showAllRow = (listId: string, parentId: string): Row => ({
@@ -567,7 +567,7 @@ describe("NodeTreePresenter", () => {
             const { presenter, state } = setup();
             const values: boolean[] = [];
             const stop = autorun(() => {
-                values.push(presenter.vm.canMove);
+                values.push(presenter.canDrag(nodeRow("about", "0")));
             });
 
             change(state, { saving: true });

@@ -50,10 +50,8 @@ class DetachCopyPresenterImpl implements Abstraction.Interface {
             title: `Detach ${label} copy?`,
             body: `${this.menuTitle} (${label}) becomes its own menu under the identifier below. It stops syncing with the original. This can't be undone.`,
             identifier: this.identifierCheck.value,
-            identifierState: state,
             identifierFeedback: feedback.toVm(),
             detaching: this.detaching,
-            error: this.error,
             alert: alert.message,
             canSubmit: this.identifierCheck.available && !this.detaching
         };

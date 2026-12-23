@@ -164,7 +164,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "group",
         label: "Group",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -172,7 +171,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "external",
         label: "External link",
         group: "Basic",
-        languageAware: false,
         expands: false,
         overridableSettings: []
     },
@@ -180,7 +178,6 @@ const NODE_TYPES: NodeTypeInfo[] = [
         type: "cmsList",
         label: "Entry list",
         group: "CMS",
-        languageAware: true,
         expands: true,
         overridableSettings: []
     }
@@ -622,7 +619,6 @@ describe("MenuEditorPresenter load", () => {
             success: vi.fn(),
             error: vi.fn(),
             errorWithAction: vi.fn(),
-            info: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
         });

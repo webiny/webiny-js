@@ -1900,7 +1900,7 @@ describe("MenuListPresenter", () => {
                 presenter.init();
 
                 expect(presenter.detach.vm.open).toBe(false);
-                expect(presenter.detach.vm.error).toBeNull();
+                expect(presenter.detach.vm.alert).toBeNull();
                 // A close after the new init no longer brings back the old blocked dialog.
                 presenter.detach.close();
                 expect(presenter.delete.vm.dialog).toBeNull();
@@ -1915,7 +1915,7 @@ describe("MenuListPresenter", () => {
                 presenter.init();
 
                 expect(presenter.duplicate.vm.open).toBe(false);
-                expect(presenter.duplicate.vm.error).toBeNull();
+                expect(presenter.duplicate.vm.alert).toBeNull();
             });
 
             it("drops a Detach return to the blocked dialog after dispose", async () => {

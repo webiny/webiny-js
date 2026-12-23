@@ -18,7 +18,6 @@ export interface UrlTemplateInputInit {
 
 export interface UrlTemplateInputVm {
     value: string;
-    readOnly: boolean;
     /** The focus is in the input or its placeholder row; the preview warnings show only then. */
     focused: boolean;
     /** The inline placeholder row shows: focused or the full menu open, and not read only. */
@@ -30,8 +29,6 @@ export interface UrlTemplateInputVm {
     placeholdersLoading: boolean;
     placeholdersError: string | null;
     previewLoading: boolean;
-    previewUrl: string | null;
-    previewMessage: string | null;
     /** "Preview: <base URL>/<path>", or the message of a preview without a URL; `null` without a result. */
     previewLine: string | null;
     previewWarnings: string[];

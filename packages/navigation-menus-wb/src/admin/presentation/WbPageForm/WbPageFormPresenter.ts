@@ -78,11 +78,8 @@ class WbPageFormPresenterImpl implements Abstraction.Interface {
 
     get vm(): WbPageFormVm {
         return {
-            search: this.search,
-            options: this.options,
             searching: this.searching,
             searchError: this.searchError,
-            picked: this.picked,
             pickedState: this.pickedState,
             fieldValue: this.fieldValue(),
             fieldOptions: this.fieldOptions(),

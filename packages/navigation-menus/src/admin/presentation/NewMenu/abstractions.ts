@@ -1,7 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IdentifierFeedbackVm } from "~/admin/presentation/IdentifierCheck/IdentifierFeedback.js";
-import type { IdentifierState } from "~/admin/presentation/IdentifierCheck/IdentifierState.js";
-import type { MenuLanguageOption } from "~/admin/presentation/MenuList/abstractions.js";
 
 export interface NewMenuLanguageSelectOption {
     label: string;
@@ -12,13 +10,9 @@ export interface NewMenuViewModel {
     open: boolean;
     title: string;
     identifier: string;
-    identifierEdited: boolean;
-    identifierState: IdentifierState;
     identifierFeedback: IdentifierFeedbackVm;
     /** `null` is "Any language". */
     language: string | null;
-    /** The languages to pick from, without "Any language". */
-    languageOptions: MenuLanguageOption[];
     /** The language `Select` value; "Any language" is a marker value. */
     languageSelectValue: string;
     /** The language `Select` options: "Any language" first, then the languages. */

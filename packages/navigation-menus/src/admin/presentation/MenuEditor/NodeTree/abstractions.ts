@@ -37,7 +37,6 @@ export interface NodeTreeVm {
     lockedIds: string[];
     /** Expanded list nodes whose preview read runs: the `Tree` shows a spinner on their arrow. */
     loadingIds: string[];
-    canMove: boolean;
     /** "<hand-made count> nodes". */
     countText: string;
     body: NodeTreeBody;

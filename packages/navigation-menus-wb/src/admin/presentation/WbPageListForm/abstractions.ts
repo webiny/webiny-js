@@ -1,6 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { SelectOptionDto } from "@webiny/admin-ui";
-import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
 import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/ConditionErrors.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
@@ -24,13 +23,6 @@ export interface WbPageListFormVm {
     fields: QueryField[];
     /** 0 until described. */
     maxLimit: number;
-    folders: FolderOption[];
-    /** The folder answer is pending; a stored folder is not marked "not available" meanwhile. */
-    foldersLoading: boolean;
-    /** The failed folder read's message; the options are then empty. */
-    foldersError: string | null;
-    /** The stored folder (`extra`), `null` for all folders. */
-    folderId: string | null;
     /** "All folders" and "Home", the folders, then a stored folder they cannot show (once loaded). */
     folderOptions: SelectOptionDto[];
     /** The folder select's value: the stored folder, or the "All folders" option. */

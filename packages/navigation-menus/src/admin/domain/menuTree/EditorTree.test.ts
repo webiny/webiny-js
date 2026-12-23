@@ -385,7 +385,6 @@ describe("EditorTreeRows.from", () => {
             expect(under[1].data).toEqual({
                 kind: "generated",
                 nodeId: "list",
-                generatedKey: "k1",
                 url: null
             });
             expect(under[2].data?.url).toBe("/row-2");
