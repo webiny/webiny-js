@@ -170,6 +170,7 @@ describe("MenuEditorPresenter quiet reload", () => {
     let getMenuBuildStatus: Mock;
     let updateMenu: Mock<(input: UpdateMenuInput) => Promise<unknown>>;
     let publishMenu: Mock;
+    let listMenuRevisions: Mock;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
@@ -237,8 +238,9 @@ describe("MenuEditorPresenter quiet reload", () => {
         container.registerInstance(DeleteMenuRevisionUseCase, {
             execute: vi.fn()
         } as unknown as DeleteMenuRevisionUseCase.Interface);
+        listMenuRevisions = vi.fn(async () => Result.ok([]));
         container.registerInstance(ListMenuRevisionsUseCase, {
-            execute: vi.fn(async () => Result.ok([]))
+            execute: listMenuRevisions
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
@@ -398,6 +400,47 @@ describe("MenuEditorPresenter quiet reload", () => {
         expect(presenter.vm.dialog?.kind).toBe("addNode");
     });
 
+    it("runs a skipped reload once, when the editor can take it", async () => {
+        await setup();
+        getMenu.mockResolvedValueOnce(Result.ok(createDetails(REBUILT_TREE)));
+        presenter.openAddNode(null);
+        await pollBuildEnd();
+
+        presenter.cancelDialog();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(getMenu).toHaveBeenCalledTimes(1);
+        expect(ids()).toEqual(["a", "b", "c"]);
+    });
+
+    it("forgets a skipped reload after a save", async () => {
+        await setup();
+        updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
+            Result.ok({
+                menu: createDetails(input.tree).menu,
+                token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                warnings: [],
+                syncModeChanged: null
+            })
+        );
+        presenter.updateNode("b", { title: "Contact" });
+        await pollBuildEnd();
+
+        await presenter.save();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(getMenu).not.toHaveBeenCalled();
+    });
+
+    it("reads the revisions again when the build ends with the drawer open", async () => {
+        await setup();
+        await presenter.revisions.show();
+
+        await pollBuildEnd();
+
+        expect(listMenuRevisions).toHaveBeenCalledTimes(2);
+    });
+
     it("changes nothing when the reload read fails", async () => {
         await setup();
         getMenu.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Network error." })));
@@ -495,6 +538,11 @@ describe("MenuEditorPresenter quiet reload", () => {
             await presenter.publish();
             expect(publishMenu).toHaveBeenCalledTimes(1);
             expect(presenter.vm.publishedRevisionId).toBe("main#0002");
+            // The dropped read is owed, and the next one sees the publish.
+            const published = createDetails(LOADED_TREE, "main#0002", {
+                publishedRevisionId: "main#0002"
+            });
+            getMenu.mockResolvedValueOnce(Result.ok(published));
 
             read.resolve(Result.ok(createDetails(REBUILT_TREE)));
             await vi.advanceTimersByTimeAsync(0);

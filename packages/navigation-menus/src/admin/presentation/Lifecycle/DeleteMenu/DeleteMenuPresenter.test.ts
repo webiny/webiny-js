@@ -140,6 +140,17 @@ describe("DeleteMenuPresenter", () => {
             expect(deleted.text()).toBe("Main menu deleted.");
         });
 
+        it("ignores a close while deleting", async () => {
+            const { presenter, open } = setup();
+            open();
+
+            const pending = presenter.confirmDelete();
+            presenter.closeDeleteDialog();
+
+            expect(presenter.vm.dialog).toMatchObject({ kind: "confirm", deleting: true });
+            await pending;
+        });
+
         it("keeps the dialog open with the error on a failure", async () => {
             const { presenter, open, deleteMenu, onDeleted } = setup();
             deleteMenu.mockResolvedValueOnce(

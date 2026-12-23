@@ -364,7 +364,10 @@ describe("RevisionsPresenter", () => {
             await setup();
             listMenuRevisions.mockResolvedValueOnce(Result.ok([item(4, "draft"), ...ITEMS]));
 
-            await presenter.reload();
+            const reload = presenter.reload();
+            // The rows stay on screen meanwhile.
+            expect(presenter.vm.loading).toBe(false);
+            await reload;
 
             expect(presenter.vm.rows.map(item => item.version)).toEqual([4, 3, 2, 1]);
         });
