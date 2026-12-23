@@ -120,3 +120,9 @@ API first: 1, 2, 3, 4, 9. Then the admin: 5, 6, 7, 8, 10. One task after another
 ## Close out
 
 Per task: the touched test files, `yarn check:test:types -p <package> --report cli`, the commit checks, one scoped review. At the end: ddb for the three packages, os and sql for `records`, `build`, `copies`, `graphql`, a full build, deploy `api` and `admin` to dev, a browser check of delete, create copy, publish, stop, sync and both list forms.
+
+## Status (2026-12-23, paused by the user)
+
+- Done and reviewed: Tasks 1-4 (`f7ddf2dbe7`, `f2eef6781e`, `45bcea8a82`, `78958c70b6`), 9 (`58d1a00a36`, `c1b042e905`), 5-6 (`ba4316ad7a`, `8b8cacdfe5`; the review's findings are Task 10).
+- Done, not reviewed: Tasks 7-8 (`1d7e24cbb7`, `147288379f`). Look at: `ListFormState` against the two old presenters, and the lost coverage (folders after dispose in both bridges, the check-failure test of `NewMenuPresenter`). `NewMenuPresenter` keeps its own "Any language" constant.
+- Open: Task 10, the close out. Dev runs `5f68a74fe3`, before this plan.
