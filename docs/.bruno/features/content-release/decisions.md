@@ -127,3 +127,4 @@ Decisions made after an independent review of spec.md against the code.
   - Editing an eligible redirect, enabled or disabled, withdraws it.
   - "Retry undo" can be dismissed for items that can never be restored, for example because the previous revision was deleted.
   - A release that does not run because of a missing license notifies its recipients.
+- D93: Fixes from the third spec review: the final check fails while a target of the release is being changed by another release's retry or undo; a clone also leaves out targets that have their own schedule (D89) and lists them.

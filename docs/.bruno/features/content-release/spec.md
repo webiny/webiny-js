@@ -2,7 +2,7 @@
 
 Status: **waiting for approval**. No code is written before this spec and the implementation plan are approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D92) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D93) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -118,7 +118,7 @@ When validation or approval is missing, the action is disabled without a reason 
 
 - Only Draft releases can be deleted (5f). Their items return to the eligible list.
 - Only Released, Partially released and Reverted releases can be cloned. A clone is a new Draft with the same settings and items. Each item keeps its original action and publishing user.
-- Items whose target is already eligible or in another open release are left out of the clone and listed to the user.
+- Items whose target is already eligible, in another open release, or has its own schedule are left out of the clone and listed to the user.
 
 ## 5. Readiness check
 
@@ -143,7 +143,7 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 
 - **Schedule** (5a): requires a passing check, at least one item, and a run time that is far enough ahead for the scheduler (currently 65 seconds).
 - **Early check**: runs at the chosen lead time. On failure the recipients are notified and the release stays Scheduled, so it can still be fixed. It is skipped when its time has already passed at scheduling.
-- **Final check**: runs at the run time, and before every "Run now". On failure nothing is published, nothing is retried automatically, and the release returns to Draft with the report. The recipients are notified.
+- **Final check**: runs at the run time, and before every "Run now". It also fails while a target of the release is being changed by another release's retry or undo. On failure nothing is published, nothing is retried automatically, and the release returns to Draft with the report. The recipients are notified.
 - **Run now** (5c): available on Draft and Scheduled, with at least one item. On a Scheduled release it drops the schedule.
 - **Cancel schedule** (5d): returns the release to Draft with its items and run time.
 - The confirmations show counts per action and type, and the warnings.
