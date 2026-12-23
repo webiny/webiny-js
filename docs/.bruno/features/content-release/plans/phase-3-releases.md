@@ -15,6 +15,8 @@
 - All constraints of [phase 1](./phase-1-foundation.md) and [phase 2](./phase-2-marking-cms.md), and the rules in contracts.md.
 - No storage or network calls inside loops, except in background tasks. So a request adds exactly one item; adding two or more is always a task.
 - There is no item limit per release.
+- A run consists of ordered steps. Each release has its own list; there is no order in code. At least one step is required, and each step can be used once per release.
+- Without "Release Content" nothing is published or unpublished, the release shows its items without an action, and it may have no items.
 - Errors block "Schedule" and "Run now". Warnings do not. References and the publishing user's current rights are not checked.
 - Everything here needs "Manage releases", except reading, which needs "View releases" or "Manage releases".
 - A task never holds a CMS record across a lock: it reads release and link records only after their lock is held.
@@ -37,15 +39,19 @@ Scheduling, cancelling and the scheduler jobs (phase 5): here a release becomes 
 
 **Files** (all tasks work in `packages/content-releases` unless noted):
 - Create `src/api/features/releases/CreateRelease/`, `UpdateRelease/`, `GetRelease/`, `ListReleases/`
+- Create `src/api/domain/ReleaseSteps.ts`, `src/api/features/steps/ReleaseStep/` (abstraction), `src/api/features/steps/ReleaseContent/ReleaseContentStep.ts`, `src/api/features/steps/GetAvailableSteps/`
+- Create `__tests__/api/__helpers/FakeStep.ts`: a step with a given id and label
 - Modify `ContentReleaseRepository`: `list`
-- Test: `__tests__/api/releases/createRelease.test.ts`, `updateRelease.test.ts`, `listReleases.test.ts`
+- Test: `__tests__/api/releases/createRelease.test.ts`, `updateRelease.test.ts`, `listReleases.test.ts`, `__tests__/api/steps/availableSteps.test.ts`
 
 **Interfaces:**
 - Consumes: phase 1 domain, repositories and settings; `ReleaseReturnedToDraftEvent` (phase 2).
-- Produces: the four use cases; `ReleaseView`.
+- Produces: the four use cases; `ReleaseView`; `ReleaseStep`, `ReleaseSteps`, `GetAvailableStepsUseCase`.
 
 Decisions:
 - Defaults come from the settings record. No default recipients there means the current user (spec section 4, "Notify").
+- `ReleaseContentStep` is registered now, with its id, label "Release Content", description and `timeLimitInMinutes: null`. Its `execute` throws until phase 4; nothing calls it in this phase.
+- Create and update refuse a step id that is not registered, with `ReleaseStepNotAvailableError`. On update this applies only to steps that are new in the list: a release that already holds a step whose package was removed can still be renamed or reordered, and the check reports the step.
 - `create` first stores a check token, then the release with `ReadinessCheck.empty(token)`.
 - `UpdateRelease` takes the release lock for every change, also for the name alone, because a run saves the same record. It reads, applies `updateSettings`, resets the token when `resetsCheck`, saves, and publishes `ReleaseReturnedToDraftEvent` when `returnedToDraft`. Restarting the check is added in task 2.
 
@@ -54,7 +60,9 @@ Decisions:
   - "uses the global defaults": settings with 60, `["user-2"]`, `"revert"` → the release has them; "changing the defaults later does not change the release"
   - "given values win over the defaults"; "an explicitly empty recipient list stays empty"
   - "rejects an empty name", "accepts a run time in the past"
-  - Update of a Scheduled release: name, recipients and onFailure keep `"scheduled"` and the check token; run time and early check give `"draft"`, a new token, the event, and the new run time
+  - Update of a Scheduled release: name, recipients and onFailure keep `"scheduled"` and the check token; run time, early check and steps give `"draft"`, a new token, the event, and the new run time
+  - Steps: "a new release starts with Release Content"; "adds, removes and reorders steps"; "Release Content can be removed, also when the release has items": the items stay; "an empty list and a repeated step are refused": `ContentReleases/Release/ValidationError`; "an unknown step is refused": `ContentReleases/Step/NotAvailable`; "a step whose package was removed can stay, be moved and be removed, but not be added again"
+  - `getAvailableSteps`: "lists Release Content and every registered step with label and description"; "two steps with one id are listed once"; "a step cannot replace Release Content"; "needs Manage releases"
   - "a finished and a Running release cannot be edited": `ContentReleases/Release/NotEditable`
   - "a locked release is refused": `ContentReleases/Release/Busy`; "so is one with an active operation"
   - "needs Manage releases" for create and update; "View releases can read"
@@ -68,23 +76,25 @@ Decisions:
 **Files:**
 - Create `src/api/features/check/CheckItems/`, `StartFullCheck/`, `CheckRelease/`; extend `ApplyItemChange/` from phase 2
 - Create `src/api/features/tasks/CheckReleaseTask.ts` and `feature.ts` (copy the structure of `activity-log/src/api/features/purgeActivity/PurgeActivityRecordsTask.ts`)
-- Modify `UpdateRelease` (start a full check when `resetsCheck` and there are items)
+- Modify `UpdateRelease` (start a full check when `resetsCheck`)
 - Create `__tests__/api/__helpers/RecordingTaskService.ts` and `FakeTaskController.ts` (copy from `packages/activity-log/__tests__/api/`)
 - Test: `__tests__/api/check/checkItems.test.ts`, `applyItemChange.test.ts`, `checkReleaseTask.test.ts`; extend `markEligible.test.ts` and `withdraw.test.ts`
 
 **Interfaces:**
 - Produces: `CheckItemsUseCase` (phases 4 and 5 use it for the final check), `ApplyItemChangeUseCase`, `StartFullCheckUseCase`, `CheckReleaseUseCase`, task `contentReleasesCheckRelease`.
 
-`CheckItems` groups the links by handler, calls `check` once per handler, and adds the `replaced` finding for links with `isReplaced`. A failing handler fails the check; it is never read as "no findings".
+`CheckItems` groups the links by handler, calls `check` once per handler, and adds the `replaced` finding for links with `isReplaced`. A failing handler fails the check; it is never read as "no findings". Without "Release Content" only the finding `deleted` is kept, because nothing will be published; the handlers need no second method for it.
+
+Unavailable steps are found with `ReleaseSteps.findUnavailable(release.steps)`, in memory, whenever a check is saved. A deployment that removes a step does not reset stored checks; the check before scheduling and the final check find it.
 
 `ApplyItemChange` runs under the release lock:
 
 1. Read the token T0 and note whether the stored check is current for it. Write T1 with `replace(releaseId, T0)`; `null` means an outside change came first: `reset`, and treat the stored check as not current. All this happens before the first write.
 2. When the stored check was current and the item stays in the release, check that item alone. A failed check call counts as "not current".
 3. Write in the order of contracts.md rule 3, the link together with its new check. `itemCount` changes by +1, −1 or 0.
-4. Stored check was current: save the release with `check.withItemChange(previous?.check, link?.check, T1, now)`, then read the token once more; if it is no longer T1, call `StartFullCheck`. Otherwise save the release and call `StartFullCheck`.
+4. Stored check was current: save the release with `check.withItemChange({ previous, next, unavailableStepIds, token: T1, now })`, then read the token once more; if it is no longer T1, call `StartFullCheck`. Otherwise save the release and call `StartFullCheck`.
 
-`StartFullCheck` resets the token, saves `ReadinessCheck.started(token)`, and triggers the task. `TaskService` is an optional dependency, because event handlers resolve this class while an entry is saved (see `ActivityPurgeScheduler.ts`); without it, or when the trigger fails, it saves `ReadinessCheck.stopped` and logs the error, so the screen does not show a check in progress. The task is triggered with `delay: 2`, which gives DynamoDB time to show the change that caused the check. A release without items starts no task and gets an empty check.
+`StartFullCheck` resets the token, saves `ReadinessCheck.started(token)`, and triggers the task. `TaskService` is an optional dependency, because event handlers resolve this class while an entry is saved (see `ActivityPurgeScheduler.ts`); without it, or when the trigger fails, it saves `ReadinessCheck.stopped` and logs the error, so the screen does not show a check in progress. The task is triggered with `delay: 2`, which gives DynamoDB time to show the change that caused the check. A release without items starts no task: with "Release Content" it gets an empty check and stays "not checked", without it the check completes at once with the result of the steps.
 
 One iteration of the task saves the results of the previous pass and checks the next one:
 
@@ -99,7 +109,7 @@ Why this is safe: a link in a release changes only under that release's lock and
 When the task fails, is aborted or reaches its maximum iterations (`onError`, `onAbort`, `onMaxIterations`), it saves `ReadinessCheck.stopped` if the token is still its own and the lock is free. If it cannot, `isInProgress` ends by itself after 15 minutes without progress.
 
 - [ ] **Step 1: Write the failing tests**
-  - `CheckItems`: "returns a result for every link, ok without findings"; "adds an info finding to a replaced item"; "an error and a warning give severity error with both findings"; "a failing handler fails the call"; "calls each handler once for 200 items"
+  - `CheckItems`: "returns a result for every link, ok without findings"; "adds an info finding to a replaced item"; "an error and a warning give severity error with both findings"; "a failing handler fails the call"; "calls each handler once for 200 items"; "without Release Content an invalid, unapproved item is ok and a deleted one is an error"
   - `ApplyItemChange`
     - "checks only the changed item": 10 items, one change → `check` was called with 1 link
     - "adds, replaces and removes an item's counts": errors 0 → 1 → 0
@@ -117,7 +127,7 @@ When the task fails, is aborted or reaches its maximum iterations (`onError`, `o
     - "waits for a busy release": returns `continue` after 30 seconds with the same input; "finishes after a crashed owner's lock expired, within its maximum iterations"
     - "starts over when items are missing, then corrects the count after 3 attempts"; "corrects a count that is too low at once"
     - "a failed trigger, a task error and the maximum iterations leave the check stopped": `checkInProgress` false; "a check without progress for 15 minutes is no longer in progress"
-  - `CheckRelease`: "needs Manage releases"; "is in progress until the task finishes"; "passes with warnings, fails with one error"; "is refused for a finished release": `ContentReleases/Release/InvalidStatus`; "an empty release stays notChecked and starts no task"
+  - `CheckRelease`: "needs Manage releases"; "is in progress until the task finishes"; "passes with warnings, fails with one error"; "is refused for a finished release": `ContentReleases/Release/InvalidStatus`; "an empty release stays notChecked and starts no task"; "without Release Content an empty release passes"; "a step that is not registered fails the check and is named in `unavailableStepIds`"; "removing Release Content starts a new check, which clears the errors that only matter for publishing"
   - "an entry update that withdraws an item works without a TaskService"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`, and the phase 2 tests of both packages again. Expected: PASS.
@@ -200,7 +210,7 @@ Shared shape of the operation tasks (also task 5):
 
 Decisions:
 - The operation is stored on the new release; the source is only read.
-- The clone has the same name, run time, early check, recipients and "If items fail", and `clonedFromId`. The creator is the current user. A run time in the past is kept (spec section 4: it only has to be in the future to schedule).
+- The clone has the same name, run time, early check, recipients, "If items fail" and steps in the same order, and `clonedFromId`. A step that is no longer available is copied too; the check reports it. The creator is the current user. A run time in the past is kept (spec section 4: it only has to be in the future to schedule).
 - Steps of 50 items: read the links, `getOwnSchedules` and `getLiveState` once per handler, the claims with one `getMany`. Then per item, as in `MarkEligible`: lock the new link, claim or take over (with the claimed link's lock), index and create the link, confirm, release the locks. A lost claim or a failed confirm deletes the record and reports the item as `"alreadyEligible"` or `"inOtherRelease"`.
 - `targetSavedOn` of a cloned item comes from the live state, not from the old record. The clone pins the content as it is now; otherwise every redirect that was switched since would report `editedAfterMarking`. It stays null for deleted content, which the check reports as `deleted`.
 - A claim that already belongs to a link of this new release means an earlier attempt did it: count it as done.
@@ -208,7 +218,7 @@ Decisions:
 
 - [ ] **Step 1: Write the failing tests**
   - "clones Released, Partially released and Reverted, not Draft, Scheduled or Running": `ContentReleases/Release/InvalidStatus`
-  - "copies the settings and records the source"
+  - "copies the settings and the steps in order, and records the source"; "copies a step that is no longer available, and the check fails"
   - "each item keeps its action and publishing user, with a new id": status `"inRelease"`; `check`, `run`, `runOutcome` and `undoOutcome` are null and `isReplaced` is false although the source has them; the source's records are unchanged
   - "keeps the original action although the content is already in that state": published item → action `"publish"`, finding `alreadyPublished`
   - "leaves out and lists": already eligible → `"alreadyEligible"`, in another open release → `"inOtherRelease"`, own schedule → `"ownSchedule"`; the title is in the report
@@ -226,7 +236,7 @@ Decisions:
 
 **Files:**
 - Modify `ReleaseLinkRepository`: `countBy`; create `src/api/features/releases/ListReleaseItems/`
-- Modify `src/api/graphql/ContentReleasesSchema.ts`; create `ReleaseViewToGraphQLMapper.ts`
+- Modify `src/api/graphql/ContentReleasesSchema.ts`; create `ReleaseViewToGraphQLMapper.ts`, `ReleaseStepToGraphQLMapper.ts`
 - Test: `__tests__/api/releases/listReleaseItems.test.ts`, `__tests__/api/graphql/releases.test.ts`, `packages/content-releases-cms/__tests__/api/graphql/releases.test.ts`
 
 **Interfaces:** Produces: `ListReleaseItemsUseCase` and all phase 3 operations of contracts.md. The admin phases build on this schema: a later change needs contracts.md changed first.
@@ -236,10 +246,12 @@ Decisions:
 - [ ] **Step 1: Write the failing tests**
   - "lists only the items of the release"; one test per filter: search, type, action, check severity, run outcome, undo outcome (seed links with stored outcomes); "pages with a cursor"
   - "counts cover the whole release, not the page or the filter": 3 publish and 2 unpublish entries, `limit` 1 → `{ "publish:cmsEntry": 3, "unpublish:cmsEntry": 2 }`
+  - "without Release Content the items have no action and are counted by type": `{ "cmsEntry": 5 }`; "adding the step again shows the original actions"
   - "counts the undo outcomes": 1 failed and 2 restored → `{ "failed": 1, "restored": 2 }`; "items without an outcome are not counted"
   - "an item whose check was reset still shows its last findings, while the release says notChecked"
   - "a content path comes from the handler"
   - GraphQL, with real entries: "create, mark, add, check, fix and remove": an entry made invalid through storage gives `check.status` `"failed"` with finding `invalid`; after removing it `"notChecked"` or `"passed"` as the remaining items decide
+  - "steps": create with two steps, reorder, read them back with label and `available`; `getAvailableSteps`
   - "every operation returns the error code of its use case": one unauthorized call per operation → `ContentReleases/Release/NotAuthorized`
   - "without the license none of the operations exist"
   - "limit defaults to 50 and is capped at 100"

@@ -139,18 +139,21 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
     - "survives toDto and fromStored unchanged"
   - `ItemCheck`: worst severity wins (error over warning over info); no findings → `"ok"`
   - `ReadinessCheck`
-    - "is not checked when the token differs", "… when no token is stored", "… when the check has not completed", "… with 0 items"
-    - "fails with an error, passes with warnings only"
+    - "is not checked when the token differs", "… when no token is stored", "… when the check has not completed", "… when it is empty"
+    - "fails with an error, passes with warnings only"; "fails with an unavailable step and no item errors"; "passes without items when it is not empty by the release's rule"
     - "withItemChange moves one item": counts `{ errors: 1, warnings: 0 }`, previous `error` → next `ok` gives `errors: 0`; previous null adds; next null removes; the new token is stored
     - "is in progress only for the current token, and only until 15 minutes after its last progress"; "withProgress extends it"; "a stopped check is not checked and not in progress"
   - `ContentRelease`
     - "create trims the name and rejects an empty one": `"   "` → `ContentReleases/Release/ValidationError`
+    - "a new release has the step list `[\"releaseContent\"]`"; "keeps the order it was given"; "rejects an empty list and a repeated step": `ContentReleases/Release/ValidationError`. Whether a step is registered is not the entity's business (phase 3)
+    - "isEmpty": 0 items with "Release Content" → true, without it → false
     - "accepts only 15, 30, 60 and 240 minutes"; "accepts a run time in the past on a Draft"; "rejects a run time that is not a date"
     - "stores the run time in UTC": `"2027-01-10T10:00:00+02:00"` → `"2027-01-10T08:00:00.000Z"`
     - table test for `canEdit`, `canDelete`, `canClone`: draft (yes, yes, no), scheduled (yes, no, no), running (no, no, no), released, partiallyReleased and reverted (no, no, yes)
-    - "canUndo": released with a deadline one second ahead → true; exactly at the deadline → false; deadline null → true; reverted → false
-    - "updateSettings of a Scheduled release": name, recipients or onFailure → status `"scheduled"`, both flags false; run time or early check → status `"draft"`, `runAt` as given, both flags true
-    - "a value that did not change has no effect": the same run time → both flags false
+    - "canUndo": released with a deadline one second ahead → true; exactly at the deadline → false; deadline null → true; reverted → false; a run without "Release Content" → true only when a step that ran has `hasUndo`
+    - "canRetry": partiallyReleased only, with the same deadline rule
+    - "updateSettings of a Scheduled release": name, recipients or onFailure → status `"scheduled"`, both flags false; run time, early check, or steps added, removed or reordered → status `"draft"`, `runAt` as given, both flags true
+    - "a value that did not change has no effect": the same run time, and the same steps in the same order → both flags false
     - "withItemsChanged returns a Scheduled release to Draft and keeps the run time"
     - "allows one operation at a time": second `startOperation` → `ContentReleases/Release/Busy`; `isBusy(sameId)` is false; `finishOperation` with another id changes nothing
   - `ReleaseSettings`
@@ -178,7 +181,7 @@ Copy from `api-workflows/src/features/review/shared/ReviewRepository.ts` (`get`,
 - Produces: `IContentReleaseRepository` and `IReleaseLinkRepository` without the methods marked phase 2 or 3.
 
 - [ ] **Step 1: Write the failing tests**
-  - "stores and reads back every field" for both records
+  - "stores and reads back every field" for both records, `steps` in the same order
   - "getMany keeps the order of the ids and leaves out missing ones"; "getMany with no ids makes no call"
   - "get fails with NotFound": `ContentReleases/Release/NotFound`, `ContentReleases/Link/NotFound`
   - "save stores the check with its severity": `link.withCheck(check)` → `checkSeverity` and findings read back

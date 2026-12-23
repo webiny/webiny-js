@@ -119,8 +119,8 @@ interface IReleaseStep {
     readonly id: string;
     readonly label: string;
     readonly description?: string;
-    /** After this long without finishing, the step has failed with "stop". Null only for "Release Content". */
-    readonly timeLimitInMinutes: number | null;
+    /** After this long without finishing, the step has failed with "stop". "Release Content" is exempt by its id. */
+    readonly timeLimitInMinutes: number;
     execute(context: ReleaseStepContext): Promise<ReleaseStepResult>;
     undo?(context: ReleaseStepContext): Promise<ReleaseStepResult>;
 }
@@ -132,8 +132,8 @@ interface ReleaseStepContext {
     state: Record<string, unknown> | null;
     /** Result and state of this step in the run being retried; null on a first run, or when the step did not run before. The step decides what to repeat. */
     previous: { result: ReleaseStepResult["type"]; state: Record<string, unknown> | null } | null;
-    /** The items, in batches, with target, action and result so far. */
-    items(): AsyncIterable<ReleaseStepItem[]>;
+    /** `after` is a link id: a step that needs several calls continues from there. The items, in batches, with target, action and result so far. */
+    items(params?: { after?: string }): AsyncIterable<ReleaseStepItem[]>;
     isCloseToTimeout(): boolean;
 }
 ```
