@@ -6,3 +6,11 @@ export { useContentEntryFormPresenter } from "~/presentation/contentEntries/form
 export { ContentEntryFormModelModifier } from "~/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
+export { EntrySidebarPresenter } from "~/presentation/contentEntries/sidebar/abstractions.js";
+export { EntrySidebarFeature } from "~/presentation/contentEntries/sidebar/feature.js";
+export { useEntrySidebar } from "~/presentation/contentEntries/sidebar/useEntrySidebar.js";
+export { useSidebarPanel } from "~/presentation/contentEntries/sidebar/useSidebarPanel.js";
+export type {
+    UseSidebarPanelOptions,
+    SidebarPanelHandle
+} from "~/presentation/contentEntries/sidebar/useSidebarPanel.js";

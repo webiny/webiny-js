@@ -7,9 +7,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
-import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
-import { screen } from "@testing-library/react";
 import { makeAutoObservable } from "mobx";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
@@ -21,6 +19,9 @@ import type { CmsContentEntryRevision } from "@webiny/app-headless-cms/types.js"
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
 import { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 import { RevisionsListPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/revisionsList/abstractions.js";
+import { EntrySidebarFeature } from "@webiny/app-headless-cms/presentation/contentEntries/sidebar/feature.js";
+import { SidebarPanelContext } from "@webiny/app-headless-cms/presentation/contentEntries/sidebar/SidebarPanelContext.js";
+import { LocalStorage } from "@webiny/app/features/localStorage";
 import { Container } from "@webiny/di";
 import type { TimelineRecordDto } from "~/admin/domain/TimelineRecordDto.js";
 import { ListActivityRecordsFeature } from "~/admin/features/listActivityRecords/feature.js";
@@ -29,8 +30,8 @@ import { ActivityPanel } from "~/admin/presentation/activityPanel/components/Act
 import { ActivityPanelFeature } from "~/admin/presentation/activityPanel/feature.js";
 
 /*
- * The panel in the entry editor, against stand-ins for the CMS form and its revision list: that the
- * panel follows the entry the form shows, opens from its rail, and reads nothing until it does.
+ * The panel in the entry editor's sidebar, against stand-ins for the CMS form and its revision list:
+ * that the panel follows the entry the form shows, and reads nothing until the sidebar opens it.
  */
 
 afterEach(() => {
@@ -151,7 +152,7 @@ const record = (overrides: Partial<TimelineRecordDto> = {}): TimelineRecordDto =
     };
 };
 
-const RAIL = '[data-role="side-panel-rail-expand"]';
+const PANEL = "activityLog";
 
 const settle = async () => {
     await act(async () => {
@@ -185,11 +186,20 @@ const renderEditor = (options: {
     ActivityPanelFeature.register(container);
     container.registerInstance(ContentEntryFormPresenter, form);
     container.registerInstance(RevisionsListPresenter, revisionsPresenter(options.revisions ?? []));
+    container.registerInstance(LocalStorage, {
+        get: () => undefined,
+        set: () => undefined
+    } as unknown as LocalStorage.Interface);
+    EntrySidebarFeature.register(container);
+    const { presenter: sidebar } = EntrySidebarFeature.resolve(container);
+    sidebar.define([{ name: PANEL, group: "top", defaultOpen: false }]);
 
     const rendered = render(
         <DiContainerProvider container={container}>
             <AdminUiProvider>
-                <ActivityPanel />
+                <SidebarPanelContext.Provider value={{ name: PANEL, actionsSlot: null }}>
+                    <ActivityPanel />
+                </SidebarPanelContext.Provider>
             </AdminUiProvider>
         </DiContainerProvider>
     );
@@ -198,33 +208,51 @@ const renderEditor = (options: {
         ...rendered,
         form,
         gateway,
-        rail: () => rendered.container.querySelector<HTMLElement>(RAIL),
+        /** Whether the sidebar shows the panel's button: false while the panel hides itself. */
+        offered: () => !sidebar.vm.panels.find(panel => panel.name === PANEL)?.hidden,
+        /** Why the panel's button is greyed out, or `null` while it can open. */
+        disabled: () => sidebar.vm.panels.find(panel => panel.name === PANEL)?.disabled ?? null,
+        open: () => act(() => sidebar.open(PANEL)),
+        close: () => act(() => sidebar.close(PANEL)),
+        panelOpen: () => ActivityPanelFeature.resolve(container).presenter.vm.open,
         text: () => rendered.container.textContent ?? ""
     };
 };
 
 describe("the activity panel in the entry editor", () => {
-    it("offers no panel on an unsaved entry", async () => {
-        const { gateway, rail, text } = renderEditor({ entry: null });
+    it("greys out the panel on an unsaved entry, and does not open it", async () => {
+        const { gateway, offered, disabled, open, text } = renderEditor({ entry: null });
         await settle();
 
-        expect(rail()).toBeNull();
+        expect(offered()).toBe(true);
+        expect(disabled()).toBe("Save the entry to see its activity");
+
+        open();
+        await settle();
+
         expect(text()).not.toContain("Activity");
         expect(gateway.execute).not.toHaveBeenCalled();
     });
 
-    it("reads nothing until it is opened", async () => {
-        const { gateway, rail } = renderEditor({ entry: savedEntry("v1") });
+    it("enables the panel on a saved entry", async () => {
+        const { disabled } = renderEditor({ entry: savedEntry("v1") });
         await settle();
 
-        expect(rail()).not.toBeNull();
+        expect(disabled()).toBe(null);
+    });
+
+    it("reads nothing until it is opened", async () => {
+        const { gateway, offered } = renderEditor({ entry: savedEntry("v1") });
+        await settle();
+
+        expect(offered()).toBe(true);
         expect(gateway.execute).not.toHaveBeenCalled();
     });
 
-    it("opens from its rail and lists the entry's activity", async () => {
-        const { gateway, rail, text } = renderEditor({ entry: savedEntry("v1") });
+    it("opens from the sidebar and lists the entry's activity", async () => {
+        const { gateway, open, text } = renderEditor({ entry: savedEntry("v1") });
 
-        fireEvent.click(rail()!);
+        open();
         await settle();
 
         expect(gateway.execute).toHaveBeenCalledTimes(1);
@@ -237,33 +265,34 @@ describe("the activity panel in the entry editor", () => {
         expect(text()).toContain("Revision 1");
     });
 
-    it("collapses from its header", async () => {
-        const { container, rail } = renderEditor({ entry: savedEntry("v1") });
+    it("closes when the sidebar closes it", async () => {
+        const { open, close, panelOpen } = renderEditor({ entry: savedEntry("v1") });
 
-        fireEvent.click(rail()!);
+        open();
         await settle();
-        fireEvent.click(screen.getByRole("button", { name: "Collapse Activity" }));
+        expect(panelOpen()).toBe(true);
 
-        const panel = container.querySelector('[data-role="collapsible-side-panel"]');
-        expect(panel?.querySelector("aside")?.closest("[inert]")).not.toBeNull();
+        close();
+        await settle();
+        expect(panelOpen()).toBe(false);
     });
 
     it("labels revisions with the form's own revision list", async () => {
-        const { rail, text } = renderEditor({
+        const { open, text } = renderEditor({
             entry: savedEntry("v1"),
             revisions: [revision("entry-1#0001", "published")]
         });
 
-        fireEvent.click(rail()!);
+        open();
         await settle();
 
         expect(text()).toContain("published");
     });
 
     it("refreshes when the form saves the entry", async () => {
-        const { form, gateway, rail } = renderEditor({ entry: savedEntry("v1") });
+        const { form, gateway, open } = renderEditor({ entry: savedEntry("v1") });
 
-        fireEvent.click(rail()!);
+        open();
         await settle();
 
         act(() => form.save(savedEntry("v2")));
@@ -273,9 +302,9 @@ describe("the activity panel in the entry editor", () => {
     });
 
     it("stops following the form when the editor closes", async () => {
-        const { form, gateway, rail, unmount } = renderEditor({ entry: savedEntry("v1") });
+        const { form, gateway, open, unmount } = renderEditor({ entry: savedEntry("v1") });
 
-        fireEvent.click(rail()!);
+        open();
         await settle();
         unmount();
 
@@ -326,9 +355,9 @@ describe("the activity panel in the entry editor", () => {
                 { path: "budget", label: "Budget" }
             ]
         });
-        const { rail, text } = renderEditor({ entry: savedEntry("v1"), model, records: [changed] });
+        const { open, text } = renderEditor({ entry: savedEntry("v1"), model, records: [changed] });
 
-        fireEvent.click(rail()!);
+        open();
         await settle();
 
         expect(text()).toContain("Title");

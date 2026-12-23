@@ -21,7 +21,7 @@ import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
 import { usePreviewPanesPresenter } from "./panes/usePreviewPanesPresenter.js";
 import { getPatternRefFieldIds, getRefValues, withRefValues } from "./resolvePreviewUrl.js";
 
-/** `SidePanelRail`'s width: what a pane shrinks to while collapsed. */
+/** `SidePanelRail`'s width: what the form pane shrinks to while collapsed. */
 const COLLAPSED_SIZE = 45;
 
 export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original => {
@@ -73,6 +73,8 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
 
             const entryId = entry?.id || "new";
 
+            const previewShown = panes.vm.previewOpen;
+
             const formPane = (
                 <CollapsibleSidePanel
                     open={panes.vm.formOpen}
@@ -114,7 +116,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
 
             const preview = (
                 <CollapsibleSidePanel
-                    open={panes.vm.previewOpen}
+                    open={previewShown}
                     label={"Preview"}
                     side={"right"}
                     icon={<PreviewIcon />}
@@ -161,7 +163,10 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     className={cn(
                         "h-full",
                         panes.vm.sliding &&
-                            "[&>[data-panel]]:transition-[flex-grow] [&>[data-panel]]:duration-200 [&>[data-panel]]:ease-in-out"
+                            "[&>[data-panel]]:transition-[flex-grow] [&>[data-panel]]:duration-200 [&>[data-panel]]:ease-in-out",
+                        // A closed preview is 0px wide, so its resize handle would sit against the
+                        // sidebar's border and double it.
+                        !previewShown && "[&>[role=separator]]:hidden"
                     )}
                 >
                     {/*
@@ -173,6 +178,13 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         minSize={420}
                         collapsible={true}
                         collapsedSize={COLLAPSED_SIZE}
+                        /*
+                         * Hiding the handle is not enough: the split view also resizes from the
+                         * edge between its panels. A closed preview opens only from its button.
+                         * The preview panel itself stays enabled, or collapsing the form could not
+                         * expand it.
+                         */
+                        resizeDisabled={!previewShown}
                         panelRef={formPanel}
                         onResize={() => panes.syncFromPanes()}
                         className="overflow-hidden"
@@ -183,7 +195,8 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         span={6}
                         minSize={"20%"}
                         collapsible={true}
-                        collapsedSize={COLLAPSED_SIZE}
+                        // Closed, the preview leaves no rail: the sidebar's button opens it.
+                        collapsedSize={0}
                         panelRef={previewPanel}
                         onResize={() => panes.syncFromPanes()}
                         className="overflow-hidden"
