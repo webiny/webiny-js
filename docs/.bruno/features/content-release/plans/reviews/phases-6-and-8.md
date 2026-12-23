@@ -1,6 +1,6 @@
 # Review: phases 6 and 8
 
-Independent review at commit 1c457d5362. **Not applied yet.** Documents and code were read, nothing was run. Line numbers refer to that commit.
+Independent review at commit 1c457d5362. **Applied 2026-12-23**; one fix was replaced (phases 6 and 8, finding 4: the handler remembers the save time instead of reading it again). Documents and code were read, nothing was run. Line numbers refer to that commit.
 
 Both plans are sound. Phase 6 has one blocker, a permission hole that phase 2 shares. Phase 8 has one slot that cannot be built as written.
 

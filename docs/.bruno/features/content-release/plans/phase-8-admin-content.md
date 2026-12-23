@@ -110,7 +110,7 @@ class TargetRelease {
     editAction: "withdraw" | "newRevision" | null;
     showsBar: boolean;
 }
-function useTargetRelease(target: ReleaseTarget): TargetRelease;   // requests the state on mount and when the target changes
+function useTargetRelease(target: ReleaseTarget): TargetRelease;   // requests the state on mount and when the target changes; subscribes by itself
 function useContentReleasesPermissions(): { canMark: boolean; canView: boolean; canManage: boolean };
 ```
 
@@ -127,6 +127,7 @@ Rules of `TargetRelease`:
 | `showsBar` | the marked revision is shown; or `blocksPublishing`, so the user sees why another revision cannot be published |
 
 - **Batching:** requests of one tick are sent together, without duplicates, as one GraphQL document. More than 100 targets become several aliased `getTargetsReleaseState` fields of at most 100 in that one document, so there is no request loop.
+- **Subscription:** `useTargetRelease` keeps its result in React state from a MobX `autorun`, as `app-admin/src/presentation/security/hooks/useIdentity.ts` does. Its callers need not be observers: the schedule menu items of `app-website-builder-scheduler` are not.
 - **Failed load:** the status is `failed`, nothing is locked or blocked, and marking stays available. The API still protects the content.
 - **After every mutation**, successful or not, the target is refreshed. A withdrawal that fails with `ContentReleases/Link/NotFound` counts as done: someone else was faster.
 - Routes: `List` `/content-releases`, `Eligible` `/content-releases/eligible`, `Settings` `/content-releases/settings` (**DEFAULT (question 1)**), `Detail` `/content-releases/:id`. No screen is registered here.
@@ -134,6 +135,7 @@ Rules of `TargetRelease`:
 - [ ] **Step 1: Write the failing tests**
   - `TargetRelease`: a table with one row per line above, and: "another revision of a target that will be published is neither locked nor blocked"; "every revision of a target that will be unpublished is blocked, only the marked one is locked"; "while Running nothing can be marked, withdrawn or edited, and every revision is blocked"; "a redirect is always its own marked revision"; "with a workflow, or while that is unknown, there is no edit action"; "loading locks the form, failed does not"
   - Repository: "50 cells ask in one request"; "the same target twice is sent once"; "250 targets are one request with three fields of 100, 100 and 50"; "a refresh keeps the old state visible"; "a failed request gives `failed`, and a later request can succeed"; "an answer that arrives after a newer one is ignored"
+  - `useTargetRelease.test.tsx`: "a component that is not an observer renders again when the state arrives and when it changes"; "stops listening after unmount"
   - Gateway: "sends the target with type, targetId, revisionId and modelId"; "an error envelope is thrown with its code"
   - Marking: "a failed withdrawal refreshes the state"; "Link/NotFound counts as withdrawn"; "a refused mark returns the API's code": `ContentReleases/Target/Locked`
   - Permissions: "Manage releases alone gives canView"; "Mark content eligible alone gives only canMark"
@@ -197,7 +199,7 @@ interface ReleaseCellProps { target: ReleaseTarget }
 | `Target/HasSchedule` | only `"Title" has its own schedule. Cancel that schedule first.` and "Close" |
 | `Release/Busy`, `Link/Busy` | only `The release is being changed right now. Try again in a moment.` and "Close" |
 
-A locked revision cannot be edited in place, so the sentence about editing would be wrong for it; spec section 2 does not make this exception.
+A locked revision cannot be edited in place, so the sentence about editing would be wrong for it; spec section 2 makes the same exception.
 
 **Withdraw dialog**, title "Withdraw from release?", actions "Cancel" and "Withdraw"; for the purpose `edit` the title is "Edit this revision?" and the action "Edit revision":
 
@@ -243,14 +245,15 @@ A locked revision cannot be edited in place, so the sentence about editing would
 - Create `packages/content-releases/src/admin/presentation/marking/components/ReleaseScheduleNotice.tsx`
 - Test: `packages/app-scheduler/src/presentation/scheduleDialog/useScheduleDialogNotice.test.tsx`; `packages/content-releases/__tests__/admin/presentation/ReleaseScheduleNotice.test.tsx`
 
-**Interfaces:** Produces: `useScheduleDialogNotice`, a decoratable hook like `useCanDragElement` in `app-website-builder`, which returns null by default. When it returns an element, `showDialog` shows only that element with "Close": no date field, no accept button, no request for a current schedule. Providers decorate it for their own namespaces and pass every other call to the original.
+**Interfaces:** Produces: `useScheduleDialogNotice({ namespace, targetId, title })`, a decoratable hook like `useCanDragElement` in `app-website-builder`, which returns null by default. When it returns an element, `showDialog` shows only that element with "Close": no date field, no accept button, no request for a current schedule. `useScheduleDialog` passes its `target.id` and `target.title`; `TargetReleaseState` has no title, and `ReleaseTarget` needs one. Providers decorate the hook for their own namespaces and pass every other call to the original.
 
 `ReleaseScheduleNotice` takes a `ReleaseTarget` and shows an info `Alert`: `"Title" is eligible for release.` or `"Title" is in the release "Name".`, then `Withdraw it from the release to schedule it on its own.` It shows for every revision and both actions (`blocksScheduling`). If the state is not loaded when the user clicks, the normal form opens and the API refuses with `ContentReleases/Target/InRelease`; `useScheduleDialog` shows that message already.
 
 - [ ] **Step 1: Write the failing tests**
   - "without a decorator the dialog is unchanged": date field, "Schedule Publish"
   - "a notice replaces the form and the accept button, and loads no schedule"
-  - "two decorators for different namespaces do not affect each other"
+  - "two decorators for different namespaces do not affect each other"; "the hook gets the title of the target"
+  - "a notice that appears after the first render is used": the state arrives after mount, in a caller that is not an observer → the click shows the notice, not the form
   - `ReleaseScheduleNotice`: both texts; the name is a link only with `canViewRelease`
 - [ ] **Step 2: Run them.** The first test passes already, the others fail. **Step 3: Implement.**
 - [ ] **Step 4: Run them**, then `packages/app-scheduler/src/presentation/scheduleDialog/ScheduleDialogPresenter.test.ts`. Expected: PASS.
@@ -330,8 +333,9 @@ A locked revision cannot be edited in place, so the sentence about editing would
 
 **Files:**
 - Modify `packages/app-website-builder/src/editorSdk/Editor.ts`
+- Modify `packages/app-website-builder/src/BaseEditor/defaultConfig/Content/Preview/KeyboardShortcuts.tsx`
 - Modify `packages/app-website-builder-workflows/src/Components/PageEditor/PageReadOnlySync.tsx`
-- Test: `packages/app-website-builder/src/editorSdk/Editor.readOnly.test.ts`; extend `packages/app-website-builder-workflows/src/Components/PageEditor/PageEditorLayout.test.tsx`
+- Test: `packages/app-website-builder/src/editorSdk/Editor.readOnly.test.ts`, `KeyboardShortcuts.test.tsx` next to the component; extend `packages/app-website-builder-workflows/src/Components/PageEditor/PageEditorLayout.test.tsx`
 
 **Interfaces:** Produces, on `Editor`:
 
@@ -342,10 +346,13 @@ setReadOnly(source: string, isReadOnly: boolean): void;
 
 Today `PageReadOnlySync` writes `state.isReadOnly` from the options and the review alone, so it would undo any lock of another package. It now calls `editor.setReadOnly("workflows", !allowsEditing)` and no longer reads the options. The editor computes `state.isReadOnly` from `getEditorOptions().isReadOnly` and all sources, and changes the state only when the result changes. Everything that reads `state.isReadOnly` (canvas, panels, autosave, `Ui.IsReadOnly`) stays as it is.
 
+`KeyboardShortcuts` does not read it today: Delete, Backspace, undo and redo change a locked canvas. Nothing is saved, but the canvas then differs from the stored page. These four keys now do nothing while `state.isReadOnly`; Escape still works. This also fixes pages locked by a review.
+
 - [ ] **Step 1: Write the failing tests**
   - "is read-only while any source is": `a` on, `b` on, `a` off → still true; `b` off → false
   - "a source cannot unlock a read-only document": options `isReadOnly: true`, `setReadOnly("a", false)` → true
   - "the same value twice notifies nobody"
+  - "Delete, Backspace, undo and redo do nothing on a read-only canvas, and work again after it is unlocked"; "Escape always deselects"
   - "a review that allows editing does not remove another lock": `setReadOnly("contentReleases", true)`, then the review changes to one that allows editing → still read-only
   - The existing table of `PageEditorLayout.test.tsx` stays unchanged and passes
 - [ ] **Step 2: Run them.** Expected: the new ones FAIL. **Step 3: Implement.**
@@ -367,17 +374,17 @@ Today `PageReadOnlySync` writes `state.isReadOnly` from the options and the revi
 - The bar uses `layout: "strip"` and sets `data-affects-preview="height"`, as `PageReviewBar` does, so the canvas is measured again.
 - `PageReleaseReadOnlySync` calls `setReadOnly("contentReleases", locksForm)`. Autosave stops by itself, because it reads `state.isReadOnly`.
 - `PagePublishGate` hides `"buttonPublish"` and `"buttonWorkflowPublish"` when `blocksPublishing`. The second is needed because the workflows button is shown on a read-only canvas too.
-- A read-only canvas also shows "New Revision". It is hidden for a marked draft without a workflow, where "Edit revision" is the way to edit. Everywhere else it stays.
-- "Mark eligible for release" is disabled while `state.autoSaving` is set. This flag can end slightly before the save does (`PageAutoSave.tsx` clears it after 500 ms). A save that arrives after the marking withdraws the page again, so after marking the state is read once more after 2 seconds.
+- A read-only canvas also shows "New Revision". It is hidden for a marked draft without a workflow, where "Edit revision" is the way to edit. It is also hidden while the release state loads, as `PageNewRevisionDecorator.tsx` does for the review; otherwise it would flash on every draft, whose canvas is locked until then. Everywhere else it stays.
+- "Mark eligible for release" is disabled while `state.autoSaving` is set, and while `WbPageLoadingRepository.isLoading(loadingActions.update)`, which `UpdatePageUseCaseWithLoading` sets. The first flag alone is not enough: `PageAutoSave.tsx` clears it about when the delayed save starts. Whenever a save ends, the state of the page is read again, so a save that still slipped in and withdrew the page is shown.
 - List rows are selected by `entryId`, not by `id`.
 
 - [ ] **Step 1: Write the failing tests**
   - `WbPageReleaseTarget`: `{ type: "wbPage", targetId: "page-1", revisionId: "page-1#0002", modelId: null }`
   - "a marked draft is read-only and shows the bar; after withdrawing it is editable and has Publish again"
   - **"neither package unlocks what the other locked"**: the four combinations of review and release lock, each lock released in both orders → editable only when both are gone
-  - "the workflows Publish button is hidden for a marked, approved page"; "New Revision is hidden for a marked draft without a workflow, and shown for an approved one"
+  - "the workflows Publish button is hidden for a marked, approved page"; "New Revision is hidden for a marked draft without a workflow, and shown for an approved one"; "New Revision does not appear while the state loads"
   - "Edit revision on a published page creates a revision, opens it and withdraws nothing"
-  - "marking is disabled while the page is being saved"; "a page that a late save withdrew no longer shows as marked"
+  - "marking is disabled from the first change until the save has ended", also after `autoSaving` was cleared; "a page that a late save withdrew no longer shows as marked"
   - Revisions drawer, schedule notice and all list tests of task 5, for pages
   - "without the license the editor and the list are unchanged"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**

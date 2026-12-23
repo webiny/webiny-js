@@ -146,9 +146,10 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
   - `ContentRelease`
     - "create trims the name and rejects an empty one": `"   "` → `ContentReleases/Release/ValidationError`
     - "a new release has the step list `[\"releaseContent\"]`"; "keeps the order it was given"; "rejects an empty list and a repeated step": `ContentReleases/Release/ValidationError`. Whether a step is registered is not the entity's business (phase 3)
-    - "itemCount is the sum of the publish and unpublish counts"; "withItemCounts changes neither the status nor the check"
+    - "itemCount is the sum of the publish and unpublish counts"; "withItemCounts changes neither the status nor the check"; "no count goes below 0": `withItemsChanged` with `{ publish: -1, unpublish: 0 }` → 0 and 0
     - "isEmpty": 0 items with "Release Content" → true, without it → false
     - "accepts only 15, 30, 60 and 240 minutes"; "accepts a run time in the past on a Draft"; "rejects a run time that is not a date"
+    - "accepts 100 recipients and rejects 101", in `create` and `updateSettings`; "a repeated recipient counts once"
     - "stores the run time in UTC": `"2027-01-10T10:00:00+02:00"` → `"2027-01-10T08:00:00.000Z"`
     - table test for `canEdit`, `canDelete`, `canClone`: draft (yes, yes, no), scheduled (yes, no, no), running (no, no, no), released, partiallyReleased and reverted (no, no, yes)
     - "canUndo": released with a deadline one second ahead → true; exactly at the deadline → false; deadline null → true; reverted → false; a run without "Release Content" → true only when a step that ran has `hasUndo`
@@ -159,7 +160,7 @@ Dependencies now: `@webiny/api-core`, `api-graphql`, `api-headless-cms`, `featur
     - "allows one operation at a time": second `startOperation` → `ContentReleases/Release/Busy`; `isBusy(sameId)` is false; `finishOperation` with another id changes nothing
   - `ReleaseSettings`
     - "defaults": 360, 30, `[]`, `"keep"`
-    - "rejects a window below 1 minute and an unknown early check"
+    - "rejects a window below 1 minute, an unknown early check and 101 recipients"
   - `FilterFacet`: "round-trips an id and a label with quotes and a pipe"; "parse returns null for other text"
   - `ReleaseTargetHandlers`: "fails for a type without a handler": `ContentReleases/Target/NotSupported`; "fromSchedule returns the first match, or null"
 - [ ] **Step 2: Run them** one file at a time. Expected: FAIL.

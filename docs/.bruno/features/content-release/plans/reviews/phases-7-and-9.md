@@ -1,6 +1,6 @@
 # Review: phases 7 and 9
 
-Independent review at commit 1c457d5362. **Not applied yet.** Documents and code were read, nothing was run. Line numbers refer to that commit.
+Independent review at commit 1c457d5362. **Applied 2026-12-23**; one fix was replaced (phases 6 and 8, finding 4: the handler remembers the save time instead of reading it again). Documents and code were read, nothing was run. Line numbers refer to that commit.
 
 No blockers. Phase 7 needs one edit, phase 9 five.
 

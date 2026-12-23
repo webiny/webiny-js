@@ -2,7 +2,7 @@
 
 Status: **approved** (2026-12-23), except the release steps (section 6, D100–D111), which were added later and are waiting for approval. No code is written before the implementation plan is approved too.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D112) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D113) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -43,6 +43,7 @@ A release runs items one by one through the existing publish and unpublish use c
 
 - the "Mark content eligible" permission;
 - the publish right on the target (redirects: the edit right). It covers both actions, so whoever can publish may also mark live content for unpublishing;
+- write access to the folder of the target, as publishing directly requires;
 - the target has no publish or unpublish schedule of its own;
 - only when the release will publish it: the revision passes validation, and is approved where a workflow is bound to its model or page.
 
@@ -100,7 +101,7 @@ When validation or approval is missing, the action is disabled without a reason 
 | Name | Required. |
 | Run time | Optional on a Draft, where it is only a planned time. Must be in the future to schedule. |
 | Early check | 15 minutes, 30 minutes (default), 1 hour or 4 hours before the run time. |
-| Notify | Users to notify. Default: the current user. |
+| Notify | Users to notify, at most 100. Default: the current user. |
 | If items fail | "Keep what succeeded" (default) or "Revert everything". See section 6. |
 | Steps | An ordered list of what the run does. A new release starts with "Release Content". See section 6. |
 
@@ -230,6 +231,7 @@ When a step fails, its code decides what happens, separately for each failure:
 - A step that is no longer available counts as a failed undo. A retry that needs it is refused.
 - If the undo of a step fails, the remaining undos still run. "Retry undo" covers it, and it can be dismissed. After an automatic revert, the release still returns to Draft if the content was restored.
 - A release that ran without "Release Content" can be undone only if one of its steps defines an undo.
+- An item in the trash cannot be restored to its old revision. If the content comes back from the trash later, the revision that the release published is live again.
 - After the undo the release becomes Reverted.
 - If some items fail to restore, the release is still Reverted, with an "N failed" tag, a result per item and "Retry undo". "Retry undo" stays available until every item is restored or dismissed, even after the undo window. An item whose previous revision was deleted can only be dismissed.
 
@@ -280,7 +282,7 @@ Content Releases is a licensed feature. Without the license nothing renders in t
 A settings page, open to users with "Manage releases", holds:
 
 - the undo window (default 6 hours), which can be turned off so that undo has no time limit;
-- the defaults for new releases: early check, recipients, "If items fail".
+- the defaults for new releases: early check, recipients (at most 100), "If items fail".
 
 Changing a default does not affect existing releases.
 

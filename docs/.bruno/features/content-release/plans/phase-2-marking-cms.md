@@ -25,7 +25,7 @@
 1. The user saves an entry without changing anything: it is still an update and withdraws the record (task 6).
 2. The entry is updated while the release's lock is held by someone else: the save succeeds, the record stays, and the check later reports `editedAfterMarking` (tasks 5 and 6).
 3. The marked entry was deleted: "Withdraw" still works (task 3).
-4. A user with the publish right but without the write right marks an entry (task 5).
+4. A user with the publish right but without the write right marks an entry; a user who may only view its folder cannot (task 5).
 5. Two users mark different revisions of one entry at the same moment: one record remains and its data belongs to one of them (task 2).
 
 ## Not in this phase
@@ -161,7 +161,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 - Create `packages/content-releases-cms/` with the files of phase 1 task 3; `src/ContentReleasesCms.tsx`, `src/api/Extension.ts`
 - Create `src/api/features/target/CmsEntryReleaseTargetHandler.ts`, `CmsEntryApproval/` (`abstractions.ts`, `CmsEntryApproval.ts`, `index.ts`; internal to this package), `feature.ts`
 - Modify `packages/project-template-base/src/DefaultExtensions.tsx` and `package.json`
-- Create `__tests__/__helpers/context.ts`: `createCmsTestHandler` with `SchedulerFeature`, `CmsSchedulerFeature`, `WorkflowsFeature` and `CmsWorkflowsFeature` as in `api-headless-cms-workflows/__tests__/__handler/context.ts` and `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts`, then both content-releases extensions; an option leaves the workflows features out. Create `testModel.ts` (copy `activity-log/__tests__/api/integration/ArticleTestModel.ts`; `title` required)
+- Create `__tests__/__helpers/context.ts`: `createCmsTestHandler` with `SchedulerFeature`, `CmsSchedulerFeature`, `WorkflowsFeature` and `CmsWorkflowsFeature` as in `api-headless-cms-workflows/__tests__/__handler/context.ts` and `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts`, then both content-releases extensions; an option leaves the workflows features out, another replaces `NoopFolderLevelPermissions` by a fake that allows read and refuses write for one folder. Create `testModel.ts` (copy `activity-log/__tests__/api/integration/ArticleTestModel.ts`; `title` required)
 - Test: `__tests__/project/extension.test.tsx`, `__tests__/api/target/describe.test.ts`, `check.test.ts`, `liveState.test.ts`, `schedules.test.ts`
 
 **Interfaces:**
@@ -172,7 +172,7 @@ Decisions:
 
 | Method | Built on |
 | --- | --- |
-| `describe` | `GetModelUseCase`; private model or `!isPublishingEnabled(model)` → `NotSupported`. `GetRevisionByIdUseCase` as the current user. Right: `AccessControl.canAccessEntry({ model, entry, pw: "p" })`, without `entry` for singletons, as `api-headless-cms-scheduler/src/features/NamespaceHandler/NamespaceHandler.ts` does. `entry.status === "published"` → `unpublish`. `title` is `entry.values[model.titleFieldId]`, or the entry id when it is empty. `savedOn` is `revisionSavedOn`. |
+| `describe` | `GetModelUseCase`; private model or `!isPublishingEnabled(model)` → `NotSupported`. `GetRevisionByIdUseCase` as the current user. Right: `AccessControl.canAccessEntry({ model, entry, pw: "p" })`, without `entry` for singletons, as `api-headless-cms-scheduler/src/features/NamespaceHandler/NamespaceHandler.ts` does, and write access to the entry's folder (contracts.md, "`ReleaseTargetHandler`"): `GetRevisionByIdUseCase` checks folder read only. `entry.status === "published"` → `unpublish`. `title` is `entry.values[model.titleFieldId]`, or the entry id when it is empty. `savedOn` is `revisionSavedOn`. |
 | Validation | `ValidateEntryUseCase.execute(model, revisionId, { values: entry.values })` inside `withoutAuthorization`: the use case itself asks for the write right, which marking does not require. |
 | Approval | `[GetBoundWorkflowUseCase, { optional: true }]` and `[ListReviewsByTargetsUseCase, { optional: true }]`, namespace `cms.<modelId>`. No workflow bound, or no workflows license: nothing is missing. Approved means an active review of that revision with state `approved` or `overridden`. A failed lookup is a failure, never "approved". |
 | `check` | grouped by model: `GetEntriesByIdsUseCase` for publish items, `GetLatestEntriesByIdsUseCase` for unpublish items, `GetPublishedEntriesByIdsUseCase` for all, one approval call. `editedAfterMarking` for publish items only, see contracts.md, "`ReleaseTargetHandler`". A model that no longer exists reports `deleted` for its items. |
@@ -183,7 +183,7 @@ Decisions:
 | `apply`, `restore` | `ReleaseTargetNotSupportedError` until phase 4 |
 
 - [ ] **Step 1: Write the failing tests**
-  - `describe`: "a draft will be published", "an unpublished revision will be published", "a live revision will be unpublished"; "refuses a user without the publish right" and "… who may only publish their own entries, for someone else's entry"; "allows a user who may publish but not write"; "refuses a model with publishing disabled", "a private model"; "a missing revision and one in the bin are not found"
+  - `describe`: "a draft will be published", "an unpublished revision will be published", "a live revision will be unpublished"; "refuses a user without the publish right" and "… who may only publish their own entries, for someone else's entry"; "allows a user who may publish but not write"; "refuses a viewer of the entry's folder, for a draft and for a live revision": `Target/NotAuthorized`; "allows an editor of the folder, and content in the root folder"; "… with real folders", as `api-headless-cms-aco/__tests__/scheduleEntry.flp.test.ts`; "refuses a model with publishing disabled", "a private model"; "a missing revision and one in the bin are not found"
   - "refuses an invalid draft": a draft with an empty required `title` → `NotReady`, `reason` `"invalid"`; "does not validate a live revision that will be unpublished"
   - With a workflow: "refuses a revision without an approved review" (`reason` `"notApproved"`), "allows an approved one", "asks for no approval when unpublishing"; without the workflows features: "marks without approval"
   - `check`: one test per finding with its exact code and severity: `deleted`, `invalid`, `editedAfterMarking` (stored `targetSavedOn` older), `notApproved`, `rollback` (revision 1 marked, revision 2 live), `alreadyPublished`, `alreadyUnpublished`; "a newer revision than the live one has no finding"

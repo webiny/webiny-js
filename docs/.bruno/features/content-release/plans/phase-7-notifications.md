@@ -94,7 +94,7 @@ interface ReleaseMessageData {
 class UtcTime { static from(iso: string): UtcTime; toString(): string }   // "3 Dec 2026, 15:00 UTC"
 class EarlyCheckFailedMessage { static from(p: { release: ContentRelease; result: CheckResult; items: CheckErrorItem[] }): ReleaseMessage }
 class FinalCheckFailedMessage { static from(p: { release: ContentRelease; report: ReleaseFailureReport; items: CheckErrorItem[] }): ReleaseMessage }
-class RunFailedMessage { static from(p: ReleaseRunFailedEvent["payload"]): ReleaseMessage }
+class RunFailedMessage { static from(p: ReleaseRunFailedEvent["payload"] & { now: Date }): ReleaseMessage }
 class ItemWithdrawnMessage { static from(p: ReleaseItemWithdrawnEvent["payload"]): ReleaseMessage }
 class ItemReplacedMessage { static from(p: ReleaseItemReplacedEvent["payload"]): ReleaseMessage }
 class EligibilityRemovedMessage { static from(p: EligibilityRemovedEvent["payload"]): ReleaseMessage }
@@ -109,6 +109,7 @@ interface CheckErrorItem { title: string; message: string }
 | --- | --- | --- |
 | Early check failed | Early check failed: R | 2 errors. The release is still scheduled. |
 | Final check failed | Final check failed: R | 2 errors. Nothing was published. |
+| Final check failed, `report.check` null | Final check failed: R | The final check could not be completed. Nothing was published. (`report.error.message`, no count) |
 | Run, `failedItems` | R: 3 items failed | Changes that succeeded are live. |
 | Run, `stepStopped`, partially released | R: "Build frontend" failed | The release stopped. What earlier steps did stays in place. |
 | Run, `stepStopped`, Draft | R: "Build frontend" failed | The release stopped before publishing anything and is a draft again. |
@@ -128,7 +129,8 @@ If a replacement changes the action and the release has "Release Content", the s
 | --- | --- | --- | --- | --- |
 | Early check failed | Early check failed, failure | R has 2 errors and cannot run until they are fixed. | It is scheduled for 3 Dec 2026, 15:00 UTC and is checked again at that time. If the check still fails, nothing is published. If you change its items, run time or steps, schedule it again. | errors |
 | Final check failed | Final check failed, failure | R did not run because its final check failed. | Nothing was published. The release is a draft again. Fix the errors, then schedule it or run it. | errors |
-| `failedItems` | Items failed, failure | 3 items of R failed. | Changes that succeeded are live. You can retry or undo the release until 3 Dec 2026, 21:00 UTC. (Without a deadline: "You can retry or undo the release.") | failed items with their error |
+| Final check failed, `report.check` null | Final check failed, failure | R did not run because its final check failed. | The final check could not be completed. (`report.error.message`) Nothing was published. The release is a draft again. Schedule it again or run it. | – |
+| `failedItems` | Items failed, failure | 3 items of R failed. | Changes that succeeded are live. You can retry or undo the release until 3 Dec 2026, 21:00 UTC. (Without a deadline: "You can retry or undo the release." When `release.canUndo(now)` is false, for example without "Release Content" and without a step that has an undo: "You can retry the release …".) | failed items with their error |
 | `stepStopped` | Release stopped, failure | "Build frontend" failed and stopped R. | Partially released: as the snippet, then the retry sentence of the row above. Draft: The release stopped before publishing anything and is a draft again. What earlier steps did stays in place. | the step with its error |
 | `reverted` | Release reverted, failure | R failed and was reverted. | The snippet. With unresolved ones, also: Open the release to retry the undo. | failed items, else the step that decided it; then each step whose undo failed |
 | `license` | Release did not run, failure | R did not run because there is no valid Content Releases license. | Nothing was published. The release is a draft again. Renew the license, then schedule it again. | – |
@@ -145,6 +147,8 @@ If a replacement changes the action and the release has "Release Content", the s
 - [ ] **Step 1: Write the failing tests**
   - "formats UTC, whatever the server's time zone": `"2026-12-03T15:00:00.000Z"` → `"3 Dec 2026, 15:00 UTC"`, `"2026-12-03T00:05:00.000Z"` → `"3 Dec 2026, 00:05 UTC"`, also with `TZ=America/New_York`
   - One test per row of both tables, comparing every field
+  - "names undo only when it is possible": a release without an undo → "You can retry the release until …", for `failedItems` and `stepStopped`
+  - "a final check without a result shows the message and no count": `check` null → no digit and no `undefined` in any field
   - "no snippet and no title contains a time": over all rows
   - `relevantOn`: early check → `runAt`; `failedItems` and `stepStopped` on a partially released release → `undoDeadline`; every other row → null
   - "lists 10 of 12 failed items and 2 more"; "one error, one item in the singular"; "an unavailable step without item errors is 1 error"
@@ -207,7 +211,7 @@ interface IReleaseNotifier {
 ```
 
 Decisions:
-- Recipients are loaded with `ListUsersUseCase`, `where: { id_in }`, in `withoutAuthorization`, at most 200 ids per call (`MAX_USER_LIST_LIMIT`). An id without a user, for example a deleted user or an API key, gets nothing on either channel.
+- Recipients are loaded with `ListUsersUseCase`, `where: { id_in }`, in `withoutAuthorization`, in one call: a release has at most `MAX_RECIPIENTS` (100) recipients. An id without a user, for example a deleted user or an API key, gets nothing on either channel.
 - If the users cannot be loaded, the inbox is still written for all ids, and no email is sent.
 - Inbox: one write per user, at most 5 at a time with `ConcurrencySlots`, as `WorkflowReviewRequestedNotificationSink.ts`. The inbox has no create-multiple. One failure does not stop the others.
 - Inbox first, then email: a slow mail server must not keep the inbox waiting.
@@ -218,7 +222,7 @@ Decisions:
 - [ ] **Step 1: Write the failing tests** (`RecordingCreateNotification`, `RecordingLogger` exist in `__tests__/__helpers/`)
   - "each recipient gets one inbox row and all share one email"; "a repeated id counts once"; "an empty list does nothing"
   - "a deleted user is left out, the others are notified"; "a user without a real address gets only the inbox row"
-  - "more than 200 recipients are loaded in chunks"
+  - "100 recipients are loaded with one call"
   - "a failing inbox write does not stop the others or the email"; "a failing email does not affect the inbox"; "a failing user lookup still fills the inbox"; no log contains the secret of `__helpers/secret.ts`
   - Links: `"/content-releases/rel1"` → `https://admin.example.com/content-releases/rel1?tenantId=root`; `"/cms/content-entries/article?id=abc%230002"` → `…?id=abc%230002&tenantId=root`; "an unknown admin URL gives an email without a link and an inbox row with its path"
   - "the actor is stored; without one it is System"
@@ -239,10 +243,11 @@ Decisions:
 Each handler builds the message and calls the notifier. It catches everything, because `EventPublisher` calls the handlers one after another and passes on what they throw.
 
 - Five events: `release.recipientIds`, link to the release. Eligibility removed: `link.publishingUser.id`, link from `getContentPath(link.ref)`.
-- The two check events carry counts only. Their handlers read up to 10 items with `ListReleaseItemsUseCase`, `where: { checkSeverity: "error" }`, in `withoutAuthorization`. OpenSearch can miss results saved a moment ago. The email then lists fewer items, but its counts are exact. If the read fails, the email goes out without items.
+- The two check events carry counts only. Their handlers read up to 10 items with `ListReleaseItemsUseCase`, `where: { checkSeverity: "error" }`, in `withoutAuthorization`. OpenSearch can miss results saved a moment ago. The email then lists fewer items, but its counts are exact. If the read fails, the email goes out without items. For a final check with `check: null` nothing is read.
 
 - [ ] **Step 1: Write the failing tests**
   - Handlers, with a recording notifier: one test per event → recipients, type, link and actor as above; "the user who withdrew the item is notified too when they are on the list"; "an empty Notify list does nothing"
+  - "a final check that gave up is notified too": `check` null → one notification, no item list read
   - "a failing notifier, item list or content path does not throw"
   - "a successful run, an undo and `ReleaseReturnedToDraft` send nothing"
   - Integration, with the extensions of `notifications`, `content-releases` and this package, a fake target handler and a recording mail transport

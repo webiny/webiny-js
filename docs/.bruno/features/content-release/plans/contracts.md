@@ -92,7 +92,8 @@ type ReleaseOperationType =
 | `RUN_TASK_MAX_ITERATIONS` | `1500` |
 | `RUN_TASK_STEP_ITERATIONS` | `1400` |
 | `MIN_STEP_WAIT_SECONDS` | `15` |
-| `JOB_EARLY_TOLERANCE_MS` (phase 4) | `1_000`: a scheduler job can fire up to a second early |
+| `TASK_START_DELAY_SECONDS`, `TASK_CONTINUE_MIN_SECONDS` | `2`, `2`: see "Background tasks" |
+| `MAX_RECIPIENTS` | `100`, per release and in the global settings |
 
 Finding codes, used as `ReleaseFinding.code`:
 
@@ -142,12 +143,13 @@ interface OwnSchedule { targetKey: string; actionType: ReleaseAction; scheduledF
 ```
 
 - `targetId` never contains a revision. `TargetInputToRefMapper` (phase 2) removes a revision suffix with `parseIdentifier` before it builds the ref, for every type: redirect ids in the Website Builder API are `<id>#0001`, and both forms must give the same target key.
-- `describe` checks in this order and returns the first failure: exists, publish right (redirects: edit right), supported model, then for a publish action only: valid, approved. Withdrawing relies on this order (see `WithdrawUseCase`).
+- **The right on the target includes its folder.** The publish right (redirects: the edit right) counts only with write access to the folder of the content, as for publishing and updating it directly: the read use cases check folder read only, and the run never checks again. Each handler injects `FolderLevelPermissions` and, when `canUseFolderLevelPermissions()`, calls `canAccessEntryFolder(flp, entry.location?.folderId, "w")` from `@webiny/api-aco/features/cms/decorators/canAccessEntryFolder.js` as the current user, outside `withoutAuthorization`; copy `api-headless-cms-aco/src/features/ScheduleEntryFolderGuard/ScheduleEntryFolderGuard.ts`. Refused: `ReleaseTargetNotAuthorizedError`.
+- `describe` checks in this order and returns the first failure: exists, publish right (redirects: edit right) with write access to the folder, supported model, then for a publish action only: valid, approved. Withdrawing relies on this order (see `WithdrawUseCase`).
 - `check`, `getLiveState`, `getOwnSchedules`, `apply` and `restore` do not check the current user's rights; the handler wraps its own reads in `withoutAuthorization`.
 - `check`, `getLiveState` and `getOwnSchedules` make a fixed number of calls per model, never one per item. Validation is the exception: it is per publish item.
 - `check` results are findings only; an item with no finding has none in the array.
 - What `apply` skips (phase 4): a publish item only when its own revision is live (`liveRevisionId === ref.revisionId`), an unpublish item only when nothing is live. If another revision was published directly, a publish item replaces it and an unpublish item takes it offline (spec section 2).
-- `editedAfterMarking` compares `savedOn` with `targetSavedOn`. Entries and pages report it for publish items only, because an unpublish item takes whichever revision is live. Redirects report it for both actions (D112). The run applies the same rule right before each item.
+- `editedAfterMarking` compares `savedOn` with `targetSavedOn`. Entries and pages report it for publish items only, because an unpublish item takes whichever revision is live. Redirects report it for both actions (D112). The run applies the same rule right before each item. Switching a redirect changes its save time, and the read after it can still return the old one, so the redirect handler remembers the `savedOn` of its own writes (phase 6).
 - `apply` and `restore` run in `withoutAuthorization` themselves and keep the caller's identity. They turn thrown and returned errors into the same codes in every handler: content not found → `ReleaseTargetNotFoundError`; `Workflows/Review/PublishBlocked` → `ReleaseTargetNotReadyError` `"notApproved"`; failed validation → the same with `"invalid"`; everything else → `ReleaseTargetFailedError` with the original message, and the original code in `data.code`. For pages a failed validation ends in the last group, because `PublishPageRepository` replaces the code (`PagePersistenceError`).
 - `apply` and `restore` are declared in phase 1 and implemented in phase 4 for entries and in phase 6 for pages and redirects. Until then they return `ReleaseTargetNotSupportedError`.
 
@@ -226,7 +228,7 @@ class ContentRelease {
     isRunning(): boolean;
     isBusy(operationId?: string): boolean;                              // has an active operation other than this one
     updateSettings(p: Partial<ReleaseSettingsInput>): Result<ReleaseSettingsChange, ReleaseValidationError | ReleaseNotEditableError>;
-    withItemsChanged(p: { counts: ItemActionCounts; check: ReadinessCheck }): ContentRelease;  // a scheduled release becomes draft; runAt is kept
+    withItemsChanged(p: { counts: ItemActionCounts; check: ReadinessCheck }): ContentRelease;  // a scheduled release becomes draft; runAt is kept; no count goes below 0
     withItemCounts(counts: ItemActionCounts): ContentRelease;           // correction by a full check; changes nothing else
     withCheck(check: ReadinessCheck): ContentRelease;
     startOperation(op: ReleaseOperation): Result<ContentRelease, ReleaseBusyError>;   // clears operationReport
@@ -236,7 +238,8 @@ class ContentRelease {
 interface ItemActionCounts { publish: number; unpublish: number }          // by the action stored on the links
 interface ReleaseSettingsInput {
     name: string; runAt: string | null; earlyCheckMinutes: ReleaseEarlyCheckMinutes;
-    recipientIds: string[]; onFailure: ReleaseOnFailure;
+    recipientIds: string[];                                             // each once, at most MAX_RECIPIENTS, else a validation error
+    onFailure: ReleaseOnFailure;
     steps: string[];                                                    // default [RELEASE_CONTENT_STEP_ID]; at least one, each once
 }
 interface ReleaseSettingsChange { release: ContentRelease; returnedToDraft: boolean; resetsCheck: boolean }
@@ -254,7 +257,7 @@ class ReleaseSettings {
 }
 interface ReleaseSettingsDto {
     undoWindowMinutes: number | null;                                   // null: off
-    earlyCheckMinutes: ReleaseEarlyCheckMinutes; recipientIds: string[]; onFailure: ReleaseOnFailure;
+    earlyCheckMinutes: ReleaseEarlyCheckMinutes; recipientIds: string[]; onFailure: ReleaseOnFailure;   // recipients: rule of ReleaseSettingsInput
 }
 
 class FilterFacet { static of(p: { id: string; label: string }): FilterFacet; static parse(value: string): FilterFacet | null; toString(): string; readonly id: string; readonly label: string }
@@ -482,9 +485,9 @@ Token names `"ContentReleases/<Name>"`. "Right" is checked by the use case. "Int
 | `GetAvailableStepsUseCase` | `() → AvailableStep[]` | manage | 3 |
 | `CheckItemsUseCase` | `(p: { links: ReleaseLink[]; releasesContent: boolean }) → Map<string, ItemCheck>`, stores nothing | internal | 3 |
 | `ApplyItemChangeUseCase` | `(p: ItemChange) → ContentRelease`, needs the release and link locks; does all writes of rule 3 and saves the release | internal | 2, extended in 3 |
-| `StartFullCheckUseCase` | `(release: ContentRelease, then?: CheckFollowUp) → ContentRelease`, needs the release lock, saves the release. `then` from phase 5; with it the task always starts, also for a release without items | internal | 3 |
+| `StartFullCheckUseCase` | `(release: ContentRelease, then?: CheckFollowUp) → ContentRelease`, needs the release lock, saves the release. `then` from phase 5. It always starts the task, also when the counts say that the release is empty: after a crash during the first add they are wrong, and only the task corrects them | internal | 3 |
 | `RunReleaseUseCase` | `(id) → ReleaseView`; calls `StartReleaseRun` with trigger `manual` and the current user | manage | 4 |
-| `StartReleaseRunUseCase` | `(p: { releaseId: string; trigger: "manual" \| "schedule"; startedBy: PublishingUser }) → ContentRelease` | internal | 4, called by the run job of 5 |
+| `StartReleaseRunUseCase` | `(p: { releaseId: string; trigger: "manual" \| "schedule"; startedBy: PublishingUser; dueAt: number \| null }) → ContentRelease`; `dueAt` is the due time of the run job in epoch seconds, null for `manual` | internal | 4, called by the run job of 5 |
 | `RetryReleaseUseCase` | `(id, from: "failure" \| "start") → ReleaseView` | manage | 4 |
 | `UndoReleaseUseCase`, `RetryUndoUseCase` | `(id) → ReleaseView` | manage | 4 |
 | `DismissUndoFailuresUseCase` | `(id, p: { linkIds: string[]; stepIds: string[] }) → ReleaseView` | manage | 4 |
@@ -533,7 +536,7 @@ type ItemChange = { release: ContentRelease } & (
 
 Filters combine with "and". An empty list filters nothing. A model filter therefore leaves only entries, whatever `types` says.
 
-`StartReleaseRun` is the only way into a run. It takes the release lock, does the busy check, checks the license, calls `startRun`, writes the operation key, arms the watchdog, saves, releases the lock and triggers `contentReleasesRun`. With trigger `schedule` it first checks, under the lock and before the busy check, that the release is Scheduled (else `ReleaseStatusError`) and that `runAt` is not later than now plus `JOB_EARLY_TOLERANCE_MS` (else `ReleaseNotReadyError` with `data.reason` `"tooEarly"`). The job handler cannot check this: a read before the lock breaks rule 1. Without a valid license it saves `rejectRun` with a report of kind `license` instead and publishes `ReleaseRunFailedEvent`; only the scheduler can get there, because the GraphQL API does not exist without the license. "Run now" on a Scheduled release leaves its scheduler jobs in place: they do nothing for a release that is not Scheduled, and the next `schedule` overwrites them.
+`StartReleaseRun` is the only way into a run. It takes the release lock, does the busy check, checks the license, calls `startRun`, writes the operation key, arms the watchdog, saves, releases the lock and triggers `contentReleasesRun`. With trigger `schedule` it first checks, under the lock and before the busy check, that the release is Scheduled (else `ReleaseStatusError`) and that `dueAt` is the release's current `runAt` (else `ReleaseNotReadyError` with `data.reason` `"otherRunTime"`). The job handler cannot check this: a read before the lock breaks rule 1. Without a valid license it saves `rejectRun` with a report of kind `license` instead and publishes `ReleaseRunFailedEvent`; only the scheduler can get there, because the GraphQL API does not exist without the license. "Run now" on a Scheduled release leaves its scheduler jobs in place: they do nothing for a release that is not Scheduled or has another run time, and the scheduler deletes them after they ran.
 
 `ResumeOperation` starts the operation's task again from `ReleaseOperation.input`, which holds the first task input, also for clone, delete and adding items.
 
@@ -598,7 +601,7 @@ class ReleaseSteps {                              // phase 3
 1. saves `status: "running"` and `startedOn`, before the first call only;
 2. calls `execute` with the saved state;
 3. saves the answer: state, status, and for a failure the decision and message;
-4. for `continue`: calls again, in this iteration if there is time, else in the next;
+4. for `continue`: calls again, in this iteration if there is time, else in the next, which starts at least `TASK_CONTINUE_MIN_SECONDS` later;
 5. for `wait`: extends lock, markers and watchdog, and ends the iteration.
 
 The answer of "Release Content" carries a `ReleaseContentResult` as its state. It is stored in `content`, `state` stays null, and the 10,000-byte limit does not apply to it.
@@ -642,7 +645,7 @@ A crash between 2 and 3 repeats the call with the same state. The state is saved
 - The run task takes the lock in its first iteration and keeps it to the end of the operation. The owner token travels in the task input. During an iteration, also inside one long step call, a timer renews it every `LOCK_RENEW_EVERY_MS`, like `ClaimRenewal` in `background-tasks-standalone`. When a renewal finds the lock lost, `isCloseToTimeout()` answers true and the iteration saves nothing more. At the end of an iteration it is extended to the length of the wait plus `TASK_LOCK_TTL_MS`. Before that extension the timer is stopped and a running renewal awaited (`ClaimRenewal.stop()` does not await). Otherwise it can cut the lock to 300 seconds during a wait.
 - **Only one task works.** `ReleaseOperation.attempt` starts at 1; the watchdog raises it when it starts a new task, after the old lock has expired. A task whose input has another attempt stops.
 - Markers (undo and retry) are written rarely, because a release can have thousands of targets and each marker is one write. While content is changed they are renewed at the start of each iteration for `TARGET_MARKER_TTL_MS`, which is longer than an iteration. Before any other step, or its undo, is called for the first time, they are renewed once until the end of its time limit plus `TARGET_MARKER_TTL_MS`. They are removed at the end as usual.
-- Each iteration sets `progressOn` and schedules the watchdog for the end of the wait plus 20 minutes (one iteration can take 15 on AWS). It always uses the target id with `watch` 0, so rescheduling moves the existing job.
+- Each iteration sets `progressOn` and schedules the watchdog for the end of the wait plus 20 minutes (one iteration can take 15 on AWS). It always uses the target id with `watch` 0, so rescheduling moves the existing job. A watchdog that fires cannot take the moved job with it, because it arms `watch` + 1 before it returns.
 - Every use case that starts an operation, and `ResumeOperation`, schedules watch 0 before saving the release, with the same time as `progressOn`. Otherwise a crash after the save, or a task that never starts, leaves an operation that is never resumed. Phase 4 adds this to the phase 3 use cases.
 - **When the watchdog fires**, it does nothing if its operation is no longer active, or its attempt is **lower** than the stored one. (A resumed attempt arms its watchdog before it saves the raised number.) If the lock is held or `progressOn` is newer than 20 minutes, it schedules itself again with `watch` + 1: the scheduler deletes a job after its handler returns, so the same id would be lost. Otherwise it calls `ResumeOperation`, which takes the free lock, raises `attempt` and starts a new task. After 3 attempts it gives up.
 - **Giving up.** A run task with attempt 4 or higher only finishes. It calls no step, `apply` or `restore`, and reads live states only.
@@ -651,7 +654,7 @@ A crash between 2 and 3 repeats the call with the same state. The state is saved
   - During another step: that step fails with "stop".
   - During an undo or revert: items the run changed that have no result yet, and unfinished step undos, count as failed.
   - Add, delete and clone have no such mode: instead of a 4th attempt `ResumeOperation` finishes the operation, starts a full check and deletes the operation key.
-- The run task has `maxIterations = RUN_TASK_MAX_ITERATIONS`. AWS Step Functions stops an execution after 25,000 history events (AWS quota, not visible in this repo); one iteration takes about 10. From `RUN_TASK_STEP_ITERATIONS` on, a waiting step fails with "stop", which leaves iterations to finish the release.
+- The run task has `maxIterations = RUN_TASK_MAX_ITERATIONS`. AWS Step Functions stops an execution after 25,000 history events (AWS quota, not visible in this repo); one iteration takes about 10, plus 2 for its wait, so 1,500 iterations stay below 20,000. From `RUN_TASK_STEP_ITERATIONS` on, a waiting step fails with "stop", which leaves iterations to finish the release.
 - A wait lasts at least 15 seconds, and at least a 300th of the step's time limit, so one step waits at most 300 times.
 
 ### Types
@@ -704,6 +707,7 @@ interface ReleaseStepUndo {
 interface ReleaseFailureReport {
     kind: "finalCheck" | "autoRevert" | "license" | "scheduling" | "step"; createdOn: string; stepId: string | null;
     runId: string | null; check: CheckResult | null; error: ReleaseItemError | null;
+    // finalCheck and scheduling: `check` when the check found errors, else null with `error`, for example when it could not be completed
 }
 ```
 
@@ -756,11 +760,24 @@ The run task holds the release lock (see "Lock, markers, watchdog and limits"), 
 
 | Namespace | `targetId` | Fires |
 | --- | --- | --- |
-| `ContentRelease/Run` | `<releaseId>`, or `<releaseId>:<attempt>` for a repeated start | at `runAt` |
-| `ContentRelease/EarlyCheck` | as above | `earlyCheckMinutes` before `runAt` |
+| `ContentRelease/Run` | `<releaseId>:<dueAt>:<attempt>` | at `runAt` |
+| `ContentRelease/EarlyCheck` | the same form | `earlyCheckMinutes` before `runAt` |
 | `ContentRelease/Watchdog` | `<releaseId>:<operationId>:<attempt>:<watch>` | 20 minutes after the end of the iteration or wait |
 
-Action type `publish` for all. `ReleaseNamespaceHandler` refuses to schedule or cancel any of them while authorization is on, so the generic scheduler API cannot. `ReleaseReturnedToDraftEvent` cancels the first two. The first two do nothing when the release is not Scheduled. A job that fires too early for the current settings (the run job before `runAt`, the early check before `runAt` minus `earlyCheckMinutes`, both less `JOB_EARLY_TOLERANCE_MS`) **fails** instead of returning: `ExecuteScheduledActionUseCase` deletes the job's record after its handler returns, and that record already belongs to the new time. A repeated job that is too early just ends, because its record belongs to it alone. A job that cannot start because the release is busy creates a new job with the next `attempt`, 90 seconds ahead (`ReleaseJobs.repeat`). The watchdog does nothing when its operation is no longer the active one.
+Action type `publish` for all. `ReleaseNamespaceHandler` refuses to schedule or cancel any of them while authorization is on, so the generic scheduler API cannot.
+
+**Run and early check jobs belong to one due time.** `dueAt` is in whole epoch seconds: `runAt` for the run, `runAt` minus `earlyCheckMinutes` for the early check, also when that job is scheduled a little later. `attempt` is 0, and higher for a repeated start. Reasons:
+
+- The scheduler deletes a job's record after its handler returned, and writes to it after its handler threw. With one id for the old and the new schedule, a late job would delete or damage the record of the new one, and nothing would run at the new time.
+- On standalone a failed job blocks its due time for 24 hours (`RunScheduledActionOnceDecorator.ts`).
+
+Rules:
+
+- A job does nothing and **returns** when the release is not Scheduled or its current due time is another one. Leftover jobs are therefore harmless.
+- A job that meets a busy release creates a job with the same `dueAt` and the next `attempt`, 90 seconds ahead (`ReleaseJobs.repeat`). Only when that fails does it throw, so that the failure is recorded and AWS tries again.
+- `ReleaseReturnedToDraftEvent` cancels every run and early check job of the release. They are found with `ListScheduledActionsUseCase` by `targetId_startsWith` `<releaseId>:`, because the release no longer knows its earlier run time. A list can miss a new job; that job is then a leftover.
+
+The watchdog does nothing when its operation is no longer the active one.
 
 ### GraphQL
 
@@ -804,7 +821,7 @@ Classes extend `BaseError`, one per file in `api/domain/errors/`. Phase 1 create
 | `ReleaseValidationError` | `ContentReleases/Release/ValidationError` |
 | `ReleaseNotEditableError` | `ContentReleases/Release/NotEditable` |
 | `ReleaseStatusError` | `ContentReleases/Release/InvalidStatus` |
-| `ReleaseNotReadyError` | `ContentReleases/Release/NotReady` (phase 4), `data.reason`: `"checkNotPassed"`, `"empty"`, `"runTimeTooClose"` or `"tooEarly"` |
+| `ReleaseNotReadyError` | `ContentReleases/Release/NotReady` (phase 4), `data.reason`: `"checkNotPassed"`, `"empty"`, `"runTimeTooClose"` or `"otherRunTime"` |
 | `ReleaseBusyError` | `ContentReleases/Release/Busy` |
 | `ReleasePersistenceError` | `ContentReleases/Release/PersistenceError` |
 | `ReleaseLinkNotFoundError` | `ContentReleases/Link/NotFound` |
@@ -841,6 +858,12 @@ type CheckFollowUp = { type: "schedule"; requestedBy: PublishingUser } | { type:
 ```
 
 All are `isPrivate = true`, `databaseLogs = false`, `maxIterations = TASK_MAX_ITERATIONS` (the default of 50 is too low, `background-tasks/src/api/decorators/TaskDefinitionDefaultsDecorator.ts`). A busy lock means `continue(input, { seconds: TASK_BUSY_WAIT_SECONDS })`: a crashed owner's lock lasts 300 seconds, so about 10 iterations. `contentReleasesAddItems`, `contentReleasesDeleteRelease` and `contentReleasesCloneRelease` set `activeOperation` before they are triggered and are safe to start again with the same `operationId`, which is what the phase 4 watchdog does. A check is not an active operation.
+
+**Reads after a save.** A write empties the DataLoaders, but on DynamoDB the next read is still eventually consistent and can return the record from before. For all tasks of this table therefore:
+
+- They are triggered with `delay: TASK_START_DELAY_SECONDS`, also by `ResumeOperation`.
+- They never return `continue` with less than `TASK_CONTINUE_MIN_SECONDS`.
+- Within an iteration, a release or link that was saved is used from memory and not read again.
 
 `contentReleasesRun` handles run, retry, undo and retry undo; the operation type decides. It has `maxIterations = RUN_TASK_MAX_ITERATIONS`. Everything else it needs is read from the release, because the input is not saved together with it. `lockOwner` is null in the first iteration.
 
@@ -944,7 +967,7 @@ Phase 8 creates, in `packages/content-releases`:
   ```
 - **Admin extension points** (phase 8, **need approval**; none is a DI token):
   - `app-website-builder`: `Editor.setReadOnly(source: string, isReadOnly: boolean): void`; the decoratable component `EditRedirectDialogContent`; `canSave: boolean` on `IEditRedirectViewModel`.
-  - `app-scheduler`: the decoratable hook `useScheduleDialogNotice(params: { namespace: string; targetId: string }): React.ReactElement | null`.
+  - `app-scheduler`: the decoratable hook `useScheduleDialogNotice(params: { namespace: string; targetId: string; title: string }): React.ReactElement | null`.
 - License flag: `canUseContentReleases(): boolean` on `ILicense` and `WcpContext`, `PROJECT_PACKAGE_FEATURE_NAME.CONTENT_RELEASES = "contentReleases"`, flag `contentReleases` (phase 1). The admin gates with `useFeatureFlags().isEnabled("contentReleases")` (phases 8, 9).
 - `IScheduleActionErrors` gains `inRelease: ReleaseTargetInReleaseError` by module augmentation, as `ApprovedReviewPublishRule/abstractions.ts` does (phase 2).
 - **Publishing without validation** (phase 4, for `restore` only):

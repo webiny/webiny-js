@@ -4,7 +4,7 @@
 
 **Goal:** Let a release manager schedule a release and cancel the schedule, check it early, and start its run at the run time, on AWS and standalone.
 
-**Architecture:** "Schedule" starts a full check with a follow-up. When the check passes, the check task creates two scheduler jobs and saves the release as Scheduled. The run job only calls `StartReleaseRun`; the final check and the run are phase 4. A job that no longer fits its release does nothing, so a leftover job is always harmless.
+**Architecture:** "Schedule" starts a full check with a follow-up. When the check passes, the check task creates two scheduler jobs and saves the release as Scheduled. The run job only calls `StartReleaseRun`; the final check and the run are phase 4. The id of a job contains its due time, so an old and a new schedule never share a job, and a job that no longer fits its release does nothing. A leftover job is always harmless.
 
 **Tech Stack:** as phases 1–4. `@webiny/api-scheduler` with both transports: `api-scheduler-aws` (EventBridge) and `api-scheduler-standalone` (timers).
 
@@ -69,20 +69,22 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - Test: `__tests__/api/scheduling/releaseJobs.test.ts`, `__tests__/api/graphql/schedulerApi.test.ts`
 
 **Interfaces:**
-- Consumes: `ReleaseNamespaceHandler` (phase 4, task 4: it refuses all three namespaces while authorization is on) and the scheduler in the test context (same task); `ScheduleActionUseCase` and `CancelScheduledActionUseCase` from `@webiny/api-scheduler/exports/api/scheduler.js`; `ScheduledActionId` from `@webiny/api-scheduler`.
+- Consumes: `ReleaseNamespaceHandler` (phase 4, task 4: it refuses all three namespaces while authorization is on) and the scheduler in the test context (same task); `ScheduleActionUseCase`, `CancelScheduledActionUseCase` and `ListScheduledActionsUseCase` from `@webiny/api-scheduler/exports/api/scheduler.js`; `ScheduledActionId` from `@webiny/api-scheduler`.
 - Produces:
 
 ```ts
-class ReleaseJobTarget {                 // "<releaseId>" is attempt 0, "<releaseId>:2" is attempt 2
-    static of(releaseId: string, attempt?: number): ReleaseJobTarget;
-    static parse(targetId: string): ReleaseJobTarget;
+class ReleaseJobTarget {                 // "<releaseId>:<dueAt>:<attempt>", dueAt in whole epoch seconds
+    static forRun(release: ContentRelease): ReleaseJobTarget | null;          // attempt 0; null without a run time
+    static forEarlyCheck(release: ContentRelease): ReleaseJobTarget | null;   // dueAt is runAt minus earlyCheckMinutes
+    static parse(targetId: string): ReleaseJobTarget | null;                  // null for any other form
+    isSameTime(other: ReleaseJobTarget | null): boolean;                      // same release and dueAt, any attempt
     next(): ReleaseJobTarget;
-    readonly releaseId: string; readonly attempt: number; readonly value: string;
+    readonly releaseId: string; readonly dueAt: number; readonly attempt: number; readonly value: string;
 }
 interface IReleaseJobs {
     /** Creates or moves the run job and the early check job. */
     schedule(p: { release: ContentRelease; scheduledBy: PublishingUser; now: Date }): Promise<Result<void, ScheduleActionUseCase.Error>>;
-    /** Cancels both. A missing job is fine; other failures are logged. */
+    /** Cancels every run and early check job of the release, repeated ones too. Failures are logged. */
     cancel(releaseId: string): Promise<void>;
     /** A new job for the same work about 90 seconds from now. */
     repeat(p: { namespace: string; target: ReleaseJobTarget }): Promise<Result<void, ScheduleActionUseCase.Error>>;
@@ -91,20 +93,20 @@ interface IReleaseJobs {
 
 Decisions:
 - `schedule` runs inside `withIdentity(scheduledBy)` and `withoutAuthorization`: the scheduler stores the current identity as `scheduledBy` and runs the job as that user (`ExecuteScheduledActionUseCase.ts`). In the check task the current identity is not reliable.
-- The early check is due at `runAt` minus `earlyCheckMinutes`. Due now or earlier: no job, and an old early check job is cancelled. Due within 65 seconds: scheduled 65 seconds ahead, because the scheduler refuses anything closer. Smallest lead is 15 minutes, so this is always before the run.
-- If the second job fails, `schedule` cancels both and returns the error.
-- `repeat` uses `immediately: true` (90 seconds) and `target.next()`. The new target id gives a new job: the scheduler deletes the current one after its handler returns.
+- The early check is due at `runAt` minus `earlyCheckMinutes`. Due now or earlier: no job. Due within 65 seconds: scheduled 65 seconds ahead, because the scheduler refuses anything closer; its `dueAt` stays the real due time, so the handler can compare it. Smallest lead is 15 minutes, so this is always before the run.
+- If the second job fails, `schedule` cancels both by their ids and returns the error.
+- `cancel` lists the jobs per namespace with `targetId_startsWith: "<releaseId>:"`, two calls in parallel, and cancels what it finds in parallel, usually two jobs. It cannot build the ids itself: the run time has often changed already. A job the list misses is a leftover and ends by itself.
+- `repeat` uses `immediately: true` (90 seconds) and `target.next()`. The new target id gives a new job with the same `dueAt`: the scheduler deletes the current one after its handler returns.
 - The other packages do not claim these namespaces: CMS and Website Builder match their own prefix only (`api-headless-cms-scheduler/src/utils/namespace.ts`, `PageNamespaceHandler.ts`, `RedirectNamespaceHandler.ts`). The phase 2 schedule refusal and the workflows decorators pass unknown namespaces.
 
 - [ ] **Step 1: Write the failing tests**
-  - `ReleaseJobTarget`: "parses both forms": `"rel1"` → attempt 0; `"rel1:2"` → attempt 2, `next().value` `"rel1:3"`
+  - `ReleaseJobTarget`: "round-trips": `"rel1:1796310000:2"` → release `rel1`, `dueAt` 1796310000, attempt 2, `next().value` `"rel1:1796310000:3"`; `"rel1"` and `"rel1:x:0"` → null; "milliseconds of the run time are cut off"; "another run time or lead is not the same time"
   - `ReleaseJobs` (now 14:00, run time 15:00 UTC)
     - "creates a run job and an early check job": 30 minutes → `ContentRelease/Run` at 15:00 and `ContentRelease/EarlyCheck` at 14:30, action type `publish`, `scheduledBy` is the given user although another identity is active
     - table: 15 → 14:45, 30 → 14:30, 60 → none (due now), 240 → none; with the run time 15:00:30, 60 → 14:01:05 (due in 30 seconds)
-    - "scheduling again moves the jobs": still one record per namespace, with the new times
-    - "cancels an old early check job when the new one is skipped"
+    - "scheduling for the same time again keeps one job per namespace"; "scheduling for another time gives new jobs and leaves the old records alone"
     - "a failing second job leaves none"
-    - "cancel removes both, and a missing job is no error"
+    - "cancel removes both, also after the run time changed, and repeated ones"; "it leaves the jobs of another release whose id starts the same": `rel1` and `rel10`; "nothing to cancel is no error"
     - "repeat creates a second job 90 seconds ahead, and the first record stays as it is"
   - Generic API, as a user with full access, through GraphQL: "`scheduleAction` and `cancelScheduledAction` are refused for `ContentRelease/Run`, `/EarlyCheck` and `/Watchdog`": `Scheduler/ScheduledAction/NotAuthorized`; nothing created, the existing job is still there. "Refused without the license too"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
@@ -124,7 +126,7 @@ Decisions:
 - Consumes: `ReleaseJobs`, the transitions of task 1, `StartFullCheckUseCase`, which gets its second argument here.
 - Produces: `ScheduleReleaseUseCase`, `CancelScheduleUseCase`, `HandleCheckFollowUpUseCase`.
 
-**`ScheduleRelease`**, under the release lock: right, busy check, status Draft, then refuse at once what a check cannot repair (`"empty"`, `"runTimeTooClose"`), then `StartFullCheck(release, { type: "schedule", requestedBy })`. A stored failed check does not refuse: the new check decides. The answer is still a Draft with `checkInProgress` true. If the task could not be started, the use case saves a scheduling failure and returns the release with it.
+**`ScheduleRelease`**, under the release lock: right, busy check, status Draft, then refuse at once what a check cannot repair (`"empty"`, `"runTimeTooClose"`; wrong counts after a crash are corrected by "Check release"), then `StartFullCheck(release, { type: "schedule", requestedBy })`. A stored failed check does not refuse: the new check decides. The answer is still a Draft with `checkInProgress` true. If the task could not be started, the use case saves a scheduling failure and returns the release with it.
 
 **The check task** calls `HandleCheckFollowUp` after it has saved the completed check, under the same lock:
 
@@ -135,7 +137,7 @@ Decisions:
 
 **A check that does not complete**, with follow-up `schedule`: when the token changed, or in `onError`, `onAbort` and `onMaxIterations`, the task saves a scheduling failure with the code `ContentReleases/Release/NotReady` and the message "The release changed while it was checked. Schedule it again." or "The check could not be completed. Schedule it again." If the release is no longer a Draft, for example because a second click scheduled it, nothing is saved. A later successful schedule clears the report.
 
-**Returning to Draft.** `CancelSchedule` saves `cancelSchedule()` and publishes `ReleaseReturnedToDraftEvent`. The handler of that event covers every way back (items, run time, early check, steps, withdrawal, replacement, cancel). It takes the release lock and reads the release. Still or again Scheduled, or lock busy: it leaves the jobs alone. Otherwise it cancels both. So it cannot remove the jobs of a new schedule. It never throws and only logs, because it also runs while an entry is saved.
+**Returning to Draft.** `CancelSchedule` saves `cancelSchedule()` and publishes `ReleaseReturnedToDraftEvent`. The handler of that event covers every way back (items, run time, early check, steps, withdrawal, replacement, cancel). It takes the release lock and reads the release. Still or again Scheduled, or lock busy: it leaves the jobs alone, and those of the old time end by themselves. Otherwise it cancels all of them. So it cannot remove the jobs of a new schedule. It never throws and only logs, because it also runs while an entry is saved.
 
 - [ ] **Step 1: Write the failing tests** (`RecordingTaskService` and `FakeTaskController` of phase 3; fake timers)
   - Schedule
@@ -173,14 +175,14 @@ Decisions:
 **Interfaces:**
 - Consumes: `StartReleaseRunUseCase`, `RunReleaseUseCase` (phase 4), `ReleaseJobs.repeat`, `ExecuteScheduledActionUseCase` (tests run the job through it).
 
-The handler calls `StartReleaseRun({ releaseId, trigger: "schedule", startedBy: action.scheduledBy })` and reads nothing itself:
+The handler parses the target id (another form: log and end), calls `StartReleaseRun({ releaseId, trigger: "schedule", startedBy: action.scheduledBy, dueAt })` and reads nothing itself:
 
 | Result | Handler |
 | --- | --- |
 | ok | done. Also when the license was missing: `StartReleaseRun` has returned the release to Draft and published `ReleaseRunFailedEvent` |
 | `ReleaseNotFoundError`, `ReleaseStatusError` | done: deleted, a Draft again, already running or finished |
-| `ReleaseNotReadyError`, `"tooEarly"` | attempt 0: throw. The scheduler then keeps the job's record, which has the new time. A repeated job (attempt 1 or higher) just ends |
-| anything else, such as `ReleaseBusyError` | `repeat`. From attempt 10 on, log an error and end |
+| `ReleaseNotReadyError`, `"otherRunTime"` | done: a leftover of an old schedule. The new time has its own job |
+| anything else, such as `ReleaseBusyError` | `repeat`. When that fails too, throw: the failure is recorded on the job, and AWS tries it again. From attempt 10 on, log an error and end |
 
 - Repeating is not left to the platform: standalone waits a day after a failed job (`RunScheduledActionOnceDecorator.ts`, `RETRY_AFTER_FAILURE_MS`).
 - 10 attempts of 90 seconds outlast every lock (`TASK_LOCK_TTL_MS` is 300 seconds).
@@ -196,10 +198,11 @@ The handler calls `StartReleaseRun({ releaseId, trigger: "schedule", startedBy: 
     - "only the operation key shows the run": the release record still says Scheduled → no second run
     - "the run of Run now has finished": `"released"` stays, `runs` has one entry
     - "the final check of Run now failed": `"draft"` stays, and no run starts at the old run time
-  - "a release that is locked when its time comes still runs": hold the lock, execute the job → a job with target `<id>:1` 90 seconds ahead; release the lock, execute it → `"running"`
+  - "a release that is locked when its time comes still runs": hold the lock, execute the job → a job with target `<id>:<dueAt>:1` 90 seconds ahead; release the lock, execute it → `"running"`
   - "gives up after 10 attempts and logs"
-  - "a late job of an old time leaves the new schedule in place": reschedule from 15:00 to 16:00, execute the job at 15:01 → it fails, the job record is still there with 16:00; execute it at 16:00 → `"running"`
-  - "half a second early is not too early"
+  - "a late job of an old time leaves the new schedule in place": reschedule from 15:00 to 16:00, execute the 15:00 job at 15:01 → it ends and only its own record is gone; execute the 16:00 job → `"running"`
+  - **"a job of the old time that meets a locked release leaves the new job in place"**: the 15:00 job fires while the check task holds the lock and schedules 16:00 → a repeated job `<id>:<15:00>:1` that later does nothing, the 16:00 record is unchanged, and the release runs at 16:00; the same on standalone, where no claim blocks 16:00
+  - "a repeat that fails is thrown": the job's record has the error, and executing it again starts the run
   - "does nothing for a cancelled, a deleted and an unknown release"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
@@ -215,7 +218,7 @@ The handler calls `StartReleaseRun({ releaseId, trigger: "schedule", startedBy: 
 
 **Interfaces:** Produces: `ReleaseEarlyCheckFailedEvent` (phase 7 sends the notification).
 
-The handler takes the release lock, reads the release and calls `StartFullCheck(release, { type: "earlyCheck" })`. It ends without doing anything when the release is missing, not Scheduled or busy with an operation, or when there is no license: the run job handles a missing license. A held lock, and any failure to start: `repeat`, as in task 4. Before `runAt` minus `earlyCheckMinutes`, less `JOB_EARLY_TOLERANCE_MS`: as "tooEarly" in task 4.
+The handler takes the release lock, reads the release and calls `StartFullCheck(release, { type: "earlyCheck" })`. It ends without doing anything when the release is missing, not Scheduled or busy with an operation, or when there is no license: the run job handles a missing license. It also ends when `ReleaseJobTarget.forEarlyCheck(release)` has another `dueAt` than the job. A held lock, and any failure to start: `repeat`, and throw when that fails, as in task 4.
 
 `HandleCheckFollowUp` for `earlyCheck` changes nothing on the release. It sets `earlyCheckFailed` when the check failed and the release is still Scheduled.
 
@@ -233,7 +236,7 @@ If the early check cannot be completed (task error, maximum iterations), this is
   - "an outside change during the check starts it again": one event, from the second check; "a check started by a user is not replaced": no further task
   - "does nothing for a Draft, a Running release and without the license"
   - "a locked release is checked 90 seconds later"
-  - "a late job of an old time leaves the new early check in place"
+  - "a late job of an old time does nothing and leaves the new early check in place", also when it meets a locked release; "a job that was scheduled 65 seconds ahead instead of its due time still runs"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): check scheduled releases early`
@@ -263,4 +266,4 @@ No product code is expected here. On standalone, `RunScheduledActionOnceDecorato
 
 ## Not verified
 
-- AWS behaviour that is not visible in this repo: Lambda repeats a failed asynchronous call (by default twice). A job that fails as "too early" is therefore called again; the result is the same.
+- AWS behaviour that is not visible in this repo: Lambda repeats a failed asynchronous call (by default twice). This is what repeats a job whose `repeat` failed. On standalone such a job is tried again after 24 hours.

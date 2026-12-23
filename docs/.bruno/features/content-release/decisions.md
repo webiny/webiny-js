@@ -159,3 +159,8 @@ Decisions made after an independent review of spec.md against the code.
   - A redirect edited after marking, when it was not withdrawn automatically, is a check error for both actions.
   - Release emails use the general mail service, so they do not depend on the workflows license.
   - Known limit: "select all" in CMS bulk publish can still publish marked entries that are not loaded in the list. The release then treats them as published outside the release.
+- D113 (from the reviews of phases 4-9):
+  - Marking also needs write access to the target's folder, as publishing directly does.
+  - A release and the global settings hold at most 100 recipients.
+  - Users without "View releases" can be recipients. They are notified, but the link shows that they have no access.
+  - An item in the trash is a known limit of undo: if it comes back from the trash later, the revision that the release published is live again.

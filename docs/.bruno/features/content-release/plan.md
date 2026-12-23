@@ -158,7 +158,7 @@ interface ReleaseStepContext {
 
 ### Scheduling
 
-- Three scheduler namespaces: `ContentRelease/Run`, `ContentRelease/EarlyCheck` and `ContentRelease/Watchdog`. One job exists per namespace, action and target, so they must be separate. They all use the action type `publish`, so the closed type list stays as it is.
+- Three scheduler namespaces: `ContentRelease/Run`, `ContentRelease/EarlyCheck` and `ContentRelease/Watchdog`. One job exists per namespace, action and target, so they must be separate. The job id also contains the time the job is due, so a leftover job of an old run time cannot affect the new one. They all use the action type `publish`, so the closed type list stays as it is.
 - The handlers are registered without the license check and check it when they run. Otherwise a due release on an expired license would fail silently instead of returning to Draft.
 - Release jobs are scheduled and cancelled inside `withoutAuthorization`, after the use case has checked "Manage releases". The namespace handlers refuse them when authorization is on, so the generic scheduler API cannot create release jobs.
 - A decorator on `ScheduleActionUseCase` refuses schedules for targets with an open link record.

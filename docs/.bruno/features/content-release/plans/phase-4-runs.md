@@ -41,7 +41,7 @@ Scheduling, the run and early-check jobs, `HandleCheckFollowUp` (phase 5): a Sch
 
 Checked in the code:
 
-- On DynamoDB, every successful write of a CMS entry empties the DataLoaders of the tenant (`dataLoaders.clearAll` in `api-headless-cms-ddb/src/operations/entry/Ddb*.ts`, the same in `-ddb-es`). A read after any save of the task is therefore fresh. A **failed** publish does not empty them, so the state read after it can be the old one.
+- On DynamoDB, every successful write of a CMS entry empties the DataLoaders of the tenant (`dataLoaders.clearAll` in `api-headless-cms-ddb/src/operations/entry/Ddb*.ts`, the same in `-ddb-es`). The next read therefore goes to the table, but it is **not** always fresh: entry reads never ask for consistency (`dataLoader/getRevisionById.ts`), so it can return the record from before the save. The three rules of contracts.md, "Reads after a save", cover this. A **failed** publish does not empty the loaders, so the state read after it can be the old one.
 - `TaskRunner` returns `continue` with an input that is **merged** into the stored one, so a key must be set to `null`, not left out.
 - On AWS a killed Lambda ends the Step Functions execution (`Catch: States.ALL` in `project-aws/src/pulumi/apps/api/backgroundTask/definition.ts`), and no lifecycle hook runs. On standalone the same task starts again with its last saved input.
 - An EventBridge expression has no milliseconds (`EventBridgeSchedulerService.createScheduleExpression`), so a job can fire up to one second early.
@@ -133,7 +133,8 @@ The two decorators of `PublishEntryUseCase` (`api-aco/.../PublishEntryWithFlpDec
 
 **Files:**
 - Create `src/api/features/runs/OperationWatchdog/` (internal: `arm`), `runs/ResumeOperation/`, `runs/watchdog/WatchdogActionHandler.ts`, `feature.ts`, and `src/api/features/scheduling/ReleaseNamespaceHandler.ts`, one `NamespaceHandler` for all three release namespaces (phase 5 adds the jobs of the other two)
-- Create `src/api/features/runs/engine/LockRenewal.ts`, `OperationSession.ts`
+- Create `src/api/features/runs/engine/LockRenewal.ts`, `OperationSession.ts`, `RunLinks.ts`
+- Create `__tests__/api/__helpers/StaleReads.ts`: a decorator on the CMS reads by id that returns the previous version of a record until 1.5 seconds (test clock) after its write
 - Modify `AddItems`, `DeleteRelease`, `CloneRelease` (arm before the save), `AddItemsTask`, `DeleteReleaseTask`, `CloneReleaseTask` (arm and save progress in every iteration)
 - Modify `__tests__/api/__helpers/context.ts`: register `SchedulerFeature` and a `VoidSchedulerService` instance as `SchedulerService`, as `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts` does; an option passes callbacks that record the calls, another leaves the scheduler out
 - Create `__tests__/api/__helpers/OperationDriver.ts` (see below); extend `RecordingScheduleAction.ts` of phase 2 (keep the last call per namespace and target); extend `FakeTaskController.ts` (its source is `activity-log/__tests__/api/support/`) with `state.getTask().iterations`, `getRemainingMilliseconds` and the wait of `continue`
@@ -155,7 +156,12 @@ class LockRenewal {                       // one per iteration
 class OperationSession {                  // one per iteration; the only way the run task saves the release
     readonly release: ContentRelease; readonly operation: ReleaseOperation;
     save(release: ContentRelease): Promise<Result<void, ReleaseBusyError | ReleasePersistenceError>>;   // Busy, without a write, when the lock is no longer held
+    readonly links: RunLinks;
     canContinue(): boolean;               // lock held, task not aborted, not close to timeout
+}
+class RunLinks {                          // the links of the release in this iteration
+    list(p?: { after?: string }): AsyncIterable<ReleaseLink[]>;   // batches in index order; a link saved in this iteration comes from memory
+    save(link: ReleaseLink): Promise<Result<void, ReleaseLinkNotFoundError | ReleasePersistenceError>>;
 }
 ```
 
@@ -165,8 +171,8 @@ Decisions:
 - `arm` schedules at `after` plus 20 minutes, rounded up to a full second, in `withoutAuthorization`, with the tenant of `TenantContext`. `ScheduleActionUseCase` is an optional dependency: without a scheduler it logs a warning and succeeds.
 - **The watchdog is armed before the release is saved**, with the same `now` that becomes `progressOn`. A crash between the two leaves a job that finds no such operation. The other order would leave a Running release that nothing ever looks at.
 - When arming fails at the start of an operation, the operation does not start. In a later iteration the failure is logged: the job of the previous iteration still exists.
-- `ReleaseNamespaceHandler` returns `SchedulerNotAuthorizedError` whenever `identityContext.isAuthorizationEnabled()`, for `schedule` and `cancel`, also for full access. Otherwise it returns the title "Content release"; it does not read the release. `WatchdogActionHandler` parses the target id and calls `ResumeOperation`.
-- `ResumeOperation`, in this order: take the lock, or arm `watch` + 1 when it is busy; read the release; nothing to do → end; progress newer than 20 minutes → arm `watch` + 1; arm the watchdog of `attempt` + 1; save the raised attempt; release the lock; trigger the task with the raised attempt. A failed trigger is only logged, since the next watchdog is armed.
+- `ReleaseNamespaceHandler` returns `SchedulerNotAuthorizedError` whenever `identityContext.isAuthorizationEnabled()`, for `schedule` and `cancel`, also for full access. Otherwise it returns the title "Content release"; it does not read the release. `WatchdogActionHandler` parses the target id, calls `ResumeOperation` and throws when it fails, for example when the next watchdog could not be armed, so that the failure is recorded and AWS tries again.
+- `ResumeOperation`, in this order: take the lock, or arm `watch` + 1 when it is busy; read the release; nothing to do → end; progress newer than 20 minutes → arm `watch` + 1; arm the watchdog of `attempt` + 1; save the raised attempt; release the lock; trigger the task with the raised attempt and the start delay. A failed trigger is only logged, since the next watchdog is armed.
 - Attempts 1 to 3 work normally. From attempt 4 on a run task **gives up**: it fails what is unfinished and finishes the operation (tasks 6, 7 and 9 say how). An add, delete or clone has no such mode: instead of a 4th attempt `ResumeOperation` calls `finishOperation`, starts a full check and deletes the operation key, so the release can be used again with what was done.
 
 `OperationDriver` plays the background-task runtime and the scheduler: it runs triggered tasks to their end, each iteration in a new container of the test handler, moves the clock over waits, and fires due jobs through `ScheduledActionHandler`, deleting each job afterwards. Later tasks use it for every run.
@@ -174,6 +180,7 @@ Decisions:
 - [ ] **Step 1: Write the failing tests**
   - `LockRenewal` (fake timers): "one step call longer than 300 seconds keeps the lock": 700 seconds → 11 renewals, another `acquire` returns `null`; "a refused renewal reports the lock lost"; "a failed write is tried again"; "a process that was frozen for 301 seconds does not hold the lock, before any renewal ran"; "stop waits for a running renewal, so a longer lock set afterwards is not cut"
   - `OperationSession`: "saves nothing after the lock was lost"
+  - `RunLinks` (with `StaleReads`): "returns a link saved in this iteration, not the one storage still shows"
   - Watchdog
     - "fires 20 minutes after the given time, never earlier": `after` 10:00:00.500 → 10:20:01.000
     - "a watchdog that finds the lock held is armed again after its job was deleted": target id `<release>:<operation>:1:1`
@@ -204,8 +211,8 @@ Decisions:
 type PhaseResult = { type: "done" } | { type: "yield"; waitSeconds: number | null } | { type: "ended" };   // ended: the operation is finished
 ```
 
-`StartReleaseRun`, under the release lock: with trigger `"schedule"` the two checks below → busy check → license → `startRun` → operation key → arm the watchdog → save → release the lock → trigger. `operation.input` holds the task input and what the task needs later (contracts.md, "Types"). When the key, the arming or the trigger fails, it puts back the release as it was, deletes the key and returns the error; after a failed trigger it takes the lock again for that.
-- With trigger `"schedule"` the release must be Scheduled, else `ReleaseStatusError`: the job and "Cancel schedule" can meet here. Its `runAt` must not be later than now plus `JOB_EARLY_TOLERANCE_MS`, else `ReleaseNotReadyError` `"tooEarly"`: a delayed job of an old run time can meet a new schedule.
+`StartReleaseRun`, under the release lock: with trigger `"schedule"` the two checks below → busy check → license → `startRun` → operation key → arm the watchdog → save → release the lock → trigger with `TASK_START_DELAY_SECONDS`. `operation.input` holds the task input and what the task needs later (contracts.md, "Types"). When the key, the arming or the trigger fails, it puts back the release as it was, deletes the key and returns the error; after a failed trigger it takes the lock again for that.
+- With trigger `"schedule"` the release must be Scheduled, else `ReleaseStatusError`: the job and "Cancel schedule" can meet here. `dueAt` must be its current `runAt` in whole seconds, else `ReleaseNotReadyError` `"otherRunTime"`: a delayed job of an old run time can meet a new schedule.
 - License: `FeatureFlags.get().isEnabled("contentReleases")`. Without it: trigger `"schedule"` → `rejectRun` with a report of kind `license`, returned as success; trigger `"manual"` → `ReleaseNotAuthorizedError`.
 - No passing check is asked for beforehand. The final check decides.
 
@@ -215,13 +222,13 @@ One iteration of the run task:
 2. Read the release. The operation is no longer active, or has another attempt → release the lock, remove the own operation key, done.
 3. Start the renewal, arm the watchdog, save `progressOn`.
 4. Do phase after phase until one yields. The phase follows from the records: an unfinished `undo` → revert or undo (task 8); no run entry with the operation's id → final check; a step without a final status → steps (task 6); otherwise → finish.
-5. Before returning `continue`: stop the renewal, extend the lock to the wait plus `TASK_LOCK_TTL_MS`, pass `lockOwner` on.
+5. Before returning `continue`, with a wait of at least `TASK_CONTINUE_MIN_SECONDS`: stop the renewal, extend the lock to the wait plus `TASK_LOCK_TTL_MS`, pass `lockOwner` on.
 
 A thrown error is logged and rethrown without releasing the lock: the watchdog, or the runtime on standalone, continues.
 
 The final check follows contracts.md ("Final check inside a run"). It can take several iterations for a large release, without a cursor in the input: a link whose `check.checkedOn` is not older than the operation's `startedOn` is done, and the counts are added up from the links at the end. The token is reset only when the stored check began before the operation. The item counts are compared and corrected as in `contentReleasesCheckRelease`.
 
-**Failed check:** `rejectRun` with a report of kind `finalCheck`, save, delete the key, release the lock, publish the event. When the task gives up during the check, it does the same with `check: null` and a `ReleaseStepFailedError`.
+**Failed check:** `rejectRun` with a report of kind `finalCheck`, save, delete the key, release the lock, publish the event. When the task gives up during the check, it does the same with `check: null` and `error` `{ code: "ContentReleases/Step/Failed", message: "The final check could not be completed." }`. Phases 7 and 9 show this message, because there is no count.
 
 - [ ] **Step 1: Write the failing tests**
   - "runs a Draft and a Scheduled release": status `"running"`, `activeOperation` `{ type: "run", done: 0 }`, one task, one watchdog; "refuses the four other statuses": `ContentReleases/Release/InvalidStatus`
@@ -231,7 +238,8 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
   - "**a withdrawal and a starting run**: 20 rounds of `Promise.all`" → either the run's release has no such item, or the item runs and the withdrawal failed with `Release/Busy` or `Target/Locked`; `itemCount`, index and links agree in every round
   - "a failed trigger leaves the release as it was": same status and run time, no key, the next run works
   - "a scheduled run of a release that is a Draft again does nothing": `InvalidStatus`
-  - "a scheduled start before the run time is refused, one second early is not": 2 seconds ahead → `NotReady`, `"tooEarly"`, release unchanged; 1 second ahead → `"running"`
+  - "a scheduled start for another run time is refused": release Scheduled for 16:00, `dueAt` of 15:00 → `NotReady`, `"otherRunTime"`, release unchanged; `dueAt` of 16:00 → `"running"`; a run time with milliseconds matches its job
+  - "the first iteration sees the started run" (with `StaleReads`): triggered with a delay of 2 seconds → the run continues and the operation key stays
   - "without a license a scheduled run returns the release to Draft": report kind `"license"`, `ReleaseRunFailedEvent` with `run: null` and reason `"license"`, no `runs` entry
   - Final check
     - "an error stops the run before anything is published": `apply` count 0, status `"draft"`, run time kept, report `finalCheck` with counts, one `ReleaseFinalCheckFailedEvent`, `runs` `[]`
@@ -239,6 +247,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
     - "warnings do not stop it"; "a step that is not registered stops it"
     - "a target that another release's undo is changing stops it": marker of `op-x` → finding `changingElsewhere` on that item; "without Release Content markers are not read"
     - "450 items over three iterations are each checked once"
+    - "a final check that gives up": `check` null, the message above, one event
     - "an outside change during the check does not stop the run; the check then shows notChecked"
     - "the release counts as Running before its first item is checked": an update of a marked draft inside the fake `check` → `ContentReleases/Target/Locked`
   - "a second task with an old attempt changes nothing"; "a task waits while another request holds the lock, then continues"
@@ -267,7 +276,7 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
 - [ ] **Step 1: Write the failing tests**
   - "calls the steps in the release's order": three fakes, order `["c", "a", "b"]`; the run entry has their labels, and `hasUndo` as registered
   - One test per row of the answer table, with the step status, the next step called or not, and the final status: e.g. "stop after Release Content ends as Partially released", "stop before it returns to Draft with a report of kind step", "continue shows the failure and ends as Released"
-  - "continue is called again at once, with the last state"; "wait ends the iteration and calls again with the state after the delay"; "a wait below 15 seconds takes 15"; "a step with a limit of 10 hours waits at least 120 seconds"
+  - "continue is called again at once, with the last state"; "a continue that needs a new iteration waits 2 seconds, and the next one sees the saved step result" (with `StaleReads`); "wait ends the iteration and calls again with the state after the delay"; "a wait below 15 seconds takes 15"; "a step with a limit of 10 hours waits at least 120 seconds"
   - "the state is saved before anything else": the save after the answer fails → the next call gets the old state; it succeeds and the arming throws → the next call gets the new state
   - "during a wait of one hour the lock is held for 3900 seconds and the watchdog is due after 80 minutes"
   - "a step that disappears during a wait stops the run": decision `"stop"`, `ContentReleases/Step/NotAvailable`
@@ -287,9 +296,9 @@ The final check follows contracts.md ("Final check inside a run"). It can take s
 - Extend `FakeTargetHandler.ts`: a small world of live states that `apply` and `restore` change, with scripted failures before and after the change; one instance per target type
 - Test: `__tests__/api/runs/releaseContent.test.ts`, `releaseItem.test.ts`
 
-**Interfaces:** Produces: `ReleaseItemRunner.run(p: { link: ReleaseLink; runId: string; chain: string[]; attempts: number }): Promise<Result<ReleaseLink, ReleasePersistenceError>>`. `chain` holds the ids of the run and its retries.
+**Interfaces:** `ReleaseContentStep.Interface` extends `ReleaseStep.Interface`; its context has one more field, `links: RunLinks`, which other steps do not get. Produces: `ReleaseItemRunner.run(p: { link: ReleaseLink; runId: string; chain: string[]; attempts: number }): Promise<Result<ReleaseLink, ReleasePersistenceError>>`. `chain` holds the ids of the run and its retries.
 
-The step works for up to 30 seconds per call, then answers `continue`, so that the progress is saved and the lock and time are checked. At each call it loads the links, sorts them by `runOrder`, `markedOn` and id, counts the finished ones and goes on with the rest, checking `isCloseToTimeout()` before every item. Its answer carries a `ReleaseContentResult` as state, which the step runner stores in `content`, not in `state`. When fewer links are found than `itemCount`, it reads again as phase 3 does, and fails with `stop` after 3 attempts: an item must never be left out silently.
+The step works for up to 30 seconds per call, then answers `continue`, so that the progress is saved and the lock and time are checked. At each call it takes the links from `OperationSession.links`, which reads them once per iteration and keeps what was saved, sorts them by `runOrder`, `markedOn` and id, counts the finished ones and goes on with the rest, checking `isCloseToTimeout()` before every item. Its answer carries a `ReleaseContentResult` as state, which the step runner stores in `content`, not in `state`. When fewer links are found than `itemCount`, it reads again as phase 3 does, and fails with `stop` after 3 attempts: an item must never be left out silently.
 
 One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
 
@@ -300,7 +309,7 @@ One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
 5. `apply`.
 6. Read the live state again and save `finishChange`.
 
-- `apply` returned ok → `succeeded`, even if the read still shows the old state: DynamoDB can return it for a moment. `resultState` is then the state `apply` was asked for, with the `savedOn` that was read.
+- `apply` returned ok → `succeeded`, even if the read still shows the old state: DynamoDB can return it for a moment. `resultState` is then the state `apply` was asked for, with the `savedOn` that was read. For a redirect that is the time of the switch, because its handler remembers its own writes (phase 6, task 3).
 - `apply` failed → save the link once more unchanged, wait 1 second, then read. The save empties the DataLoaders and the wait covers the replication delay. The target state is live → `succeeded` with the error as `warning`. Otherwise → next attempt, or `failed`.
 - `attempts` is 1, or 3 with "Revert everything". Step 3 is not repeated: waiting does not bring back deleted or edited content.
 
@@ -315,6 +324,7 @@ One item, inside `ReleaseRunScope` and `withIdentity(publishing user)`:
   - "keeps going after a failure": item 2 of 3 fails → 1 and 3 succeed, the next step runs and sees `outcome: "failed"` for item 2, status `"partiallyReleased"`, one event with reason `"failedItems"`
   - "an item that went live but reported an error succeeded with a warning"; "an item whose publish failed in storage after it was written succeeded", with the DataLoaders filled before
   - "a publish that worked but reads back as old counts as succeeded"
+  - "a saved result is not lost while storage still shows the old record" (with `StaleReads`): 3 items over several calls and iterations → no `succeeded` item becomes `skipped`, `apply` is called once per item, undo restores all three
   - "a draft edited since marking fails": `editedAfterMarking`; "a deleted one fails": `deleted`; "a redirect edited since marking fails for both actions": one to turn on and one to turn off → `editedAfterMarking` (fake redirect); "a redirect that this run already switched is not reported as edited" (fake redirect, crash after `apply`)
   - "**killed between publishing and saving the result**: `apply` is called once, the outcome is succeeded, and `previousState` is the state before the run"
   - "killed before publishing: the item runs"; "a second run after a revert saves a new previous state"
@@ -519,13 +529,14 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 
 - A crash between the final save and the event loses that one notification. The release itself is right. Publishing first could announce a result that was never saved.
 - After `apply` succeeded, the task trusts it over a read that shows the old state. The state read **before** a change can be equally old if someone published the target within the replication delay; undo would then restore the older one.
+- Undo leaves content in the trash alone and reports it as restored when it was offline before the run. The trash keeps the published record, so restoring the content from the trash later puts the released revision live again.
 - A step's call that ran out of time cannot be cancelled. Its work may still happen.
 - The resumed attempt starts at least 20 minutes after the last sign of life on AWS. Its content stays locked until then.
 
 ## Not verified
 
 - Restoring on SQL storages (master plan, risk 5): the `yarn test:sql` run of "Done when" covers it.
-- That one iteration costs about 10 Step Functions history events, taken from contracts.md.
+- That one iteration costs about 10 Step Functions history events, plus 2 for its wait, taken from contracts.md.
 - The time per item and per page of links, from which the 30 seconds per call were chosen. Phase 10 measures a release with 10,000 items.
 
 ## Done when

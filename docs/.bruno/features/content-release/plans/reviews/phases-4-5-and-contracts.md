@@ -1,6 +1,6 @@
 # Review: phases 4 and 5, contracts, changes to phases 1-3
 
-Independent review at commit 1c457d5362. **Not applied yet.** Code was read, nothing was run. Line numbers refer to that commit.
+Independent review at commit 1c457d5362. **Applied 2026-12-23**; one fix was replaced (phases 6 and 8, finding 4: the handler remembers the save time instead of reading it again). Code was read, nothing was run. Line numbers refer to that commit.
 
 The crash design for runs holds up. One scheduler race can leave a Scheduled release that never runs, and two smaller gaps can lose results or block a release.
 

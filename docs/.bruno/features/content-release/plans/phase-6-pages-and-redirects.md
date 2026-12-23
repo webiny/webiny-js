@@ -69,7 +69,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - Create `packages/content-releases-wb/` with the same root files as `packages/content-releases-cms` (phase 2, task 5); `src/ContentReleasesWb.tsx`, `src/index.ts`, `src/api/Extension.ts`
 - Create `src/api/features/pageTarget/WbPageReleaseTargetHandler.ts`, `WbPageApproval/` (`abstractions.ts`, `WbPageApproval.ts`, `index.ts`; internal), `feature.ts`
 - Modify `packages/project-template-base/src/DefaultExtensions.tsx` (`<ContentReleasesWb />` after `<ContentReleasesCms />`) and `package.json`
-- Create `__tests__/__helpers/context.ts`: copy `api-website-builder-workflows/__tests__/__helpers/handler.ts`, add `SchedulerFeature`, `WebsiteBuilderSchedulerFeature` and `CmsSchedulerFeature` as in `api-website-builder-scheduler/__tests__/__mocks/context/useHandler.ts`, then the three content-releases extensions. An option leaves the workflows features out. Create `pages.ts` (copy the `createPage` helper there) and `redirects.ts`
+- Create `__tests__/__helpers/context.ts`: copy `api-website-builder-workflows/__tests__/__helpers/handler.ts`, add `SchedulerFeature`, `WebsiteBuilderSchedulerFeature` and `CmsSchedulerFeature` as in `api-website-builder-scheduler/__tests__/__mocks/context/useHandler.ts`, then the three content-releases extensions. An option leaves the workflows features out, another replaces `NoopFolderLevelPermissions` by a fake that allows read and refuses write for one folder. Create `pages.ts` (copy the `createPage` helper there) and `redirects.ts`
 - Test: `__tests__/project/extension.test.tsx`, `__tests__/api/pages/describe.test.ts`, `check.test.ts`, `liveState.test.ts`, `schedules.test.ts`
 
 **Interfaces:**
@@ -78,7 +78,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 
 | Method | Built on |
 | --- | --- |
-| `describe` | `GetPageByIdUseCase` as the current user, which applies page, "own" and folder rights. `PageNotFoundError` → `NotFound`, `PageNotAuthorizedError` → `NotAuthorized`, any other → `Failed`. Then `WbPermissions.canPublish("page")` and `canAccess("page", page)`. `status === "published"` → `unpublish`. `targetId` is `page.entryId`, `revisionId` is `page.id`. `title` is `properties.title`, or the page id when it is empty; `path` is `properties.path` or null; `modelName` is null. `savedOn` is `revisionSavedOn` of the entry read by id. |
+| `describe` | `GetPageByIdUseCase` as the current user, which applies page and "own" rights, but folder **read** only. `PageNotFoundError` → `NotFound`, `PageNotAuthorizedError` → `NotAuthorized`, any other → `Failed`. Then `WbPermissions.canPublish("page")`, `canAccess("page", page)`, and write access to `page.location.folderId` (contracts.md, "`ReleaseTargetHandler`"). `status === "published"` → `unpublish`. `targetId` is `page.entryId`, `revisionId` is `page.id`. `title` is `properties.title`, or the page id when it is empty; `path` is `properties.path` or null; `modelName` is null. `savedOn` is `revisionSavedOn` of the entry read by id. |
 | Validation | `ValidateEntryUseCase` with the page model, in `withoutAuthorization`, as for entries. This is the same validation publishing runs. The page model has no validators today, so nothing fails. |
 | Approval | like `CmsEntryApproval` (phase 2), with the namespace `wb.page` and `ListReviewsByTargetsUseCase` with page ids. Two small classes instead of a shared one, because the main package must not depend on workflows. |
 | `check` | `GetEntriesByIdsUseCase` for publish items, `GetLatestEntriesByIdsUseCase` for unpublish items, `GetPublishedEntriesByIdsUseCase` for all; one model, so the number of calls is fixed. |
@@ -91,7 +91,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 - [ ] **Step 1: Write the failing tests**
   - Extension: `extensionSources(config, "Api/Extension")` equals `["api/Extension.js"]`; both handlers are found with the extensions registered in any order
   - `describe`: "a draft will be published", "an unpublished revision will be published", "a live revision will be unpublished"; "title, path and revision number are copied": `"Home"`, `"/home"`, `1`; `modelId` and `modelName` are null
-  - "refuses a user without the publish right": `Target/NotAuthorized`; "… who may only use their own pages, for someone else's page"; "allows a user with the publish right but without the unpublish right to mark a live page"
+  - "refuses a user without the publish right": `Target/NotAuthorized`; "… who may only use their own pages, for someone else's page"; "allows a user with the publish right but without the unpublish right to mark a live page"; "refuses a viewer of the page's folder, for a draft and for a live page": `Target/NotAuthorized`; "allows an editor of the folder, and a page in the root folder"
   - "a missing page and one in the trash are not found": `Target/NotFound`
   - "refuses an invalid draft": a `ValidateEntryUseCase` decorator that returns one error → `Target/NotReady`, `reason` `"invalid"`; "does not validate a live page"
   - With a workflow bound to pages: "refuses a revision without an approved review" (`reason` `"notApproved"`), "allows an approved and an overridden one", "asks for no approval when unpublishing", "a failed review lookup is a failure, not an approval"; without the workflows features: "marks without approval"
@@ -119,7 +119,7 @@ None open: [contracts.md](./contracts.md) contains the changes this phase asked 
 
 | Method | Built on |
 | --- | --- |
-| `describe` | `GetLatestEntriesByIdsUseCase` with the redirect model in `withoutAuthorization` gives the stored id and `revisionSavedOn`; none → `NotFound`. Then `GetRedirectByIdUseCase` as the current user, and `WbPermissions.canEdit("redirect", redirect)`. Enabled → `unpublish`, disabled → `publish`. `title` is `redirectFrom`, `path` is `redirectTo`. No validation, no approval. |
+| `describe` | `GetLatestEntriesByIdsUseCase` with the redirect model in `withoutAuthorization` gives the stored id and `revisionSavedOn`; none → `NotFound`. Then `GetRedirectByIdUseCase` as the current user, `WbPermissions.canEdit("redirect", redirect)`, and write access to the redirect's folder, because `GetRedirectByIdUseCase` checks folder read only. Enabled → `unpublish`, disabled → `publish`. `title` is `redirectFrom`, `path` is `redirectTo`. No validation, no approval. |
 | `check`, `getLiveState` | one `GetLatestEntriesByIdsUseCase` call. Findings: `deleted`, `editedAfterMarking` for both actions (D112; the other types report it for publish items only), `alreadyPublished`, `alreadyUnpublished`. `isLive` is `isEnabled === true`: the field can be empty. |
 | `getOwnSchedules`, `fromSchedule` | as for pages, namespace `WebsiteBuilder/Type/redirect`. `fromSchedule` returns `revisionId: null`. |
 | `getContentPath` | `/website-builder/redirects` |
@@ -129,7 +129,7 @@ The stored redirect id is read, never built from the target id, so nothing relie
 - [ ] **Step 1: Write the failing tests**
   - `describe`: "a disabled redirect will be turned on": action `"publish"`; "an enabled one will be turned off": `"unpublish"`; "a redirect without a value for isEnabled counts as disabled"
   - "revision fields are null, the title is the from path and the path is the target": `"/old"`, `"/new"`
-  - "needs the edit right": a user who can only read → `Target/NotAuthorized`; "… only own redirects, for someone else's redirect"
+  - "needs the edit right": a user who can only read → `Target/NotAuthorized`; "… only own redirects, for someone else's redirect"; "refuses a viewer of the redirect's folder, to turn it on and off": `Target/NotAuthorized`; "allows an editor of the folder"
   - "a deleted redirect is not found"
   - "is marked without validation and approval, also while a workflow is bound to pages"
   - `check`: each finding above with code and severity; "a redirect edited after marking is an error for both actions": one to turn on and one to turn off, `targetSavedOn` older → `editedAfterMarking`, severity `error`; "an unchanged one has no such finding"; "never returns `rollback`, `invalid` or `notApproved`"
@@ -162,6 +162,7 @@ The stored redirect id is read, never built from the target id, so nothing relie
 - The caller sets the identity (phase 4). The handlers run in `withoutAuthorization` and check no rights, as for entries.
 - Every use case call is wrapped. A thrown error and a failed `Result` get the codes of contracts.md, "`ReleaseTargetHandler`": a missing page or redirect → `Target/NotFound`; `Workflows/Review/PublishBlocked`, which the before-publish handler of the workflows package throws → `Target/NotReady` `"notApproved"`; everything else, also a failed page validation → `Target/Failed` with the original code in `data.code`.
 - `restore` still publishes the page events, so caches, webhooks and page schedules react as for every publish.
+- **Save time of a redirect.** Switching it changes `revisionSavedOn`. The read after it can return the old record (DynamoDB), and reading again does not help: the first read fills the DataLoader, which only a write empties. A stale time on the link would later show as a false `editedAfterMarking`, and block the Draft after an automatic revert. The redirect handler therefore keeps `{ isEnabled, savedOn }` of what `UpdateRedirectUseCase` returned, per target, and `getLiveState` answers with it while the record it read is older. `savedOn` and `revisionSavedOn` get the same time in an update. The handler is registered `.inSingletonScope()`, so `apply`, `restore` and `getLiveState` of one iteration share it. Entries and pages do not need this: publishing keeps their save time.
 - Only `isEnabled` is written to a redirect, never the whole record, so a restore cannot bring back an old target.
 
 - [ ] **Step 1: Write the failing tests**
@@ -171,7 +172,7 @@ The stored redirect id is read, never built from the target id, so nothing relie
   - "an unapproved revision is still refused by apply", with a workflow bound: `ContentReleases/Target/NotReady`, `reason` `"notApproved"`, page not live
   - Page `restore`: "publishes the previous revision without validation and approval"; "takes the page offline when nothing was live before"; "does nothing when the state is already right"; "works without the workflows features"; "a deleted previous revision fails": `ContentReleases/Target/NotFound`; "works for a user without any rights"
   - "the approval rule applies again right after a restore": a normal publish of an unapproved revision is refused
-  - Redirect: "turns it on and off"; "does nothing when it is already in that state" (no `redirect.afterUpdate` event); "keeps a target path that was changed since": target changed to `/other` after the state was saved → restored `isEnabled`, target still `/other`; "the state read afterwards has the new save time"
+  - Redirect: "turns it on and off"; "does nothing when it is already in that state" (no `redirect.afterUpdate` event); "keeps a target path that was changed since": target changed to `/other` after the state was saved → restored `isEnabled`, target still `/other`; "the state read afterwards has the new save time"; "… also while the storage still returns the old record", after `apply` and after `restore` (with a copy of `StaleReads` of phase 4); "a later change by someone else wins over the remembered one"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`, then the existing suites of the changed code, one at a time: `packages/api-website-builder/__tests__/pages.test.ts`, `pages.beforeEvents.test.ts`, `pages.permissions.test.ts`, and `packages/api-website-builder-scheduler/__tests__/pageActionHandlers.test.ts`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases-wb): publish, unpublish and restore pages and redirects`
@@ -239,7 +240,7 @@ interface TargetDriver {
 - [ ] **Step 1: Write the failing tests**; a case that needs revisions, approval or a trash is skipped by `supports`, with the reason in its name
   - Marking (phase 2): "mark, list, withdraw"; "an update withdraws"; "an own schedule prevents marking, a mark prevents scheduling"; "marking another revision keeps the record"; "the marking user needs the right"; "open content has the right path"
   - Releases (phase 3): "add, check, remove"; "an offline item gives `publish`, a live one `unpublish`"; "removed content fails the check with `deleted`"; "an already reached state is a warning"; "a clone keeps the action, and content changed since the run has no `editedAfterMarking`"
-  - Runs (phase 4): "publish and unpublish, then undo restores both"; "the change is attributed to the marking user, not to the user who started the run"; "an item in its target state is skipped"; "a failing item ends as Partially released and retry fixes it"; "with Revert everything the content is back and the release is a Draft"; "the task is killed between the change and saving its result: undo restores the item"; "an update while Running is refused"; "undo overwrites a change made after the run, and the preview lists it"
+  - Runs (phase 4): "publish and unpublish, then undo restores both"; "the change is attributed to the marking user, not to the user who started the run"; "an item in its target state is skipped"; "a failing item ends as Partially released and retry fixes it"; "with Revert everything the content is back, the release is a Draft and its next check has no `editedAfterMarking`"; "the task is killed between the change and saving its result: undo restores the item"; "an update while Running is refused"; "undo overwrites a change made after the run, and the preview lists it"
   - Scheduling (phase 5): "a scheduled release runs at its time"; "removed content fails the final check, nothing is changed and the release is a Draft"
   - Mixed release: one publish and one unpublish item of each type → the recorded order of changes is entry publish, entry unpublish, page publish, page unpublish, redirect on, redirect off; `byActionAndType` has six keys with 1 each; the list filter by type returns 2 items per type; the release has `publishCount` 3 and `unpublishCount` 3; before adding, the eligible list with `types` `["wbPage", "wbRedirect"]` returns 4 items
   - "one release holds an entry and a page with the same id": two claims, two records
@@ -253,6 +254,7 @@ interface TargetDriver {
 
 - "Open content" of a redirect opens the redirect list, not the redirect. Opening it directly needs a route parameter in `app-website-builder` and a dialog that can load a redirect that is not in the list; neither exists. The release manager sees the from path as the title and can search for it.
 - A page can be moved to the trash while its release is Running, as an entry can: spec section 2 refuses only updates. The item then fails, or its undo does.
+- Undo of a page in the trash reports it as restored when it was offline before the run. The trash keeps the published record (`DdbRestoreFromBin.ts`), so restoring the page from the trash later puts the released revision live again. The same holds for entries.
 - Graduating an experiment variant creates a page revision directly in the CMS and publishes no page event, so the check is not reset (D95). The final check still sees the real state.
 - `ValidateEntryUseCase` finds nothing for pages today, because the page model has no validators. The code runs so that later validators count without a change here.
 

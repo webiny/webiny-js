@@ -94,7 +94,7 @@ Unavailable steps are found with `ReleaseSteps.findUnavailable(release.steps)`, 
 3. Write in the order of contracts.md rule 3, the link together with its new check. The count of the item's action changes by +1 or −1; a replacement that changes the action moves the item from one count to the other.
 4. Stored check was current: save the release with `check.withItemChange({ previous, next, unavailableStepIds, token: T1, now })`, then read the token once more; if it is no longer T1, call `StartFullCheck`. Otherwise save the release and call `StartFullCheck`.
 
-`StartFullCheck` resets the token, saves `ReadinessCheck.started(token)`, and triggers the task. `TaskService` is an optional dependency, because event handlers resolve this class while an entry is saved (see `ActivityPurgeScheduler.ts`); without it, or when the trigger fails, it saves `ReadinessCheck.stopped` and logs the error, so the screen does not show a check in progress. The task is triggered with `delay: 2`, which gives DynamoDB time to show the change that caused the check. A release without items starts no task: with "Release Content" it gets an empty check and stays "not checked", without it the check completes at once with the result of the steps.
+`StartFullCheck` resets the token, saves `ReadinessCheck.started(token)`, and triggers the task. `TaskService` is an optional dependency, because event handlers resolve this class while an entry is saved (see `ActivityPurgeScheduler.ts`); without it, or when the trigger fails, it saves `ReadinessCheck.stopped` and logs the error, so the screen does not show a check in progress. The task is triggered with `TASK_START_DELAY_SECONDS`, which gives DynamoDB time to show the change that caused the check. It also starts for a release whose counts are 0: a crash during the first add leaves an item in the release while the counts say it is empty, and only the task corrects that. A release that really has no items ends as "not checked" with "Release Content", and with the result of its steps without it.
 
 One iteration of the task saves the results of the previous pass and checks the next one:
 
@@ -119,6 +119,7 @@ When the task fails, is aborted or reaches its maximum iterations (`onError`, `o
     - "changes the token before the first write": record the order of writes for all four kinds
     - "a crash after any single write leaves the check notChecked": fail each write in turn; a Scheduled release never has `checkStatus` `"passed"` afterwards
     - "removing the last item gives notChecked"
+    - "a crash during the first add": the save of the release fails after the link was saved → `itemCount` 0 with one item in the index; `checkRelease` sets it to 1 and checks the item. The same, but the item is removed first → `itemCount` 0, not −1
     - "returns a Scheduled release to Draft with one ReleaseReturnedToDraftEvent"
   - Task
     - "checks 450 items in three passes and stores the counts"
@@ -128,7 +129,7 @@ When the task fails, is aborted or reaches its maximum iterations (`onError`, `o
     - "waits for a busy release": returns `continue` after 30 seconds with the same input; "finishes after a crashed owner's lock expired, within its maximum iterations"
     - "starts over when items are missing, then corrects the count after 3 attempts"; "corrects a count that is too low at once"; "corrects a wrong split between publish and unpublish"
     - "a failed trigger, a task error and the maximum iterations leave the check stopped": `checkInProgress` false; "a check without progress for 15 minutes is no longer in progress"
-  - `CheckRelease`: "needs Manage releases"; "is in progress until the task finishes"; "passes with warnings, fails with one error"; "is refused for a finished release": `ContentReleases/Release/InvalidStatus`; "an empty release stays notChecked and starts no task"; "without Release Content an empty release passes"; "a step that is not registered fails the check and is named in `unavailableStepIds`"; "removing Release Content starts a new check, which clears the errors that only matter for publishing"
+  - `CheckRelease`: "needs Manage releases"; "is in progress until the task finishes"; "passes with warnings, fails with one error"; "is refused for a finished release": `ContentReleases/Release/InvalidStatus`; "an empty release starts the task and stays notChecked"; "without Release Content an empty release passes"; "a step that is not registered fails the check and is named in `unavailableStepIds`"; "removing Release Content starts a new check, which clears the errors that only matter for publishing"
   - "an entry update that withdraws an item works without a TaskService"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`, and the phase 2 tests of both packages again. Expected: PASS.
@@ -176,12 +177,12 @@ Shared shape of the operation tasks (also task 5):
 
 1. The use case takes the release lock, reads, calls `startOperation`, writes the operation key (`false` → `ReleaseBusyError`), resets the check token, saves, releases the lock, triggers the task. If the trigger fails, or there is no `TaskService`, it takes the operation back and returns the error.
 2. Each iteration takes the release lock with `TASK_LOCK_TTL_MS`; busy → wait as contracts.md says. It reads the release and stops as done when `activeOperation.id` is not its `operationId`, after removing its own operation key.
-3. Per item it renews the lock, takes the link's lock (release before link: the exception in contracts.md rule 2; busy: up to 3 tries, then `skipped` with `"busy"`), changes the item, and releases the link's lock. A failed renewal ends the iteration.
+3. Per item it renews the lock, takes the link's lock (release before link: the exception in contracts.md rule 2; busy: up to 3 tries, then `skipped` with `"busy"`), changes the item, and releases the link's lock. A failed renewal ends the iteration. Every `continue` waits at least `TASK_CONTINUE_MIN_SECONDS`, and a saved release or link is not read again in the same iteration (contracts.md, "Reads after a save"); this holds for the check task too.
 4. At the end: `finishOperation(operationId, report)`, save, delete the operation key, then release the lock.
 
 `AddItems` with two or more ids returns a Scheduled release to Draft when it starts, does not check items one by one, saves the counts per action with its progress, and calls `StartFullCheck` once at the end, which corrects them if a crash left them wrong. Items that are no longer eligible are skipped and reported, not an error.
 
-`DeleteRelease` without items deletes the record at once and returns `deleted: true`. With items the task returns each to the eligible list, then deletes the release record and its check token.
+`DeleteRelease` without items deletes the record at once and returns `deleted: true`. "Without items" means that the counts are 0 **and** the first page of the item index is empty: after a crash during an add the counts can be 0 although an item is in the release, and deleting only the record would leave that item in no release and not eligible. With items the task returns each to the eligible list, then deletes the release record and its check token.
 
 - [ ] **Step 1: Write the failing tests**
   - "two items start a task and the release shows the operation": `activeOperation` `{ type: "addItems", done: 0, total: 2 }`, one triggered task
@@ -191,9 +192,11 @@ Shared shape of the operation tasks (also task 5):
   - "running the task again after it stopped halfway adds nothing twice": stop after 3 of 5 items by throwing in the link repository, let the lock expire, run again → 5 items, `itemCount` 5
   - "a change right after the start is refused although the release record is still the old one": only the operation key is set → `ContentReleases/Release/Busy`
   - "a task with an old operation id changes nothing"
+  - "every task is triggered with a delay of 2 seconds and never continues with less": table over check, add, delete and clone
   - "a failed trigger leaves the release usable"
   - Delete: "only a Draft can be deleted": the other five statuses → `ContentReleases/Release/InvalidStatus`
   - "an empty Draft is deleted at once"; "the items of a deleted release are eligible again and can be added elsewhere"
+  - "a Draft whose counts are 0 but whose index has an item is deleted by the task", and the item is eligible again
   - "deleting continues after it stopped halfway"
   - "needs Manage releases"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
