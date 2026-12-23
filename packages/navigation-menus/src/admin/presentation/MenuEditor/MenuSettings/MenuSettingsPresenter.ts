@@ -24,7 +24,6 @@ import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelV
 import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions/index.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions/index.js";
 import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions/index.js";
-import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { SettingsKey } from "~/shared/SettingsKey.js";
 import { IdentifierAlert } from "~/admin/presentation/IdentifierCheck/IdentifierAlert.js";
@@ -56,8 +55,6 @@ const CURRENT_IDENTIFIER: IdentifierState = { kind: "current" };
 const SLUG_LOCKED_CODE = "NavigationMenus/MenuGroup/SlugLocked";
 const SLUG_TAKEN_CODE = "NavigationMenus/MenuGroup/SlugTaken";
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
-const SAVE_FIRST = "Save your changes first.";
-const OPEN_LATEST_FIRST = "Open the latest revision to duplicate.";
 
 /** What the identifier check resets on: the loaded group and its identifier. */
 type IdentifierKey = [string, string];
@@ -89,8 +86,7 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
         private readonly loadMenuSettings: LoadMenuSettingsUseCase.Interface,
         segmentProviders: SettingKeySegments.Interface[],
         checkMenuSlug: CheckMenuSlugUseCase.Interface,
-        private readonly changeMenuSlug: ChangeMenuSlugUseCase.Interface,
-        private readonly permissions: NavigationMenuPermissions.Interface
+        private readonly changeMenuSlug: ChangeMenuSlugUseCase.Interface
     ) {
         this.segments = new SettingSegmentsLoader(segmentProviders);
         this.identifierCheck = new IdentifierCheck(checkMenuSlug);
@@ -106,7 +102,6 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
             | "identifierCheck"
             | "identifierReaction"
             | "changeMenuSlug"
-            | "permissions"
         >(this, {
             vm: computed,
             host: observableRef,
@@ -120,8 +115,7 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
             // Observable itself.
             identifierCheck: false,
             identifierReaction: false,
-            changeMenuSlug: false,
-            permissions: false
+            changeMenuSlug: false
         });
     }
 
@@ -482,29 +476,9 @@ class MenuSettingsPresenterImpl implements Abstraction.Interface {
             error: this.identifierError,
             alert: alert.message,
             canChange: !readOnly && !this.changing && check.available,
-            duplicateDisabledReason: mode === "locked" ? this.duplicateDisabledReason() : null
+            duplicateDisabledReason:
+                mode === "locked" ? (this.host?.vm.duplicateDisabledReason ?? null) : null
         };
-    }
-
-    /**
-     * The duplicate copies the saved latest revisions: a revision view opens the latest first and
-     * a dirty editor saves first.
-     */
-    private duplicateDisabledReason(): string | null {
-        if (!this.permissions.canCreate("menu")) {
-            return SHARED_REASONS.notAllowedToCreate;
-        }
-        const vm = this.host?.vm;
-        if (vm?.viewingRevision) {
-            return OPEN_LATEST_FIRST;
-        }
-        if (vm?.duplicating) {
-            return SHARED_REASONS.duplicating;
-        }
-        if (vm?.dirty) {
-            return SAVE_FIRST;
-        }
-        return null;
     }
 
     private language(): string | null {
@@ -671,7 +645,6 @@ export const MenuSettingsPresenter = Abstraction.createImplementation({
         LoadMenuSettingsUseCase,
         [SettingKeySegments, { multiple: true }],
         CheckMenuSlugUseCase,
-        ChangeMenuSlugUseCase,
-        NavigationMenuPermissions
+        ChangeMenuSlugUseCase
     ]
 });

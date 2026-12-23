@@ -53,49 +53,14 @@ export interface SettingsFieldConfig {
     valueLabels?: Record<string, string>;
 }
 
-export interface NodeTypeProps {
-    type: string;
-    icon?: React.ReactElement;
-    description?: string;
-    form?: React.ComponentType<NodeDataFormProps>;
-    /**
-     * A form right after the Node type select, before Title and placement; the same props as
-     * `form`.
-     */
-    leadForm?: React.ComponentType<NodeDataFormProps>;
-    /** The not-live action's text ("Pick a page"); the action focuses the type's picker. */
-    pickText?: string;
-    titleRequired?: (node: EditorNode) => boolean;
-    linkless?: boolean;
-    defaultData?: () => Record<string, unknown>;
-    /** The placement control's label ("Show pages"); only for a type that expands. */
-    placementLabel?: string;
-    /** The Title field description, the inherited title included. */
-    titleDescription?: (node: EditorNode) => string | undefined;
-    /** The Title tag while the title is empty ("Uses page title"); for a link type. */
-    titleFallbackTag?: string;
-    /** What a list type lists ("pages"). */
-    itemNoun?: string;
-    /** The labels of the fields a type change clears ("URL"), listed in the confirm dialog. */
-    fieldLabels?: string[];
+export interface NodeTypeProps extends NodeTypeConfig {
     remove?: boolean;
     before?: string;
     after?: string;
 }
 
-export interface SettingsFieldProps {
+export interface SettingsFieldProps extends Omit<SettingsFieldConfig, "key"> {
     settingKey: string;
-    input?: React.ComponentType<SettingInputProps>;
-    emptyValue?: unknown;
-    previewContext?: (input: SettingContextInput) => Record<string, unknown> | null;
-    cascadeKeys?: (input: SettingContextInput) => string[];
-    /**
-     * `half`: with the next `half` field it sits side by side, on the settings page only. A lone
-     * `half` renders full width.
-     */
-    columns?: "half";
-    /** Value to label: texts that print a value show its label (the select's option labels). */
-    valueLabels?: Record<string, string>;
     remove?: boolean;
 }
 

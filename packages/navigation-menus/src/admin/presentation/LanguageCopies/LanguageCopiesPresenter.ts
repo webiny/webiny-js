@@ -17,6 +17,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractio
 import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/abstractions.js";
 import type { MenuLanguageOption } from "~/admin/presentation/MenuList/abstractions.js";
 import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
+import { LanguageLabel } from "~/admin/domain/LanguageLabel.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
 import type { CopyLineVm } from "./abstractions.js";
 import type { CopyRootVm } from "./abstractions.js";
@@ -25,8 +26,6 @@ import type { CopyLineAction } from "./CopyLine.js";
 import type { SourceChangesState } from "./CopyLine.js";
 import { CreateCopyForm } from "./CreateCopyForm.js";
 import type { CreateCopyLanguages } from "./CreateCopyForm.js";
-
-const ANY_LANGUAGE_LABEL = "Any language";
 
 const IDLE: CopyLineAction = { busy: false, syncing: false, error: null };
 
@@ -385,12 +384,8 @@ class LanguageCopiesPresenterImpl implements Abstraction.Interface {
             .map(language => ({ code: language.code, label: language.name }));
     }
 
-    /** The language name when known, else the code. */
     private languageLabel(language: string | null): string {
-        if (!language) {
-            return ANY_LANGUAGE_LABEL;
-        }
-        return this.languages?.find(item => item.code === language)?.name ?? language;
+        return LanguageLabel.from(language, this.languages).toString();
     }
 
     /** One `getMenuCopies`; the copies read, or null when it failed or was dropped. */

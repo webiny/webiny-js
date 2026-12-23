@@ -272,7 +272,7 @@ describe("CmsEntryListFormPresenter", () => {
 
             expect(presenter.vm.describeError).toBe("This model can't be used in menus.");
             expect(presenter.vm.fields).toEqual([]);
-            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.form.query.rows[0].unavailable).toBeNull();
             expect(presenter.vm.errors.conditions.rows).toEqual({});
         });
 
@@ -301,13 +301,13 @@ describe("CmsEntryListFormPresenter", () => {
             const answer = deferred<DescribeResult>();
             const { presenter } = setup({ describe: () => answer.promise });
             open(presenter, { ...STORED, where: { body_startsWith: "x" } });
-            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.form.query.rows[0].unavailable).toBeNull();
             expect(presenter.vm.errors.conditions.rows).toEqual({});
 
             answer.resolve(Result.ok(description()));
             await flush();
 
-            const row = presenter.vm.query.rows[0];
+            const row = presenter.form.query.rows[0];
             expect(row.unavailable).toBe("operator");
             expect(presenter.vm.errors.conditions.rows[row.key]).toBe(
                 'The condition "Body starts with" is no longer allowed.'
@@ -320,12 +320,12 @@ describe("CmsEntryListFormPresenter", () => {
             open(presenter, { ...STORED, where: { title_contains: "a", subtitle: "x" } });
             await flush();
 
-            expect(presenter.vm.query.rows.every(row => row.unavailable === null)).toBe(true);
+            expect(presenter.form.query.rows.every(row => row.unavailable === null)).toBe(true);
 
             answer.resolve(Result.ok(description()));
             await flush();
 
-            const [title, subtitle] = presenter.vm.query.rows;
+            const [title, subtitle] = presenter.form.query.rows;
             expect(title.unavailable).toBeNull();
             expect(subtitle.unavailable).toBe("field");
             expect(presenter.vm.errors.conditions.rows[subtitle.key]).toBe(
@@ -347,7 +347,7 @@ describe("CmsEntryListFormPresenter", () => {
 
             const after = presenter.vm.fields.find(field => field.id === "folderId");
             expect(after?.options?.map(option => option.value)).toEqual(["company", "products"]);
-            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.form.query.rows[0].unavailable).toBeNull();
         });
 
         it("marks the folders loading until their answer or a failure, and for each model", async () => {
@@ -389,7 +389,7 @@ describe("CmsEntryListFormPresenter", () => {
             expect(presenter.vm.foldersError).toBe("No folders.");
             const folder = presenter.vm.fields.find(field => field.id === "folderId");
             expect(folder?.options).toEqual([]);
-            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.form.query.rows[0].unavailable).toBeNull();
         });
 
         it("drops a describe or folder answer that returns after dispose", async () => {
@@ -421,7 +421,7 @@ describe("CmsEntryListFormPresenter", () => {
                 limit: 5
             });
             await flush();
-            expect(presenter.vm.query.rows.length).toBe(1);
+            expect(presenter.form.query.rows.length).toBe(1);
 
             form.pickModel("product");
             await flush();
@@ -431,7 +431,7 @@ describe("CmsEntryListFormPresenter", () => {
                 sort: ["firstPublishedOn_DESC"],
                 limit: 5
             });
-            expect(presenter.vm.query.rows).toEqual([]);
+            expect(presenter.form.query.rows).toEqual([]);
             expect(presenter.vm.sortField).toBe("firstPublishedOn");
             expect(presenter.vm.sortDirection).toBe("DESC");
             expect(describe.mock.calls).toEqual([
@@ -514,8 +514,8 @@ describe("CmsEntryListFormPresenter", () => {
                 saveAttempt: 0
             });
             await flush();
-            presenter.vm.query.setMode("raw");
-            expect(presenter.vm.query.rows.length).toBe(1);
+            presenter.form.query.setMode("raw");
+            expect(presenter.form.query.rows.length).toBe(1);
 
             const next = ListModelChange.from(data, "product").next();
             presenter.update({
@@ -530,8 +530,8 @@ describe("CmsEntryListFormPresenter", () => {
             await flush();
 
             expect(presenter.vm.modelId).toBe("product");
-            expect(presenter.vm.query.rows).toEqual([]);
-            expect(presenter.vm.query.mode).toBe("conditions");
+            expect(presenter.form.query.rows).toEqual([]);
+            expect(presenter.form.query.mode).toBe("conditions");
             expect(presenter.vm.sortField).toBe("firstPublishedOn");
             expect(describe).toHaveBeenLastCalledWith("cmsEntryList", { modelId: "product" });
             expect(onChange).not.toHaveBeenCalled();
@@ -560,7 +560,7 @@ describe("CmsEntryListFormPresenter", () => {
                 saveAttempt: 0
             });
             await flush();
-            expect(presenter.vm.query.rows[0].unavailable).toBe("operator");
+            expect(presenter.form.query.rows[0].unavailable).toBe("operator");
 
             presenter.update({
                 data: { ...data, modelId: "product" },
@@ -574,7 +574,7 @@ describe("CmsEntryListFormPresenter", () => {
             await flush();
 
             expect(presenter.vm.describeError).toBe("No access.");
-            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.form.query.rows[0].unavailable).toBeNull();
             expect(presenter.vm.errors.conditions.rows).toEqual({});
         });
     });
@@ -588,14 +588,14 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, STORED);
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
 
             query.addRow();
             const [row] = query.rows;
-            presenter.setRowOperator(row.key, "empty");
+            presenter.form.setRowOperator(row.key, "empty");
             expect(form.data.where).toEqual({ title: null });
 
-            presenter.setRowOperator(row.key, "not_empty");
+            presenter.form.setRowOperator(row.key, "not_empty");
             expect(form.data.where).toEqual({ title_not: null });
         });
 
@@ -604,19 +604,19 @@ describe("CmsEntryListFormPresenter", () => {
             open(presenter, { ...STORED, where: { folderId: null } });
             await flush();
 
-            expect(presenter.vm.query.rows[0].unavailable).toBe("operator");
+            expect(presenter.form.query.rows[0].unavailable).toBe("operator");
         });
 
         it("writes a folder condition", async () => {
             const { presenter } = setup();
             const form = open(presenter, STORED);
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
 
             query.addRow();
             const [row] = query.rows;
-            presenter.setRowField(row.key, "folderId");
-            presenter.setRowValue(row.key, "company");
+            presenter.form.setRowField(row.key, "folderId");
+            presenter.form.setRowValue(row.key, "company");
 
             expect(form.data.where).toEqual({ folderId: "company" });
         });
@@ -626,7 +626,7 @@ describe("CmsEntryListFormPresenter", () => {
             const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
             await flush();
 
-            presenter.setMatch("any");
+            presenter.form.setMatch("any");
 
             expect(form.data.where).toEqual({ OR: [{ title_contains: "a" }] });
         });
@@ -635,11 +635,11 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
 
             query.addRow();
             const [first, second] = query.rows;
-            presenter.setRowValue(first.key, "b");
+            presenter.form.setRowValue(first.key, "b");
 
             expect(form.data.where).toEqual({ title_contains: "b" });
             expect(query.rows.map(row => row.key)).toEqual([first.key, second.key]);
@@ -653,9 +653,9 @@ describe("CmsEntryListFormPresenter", () => {
                 where: { AND: [{ title_contains: "a" }, { subtitle: "x" }] }
             });
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
 
-            presenter.setRowValue(query.rows[0].key, "b");
+            presenter.form.setRowValue(query.rows[0].key, "b");
 
             expect(form.data.where).toEqual({ AND: [{ title_contains: "b" }, { subtitle: "x" }] });
             expect(query.rows[1].unavailable).toBe("field");
@@ -665,16 +665,16 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
 
             query.setMode("raw");
-            presenter.setRawText("{ nope");
-            presenter.commitRaw();
+            presenter.form.setRawText("{ nope");
+            presenter.form.commitRaw();
             expect(query.rawError).not.toBeNull();
             expect(form.onChange).not.toHaveBeenCalled();
 
-            presenter.setRawText(JSON.stringify({ price_gt: 5 }));
-            presenter.commitRaw();
+            presenter.form.setRawText(JSON.stringify({ price_gt: 5 }));
+            presenter.form.commitRaw();
             expect(form.data.where).toEqual({ price_gt: 5 });
 
             query.setMode("conditions");
@@ -685,7 +685,7 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
             await flush();
-            const query = presenter.vm.query;
+            const query = presenter.form.query;
             vi.useFakeTimers();
 
             query.setMode("raw");
@@ -702,9 +702,9 @@ describe("CmsEntryListFormPresenter", () => {
             const form = open(presenter, { ...STORED, where });
             await flush();
 
-            expect(presenter.vm.query.mode).toBe("raw");
-            expect(presenter.vm.query.representable).toBe(false);
-            expect(presenter.vm.query.written().where).toEqual(where);
+            expect(presenter.form.query.mode).toBe("raw");
+            expect(presenter.form.query.representable).toBe(false);
+            expect(presenter.form.query.written().where).toEqual(where);
             expect(form.onChange).not.toHaveBeenCalled();
         });
     });
@@ -747,13 +747,13 @@ describe("CmsEntryListFormPresenter", () => {
             const form = open(presenter, STORED);
             await flush();
 
-            presenter.setLimit("25");
+            presenter.form.setLimit("25");
             expect(form.data.limit).toBe(25);
-            presenter.setLimit("");
+            presenter.form.setLimit("");
             expect("limit" in form.data).toBe(false);
-            presenter.setLimit("0");
+            presenter.form.setLimit("0");
             expect("limit" in form.data).toBe(false);
-            expect(presenter.vm.limitText).toBe("0");
+            expect(presenter.form.limitText).toBe("0");
         });
 
         it("follows a limit changed from outside", async () => {
@@ -778,7 +778,7 @@ describe("CmsEntryListFormPresenter", () => {
                 saveAttempt: 0
             });
 
-            expect(presenter.vm.limitText).toBe("30");
+            expect(presenter.form.limitText).toBe("30");
         });
     });
 
@@ -796,7 +796,7 @@ describe("CmsEntryListFormPresenter", () => {
                 }
             );
             await flush();
-            const [title, price] = presenter.vm.query.rows;
+            const [title, price] = presenter.form.query.rows;
             const errors = presenter.vm.errors;
 
             expect(errors.conditions.rows[price.key]).toBe("Too small.");
@@ -846,10 +846,10 @@ describe("CmsEntryListFormPresenter", () => {
                 "Use 100 or less. The maximum changed after this rule was saved."
             );
 
-            presenter.setLimit("300");
+            presenter.form.setLimit("300");
             expect(presenter.vm.errors.limit).toBe("Use 100 or less.");
 
-            presenter.setLimit("50");
+            presenter.form.setLimit("50");
             expect(presenter.vm.errors.limit).toBe("Too big.");
         });
     });
@@ -865,7 +865,7 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, { ...STORED, where: { title: "a" } });
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             form.onKeep.mockClear();
 
             query.addRow();
@@ -878,7 +878,7 @@ describe("CmsEntryListFormPresenter", () => {
                 state: [{ index: 1, row: expect.objectContaining({ key, fieldId: "price" }) }]
             });
 
-            presenter.setRowValue(key, "5");
+            presenter.form.setRowValue(key, "5");
             expect(lastKept(form)).toBeNull();
         });
 
@@ -886,7 +886,7 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, STORED);
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             query.addRow();
             const key = query.rows[0].key;
             query.setField(key, "price");
@@ -918,12 +918,12 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, STORED);
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             query.addRow();
             query.setField(query.rows[0].key, "price");
             const calls = form.onKeep.mock.calls.length;
 
-            presenter.setLimit("20");
+            presenter.form.setLimit("20");
             presenter.setSortField("title");
 
             expect(form.onKeep).toHaveBeenCalledTimes(calls);
@@ -933,8 +933,8 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, STORED);
             await flush();
-            presenter.vm.query.addRow();
-            presenter.vm.query.setField(presenter.vm.query.rows[0].key, "price");
+            presenter.form.query.addRow();
+            presenter.form.query.setField(presenter.form.query.rows[0].key, "price");
             const calls = form.onKeep.mock.calls.length;
 
             presenter.dispose();
@@ -947,7 +947,7 @@ describe("CmsEntryListFormPresenter", () => {
             const where = { AND: [{ title: "a" }, { price_gt: 3 }] };
             const form = open(first.presenter, { ...STORED, where });
             await flush();
-            const query = first.presenter.vm.query;
+            const query = first.presenter.form.query;
             query.addRow();
             const key = query.rows[2].key;
             query.setField(key, "category");
@@ -965,10 +965,10 @@ describe("CmsEntryListFormPresenter", () => {
             );
             await flush();
 
-            const rows = second.presenter.vm.query.rows;
+            const rows = second.presenter.form.query.rows;
             expect(rows.map(row => row.fieldId)).toEqual(["title", "category"]);
             expect(rows[1].key).toBe(key);
-            expect(second.presenter.vm.query.unfinished).toEqual([key]);
+            expect(second.presenter.form.query.unfinished).toEqual([key]);
             expect(second.presenter.vm.errors.conditions.rows).toEqual({});
             expect(lastKept(remounted)).toEqual(kept);
         });
@@ -992,7 +992,7 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup({ describe: () => answer.promise });
             open(presenter, { ...STORED, where: { title: "a" } }, {}, kept, true);
             await flush();
-            expect(presenter.vm.query.rows.map(row => row.key)[1]).toBe("kept-row");
+            expect(presenter.form.query.rows.map(row => row.key)[1]).toBe("kept-row");
 
             answer.resolve(Result.ok(description()));
             await flush();
@@ -1056,14 +1056,14 @@ describe("CmsEntryListFormPresenter", () => {
             open(presenter, { ...STORED, where: { title: "a" } }, {}, { rows: "x" });
             await flush();
 
-            expect(presenter.vm.query.rows).toHaveLength(1);
+            expect(presenter.form.query.rows).toHaveLength(1);
         });
 
         it("keeps nothing at once on a model change", async () => {
             const { presenter } = setup();
             const form = open(presenter, STORED);
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             query.addRow();
             query.setField(query.rows[0].key, "price");
             expect(lastKept(form)?.unfinished).toEqual(["where"]);
@@ -1077,7 +1077,7 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             const form = open(presenter, { ...STORED, where: { title: "a" } });
             await flush();
-            const { query } = presenter.vm;
+            const { query } = presenter.form;
             query.addRow();
             const key = query.rows[1].key;
             query.setField(key, "category");
@@ -1094,7 +1094,7 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup();
             open(presenter, STORED);
             await flush();
-            presenter.vm.query.addRow();
+            presenter.form.query.addRow();
 
             presenter.update({
                 data: STORED,
@@ -1106,7 +1106,7 @@ describe("CmsEntryListFormPresenter", () => {
                 saveAttempt: 0
             });
 
-            expect(presenter.vm.query.rows).toHaveLength(1);
+            expect(presenter.form.query.rows).toHaveLength(1);
         });
     });
 
@@ -1116,14 +1116,14 @@ describe("CmsEntryListFormPresenter", () => {
             const form = open(presenter, STORED);
             await flush();
 
-            presenter.addRow();
+            presenter.form.addRow();
             expect(form.onChange).not.toHaveBeenCalled();
-            const [row] = presenter.vm.query.rows;
-            presenter.setRowField(row.key, "title");
-            presenter.setRowOperator(row.key, "contains");
-            presenter.setRowValue(row.key, "a");
-            presenter.setMatch("any");
-            presenter.removeRow(row.key);
+            const [row] = presenter.form.query.rows;
+            presenter.form.setRowField(row.key, "title");
+            presenter.form.setRowOperator(row.key, "contains");
+            presenter.form.setRowValue(row.key, "a");
+            presenter.form.setMatch("any");
+            presenter.form.removeRow(row.key);
             await flush();
 
             expect(form.onChange.mock.calls.map(([data]) => data.where)).toEqual([
@@ -1140,10 +1140,10 @@ describe("CmsEntryListFormPresenter", () => {
             const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
             await flush();
 
-            presenter.setMode("raw");
-            presenter.setRawText(JSON.stringify({ price_gt: 5 }));
+            presenter.form.setMode("raw");
+            presenter.form.setRawText(JSON.stringify({ price_gt: 5 }));
             expect(form.onChange).not.toHaveBeenCalled();
-            presenter.commitRaw();
+            presenter.form.commitRaw();
 
             expect(form.onChange).toHaveBeenCalledTimes(1);
             expect(form.data.where).toEqual({ price_gt: 5 });
@@ -1154,14 +1154,14 @@ describe("CmsEntryListFormPresenter", () => {
             const calls: string[] = [];
             const form = open(presenter, STORED);
             await flush();
-            presenter.addRow();
-            const [row] = presenter.vm.query.rows;
-            presenter.setRowField(row.key, "title");
-            presenter.setRowOperator(row.key, "contains");
+            presenter.form.addRow();
+            const [row] = presenter.form.query.rows;
+            presenter.form.setRowField(row.key, "title");
+            presenter.form.setRowOperator(row.key, "contains");
             form.onKeep.mockImplementation(() => calls.push("keep"));
             form.onChange.mockImplementation(() => calls.push("change"));
 
-            presenter.setRowValue(row.key, "a");
+            presenter.form.setRowValue(row.key, "a");
 
             expect(calls).toEqual(["keep", "change"]);
         });

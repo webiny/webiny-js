@@ -23,7 +23,6 @@ import { BuildStatusState } from "./BuildStatusState.js";
 
 /** The build message reads the status back; this read only covers a message that never came. */
 const FALLBACK_INTERVAL_MS = 60_000;
-const REBUILD_UNPUBLISHED_REASON = "Publish the menu first.";
 const IDENTIFIER_IN_USE_TEXT = "Identifier in use";
 const STOPPED_TEXT = "Stopped · live menu not updated";
 const INTERRUPTED_TEXT = "Build didn't finish · live menu not updated";
@@ -297,7 +296,7 @@ class BuildStatusPresenterImpl implements Abstraction.Interface {
         if (!input.canEdit) {
             return SHARED_REASONS.notAllowedToRebuild;
         }
-        return input.hasPublished ? null : REBUILD_UNPUBLISHED_REASON;
+        return input.hasPublished ? null : SHARED_REASONS.publishFirst;
     }
 
     /** The group-level `slugConflict` and `outdated` of the refreshed status apply to every line. */

@@ -13,8 +13,6 @@ import type { RevisionRow } from "./abstractions.js";
 import type { RevisionsVm } from "./abstractions.js";
 import { RevisionRowStatus } from "./RevisionRowStatus.js";
 
-const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
-const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const UNPUBLISH_PERMISSION_REASON = "You are not allowed to unpublish menus.";
 const DELETE_PERMISSION_REASON = "You are not allowed to delete menu revisions.";
 const DELETE_LIVE_REASON = "The live revision can't be deleted.";
@@ -165,13 +163,13 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
             return SHARED_REASONS.notAllowedToPublish;
         }
         if (editor.building) {
-            return PUBLISH_BUILDING_REASON;
+            return SHARED_REASONS.publishBuilding;
         }
         if (editor.duplicating) {
             return SHARED_REASONS.duplicatingReadOnly;
         }
         if (editor.saving) {
-            return PUBLISH_SAVING_REASON;
+            return SHARED_REASONS.saving;
         }
         return null;
     }
@@ -184,7 +182,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
             return SHARED_REASONS.duplicatingReadOnly;
         }
         if (editor.saving) {
-            return PUBLISH_SAVING_REASON;
+            return SHARED_REASONS.saving;
         }
         return null;
     }

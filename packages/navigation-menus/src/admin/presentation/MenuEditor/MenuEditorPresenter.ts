@@ -75,6 +75,7 @@ import type { MenuActionSubject } from "~/admin/domain/MenuActionState.js";
 import { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { CopyEditorHost } from "./CopyEditorHost.js";
 import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
+import { LanguageLabel } from "~/admin/domain/LanguageLabel.js";
 import type { EditorDialog } from "./abstractions.js";
 import type { EditorNodeType } from "./abstractions.js";
 import type { EditorReadOnlyReason } from "./abstractions.js";
@@ -115,7 +116,6 @@ import { NodeSearch } from "./NodeSearch.js";
 import { StaleSaveText } from "./StaleSaveText.js";
 import { WriteAdoption } from "./WriteAdoption.js";
 
-const ANY_LANGUAGE_LABEL = "Any language";
 const SEARCH_MOVE_REASON = "Clear the search to move nodes.";
 const FILTER_MOVE_REASON = "Show all nodes to move them.";
 const LIST_CHILDREN_REASON = "List nodes get their children from their list.";
@@ -129,9 +129,7 @@ const NO_MENU_ISSUES: MenuIssues = { title: null, settings: {} };
 const MENU_WARNING_LEVEL = "menu";
 const NODE_WARNING_LEVEL = "node";
 const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
-const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
 const PUBLISH_REVISION_REASON = "Open the latest revision to publish.";
-const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const NOTHING_TO_PUBLISH_REASON = "Nothing to publish: the latest revision is live.";
 const SAVED_TEXT = "Menu saved.";
 // Loader texts over the editor while a write runs.
@@ -1605,7 +1603,7 @@ class MenuEditorPresenterImpl
             return SHARED_REASONS.notAllowedToPublish;
         }
         if (this.build.vm.building) {
-            return PUBLISH_BUILDING_REASON;
+            return SHARED_REASONS.publishBuilding;
         }
         if (this.viewingRevision) {
             return PUBLISH_REVISION_REASON;
@@ -1614,7 +1612,7 @@ class MenuEditorPresenterImpl
             return SHARED_REASONS.duplicatingReadOnly;
         }
         if (this.saving) {
-            return PUBLISH_SAVING_REASON;
+            return SHARED_REASONS.saving;
         }
         const token = this.token;
         if (token && !this.isDirty && token.publishedRevisionId === token.latestRevisionId) {
@@ -2096,17 +2094,14 @@ class MenuEditorPresenterImpl
     /** "<name> (<code>)" for a picker item; the bare label for a menu without a language. */
     private languageOptionText(language: string | null): string {
         if (!language) {
-            return ANY_LANGUAGE_LABEL;
+            return LanguageLabel.ANY;
         }
         const name = this.languages?.find(item => item.code === language)?.name;
         return LanguageOptionText.from(language, name).toString();
     }
 
     languageLabel(language: string | null): string {
-        if (!language) {
-            return ANY_LANGUAGE_LABEL;
-        }
-        return this.languages?.find(item => item.code === language)?.name ?? language;
+        return LanguageLabel.from(language, this.languages).toString();
     }
 
     private static changeTypeTitle(typeLabel: string): string {

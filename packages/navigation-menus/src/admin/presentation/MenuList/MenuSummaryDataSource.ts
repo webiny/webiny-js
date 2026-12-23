@@ -12,6 +12,7 @@ import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions/index.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { SHARED_REASONS } from "~/admin/domain/sharedReasons.js";
+import { LanguageLabel } from "~/admin/domain/LanguageLabel.js";
 import { NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuLanguageOption } from "./abstractions.js";
 import type { MenuListFilters } from "./abstractions.js";
@@ -21,10 +22,7 @@ import { MenuBuildState } from "~/admin/domain/MenuBuildState.js";
 import { MenuTranslationState } from "~/admin/domain/MenuTranslationState.js";
 import { MenuActionState } from "~/admin/domain/MenuActionState.js";
 
-const ANY_LANGUAGE_LABEL = "Any language";
 const NO_LANGUAGE_LABEL = "No language";
-// A build only builds the published revision, so nothing published has nothing to build.
-const NOT_PUBLISHED = "Publish the menu first.";
 
 /** Told when a load of the summaries starts and when one (quiet reads too) has loaded. */
 export interface MenuSummaryLoadListener {
@@ -141,10 +139,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     }
 
     languageLabel(language: string | null): string {
-        if (!language) {
-            return ANY_LANGUAGE_LABEL;
-        }
-        return this._languages?.find(item => item.code === language)?.name ?? language;
+        return LanguageLabel.from(language, this._languages).toString();
     }
 
     /** Hides a deleted menu for the session: a refresh may still return it (OpenSearch lag). */
@@ -338,7 +333,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         } else if (summary.duplicating && summary.duplicate?.running !== false) {
             rebuildDisabledReason = SHARED_REASONS.duplicating;
         } else if (summary.publishedRevisionId === null) {
-            rebuildDisabledReason = NOT_PUBLISHED;
+            rebuildDisabledReason = SHARED_REASONS.publishFirst;
         }
 
         const actions = MenuActionState.from(summary, {

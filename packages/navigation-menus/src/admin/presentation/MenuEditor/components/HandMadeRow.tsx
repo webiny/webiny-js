@@ -11,9 +11,9 @@ import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { MenuEditorPresenter } from "~/admin/presentation/MenuEditor/abstractions.js";
 import { NodeRowActions } from "./NodeRowActions.js";
+import { MARK_REVIEWED_TEXT } from "./markReviewedText.js";
 
 const MUTED = "text-neutral-strong";
-const MARK_REVIEWED_TEXT = "Mark as reviewed";
 
 interface HandMadeRowProps {
     presenter: MenuEditorPresenter.Interface;

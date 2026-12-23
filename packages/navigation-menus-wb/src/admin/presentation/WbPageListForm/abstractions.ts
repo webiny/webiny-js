@@ -4,8 +4,7 @@ import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderO
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
 import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/ConditionErrors.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
-import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
-import type { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
+import type { ListFormState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormState.js";
 import type { WbPageListSort } from "~/admin/domain/WbPageListStoredSort.js";
 
 export interface WbPageListErrors {
@@ -38,40 +37,24 @@ export interface WbPageListFormVm {
     folderValue: string;
     /** The folder's save error, else the failed folder read's message. */
     folderError: string | null;
-    /** Read-only for the view: edits go through the presenter's commands. */
-    query: ListQueryState;
     /** The stored order (no or an empty `sort` is the default); `null` for any other value. */
     sort: WbPageListSort | null;
-    limitText: string;
     errors: WbPageListErrors;
 }
 
 export interface IWbPageListFormPresenter {
+    // The data, `where` rows and limit, with their commands.
+    readonly form: ListFormState;
     vm: WbPageListFormVm;
     /** Reads the stored data and loads the fields and folders; called on mount. */
     init(input: ListFormInput): void;
-    /** Follows new props: data (`query.sync(data.where)`), errors and `onChange`. */
+    // Follows new props: data (`form.query.sync(data.where)`), errors and `onChange`.
     update(input: ListFormInput): void;
-    /**
-     * The query edits below write the query's `where` when it changed, except `addRow` (an empty
-     * row writes nothing) and `setRawText` (the text is written on its own once typing pauses).
-     */
-    setMode(mode: ListQueryMode): void;
-    addRow(): void;
-    removeRow(key: string): void;
-    setRowField(key: string, fieldId: string): void;
-    setRowOperator(key: string, operator: string): void;
-    setRowValue(key: string, input: unknown): void;
-    setRawText(text: string): void;
-    /** Applies the raw text on blur; invalid text keeps the stored `where`. */
-    commitRaw(): void;
     setFolder(folderId: string | null): void;
     /** Takes a `folderOptions` value: the "All folders" option is no folder. */
     selectFolder(value: string): void;
     /** A value that is not one of the page list orders is ignored. */
     setSort(sort: string): void;
-    /** An empty or non-integer text removes `limit`. */
-    setLimit(text: string): void;
     dispose(): void;
 }
 

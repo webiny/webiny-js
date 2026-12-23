@@ -4,6 +4,9 @@ export interface SharedReasons {
     /** The Publish button's reason. */
     notAllowedToPublish: string;
     publishingNotAllowed: string;
+    publishBuilding: string;
+    // Nothing published: a build has nothing to build.
+    publishFirst: string;
     notAllowedToDelete: string;
     notAllowedToRebuild: string;
     /** A list action, a drawer action or a write answered `NavigationMenus/Menu/Duplicating`. */
@@ -23,6 +26,8 @@ export const SHARED_REASONS: SharedReasons = {
     notAllowedToEdit: "You are not allowed to edit menus.",
     notAllowedToPublish: "You are not allowed to publish menus.",
     publishingNotAllowed: "You can't publish menus, so publishing modes are off.",
+    publishBuilding: "A build is running. Publish when it finishes.",
+    publishFirst: "Publish the menu first.",
     notAllowedToDelete: "You are not allowed to delete menus.",
     notAllowedToRebuild: "You are not allowed to rebuild menus.",
     duplicating: "This menu is still being duplicated.",

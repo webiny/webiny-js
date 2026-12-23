@@ -8,17 +8,11 @@ import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/feature
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
 import type { QueryFieldValueType } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
-import type { ConditionMatch } from "@webiny/navigation-menus/admin/domain/listQuery/QueryRow.js";
 import { ListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/ListQueryDescription.js";
-import { KeptRowsReport } from "@webiny/navigation-menus/admin/presentation/ListQuery/KeptRowsReport.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
-import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
-import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
-import { ListLimit } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListLimit.js";
-import { ListQueryErrorText } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryErrorText.js";
 import { NotAvailableOption } from "@webiny/navigation-menus/admin/presentation/ListQuery/NotAvailableOption.js";
+import { ListFormState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormState.js";
 import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
-import { ListFormData } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormData.js";
 import { ListStoredSort } from "~/admin/domain/ListStoredSort.js";
 import { StoredModelId } from "~/admin/domain/StoredModelId.js";
 import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
@@ -61,18 +55,11 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         { label: "Descending", value: "DESC" }
     ];
 
-    private readonly query = new ListQueryState({
+    readonly form = new ListFormState({
         extractFolder: false,
         matchFixed: null,
-        onRawCommit: () => this.writeQuery()
+        loaded: () => !this.loading && !this.foldersLoading
     });
-    private data: Record<string, unknown> = {};
-    private errors: Record<string, string> = {};
-    private onChange: (data: Record<string, unknown>) => void = () => undefined;
-    private readonly report = new KeptRowsReport(
-        this.query,
-        () => !this.loading && !this.foldersLoading
-    );
     /** The model the fields and folders are for. */
     private modelId = "";
     private loading = false;
@@ -81,9 +68,6 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
     private folders: FolderOption[] = [];
     private foldersLoading = false;
     private foldersError: string | null = null;
-    private limitText = "";
-    /** The `limit` passed to `init`, for the "maximum changed" sentence. */
-    private initLimit: unknown = undefined;
     /** Each load and `dispose` takes the next number; an older answer is dropped. */
     private describeSequence = 0;
     private folderSequence = 0;
@@ -94,11 +78,6 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
     ) {
         makeAutoObservable<
             CmsEntryListFormPresenterImpl,
-            | "query"
-            | "data"
-            | "errors"
-            | "onChange"
-            | "report"
             | "modelId"
             | "loading"
             | "describeError"
@@ -106,32 +85,13 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
             | "folders"
             | "foldersLoading"
             | "foldersError"
-            | "limitText"
-            | "initLimit"
             | "describeSequence"
             | "folderSequence"
             | "describeNodeType"
             | "listFolderOptions"
         >(this, {
             vm: computed,
-            /*
-             * Not actions: the query's own edit ends first, so its kept rows are reported before
-             * the write, as when the view edited the query itself.
-             */
-            setMode: false,
-            setMatch: false,
-            addRow: false,
-            removeRow: false,
-            setRowField: false,
-            setRowOperator: false,
-            setRowValue: false,
-            setRawText: false,
-            commitRaw: false,
-            query: false,
-            data: observableRef,
-            errors: observableRef,
-            onChange: false,
-            report: false,
+            form: false,
             modelId: true,
             loading: true,
             describeError: true,
@@ -139,8 +99,6 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
             folders: observableRef,
             foldersLoading: true,
             foldersError: true,
-            limitText: true,
-            initLimit: false,
             describeSequence: false,
             folderSequence: false,
             describeNodeType: false,
@@ -150,7 +108,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
 
     get vm(): CmsEntryListFormVm {
         const fields = this.fields();
-        const sort = ListStoredSort.from(this.data);
+        const sort = ListStoredSort.from(this.form.data);
         const sortFields = fields.filter(field => field.sortable);
         return {
             modelId: this.modelId,
@@ -162,132 +120,53 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
             foldersLoading: this.foldersLoading,
             foldersError: this.foldersError,
             described: fields.length > 0 && !this.foldersLoading,
-            query: this.query,
             sortField: sort.field,
             sortDirection: sort.direction,
             sortOptions: CmsEntryListFormPresenterImpl.sortOptions(sortFields, sort.field),
             orderOptions: CmsEntryListFormPresenterImpl.orderOptions(sortFields, sort.field),
-            limitText: this.limitText,
             errors: this.formErrors(fields)
         };
     }
 
     init(input: ListFormInput): void {
-        this.initLimit = input.data.limit;
-        this.limitText = ListLimit.toText(input.data.limit);
-        this.follow(input);
+        this.form.init(input);
         const modelId = StoredModelId.from(input.data).toString();
         this.load(modelId);
-        this.report.start(input);
+        this.form.keepRows(input);
     }
 
     update(input: ListFormInput): void {
-        this.limitText = ListLimit.followText(this.limitText, input.data.limit);
         /*
          * Load first: it forgets the old model's fields before the rows are read. A model change
          * (the lead form's `ListModelChange`) starts the query over.
          */
         const modelId = StoredModelId.from(input.data).toString();
         if (modelId !== this.modelId) {
-            this.query.reset();
+            this.form.query.reset();
             this.load(modelId);
         }
-        this.follow(input);
-        this.report.follow(input);
-    }
-
-    setMode(mode: ListQueryMode): void {
-        this.query.setMode(mode);
-        this.writeQuery();
-    }
-
-    setMatch(match: ConditionMatch): void {
-        this.query.setMatch(match);
-        this.writeQuery();
-    }
-
-    addRow(): void {
-        this.query.addRow();
-    }
-
-    removeRow(key: string): void {
-        this.query.removeRow(key);
-        this.writeQuery();
-    }
-
-    setRowField(key: string, fieldId: string): void {
-        this.query.setField(key, fieldId);
-        this.writeQuery();
-    }
-
-    setRowOperator(key: string, operator: string): void {
-        this.query.setOperator(key, operator);
-        this.writeQuery();
-    }
-
-    setRowValue(key: string, input: unknown): void {
-        this.query.setValue(key, input);
-        this.writeQuery();
-    }
-
-    setRawText(text: string): void {
-        this.query.setRawText(text);
-    }
-
-    commitRaw(): void {
-        this.query.commitRaw();
-        this.writeQuery();
+        this.form.update(input);
     }
 
     setSortField(fieldId: string): void {
-        const { direction } = ListStoredSort.from(this.data);
-        this.write({ ...this.data, sort: [`${fieldId}_${direction}`] });
+        const { direction } = ListStoredSort.from(this.form.data);
+        this.form.write({ ...this.form.data, sort: [`${fieldId}_${direction}`] });
     }
 
     setSortDirection(direction: CmsEntryListSortDirection): void {
-        const { field } = ListStoredSort.from(this.data);
+        const { field } = ListStoredSort.from(this.form.data);
         if (!field) {
             return;
         }
-        this.write({ ...this.data, sort: [`${field}_${direction}`] });
-    }
-
-    setLimit(text: string): void {
-        this.limitText = text;
-        const next = ListFormData.withLimitText(this.data, text);
-        if (next) {
-            this.write(next);
-        }
+        this.form.write({ ...this.form.data, sort: [`${field}_${direction}`] });
     }
 
     dispose(): void {
-        this.query.dispose();
-        this.report.stop();
+        this.form.dispose();
         this.describeSequence += 1;
         this.folderSequence += 1;
         this.loading = false;
         this.foldersLoading = false;
-    }
-
-    /** Writes the query's `where`; nothing when it is unchanged. */
-    private writeQuery(): void {
-        const where = this.query.written().where;
-        const next = ListFormData.withWhere(this.data, where);
-        if (next) {
-            this.write(next);
-        }
-    }
-
-    private follow(input: ListFormInput): void {
-        this.data = input.data;
-        this.errors = input.errors;
-        this.onChange = input.onChange;
-        this.query.sync(input.data.where);
-    }
-
-    private write(data: Record<string, unknown>): void {
-        this.data = data;
-        this.onChange(data);
     }
 
     private fields(): QueryField[] {
@@ -306,7 +185,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
         this.foldersError = null;
         this.describeSequence += 1;
         this.folderSequence += 1;
-        this.query.clearFields();
+        this.form.query.clearFields();
         this.loading = modelId !== "";
         this.foldersLoading = modelId !== "";
         if (!modelId) {
@@ -321,29 +200,25 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
      * knows the cause: an unavailable row, an order or a limit the description no longer allows.
      */
     private formErrors(fields: QueryField[]): CmsEntryListErrors {
-        const mapped = this.query.errorsFor(this.errors);
+        const where = this.form.whereErrors(fields);
+        const maxLimit = this.description ? this.description.maxLimit : 0;
         return {
-            conditions: ListQueryErrorText.conditions(mapped, this.query.rows, fields),
+            conditions: where.conditions,
             sort: this.sortError(fields),
-            limit: ListLimit.error({
-                limit: this.data.limit,
-                maxLimit: this.description ? this.description.maxLimit : 0,
-                initLimit: this.initLimit,
-                errors: this.errors
-            }),
-            raw: ListQueryErrorText.rawWhere(this.errors)
+            limit: this.form.limitError(maxLimit),
+            raw: where.raw
         };
     }
 
     private sortError(fields: QueryField[]): string | null {
-        const { field } = ListStoredSort.from(this.data);
+        const { field } = ListStoredSort.from(this.form.data);
         if (this.description) {
             const described = fields.find(item => item.id === field);
             if (!described || !described.sortable) {
                 return ORDER_UNAVAILABLE_TEXT;
             }
         }
-        return this.errors["sort.0"] ?? this.errors.sort ?? null;
+        return this.form.sortError();
     }
 
     private async loadFields(modelId: string): Promise<void> {
@@ -363,7 +238,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
                 return;
             }
             this.description = ListQueryDescription.parse(result.value);
-            this.query.setFields(this.fields());
+            this.form.query.setFields(this.fields());
         });
     }
 
@@ -382,7 +257,7 @@ class CmsEntryListFormPresenterImpl implements Abstraction.Interface {
             }
             this.folders = result.value;
             if (this.description) {
-                this.query.setFields(this.fields());
+                this.form.query.setFields(this.fields());
             }
         });
     }

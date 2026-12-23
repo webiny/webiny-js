@@ -4,9 +4,12 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
-import type { SettingsLevelName } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { RestoreMenuNodesInput } from "./abstractions/index.js";
 import { RestoreMenuNodesGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { MENU_EDIT_TOKEN_SELECTION } from "~/admin/features/GetMenu/menuEditTokenSelection.js";
+import { MenuSaveWarning } from "~/admin/features/UpdateMenu/MenuSaveWarning.js";
+import type { MenuSaveWarningDto } from "~/admin/features/UpdateMenu/MenuSaveWarning.js";
+import { SAVE_WARNINGS_SELECTION } from "~/admin/features/UpdateMenu/saveWarningsSelection.js";
 
 const RESTORE_MENU_NODES = /* GraphQL */ `
     mutation RestoreMenuNodes(
@@ -21,17 +24,10 @@ const RESTORE_MENU_NODES = /* GraphQL */ `
                         ${MENU_REVISION_SELECTION}
                     }
                     token {
-                        systemStamp
-                        savedOn
-                        latestRevisionId
-                        publishedRevisionId
+                        ${MENU_EDIT_TOKEN_SELECTION}
                     }
                     warnings {
-                        level
-                        nodeId
-                        key
-                        code
-                        message
+                        ${SAVE_WARNINGS_SELECTION}
                     }
                     syncModeChanged
                 }
@@ -45,16 +41,8 @@ const RESTORE_MENU_NODES = /* GraphQL */ `
     }
 `;
 
-interface RestoreMenuNodesWarning {
-    level: SettingsLevelName;
-    nodeId: string | null;
-    key: string;
-    code: string;
-    message: string;
-}
-
 interface RestoreMenuNodesData extends Omit<MenuWriteResult, "warnings"> {
-    warnings: RestoreMenuNodesWarning[] | null;
+    warnings: MenuSaveWarningDto[] | null;
 }
 
 interface RestoreMenuNodesEnvelope {
@@ -86,8 +74,7 @@ class RestoreMenuNodesGatewayImpl implements GatewayAbstraction.Interface {
             throw new GatewayError({ message: "Could not restore the nodes." });
         }
 
-        // The API answers with no language on a menu warning: the menu is one language already.
-        const warnings = (data.warnings ?? []).map(warning => ({ ...warning, language: null }));
+        const warnings = MenuSaveWarning.fromDtos(data.warnings);
 
         return { ...data, warnings };
     }

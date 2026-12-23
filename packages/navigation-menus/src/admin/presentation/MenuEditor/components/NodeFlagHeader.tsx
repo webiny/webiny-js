@@ -8,9 +8,9 @@ import { ReactComponent as NextIcon } from "@webiny/icons/arrow_downward.svg";
 import type { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "~/admin/presentation/MenuEditor/NodeForm/NodeCopyVm.js";
 import { MarkButton } from "./MarkButton.js";
+import { MARK_REVIEWED_TEXT } from "./markReviewedText.js";
 
 const MARK_TRANSLATED_TEXT = "Mark as translated";
-const MARK_REVIEWED_TEXT = "Mark as reviewed";
 const PREVIOUS_FLAGGED_TEXT = "Previous flagged node";
 const NEXT_FLAGGED_TEXT = "Next flagged node";
 
