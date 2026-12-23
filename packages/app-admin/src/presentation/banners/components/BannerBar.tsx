@@ -11,15 +11,15 @@ import type { BannersPresenter } from "../abstractions.js";
 
 const VARIANT_CLASS_NAMES: Record<BannersPresenter.Banner["variant"], string> = {
     info: "bg-neutral-dimmed",
-    success: "bg-success-subtle",
+    success: "bg-secondary",
     warning: "bg-warning",
     error: "bg-destructive"
 };
 
-// The strong red needs light text, the same as the danger Alert.
+// Strong backgrounds need light text, the same as the strong success and danger Alerts.
 const TEXT_CLASS_NAMES: Record<BannersPresenter.Banner["variant"], string> = {
     info: "text-neutral-primary",
-    success: "text-neutral-primary",
+    success: "text-neutral-light",
     warning: "text-neutral-primary",
     error: "text-neutral-light"
 };
