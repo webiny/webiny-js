@@ -7,6 +7,7 @@ import { CollapsibleSidePanel } from "@webiny/admin-ui";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { usePanelOpen } from "@webiny/app-headless-cms/presentation/contentEntries/views/usePanelOpen.js";
 import { ReactComponent as CollapseIcon } from "@webiny/icons/left_panel_open.svg";
+import { isEntryAssistantEnabled } from "~/shared/isEntryAssistantEnabled.js";
 import { usePromptContextControl } from "~/admin/presentation/AssistantPromptContext/usePromptContextControl.js";
 import { EntryEditorAssistantFeature } from "./feature.js";
 import { createEntryEditorSource } from "./createEntryEditorSource.js";
@@ -14,12 +15,26 @@ import { createEntryEditorSource } from "./createEntryEditorSource.js";
 const WIDTH = 400;
 
 /**
+ * A model tagged `$aiAssistant:false` gets no panel, and the assistant is not connected to its
+ * entries. Internal models (Tenant, Language, Webhook...) carry the tag.
+ */
+export const EntryAssistantPanel = observer(() => {
+    const presenter = useContentEntryFormPresenter();
+
+    if (!isEntryAssistantEnabled(presenter.vm.model)) {
+        return null;
+    }
+
+    return <EntryAssistantSidePanel />;
+});
+
+/**
  * The AI chats panel on the right of the entry editor. While the editor is open it also connects
  * the assistant to the entry: the connector describes the entry and offers the tools that change its
  * form, and the project and persona pickers sit under the question box. The panel stays mounted
  * while collapsed, so the connection does not depend on it being open.
  */
-export const EntryAssistantPanel = observer(() => {
+const EntryAssistantSidePanel = observer(() => {
     const presenter = useContentEntryFormPresenter();
     const { connector } = useFeature(EntryEditorAssistantFeature);
     // Collapsed until the user opens it.

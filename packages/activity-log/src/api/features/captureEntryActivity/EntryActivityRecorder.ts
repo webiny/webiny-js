@@ -2,6 +2,7 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import { Changeset } from "~/api/domain/Changeset.js";
 import { EntryTarget } from "~/api/domain/EntryTarget.js";
+import { isActivityLogEnabled } from "~/shared/isActivityLogEnabled.js";
 import { SummaryPlan } from "~/api/domain/SummaryPlan.js";
 import { EntryDiffer } from "~/api/features/diffEntry/index.js";
 import { SummaryDispatcher } from "~/api/features/summariseActivity/index.js";
@@ -35,9 +36,10 @@ class EntryActivityRecorderImpl implements Abstraction.Interface {
              * Core features keep their own data as entries of private models: background tasks,
              * folders, record locks, scheduled actions, workflow reviews. None of that is editorial
              * activity on an entry, and recording a workflow's own saves would report every review
-             * transition a second time, against the wrong target.
+             * transition a second time, against the wrong target. Internal models tagged
+             * `$collaboration:false` (Tenant, Language, Webhook...) keep no activity log either.
              */
-            if (params.model.isPrivate) {
+            if (params.model.isPrivate || !isActivityLogEnabled(params.model)) {
                 return;
             }
 
