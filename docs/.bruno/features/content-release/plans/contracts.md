@@ -775,7 +775,7 @@ Rules:
 
 - A job does nothing and **returns** when the release is not Scheduled or its current due time is another one. Leftover jobs are therefore harmless.
 - A job that meets a busy release creates a job with the same `dueAt` and the next `attempt`, 90 seconds ahead (`ReleaseJobs.repeat`). Only when that fails does it throw, so that the failure is recorded and AWS tries again.
-- `ReleaseReturnedToDraftEvent` cancels every run and early check job of the release. They are found with `ListScheduledActionsUseCase` by `targetId_startsWith` `<releaseId>:`, because the release no longer knows its earlier run time. A list can miss a new job; that job is then a leftover.
+- `ReleaseReturnedToDraftEvent` cancels every run and early check job of the release. They are found with one `ListScheduledActionsUseCase` call, `namespace_startsWith` `ContentRelease/` and `targetId_startsWith` `<releaseId>:`, leaving out the watchdog jobs, because the release no longer knows its earlier run time. A list can miss a new job; that job is then a leftover.
 
 The watchdog does nothing when its operation is no longer the active one.
 
@@ -947,7 +947,7 @@ Phase 8 creates, in `packages/content-releases`:
 - `src/admin/features/targetState/` (`TargetReleaseStateRepository`), `features/marking/` (`GetMarkingPreviewUseCase`, `MarkEligibleUseCase`, `WithdrawUseCase`), `presentation/marking/` (`ReleaseTargetActionsPresenter`, `ReleaseBar`, `ReleaseCell`, `ReleaseMenuItems`). Tokens are named `"ContentReleases/Admin/<Name>"` and are not exported from the package's `index.ts`
 - The svg alias in `vitest.config.ts` and its stub `__tests__/setup/svgStub.tsx`
 
-**Routes.** `Eligible` and `Settings` are registered before `Detail`, because the router takes the first match and keeps the order of registration (`app/src/features/router/Router.ts`, `sortRoutes`). Phase 9 registers all four screens.
+**Routes.** `Eligible` and `Settings` are registered before `Detail`, because the router takes the first match and keeps the order of registration (`app/src/features/router/Router.ts`, `sortRoutes`). Phase 9 registers all four screens for every user when the license is there. A screen shows `NotAuthorizedError` when the user lacks its right: "Manage releases" for `Settings`, "View releases" or "Manage releases" for the others. If one were not registered, its path would match `Detail`.
 
 **Files both phases change.** Phase 9 starts after tasks 1 and 2 of phase 8, the last ones that change `Extension.tsx` and `ContentReleasesGateway.ts`. Phase 9 only adds to them:
 

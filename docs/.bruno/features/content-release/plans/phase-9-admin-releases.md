@@ -19,7 +19,7 @@
 - Times are shown in the viewer's browser time zone and sent as ISO UTC.
 - The undo window is never written as "6 hours" in a text.
 - The server decides. The admin hides or disables what will be refused, and shows the server's message when it is refused anyway.
-- No GraphQL calls inside loops.
+- No GraphQL calls inside loops. One exception: "Retry undo" (task 9) reads cursor pages one after another and stops at the first item that is not dismissed, because the API cannot leave out dismissed items.
 - Component tests start with `// @vitest-environment jsdom` and render inside `AdminUiProvider`, as `activity-log/__tests__/admin/presentation/components/ActivityPanel.test.tsx`. Tests of browser times set the zone with `vi.stubEnv("TZ", …)`.
 
 ## Review Focus
@@ -255,7 +255,7 @@ The first matching reason disables an action:
 Decisions:
 - Menu `contentReleases` ("Releases", icon `rocket_launch.svg`), `after="wb"`, `pinnable`; children "Releases", "Eligible content" and "Settings". With no `wb` menu, react-properties appends it, which is fine. Parent and first two entries need View or Manage; Settings needs Manage.
 - `Router.resolve` takes the first match (`app/src/features/router/Router.ts`), so `Eligible` and `Settings` are registered before `Detail` (`/content-releases/:id`).
-- With the license, `Detail` is registered for everyone, because notifications and emails link to it and their recipients need no "View releases". Without the right it shows `NotAuthorizedError` (`app-admin/src/components/NotAuthorizedError/`) and sends no request. The other three routes exist only with the right.
+- With the license, all four routes are registered for everyone. Without its right a screen shows `NotAuthorizedError` (`app-admin/src/components/NotAuthorizedError/`) and sends no request: `Settings` needs Manage, the other three View or Manage. `HasReleasePermission` does this. Notifications and emails link to `Detail`, and their recipients need no "View releases". A route that is missing for a user would not help either: `/content-releases/settings` would then match `Detail` and say that the release no longer exists. Menu entries stay hidden without the right.
 - Every screen sits in `AdminLayout` with breadcrumbs "Releases" and its own name. Presenters are registered in a child container per screen, as `background-tasks/src/admin/presentation/TaskExecutions/components/TaskExecutionsView.tsx` does.
 - The filter inputs are controlled by `vm.list.filters`, and are placed in the `filters` slot of `ListView`. `ListView.Filters` is not used: its form keeps its own values, so "Clear filters" would leave them on screen.
 - Type is a multi-select (`types`, D112); nothing chosen means all types. When types are chosen and "Entry" is not among them, the model filter is cleared and hidden.
@@ -271,6 +271,7 @@ Decisions:
     - "Releases comes right after Website Builder"; "it is there without the Website Builder menu"
     - "View releases shows two entries, Manage releases three, Mark content eligible alone none"
     - "a user without View releases who opens the link of a notification sees that they are not authorized, and no release is requested"
+    - "each of the four routes shows that the user is not authorized without its right": `Settings` with only View releases, all four with only Mark content eligible; nothing is requested
     - "/content-releases/eligible and /content-releases/settings do not open the detail screen"
   - Presenter
     - "sends search, filters, sort and cursor to the server": `where` `{ search: "summer", types: ["cmsEntry", "wbPage"], modelIds: ["article"], action: "publish", publishingUserIds: ["u1"] }`, `sort` `"title_ASC"`
@@ -343,7 +344,7 @@ interface IReleaseDetailPresenter {
 
 An open Scheduled page would miss the start of its run, since nothing is polled. A timer therefore refreshes it at `runAt`, and then every 15 seconds while it is still Scheduled. The timer is set only when `runAt` is less than a day away, because `setTimeout` cannot wait longer than 24.8 days.
 
-Items and their counts reload when the operation or its step changes, when `check.inProgress` ends (a check is not an operation), and after every change of a single item (`AddItems`, `RemoveItem`), which has no operation either. The reload after the end of an operation, after a check and after a change is repeated once after 3 seconds, because OpenSearch can miss a fresh record (plan.md). While Running they also refresh every 15 seconds, only when no second page is loaded (page size 100): the data source replaces rows by id and does not show the loading state. The interval is long because on DynamoDB each item list loads the whole link model (plan.md, risk 1).
+Items and their counts reload when the operation or its step changes, when `check.inProgress` ends (a check is not an operation), and after every change of a single item (`AddItems`, `RemoveItem`), which has no operation either. The reload after the end of an operation, after a check and after a change is repeated once after 3 seconds, because OpenSearch can miss a fresh record (plan.md). The repeat also replaces rows by id without the loading state. It is skipped when a second page is loaded. A newer reload, a filter change or dispose cancels it, so at most one is pending. While Running they also refresh every 15 seconds, only when no second page is loaded (page size 100): the data source replaces rows by id and does not show the loading state. The interval is long because on DynamoDB each item list loads the whole link model (plan.md, risk 1).
 
 `NotFound` shows "This release no longer exists" with a link to the list; after a delete it goes to the list without that text.
 
@@ -376,7 +377,8 @@ Check alert: failed "N errors. Fix them before the release can run." with "Show 
     - "polls every 3 seconds while running and stops when done"; "polls while a check is in progress"; "every 15 seconds while a step waits"; "keeps the data after a failed poll and goes on"
     - "drops a poll that was sent before a mutation"
     - "reloads the items when the step changes and when the operation ends"; "the refresh while running keeps the rows on screen, and does not run after a second page"
-    - "reloads the items when a check ends, and after adding and removing one item"; "repeats the last reload once after 3 seconds"
+    - "reloads the items when a check ends, and after adding and removing one item"; "repeats the last reload once after 3 seconds", with the rows staying on screen
+    - "the repeat is skipped when a second page is loaded"; "a newer reload, a filter change and dispose cancel it": two item changes one second apart → one repeat, 3 seconds after the second
     - "refreshes at the run time and sees the run start"; "sets no timer for a run time in 30 days"
     - "a missing release is notFound"; "dispose stops polling"
     - "each filter sends its where": Errors → `{ checkSeverity: "error" }`, Not restored → `{ undoOutcome: "failed" }`
@@ -486,7 +488,7 @@ Without "Release Content", texts about content are left out.
 
 **Retry** (design change 20): a choice between "Continue from "<step>"" (default; `from: "failure"`) and "Run all steps again" (`from: "start"`), with the note "Items that already succeeded are not changed." and the changed items. Buttons: Cancel · Retry.
 
-**Retry undo**: lists the items with `undoOutcome` `"failed"` that are not dismissed (100 per page, "Load more"; the API cannot leave out dismissed items, so the presenter reads further pages until one has an item that is not dismissed, or there are no more) and the failed, not dismissed step undos, each with its error and a checkbox. "Dismiss selected" keeps the dialog open with the rest and closes it only when `undo.unresolved` is 0; "Retry undo" tries all that are left. Note: "Dismissed items stay as they are now."
+**Retry undo**: lists the items with `undoOutcome` `"failed"` that are not dismissed (100 per page, "Load more"; the API cannot leave out dismissed items, so the presenter reads further cursor pages, one after another, until one has an item that is not dismissed, or there are no more) and the failed, not dismissed step undos, each with its error and a checkbox. "Dismiss selected" keeps the dialog open with the rest and closes it only when `undo.unresolved` is 0; "Retry undo" tries all that are left. Note: "Dismissed items stay as they are now."
 
 - [ ] **Step 1: Write the failing tests**
   - Progress: "shows the final check, not the results of the run before"; "shows a waiting step with its time"; "a running undo keeps the Released tag and shows the progress"; "an automatic revert has its own title"
@@ -512,7 +514,7 @@ Copy `background-tasks/src/admin/presentation/BackgroundTaskSettings/` for the s
   - `UndoWindow`: 360 → `"6"`; 90 → `"1.5"`; `"0"` and `"abc"` → error; null → no limit
   - "turning the limit off saves `undoWindowMinutes: null`"; "turning it on again suggests 6 hours"
   - "saves only what changed"; "a refused save shows the message and keeps the values": `ContentReleases/Settings/ValidationError`
-  - "without Manage releases neither the menu entry nor the page is available"
+  - "without Manage releases there is no menu entry, and the page shows that the user is not authorized"
 - [ ] **Step 2: Run them** by file. Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): add the release settings page`

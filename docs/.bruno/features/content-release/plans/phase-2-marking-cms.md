@@ -6,7 +6,7 @@
 
 **Architecture:** The main package owns marking and the guards as use cases that know nothing about entries. `@webiny/content-releases-cms` implements `ReleaseTargetHandler` for entries and adds thin CMS and workflow event handlers that call the guard use cases.
 
-**Tech Stack:** as phase 1, plus `@webiny/api-scheduler`, `@webiny/api-headless-cms-scheduler`, `@webiny/api-workflows`.
+**Tech Stack:** as phase 1, plus `@webiny/api-scheduler`, `@webiny/api-headless-cms-scheduler`, `@webiny/api-workflows`, and in `content-releases-cms` `@webiny/api-aco` for the folder rights.
 
 **Spec:** [spec.md](../spec.md) sections 2, 3, 10. Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
 
@@ -158,7 +158,7 @@ Rights on the target when withdrawing: call `handler.describe(ref)` and refuse o
 ### Task 5: `content-releases-cms` and its target handler
 
 **Files:**
-- Create `packages/content-releases-cms/` with the files of phase 1 task 3; `src/ContentReleasesCms.tsx`, `src/api/Extension.ts`
+- Create `packages/content-releases-cms/` with the files of phase 1 task 3, with `@webiny/api-aco` as a dependency (`FolderLevelPermissions`, `canAccessEntryFolder`); `src/ContentReleasesCms.tsx`, `src/api/Extension.ts`
 - Create `src/api/features/target/CmsEntryReleaseTargetHandler.ts`, `CmsEntryApproval/` (`abstractions.ts`, `CmsEntryApproval.ts`, `index.ts`; internal to this package), `feature.ts`
 - Modify `packages/project-template-base/src/DefaultExtensions.tsx` and `package.json`
 - Create `__tests__/__helpers/context.ts`: `createCmsTestHandler` with `SchedulerFeature`, `CmsSchedulerFeature`, `WorkflowsFeature` and `CmsWorkflowsFeature` as in `api-headless-cms-workflows/__tests__/__handler/context.ts` and `api-headless-cms-scheduler/__tests__/__mocks/context/useHandler.ts`, then both content-releases extensions; an option leaves the workflows features out, another replaces `NoopFolderLevelPermissions` by a fake that allows read and refuses write for one folder. Create `testModel.ts` (copy `activity-log/__tests__/api/integration/ArticleTestModel.ts`; `title` required)
@@ -172,7 +172,7 @@ Decisions:
 
 | Method | Built on |
 | --- | --- |
-| `describe` | `GetModelUseCase`; private model or `!isPublishingEnabled(model)` → `NotSupported`. `GetRevisionByIdUseCase` as the current user. Right: `AccessControl.canAccessEntry({ model, entry, pw: "p" })`, without `entry` for singletons, as `api-headless-cms-scheduler/src/features/NamespaceHandler/NamespaceHandler.ts` does, and write access to the entry's folder (contracts.md, "`ReleaseTargetHandler`"): `GetRevisionByIdUseCase` checks folder read only. `entry.status === "published"` → `unpublish`. `title` is `entry.values[model.titleFieldId]`, or the entry id when it is empty. `savedOn` is `revisionSavedOn`. |
+| `describe` | `GetModelUseCase`; private model or `!isPublishingEnabled(model)` → `NotSupported`. `GetRevisionByIdUseCase` as the current user. Right: `AccessControl.canAccessEntry({ model, entry, pw: "p" })`, without `entry` for singletons, as `api-headless-cms-scheduler/src/features/NamespaceHandler/NamespaceHandler.ts` does, and write access to the entry's folder (contracts.md, "`ReleaseTargetHandler`"): `GetRevisionByIdUseCase` checks folder read only. The folder check runs as the current user, outside `withoutAuthorization`, which would let everyone pass. `entry.status === "published"` → `unpublish`. `title` is `entry.values[model.titleFieldId]`, or the entry id when it is empty. `savedOn` is `revisionSavedOn`. |
 | Validation | `ValidateEntryUseCase.execute(model, revisionId, { values: entry.values })` inside `withoutAuthorization`: the use case itself asks for the write right, which marking does not require. |
 | Approval | `[GetBoundWorkflowUseCase, { optional: true }]` and `[ListReviewsByTargetsUseCase, { optional: true }]`, namespace `cms.<modelId>`. No workflow bound, or no workflows license: nothing is missing. Approved means an active review of that revision with state `approved` or `overridden`. A failed lookup is a failure, never "approved". |
 | `check` | grouped by model: `GetEntriesByIdsUseCase` for publish items, `GetLatestEntriesByIdsUseCase` for unpublish items, `GetPublishedEntriesByIdsUseCase` for all, one approval call. `editedAfterMarking` for publish items only, see contracts.md, "`ReleaseTargetHandler`". A model that no longer exists reports `deleted` for its items. |

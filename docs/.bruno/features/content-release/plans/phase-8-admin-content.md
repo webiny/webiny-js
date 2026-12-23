@@ -130,7 +130,7 @@ Rules of `TargetRelease`:
 - **Subscription:** `useTargetRelease` keeps its result in React state from a MobX `autorun`, as `app-admin/src/presentation/security/hooks/useIdentity.ts` does. Its callers need not be observers: the schedule menu items of `app-website-builder-scheduler` are not.
 - **Failed load:** the status is `failed`, nothing is locked or blocked, and marking stays available. The API still protects the content.
 - **After every mutation**, successful or not, the target is refreshed. A withdrawal that fails with `ContentReleases/Link/NotFound` counts as done: someone else was faster.
-- Routes: `List` `/content-releases`, `Eligible` `/content-releases/eligible`, `Settings` `/content-releases/settings` (**DEFAULT (question 1)**), `Detail` `/content-releases/:id`. No screen is registered here.
+- Routes: `List` `/content-releases`, `Eligible` `/content-releases/eligible`, `Settings` `/content-releases/settings` (**DEFAULT (question 1)**), `Detail` `/content-releases/:id`. No screen is registered here; phase 9 registers all four, whatever the user's rights are (contracts.md, "Admin").
 
 - [ ] **Step 1: Write the failing tests**
   - `TargetRelease`: a table with one row per line above, and: "another revision of a target that will be published is neither locked nor blocked"; "every revision of a target that will be unpublished is blocked, only the marked one is locked"; "while Running nothing can be marked, withdrawn or edited, and every revision is blocked"; "a redirect is always its own marked revision"; "with a workflow, or while that is unknown, there is no edit action"; "loading locks the form, failed does not"
@@ -375,7 +375,7 @@ Today `PageReadOnlySync` writes `state.isReadOnly` from the options and the revi
 - `PageReleaseReadOnlySync` calls `setReadOnly("contentReleases", locksForm)`. Autosave stops by itself, because it reads `state.isReadOnly`.
 - `PagePublishGate` hides `"buttonPublish"` and `"buttonWorkflowPublish"` when `blocksPublishing`. The second is needed because the workflows button is shown on a read-only canvas too.
 - A read-only canvas also shows "New Revision". It is hidden for a marked draft without a workflow, where "Edit revision" is the way to edit. It is also hidden while the release state loads, as `PageNewRevisionDecorator.tsx` does for the review; otherwise it would flash on every draft, whose canvas is locked until then. Everywhere else it stays.
-- "Mark eligible for release" is disabled while `state.autoSaving` is set, and while `WbPageLoadingRepository.isLoading(loadingActions.update)`, which `UpdatePageUseCaseWithLoading` sets. The first flag alone is not enough: `PageAutoSave.tsx` clears it about when the delayed save starts. Whenever a save ends, the state of the page is read again, so a save that still slipped in and withdrew the page is shown.
+- "Mark eligible for release" is disabled while `state.autoSaving` is set, and while `WbPageLoadingRepository.isLoading(loadingActions.update)`, which `UpdatePageUseCaseWithLoading` sets. The first flag alone is not enough: `PageAutoSave.tsx` clears it about when the delayed save starts, and with several quick changes even before. That gap stays open for a moment. Whenever a save ends, the state of the page is read again, so a save that still slipped in and withdrew the page is shown.
 - List rows are selected by `entryId`, not by `id`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -384,7 +384,7 @@ Today `PageReadOnlySync` writes `state.isReadOnly` from the options and the revi
   - **"neither package unlocks what the other locked"**: the four combinations of review and release lock, each lock released in both orders → editable only when both are gone
   - "the workflows Publish button is hidden for a marked, approved page"; "New Revision is hidden for a marked draft without a workflow, and shown for an approved one"; "New Revision does not appear while the state loads"
   - "Edit revision on a published page creates a revision, opens it and withdraws nothing"
-  - "marking is disabled from the first change until the save has ended", also after `autoSaving` was cleared; "a page that a late save withdrew no longer shows as marked"
+  - "after one change, marking is disabled until the save has ended", also after `autoSaving` was cleared; "a page that a late save withdrew no longer shows as marked"
   - Revisions drawer, schedule notice and all list tests of task 5, for pages
   - "without the license the editor and the list are unchanged"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**

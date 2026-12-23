@@ -95,7 +95,7 @@ Decisions:
 - `schedule` runs inside `withIdentity(scheduledBy)` and `withoutAuthorization`: the scheduler stores the current identity as `scheduledBy` and runs the job as that user (`ExecuteScheduledActionUseCase.ts`). In the check task the current identity is not reliable.
 - The early check is due at `runAt` minus `earlyCheckMinutes`. Due now or earlier: no job. Due within 65 seconds: scheduled 65 seconds ahead, because the scheduler refuses anything closer; its `dueAt` stays the real due time, so the handler can compare it. Smallest lead is 15 minutes, so this is always before the run.
 - If the second job fails, `schedule` cancels both by their ids and returns the error.
-- `cancel` lists the jobs per namespace with `targetId_startsWith: "<releaseId>:"`, two calls in parallel, and cancels what it finds in parallel, usually two jobs. It cannot build the ids itself: the run time has often changed already. A job the list misses is a leftover and ends by itself.
+- `cancel` lists the jobs with one call, `namespace_startsWith: "ContentRelease/"` and `targetId_startsWith: "<releaseId>:"`, leaves out those of `RELEASE_WATCHDOG_NAMESPACE`, and cancels the others in parallel, usually two. It cannot build the ids itself: the run time has often changed already. A job the list misses is a leftover and ends by itself.
 - `repeat` uses `immediately: true` (90 seconds) and `target.next()`. The new target id gives a new job with the same `dueAt`: the scheduler deletes the current one after its handler returns.
 - The other packages do not claim these namespaces: CMS and Website Builder match their own prefix only (`api-headless-cms-scheduler/src/utils/namespace.ts`, `PageNamespaceHandler.ts`, `RedirectNamespaceHandler.ts`). The phase 2 schedule refusal and the workflows decorators pass unknown namespaces.
 
@@ -106,7 +106,7 @@ Decisions:
     - table: 15 → 14:45, 30 → 14:30, 60 → none (due now), 240 → none; with the run time 15:00:30, 60 → 14:01:05 (due in 30 seconds)
     - "scheduling for the same time again keeps one job per namespace"; "scheduling for another time gives new jobs and leaves the old records alone"
     - "a failing second job leaves none"
-    - "cancel removes both, also after the run time changed, and repeated ones"; "it leaves the jobs of another release whose id starts the same": `rel1` and `rel10`; "nothing to cancel is no error"
+    - "cancel removes both, also after the run time changed, and repeated ones"; "it leaves the jobs of another release whose id starts the same": `rel1` and `rel10`; "it leaves the watchdog job of the same release"; "nothing to cancel is no error"
     - "repeat creates a second job 90 seconds ahead, and the first record stays as it is"
   - Generic API, as a user with full access, through GraphQL: "`scheduleAction` and `cancelScheduledAction` are refused for `ContentRelease/Run`, `/EarlyCheck` and `/Watchdog`": `Scheduler/ScheduledAction/NotAuthorized`; nothing created, the existing job is still there. "Refused without the license too"
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**

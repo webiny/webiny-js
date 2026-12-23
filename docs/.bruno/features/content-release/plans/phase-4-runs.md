@@ -349,7 +349,7 @@ Items go back in the reverse of the run order. One item, in the same scope and i
 
 1. The operation already saved a result for it → next item.
 2. The run did not change it → `unchanged`: no `run`, `skipped`, or `failed` with a result state equal to the previous one.
-3. Live state already equal to `previousState` → `restored`.
+3. Live state already equal to `previousState` → `restored`. Save `withUndoResult`, and `withSavedOn` from the live state just read: an attempt that was killed after `restore` may have switched a redirect without saving its new time.
 4. `restore(ref, previousState)`; when it fails, read again as in task 7. Save `withUndoResult`, and the new save time with `withSavedOn`.
 
 "Equal" compares `isLive` and `liveRevisionId` only. Save times change without the content being different, and a target deleted meanwhile is as offline as one that was never live.
@@ -371,6 +371,7 @@ Then `StepUndoRunner` calls the undos through `StepCall`, with the same limits. 
   - "a reverted redirect can run again": no `editedAfterMarking` in the next check
   - "after the revert a new check runs"; "the next run starts over with its own previous states and deadline"
   - "**a task killed while reverting continues to revert**": no step and no `apply` is called again; "**a task killed during a step undo continues with that undo**", with its saved state
+  - "killed between restoring a redirect and saving it: the next check has no editedAfterMarking" (fake redirect): the resumed task calls `restore` no second time, and the link has the time of the switch
 - [ ] **Step 2: Run them.** Expected: FAIL. **Step 3: Implement.**
 - [ ] **Step 4: Run them** with `yarn test` and `yarn test:os`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(content-releases): revert failed runs`

@@ -6,7 +6,7 @@
 
 **Architecture:** A new package, `@webiny/content-releases-wb`, registers two `ReleaseTargetHandler` implementations and thin handlers for page, redirect and review events. All rules stay in the main package; nothing there gets a branch per target type. Pages and redirects are entries of private CMS models without CMS events, so single reads that need the user's rights and all writes go through the Website Builder use cases, and batched reads go through the CMS use cases by id.
 
-**Tech Stack:** as phases 2–5, plus `@webiny/api-website-builder` and `@webiny/api-website-builder-scheduler`.
+**Tech Stack:** as phases 2–5, plus `@webiny/api-website-builder`, `@webiny/api-website-builder-scheduler`, and `@webiny/api-aco` for the folder rights.
 
 **Spec:** [spec.md](../spec.md). Master plan: [plan.md](../plan.md). Names: [contracts.md](./contracts.md).
 
