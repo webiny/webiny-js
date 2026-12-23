@@ -202,7 +202,7 @@ When a step fails, its code decides what happens, separately for each failure:
 
 ## 7. Undo
 
-- Available on Released and Partially released releases within the undo window, counted from the run. A retry belongs to the run it repeats. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry failed" have no time limit. The deadline is fixed when the release runs, so later changes to the setting do not affect it.
+- Available on Released and Partially released releases within the undo window, counted from the end of the run. A retry belongs to the run it repeats. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry failed" have no time limit. The deadline is fixed when the release runs, so later changes to the setting do not affect it.
 - Restores the state from before that run. A run started again after an automatic revert has its own starting state and deadline:
   - a published item returns to its previous live revision, or goes offline if there was none;
   - an unpublished item gets its previous live revision published again;
