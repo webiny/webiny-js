@@ -38,11 +38,14 @@ export const SourceChangesItem = createReactiveComponent(
                     ) : null}
                     {noChanges ? <Text as={"div"}>{NO_CHANGES_TEXT}</Text> : null}
                     <List>
-                        {changes.items.map((item, index) => (
+                        {changes.items.map(item => (
                             <List.Item
-                                key={`${index}-${item.title}`}
+                                key={item.key}
                                 title={item.title}
-                                actions={<Tag content={item.kindText} variant={item.variant} />}
+                                description={item.description ?? undefined}
+                                actions={item.tags.map(tag => (
+                                    <Tag key={tag.text} content={tag.text} variant={tag.variant} />
+                                ))}
                             />
                         ))}
                     </List>

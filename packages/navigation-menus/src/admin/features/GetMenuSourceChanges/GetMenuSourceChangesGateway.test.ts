@@ -25,8 +25,22 @@ const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
 };
 
 const changes: MenuSourceChange[] = [
-    { kind: "added", sourceNodeId: "n1", nodeId: null, title: "News" },
-    { kind: "removed", sourceNodeId: "n2", nodeId: "c2", title: null }
+    {
+        kind: "added",
+        sourceNodeId: "n1",
+        nodeId: null,
+        title: "News",
+        settings: null,
+        fieldLabels: null
+    },
+    {
+        kind: "removed",
+        sourceNodeId: "n2",
+        nodeId: "c2",
+        title: null,
+        settings: null,
+        fieldLabels: null
+    }
 ];
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<GatewayError> => {

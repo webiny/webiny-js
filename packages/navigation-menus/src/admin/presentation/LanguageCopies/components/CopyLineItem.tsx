@@ -6,6 +6,7 @@ import { ProgressBar } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import type { CopyLineVm } from "~/admin/presentation/LanguageCopies/abstractions.js";
 import type { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/abstractions.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
@@ -21,7 +22,7 @@ export interface CopyLineItemProps {
     onOpenMenu: (menuId: string) => void;
 }
 
-/** A copy's section: status, tags, progress, sync mode, Sync now, Open, ⋯ (Detach), errors, changes. */
+/** A copy's section: name, Sync now, Open, ⋯ (Detach); tags, progress, sync mode, changes, errors. */
 export const CopyLineItem = createReactiveComponent(
     ({ presenter, line, onOpenMenu }: CopyLineItemProps) => {
         const syncNow = (
@@ -34,32 +35,43 @@ export const CopyLineItem = createReactiveComponent(
             />
         );
 
+        const name = (
+            <Text as={"div"} size={"md"} className={"font-semibold truncate"}>
+                {line.languageLabel}
+            </Text>
+        );
+
         return (
             <div className={"border-sm border-neutral-dimmed rounded-lg-plus p-md"}>
                 <div className={"flex flex-col gap-sm-extra"}>
-                    <div className={"flex items-center gap-sm"}>
-                        <Text as={"div"} size={"md"} className={"font-semibold"}>
-                            {line.languageLabel}
-                        </Text>
-                        <Tag content={line.status.text} variant={line.status.variant} />
-                        {line.tags.map(tag => (
-                            <CopyTag key={tag.text} tag={tag} />
-                        ))}
-                        <div className={"ml-auto flex items-center gap-sm"}>
-                            {line.syncNowDisabledReason ? (
-                                <DisabledWithReason reason={line.syncNowDisabledReason}>
-                                    {syncNow}
-                                </DisabledWithReason>
-                            ) : (
-                                syncNow
-                            )}
-                            <Button
-                                variant={"tertiary"}
-                                size={"sm"}
-                                text={"Open"}
-                                onClick={() => onOpenMenu(line.menuId)}
-                            />
-                            <CopyLineActionsMenu presenter={presenter} line={line} />
+                    <div className={"flex flex-col gap-sm"}>
+                        <div className={"flex items-center gap-sm"}>
+                            {/* The grid lets the tooltip's inline-block wrapper shrink. */}
+                            <div className={"grid grid-cols-1 min-w-0"}>
+                                <Tooltip content={line.languageLabel} trigger={name} />
+                            </div>
+                            <div className={"ml-auto shrink-0 flex items-center gap-sm"}>
+                                {line.syncNowDisabledReason ? (
+                                    <DisabledWithReason reason={line.syncNowDisabledReason}>
+                                        {syncNow}
+                                    </DisabledWithReason>
+                                ) : (
+                                    syncNow
+                                )}
+                                <Button
+                                    variant={"tertiary"}
+                                    size={"sm"}
+                                    text={"Open"}
+                                    onClick={() => onOpenMenu(line.menuId)}
+                                />
+                                <CopyLineActionsMenu presenter={presenter} line={line} />
+                            </div>
+                        </div>
+                        <div className={"flex flex-wrap gap-xs-plus"}>
+                            <Tag content={line.status.text} variant={line.status.variant} />
+                            {line.tags.map(tag => (
+                                <CopyTag key={tag.text} tag={tag} />
+                            ))}
                         </div>
                     </div>
                     {line.progress ? (

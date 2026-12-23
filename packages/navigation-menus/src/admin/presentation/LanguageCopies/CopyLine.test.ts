@@ -2,6 +2,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
+import type { MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
 import type { CopyLineVm } from "./abstractions.js";
 import { CopyLine } from "./CopyLine.js";
 import type { CopyLineInput } from "./CopyLine.js";
@@ -122,6 +124,14 @@ describe("CopyLine", () => {
         expect(recommended.tooltip).toBe(
             "A revision of this copy was deleted, so synced changes may be missing."
         );
+    });
+
+    it("hides the original's changes once the loaded list is empty", () => {
+        const copy = { sourceHasChanges: true, syncMode: "manual" };
+        const changes = { open: true, loading: false, error: null, items: [] };
+
+        expect(tagTexts({ copy, changes })).toEqual([]);
+        expect(line({ copy, changes }).changes).not.toBeNull();
     });
 
     it("orders the tags with the live untranslated count last", () => {
@@ -293,7 +303,15 @@ describe("CopyLine", () => {
         expect(loaded.changes?.loaded).toBe(true);
     });
 
-    it("lists the loaded changes with a tag per kind", () => {
+    it("lists the loaded changes with a row per node and a tag per kind", () => {
+        const change = (
+            kind: MenuSourceChangeKind,
+            sourceNodeId: string,
+            nodeId: string | null,
+            title: string | null
+        ): MenuSourceChange => {
+            return { kind, sourceNodeId, nodeId, title, settings: null, fieldLabels: null };
+        };
         const vm = line({
             copy: { sourceHasChanges: true },
             changes: {
@@ -301,22 +319,39 @@ describe("CopyLine", () => {
                 loading: false,
                 error: null,
                 items: [
-                    { kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" },
-                    { kind: "moved", sourceNodeId: "n2", nodeId: "c2", title: "About" },
-                    { kind: "renamed", sourceNodeId: "n3", nodeId: "c3", title: "Team" },
-                    { kind: "relinked", sourceNodeId: "n4", nodeId: "c4", title: "Shop" },
-                    { kind: "removed", sourceNodeId: "n5", nodeId: "c5", title: null }
+                    change("added", "n1", null, "Blog"),
+                    {
+                        ...change("settings", "n3", "c3", "Team"),
+                        settings: ["openIn", "hidden"],
+                        fieldLabels: ["Layout section", "Icon", "Badge"]
+                    },
+                    change("moved", "n2", "c2", "About"),
+                    change("renamed", "n3", "c3", "Team"),
+                    change("relinked", "n4", "c4", "Shop"),
+                    change("removed", "n5", "c5", null),
+                    change("removed", "n5", "c6", "Old")
                 ]
             }
         });
 
         expect(vm.changes?.open).toBe(true);
-        expect(vm.changes?.items.map(item => [item.kindText, item.title])).toEqual([
-            ["Added", "Blog"],
-            ["Moved", "About"],
-            ["Renamed", "Team"],
-            ["Relinked", "Shop"],
-            ["Removed", "Untitled"]
+        expect(
+            vm.changes?.items.map(item => [
+                item.title,
+                item.tags.map(tag => tag.text),
+                item.description
+            ])
+        ).toEqual([
+            ["Blog", ["Added"], null],
+            [
+                "Team",
+                ["Renamed", "Settings changed"],
+                "Open in new tab, Visible, Layout section and 2 more"
+            ],
+            ["About", ["Moved"], null],
+            ["Shop", ["Relinked"], null],
+            ["Untitled", ["Removed"], null],
+            ["Old", ["Removed"], null]
         ]);
     });
 });

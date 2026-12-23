@@ -135,7 +135,14 @@ const DETACHED_GROUP: MenuGroupData = {
 };
 
 const CHANGES: MenuSourceChange[] = [
-    { kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" }
+    {
+        kind: "added",
+        sourceNodeId: "n1",
+        nodeId: null,
+        title: "Blog",
+        settings: null,
+        fieldLabels: null
+    }
 ];
 
 const listenerFor = (options: IListenerOptions = {}) => {
@@ -665,7 +672,14 @@ describe("LanguageCopiesPresenter", () => {
                 loading: false,
                 loaded: true,
                 error: null,
-                items: [{ kindText: "Added", variant: "success-light", title: "Blog" }]
+                items: [
+                    {
+                        key: "n1:",
+                        title: "Blog",
+                        description: null,
+                        tags: [{ text: "Added", variant: "success-light", tooltip: null }]
+                    }
+                ]
             });
 
             presenter.toggleChanges("copy-de", false);
@@ -743,11 +757,25 @@ describe("LanguageCopiesPresenter", () => {
             expect(lineOf(presenter, "copy-de").changes?.items).toEqual([]);
 
             second.resolve(
-                Result.ok([{ kind: "removed", sourceNodeId: "n9", nodeId: "c9", title: "Old" }])
+                Result.ok([
+                    {
+                        kind: "removed",
+                        sourceNodeId: "n9",
+                        nodeId: "c9",
+                        title: "Old",
+                        settings: null,
+                        fieldLabels: null
+                    }
+                ])
             );
             await settle();
             expect(lineOf(presenter, "copy-de").changes?.items).toEqual([
-                { kindText: "Removed", variant: "destructive-light", title: "Old" }
+                {
+                    key: "n9:c9",
+                    title: "Old",
+                    description: null,
+                    tags: [{ text: "Removed", variant: "destructive-light", tooltip: null }]
+                }
             ]);
         });
 
