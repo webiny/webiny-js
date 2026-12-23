@@ -14,12 +14,12 @@ Planning only. **No product code has been written.**
 | --- | --- |
 | [spec.md](./spec.md), [plan.md](./plan.md) | Approved by the owner; later additions have passed review |
 | [plans/contracts.md](./plans/contracts.md), phases 1 to 9 | Written and reviewed. The reports for phases 4 to 9 and the final check are in [plans/reviews/](./plans/reviews/); the reviews of phases 1 to 3 were applied directly and not saved |
-| Phase 10 | Written, in review |
+| Phase 10 | Written and reviewed |
 
 ### Next steps
 
-1. Apply the review of phase 10 and the final check across all documents.
-2. The owner approves each phase plan before its code is written, starting with phase 1.
+1. The owner answers the points below. The release steps are needed before phase 1, `ReleaseStep` before phase 3.
+2. The owner approves the plan of phase 1; then its code is written. Every later phase plan is approved the same way.
 
 ### Waiting for the owner
 
