@@ -107,7 +107,7 @@ const sync = (
 const ids = (tree: NavigationMenuNode[]): string[] => tree.map(item => item.id);
 
 const get = (tree: NavigationMenuNode[], id: string): NavigationMenuNode => {
-    const found = MenuTree.find(tree, id);
+    const found = MenuTree.flatten(tree).find(node => node.id === id);
     if (!found) {
         throw new Error(`Node ${id} not found.`);
     }
@@ -344,7 +344,7 @@ describe("CopyTreeSynchronizer", () => {
 
         expect(ids(result.tree)).toEqual(["node-g1"]);
         expect(result.tree[0].excludedFromSync).toBe(true);
-        expect(MenuTree.find(result.tree, "node-b1")).toBeUndefined();
+        expect(MenuTree.flatten(result.tree).find(node => node.id === "node-b1")).toBeUndefined();
         expect(result.changed).toBe(false);
     });
 

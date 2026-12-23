@@ -128,9 +128,6 @@ export class EditorSyncFieldsMerger {
         if (previousNode.sourceTextHash !== undefined) {
             merged.sourceTextHash = previousNode.sourceTextHash;
         }
-        if (previousNode.excludedFromSync !== undefined) {
-            merged.excludedFromSync = previousNode.excludedFromSync;
-        }
         if (previousNode.needsTranslation && node.needsTranslation !== false && !textEdited) {
             merged.needsTranslation = true;
             if (previousNode.sourceTitleBefore !== undefined) {

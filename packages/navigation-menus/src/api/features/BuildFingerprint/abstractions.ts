@@ -28,5 +28,4 @@ export const BuildFingerprint = createAbstraction<IBuildFingerprint>(
 
 export namespace BuildFingerprint {
     export type Interface = IBuildFingerprint;
-    export type Change = FingerprintChange;
 }

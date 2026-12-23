@@ -251,16 +251,11 @@ describe("PublishMenuUseCase", () => {
         expect(recorded.published).toHaveLength(0);
     });
 
-    it("requires a token for the editor origin", async () => {
+    it("requires a token", async () => {
         const { container, menu } = await setup();
 
         const result = await container.resolve(PublishMenuUseCase).execute({ revisionId: menu.id });
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-
-        const explicit = await container
-            .resolve(PublishMenuUseCase)
-            .execute({ revisionId: menu.id, origin: "editor" });
-        expect(explicit.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("rejects a malformed revision id and an unknown revision", async () => {
@@ -307,7 +302,7 @@ describe("PublishMenuUseCase", () => {
         expect(result.value!.menu.status).toBe("published");
     });
 
-    it("rejects a structurally invalid tree for the editor origin", async () => {
+    it("rejects a structurally invalid tree", async () => {
         const { container, menu } = await setup();
         await writeTree(container, menu.menuId, [groupNode("bad id")]);
 
@@ -316,23 +311,6 @@ describe("PublishMenuUseCase", () => {
             token: await tokenOf(container, menu.menuId)
         });
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-    });
-
-    it("publishes with a stale token for the system origin and reports the origin", async () => {
-        const { container, menu, recorded } = await setup();
-        const staleToken = await tokenOf(container, menu.menuId);
-        await container
-            .resolve(UpdateMenuUseCase)
-            .execute({ menuId: menu.menuId, token: staleToken, title: "Changed" });
-
-        const result = await container
-            .resolve(PublishMenuUseCase)
-            .execute({ revisionId: menu.id, token: staleToken, origin: "system" });
-
-        expect(result.isOk()).toBe(true);
-        expect(result.value!.menu.status).toBe("published");
-        expect(recorded.published).toHaveLength(1);
-        expect(recorded.published[0].origin).toBe("system");
     });
 });
 

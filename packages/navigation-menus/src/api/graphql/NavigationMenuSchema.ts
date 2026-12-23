@@ -31,7 +31,6 @@ import type { DetachMenuCopyInput } from "~/api/features/DetachMenuCopy/abstract
 import { DuplicateMenuGroupUseCase } from "~/api/features/DuplicateMenuGroup/abstractions.js";
 import type { DuplicateMenuGroupInput } from "~/api/features/DuplicateMenuGroup/abstractions.js";
 import { RetryMenuGroupDuplicateUseCase } from "~/api/features/RetryMenuGroupDuplicate/abstractions.js";
-import { GetMenuGroupDuplicateStatusUseCase } from "~/api/features/GetMenuGroupDuplicateStatus/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/api/features/CheckMenuSlug/abstractions.js";
 import { GetMenuGroupSlugLockUseCase } from "~/api/features/GetMenuGroupSlugLock/abstractions.js";
 import type { CheckMenuSlugInput } from "~/api/features/CheckMenuSlug/abstractions.js";
@@ -301,18 +300,6 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
-            type NavigationMenuDuplicateStatus {
-                duplicating: Boolean!
-                running: Boolean!
-                created: Int!
-                total: Int!
-            }
-
-            type NavigationMenuDuplicateStatusResponse {
-                data: NavigationMenuDuplicateStatus
-                error: NavigationMenuError
-            }
-
             type NavigationMenuSummaryBuild {
                 building: Boolean!
                 builtAt: String
@@ -418,7 +405,6 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 getMenuCopies(menuId: ID!): NavigationMenuCopiesResponse!
                 getMenuSourceChanges(menuId: ID!): NavigationMenuSourceChangesResponse!
                 checkMenuSlug(slug: String!, groupId: ID): NavigationMenuSlugCheckResponse!
-                getMenuGroupDuplicateStatus(groupId: ID!): NavigationMenuDuplicateStatusResponse!
             }
 
             type NavigationMenusMutation {
@@ -613,10 +599,6 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        /**
-         * Security: the schema has no `origin` argument. The origin is always "editor", because the
-         * use case skips the stale-form guard and tree validation for the "system" origin.
-         */
         builder.addResolver<IPublishMenuArgs>({
             path: "NavigationMenusMutation.publishMenu",
             dependencies: [PublishMenuUseCase],
@@ -624,8 +606,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 return async ({ args }) => {
                     const result = await publishMenu.execute({
                         revisionId: args.revisionId,
-                        token: args.token,
-                        origin: "editor"
+                        token: args.token
                     });
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
@@ -757,20 +738,6 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                         return new ErrorResponse(result.error);
                     }
                     return new Response(true);
-                };
-            }
-        });
-
-        builder.addResolver<IGroupIdArgs>({
-            path: "NavigationMenusQuery.getMenuGroupDuplicateStatus",
-            dependencies: [GetMenuGroupDuplicateStatusUseCase],
-            resolver: (getStatus: GetMenuGroupDuplicateStatusUseCase.Interface) => {
-                return async ({ args }) => {
-                    const result = await getStatus.execute(args.groupId);
-                    if (result.isFail()) {
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
                 };
             }
         });

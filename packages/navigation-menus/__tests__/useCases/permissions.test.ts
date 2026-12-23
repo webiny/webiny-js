@@ -11,7 +11,6 @@ import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
 import { DuplicateMenuGroupUseCase } from "~/api/features/DuplicateMenuGroup/abstractions.js";
 import { RetryMenuGroupDuplicateUseCase } from "~/api/features/RetryMenuGroupDuplicate/abstractions.js";
-import { GetMenuGroupDuplicateStatusUseCase } from "~/api/features/GetMenuGroupDuplicateStatus/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/api/features/CheckMenuSlug/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
@@ -342,18 +341,6 @@ describe("Duplicate menu group permissions", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "r", pw: "pu" }]
         }).handle();
         const result = await container.resolve(RetryMenuGroupDuplicateUseCase).execute(root.menuId);
-        expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
-    });
-
-    it("status is not authorized without read", async () => {
-        const root = await setupRoot();
-        const { container } = await useHandler({
-            permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
-        }).handle();
-        const result = await container
-            .resolve(GetMenuGroupDuplicateStatusUseCase)
-            .execute(root.menuId);
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });

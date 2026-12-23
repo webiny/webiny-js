@@ -31,12 +31,6 @@ describe("MenuTree", () => {
         expect(MenuTree.flatten(tree).map(n => n.id)).toEqual(["a", "b", "c", "d", "e"]);
     });
 
-    it("find finds nested nodes", () => {
-        const tree = [node("a", [node("b")])];
-        expect(MenuTree.find(tree, "b")?.id).toBe("b");
-        expect(MenuTree.find(tree, "x")).toBeUndefined();
-    });
-
     it("changedNodeIds returns changed data and added nodes", () => {
         const before = [node("a", [node("b", [], { url: "x" })])];
         const after = [node("a", [node("b", [], { url: "y" }), node("c")])];

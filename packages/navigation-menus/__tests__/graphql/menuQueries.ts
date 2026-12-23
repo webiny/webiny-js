@@ -641,22 +641,6 @@ export const RETRY_MENU_GROUP_DUPLICATE = /* GraphQL */ `
     }
 `;
 
-export const GET_MENU_GROUP_DUPLICATE_STATUS = /* GraphQL */ `
-    query GetMenuGroupDuplicateStatus($groupId: ID!) {
-        navigationMenus {
-            getMenuGroupDuplicateStatus(groupId: $groupId) {
-                data {
-                    duplicating
-                    running
-                    created
-                    total
-                }
-                ${ERROR_FIELDS}
-            }
-        }
-    }
-`;
-
 export const LIST_MENU_SUMMARIES = /* GraphQL */ `
     query ListMenuSummaries {
         navigationMenus {

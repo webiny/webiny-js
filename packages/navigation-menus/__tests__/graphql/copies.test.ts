@@ -18,7 +18,6 @@ import { CHANGE_MENU_SYNC_MODE } from "./menuQueries.js";
 import { CHECK_MENU_SLUG } from "./menuQueries.js";
 import { DETACH_MENU_COPY } from "./menuQueries.js";
 import { DUPLICATE_MENU_GROUP } from "./menuQueries.js";
-import { GET_MENU_GROUP_DUPLICATE_STATUS } from "./menuQueries.js";
 import { RETRY_MENU_GROUP_DUPLICATE } from "./menuQueries.js";
 import { CREATE_MENU } from "./menuQueries.js";
 import { CREATE_MENU_COPY } from "./menuQueries.js";
@@ -442,7 +441,7 @@ describe("Navigation menu copies GraphQL", () => {
         );
     });
 
-    it("duplicateMenuGroup, getMenuGroupDuplicateStatus and retryMenuGroupDuplicate", async () => {
+    it("duplicateMenuGroup and retryMenuGroupDuplicate", async () => {
         const created = await run(CREATE_MENU, {
             input: { title: "Main", slug: "main", language: "en", tree }
         });
@@ -468,12 +467,6 @@ describe("Navigation menu copies GraphQL", () => {
             rootMenuId: group.groupId,
             slug: "main-two",
             duplicating: true
-        });
-
-        const status = await run(GET_MENU_GROUP_DUPLICATE_STATUS, { groupId: group.groupId });
-        expect(status.data.navigationMenus.getMenuGroupDuplicateStatus).toEqual({
-            data: { duplicating: true, running: false, created: 1, total: 1 },
-            error: null
         });
 
         const retried = await run(RETRY_MENU_GROUP_DUPLICATE, { groupId: group.groupId });

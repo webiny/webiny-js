@@ -162,17 +162,6 @@ describe("cmsEntryList node type", () => {
         expect(mapped).toEqual([{ nodeId: "n", data: node.data }]);
     });
 
-    it("should convert from a cmsModel node only", () => {
-        const nodeType = getNodeType();
-
-        expect(nodeType.convertFrom?.(createNode("n", { modelId: "article" }, "cmsModel"))).toEqual(
-            { modelId: "article" }
-        );
-        expect(nodeType.convertFrom?.(createNode("n", { modelId: "article" }, "wbPage"))).toBe(
-            null
-        );
-    });
-
     it("should give one plain message for a missing or empty model", () => {
         const { dataSchema } = getNodeType();
         const inputs = [{}, { modelId: "" }];

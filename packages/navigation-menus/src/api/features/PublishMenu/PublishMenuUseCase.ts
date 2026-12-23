@@ -38,8 +38,7 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuValidationError(parsed.error));
         }
         const { revisionId, token } = parsed.data;
-        const origin = parsed.data.origin ?? "editor";
-        if (origin === "editor" && !token) {
+        if (!token) {
             return Result.fail(new NavigationMenuValidationError("Token is required."));
         }
         const menuId = revisionId.split("#")[0];
@@ -61,32 +60,28 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const revision = revisionResult.value;
 
-        if (origin === "editor") {
-            const guardResult = this.guard.check(current, token!, {
-                savedBy: latestSavedBy.displayName,
-                savedOn: current.savedOn
-            });
-            if (guardResult.isFail()) {
-                return Result.fail(guardResult.error);
-            }
+        const guardResult = this.guard.check(current, token, {
+            savedBy: latestSavedBy.displayName,
+            savedOn: current.savedOn
+        });
+        if (guardResult.isFail()) {
+            return Result.fail(guardResult.error);
         }
 
         if (publishedRevisionId === revisionId) {
             return Result.ok({ menu: revision, token: current });
         }
 
-        if (origin === "editor") {
-            const issues = await this.validator.execute({ tree: revision.tree, mode: "publish" });
-            if (issues.length > 0) {
-                return Result.fail(new NavigationMenuValidationError(issues));
-            }
+        const issues = await this.validator.execute({ tree: revision.tree, mode: "publish" });
+        if (issues.length > 0) {
+            return Result.fail(new NavigationMenuValidationError(issues));
         }
 
         const isRollback = revisionId !== current.latestRevisionId;
 
         // A rollback of a copy in a publishing mode would be undone by the next build.
         let switchToDraft = false;
-        if (origin === "editor" && isRollback) {
+        if (isRollback) {
             const recordResult = await this.settingsRecords.get(menuId);
             if (recordResult.isFail()) {
                 return Result.fail(recordResult.error);
@@ -112,7 +107,7 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         const menu = menuResult.value;
 
         await this.eventPublisher.publish(
-            new NavigationMenuAfterPublishEvent({ menu, origin, isRollback })
+            new NavigationMenuAfterPublishEvent({ menu, origin: "editor", isRollback })
         );
 
         const afterResult = await this.getMenu.execute({ menuId });
