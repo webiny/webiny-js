@@ -37,7 +37,7 @@ This plan fixes the packages, interfaces, GraphQL API, routes and order of work.
 | Package | Change |
 | --- | --- |
 | `wcp`, `feature-flags`, `api-core`, `app-admin`, `project` | New license-governed flag `contentReleases`. The license server must send it too (outside this repo). |
-| `api-core` and its storage packages | A batched `getMany(keys)` on `KeyValueStore`, for release state in lists. |
+| `api-core` and its storage packages | On `KeyValueStore`: a batched `getMany(keys)`, and a `consistent` read option for `get` and `getMany`, because DynamoDB reads can otherwise return an older value. |
 | `api-headless-cms` | Internal `skipValidation` option on `PublishEntryUseCase` and `CreatePublishEntryDataFactory`. |
 | `api-website-builder` | The same option on `PublishPageUseCase` and its repository. |
 | `api-workflows` | A restore scope that lets `ApprovedReviewPublishRule` pass, built like `ScheduledPublishRun`. |
@@ -94,7 +94,7 @@ interface IReleaseTargetHandler {
   - The lock has an owner token and an expiry that the owner renews, like `KeyValueTaskClaim`. The expiry is longer than the slowest single item.
   - A busy lock means the operation is refused, not queued. This decides between a withdrawal and a starting run.
   - Background operations (run, retry, undo, clone, delete, large adds) are also stored on the release as its active operation. After an expired lock is taken over, only that unfinished operation may continue, and the watchdog resumes it. Interrupted changes to a single item need no resuming; the record order below covers them.
-- **Undo and retry against other releases:** a finished release no longer holds claims on its targets. Undo and retry therefore first write an expiring marker per target, and then check whether one of the targets is in a Running release. A starting run does the reverse: it becomes Running first, then reads the markers with `getMany` in its final check, and fails if it finds one. At least one of the two always sees the other.
+- **Undo and retry against other releases:** a finished release no longer holds claims on its targets. Undo and retry therefore first write an expiring marker per target, and then check whether one of the targets is in a Running release. A starting run does the reverse: it becomes Running first, then reads the markers with `getMany` in its final check, and fails if it finds one. Both checks use strongly consistent reads, so at least one always sees the other. A marker is written only if none exists, has an owner, is renewed like the lock and is removed at the end. A resumed undo or retry repeats both steps.
 - **The link record decides** which release an item belongs to. The collection is written before the record when adding, and after it when removing. Collection entries whose record disagrees are ignored.
 - **Edited after marking:** the link record stores when the marked revision was last saved. The check, and the run right before each item, report an error if that time has changed. This catches edits that the automatic withdrawal missed, for example because the lock was busy. The run updates the stored time after its own change, and a resumed run looks at the live state first, because turning a redirect on or off also changes when it was saved.
 - Cloning, deleting and adding many items run in a background task.
