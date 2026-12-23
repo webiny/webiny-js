@@ -13,7 +13,15 @@ const VARIANT_CLASS_NAMES: Record<BannersPresenter.Banner["variant"], string> = 
     info: "bg-neutral-dimmed",
     success: "bg-success-subtle",
     warning: "bg-warning",
-    error: "bg-destructive-subtle"
+    error: "bg-destructive"
+};
+
+// The strong red needs light text, the same as the danger Alert.
+const TEXT_CLASS_NAMES: Record<BannersPresenter.Banner["variant"], string> = {
+    info: "text-neutral-primary",
+    success: "text-neutral-primary",
+    warning: "text-neutral-primary",
+    error: "text-neutral-light"
 };
 
 function fullText(banner: BannersPresenter.Banner): string {
@@ -76,7 +84,7 @@ export const BannerBar = createReactiveComponent(() => {
             <span />
             <Text
                 size={"sm"}
-                className={"truncate text-center text-neutral-primary"}
+                className={cn("truncate text-center", TEXT_CLASS_NAMES[banner.variant])}
                 title={fullText(banner)}
             >
                 {banner.title ? <strong>{`${banner.title} `}</strong> : null}
