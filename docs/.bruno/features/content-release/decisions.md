@@ -117,3 +117,13 @@ Decisions made after an independent review of spec.md against the code.
   - The early check is skipped when its time has already passed at scheduling.
   - Undo restores what is live. A revision that has been published stays locked, so editing it later creates a new revision.
 - D91: Minor rules added during the spec review: changing "If items fail" on a Scheduled release does not cancel the schedule; an empty release cannot be scheduled or run; models with publishing disabled cannot be marked; if the license is missing at the run time, the release does not run and returns to Draft.
+- D92: Fixes from the second spec review that follow from earlier decisions:
+  - Every run started from Draft or Scheduled records its own starting state and undo deadline. Only retries keep those of the run they belong to. This replaces "first run" and "original run" in D62.
+  - During a retry or undo the release keeps its status and shows "in progress"; it does not go back to Running and does not reopen its items.
+  - Retry and undo do not start while one of their targets is in another Running release. Retry asks for confirmation and lists items changed since the run, like undo (D18).
+  - The previous live state of an item is saved before the item is changed, so an interrupted run can be resumed without losing it. If a run cannot be resumed, its unfinished items count as failed and "If items fail" applies.
+  - An item that went live but reported an error counts as succeeded, with the error shown as a warning.
+  - While a release is Running, updates to its eligible drafts are refused, through the API as well. The release's own changes never count as outside edits.
+  - Editing an eligible redirect, enabled or disabled, withdraws it.
+  - "Retry undo" can be dismissed for items that can never be restored, for example because the previous revision was deleted.
+  - A release that does not run because of a missing license notifies its recipients.

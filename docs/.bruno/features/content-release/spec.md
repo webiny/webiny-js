@@ -2,7 +2,7 @@
 
 Status: **waiting for approval**. No code is written before this spec and the implementation plan are approved.
 
-This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D91) with the design:
+This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D92) with the design:
 
 - [Design canvas](https://claude.ai/artifact/ENsiwoUtXgK1yH22zhYwRC): screens, referenced below by number (1a, 4b, …).
 - [Design spec](https://claude.ai/artifact/Chsm9VDZRFkEpcEKoUkbrx).
@@ -23,7 +23,7 @@ A release runs items one by one through the existing publish and unpublish use c
 
 | Term | Meaning |
 | --- | --- |
-| Content user | Has publish rights on a target. Marks revisions eligible and withdraws them. |
+| Content user | Has the publish right on a target (redirects: the edit right). Marks revisions eligible and withdraws them. |
 | Release manager | Has "Manage releases". Builds, checks, schedules, runs and undoes releases. Needs no access to the content. |
 | Link record | One marked target. It is either in the eligible list or in one release. |
 | Publishing user | The content user who marked the item. The run, retries and undo are attributed to this user. |
@@ -33,7 +33,7 @@ A release runs items one by one through the existing publish and unpublish use c
 
 ### Entry points
 
-- The ⋯ menu of the CMS entry, WB page and WB redirect editors.
+- The ⋯ menu of the CMS entry and WB page editors, and the WB redirect edit dialog.
 - The row menu of the CMS entry, WB page and WB redirect lists.
 - One item at a time. There is no bulk action.
 
@@ -59,11 +59,11 @@ When validation or approval is missing, the action is disabled without a reason 
 
 - A release bar above the editor form shows the state (1c, 1e) and a "Withdraw from release" button. The release name links to the release for users with "View releases".
 - The lists show the same state in a Release column, with the same link rule.
-- The form is read-only. Without a workflow, a warning offers "Edit revision", which unlocks the form and withdraws the item. With a workflow, the approved revision is already locked, so there is no warning or action.
+- The form is read-only. Without a workflow, a warning offers "Edit revision", which withdraws the item and unlocks the form. If the revision was published before, it is locked, and "Edit revision" creates a new revision instead. With a workflow, the approved revision is already locked, so there is no warning or action.
 - The revision cannot be published directly from the editors or lists; it must be withdrawn first. The API still allows a direct publish, and the release then skips the item.
-- It cannot be scheduled on its own, in the admin or through the API.
-- Any update to an eligible draft withdraws it, also through the API or in another tab.
-- While the release is Running, its items cannot be marked, withdrawn, edited or published from the admin.
+- No revision of the target can be scheduled on its own, in the admin or through the API.
+- Any update to an eligible draft or redirect withdraws it, also through the API or in another tab. Changes made by the release itself do not count.
+- While the release is Running, its items cannot be marked, withdrawn or published from the admin, and updates to them are refused, through the API as well.
 
 ### Withdraw
 
@@ -72,12 +72,12 @@ When validation or approval is missing, the action is disabled without a reason 
 
 ### Marking another revision
 
-- A target has at most one open link record. Marking another revision of the same target updates that record (revision, action, publishing user and display data), and the record keeps its place.
+- A target has at most one open link record. Marking another revision of the same target updates that record (revision, action, publishing user and display data), and the record keeps its place. If this changes the action, for example from unpublishing the live revision to publishing a new draft, the dialog says so.
 - If the record is in a release, the effects are the same as for a withdrawal, with the "revision replaced" notification.
 
 ## 3. Eligible content (screen 2)
 
-- Lists the link records that are not in a release. Columns: Content (title, plus model or path), Type, Revision, Marked by, Marked.
+- Lists the link records that are not in a release. Columns: Content (title, plus model or path), Type, Revision ("-" for redirects), Marked by, Marked.
 - Search by title. Filters: Type, Model (hidden when Type excludes entries), Action, Marked by, Marked from, Marked to. Search, filters, sorting and paging run on the server.
 - The list reads only link records. Filter options come from the link records too.
 - Row menu:
@@ -153,16 +153,17 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 - Order: CMS entries, then WB pages, then WB redirects. Within each type, publishes run before unpublishes.
 - Items run without permission checks and are attributed to their publishing user. Workflow approval is still enforced for publish items.
 - Items already in their target state are skipped.
-- Each item gets its own result, based on what is actually live: an item that went live but reported an error is not treated as unchanged. What happens when an item fails depends on the "If items fail" setting.
-- Only one run, retry or undo can be active per release. An interrupted one continues where it stopped.
-- Without a valid license at the run time, the release does not run and returns to Draft.
+- Each item gets its own result, based on what is actually live: an item that went live but reported an error counts as succeeded, with the error shown as a warning. What happens when an item fails depends on the "If items fail" setting.
+- Only one run, retry or undo can be active per release. The release becomes Running before the final check starts.
+- The previous live state of each item is saved before the item is changed, so an interrupted run continues where it stopped. If it cannot be resumed, its unfinished items count as failed.
+- Without a valid license at the run time, the release does not run and returns to Draft. The recipients are notified.
 - The release is locked while it runs, and the detail page shows progress (4e).
 
 ### If items fail: "Keep what succeeded"
 
 - The run continues with the remaining items.
 - A run with failed items ends as **Partially released**. This status is provisional and may change before implementation.
-- **Retry N failed** needs "Manage releases" and is available within the undo window. It reruns only the failed items, at the same revisions and as the same publishing users, and adds a run to the history.
+- **Retry N failed** needs "Manage releases" and is available within the undo window. It reruns only the failed items, at the same revisions and as the same publishing users, and adds a run to the history. It asks for confirmation and lists the items changed since the run, like undo.
 - When every failed item has succeeded, the release becomes Released. A retry does not extend the undo window.
 
 ### If items fail: "Revert everything"
@@ -175,16 +176,17 @@ The result is passed, failed or not checked, with a timestamp and a result per i
 
 ## 7. Undo
 
-- Available on Released and Partially released releases within the undo window, counted from the original run. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry failed" have no time limit. The deadline is fixed when the release runs, so later changes to the setting do not affect it.
-- Restores the state from before the first run:
+- Available on Released and Partially released releases within the undo window, counted from the run. A retry belongs to the run it repeats. The window is 6 hours by default and is changed or turned off in the global settings (section 10). When it is off, undo and "Retry failed" have no time limit. The deadline is fixed when the release runs, so later changes to the setting do not affect it.
+- Restores the state from before that run. A run started again after an automatic revert has its own starting state and deadline:
   - a published item returns to its previous live revision, or goes offline if there was none;
   - an unpublished item gets its previous live revision published again;
   - failed and skipped items that did not change are left alone.
 - Undo and automatic revert skip workflow approval and validation, because the restored revision was live right before the run.
 - Undo restores what is live, not the draft state. A revision that has been published stays locked, so editing it later creates a new revision.
 - The confirmation (5b) lists the items that changed after the run. Undo overwrites those changes.
-- The release becomes Reverted.
-- If some items fail to restore, the release is still Reverted, with an "N failed" tag, a result per item and "Retry undo". "Retry undo" stays available until every item is restored, even after the undo window.
+- During a retry or undo, the release keeps its status and shows progress. Neither starts while one of its targets is in another Running release.
+- After the undo the release becomes Reverted.
+- If some items fail to restore, the release is still Reverted, with an "N failed" tag, a result per item and "Retry undo". "Retry undo" stays available until every item is restored or dismissed, even after the undo window. An item whose previous revision was deleted can only be dismissed.
 
 ## 8. Statuses
 
@@ -207,7 +209,7 @@ Sent in-app and by email. All emails use one layout (7b) with their own text.
 | --- | --- | --- |
 | Early check failed | Release's Notify list | Release |
 | Final check failed | Release's Notify list | Release |
-| Run had failed items (kept or reverted) | Release's Notify list | Release |
+| Run had failed items (kept or reverted), or did not start because of a missing license | Release's Notify list | Release |
 | Item withdrawn from a release | Release's Notify list | Release |
 | Revision replaced in a release | Release's Notify list | Release |
 | Eligibility removed by a release manager | User who marked the item | Content |
@@ -220,7 +222,7 @@ There is no notification for a successful run or an undo.
 
 | Permission | Allows |
 | --- | --- |
-| Mark content eligible | Mark and withdraw. Also needs publish rights on the target. |
+| Mark content eligible | Mark and withdraw. Also needs the publish right on the target (redirects: the edit right). |
 | View releases | See releases, items, check results, run history and the eligible list. |
 | Manage releases | Everything on releases and the eligible list. Includes View. |
 
@@ -241,7 +243,7 @@ Changing a default does not affect existing releases.
 
 Two private CMS models, plus one record for the global settings. All times are stored in UTC.
 
-**Release**: name, status, run time, early-check lead time, recipients, "if items fail" setting, check result and time, run history (time range and counts per run), undo record (who, when, counts), creator.
+**Release**: name, status, run time, early-check lead time, recipients, "if items fail" setting, check result and time, run history (per run: time range, counts, failed items with their errors), undo record (who, when, counts), creator.
 
 **Link record**:
 
@@ -250,7 +252,7 @@ Two private CMS models, plus one record for the global settings. All times are s
 - publishing user, marked time, action;
 - status and release id;
 - check result: severity and message;
-- run result: outcome, time, error, previous live revision, undo outcome.
+- run result: outcome, time, error, previous live state (revision, or on/off for redirects), undo outcome.
 
 The display data is copied so that lists, search and filters never read the CMS or Website Builder.
 
@@ -289,3 +291,4 @@ Changes the design needs to match this spec:
 17. **Blocked marking**: a message when the target has its own schedule, and the matching state in the individual scheduling dialog when the target is eligible.
 18. **Progress** for a running retry, undo and automatic revert, like 4e.
 19. **"6 hours"** must not be fixed text, since the undo window is configurable.
+20. **Retry** needs a confirmation dialog that lists items changed since the run, like 5b. **Retry undo** needs a way to dismiss items that cannot be restored.
