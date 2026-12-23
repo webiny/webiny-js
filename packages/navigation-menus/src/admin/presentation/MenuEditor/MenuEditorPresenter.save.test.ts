@@ -993,6 +993,7 @@ describe("MenuEditorPresenter save and publish", () => {
         it("opens a node form focus request on the first flagged node of a rejected save", async () => {
             await setup();
             failValidation();
+            const before = presenter.nodeFormFocus.focusRequest?.token ?? 0;
             const tokens: Array<number | null> = [];
             const dispose = autorun(() => {
                 tokens.push(presenter.nodeFormFocus.focusRequest?.token ?? null);
@@ -1004,9 +1005,9 @@ describe("MenuEditorPresenter save and publish", () => {
 
             expect(presenter.nodeFormFocus.focusRequest).toEqual({
                 target: presenter.vm.selectedId,
-                token: presenter.nodeFormFocus.focusRequest?.token ?? 0
+                token: before + 1
             });
-            expect(tokens).toEqual([null, presenter.nodeFormFocus.focusRequest?.token ?? 0]);
+            expect(tokens).toEqual([null, before + 1]);
         });
 
         it("drops the node form focus request when the menu loads again", async () => {

@@ -6,13 +6,13 @@ import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstraction
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions/index.js";
 import type { MenuLanguageOption } from "~/admin/presentation/MenuList/abstractions.js";
 import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
+import { LanguageLabel } from "~/admin/domain/LanguageLabel.js";
 import { IdentifierCheck } from "~/admin/presentation/IdentifierCheck/IdentifierCheck.js";
 import { IdentifierFeedback } from "~/admin/presentation/IdentifierCheck/IdentifierFeedback.js";
 import { NewMenuPresenter as Abstraction } from "./abstractions.js";
 import type { NewMenuLanguageSelectOption } from "./abstractions.js";
 import type { NewMenuViewModel } from "./abstractions.js";
 
-const ANY_LANGUAGE = "Any language";
 /** Radix Select has no empty item value, so "Any language" travels as this marker. */
 const ANY_LANGUAGE_VALUE = "__any__";
 const CHECK_FAILED_NOTE =
@@ -102,7 +102,7 @@ class NewMenuPresenterImpl implements Abstraction.Interface {
             const label = LanguageOptionText.from(option.code, option.label);
             return { label: label.toString(), value: option.code };
         });
-        return [{ label: ANY_LANGUAGE, value: ANY_LANGUAGE_VALUE }, ...languages];
+        return [{ label: LanguageLabel.ANY, value: ANY_LANGUAGE_VALUE }, ...languages];
     }
 
     async submit(): Promise<string | null> {

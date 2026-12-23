@@ -266,9 +266,9 @@ describe("WbPageListFormPresenter", () => {
             const failed = setup({
                 folders: async () => Result.fail(new DomainError({ message: "Folders failed." }))
             });
-            open(failed.presenter, {});
+            open(failed.presenter, { where: { folderId: "gone" } });
             await flush();
-            expect(failed.presenter.vm.folderOptions).toHaveLength(2);
+            expect(failed.presenter.vm.folderOptions.at(-1)?.label).toBe("gone (not available)");
         });
 
         it("shows a failed folder read's text with no options", async () => {
