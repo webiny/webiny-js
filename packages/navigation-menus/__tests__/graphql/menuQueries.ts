@@ -148,6 +148,8 @@ export const GET_MENU_SOURCE_CHANGES = /* GraphQL */ `
                     sourceNodeId
                     nodeId
                     title
+                    settings
+                    fieldLabels
                 }
                 ${ERROR_FIELDS}
             }

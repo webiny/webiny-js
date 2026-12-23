@@ -260,6 +260,8 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 sourceNodeId: ID!
                 nodeId: ID
                 title: String
+                settings: [String!]
+                fieldLabels: [String!]
             }
 
             type NavigationMenuSourceChangesResponse {

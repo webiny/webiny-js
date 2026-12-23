@@ -10,6 +10,7 @@ import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
 import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { NavigationMenuNodeExtension } from "~/exports/api/navigation-menus.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
@@ -47,6 +48,18 @@ const getType: NodeTypeLookup = type =>
     stubs[type] as unknown as NavigationNodeType.Interface | undefined;
 
 const translatableFieldIds = ["seoTitle"];
+const fieldIds = ["seoTitle", "icon"];
+
+class SeoFieldsImpl implements NavigationMenuNodeExtension.Interface {
+    public execute(fields: NavigationMenuNodeExtension.Fields) {
+        fields.add("seoTitle", field => field.type("text").label("SEO title").translatable());
+    }
+}
+
+const SeoFields = NavigationMenuNodeExtension.createImplementation({
+    implementation: SeoFieldsImpl,
+    dependencies: []
+});
 
 interface NodeInput extends Partial<NavigationMenuNode> {
     id: string;
@@ -72,9 +85,17 @@ const tombstoneOf = (copyNode: NavigationMenuNode): NavigationMenuNode => ({
 const diff = (
     sourceTree: NavigationMenuNode[],
     copyTree: NavigationMenuNode[],
-    mapped: MappedNodeData = new Map()
+    mapped: MappedNodeData = new Map(),
+    previousSourceTree?: NavigationMenuNode[]
 ): MenuSourceChange[] =>
-    MenuSourceChanges.diff({ sourceTree, copyTree, mapped, translatableFieldIds });
+    MenuSourceChanges.diff({
+        sourceTree,
+        copyTree,
+        mapped,
+        translatableFieldIds,
+        previousSourceTree,
+        fieldIds
+    });
 
 const source: NavigationMenuNode[] = [
     node({ id: "node-a", title: "About", data: { pageId: "p-a" } }),
@@ -98,7 +119,7 @@ describe("MenuSourceChanges", () => {
         const newSource = [
             { ...a, title: "About us" },
             { ...b, children: [c] },
-            d,
+            { ...d, openIn: "blank" as const, extensions: { icon: "star" } },
             node({ id: "node-n", title: "", targetTitle: "New", data: { pageId: "p-n" } })
         ];
 
@@ -112,6 +133,14 @@ describe("MenuSourceChanges", () => {
             { kind: "renamed", sourceNodeId: "node-a", nodeId: "node-a", title: "About us" },
             { kind: "moved", sourceNodeId: "node-c", nodeId: "node-c", title: "Contact" },
             { kind: "relinked", sourceNodeId: "node-d", nodeId: "node-d", title: "Docs" },
+            {
+                kind: "settings",
+                sourceNodeId: "node-d",
+                nodeId: "node-d",
+                title: "Docs",
+                settings: ["openIn"],
+                fieldIds: ["icon"]
+            },
             { kind: "added", sourceNodeId: "node-n", title: "New" },
             { kind: "removed", sourceNodeId: "node-b1", nodeId: "node-b1", title: "Shoes" }
         ]);
@@ -138,8 +167,32 @@ describe("MenuSourceChanges", () => {
         const copy = clone(source).map(copyNode =>
             copyNode.id === "node-a" ? { ...copyNode, missingTranslation: true } : copyNode
         );
-        const changes = diff(source, copy, new Map([["node-a", { data: { pageId: "p-a-de" } }]]));
-        expect(changes).toEqual([]);
+        const mapped = new Map([["node-a", { data: { pageId: "p-a-de" } }]]);
+        expect(diff(source, copy, mapped)).toEqual([]);
+
+        const retargeted = [{ ...source[0], data: { pageId: "p-z" } }, ...source.slice(1)];
+        expect(diff(retargeted, copy, mapped)).toEqual([
+            { kind: "relinked", sourceNodeId: "node-a", nodeId: "node-a", title: "About" }
+        ]);
+    });
+
+    it("compares with the previous source tree rather than the copy", () => {
+        const before = [{ ...source[0], extensions: { seoTitle: "Old" } }, ...source.slice(1)];
+        const after = [{ ...source[0], extensions: { seoTitle: "New" } }, ...source.slice(1)];
+        const copy = clone(before).map(copyNode =>
+            copyNode.id === "node-c" ? { ...copyNode, hidden: true } : copyNode
+        );
+
+        expect(diff(after, copy, new Map(), before)).toEqual([
+            {
+                kind: "settings",
+                sourceNodeId: "node-a",
+                nodeId: "node-a",
+                title: "About",
+                settings: [],
+                fieldIds: ["seoTitle"]
+            }
+        ]);
     });
 
     it("ignores copy-only nodes", () => {
@@ -230,12 +283,14 @@ describe("GetMenuSourceChangesUseCase", () => {
             register: c => {
                 c.register(TestLinkNodeType);
                 c.register(TestPageNodeType);
+                c.register(SeoFields);
             }
         }).handle();
+        const tree = [{ ...rootTree[0], extensions: { seoTitle: "Old" } }];
         const root = (
             await container
                 .resolve(CreateMenuUseCase)
-                .execute({ title: "Main", slug: "main", language: "en", tree: rootTree })
+                .execute({ title: "Main", slug: "main", language: "en", tree })
         ).value!.menu;
         const copy = (
             await container
@@ -248,10 +303,12 @@ describe("GetMenuSourceChangesUseCase", () => {
         expect(unpublished.isOk()).toBe(true);
         expect(unpublished.value).toEqual([]);
 
+        // Keeps the synced tree in a revision of its own; a draft would be overwritten below.
+        await publishLatest(container, root.menuId);
         await container.resolve(UpdateMenuUseCase).execute({
             menuId: root.menuId,
             token: await tokenOf(container, root.menuId),
-            tree: [{ ...rootTree[0], title: "About us" }]
+            tree: [{ ...rootTree[0], extensions: { seoTitle: "New" } }]
         });
         await publishLatest(container, root.menuId);
 
@@ -259,10 +316,12 @@ describe("GetMenuSourceChangesUseCase", () => {
         expect(changed.isOk()).toBe(true);
         expect(changed.value).toEqual([
             {
-                kind: "renamed",
+                kind: "settings",
                 sourceNodeId: "node-aaaaaa",
                 nodeId: "node-aaaaaa",
-                title: "About us"
+                title: "About",
+                settings: [],
+                fieldLabels: ["SEO title"]
             }
         ]);
 
