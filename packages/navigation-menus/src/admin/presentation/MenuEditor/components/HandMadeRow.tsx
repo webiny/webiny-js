@@ -65,12 +65,13 @@ export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMad
                 label={typeLabel}
                 element={nodeType ? (nodeType.icon ?? <CategoryIcon />) : <ErrorIcon />}
             />
-            <span ref={titleRef}>
+            <span ref={titleRef} title={label} className={"min-w-0 truncate"}>
                 <Text className={muted ? MUTED : undefined}>{label}</Text>
             </span>
             {rowVm.tags.map(tag => (
                 <Tag
                     key={tag.text}
+                    className={"shrink-0"}
                     content={tag.text}
                     variant={tag.variant}
                     onDismiss={tag.dismiss ? dismissTag : undefined}
@@ -79,11 +80,13 @@ export const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMad
             ))}
             {rowVm.hiddenText === null ? null : <Text size={"sm"}>{rowVm.hiddenText}</Text>}
             {selected ? (
-                <NodeRowActions
-                    presenter={presenter}
-                    nodeId={node.id}
-                    addChildReason={addChildReason}
-                />
+                <span className={"flex items-center gap-x-sm shrink-0"}>
+                    <NodeRowActions
+                        presenter={presenter}
+                        nodeId={node.id}
+                        addChildReason={addChildReason}
+                    />
+                </span>
             ) : null}
         </>
     );

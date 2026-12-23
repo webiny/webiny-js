@@ -42,9 +42,10 @@ export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPan
             title={
                 <>
                     <Heading level={4}>{title}</Heading>
-                    <Tag content={vm.headerTag} variant={"neutral-muted"} />
+                    <Tag className={"shrink-0"} content={vm.headerTag} variant={"neutral-muted"} />
                     {vm.queryInvalid ? (
                         <Tag
+                            className={"shrink-0"}
                             content={vm.queryInvalid.tag}
                             variant={
                                 vm.queryInvalid.confirmed ? "destructive-light" : "warning-light"
