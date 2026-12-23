@@ -92,7 +92,7 @@ export const BannerBar = createReactiveComponent(() => {
             <Text
                 size={"sm"}
                 className={cn(
-                    "truncate text-center [&_a]:underline",
+                    "truncate text-center [&_a]:underline [&_a]:[color:inherit]",
                     TEXT_CLASS_NAMES[banner.variant]
                 )}
                 title={fullText(banner)}
