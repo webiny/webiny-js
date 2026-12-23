@@ -79,14 +79,12 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
                         <span className="inline-block size-sm rounded-full bg-primary" />
                         {vm.unresolvedCount} unresolved
                     </span>
-                    {vm.fieldCount > 0 ? (
+                    {vm.fieldSummary && (
                         <>
                             <span className="text-neutral-dimmed">·</span>
-                            <span className="text-neutral-muted">
-                                across {vm.fieldCount} {vm.fieldCount === 1 ? "field" : "fields"}
-                            </span>
+                            <span className="text-neutral-muted">{vm.fieldSummary}</span>
                         </>
-                    ) : null}
+                    )}
                 </div>
             )}
 

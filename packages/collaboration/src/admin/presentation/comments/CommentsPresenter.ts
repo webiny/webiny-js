@@ -13,6 +13,13 @@ import { ListMentionableUsersUseCase } from "~/admin/features/listMentionableUse
 import { CONTENT_TYPE_CMS_ENTRY } from "~/admin/constants.js";
 import type { CollabThread, CollabUser } from "~/admin/types.js";
 
+const fieldSummary = (count: number): string => {
+    if (count === 0) {
+        return "";
+    }
+    return `across ${count} ${count === 1 ? "field" : "fields"}`;
+};
+
 class CommentsPresenterImpl implements PresenterAbstraction.Interface {
     private contentId: string | null = null;
     private loadedContentId: string | null = null;
@@ -138,7 +145,7 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
             outdatedThreads: toJS(outdated),
             resolvedThreads: toJS(resolved),
             unresolvedCount: open.length + outdated.length,
-            fieldCount: fields.size,
+            fieldSummary: fieldSummary(fields.size),
             threadCountByLocator,
             openFieldLocator: this.isOpen ? this.filterLocator : null,
             mentionableUsers: toJS(this.users),

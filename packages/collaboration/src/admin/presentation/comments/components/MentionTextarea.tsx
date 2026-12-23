@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@webiny/admin-ui";
 import { TextareaPrimitive } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
+import { useAutoGrow } from "./useAutoGrow.js";
 import { avatarColor } from "./avatar.js";
 import { initials } from "./avatar.js";
 import type { CollabUser } from "~/admin/types.js";
@@ -17,7 +18,6 @@ interface Props {
     className?: string;
     autoFocus?: boolean;
     maxHeight?: number;
-    /** Lines the box shows while empty. Default 1. */
     minRows?: number;
     onKeyDown?: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }
@@ -53,25 +53,7 @@ export const MentionTextarea = ({
     const [highlight, setHighlight] = useState(0);
     const [pendingCaret, setPendingCaret] = useState<number | null>(null);
 
-    const resize = () => {
-        const el = ref.current;
-        if (!el) {
-            return;
-        }
-        el.style.height = "auto";
-        // A box inside a closed panel has no layout yet and measures 0. Keep the height its rows
-        // give it instead of pinning it to 0px.
-        if (el.scrollHeight === 0) {
-            return;
-        }
-        const next = Math.min(el.scrollHeight, maxHeight);
-        el.style.height = `${next}px`;
-        el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
-    };
-
-    useLayoutEffect(() => {
-        resize();
-    }, [value]);
+    useAutoGrow(ref, value, maxHeight);
 
     useLayoutEffect(() => {
         if (pendingCaret !== null && ref.current) {

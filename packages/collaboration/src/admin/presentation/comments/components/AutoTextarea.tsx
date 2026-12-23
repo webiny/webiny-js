@@ -1,6 +1,7 @@
-import React, { useLayoutEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { TextareaPrimitive } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
+import { useAutoGrow } from "./useAutoGrow.js";
 
 interface Props {
     value: string;
@@ -10,7 +11,6 @@ interface Props {
     autoFocus?: boolean;
     /** Height (px) at which the textarea stops growing and starts scrolling. */
     maxHeight?: number;
-    /** Lines the box shows while empty. Default 1. */
     minRows?: number;
     onKeyDown?: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }
@@ -31,25 +31,7 @@ export const AutoTextarea = ({
 }: Props) => {
     const ref = useRef<HTMLTextAreaElement>(null);
 
-    const resize = () => {
-        const el = ref.current;
-        if (!el) {
-            return;
-        }
-        el.style.height = "auto";
-        // A box inside a closed panel has no layout yet and measures 0. Keep the height its rows
-        // give it instead of pinning it to 0px.
-        if (el.scrollHeight === 0) {
-            return;
-        }
-        const next = Math.min(el.scrollHeight, maxHeight);
-        el.style.height = `${next}px`;
-        el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
-    };
-
-    useLayoutEffect(() => {
-        resize();
-    }, [value]);
+    useAutoGrow(ref, value, maxHeight);
 
     return (
         <TextareaPrimitive

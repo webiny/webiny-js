@@ -27,7 +27,8 @@ export interface ICommentsViewModel {
     /** Resolved threads. */
     resolvedThreads: CollabThread[];
     unresolvedCount: number;
-    fieldCount: number;
+    // "across 2 fields", or "" while no open thread is on a field.
+    fieldSummary: string;
     /** Number of open threads per field locator, for the per-field comment control. */
     threadCountByLocator: Record<string, number>;
     /** Locator of the field whose threads the open panel is filtered to, or null. */

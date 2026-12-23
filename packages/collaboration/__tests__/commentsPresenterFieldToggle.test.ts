@@ -40,6 +40,20 @@ describe("CommentsPresenter field toggle", () => {
         expect(presenter.vm.threadCountByLocator).toEqual({ title: 2, description: 1 });
     });
 
+    it("summarises how many fields have open threads", async () => {
+        const wholeEntry = createPresenter([thread("t1", "")]);
+        await wholeEntry.init("entry#1");
+        expect(wholeEntry.vm.fieldSummary).toBe("");
+
+        const oneField = createPresenter([thread("t1", "title"), thread("t2", "title")]);
+        await oneField.init("entry#1");
+        expect(oneField.vm.fieldSummary).toBe("across 1 field");
+
+        const twoFields = createPresenter([thread("t1", "title"), thread("t2", "description")]);
+        await twoFields.init("entry#1");
+        expect(twoFields.vm.fieldSummary).toBe("across 2 fields");
+    });
+
     it("toggleField opens the panel filtered to the field, then closes it", () => {
         const presenter = createPresenter([]);
 
