@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { GetMenuBuildStatusBySystemUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { MenuBuildLanguageStatus, MenuBuildStopReason } from "~/api/domain/MenuBuildStatus.js";
-import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
@@ -20,7 +20,7 @@ import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
 
 class GetMenuBuildStatusBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
-        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly groupMembers: GroupMembersRepository.Interface,
         private readonly listLatestMenus: ListLatestMenusRepository.Interface,
         private readonly listPublishedMenus: ListPublishedMenusRepository.Interface,
         private readonly builds: MenuBuildRepository.Interface,
@@ -35,11 +35,11 @@ class GetMenuBuildStatusBySystemUseCaseImpl implements UseCaseAbstraction.Interf
     ): Promise<Result<UseCaseAbstraction.Output, UseCaseAbstraction.Error>> {
         const { menu, group } = input;
 
-        const recordsResult = await this.settingsRecords.listByGroup(group.groupId);
-        if (recordsResult.isFail()) {
-            return Result.fail(recordsResult.error);
+        const membersResult = await this.groupMembers.execute(group.groupId);
+        if (membersResult.isFail()) {
+            return Result.fail(membersResult.error);
         }
-        const menuIds = recordsResult.value.map(record => record.menuId);
+        const menuIds = membersResult.value.map(record => record.menuId);
 
         const [latestResult, publishedResult, ownerResult, requestResult] = await Promise.all([
             this.listLatestMenus.execute(menuIds),
@@ -155,7 +155,7 @@ class GetMenuBuildStatusBySystemUseCaseImpl implements UseCaseAbstraction.Interf
 export const GetMenuBuildStatusBySystemUseCase = UseCaseAbstraction.createImplementation({
     implementation: GetMenuBuildStatusBySystemUseCaseImpl,
     dependencies: [
-        MenuSettingsRecordRepository,
+        GroupMembersRepository,
         ListLatestMenusRepository,
         ListPublishedMenusRepository,
         MenuBuildRepository,

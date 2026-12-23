@@ -114,6 +114,9 @@ describe("BuildFingerprint", () => {
         expect(a.contributions).toEqual({ "testLink:models": "article" });
         expect(Object.keys(a.nodeTypes)).toContain("testLink");
         expect(a.nodeTypes.testLink).toMatch(/^[0-9a-f]{16}$/);
+        const removed = { ...link("link-2", "page"), excludedFromSync: true };
+        const withRemoved = await fingerprint.compute(menuOf([...menu.tree, removed]));
+        expect(withRemoved.contributions).toEqual(a.contributions);
     });
 
     it("lists an added node type that the menu uses, and a used type that was removed", async () => {

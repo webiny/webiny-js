@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { NavigationMenuNodeExtension } from "./abstractions/index.js";
 import { NodeFieldRegistry as RegistryAbstraction } from "./abstractions/index.js";
+import { UrlTemplateDate } from "~/api/contracts/urlTemplate/UrlTemplateDate.js";
 import { NodeFieldBuilder } from "./NodeFieldBuilder.js";
 import type { NodeFieldDefinition } from "./types.js";
 import type { NodeFieldIssue } from "./types.js";
@@ -95,7 +96,7 @@ class NodeFieldRegistryImpl implements RegistryAbstraction.Interface {
                     .refine(
                         value =>
                             (DATE_PATTERN.test(value) || DATE_TIME_PATTERN.test(value)) &&
-                            !Number.isNaN(Date.parse(value)),
+                            UrlTemplateDate.from(value) !== undefined,
                         { message: "Must be an ISO date (YYYY-MM-DD) or datetime." }
                     );
         }

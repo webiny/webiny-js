@@ -3,6 +3,7 @@ import { NavigationMenuBuildTransformer as TransformerAbstraction } from "./abst
 import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
 import type { FlatNode } from "~/api/domain/FlatNodes.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
+import type { NavigationBuildFingerprint } from "~/api/domain/resolvedMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildValues } from "~/api/domain/NavigationMenuBuild.js";
 
@@ -13,14 +14,24 @@ class NavigationMenuBuildTransformerImpl implements TransformerAbstraction.Inter
             "resolvedNodes",
             []
         );
+        const fingerprint = MenuStoredJson.parse<NavigationBuildFingerprint>(
+            entry.values.fingerprint,
+            "fingerprint",
+            { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} }
+        );
+        const nodeIssues = MenuStoredJson.parse<NavigationMenuBuild["nodeIssues"]>(
+            entry.values.nodeIssues,
+            "nodeIssues",
+            {}
+        );
         return {
             menuId: entry.values.menuId,
             groupId: entry.values.groupId,
             slug: entry.values.slug,
             language: entry.values.language || undefined,
-            fingerprint: JSON.parse(entry.values.fingerprint),
+            fingerprint,
             resolvedNodes,
-            nodeIssues: JSON.parse(entry.values.nodeIssues),
+            nodeIssues,
             generatedWatchIds: entry.values.generatedWatchIds ?? [],
             targetTitles: entry.values.targetTitles || "{}",
             builtAt: entry.values.builtAt

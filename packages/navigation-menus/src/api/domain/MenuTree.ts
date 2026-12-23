@@ -22,6 +22,19 @@ export class MenuTree {
         return result;
     }
 
+    // Without tombstones (`excludedFromSync`) and their subtrees, which no build renders.
+    static flattenIncluded(tree: NavigationMenuNode[]): NavigationMenuNode[] {
+        const result: NavigationMenuNode[] = [];
+        for (const node of tree) {
+            if (node.excludedFromSync) {
+                continue;
+            }
+            const children = MenuTree.flattenIncluded(node.children);
+            result.push(node, ...children);
+        }
+        return result;
+    }
+
     static find(tree: NavigationMenuNode[], id: string): NavigationMenuNode | undefined {
         return MenuTree.flatten(tree).find(node => node.id === id);
     }

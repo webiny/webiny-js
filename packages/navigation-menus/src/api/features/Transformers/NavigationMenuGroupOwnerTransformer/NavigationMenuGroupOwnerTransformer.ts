@@ -3,25 +3,28 @@ import { NavigationMenuGroupOwnerTransformer as TransformerAbstraction } from ".
 import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupOwnerStorageInput } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
+import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
 
 class NavigationMenuGroupOwnerTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(entry: CmsEntry<NavigationMenuGroupOwnerValues>): NavigationMenuGroupOwner {
-        let deletionsHandledAt: NavigationMenuGroupOwner["deletionsHandledAt"] = {};
-        if (entry.values.deletionsHandledAt) {
-            deletionsHandledAt = JSON.parse(entry.values.deletionsHandledAt);
-        }
-        let buildErrors: NavigationMenuGroupOwner["buildErrors"] = {};
-        if (entry.values.buildErrors) {
-            buildErrors = JSON.parse(entry.values.buildErrors);
-        }
-        let syncHandledAt: NavigationMenuGroupOwner["syncHandledAt"] = {};
-        if (entry.values.syncHandledAt) {
-            syncHandledAt = JSON.parse(entry.values.syncHandledAt);
-        }
-        let syncErrors: NavigationMenuGroupOwner["syncErrors"] = {};
-        if (entry.values.syncErrors) {
-            syncErrors = JSON.parse(entry.values.syncErrors);
-        }
+        const deletionsHandledAt = MenuStoredJson.parse<
+            NavigationMenuGroupOwner["deletionsHandledAt"]
+        >(entry.values.deletionsHandledAt, "deletionsHandledAt", {});
+        const buildErrors = MenuStoredJson.parse<NavigationMenuGroupOwner["buildErrors"]>(
+            entry.values.buildErrors,
+            "buildErrors",
+            {}
+        );
+        const syncHandledAt = MenuStoredJson.parse<NavigationMenuGroupOwner["syncHandledAt"]>(
+            entry.values.syncHandledAt,
+            "syncHandledAt",
+            {}
+        );
+        const syncErrors = MenuStoredJson.parse<NavigationMenuGroupOwner["syncErrors"]>(
+            entry.values.syncErrors,
+            "syncErrors",
+            {}
+        );
 
         return {
             groupKey: entry.values.groupKey,

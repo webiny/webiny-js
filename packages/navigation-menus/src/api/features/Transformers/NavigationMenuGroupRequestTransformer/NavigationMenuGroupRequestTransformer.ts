@@ -3,27 +3,32 @@ import { NavigationMenuGroupRequestTransformer as TransformerAbstraction } from 
 import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuGroupRequestStorageInput } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
+import { MenuStoredJson } from "~/api/domain/MenuStoredJson.js";
 
 class NavigationMenuGroupRequestTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(
         entry: CmsEntry<NavigationMenuGroupRequestValues>
     ): NavigationMenuGroupRequest {
-        let deletedMenuIds: NavigationMenuGroupRequest["deletedMenuIds"] = {};
-        if (entry.values.deletedMenuIds) {
-            deletedMenuIds = JSON.parse(entry.values.deletedMenuIds);
-        }
-        let touchedMenuIds: NavigationMenuGroupRequest["touchedMenuIds"] = {};
-        if (entry.values.touchedMenuIds) {
-            touchedMenuIds = JSON.parse(entry.values.touchedMenuIds);
-        }
-        let syncRequestedAt: NavigationMenuGroupRequest["syncRequestedAt"] = {};
-        if (entry.values.syncRequestedAt) {
-            syncRequestedAt = JSON.parse(entry.values.syncRequestedAt);
-        }
-        let syncSuggestedAt: NavigationMenuGroupRequest["syncSuggestedAt"] = {};
-        if (entry.values.syncSuggestedAt) {
-            syncSuggestedAt = JSON.parse(entry.values.syncSuggestedAt);
-        }
+        const deletedMenuIds = MenuStoredJson.parse<NavigationMenuGroupRequest["deletedMenuIds"]>(
+            entry.values.deletedMenuIds,
+            "deletedMenuIds",
+            {}
+        );
+        const touchedMenuIds = MenuStoredJson.parse<NavigationMenuGroupRequest["touchedMenuIds"]>(
+            entry.values.touchedMenuIds,
+            "touchedMenuIds",
+            {}
+        );
+        const syncRequestedAt = MenuStoredJson.parse<NavigationMenuGroupRequest["syncRequestedAt"]>(
+            entry.values.syncRequestedAt,
+            "syncRequestedAt",
+            {}
+        );
+        const syncSuggestedAt = MenuStoredJson.parse<NavigationMenuGroupRequest["syncSuggestedAt"]>(
+            entry.values.syncSuggestedAt,
+            "syncSuggestedAt",
+            {}
+        );
 
         return {
             groupKey: entry.values.groupKey,

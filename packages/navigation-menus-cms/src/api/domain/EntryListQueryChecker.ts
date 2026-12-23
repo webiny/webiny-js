@@ -66,7 +66,10 @@ export class EntryListQueryChecker {
                 return typeof value === "boolean";
             case "date":
                 return (
-                    typeof value === "string" && ISO_DATE.test(value) && !isNaN(Date.parse(value))
+                    typeof value === "string" &&
+                    ISO_DATE.test(value) &&
+                    !isNaN(Date.parse(value)) &&
+                    DateOnlyCondition.isDay(value.slice(0, 10))
                 );
             case "dateOnly":
                 return DateOnlyCondition.isDay(value);

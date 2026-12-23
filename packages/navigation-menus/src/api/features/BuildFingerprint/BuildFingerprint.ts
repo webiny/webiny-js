@@ -157,7 +157,7 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
     private static nodesByType(menus: NavigationMenu[]): Map<string, NavigationMenuNode[]> {
         const byType = new Map<string, NavigationMenuNode[]>();
         for (const menu of menus) {
-            for (const node of MenuTree.flatten(menu.tree)) {
+            for (const node of MenuTree.flattenIncluded(menu.tree)) {
                 const list = byType.get(node.type);
                 if (list) {
                     list.push(node);
