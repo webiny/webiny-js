@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
+import type { SharedReads } from "~/api/domain/SharedReads.js";
 import type { NavigationNodeIssues } from "~/api/domain/resolvedMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import type { NavigationTargetTitles } from "~/api/domain/resolvedMenu.js";
@@ -8,6 +9,7 @@ import type { NavigationTargetTitles } from "~/api/domain/resolvedMenu.js";
 export interface MenuBuilderInput {
     menu: NavigationMenu;
     settings: NavigationSettings;
+    reads: SharedReads;
 }
 
 export interface MenuBuilderOutput {

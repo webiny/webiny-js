@@ -30,6 +30,11 @@ export interface NavigationMenuNode {
 export interface NavigationNodeTypeContext {
     language?: string;
     settings(nodeId: string): NavigationResolvedSettings;
+    /*
+     * Runs `read` once per key for all menus of one build. Keys are shared by all node types, so
+     * each key starts with its node type.
+     */
+    once<T>(key: string, read: () => Promise<T>): Promise<T>;
 }
 
 export interface NavigationNodeResolution {

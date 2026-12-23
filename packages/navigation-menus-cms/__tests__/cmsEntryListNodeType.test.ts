@@ -12,6 +12,7 @@ import type { NavigationResolvedSettings } from "@webiny/navigation-menus/api/co
 import type { NavigationSettingsLevel } from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions/index.js";
 import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions/index.js";
+import { SharedReads } from "@webiny/navigation-menus/api/domain/SharedReads.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
@@ -96,9 +97,14 @@ describe("cmsEntryList node type", () => {
     const expand = (
         nodes: NavigationNodeType.Node[],
         inputs: SettingsLevelInput[] = [],
-        language?: string
+        language?: string,
+        reads?: SharedReads
     ) => {
-        return getNodeType().expand!(nodes, { language, settings: () => createSettings(inputs) });
+        return getNodeType().expand!(nodes, {
+            language,
+            settings: () => createSettings(inputs),
+            once: (key, read) => (reads ? reads.once(key, read) : read())
+        });
     };
 
     const publishArticle = async (title: string, slug: string | undefined = undefined) => {
@@ -316,7 +322,8 @@ describe("cmsEntryList node type", () => {
             for (const modelId of [PRIVATE_TEST_MODEL_ID, "siteConfig", "draftOnly", "missing"]) {
                 const node = createNode("n", { modelId });
                 const resolved = await getNodeType().resolve([node], {
-                    settings: () => createSettings()
+                    settings: () => createSettings(),
+                    once: (_key, read) => read()
                 });
                 const result = await expand([node]);
 
@@ -360,7 +367,8 @@ describe("cmsEntryList node type", () => {
             const node = createNode("n", { modelId: "article", limit: 500 });
 
             const resolved = await getNodeType().resolve([node], {
-                settings: () => createSettings()
+                settings: () => createSettings(),
+                once: (_key, read) => read()
             });
             const result = await expand([node]);
 
@@ -386,6 +394,21 @@ describe("cmsEntryList node type", () => {
             expect(result.map(item => item.nodes.length)).toEqual([1, 1]);
             expect(modelsReads).toBe(1);
             expect(systemListReads).toBe(2);
+
+            const reads = new SharedReads();
+            const inputs: SettingsLevelInput[] = [
+                {
+                    level: "global",
+                    values: { "cms.entryUrlTemplate": "/{language}/{entry.values.slug}" }
+                }
+            ];
+            const list = [createNode("a", { modelId: "article" })];
+            const german = await expand(list, inputs, "de", reads);
+            const french = await expand(list, inputs, "fr", reads);
+
+            expect(systemListReads).toBe(3);
+            expect(german[0].nodes[0].url).toBe("/de/one");
+            expect(french[0].nodes[0].url).toBe("/fr/one");
         });
 
         it("should reject when the read fails", async () => {

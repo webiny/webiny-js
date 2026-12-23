@@ -14,6 +14,8 @@ import { testPageTitles } from "~tests/helpers/buildNodeTypes.js";
 import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import type { TestListItem } from "~tests/helpers/buildNodeTypes.js";
+import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
+import { SharedReads } from "~/api/domain/SharedReads.js";
 import { MenuBuilder } from "~/api/features/MenuBuilder/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
@@ -78,7 +80,7 @@ const getBuilder = async () => {
 
 const build = async (tree: NavigationMenuNode[]) => {
     const builder = await getBuilder();
-    return builder.execute({ menu: menuOf(tree), settings });
+    return builder.execute({ menu: menuOf(tree), settings, reads: new SharedReads() });
 };
 
 describe("MenuBuilder", () => {
@@ -451,10 +453,12 @@ describe("MenuBuilder", () => {
             source: () => undefined
         };
         const listType = registry.get("testList")!;
-        const [counted] = await listType.expand!([withCount], { settings: () => emptySettings });
-        const [uncounted] = await listType.expand!([withoutCount], {
-            settings: () => emptySettings
-        });
+        const context: NavigationNodeTypeContext = {
+            settings: () => emptySettings,
+            once: (_key, read) => read()
+        };
+        const [counted] = await listType.expand!([withCount], context);
+        const [uncounted] = await listType.expand!([withoutCount], context);
 
         expect(counted.totalCount).toBe(7);
         expect(counted.nodes).toHaveLength(2);
@@ -463,5 +467,25 @@ describe("MenuBuilder", () => {
         const built = await build([withCount]);
         const builtWithout = await build([withoutCount]);
         expect(built.nodes).toEqual(builtWithout.nodes);
+    });
+});
+
+describe("SharedReads", () => {
+    it("shares a running read and forgets a rejected one", async () => {
+        const reads = new SharedReads();
+        let calls = 0;
+        const read = async () => {
+            calls++;
+            if (calls === 1) {
+                throw new Error("Down");
+            }
+            return calls;
+        };
+
+        const failed = [reads.once("key", read), reads.once("key", read)];
+        await expect(failed[0]).rejects.toThrow("Down");
+        await expect(failed[1]).rejects.toThrow("Down");
+        await expect(reads.once("key", read)).resolves.toBe(2);
+        await expect(reads.once("key", read)).resolves.toBe(2);
     });
 });

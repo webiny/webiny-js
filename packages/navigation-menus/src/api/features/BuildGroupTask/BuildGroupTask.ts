@@ -20,6 +20,7 @@ import { GroupWatches } from "~/api/features/GroupWatches/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
+import { SharedReads } from "~/api/domain/SharedReads.js";
 import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import { MenuTreesWatchIds } from "~/api/domain/MenuTreesWatchIds.js";
 import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
@@ -702,6 +703,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
     private async buildMenus(params: IBuildMenusParams): Promise<IPassOutcome> {
         const { groupKey, ownerToken, group, settings, doneMenuIds, treeWatchIds, controller } =
             params;
+        const reads = new SharedReads();
 
         for (const menu of params.published) {
             if (doneMenuIds.includes(menu.menuId)) {
@@ -710,7 +712,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
 
             let failure: string | null = null;
             try {
-                const output = await this.menuBuilder.execute({ menu, settings });
+                const output = await this.menuBuilder.execute({ menu, settings, reads });
                 const fingerprint = await this.fingerprint.compute(menu);
 
                 const ownerResult = await this.owners.get(groupKey);

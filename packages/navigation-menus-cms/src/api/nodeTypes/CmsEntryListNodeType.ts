@@ -8,6 +8,7 @@ import type { NavigationNodeExpansion } from "@webiny/navigation-menus/api/contr
 import type { NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { forEachWithConcurrency } from "@webiny/utils";
+import stringify from "fast-json-stable-stringify";
 import type { EntryListQuery } from "~/api/domain/EntryListQuery.js";
 import { EntryListQuerySchema } from "~/api/domain/EntryListQuerySchema.js";
 import { EntryListQueryChecker } from "~/api/domain/EntryListQueryChecker.js";
@@ -173,15 +174,25 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         }
 
         await forEachWithConcurrency(readable, CONCURRENCY, async ({ node, model, query }) => {
-            const result = await this.listPublishedCmsEntries.execute({
-                model,
+            const readKey = stringify({
+                modelId: model.modelId,
                 where: query.where,
                 sort: query.sort,
                 limit: query.limit
             });
-            if (result.isFail()) {
-                throw result.error;
-            }
+            // Language copies hold the same query: only the entries are shared, never changed.
+            const list = await context.once(`cmsEntryList:${readKey}`, async () => {
+                const result = await this.listPublishedCmsEntries.execute({
+                    model,
+                    where: query.where,
+                    sort: query.sort,
+                    limit: query.limit
+                });
+                if (result.isFail()) {
+                    throw result.error;
+                }
+                return result.value;
+            });
 
             const template = CmsUrlTemplatePicker.pick(
                 context.settings(node.id),
@@ -194,7 +205,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                 safeTemplate = template;
             }
 
-            const generated: NavigationGeneratedNode[] = result.value.entries.map(entry => {
+            const generated: NavigationGeneratedNode[] = list.entries.map(entry => {
                 const generatedNode: NavigationGeneratedNode = {
                     key: entry.entryId,
                     type: "cmsEntry",
@@ -213,7 +224,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
             expansions.set(node.id, {
                 nodeId: node.id,
                 nodes: generated,
-                totalCount: result.value.totalCount
+                totalCount: list.totalCount
             });
         });
 
