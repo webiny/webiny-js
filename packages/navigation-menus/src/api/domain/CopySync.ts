@@ -2,7 +2,7 @@ import type { NavigationMenuSettingsRecord } from "./NavigationMenuSettingsRecor
 import type { NavigationMenuSyncState } from "./NavigationMenuSyncState.js";
 import type { NavigationMenuGroupOwner } from "./NavigationMenuGroupOwner.js";
 
-// Where a language copy stands against its source. */
+// Where a language copy stands against its source.
 export class CopySync {
     // The source tree hash of the copy's last sync, or of its creation.
     static lastSyncedHash(
