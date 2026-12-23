@@ -95,6 +95,17 @@ Approved by the user on 2026-12-23. The build runs menu by menu, and unedited la
 - Test contexts need `once: (_key, read) => read()`: `cmsEntryNodeType.test.ts:133`, `cmsModelNodeType.test.ts:107`, `cmsEntryListNodeType.test.ts:101,329,373`, `wbPageNodeType.test.ts:40`, `wbPageListNodeType.test.ts:77`, `registry.test.ts:155,164,170`, `menuBuilder.test.ts:81,454,456`.
 - Tests: extend one case in `cmsEntryListNodeType.test.ts`, which already counts list reads: two `expand` calls with one `SharedReads` and two languages give one read and different URLs. One domain test for `SharedReads`: shared while running, forgotten after a rejection.
 
+## Task 10: `fix(navigation-menus): drop older answers in the menu editor`
+
+From the review of Tasks 5 and 6. Runs after Task 8. Paths under `NM/admin/presentation`.
+
+- `MenuEditor/QuietReload.ts:48-68` compares only `tree` and `token` before it adopts an answer, but the reload also replaces `record` and `group`. A sync mode or identifier changed during the read jumps back. Capture `host.record` and `host.group` too; if one changed, drop the answer and owe the reload.
+- `CopyEditorPresenter.readCopies` (`:611`): add a sequence number and drop older answers, as `readOriginal` does. Compare `host.vm.syncMode` before and after the read and read again when it differs: an unpublish or the copies drawer can change it without a write mark.
+- `Revisions/RevisionsPresenter.ts:94-106`: a failed background read leaves its error above fresh rows. Keep the read error apart from the delete error and clear it on a successful read. `show()` sets `loading`, so a reopened drawer does not show old rows as current.
+- `LanguageCopiesPresenter.test.ts:1021`: remove the `closeCreate()` line, which does nothing now.
+- Check in the browser that a focused custom field keeps its focus and text when a quiet reload runs (`NodeFormPresenter.ts:720-729` compares `extensions` by reference).
+- Tests: one case each for the first two items in the existing presenter tests.
+
 ## Not in this plan
 
 - The repeated page and language reads per syncing copy (`ListPageTranslationsUseCase`, `WbPageListNodeType.mapToLanguage`): `mapToLanguage` has no context, and the cost is small.
@@ -104,7 +115,7 @@ Approved by the user on 2026-12-23. The build runs menu by menu, and unedited la
 
 ## Order
 
-API first: 1, 2, 3, 4, 9. Then the admin: 5, 6, 7, 8. One task after another; several share files.
+API first: 1, 2, 3, 4, 9. Then the admin: 5, 6, 7, 8, 10. One task after another; several share files.
 
 ## Close out
 
