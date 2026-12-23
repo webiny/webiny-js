@@ -6,7 +6,7 @@ Status: **approved** (2026-12-23). Each phase plan in [plans/](./plans/) is appr
 
 **Spec:** [spec.md](./spec.md). Decisions behind it: [decisions.md](./decisions.md).
 
-This plan fixes the packages, interfaces, GraphQL API, routes and order of work. Each phase gets its own task-by-task plan (`plan-phase-N.md`, test first) right before it starts, because later phases depend on what earlier ones settle.
+This plan fixes the packages, interfaces, GraphQL API, routes and order of work. Each phase has its own task-by-task plan in [plans/](./plans/), test first. Names and signatures shared between phases are in [plans/contracts.md](./plans/contracts.md).
 
 ## Global constraints
 
@@ -85,9 +85,9 @@ interface IReleaseTargetHandler {
 ### Domain and storage
 
 - `ContentRelease` and `ReleaseLink` are entity classes that own their rules, such as allowed status changes and the undo deadline. They are stored in two private CMS models. Settings are one fixed record, copied from the workflows settings feature.
-- **CMS lists are for screens only.** On DynamoDB without OpenSearch, a list loads every record of the model. With OpenSearch, it can miss a record written a moment ago. Guards, checks and runs therefore never use lists:
+- **CMS lists are for screens only.** On DynamoDB without OpenSearch, a list loads every record of the model. With OpenSearch, it can miss a record written a moment ago. Guards, checks and runs therefore never list link records or content. The one exception is finding a target's own schedules, which are stored per revision and need a list of the schedule model. Instead:
   - `KeyValueStore` holds one **claim** per open target. Its value is the link record id.
-  - Each release has a `KeyValueStore` collection with its link record ids.
+  - Each release has a `KeyValueStore` collection with its link record ids. On DynamoDB, a collection can also miss a very recent write, so the number of ids is compared with the item count on the release and read again if it differs.
   - Records are then loaded by id, in batches.
 - **One open link per target:** the claim is written only if none exists. After saving the link record, marking confirms that it still holds the claim, and deletes the record if not. A claim whose record is missing or finished can be taken over.
 - **One operation per release:** run, retry, undo, schedule, cancel schedule, settings changes, and adding, removing, replacing or withdrawing items take the release's lock with a conditional write.
@@ -122,7 +122,7 @@ interface IReleaseTargetHandler {
 | --- | --- |
 | Before update | Refused while the release is Running. |
 | After update | Record withdrawn, for the marked revision or redirect. |
-| After publish, republish, unpublish, create as published, delete, trash; review changed | Check result reset to "not checked". |
+| After publish, republish, unpublish, create as published, delete, revision delete, trash, restore from trash; review changed | Check result reset to "not checked". |
 
 A run's own changes are ignored in all three rows, for its own release.
 
@@ -186,6 +186,8 @@ Progress is shown by polling `getRelease` every few seconds while a run is activ
 Phase 8 can start with CMS entries after phase 3, and adds pages and redirects after phase 6. Phase 9 can start after phase 5; its notification links need phase 7. The designer's answers are needed before phases 8 and 9.
 
 API tests run with the DynamoDB and the OpenSearch storage presets, as in `api-workflows`.
+
+**Do not ship phase 3 without phase 4.** On AWS, an interrupted add, delete or clone stays unfinished until the watchdog of phase 4 exists.
 
 ## Risks
 
