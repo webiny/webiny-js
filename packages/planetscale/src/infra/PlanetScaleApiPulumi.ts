@@ -34,8 +34,8 @@ const addEnv = (fn: LambdaFunction, variables: Record<string, pulumi.Input<strin
  *   `schema-setup` here, and the file-download and web functions through `graphql`'s env, which
  *   they copy; and the schema setup the direct connection as its migrator role
  *   (`toSchemaSetupEnv`);
- * - adds each storage's entry, with both connections, to the same functions'
- *   `WEBINY_TENANT_STORAGES` (`addTenantStorageEntries`);
+ * - adds each storage's entry, with both connections, to the secret those functions read their extra
+ *   storages from (`addTenantStorageEntries`);
  * - lets the API role, which those functions share, read the app roles' secrets, and only those;
  * - lets the schema setup read every PlanetScale secret, through the IAM role every external
  *   provider of the project shares (`addSchemaSetupSecrets`), so tenant storages of other

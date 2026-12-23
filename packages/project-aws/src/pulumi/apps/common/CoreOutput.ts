@@ -92,7 +92,7 @@ export interface TenantStorageOutput extends PostgresOutputs {
     component?: string;
     /**
      * A storage in a database Webiny doesn't create (`ExternalTenantStorage`): no connection outputs.
-     * Its provider's extension adds its entry to the API's `WEBINY_TENANT_STORAGES`.
+     * Its provider's extension adds its entry to the API's tenant storages' secret.
      */
     external?: boolean;
 }

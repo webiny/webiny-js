@@ -4,15 +4,13 @@ import { useContainer, useRoute } from "@webiny/app";
 import { ContentEntryFormContent } from "@webiny/app-headless-cms/presentation/contentEntries/views/layout/index.js";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { useCommentsPresenter } from "~/admin/presentation/comments/useComments.js";
-import { CommentsPanel } from "~/admin/presentation/comments/components/CommentsPanel.js";
 import { CommentMarkersProvider } from "~/admin/cms/CommentMarkersContext.js";
 import { collectItemLocators } from "~/admin/cms/listItemLocators.js";
-import { buildLocatorLabel } from "~/admin/cms/fieldLabels.js";
 import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
 import { cmsContentId, COLLAB_THREAD_PARAM, COLLAB_FIELD_PARAM } from "~/admin/constants.js";
 
-export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorator(Original => {
-    return createReactiveComponent(function CommentsSidePanelDecoratorInner(props) {
+export const CommentMarkersDecorator = ContentEntryFormContent.createDecorator(Original => {
+    return createReactiveComponent(function CommentMarkersDecoratorInner(props) {
         const formPresenter = useContentEntryFormPresenter();
         const presenter = useCommentsPresenter();
         const { route: currentRoute, replaceRouteParams } = useRoute();
@@ -81,55 +79,9 @@ export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorato
             return <Original {...props} />;
         }
 
-        const open = presenter.vm.isOpen;
-
-        const modelFields = vm.model.fields || [];
-        // Id-based locators (list-nested fields) carry alphanumeric `_id` segments that
-        // `buildLocatorLabel` can't resolve against the model, so prefer the label precomputed
-        // during the form-VM walk; non-list locators fall back to the model-driven breadcrumb.
-        const resolveLabel = (locator: string) =>
-            itemLocatorMaps.byLocator.get(locator) ?? buildLocatorLabel(modelFields, locator);
-
-        const jumpToField = (locator: string) => {
-            vm.form?.focusField(locator);
-        };
-
-        // The panel stays mounted so it can animate both in and out: the container width
-        // transitions 0 <-> 384px (content column reflows smoothly) while the panel itself
-        // slides + fades in.
         return (
             <CommentMarkersProvider value={markersContext}>
-                <div style={{ display: "flex", height: "100%", minHeight: 0 }}>
-                    <div style={{ flex: "1 1 0", minWidth: 0, overflowY: "auto" }}>
-                        <Original {...props} />
-                    </div>
-                    <div
-                        style={{
-                            flex: "0 0 auto",
-                            width: open ? 384 : 0,
-                            height: "100%",
-                            overflow: "hidden",
-                            transition: "width .22s ease",
-                            willChange: "width"
-                        }}
-                    >
-                        <div
-                            style={{
-                                width: 384,
-                                height: "100%",
-                                opacity: open ? 1 : 0,
-                                transform: open ? "translateX(0)" : "translateX(24px)",
-                                transition: "opacity .22s ease, transform .22s ease"
-                            }}
-                        >
-                            <CommentsPanel
-                                presenter={presenter}
-                                onJumpToField={jumpToField}
-                                resolveLabel={resolveLabel}
-                            />
-                        </div>
-                    </div>
-                </div>
+                <Original {...props} />
             </CommentMarkersProvider>
         );
     });

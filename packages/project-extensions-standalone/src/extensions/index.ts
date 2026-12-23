@@ -2,7 +2,6 @@ export * from "./Encryption.js";
 export * from "./DiskFileStorage.js";
 export * from "./Hashing.js";
 export * from "./Pglite.js";
-export * from "./pgliteConnection.js";
 export * from "./Postgres.js";
 export * from "./S3FileStorage.js";
 export * from "./Sqlite.js";

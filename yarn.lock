@@ -11039,6 +11039,7 @@ __metadata:
     "@webiny/di": "npm:^2.0.0"
     "@webiny/feature": "npm:0.0.0"
     "@webiny/handler": "npm:0.0.0"
+    "@webiny/wcp": "npm:0.0.0"
     "@webiny/workflows": "npm:0.0.0"
     "@webiny/workflows-cms": "npm:0.0.0"
     "@webiny/workflows-wb": "npm:0.0.0"

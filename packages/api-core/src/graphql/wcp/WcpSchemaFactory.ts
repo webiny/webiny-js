@@ -25,6 +25,7 @@ class WcpSchemaFactoryImpl implements CoreGraphQLSchemaFactory.Interface {
                 aiPowerups: WcpProjectPackageFeaturesFeature
                 abTesting: WcpProjectPackageFeaturesFeature
                 collaboration: WcpProjectPackageFeaturesFeature
+                status: WcpProjectPackageFeaturesFeature
             }
 
             type WcpProjectPackage {

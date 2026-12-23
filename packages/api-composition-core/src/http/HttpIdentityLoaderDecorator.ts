@@ -6,6 +6,9 @@ import { RequestIdentityLoader } from "@webiny/api-core/features/requestContext/
 import { AuthenticationError } from "@webiny/api-core/features/security/authentication/AuthenticationContext/index.js";
 import { extractAuthToken } from "~/auth/extractAuthToken.js";
 import { rejectedTokenResponse } from "~/auth/rejectedTokenResponse.js";
+import { ProjectShutDownError } from "@webiny/api-core/features/wcp/ProjectStatusGuard/index.js";
+import { ProjectLoginBlockedError } from "@webiny/api-core/features/wcp/ProjectStatusGuard/index.js";
+import { projectStatusResponse } from "./projectStatusResponse.js";
 
 /**
  * Runs in the request's tenant scope, as a decorator of `HttpRouteDispatcher`: API-key
@@ -16,8 +19,9 @@ import { rejectedTokenResponse } from "~/auth/rejectedTokenResponse.js";
  * RequestIdentityLoader, which authenticates it and sets IdentityContext. A missing token
  * authenticates as anonymous.
  *
- * A token an identity provider rejects ends the request with a 401. Any other error propagates, and
- * `ErrorResponseDecorator` answers it with a 500.
+ * A token an identity provider rejects ends the request with a 401. A project WCP shut down ends it
+ * with a 503, and an admin user of a project with blocked logins with a 403. Any other error
+ * propagates, and `ErrorResponseDecorator` answers it with a 500.
  */
 class HttpIdentityLoaderDecoratorImpl implements HttpRouteDispatcher.Interface {
     constructor(
@@ -39,6 +43,12 @@ class HttpIdentityLoaderDecoratorImpl implements HttpRouteDispatcher.Interface {
         } catch (error) {
             if (error instanceof AuthenticationError) {
                 return rejectedTokenResponse(error);
+            }
+            if (error instanceof ProjectShutDownError) {
+                return projectStatusResponse(503, error);
+            }
+            if (error instanceof ProjectLoginBlockedError) {
+                return projectStatusResponse(403, error);
             }
             throw error;
         }

@@ -785,9 +785,8 @@ describe("the API's functions on <Infra.PlanetScale />", () => {
                 WEBINY_PG_SETUP_SECRET_ARN: "s1-migrator.arn"
             }
         });
-        expect(storage.estimateEntrySize()).toBeGreaterThan(JSON.stringify(entry).length);
 
-        const api = createApiApp(EXTERNAL_POSTGRES);
+        const api = createApiApp(EXTERNAL_POSTGRES, { coreStorages: [] });
         addPlanetScaleToApi(api.app, PLANETSCALE, [storage]);
         api.create();
         expect(
@@ -799,7 +798,8 @@ describe("the API's functions on <Infra.PlanetScale />", () => {
             "planetscale-app-pg",
             "planetscale-migrator-pg",
             "storage-s1-planetscale-app-pg",
-            "storage-s1-planetscale-migrator-pg"
+            "storage-s1-planetscale-migrator-pg",
+            "tenant-storages"
         ]);
     });
 });

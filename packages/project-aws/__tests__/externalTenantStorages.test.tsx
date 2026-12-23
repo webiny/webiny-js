@@ -24,12 +24,9 @@ import {
     hasAuroraTenantStorages,
     hasTenantStorages
 } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
-import {
-    getTenantStoragesLambdaEnv,
-    getTenantStoragesLambdaEnvFromCore,
-    TENANT_STORAGES_ENV
-} from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { addTenantStorageEntries } from "~/pulumi/apps/api/ApiTenantStorages.js";
+import { ApiTenantStoragesSecret } from "~/pulumi/apps/api/ApiTenantStoragesSecret.js";
+import type { TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import { PostgresDatabaseConfig } from "~/pulumi/apps/extensions/PostgresDatabaseConfig.js";
 import { ExternalPostgresConfig } from "~/pulumi/apps/extensions/ExternalPostgresConfig.js";
 import { WEB_FUNCTION_RDS_CA_CERTS } from "~/extensions/Postgres/rdsCaBundle.js";
@@ -39,7 +36,7 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsCon
  * `ExternalTenantStorage`: an extra storage in a Postgres database Webiny doesn't create, which a
  * Postgres provider's storage component renders. The deploy treats it as every extra storage (ids,
  * storages line, removal guard, the API's build and schema setup) and creates nothing for it; the
- * provider adds its entry to the API functions' `WEBINY_TENANT_STORAGES` itself.
+ * provider adds its entry to the API's tenant storages' secret itself.
  */
 
 const resolve = <T,>(value: pulumi.Input<T>): Promise<T> => {
@@ -161,14 +158,6 @@ describe("an external tenant storage in an AWS project", () => {
             const result = await failure(validate(await render(<Acme id={id} />)));
             expect(result.message).toMatch(message);
             expect(result.message).toContain(COMPONENT);
-        });
-
-        it("count it in the API functions' environment budget", async () => {
-            const many = Array.from({ length: 6 }, (_, index) => (
-                <Acme key={index} id={`acme-${index}`} label={`Acme storage number ${index}`} />
-            ));
-            const result = await failure(validate(await render(<>{many}</>)));
-            expect(result.message).toMatch(/don't fit in the API functions' environment/);
         });
     });
 
@@ -338,21 +327,37 @@ describe("an external tenant storage in an AWS project", () => {
             external: true
         } as typeof AURORA_STORAGE & { external: true };
 
-        it("connects the core's clusters itself and leaves external storages to their provider", () => {
-            const entries = JSON.parse(
-                getTenantStoragesLambdaEnv([AURORA_STORAGE, EXTERNAL_STORAGE])
-            ) as Array<{ id: string }>;
-            expect(entries.map(entry => entry.id)).toEqual(["pg-eu"]);
-            expect(JSON.parse(getTenantStoragesLambdaEnv([EXTERNAL_STORAGE]))).toEqual([]);
-        });
+        /* The api app with only its tenant storages' secret, for the core's `storages` output. */
+        const createStoragesSecret = (storages: TenantStorageOutput[]) => {
+            const app = {
+                env: { isProduction: false },
+                getModule: () => pulumi.output({ storages }),
+                addResource: (_: unknown, resource: { config: Record<string, any> }) => ({
+                    raw: resource.config,
+                    config: {
+                        secretString: (modify: (current: unknown) => unknown) => {
+                            const current = pulumi.output(resource.config.secretString);
+                            resource.config.secretString = current.apply(value =>
+                                pulumi.output(modify(value))
+                            );
+                        }
+                    },
+                    output: {}
+                })
+            };
+            const tenantStoragesSecret = ApiTenantStoragesSecret.run(app as never, undefined);
+            const version = tenantStoragesSecret.version as unknown as {
+                raw: { secretString: pulumi.Output<string> };
+            };
+            return {
+                app: { resources: { tenantStoragesSecret } } as unknown as ApiPulumiApp,
+                entries: async (): Promise<Array<{ id: string }>> => {
+                    return JSON.parse(await resolve(version.raw.secretString));
+                }
+            };
+        };
 
-        it("gives the functions the RDS certificates only with an Aurora storage", () => {
-            const core = pulumi.output({ storages: [EXTERNAL_STORAGE] });
-            expect(
-                getTenantStoragesLambdaEnvFromCore(core, { auroraStorages: false })
-            ).not.toHaveProperty("NODE_EXTRA_CA_CERTS");
-            expect(getTenantStoragesLambdaEnvFromCore(core)).toHaveProperty("NODE_EXTRA_CA_CERTS");
-
+        it("gives the web function the RDS certificates only with an Aurora storage", () => {
             const external = new ExternalPostgresConfig({ storageFamily: "Acme", poolSize: 8 });
             expect(
                 PostgresDatabaseConfig.webFunctionEnv(external, {
@@ -371,36 +376,10 @@ describe("an external tenant storage in an AWS project", () => {
             });
         });
 
-        it("lets a provider add its entries after the core's, on every function that connects", async () => {
-            const env = (variables: Record<string, string>) => ({ environment: { variables } });
-            const functions: Record<string, { raw: Record<string, any>; config: any }> = {};
-            const fn = (name: string) => {
-                const raw: Record<string, any> = env({
-                    [TENANT_STORAGES_ENV]: JSON.stringify([{ id: "pg-eu" }]),
-                    OTHER: "kept"
-                });
-                functions[name] = {
-                    raw,
-                    config: {
-                        environment: (modify: (current: unknown) => unknown) => {
-                            raw.environment = pulumi
-                                .output(raw.environment)
-                                .apply(current => pulumi.output(modify(current)));
-                        }
-                    }
-                };
-                return functions[name];
-            };
-            const app = {
-                resources: {
-                    graphql: { functions: { graphql: fn("graphql") } },
-                    graphqlStream: { functions: { graphqlStream: fn("graphql-stream") } },
-                    backgroundTask: { backgroundTask: fn("background-task") },
-                    schemaSetup: { functions: { schemaSetup: fn("schema-setup") } }
-                }
-            } as unknown as ApiPulumiApp;
+        it("lets a provider add its entries to the secret, after the core's clusters", async () => {
+            const api = createStoragesSecret([AURORA_STORAGE, EXTERNAL_STORAGE]);
 
-            addTenantStorageEntries(app, [
+            addTenantStorageEntries(api.app, [
                 {
                     id: "acme-eu",
                     label: "Acme EU",
@@ -410,22 +389,42 @@ describe("an external tenant storage in an AWS project", () => {
                 }
             ]);
 
-            for (const name of Object.keys(functions)) {
-                const { variables } = (await resolve(functions[name].raw.environment)) as {
-                    variables: Record<string, string>;
-                };
-                expect(variables.OTHER, name).toBe("kept");
-                expect(JSON.parse(variables[TENANT_STORAGES_ENV]), name).toEqual([
-                    { id: "pg-eu" },
-                    {
-                        id: "acme-eu",
-                        label: "Acme EU",
-                        retired: false,
-                        type: "postgres",
-                        connection: { WEBINY_PG_SECRET_ARN: "acme-eu.secret" }
-                    }
+            const entries = await api.entries();
+            // The core's `storages` output has the external one too, with no connection.
+            expect(entries.map(entry => entry.id)).toEqual(["pg-eu", "acme-eu"]);
+            expect(entries[1]).toEqual({
+                id: "acme-eu",
+                label: "Acme EU",
+                retired: false,
+                type: "postgres",
+                connection: { WEBINY_PG_SECRET_ARN: "acme-eu.secret" }
+            });
+        });
+
+        it("keeps the entries of two providers, each adding its own", async () => {
+            const api = createStoragesSecret([EXTERNAL_STORAGE]);
+            for (const id of ["acme-eu", "other-us"]) {
+                addTenantStorageEntries(api.app, [
+                    { id, label: id, retired: false, type: "postgres", connection: {} }
                 ]);
             }
+            const entries = await api.entries();
+            expect(entries.map(entry => entry.id)).toEqual(["acme-eu", "other-us"]);
+        });
+
+        it("refuses a provider's entries when the config declares no storage", () => {
+            const app = { resources: { tenantStoragesSecret: null } } as unknown as ApiPulumiApp;
+            const entry = {
+                id: "acme-eu",
+                label: "Acme EU",
+                retired: false,
+                type: "postgres" as const,
+                connection: {}
+            };
+            expect(() => addTenantStorageEntries(app, [entry])).toThrow(
+                "The api app has no tenant storages' secret"
+            );
+            expect(() => addTenantStorageEntries(app, [])).not.toThrow();
         });
     });
 });

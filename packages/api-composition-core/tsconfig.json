@@ -25,7 +25,8 @@
     { "path": "../handler" },
     { "path": "../workflows" },
     { "path": "../workflows-cms" },
-    { "path": "../workflows-wb" }
+    { "path": "../workflows-wb" },
+    { "path": "../wcp" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -81,7 +82,9 @@
       "@webiny/workflows-cms/*": ["../workflows-cms/src/*"],
       "@webiny/workflows-cms": ["../workflows-cms/src"],
       "@webiny/workflows-wb/*": ["../workflows-wb/src/*"],
-      "@webiny/workflows-wb": ["../workflows-wb/src"]
+      "@webiny/workflows-wb": ["../workflows-wb/src"],
+      "@webiny/wcp/*": ["../wcp/src/*"],
+      "@webiny/wcp": ["../wcp/src"]
     }
   }
 }

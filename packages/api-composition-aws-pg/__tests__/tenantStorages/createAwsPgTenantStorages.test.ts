@@ -105,13 +105,15 @@ describe("createAwsPgTenantStorages", () => {
         expect(root.resolveAll(SqlSchemaSetupConnection)).toEqual([]);
     });
 
-    it("refuses a storage that isn't Postgres", () => {
+    it("refuses a storage that isn't Postgres", async () => {
         const root = new Container();
         BuildParamsFeature.register(root);
-        expect(() =>
+        await expect(
             createAwsPgTenantStorages({
                 env: envWith([storage("other", { type: "dynamodb" })])
             }).register(root)
-        ).toThrow(/of type "dynamodb"; the API on AWS runs extra storages on Postgres only/);
+        ).rejects.toThrow(
+            /of type "dynamodb"; the API on AWS runs extra storages on Postgres only/
+        );
     });
 });
