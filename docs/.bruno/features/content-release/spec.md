@@ -1,6 +1,6 @@
 # Content Releases: merged specification
 
-Status: **waiting for approval**. No code is written before this spec and the implementation plan are approved.
+Status: **approved** (2026-12-23). No code is written before the implementation plan is approved too.
 
 This spec merges the functional decisions ([decisions.md](./decisions.md), D1–D95) with the design:
 
@@ -292,3 +292,13 @@ Changes the design needs to match this spec:
 18. **Progress** for a running retry, undo and automatic revert, like 4e.
 19. **"6 hours"** must not be fixed text, since the undo window is configurable.
 20. **Retry** needs a confirmation dialog that lists items changed since the run, like 5b. **Retry undo** needs a way to dismiss items that cannot be restored.
+
+### Questions for the designer
+
+1. **Settings page**: where does it live, under "Releases" in the navigation or in the admin's general settings?
+2. **Partially released**: which tag color and icon, and does it get its own entry in the release list's status filter or fall under "Released"?
+3. **Redirects**: they are edited in a small dialog without a ⋯ menu. Where do "Mark eligible", "Withdraw" and the release indicator go?
+4. **Running retry or undo**: the release keeps its status (for example "Released") while items change. How is the progress shown next to it?
+5. **Failure report on a Draft**: after a failed final check or an automatic revert, the release is a Draft again. Where does the report of the last attempt appear, and when does it go away?
+6. **Blocked marking**: "Mark eligible" is disabled without a reason when validation or approval is missing. When the content has its own schedule, no review bar explains it. How does the user learn that they must cancel that schedule first?
+7. **"Not checked"**: the release list shows "No items changed since" under it, which reads as if nothing needs checking. What should it say?
