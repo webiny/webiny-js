@@ -83,15 +83,17 @@ Check every usage, bridges included, before deleting; a field that only tests re
 
 Approved by the user on 2026-12-23. The build runs menu by menu, and unedited language copies hold the same CMS list queries, which have no language filter. Ten languages with five list nodes run 50 queries instead of 5.
 
-- New contract `NavigationNodeReads` in `NM/api/contracts/NodeType`: `once<T>(key: string, read: () => Promise<T>): Promise<T>`. The first call for a key runs `read`; later calls, also while the first still runs, get the same promise. A rejected read is forgotten, so the next menu tries again.
-- `NavigationNodeTypeContext` gets `reads: NavigationNodeReads`. `NodeSettings.context` takes it as a second argument.
-- `BuildGroupTask.buildMenus` creates one instance per call and passes it through `MenuBuilder` as a new input. It must not live longer: a second pass or iteration has to read fresh data. `PreviewListNodesUseCase` creates one per request.
-- `CmsEntryListNodeType.expand` wraps `listPublishedCmsEntries` in `context.reads.once`. The key holds the node type, the model id, `where`, `sort` and `limit`, as JSON with sorted object keys (use the stable JSON the hashes use). A failed result throws inside the read, so it is not kept.
-- Titles, URL templates and language values stay per menu: only the entries are shared, and nothing may change them in place.
-- Page lists (`WbPageListNodeType`) filter by language, so they do not use it.
-- Why the shared result is safe: the group is watched before the build, so an entry changed during the pass requests another pass.
-- Test: extend an existing `CmsEntryListNodeType` test: two menus with the same query and one `reads` run one query and still get URLs in their own language. One domain test for `once` (shared, forgotten after a rejection).
-- Update the node type docs in `ai-context/core-features-reference.md` if they describe the context.
+- `NavigationNodeTypeContext` gets one method: `once<T>(key: string, read: () => Promise<T>): Promise<T>`, required. It runs `read` once per key for all menus of one build. Keys are shared by all node types, so each key starts with its node type; say so in the comment. No new public type.
+- New internal class `NM/api/domain/SharedReads.ts` implements it:
+  - store the promise before awaiting anything, so a second caller joins a running read;
+  - on a rejection forget the key, with `promise.catch(...)`, only if the map still holds this promise; no `.finally`, which would create a second, unhandled rejection;
+  - return the original promise; a synchronous throw in `read` becomes a rejection.
+- `NodeSettings.context(language, reads)` forwards `once`. `MenuBuilderInput` gets `reads: SharedReads`.
+- `BuildGroupTask.buildMenus` creates one instance per call, `PreviewListNodesUseCase` one per request. Never a DI singleton: a second pass or iteration has to read fresh data. The group is watched before the build, so an entry changed during a pass requests another one.
+- `CmsEntryListNodeType.expand` wraps `listPublishedCmsEntries` in `context.once`. Key: `cmsEntryList:` plus `fast-json-stable-stringify` (already a dependency) of the model id and the parsed `where`, `sort` and `limit`. `throw result.error` happens inside `read`, otherwise a failed result would be kept.
+- Only the use case's output is shared. Titles, URLs and generated nodes are still made per menu. Page lists (`WbPageListNodeType`) filter by language and do not use it.
+- Test contexts need `once: (_key, read) => read()`: `cmsEntryNodeType.test.ts:133`, `cmsModelNodeType.test.ts:107`, `cmsEntryListNodeType.test.ts:101,329,373`, `wbPageNodeType.test.ts:40`, `wbPageListNodeType.test.ts:77`, `registry.test.ts:155,164,170`, `menuBuilder.test.ts:81,454,456`.
+- Tests: extend one case in `cmsEntryListNodeType.test.ts`, which already counts list reads: two `expand` calls with one `SharedReads` and two languages give one read and different URLs. One domain test for `SharedReads`: shared while running, forgotten after a rejection.
 
 ## Not in this plan
 
