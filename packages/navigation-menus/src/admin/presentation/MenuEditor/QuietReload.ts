@@ -47,6 +47,8 @@ export class QuietReload {
         const sequence = this.sequence;
         const tree = host.tree;
         const token = host.token;
+        const record = host.record;
+        const group = host.group;
         const result = await this.getMenu.execute(menuId, "latest");
         // The quiet reload is best effort; after a failed read the editor keeps what it shows.
         if (sequence !== this.sequence || result.isFail()) {
@@ -61,6 +63,9 @@ export class QuietReload {
                 host.tree !== tree ||
                 // A publish adopted a newer token meanwhile; the read must not roll it back.
                 host.token !== token ||
+                // A sync mode or identifier change replaced them; the read must not undo it.
+                host.record !== record ||
+                host.group !== group ||
                 !host.canReloadQuietly()
             ) {
                 this.owed = true;

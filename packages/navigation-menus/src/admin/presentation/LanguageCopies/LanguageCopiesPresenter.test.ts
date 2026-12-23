@@ -1022,7 +1022,6 @@ describe("LanguageCopiesPresenter", () => {
             await settle();
 
             const pending = presenter.createCopy();
-            presenter.closeCreate();
             presenter.openCreate();
             write.resolve(Result.ok(created("copy-it")));
             await pending;

@@ -24,6 +24,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
     private loading = false;
     private items: MenuRevisionItem[] = [];
     private error: string | null = null;
+    private readError: string | null = null;
     private pendingDelete: RevisionRow | null = null;
     /** Each `reload` and `reset` takes the next number; an older read is dropped. */
     private sequence = 0;
@@ -48,7 +49,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
             open: this.open,
             loading: this.loading,
             rows: editor ? this.items.map(item => RevisionsPresenterImpl.row(item, editor)) : [],
-            error: this.error,
+            error: this.error ?? this.readError,
             deleteConfirm: this.deleteConfirm
         };
     }
@@ -70,6 +71,8 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
     async show(): Promise<void> {
         this.open = true;
         this.error = null;
+        this.readError = null;
+        this.loading = true;
         await this.reload();
     }
 
@@ -84,7 +87,10 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         }
         this.sequence += 1;
         const sequence = this.sequence;
-        this.loading = this.items.length === 0;
+        // A background read keeps the rows on screen, and the loader of a read it replaces.
+        if (this.items.length === 0) {
+            this.loading = true;
+        }
         const result = await this.listMenuRevisions.execute(menuId);
         if (sequence !== this.sequence) {
             return;
@@ -93,7 +99,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
             const message = result.error.message;
             runInAction(() => {
                 this.loading = false;
-                this.error = message;
+                this.readError = message;
             });
             return;
         }
@@ -101,6 +107,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         runInAction(() => {
             this.items = items;
             this.loading = false;
+            this.readError = null;
         });
     }
 
@@ -122,6 +129,7 @@ class RevisionsPresenterImpl implements Abstraction.Interface {
         this.loading = false;
         this.items = [];
         this.error = null;
+        this.readError = null;
         this.pendingDelete = null;
     }
 

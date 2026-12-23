@@ -50,6 +50,7 @@ import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/Duplicate
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "~/admin/presentation/LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
+import type { EditorHost } from "./EditorHost.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface IDeferred<T> {
@@ -548,6 +549,22 @@ describe("MenuEditorPresenter quiet reload", () => {
             expect(ids()).toEqual(["a", "b"]);
             expect(presenter.vm.publishedRevisionId).toBe("main#0002");
             expect(presenter.vm.status).toBe("published");
+        });
+
+        it("when the identifier changed meanwhile", async () => {
+            await holdRead();
+            const host = presenter as unknown as EditorHost;
+            const details = createDetails(LOADED_TREE);
+            const group = { ...details.group, slug: "footer" };
+            host.identifierChanged(group);
+            getMenu.mockResolvedValueOnce(Result.ok({ ...details, group }));
+
+            read.resolve(Result.ok(createDetails(REBUILT_TREE)));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(presenter.vm.identifier).toBe("footer");
+            expect(ids()).toEqual(["a", "b"]);
+            expect(getMenu).toHaveBeenCalledTimes(2);
         });
 
         it("when a newer load started meanwhile", async () => {

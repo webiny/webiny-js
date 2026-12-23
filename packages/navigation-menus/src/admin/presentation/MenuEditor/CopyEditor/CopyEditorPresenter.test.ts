@@ -818,6 +818,31 @@ describe("CopyEditorPresenter", () => {
             expect(host.copiesRead).toHaveBeenCalledTimes(1);
         });
 
+        it("reads again on a mode change and drops the older of two reads", async () => {
+            let answer: () => void = () => undefined;
+            const data = await getMenuCopies();
+            getMenuCopies.mockClear();
+            getMenuCopies.mockReturnValueOnce(
+                new Promise(resolve => {
+                    answer = () => resolve(data);
+                })
+            );
+            presenter.buildEnded();
+            presenter.buildEnded();
+            await flush();
+            answer();
+            await flush();
+            expect(host.copiesRead).toHaveBeenCalledTimes(1);
+
+            getMenuCopies.mockClear();
+            presenter.buildEnded();
+            host.state.vm = { ...host.state.vm, syncMode: "draft" };
+            await flush();
+
+            expect(getMenuCopies).toHaveBeenCalledTimes(2);
+            expect(host.copiesRead).toHaveBeenCalledTimes(2);
+        });
+
         it("drops answers that arrive after reset", async () => {
             const sync = presenter.syncNow();
             presenter.buildEnded();
