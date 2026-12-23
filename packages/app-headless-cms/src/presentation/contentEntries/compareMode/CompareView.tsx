@@ -8,7 +8,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
-import { Loader } from "@webiny/admin-ui";
+import { Skeleton } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
@@ -255,6 +255,27 @@ interface CompareBodyProps {
     baselineShown: boolean;
 }
 
+/** Label and input widths of the placeholder fields, so they do not all look the same. */
+const SKELETON_FIELDS = [
+    ["w-1/4", "h-[32px]"],
+    ["w-1/3", "h-[32px]"],
+    ["w-1/5", "h-[96px]"],
+    ["w-1/4", "h-[32px]"],
+    ["w-2/5", "h-[64px]"]
+] as const;
+
+/** A form card with placeholder fields, as wide and padded as the card it stands in for. */
+const FormSkeleton = () => (
+    <div className={"flex min-w-0 flex-col gap-lg rounded-lg bg-neutral-base p-lg"}>
+        {SKELETON_FIELDS.map(([label, input], index) => (
+            <div key={index} className={"flex flex-col gap-xs"}>
+                <Skeleton type={"text"} size={"sm"} className={label} />
+                <Skeleton className={cn("w-full", input)} />
+            </div>
+        ))}
+    </div>
+);
+
 /** Both revisions as cards, or why there is nothing to compare yet. */
 const CompareBody = createReactiveComponent(({ baselineShown }: CompareBodyProps) => {
     const { presenter } = useFeature(CompareModeFeature);
@@ -276,7 +297,17 @@ const CompareBody = createReactiveComponent(({ baselineShown }: CompareBodyProps
             </Text>
         );
     } else if (vm.loading || !vm.baselineForm || !vm.diff || !currentForm) {
-        content = <Loader size={"md"} />;
+        content = (
+            <div
+                className={cn("grid items-start gap-md", baselineShown && "grid-cols-2")}
+                aria-busy={true}
+                aria-label={"Loading the revision"}
+                data-testid={"cms.compare.loading"}
+            >
+                {baselineShown ? <FormSkeleton /> : null}
+                <FormSkeleton />
+            </div>
+        );
     } else {
         content = (
             <>
