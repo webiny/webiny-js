@@ -15,6 +15,7 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { MenuSourceChanges } from "~/api/domain/MenuSourceChanges.js";
+import { CopySync } from "~/api/domain/CopySync.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 import { RevisionTreeSearch } from "~/api/domain/RevisionTreeSearch.js";
 import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
@@ -98,8 +99,7 @@ class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         if (statesResult.isFail()) {
             return Result.fail(statesResult.error);
         }
-        const lastSyncedHash =
-            statesResult.value[0]?.lastSyncedSourceHash ?? record.clonedSourceHash;
+        const lastSyncedHash = CopySync.lastSyncedHash(record, statesResult.value[0]);
         let previousSourceTree: NavigationMenuNode[] | undefined;
         if (lastSyncedHash) {
             const revisionsResult = await this.revisions.execute(group.rootMenuId);
@@ -115,9 +115,7 @@ class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const fields = this.nodeFields.list();
-        const translatableFieldIds = fields
-            .filter(field => field.translatable)
-            .map(field => field.fieldId);
+        const translatableFieldIds = this.nodeFields.translatableIds();
         const fieldIds = fields.map(field => field.fieldId);
         const changes = MenuSourceChanges.diff({
             sourceTree,

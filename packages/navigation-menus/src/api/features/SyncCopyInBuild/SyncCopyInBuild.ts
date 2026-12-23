@@ -130,10 +130,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 remap: remapping,
                 mapped,
                 getType: type => this.nodeTypes.get(type),
-                translatableFieldIds: this.nodeFields
-                    .list()
-                    .filter(field => field.translatable)
-                    .map(field => field.fieldId),
+                translatableFieldIds: this.nodeFields.translatableIds(),
                 createNodeId: MenuNodeId.generate
             });
         }

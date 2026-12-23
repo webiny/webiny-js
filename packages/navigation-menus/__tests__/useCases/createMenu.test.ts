@@ -108,7 +108,7 @@ describe("CreateMenuUseCase", () => {
         const found = await groups.findBySlug("main-header");
         expect(found.value).toMatchObject({ groupId: menu.menuId });
 
-        const updated = await groups.updateSlug(menu.menuId, "primary-header");
+        const updated = await groups.update(menu.menuId, { slug: "primary-header" });
         expect(updated.isOk()).toBe(true);
         expect((await groups.get(menu.menuId)).value!.slug).toBe("primary-header");
         expect((await groups.findBySlug("main-header")).value).toBeNull();

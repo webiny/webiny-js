@@ -81,18 +81,6 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         };
     }
 
-    public diff(
-        stored: NavigationBuildFingerprint,
-        current: NavigationBuildFingerprint
-    ): FingerprintChange[] {
-        const nodeTypes = BuildFingerprintImpl.changedKeys(stored.nodeTypes, current.nodeTypes);
-        const contributions = BuildFingerprintImpl.changedKeys(
-            stored.contributions,
-            current.contributions
-        );
-        return BuildFingerprintImpl.changes(stored, current, nodeTypes, contributions);
-    }
-
     public diffStored(
         stored: NavigationBuildFingerprint,
         current: NavigationBuildFingerprint,
@@ -180,14 +168,6 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             Object.hasOwn(current, key) &&
             stored[key] === current[key]
         );
-    }
-
-    private static changedKeys(
-        stored: Record<string, string>,
-        current: Record<string, string>
-    ): string[] {
-        const keys = new Set([...Object.keys(stored), ...Object.keys(current)]);
-        return [...keys].filter(key => stored[key] !== current[key]).sort();
     }
 }
 

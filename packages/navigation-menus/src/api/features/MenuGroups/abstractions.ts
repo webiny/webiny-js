@@ -31,10 +31,6 @@ export interface IMenuGroupRepository {
     create(
         group: NavigationMenuGroupCreateInput
     ): Promise<Result<NavigationMenuGroup, NavigationMenuPersistenceError>>;
-    updateSlug(
-        groupId: string,
-        slug: string
-    ): Promise<Result<NavigationMenuGroup, IMenuGroupRepositoryError>>;
     /** Re-reads the group, then writes the patch. A missing group is never created. */
     update(
         groupId: string,

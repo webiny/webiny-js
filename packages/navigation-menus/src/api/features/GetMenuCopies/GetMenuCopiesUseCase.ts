@@ -15,6 +15,7 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { StoredMenuReader } from "~/api/domain/StoredMenuReader.js";
+import { CopySync } from "~/api/domain/CopySync.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
@@ -158,19 +159,9 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
             const published = publishedById.get(record.menuId) ?? null;
             const state = statesById.get(record.menuId) ?? null;
             const menuId = record.menuId;
-            let handledAt = "";
-            if (owner && Object.hasOwn(owner.syncHandledAt, menuId)) {
-                handledAt = owner.syncHandledAt[menuId];
-            }
-            let requestedAt: string | undefined;
-            if (request && Object.hasOwn(request.syncRequestedAt, menuId)) {
-                requestedAt = request.syncRequestedAt[menuId];
-            }
-            let suggestedAt: string | undefined;
-            if (request && Object.hasOwn(request.syncSuggestedAt, menuId)) {
-                suggestedAt = request.syncSuggestedAt[menuId];
-            }
-            const lastSyncedHash = state?.lastSyncedSourceHash ?? record.clonedSourceHash;
+            const requestedAt = CopySync.pendingSince(menuId, request?.syncRequestedAt, owner);
+            const suggestedAt = CopySync.pendingSince(menuId, request?.syncSuggestedAt, owner);
+            const lastSyncedHash = CopySync.lastSyncedHash(record, state);
 
             const copy: MenuCopyStatus = {
                 menuId: record.menuId,
@@ -178,8 +169,8 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
                 status: latest.status,
                 syncMode: record.syncMode ?? DEFAULT_SYNC_MODE,
                 sourceHasChanges: rootSourceHash !== null && rootSourceHash !== lastSyncedHash,
-                syncPending: !!requestedAt && requestedAt > handledAt,
-                syncRecommended: !!suggestedAt && suggestedAt > handledAt,
+                syncPending: requestedAt !== undefined,
+                syncRecommended: suggestedAt !== undefined,
                 publishPending: CopyPublish.isPending(latest, published, state),
                 flags: TranslationFlags.count(latest.tree)
             };

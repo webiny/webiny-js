@@ -30,6 +30,11 @@ class NodeFieldRegistryImpl implements RegistryAbstraction.Interface {
         return this.definitions;
     }
 
+    public translatableIds(): string[] {
+        const translatable = this.definitions.filter(definition => definition.translatable);
+        return translatable.map(definition => definition.fieldId);
+    }
+
     public layout(): string[][] {
         return this.rows;
     }

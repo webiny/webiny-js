@@ -6,7 +6,6 @@ import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
-/** A revision as the repository reads it. */
 export interface MenuRevisionRecord {
     id: string;
     version: number;

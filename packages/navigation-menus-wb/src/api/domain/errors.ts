@@ -6,6 +6,11 @@ export class WbNavigationPagesError extends BaseError {
     constructor(error: Error) {
         super({ message: error.message });
     }
+
+    static from(error: unknown): WbNavigationPagesError {
+        const cause = error instanceof Error ? error : new Error(String(error));
+        return new WbNavigationPagesError(cause);
+    }
 }
 
 export class WbNavigationPagesValidationError extends BaseError {

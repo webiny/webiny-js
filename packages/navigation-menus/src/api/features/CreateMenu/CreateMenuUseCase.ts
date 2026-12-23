@@ -58,10 +58,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             tree: rawTree,
             previousTree: [],
             isCopy: false,
-            translatableFieldIds: this.nodeFields
-                .list()
-                .filter(field => field.translatable)
-                .map(field => field.fieldId)
+            translatableFieldIds: this.nodeFields.translatableIds()
         });
 
         const issues = await this.validator.execute({ tree: inputTree, mode: "editor" });

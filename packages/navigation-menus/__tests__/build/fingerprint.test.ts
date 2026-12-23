@@ -110,7 +110,7 @@ describe("BuildFingerprint", () => {
         const a = await fingerprint.compute(menu);
         const b = await fingerprint.compute(menu);
         expect(a).toEqual(b);
-        expect(fingerprint.diff(a, b)).toEqual([]);
+        expect(fingerprint.diffStored(a, b, menu)).toEqual([]);
         expect(a.contributions).toEqual({ "testLink:models": "article" });
         expect(Object.keys(a.nodeTypes)).toContain("testLink");
         expect(a.nodeTypes.testLink).toMatch(/^[0-9a-f]{16}$/);
@@ -125,10 +125,10 @@ describe("BuildFingerprint", () => {
         const withExtra = await getFingerprint({ withExtra: true });
         const current = await withExtra.compute(menu);
         expect(Object.keys(without.nodeTypes)).toEqual(["testLink"]);
-        expect(withExtra.diff(without, current)).toEqual([
+        expect(withExtra.diffStored(without, current, menu)).toEqual([
             { part: "nodeTypes", names: ["testExtra"] }
         ]);
-        expect(withExtra.diff(current, without)).toEqual([
+        expect(withExtra.diffStored(current, without, menu)).toEqual([
             { part: "nodeTypes", names: ["testExtra"] }
         ]);
     });
@@ -139,7 +139,7 @@ describe("BuildFingerprint", () => {
         const withExtra = await getFingerprint({ withExtra: true });
         const current = await withExtra.compute(menu);
         expect(Object.keys(current.nodeTypes)).toEqual(["testLink"]);
-        expect(withExtra.diff(without, current)).toEqual([]);
+        expect(withExtra.diffStored(without, current, menu)).toEqual([]);
     });
 
     it("gives equal node field and settings parts whatever the registration order", async () => {
@@ -154,7 +154,7 @@ describe("BuildFingerprint", () => {
         const fingerprint = await getFingerprint({ withExtra: true });
         const stored = await fingerprint.compute(menuOf([link("link-1", "article")]));
         const current = await fingerprint.compute(menuOf([link("link-1", "page")]));
-        expect(fingerprint.diff(stored, current)).toEqual([
+        expect(fingerprint.diffStored(stored, current, menuOf([link("link-1", "page")]))).toEqual([
             { part: "contributions", names: ["testLink:models"] }
         ]);
     });
@@ -162,7 +162,11 @@ describe("BuildFingerprint", () => {
     it("lists changed node fields and settings", async () => {
         const fingerprint = await getFingerprint({ withExtra: true });
         const current = await fingerprint.compute(menuOf([]));
-        expect(fingerprint.diff({ ...current, nodeFields: "x", settings: "y" }, current)).toEqual([
+        expect(fingerprint.diffStored(
+            { ...current, nodeFields: "x", settings: "y" },
+            current,
+            menuOf([])
+        )).toEqual([
             { part: "nodeFields", names: [] },
             { part: "settings", names: [] }
         ]);

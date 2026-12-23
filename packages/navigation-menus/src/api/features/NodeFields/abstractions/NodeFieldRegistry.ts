@@ -4,6 +4,7 @@ import type { NodeFieldIssue } from "../types.js";
 
 export interface INodeFieldRegistry {
     list(): NodeFieldDefinition[];
+    translatableIds(): string[];
     layout(): string[][];
     validate(extensions: Record<string, unknown>): NodeFieldIssue[];
 }

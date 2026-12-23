@@ -1,5 +1,6 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
+import { RootPageId } from "./RootPageId.js";
 import type { WbNavigationPage } from "./WbNavigationPage.js";
 
 export interface NavigationPageViewParams {
@@ -50,10 +51,11 @@ export class NavigationPageView {
         const latestProperties = latest.properties ?? {};
         const shown = published?.values.properties ?? latestProperties;
         const pageLanguage = NavigationPageView.text(latestProperties.language);
+        const rootPageId = RootPageId.from(latest.entryId, latestProperties.sourcePage);
 
         return {
             entryId: latest.entryId,
-            rootEntryId: NavigationPageView.text(latestProperties.sourcePage) ?? latest.entryId,
+            rootEntryId: rootPageId.toString(),
             title: NavigationPageView.text(shown.title) ?? "",
             path: NavigationPageView.text(shown.path),
             language: pageLanguage,

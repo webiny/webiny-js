@@ -30,8 +30,7 @@ class ListPublishedPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
 
             return Result.ok(result.value.map(entry => NavigationPageMapper.fromCmsEntry(entry)));
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WbNavigationPagesError(cause));
+            return Result.fail(WbNavigationPagesError.from(error));
         }
     }
 }

@@ -66,7 +66,7 @@ class ChangeMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuSlugTakenError(slug));
         }
 
-        const updateResult = await this.groups.updateSlug(groupId, slug);
+        const updateResult = await this.groups.update(groupId, { slug });
         if (updateResult.isFail()) {
             return Result.fail(updateResult.error);
         }

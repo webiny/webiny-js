@@ -2,6 +2,7 @@ import { Result } from "@webiny/feature/api";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { SyncGroupCopies as SyncGroupCopiesAbstraction } from "./abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
+import { CopySync } from "~/api/domain/CopySync.js";
 import { ListStoredMenuRevisionsRepository } from "~/api/features/ListStoredMenuRevisions/abstractions.js";
 import { SyncCopyInBuild } from "~/api/features/SyncCopyInBuild/abstractions.js";
 import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
@@ -113,17 +114,9 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 continue;
             }
             const menuId = record.menuId;
-            let requestedAt: string | undefined;
-            if (request && Object.hasOwn(request.syncRequestedAt, menuId)) {
-                requestedAt = request.syncRequestedAt[menuId];
-            }
-            let handledAt = "";
-            if (Object.hasOwn(input.owner.syncHandledAt, menuId)) {
-                handledAt = input.owner.syncHandledAt[menuId];
-            }
-            const forcedAt = requestedAt && requestedAt > handledAt ? requestedAt : undefined;
-            const lastSyncedHash =
-                progress.statesById.get(menuId)?.lastSyncedSourceHash ?? record.clonedSourceHash;
+            const forcedAt = CopySync.pendingSince(menuId, request?.syncRequestedAt, input.owner);
+            const state = progress.statesById.get(menuId);
+            const lastSyncedHash = CopySync.lastSyncedHash(record, state);
             if (forcedAt || (record.syncMode !== "manual" && source.hash !== lastSyncedHash)) {
                 syncingById.set(menuId, { record, source, lastSyncedHash, forcedAt });
             }
