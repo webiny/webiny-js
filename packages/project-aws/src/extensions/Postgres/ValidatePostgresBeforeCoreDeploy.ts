@@ -49,7 +49,7 @@ export class ValidatePostgresBeforeCoreDeployImpl implements CoreBeforeDeploy.In
                     "",
                     "Remove %s, or remove %s, from your %s config file."
                 ].join("\n"),
-                "<Infra.OpenSearch enabled />",
+                "<Infra.Core.OpenSearch enabled />",
                 "<Infra.AuroraPostgres />",
                 CONFIG_FILE
             );

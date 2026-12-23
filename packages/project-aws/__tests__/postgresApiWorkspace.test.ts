@@ -31,7 +31,7 @@ describe("the api workspace's entry", () => {
 
     /*
      * The project's database setup (what `<Infra.Core.DynamoDb />` and `<Infra.AuroraPostgres />` render),
-     * its `<Infra.TenantStorage.AuroraPostgres>`s and its `<Infra.OpenSearch>`.
+     * its `<Infra.TenantStorage.AuroraPostgres>`s and its `<Infra.Core.OpenSearch>`.
      */
     const useConfig = (
         setupName: string | undefined,

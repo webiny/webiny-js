@@ -40,7 +40,7 @@ export const hasAuroraTenantStorages = (projectConfig: IProjectConfigModel): boo
  * DynamoDB, DynamoDB + OpenSearch or Postgres handlers, each with `tenantStorages`. Every API
  * function runs this one bundle, so all of them can run tenants on both families.
  *
- * Rendered by `ProjectAws`. The entries `<Infra.OpenSearch>` and `<Infra.AuroraPostgres />` copy
+ * Rendered by `ProjectAws`. The entries `<Infra.Core.OpenSearch>` and `<Infra.AuroraPostgres />` copy
  * leave the workspace to this one when storages are declared, so the order the decorators run in
  * doesn't matter. Without declarations it changes nothing: the bundle is exactly as before.
  */

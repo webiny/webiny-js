@@ -55,7 +55,7 @@ import {
 
 export { useEnv };
 
-// Core app resources. Exposed under Infra.Core, and top-level for backward compatibility.
+// Settings of the File Manager bucket, a Core app resource.
 const S3Bucket = {
     Versioning: S3BucketVersioning
 };
@@ -83,9 +83,6 @@ export const Infra = {
     PulumiResourceNamePrefix,
     ProductionEnvironments,
     EnvVar,
-    // Kept top-level for backward compatibility (prefer Infra.Core.DynamoDb and Infra.Core.S3Bucket).
-    DynamoDb,
-    S3Bucket,
     Aws: {
         DefaultRegion: AwsDefaultRegion,
         Tags: AwsTags
@@ -132,7 +129,9 @@ export const Infra = {
         AfterDeploy: CoreAfterDeploy,
         Pulumi: CorePulumi,
         StackOutputValue: CoreStackOutputValue,
+        // The project's main storage, unless it runs on Postgres.
         DynamoDb,
+        // Adds to `Infra.Core.DynamoDb`; no storage of its own.
         OpenSearch,
         S3Bucket
     }

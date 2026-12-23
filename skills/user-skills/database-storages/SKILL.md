@@ -33,7 +33,7 @@ A project has exactly one **default storage** (also called its main storage), th
 | Both       | `<Infra.Supabase>`                                                | Supabase Postgres     |
 | Standalone | `<Infra.Sqlite>`, `<Infra.Postgres>` or `<Infra.Pglite>`          | that database         |
 
-**Always declare exactly one of these databases.** There is no implied default: a core deploy whose config declares none is refused before Pulumi runs, on a first deploy too. OpenSearch isn't a storage of its own: it adds to DynamoDB, so a project with OpenSearch has both lines, in any order. `<Infra.Core.DynamoDb />` takes no props; `<Infra.Core.DynamoDb.Pitr />` only sets its backups and doesn't declare it. The older top-level names (`<Infra.DynamoDb />`, `<Infra.DynamoDb.Pitr />`) still work.
+**Always declare exactly one of these databases.** There is no implied default: a core deploy whose config declares none is refused before Pulumi runs, on a first deploy too. OpenSearch isn't a storage of its own: it adds to DynamoDB, so a project with OpenSearch has both lines, in any order. `<Infra.Core.DynamoDb />` takes no props; `<Infra.Core.DynamoDb.Pitr />` only sets its backups and doesn't declare it.
 
 `<Infra.Core.DynamoDb />` can't be combined with a Postgres default storage. `<Infra.AuroraPostgres />`, `<Infra.PlanetScale>` and `<Infra.Supabase>` can't be combined with OpenSearch or blue-green deployments, which only work with DynamoDB.
 

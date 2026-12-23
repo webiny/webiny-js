@@ -20,7 +20,7 @@ export interface CoreDynamoDbTables {
  * The core's DynamoDB tables (the primary one and the audit logs one) and their stack outputs.
  *
  * With `<Infra.AuroraPostgres />` there are none: the API keeps all of its data, the service
- * manifests included, in the database, so `<Infra.DynamoDb.Pitr />` has nothing to apply to either.
+ * manifests included, in the database, so `<Infra.Core.DynamoDb.Pitr />` has nothing to apply to either.
  */
 export const addCoreDynamoDb = (app: PulumiApp, params: CoreDynamoDbParams): CoreDynamoDbTables => {
     if (params.usesPostgres) {

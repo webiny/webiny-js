@@ -64,7 +64,7 @@ export class ValidateSupabaseBeforeCoreDeployImpl implements CoreBeforeDeploy.In
             throw refuse(
                 "Cannot deploy Postgres with OpenSearch enabled.",
                 "OpenSearch only works with the DynamoDB database setup.",
-                "<Infra.OpenSearch enabled />"
+                "<Infra.Core.OpenSearch enabled />"
             );
         }
 

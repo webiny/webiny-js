@@ -36,7 +36,7 @@ export const Infra = {
     // Kept top-level for backward compatibility (prefer Infra.Crypto.Encryption going forward).
     Encryption,
     EnvVar,
-    // Standalone hosting-type SQL storage (engine-named, like Infra.OpenSearch on AWS).
+    // Standalone hosting-type SQL storage (engine-named, like Infra.Core.OpenSearch on AWS).
     Sqlite,
     Postgres,
     // PGlite (Postgres compiled to WebAssembly) that `watch` / `serve` start next to the api: development only.

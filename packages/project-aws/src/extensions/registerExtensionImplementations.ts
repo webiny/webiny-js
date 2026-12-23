@@ -13,7 +13,7 @@ import { ExternalPostgres } from "./ExternalPostgres.js";
 /*
  * The shared namespaces in `@webiny/extensions` (exported through `webiny/extensions`) only hold
  * specs of these extensions, because what they render depends on code from this package. Running
- * this module makes the shared `Infra.OpenSearch`, `Api.Route` and `Infra.Api.LambdaFunction`, and
+ * this module makes the shared `Infra.Core.OpenSearch`, `Api.Route` and `Infra.Api.LambdaFunction`, and
  * the internal Aurora cluster `Infra.AuroraPostgres` renders, and the internal external Postgres a
  * Postgres provider's extension renders, render the full components below. `ProjectAws.tsx` imports
  * it, so it runs before any project config renders.

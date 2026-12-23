@@ -224,7 +224,7 @@ describe("SetupAwsWebinyProject", () => {
         const config = readConfig();
         expect(config.match(/<Infra\.Core\.DynamoDb \/>/g)).toHaveLength(1);
         // The E2E workflows replace this exact line.
-        expect(config).toContain("<Infra.OpenSearch enabled={true} />");
+        expect(config).toContain("<Infra.Core.OpenSearch enabled={true} />");
     });
 
     it.each(["ddb", "ddb-os"])(

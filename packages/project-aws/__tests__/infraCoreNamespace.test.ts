@@ -2,13 +2,19 @@ import { describe, it, expect } from "vitest";
 import { Infra } from "~/infra.js";
 
 describe("Infra.Core namespace", () => {
-    // The top-level names must keep working and resolve to the same extension types, so existing
-    // webiny.config.tsx files deploy exactly as before.
-    it("should expose the same components under Infra.Core and at the top level", () => {
-        expect(Infra.Core.OpenSearch).toBe(Infra.OpenSearch);
-        expect(Infra.Core.DynamoDb).toBe(Infra.DynamoDb);
-        expect(Infra.Core.DynamoDb.Pitr).toBe(Infra.DynamoDb.Pitr);
-        expect(Infra.Core.S3Bucket.Versioning).toBe(Infra.S3Bucket.Versioning);
+    it("has the Core app's resources under Infra.Core", () => {
+        expect(Infra.Core.OpenSearch).toBeDefined();
+        expect(Infra.Core.DynamoDb).toBeDefined();
+        expect(Infra.Core.DynamoDb.Pitr).toBeDefined();
+        expect(Infra.Core.S3Bucket.Versioning).toBeDefined();
+        expect(Infra).not.toHaveProperty("DynamoDb");
+        expect(Infra).not.toHaveProperty("S3Bucket");
+    });
+
+    // The 6.6.0 upgrade renames it in webiny.config.tsx only, and a project can render it from
+    // another file.
+    it("keeps the released Infra.OpenSearch as another name for Infra.Core.OpenSearch", () => {
+        expect(Infra.OpenSearch).toBe(Infra.Core.OpenSearch);
     });
 
     it("has Infra.AuroraPostgres at the top level only, and no RdsProxy or AWS Infra.Postgres", () => {

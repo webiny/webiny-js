@@ -12,7 +12,7 @@ import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
  * workspace), so the DB survives rebuilds. When omitted, the api server defaults to
  * `<projectRoot>/.webiny/server.sqlite`.
  *
- * AWS hosting-type counterpart concept: `Infra.OpenSearch` / `DatabaseSetup`. Future SQL engines
+ * AWS hosting-type counterpart concept: `Infra.Core.OpenSearch` / `DatabaseSetup`. Future SQL engines
  * (Postgres, MySQL) would be sibling `Infra.*` extensions.
  */
 export const Sqlite = defineExtension({

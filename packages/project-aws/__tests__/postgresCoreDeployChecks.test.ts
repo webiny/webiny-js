@@ -117,7 +117,7 @@ describe("deploy core with <Infra.AuroraPostgres />", () => {
         );
 
         expect(result.reason).toBe("Cannot deploy Postgres with OpenSearch enabled.");
-        expect(result.message).toContain("<Infra.OpenSearch enabled />");
+        expect(result.message).toContain("<Infra.Core.OpenSearch enabled />");
         expect(result.message).toContain("<Infra.AuroraPostgres />");
     });
 
