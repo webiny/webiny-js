@@ -111,7 +111,7 @@ Declarative components for configuring AWS infrastructure:
 | `<Infra.Aws.DefaultRegion name="us-east-1" />`                        | Set the AWS region                            |
 | `<Infra.Aws.Tags tags={{ KEY: "value" }} />`                          | Apply tags to all AWS resources               |
 | `<Infra.Core.DynamoDb />`                                             | Run on DynamoDB (required unless on Postgres) |
-| `<Infra.Core.OpenSearch enabled={true} />`                            | Enable/disable OpenSearch, next to DynamoDB   |
+| `<Infra.Core.OpenSearch enabled={true} />`                            | OpenSearch, chosen at the first deploy        |
 | `<Infra.Vpc enabled={true} />`                                        | Enable/disable VPC deployment                 |
 | `<Infra.PulumiResourceNamePrefix prefix="myproj-" />`                 | Prefix all Pulumi resource names              |
 | `<Infra.ProductionEnvironments environments={["prod", "staging"]} />` | Define which envs use production infra        |
@@ -119,7 +119,7 @@ Declarative components for configuring AWS infrastructure:
 
 ## Environment-Conditional Configuration
 
-Use `<Infra.Env.Is>` to load extensions or config only in specific environments. The main storage stays outside of it, so every environment has one:
+Use `<Infra.Env.Is>` to load extensions or config only in specific environments. The main storage stays outside of it, so every environment has one. OpenSearch can differ between environments, but each one keeps what it was first deployed with: a deploy that adds or removes it later is refused:
 
 ```tsx
 <Infra.Core.DynamoDb />

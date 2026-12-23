@@ -43,13 +43,13 @@ export class EnsurePostgresSetupUnchangedImpl implements CoreBeforeDeploy.Interf
             return;
         }
 
-        const component = DefaultStorage.postgresComponentOf(
-            isPostgres ? configured : DefaultStorage.fromDeployedOutput(output)
-        );
+        const deployed = DefaultStorage.fromDeployedOutput(output);
+        const component = DefaultStorage.postgresComponentOf(isPostgres ? configured : deployed);
 
         let changeBack = `add ${component}`;
         if (isPostgres) {
-            changeBack = `remove ${component} and add ${DefaultStorage.DYNAMO_DB_COMPONENT}`;
+            const dynamoDb = DefaultStorage.dynamoDbLinesToAdd(projectConfig, deployed);
+            changeBack = `remove ${component} and add ${dynamoDb}`;
         } else if (configured) {
             changeBack = `remove ${DefaultStorage.DYNAMO_DB_COMPONENT} and add ${component}`;
         }

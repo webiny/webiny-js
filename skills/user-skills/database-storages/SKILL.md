@@ -35,6 +35,8 @@ A project has exactly one **default storage** (also called its main storage), th
 
 **Always declare exactly one of these databases.** There is no implied default: a core deploy whose config declares none is refused before Pulumi runs, on a first deploy too. OpenSearch isn't a storage of its own: it adds to DynamoDB, so a project with OpenSearch has both lines, in any order. `<Infra.Core.DynamoDb />` takes no props; `<Infra.Core.DynamoDb.Pitr />` only sets its backups and doesn't declare it.
 
+**DynamoDB and DynamoDB + OpenSearch are two presets, chosen once, at the first deploy.** They store data differently, so OpenSearch can't be added to a deployed project or removed from it, and `enabled={false}` counts as removing it. A core deploy or an API deploy that changes it is refused before Pulumi runs. To switch, destroy the project and deploy it again from scratch.
+
 `<Infra.Core.DynamoDb />` can't be combined with a Postgres default storage. `<Infra.AuroraPostgres />`, `<Infra.PlanetScale>` and `<Infra.Supabase>` can't be combined with OpenSearch or blue-green deployments, which only work with DynamoDB.
 
 ## Extra tenant storages
@@ -298,6 +300,7 @@ Skipping step 1 is refused. On AWS, `EnsureStoragesNotRemoved` (a `CoreBeforeDep
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | "Your project config declares no main storage."                                 | Add `<Infra.Core.DynamoDb />`, also when the config has `<Infra.Core.OpenSearch enabled />`                |
 | "Cannot deploy DynamoDB and … together as the main storage."                    | Keep one: `<Infra.Core.DynamoDb />` or the Postgres component. A deployed project keeps the one it runs on |
+| "Cannot deploy without OpenSearch. …" or "Cannot deploy with OpenSearch. …"     | Put `<Infra.Core.OpenSearch enabled />` back, or remove it: a deployed project can't change it             |
 | "Must be the role's password."                                                  | The password's env var is empty or misspelled. Set it in `.env` or the CI's secrets                        |
 | "… both use the schema …" or "… both use the role …"                            | Two storages share a schema or a role in one branch or project. Give each its own (step 2)                 |
 | "… isn't a lowercase slug" or "… is longer than 20 characters"                  | Change the `id`, before any tenant runs on the storage                                                     |

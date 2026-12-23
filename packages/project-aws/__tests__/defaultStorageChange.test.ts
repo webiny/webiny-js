@@ -126,7 +126,7 @@ describe("a core deploy whose default storage changed", () => {
         expect(warning).not.toContain("Aurora cluster");
     });
 
-    it("stays quiet between the DynamoDB setups: DynamoDB stays the primary store in both", async () => {
+    it("leaves the DynamoDB presets to the check that refuses a switch between them", async () => {
         await expect(warn(deployedWith(DDB), DDB_OS)).resolves.toEqual([]);
         await expect(warn(deployedWith(DDB_OS), DDB)).resolves.toEqual([]);
     });

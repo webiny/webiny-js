@@ -74,7 +74,7 @@ These components go directly in `webiny.config.tsx` -- no separate extension fil
 
 OpenSearch, DynamoDB and the S3 bucket belong to the Core app, so they live under `Infra.Core`. `<Infra.OpenSearch />`, the name before 6.6.0, still works and is the same component, but write `<Infra.Core.OpenSearch />`. `yarn webiny upgrade` renames it in `webiny.config.tsx` only, not in other files.
 
-Every storage is declared: a project on DynamoDB has the `<Infra.Core.DynamoDb />` line, and a core deploy without a main storage is refused. OpenSearch adds to DynamoDB, so a project with OpenSearch has both lines, in any order.
+Every storage is declared: a project on DynamoDB has the `<Infra.Core.DynamoDb />` line, and a core deploy without a main storage is refused. OpenSearch adds to DynamoDB, so a project with OpenSearch has both lines, in any order. Choose with or without OpenSearch before the first deploy: the two store data differently, so a deployed project can't add OpenSearch or remove it, and such a deploy is refused.
 
 ```tsx
 {
@@ -161,7 +161,7 @@ The database components (`<Infra.Core.DynamoDb />`, `<Infra.AuroraPostgres />`, 
 
 ## Environment-Conditional Configuration
 
-Use `<Infra.Env.Is>` to apply settings only in specific environments. Keep the main storage outside of it, so every environment has one:
+Use `<Infra.Env.Is>` to apply settings only in specific environments. Keep the main storage outside of it, so every environment has one. OpenSearch can differ between environments, but each one keeps what it was first deployed with: a deploy that adds or removes it later is refused:
 
 ```tsx
 <Infra.Core.DynamoDb />;
@@ -215,7 +215,7 @@ Use `<Infra.Env.Is>` to apply settings only in specific environments. Keep the m
 | `<Infra.Aws.DefaultRegion name="..." />`                | Set the AWS region                                |
 | `<Infra.Aws.Tags tags={{ ... }} />`                     | Tag all AWS resources                             |
 | `<Infra.Core.DynamoDb />`                               | DynamoDB as the default storage                   |
-| `<Infra.Core.OpenSearch enabled={bool} />`              | Enable/disable OpenSearch, next to DynamoDB       |
+| `<Infra.Core.OpenSearch enabled={bool} />`              | OpenSearch, chosen at the first deploy            |
 | `<Infra.AuroraPostgres />`                              | Aurora Postgres as the default storage            |
 | `<Infra.PlanetScale host branchId … />`                 | PlanetScale Postgres as the default storage       |
 | `<Infra.Supabase poolerHost projectRef … />`            | Supabase Postgres as the default storage          |

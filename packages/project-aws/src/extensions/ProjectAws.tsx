@@ -55,11 +55,15 @@ export const ProjectAws = () => {
             <AdminBeforeBuild src={p("ProjectAws/EnsureApiDeployedBeforeAdminBuild.js")} />
             <AdminBeforeWatch src={p("ProjectAws/EnsureApiDeployedBeforeAdminWatch.js")} />
             <ApiBeforeDeploy src={p("ProjectAws/EnsureCoreDeployedBeforeApiDeploy.js")} />
+            <ApiBeforeDeploy
+                src={p("ProjectAws/EnsureDynamoDbPresetUnchangedBeforeApiDeploy.js")}
+            />
             <CoreBeforeDeploy src={p("ProjectAws/ValidateProductionPulumiState.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/RefuseDynamoDbWithPostgres.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/EnsurePostgresSetupUnchanged.js")} />
             {/* After the refusal above: a Postgres core that lost its line is told to put it back. */}
             <CoreBeforeDeploy src={p("ProjectAws/EnsureMainStorageDeclared.js")} />
+            <CoreBeforeDeploy src={p("ProjectAws/EnsureDynamoDbPresetUnchanged.js")} />
             {/* After the refusals above: a switch they allow goes ahead, with a warning. */}
             <CoreBeforeDeploy src={p("ProjectAws/WarnOnDefaultStorageChange.js")} />
 

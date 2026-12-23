@@ -29,6 +29,9 @@ export class DefaultStorage {
     /** How a project config declares DynamoDB as its main storage. */
     public static readonly DYNAMO_DB_COMPONENT = "<Infra.Core.DynamoDb />";
 
+    /** How a project config adds OpenSearch to DynamoDB. */
+    public static readonly OPENSEARCH_COMPONENT = "<Infra.Core.OpenSearch enabled />";
+
     /** The database setup every Postgres default storage uses. */
     public static readonly POSTGRES_SETUP = "pg";
 
@@ -52,9 +55,13 @@ export class DefaultStorage {
 
     /**
      * The default storage the config declares (`findInProjectConfig`). Throws when it declares none:
-     * no storage is implied.
+     * no storage is implied. The message names the lines to add, which on a deployed project depend
+     * on the storage it was `deployed` with.
      */
-    public static fromProjectConfig(projectConfig: IProjectConfigModel): DefaultStorage {
+    public static fromProjectConfig(
+        projectConfig: IProjectConfigModel,
+        deployed?: DefaultStorage
+    ): DefaultStorage {
         const storage = DefaultStorage.findInProjectConfig(projectConfig);
         if (storage) {
             return storage;
@@ -66,7 +73,7 @@ export class DefaultStorage {
                 "",
                 "Every storage a project uses is declared there, DynamoDB included. %s and %s add to a main storage, and don't replace it."
             ].join("\n"),
-            DefaultStorage.DYNAMO_DB_COMPONENT,
+            DefaultStorage.dynamoDbLinesToAdd(projectConfig, deployed),
             "webiny.config.tsx",
             "<Infra.Core.OpenSearch />",
             "<Infra.TenantStorage.*>"
@@ -97,8 +104,10 @@ export class DefaultStorage {
             return externalPostgres;
         }
 
-        const [openSearch] = projectConfig.extensionsByType(PulumiOpenSearch);
-        if (setupName === DefaultStorage.DYNAMO_DB_SETUP && openSearch?.params.enabled) {
+        if (
+            setupName === DefaultStorage.DYNAMO_DB_SETUP &&
+            DefaultStorage.isOpenSearchEnabled(projectConfig)
+        ) {
             return DefaultStorage.fromSetup(DefaultStorage.DYNAMO_DB_OPENSEARCH_SETUP);
         }
         return DefaultStorage.fromSetup(setupName);
@@ -159,6 +168,26 @@ export class DefaultStorage {
         return storage?.nameInHint() ?? DefaultStorage.AURORA_POSTGRES_COMPONENT;
     }
 
+    /**
+     * The lines a config that doesn't declare DynamoDB adds to run on it: with OpenSearch too, when
+     * the project was `deployed` with both and its config doesn't enable OpenSearch any more.
+     */
+    public static dynamoDbLinesToAdd(
+        projectConfig: IProjectConfigModel,
+        deployed: DefaultStorage | undefined
+    ): string {
+        const lines = [DefaultStorage.DYNAMO_DB_COMPONENT];
+        if (deployed?.hasOpenSearch() && !DefaultStorage.isOpenSearchEnabled(projectConfig)) {
+            lines.push(DefaultStorage.OPENSEARCH_COMPONENT);
+        }
+        return lines.join(" and ");
+    }
+
+    private static isOpenSearchEnabled(projectConfig: IProjectConfigModel): boolean {
+        const [openSearch] = projectConfig.extensionsByType(PulumiOpenSearch);
+        return Boolean(openSearch?.params.enabled);
+    }
+
     private static findExternalPostgres(
         projectConfig: IProjectConfigModel
     ): DefaultStorage | undefined {
@@ -184,6 +213,16 @@ export class DefaultStorage {
         return this.databaseSetup === DefaultStorage.POSTGRES_SETUP;
     }
 
+    /** Whether it's one of the two DynamoDB presets: DynamoDB alone, or with OpenSearch. */
+    public isDynamoDb(): boolean {
+        return this.databaseSetup === DefaultStorage.DYNAMO_DB_SETUP || this.hasOpenSearch();
+    }
+
+    /** Whether it's the DynamoDB preset with OpenSearch. */
+    public hasOpenSearch(): boolean {
+        return this.databaseSetup === DefaultStorage.DYNAMO_DB_OPENSEARCH_SETUP;
+    }
+
     public isAurora(): boolean {
         return this.family === DefaultStorage.AURORA_POSTGRES;
     }
@@ -191,6 +230,10 @@ export class DefaultStorage {
     /** What a hint calls this storage: the component a config adds it with, or its family without one. */
     public nameInHint(): string {
         return this.component ?? this.family;
+    }
+
+    public hasSameSetupAs(other: DefaultStorage): boolean {
+        return this.databaseSetup === other.databaseSetup;
     }
 
     public hasSameFamilyAs(other: DefaultStorage): boolean {

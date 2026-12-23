@@ -22,7 +22,6 @@ export const OpenSearch = defineExtension({
                         <ProjectDecorator src={p("InjectDdbEsLambdaFnHandler.js")} />
                         <ProjectDecorator src={p("ReplaceApiLambdaFnHandlers.js")} />
                         <CoreBeforeDeploy src={p("EnsureOsServiceRoleBeforeCoreDeploy.js")} />
-                        <CoreBeforeDeploy src={p("EnsureOsWasDeployed.js")} />
                     </>
                 )}
             </>

@@ -183,7 +183,7 @@ describe("deploy core on a core that was already deployed", () => {
         await expect(ensureUnchanged("ddb+os", "ddb+os")).resolves.toBeUndefined();
     });
 
-    it("leaves switches between the DynamoDB setups to the existing checks", async () => {
+    it("leaves switches between the DynamoDB presets to their own check", async () => {
         await expect(ensureUnchanged("ddb", "ddb+os")).resolves.toBeUndefined();
     });
 
