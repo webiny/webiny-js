@@ -49,3 +49,9 @@ One test per use case, in `__tests__/useCases/updateMenu.test.ts` and `__tests__
 ## Close out
 
 The touched test files on ddb, sql and os, one after another; type check; commit checks; a review of the diff; full build; deploy `api` to dev; a short check on dev that a normal save and a stale save still behave.
+
+## Status (done)
+
+- Built in `adb8c34fd1` and `0af8a0c5f9`, reviewed. Both overlap tests failed before the change.
+- Green: the touched test files on ddb, sql and OpenSearch, `__tests__/graphql` on ddb, types, full build.
+- `api` deployed to dev. Checked in the browser: a save, a save with an outdated token (dialog), two saves in a row. The overlap itself is covered by the tests only.
