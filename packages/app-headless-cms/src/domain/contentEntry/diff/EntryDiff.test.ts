@@ -462,17 +462,17 @@ describe("EntryDiff.changes", () => {
     });
 
     it("finds the edits inside an item and the items removed from a list", () => {
-        expect(diff.allChangesInside("current", "blocks.0").map(change => change.currentPath)).toEqual([
-            "blocks.0.title"
-        ]);
+        expect(
+            diff.allChangesInside("current", "blocks.0").map(change => change.currentPath)
+        ).toEqual(["blocks.0.title"]);
         expect(diff.allChangesInside("current", "blocks.2")).toEqual([]);
         expect(diff.removedFrom("blocks").map(change => change.baselinePath)).toEqual(["blocks.1"]);
     });
 
     it("finds the edits inside a baseline item and the items added to a baseline list", () => {
-        expect(diff.allChangesInside("baseline", "blocks.0").map(change => change.baselinePath)).toEqual([
-            "blocks.0.title"
-        ]);
+        expect(
+            diff.allChangesInside("baseline", "blocks.0").map(change => change.baselinePath)
+        ).toEqual(["blocks.0.title"]);
         expect(diff.allChangesInside("baseline", "blocks.1")).toEqual([]);
         expect(diff.addedTo("blocks").map(change => change.currentPath)).toEqual(["blocks.2"]);
     });

@@ -49,7 +49,9 @@ export const barKind = (context: IMarkContext, path: string, kind: EntryDiffKind
         return kind;
     }
     const empty = (value: unknown) => {
-        return change.field.type === "rich-text" ? isEmptyRichText(value) : EntryDiff.isEmpty(value);
+        return change.field.type === "rich-text"
+            ? isEmptyRichText(value)
+            : EntryDiff.isEmpty(value);
     };
     if (empty(change.baselineValue)) {
         return "added";

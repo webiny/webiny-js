@@ -14,8 +14,13 @@ export interface IEntrySidebarPanelViewModel {
     name: string;
     /** Open, as the user left it or as the panel starts. A hidden panel can be open too. */
     open: boolean;
-    /** Set by the panel itself, like the comments panel on a new entry. Not on the rail. */
+    /** Set by the panel itself, like comments on a model without them. Not on the rail. */
     hidden: boolean;
+    /**
+     * Why the panel cannot open yet, like comments on an entry that is not saved, or `null`. Its
+     * rail button shows, greyed out, with the reason as its tooltip.
+     */
+    disabled: string | null;
     /** The count on the panel's rail button, or `null` for none. */
     badge: number | null;
     /** The panel's share of the column's height, against the other open panels. */
@@ -25,7 +30,7 @@ export interface IEntrySidebarPanelViewModel {
 export interface IEntrySidebarViewModel {
     /** Every panel, in rail order. */
     panels: IEntrySidebarPanelViewModel[];
-    /** The panels shown in the column: open and not hidden, in rail order. */
+    /** The panels shown in the column: open, not hidden and not disabled, in rail order. */
     shown: string[];
 }
 
@@ -39,11 +44,15 @@ export interface IEntrySidebarPresenter {
     /** Takes the panels the editor config registers, in rail order. */
     define(panels: IEntrySidebarPanelDefinition[]): void;
     isOpen(name: string): boolean;
-    /** Opens the panel and closes the open panel of its group, if there is one. */
+    /**
+     * Opens the panel and closes the open panel of its group, if there is one. Does nothing while
+     * the panel is disabled.
+     */
     open(name: string): void;
     close(name: string): void;
     toggle(name: string): void;
     setHidden(name: string, hidden: boolean): void;
+    setDisabled(name: string, reason: string | null): void;
     setBadge(name: string, badge: number | null): void;
     /** Moves height between two neighbouring open panels. The weights are the new ones. */
     resize(weights: Record<string, number>): void;

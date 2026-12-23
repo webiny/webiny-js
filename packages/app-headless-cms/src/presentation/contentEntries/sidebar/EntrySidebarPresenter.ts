@@ -40,6 +40,7 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
     private stored: Flags;
     private weights: Numbers;
     private hidden: Flags = {};
+    private disabled: Record<string, string | null> = {};
     private badges: Record<string, number | null> = {};
 
     constructor(private localStorage: LocalStorage.Interface) {
@@ -58,11 +59,14 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
                 name,
                 open: this.isOpen(name),
                 hidden: this.hidden[name] ?? false,
+                disabled: this.disabled[name] ?? null,
                 badge: this.badges[name] ?? null,
                 weight: this.weights[name] ?? 1
             };
         });
-        const shown = panels.filter(panel => panel.open && !panel.hidden).map(panel => panel.name);
+        const shown = panels
+            .filter(panel => panel.open && !panel.hidden && !panel.disabled)
+            .map(panel => panel.name);
         return { panels, shown };
     }
 
@@ -72,14 +76,14 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
 
     /**
      * Open as stored or by default. A group shows one open panel at a time, so where open states
-     * kept from before have two, only the first one on the rail counts. A hidden panel does not
-     * take its group's place.
+     * kept from before have two, only the first one on the rail counts. A hidden or disabled panel
+     * does not take its group's place, and keeps its open state for when it can show again.
      */
     isOpen(name: string): boolean {
         if (!this.isOpenAsStored(name)) {
             return false;
         }
-        if (this.hidden[name]) {
+        if (this.isUnavailable(name)) {
             return true;
         }
         const definition = this.definitions.find(panel => panel.name === name);
@@ -89,7 +93,7 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
         const first = this.definitions.find(panel => {
             return (
                 panel.group === definition.group &&
-                !this.hidden[panel.name] &&
+                !this.isUnavailable(panel.name) &&
                 this.isOpenAsStored(panel.name)
             );
         });
@@ -97,6 +101,9 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
     }
 
     open(name: string): void {
+        if (this.disabled[name]) {
+            return;
+        }
         const definition = this.definitions.find(panel => panel.name === name);
         const others = this.definitions.filter(panel => {
             return panel.name !== name && panel.group === definition?.group;
@@ -127,6 +134,10 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
         this.hidden[name] = hidden;
     }
 
+    setDisabled(name: string, reason: string | null): void {
+        this.disabled[name] = reason;
+    }
+
     setBadge(name: string, badge: number | null): void {
         this.badges[name] = badge;
     }
@@ -138,6 +149,10 @@ class EntrySidebarPresenterImpl implements Abstraction.Interface {
         }
         this.weights = next;
         this.localStorage.set(WEIGHTS_KEY, next);
+    }
+
+    private isUnavailable(name: string): boolean {
+        return !!this.hidden[name] || !!this.disabled[name];
     }
 
     private isOpenAsStored(name: string): boolean {

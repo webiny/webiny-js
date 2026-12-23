@@ -34,7 +34,7 @@ export const Extension = () => {
                     name={"comments"}
                     label={"Comments"}
                     icon={<CommentIcon />}
-                    group={"bottom"}
+                    before={"aiAssistant"}
                     element={<CommentsSidePanel />}
                 />
             </InternalContentEntryEditorConfig>

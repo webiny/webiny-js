@@ -35,6 +35,8 @@ import { ValidateSupabaseBeforeCoreDeployImpl } from "~/infra/ValidateSupabaseBe
 import { CopySupabaseCaAfterApiBuildImpl } from "~/infra/CopySupabaseCaAfterApiBuild.js";
 import { UseLocalSupabaseCaInApiWatchImpl } from "~/infra/UseLocalSupabaseCaInApiWatch.js";
 import { LAMBDA_SUPABASE_CA, SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
+import { LocalInvocationEnv } from "@webiny/project-aws/features/Watch/LocalInvocationEnv.js";
+import type { TenantStoragesSecretReader } from "@webiny/project-aws/features/Watch/TenantStoragesSecretReader.js";
 import { DefaultWatchLocalFilesService } from "@webiny/project-aws/services/WatchLocalFilesService/WatchLocalFilesService.js";
 import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/renderAwsConfig.js";
 import { createApiApp, resolve } from "./helpers/createApiApp.js";
@@ -225,10 +227,11 @@ describe("<Infra.Supabase /> in an AWS project's config", () => {
         ]);
     });
 
-    it("adds the Postgres CMS storage and the ACO folder catalog to the api", async () => {
+    it("adds its connection errors' extension, the Postgres CMS storage and the ACO folder catalog to the api", async () => {
         const config = await renderAwsConfig(<Supabase {...PARAMS} />);
 
         expect(fileNames(config, "Api/Extension")).toEqual([
+            "SupabaseConnectionErrors.js",
             "HeadlessCmsPgExtension.js",
             "AcoPgExtension.js"
         ]);
@@ -468,6 +471,30 @@ describe("the API's functions on <Infra.Supabase />", () => {
         }
     });
 
+    it("get no env variable for the connection type, which is a build param", async () => {
+        const envs = await createSupabaseApi().functionEnvs();
+        const pgNames = (name: string) =>
+            Object.keys(envs[name])
+                .filter(key => key.startsWith("WEBINY_PG_"))
+                .sort();
+
+        // Exactly the connection settings: the storage's type (`SqlConnectionType/default`) is a
+        // build param written into the API's code, so it takes no space in the 4 KB env.
+        expect(pgNames("graphql")).toEqual(Object.keys(API_ENV).sort());
+        expect(pgNames("graphql-web")).toEqual(
+            [...Object.keys(API_ENV), "WEBINY_PG_POOL_MAX"].sort()
+        );
+        expect(pgNames("schema-setup")).toEqual(
+            [...Object.keys(API_ENV), ...Object.keys(SETUP_ENV)].sort()
+        );
+        for (const [name, env] of Object.entries(envs)) {
+            expect(
+                Object.keys(env).filter(key => /CONNECTION_TYPE/i.test(key)),
+                name
+            ).toEqual([]);
+        }
+    });
+
     it("keep a pool of 8 in the web function and 1 in the plain Lambda functions", async () => {
         const envs = await createSupabaseApi().functionEnvs();
         const custom = await createSupabaseApi(
@@ -649,7 +676,8 @@ describe("watching the API with <Infra.Supabase />", () => {
         );
         await hook.execute({ app: "api" } as ApiBeforeWatch.Params);
 
-        // What a deployed function forwards: the CA path in its code, as SupabaseConfig sets it.
+        // What a deployed function has: the CA path in its code, as SupabaseConfig sets it, in its env
+        // and in the storages' secret.
         const deployed = SupabaseConfig.fromParams({ ...PARAMS }).toLambdaEnv("app.arn");
         expect(deployed.WEBINY_PG_SSL_CA).toBe(LAMBDA_SUPABASE_CA);
         const storage = SupabaseTenantStorage.fromParams({
@@ -660,9 +688,13 @@ describe("watching the API with <Infra.Supabase />", () => {
         }).toEntry("s1-app.arn", "s1-migrator.arn");
         const storages = JSON.stringify([storage]);
 
-        const local = watchLocalFiles.toLocalEnv({
+        const secretReader = {
+            read: async () => storages
+        } as unknown as TenantStoragesSecretReader;
+        const local = await new LocalInvocationEnv(watchLocalFiles, secretReader).fromDeployed({
             WEBINY_PG_SSL_CA: deployed.WEBINY_PG_SSL_CA as string,
-            WEBINY_TENANT_STORAGES: storages
+            WEBINY_TENANT_STORAGES_SECRET_ARN: "tenant-storages.arn",
+            WEBINY_TENANT_STORAGES_SECRET_VERSION: "version-1"
         });
 
         expect(local.WEBINY_PG_SSL_CA).toBe(SUPABASE_CA_SOURCE);

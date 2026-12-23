@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Knex } from "knex";
 import { Container } from "@webiny/di";
+import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
 import { InputType } from "@webiny/api-kernel-core";
 import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { KnexClient, SqlSchemaSetupRunner } from "@webiny/api-core-sql";
@@ -31,6 +32,7 @@ const poolMaxOf = (knex: Knex) => (knex.client.config as { pool: { max: number }
 describe("createAwsPgTenantStorages", () => {
     it("registers each declared storage, its schema setup and the schema-setup event, once", async () => {
         const root = new Container();
+        BuildParamsFeature.register(root);
         await createAwsPgTenantStorages({
             env: envWith([storage("aws-a"), storage("aws-b", { retired: true })])
         }).register(root);
@@ -56,6 +58,7 @@ describe("createAwsPgTenantStorages", () => {
     it("gives every storage the function's pool size, unless it sets its own", async () => {
         const connections: Record<string, Knex> = {};
         const root = new Container();
+        BuildParamsFeature.register(root);
         await createAwsPgTenantStorages({
             env: envWith(
                 [
@@ -83,6 +86,7 @@ describe("createAwsPgTenantStorages", () => {
 
     it("sets each storage up on a connection of its own, and waits for its proxy", async () => {
         const root = new Container();
+        BuildParamsFeature.register(root);
         await createAwsPgTenantStorages({ env: envWith([storage("setup-a")]) }).register(root);
 
         const [connection] = root.resolveAll(SqlSchemaSetupConnection);
@@ -95,17 +99,21 @@ describe("createAwsPgTenantStorages", () => {
 
     it("registers nothing without declared storages", async () => {
         const root = new Container();
+        BuildParamsFeature.register(root);
         await createAwsPgTenantStorages({ env: {} }).register(root);
         expect(root.resolveAll(TenantStorageBackend)).toEqual([]);
         expect(root.resolveAll(SqlSchemaSetupConnection)).toEqual([]);
     });
 
-    it("refuses a storage that isn't Postgres", () => {
+    it("refuses a storage that isn't Postgres", async () => {
         const root = new Container();
-        expect(() =>
+        BuildParamsFeature.register(root);
+        await expect(
             createAwsPgTenantStorages({
                 env: envWith([storage("other", { type: "dynamodb" })])
             }).register(root)
-        ).toThrow(/of type "dynamodb"; the API on AWS runs extra storages on Postgres only/);
+        ).rejects.toThrow(
+            /of type "dynamodb"; the API on AWS runs extra storages on Postgres only/
+        );
     });
 });

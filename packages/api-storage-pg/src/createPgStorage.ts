@@ -12,6 +12,7 @@ import {
     type SqlDialect,
     SqlSchemaSetupRunner,
     type SqlStorage,
+    SqlStorageConnection,
     type SqlStorageIdentityParams
 } from "@webiny/api-core-sql";
 import {
@@ -25,6 +26,10 @@ import { createPgConnection } from "./createPgConnection.js";
 import { readPgSchemaSetupEnv } from "./readPgSchemaSetupEnv.js";
 import { PgSchema } from "./PgSchema.js";
 import { assertSetupSchema } from "./assertSetupSchema.js";
+import {
+    getPgConnectionErrorHandlers,
+    setPgConnectionErrorHandlers
+} from "./connectionRetry/index.js";
 
 export interface CreatePgStorageParams extends SqlStorageIdentityParams {
     /** The connection: `createPgConnection()` on a server, `createLambdaPgConnection()` on Lambda. */
@@ -75,7 +80,7 @@ const REQUIRED_MODULES = [
     {
         name: "cms",
         message:
-            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with <Infra.Postgres /> or <Infra.Pglite />, which bring it."
+            "The Postgres storage has no CMS storage. Configure the database in webiny.config.tsx with the database component that brings it, such as <Infra.Postgres />, <Infra.Pglite /> or <Infra.AuroraPostgres />."
     }
 ];
 
@@ -143,7 +148,12 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
         if (!this.openSetupKnex) {
             return this.runOn(this.knex, params, this.schema);
         }
+        // The same storage, so the same connection type and error handlers as its API connection.
         const setupKnex = this.openSetupKnex();
+        const errorHandlers = getPgConnectionErrorHandlers(this.knex);
+        if (errorHandlers) {
+            setPgConnectionErrorHandlers(setupKnex, errorHandlers);
+        }
         try {
             return await this.runOn(setupKnex, params, this.schema);
         } finally {
@@ -209,7 +219,19 @@ class PgStorage implements SqlStorage {
                   : null;
     }
 
+    /*
+     * The storage's connection is registered as a `SqlStorageConnection`: it gets the error handlers
+     * of its connection type (its `SqlConnectionType/<id>` build param) in one step after the
+     * storages register (`attachSqlConnectionErrorHandlers`), because they come from extensions.
+     * Its schema setup's connections get the same handlers when they open.
+     */
     public register(container: Container): void {
+        container.registerInstance(SqlStorageConnection, {
+            storage: this.id,
+            useErrorHandlers: handlers => {
+                setPgConnectionErrorHandlers(this.knex, { storage: this.id, handlers });
+            }
+        });
         if (this.storageId.isDefault()) {
             this.registerAsDefault(container);
             return;

@@ -210,6 +210,8 @@ const renderEditor = (options: {
         gateway,
         /** Whether the sidebar shows the panel's button: false while the panel hides itself. */
         offered: () => !sidebar.vm.panels.find(panel => panel.name === PANEL)?.hidden,
+        /** Why the panel's button is greyed out, or `null` while it can open. */
+        disabled: () => sidebar.vm.panels.find(panel => panel.name === PANEL)?.disabled ?? null,
         open: () => act(() => sidebar.open(PANEL)),
         close: () => act(() => sidebar.close(PANEL)),
         panelOpen: () => ActivityPanelFeature.resolve(container).presenter.vm.open,
@@ -218,13 +220,25 @@ const renderEditor = (options: {
 };
 
 describe("the activity panel in the entry editor", () => {
-    it("offers no panel on an unsaved entry", async () => {
-        const { gateway, offered, text } = renderEditor({ entry: null });
+    it("greys out the panel on an unsaved entry, and does not open it", async () => {
+        const { gateway, offered, disabled, open, text } = renderEditor({ entry: null });
         await settle();
 
-        expect(offered()).toBe(false);
+        expect(offered()).toBe(true);
+        expect(disabled()).toBe("Save the entry to see its activity");
+
+        open();
+        await settle();
+
         expect(text()).not.toContain("Activity");
         expect(gateway.execute).not.toHaveBeenCalled();
+    });
+
+    it("enables the panel on a saved entry", async () => {
+        const { disabled } = renderEditor({ entry: savedEntry("v1") });
+        await settle();
+
+        expect(disabled()).toBe(null);
     });
 
     it("reads nothing until it is opened", async () => {

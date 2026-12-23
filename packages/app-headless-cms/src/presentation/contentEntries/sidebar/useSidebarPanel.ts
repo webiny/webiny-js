@@ -6,8 +6,16 @@ import { SidebarPanelContext } from "./SidebarPanelContext.js";
 export interface UseSidebarPanelOptions {
     /** The count on the panel's rail button. `0` or `null` shows none. */
     badge?: number | null;
-    /** Takes the panel off the rail and out of the column, like comments on a new entry. */
+    /**
+     * Takes the panel off the rail and out of the column, for a panel that never applies here,
+     * like comments on a model without them.
+     */
     hidden?: boolean;
+    /**
+     * Why the panel cannot open yet, like comments on an entry that is not saved. The rail button
+     * stays, greyed out, with this as its tooltip. `null` or an empty string enables it.
+     */
+    disabled?: string | null;
 }
 
 export interface SidebarPanelHandle {
@@ -18,8 +26,8 @@ export interface SidebarPanelHandle {
 }
 
 /**
- * For the body of a `Sidebar.Panel`: whether the panel is open, and a way to report its badge and
- * whether it is shown at all. Read in a reactive component, so the body renders again when the
+ * For the body of a `Sidebar.Panel`: whether the panel is open, and a way to report its badge,
+ * whether it is shown at all, and why it cannot open yet. Read in a reactive component, so the body renders again when the
  * panel opens or closes.
  */
 export const useSidebarPanel = (options: UseSidebarPanelOptions = {}): SidebarPanelHandle => {
@@ -31,6 +39,7 @@ export const useSidebarPanel = (options: UseSidebarPanelOptions = {}): SidebarPa
     const { name } = context;
     const badge = options.badge ?? null;
     const hidden = options.hidden ?? false;
+    const disabled = options.disabled || null;
 
     useEffect(() => {
         sidebar.setBadge(name, badge);
@@ -39,6 +48,10 @@ export const useSidebarPanel = (options: UseSidebarPanelOptions = {}): SidebarPa
     useEffect(() => {
         sidebar.setHidden(name, hidden);
     }, [name, hidden]);
+
+    useEffect(() => {
+        sidebar.setDisabled(name, disabled);
+    }, [name, disabled]);
 
     return {
         name,

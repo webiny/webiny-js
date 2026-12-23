@@ -134,4 +134,80 @@ describe("Kernel (DI-native handler app)", () => {
         expect(root1).toBe(root2);
         expect(rootSetupCalls).toBe(1);
     });
+
+    it("builds a new root on the next execution after the root's setup failed", async () => {
+        let rootSetupCalls = 0;
+
+        const app = Kernel.init({
+            root: async container => {
+                rootSetupCalls++;
+                container.register(httpType);
+                if (rootSetupCalls === 1) {
+                    throw new Error("The secret can't be read.");
+                }
+                container.register(okHandler());
+            }
+        });
+
+        await expect(app.handle(httpEvent)).rejects.toThrow("The secret can't be read.");
+        await expect(app.handle(httpEvent)).resolves.toBe("ok");
+        await expect(app.handle(httpEvent)).resolves.toBe("ok");
+        expect(rootSetupCalls).toBe(2);
+    });
+
+    it("makes executions that arrive while the root is being built wait for it", async () => {
+        let rootSetupCalls = 0;
+        let finishSetup = () => {};
+        const setup = new Promise<void>(resolve => {
+            finishSetup = resolve;
+        });
+
+        const app = Kernel.init({
+            root: async container => {
+                rootSetupCalls++;
+                container.register(httpType);
+                await setup;
+                container.register(okHandler());
+            }
+        });
+
+        let settled = 0;
+        const roots = [app.getRootContainer(), app.getRootContainer()];
+        roots.forEach(root => root.then(() => settled++));
+        const response = app.handle(httpEvent);
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(settled).toBe(0);
+
+        finishSetup();
+        const [first, second] = await Promise.all(roots);
+
+        expect(first).toBe(second);
+        await expect(response).resolves.toBe("ok");
+        expect(rootSetupCalls).toBe(1);
+    });
+
+    it("rejects every execution that waited for a root whose setup failed, then builds a new one", async () => {
+        let rootSetupCalls = 0;
+
+        const app = Kernel.init({
+            root: async container => {
+                rootSetupCalls++;
+                const failing = rootSetupCalls === 1;
+                await Promise.resolve();
+                if (failing) {
+                    throw new Error("The secret can't be read.");
+                }
+                container.register(httpType);
+                container.register(okHandler());
+            }
+        });
+
+        const results = await Promise.allSettled([app.handle(httpEvent), app.handle(httpEvent)]);
+
+        expect(results.map(result => result.status)).toEqual(["rejected", "rejected"]);
+        expect(rootSetupCalls).toBe(1);
+        await expect(app.handle(httpEvent)).resolves.toBe("ok");
+        expect(rootSetupCalls).toBe(2);
+    });
 });

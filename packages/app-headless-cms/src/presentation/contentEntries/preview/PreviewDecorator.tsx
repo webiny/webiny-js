@@ -239,6 +239,13 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         minSize={420}
                         collapsible={true}
                         collapsedSize={COLLAPSED_SIZE}
+                        /*
+                         * Hiding the handle is not enough: the split view also resizes from the
+                         * edge between its panels. A closed preview opens only from its button.
+                         * The preview panel itself stays enabled, or collapsing the form could not
+                         * expand it.
+                         */
+                        resizeDisabled={!previewShown}
                         panelRef={formPanel}
                         onResize={() => panes.syncFromPanes()}
                         className="overflow-hidden"
